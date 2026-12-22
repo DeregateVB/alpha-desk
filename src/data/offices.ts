@@ -1,25 +1,59 @@
 import type { OfficeTier } from '../types/game'
 
-/** Placeholder content, cheapest first: previewed in the UI, not buyable yet. */
-export const OFFICE_TIERS: readonly OfficeTier[] = [
+/**
+ * Cheapest first: the player moves up one tier at a time, and a new game starts
+ * in the first. Never rename or remove an id that has shipped.
+ */
+export const OFFICE_TIERS: readonly [OfficeTier, ...OfficeTier[]] = [
   {
-    id: 'spare-bedroom',
-    name: 'Spare Bedroom',
-    description: 'One desk, one screen, no rent.',
-    spriteId: 'office-spare-bedroom',
+    id: 'home-office',
+    name: 'Home Office',
+    description: 'A desk in the spare room. No rent, not much space.',
+    spriteId: 'office-home-office',
     cost: 0,
     rentPerMinute: 0,
-    staffSlots: 0,
-    equipmentSlots: 1,
+    staffSlots: 2,
+    equipmentSlots: 2,
   },
   {
-    id: 'shared-loft',
-    name: 'Shared Loft',
-    description: 'Room for a first small team.',
-    spriteId: 'office-shared-loft',
-    cost: 15_000,
-    rentPerMinute: 40,
-    staffSlots: 3,
-    equipmentSlots: 3,
+    id: 'co-working-suite',
+    name: 'Co-Working Suite',
+    description: 'A private room among startups. People learn from each other.',
+    spriteId: 'office-co-working-suite',
+    cost: 12_000,
+    rentPerMinute: 30,
+    staffSlots: 4,
+    equipmentSlots: 4,
+    modifiers: { traderXpMult: 1.05, analystXpMult: 1.05 },
+  },
+  {
+    id: 'boutique-city-office',
+    name: 'Boutique City Office',
+    description: 'A good address, quiet rooms and better broker terms.',
+    spriteId: 'office-boutique-city-office',
+    cost: 60_000,
+    rentPerMinute: 110,
+    staffSlots: 6,
+    equipmentSlots: 6,
+    modifiers: { feeMult: 0.92, traderXpMult: 1.1, analystXpMult: 1.1, burnoutRateMult: 0.92 },
+  },
+  {
+    id: 'institutional-trading-floor',
+    name: 'Institutional Trading Floor',
+    description: 'Direct market access and a floor full of screens.',
+    spriteId: 'office-institutional-trading-floor',
+    cost: 300_000,
+    rentPerMinute: 420,
+    staffSlots: 12,
+    equipmentSlots: 10,
+    modifiers: {
+      slippageMult: 0.8,
+      feeMult: 0.85,
+      traderXpMult: 1.2,
+      analystXpMult: 1.2,
+      burnoutRateMult: 0.85,
+      macroLeadTimeTicks: 60,
+      automationTickSpeedMult: 1.2,
+    },
   },
 ]

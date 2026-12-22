@@ -1,14 +1,13 @@
-import type { ReactNode } from 'react'
 import { hireStaff } from '../engine/actions'
 import {
   getStaffTabView,
   type CandidateView,
   type StaffTabView,
-  type TeamBonus,
 } from '../engine/selectors'
 import { gameStore, type GameSnapshot } from '../engine/store'
 import type { StaffRole } from '../types/game'
-import { formatMoney, formatPercent, formatSigned } from './format'
+import { Fact } from './Fact'
+import { formatBonus, formatMoney, formatSigned } from './format'
 import { SkillBars } from './SkillBars'
 import { Sprite } from './Sprite'
 import { StaffCard } from './StaffCard'
@@ -19,7 +18,7 @@ export function StaffTab({ snapshot }: { snapshot: GameSnapshot }) {
     <div className="flex flex-col gap-8">
       <section aria-labelledby="team-heading">
         <h2 id="team-heading" className="mb-2 text-sm font-semibold">
-          Your team ({view.members.length} of {view.slots} desks)
+          Your team ({view.members.length} of {view.slots} seats)
         </h2>
         <TeamSummary view={view} />
         <p role="alert" className="my-2 min-h-5 text-sm text-down">{snapshot.error}</p>
@@ -61,8 +60,8 @@ function TeamSummary({ view }: { view: StaffTabView }) {
         <Fact label="Costs paid by cash">{formatMoney(view.paidFromCash)}</Fact>
       </dl>
       <p className="mt-3 max-w-prose text-xs text-muted">
-        Salaries come out of your dividends before DRIP or cash gets them. Cash pays only what
-        dividends cannot.
+        Salaries, rent and gear upkeep come out of your dividends before DRIP or cash gets them.
+        Cash pays only what dividends cannot. A bigger office seats more people.
       </p>
       {view.members.length > 0 && (
         <dl className="mt-3 flex flex-wrap gap-x-8 gap-y-3 border-t border-line pt-3 tabular-nums">
@@ -78,20 +77,6 @@ function TeamSummary({ view }: { view: StaffTabView }) {
           ))}
         </dl>
       )}
-    </div>
-  )
-}
-
-function formatBonus({ change, seconds }: TeamBonus): string {
-  if (change === null) return `+${(seconds ?? 0).toFixed(1)} s`
-  return `${change < 0 ? '−' : '+'}${formatPercent(Math.abs(change), 1)}`
-}
-
-function Fact({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <div>
-      <dt className="text-xs text-muted">{label}</dt>
-      <dd className="font-semibold">{children}</dd>
     </div>
   )
 }

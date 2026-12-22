@@ -31,8 +31,6 @@ export const HISTORY_INTERVAL_TICKS = TICKS_PER_DAY
 export const HISTORY_LENGTH = 60
 
 // Staff.
-/** Desks available until offices can be bought. */
-export const BASE_STAFF_SLOTS = 4
 export const MAX_SKILL = 100
 export const MAX_STAFF_LEVEL = 10
 export const STAFF_XP_PER_SECOND = 1
@@ -75,3 +73,7 @@ export const DESK_TRADE_VOLATILITY = 0.04
 export const RISK_CONTROL_EFFECT = 0.7
 /** Extra edge from an analyst at skill 100, as a share of the trader's own. */
 export const RESEARCH_MAX_BOOST = 1.5
+
+// Office and equipment.
+/** Share of everything paid for an item that selling it returns. */
+export const EQUIPMENT_RESALE_SHARE = 0.5

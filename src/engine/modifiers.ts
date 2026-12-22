@@ -1,5 +1,6 @@
 import { SKILL_BUFFS } from '../data/staff'
 import type { GameModifiers, GameState } from '../types/game'
+import { getInstalledLevels, getOfficeTier } from './office'
 import { getOutput, getSkillEntries, isWorking } from './staffMember'
 
 export const BASE_MODIFIERS: Readonly<GameModifiers> = {
@@ -36,13 +37,37 @@ const staffModifiers: ModifierSource = (state) =>
     })
   })
 
-/** Plug Offices, Equipment and Prestige in here. */
-const MODIFIER_SOURCES: readonly ModifierSource[] = [staffModifiers]
+const officeModifiers: ModifierSource = (state) => {
+  const { modifiers } = getOfficeTier(state)
+  return modifiers ? [modifiers] : []
+}
+
+const equipmentModifiers: ModifierSource = (state) =>
+  getInstalledLevels(state).map((level) => level.modifiers)
+
+/** Plug Prestige in here. */
+const MODIFIER_SOURCES = {
+  staff: staffModifiers,
+  office: officeModifiers,
+  equipment: equipmentModifiers,
+} satisfies Record<string, ModifierSource>
+
+export type ModifierSourceId = keyof typeof MODIFIER_SOURCES
+
+/** All global bonuses. The tick, the actions and the UI use these. */
+export function getModifiers(state: GameState): GameModifiers {
+  return combine(state, Object.values(MODIFIER_SOURCES))
+}
+
+/** What one source adds on its own. Only for showing where bonuses come from. */
+export function getSourceModifiers(state: GameState, id: ModifierSourceId): GameModifiers {
+  return combine(state, [MODIFIER_SOURCES[id]])
+}
 
 /** The only place where global bonuses are combined. */
-export function getModifiers(state: GameState): GameModifiers {
+function combine(state: GameState, sources: readonly ModifierSource[]): GameModifiers {
   const result: GameModifiers = { ...BASE_MODIFIERS }
-  for (const source of MODIFIER_SOURCES) {
+  for (const source of sources) {
     for (const contribution of source(state)) {
       for (const key of MODIFIER_KEYS) {
         const value = contribution[key]

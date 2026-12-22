@@ -1,3 +1,5 @@
+import type { BonusView } from '../engine/selectors'
+
 /** Display formatting only. */
 
 const usd = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' })
@@ -15,6 +17,12 @@ export const formatMoney = (value: number) =>
 export const formatShares = (value: number) => shares.format(value)
 
 export const formatPercent = (value: number, digits = 2) => `${(value * 100).toFixed(digits)}%`
+
+export function formatBonus({ change, seconds }: BonusView): string {
+  if (!change && !seconds) return '–'
+  if (change === null) return `+${(seconds ?? 0).toFixed(1)} s`
+  return `${change < 0 ? '−' : '+'}${formatPercent(Math.abs(change), 1)}`
+}
 
 /** Direction by sign and arrow, so it never depends on colour alone. */
 export function formatSigned(value: number, format: (abs: number) => string) {

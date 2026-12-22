@@ -71,11 +71,10 @@ export interface GameState {
   stats: GameStats
   staff: StaffMember[]
   upkeep: UpkeepState
+  office: OfficeState
 
   // Future slices. Nothing reads or writes these yet.
   automationRules?: AutomationRule[]
-  office?: OfficeState
-  equipment?: EquipmentItem[]
   prestige?: PrestigeState
 }
 
@@ -204,6 +203,63 @@ export interface UpkeepState {
 }
 
 // ---------------------------------------------------------------------------
+// Office and equipment
+// ---------------------------------------------------------------------------
+
+/** Static registry entry. */
+export interface OfficeTier {
+  id: string
+  name: string
+  description: string
+  spriteId: string
+  /** One-time price of moving in. */
+  cost: number
+  rentPerMinute: number
+  staffSlots: number
+  equipmentSlots: number
+  modifiers?: Partial<GameModifiers>
+}
+
+export interface EquipmentLevel {
+  /** Price of this level alone, on top of the levels before it. */
+  cost: number
+  /** Replaces the values of the level before it. */
+  upkeepPerMinute: number
+  modifiers: Partial<GameModifiers>
+}
+
+/** Static registry entry. What the player owns is in `OfficeState`. */
+export interface EquipmentItem {
+  id: string
+  name: string
+  description: string
+  spriteId: string
+  /** Office slots taken while installed, at every level. */
+  slots: number
+  /** Level 1 first. */
+  levels: readonly [EquipmentLevel, ...EquipmentLevel[]]
+}
+
+export interface OwnedEquipment {
+  itemId: string
+  /** Starts at 1. */
+  level: number
+}
+
+export interface OfficeState {
+  tierId: string
+  owned: OwnedEquipment[]
+  /** Owned items in use. The others are in storage: no bonus, upkeep or slot. */
+  installedIds: string[]
+}
+
+/** Derived from `OfficeState`, never saved. */
+export interface SlotUsage {
+  used: number
+  total: number
+}
+
+// ---------------------------------------------------------------------------
 // Stubs for future systems
 // ---------------------------------------------------------------------------
 
@@ -221,39 +277,6 @@ export interface AutomationRule {
   action: { type: 'buy' | 'sell'; quantity: number | 'max' }
   cooldownTicks: number
   lastRunTick?: number
-}
-
-export interface OfficeTier {
-  id: string
-  name: string
-  description: string
-  spriteId: string
-  cost: number
-  rentPerMinute: number
-  staffSlots: number
-  equipmentSlots: number
-  modifiers?: Partial<GameModifiers>
-}
-
-export interface OfficeState {
-  tierId: string
-}
-
-export interface EquipmentDefinition {
-  id: string
-  name: string
-  description: string
-  spriteId: string
-  cost: number
-  upkeepPerMinute: number
-  modifiers?: Partial<GameModifiers>
-}
-
-/** An owned piece of equipment. */
-export interface EquipmentItem {
-  id: string
-  definitionId: string
-  level: number
 }
 
 export interface PrestigeState {

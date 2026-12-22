@@ -7,11 +7,16 @@ import {
   TICKS_PER_DAY,
   TICKS_PER_SECOND,
 } from '../data/config'
+import { EQUIPMENT } from '../data/equipment'
+import { OFFICE_TIERS } from '../data/offices'
 import { ARCHETYPES_BY_ID, SKILL_LABELS, STAFF_CANDIDATES } from '../data/staff'
 import type {
   AssetDefinition,
+  EquipmentItem,
   GameModifiers,
   GameState,
+  OfficeTier,
+  SlotUsage,
   StaffAssignment,
   StaffCandidate,
   StaffMember,
@@ -20,10 +25,19 @@ import type {
 import type { SpriteStateKey } from '../types/sprites'
 import { getBookLimit, planDesk } from './desk'
 import { getNetYield } from './dividends'
-import { getModifiers } from './modifiers'
-import { getStaffSlots, getXpToNextLevel, isWorking } from './staffMember'
+import { getModifiers, getSourceModifiers } from './modifiers'
+import {
+  getNextOfficeTier,
+  getOfficeTier,
+  getOwnedLevel,
+  getResaleValue,
+  getSlotUsage,
+  getStaffSlots,
+  isInstalled,
+} from './office'
+import { getXpToNextLevel, isWorking } from './staffMember'
 import { maxAffordableShares } from './trading'
-import { getUpkeepPerMinute } from './upkeep'
+import { getUpkeepBreakdown, type UpkeepBreakdown } from './upkeep'
 
 /** Derived values for the UI, so that components never do game math. */
 
@@ -64,7 +78,7 @@ export function getHudView(state: GameState): HudView {
     holdingsValue += value
     dividendsPerMinute += (value * getNetYield(def, mods) * 60) / SECONDS_PER_YEAR
   }
-  const upkeep = getUpkeepPerMinute(state, mods)
+  const upkeep = getUpkeepBreakdown(state).total
   return {
     netWorth: state.cash + holdingsValue - state.upkeep.unpaid,
     cash: state.cash,
@@ -154,7 +168,7 @@ export interface StaffView {
   contribution: number
 }
 
-export interface TeamBonus {
+export interface BonusView {
   label: string
   /** Change from normal: -0.1 = 10% less. Null for `seconds`. */
   change: number | null
@@ -169,7 +183,7 @@ export interface StaffTabView {
   slots: number
   salariesPerMinute: number
   alphaPerMinute: number
-  bonuses: TeamBonus[]
+  bonuses: BonusView[]
   paidFromDividends: number
   paidFromCash: number
 }
@@ -241,12 +255,12 @@ export function getStaffTabView(state: GameState): StaffTabView {
   return {
     members,
     candidates: STAFF_CANDIDATES.filter((candidate) => !hired.has(candidate.id)).map((candidate) =>
-      getCandidateView(candidate, state.cash, hired.size < slots),
+      getCandidateView(candidate, state.cash, state.staff.length < slots),
     ),
     slots,
     salariesPerMinute: members.reduce((sum, member) => sum + member.salaryPerMinute, 0),
     alphaPerMinute: members.reduce((sum, member) => sum + member.alphaPerMinute, 0),
-    bonuses: getTeamBonuses(mods),
+    bonuses: getBonusViews(mods),
     paidFromDividends: state.upkeep.paidFromDividends,
     paidFromCash: state.upkeep.paidFromCash,
   }
@@ -264,10 +278,10 @@ function getSkillViews(person: StaffCandidate | StaffMember): SkillView[] {
   )
 }
 
-function getCandidateView(candidate: StaffCandidate, cash: number, hasDesk: boolean): CandidateView {
+function getCandidateView(candidate: StaffCandidate, cash: number, hasSeat: boolean): CandidateView {
   const archetype = ARCHETYPES_BY_ID.get(candidate.archetypeId)
   let blockedReason: string | null = null
-  if (!hasDesk) blockedReason = 'No free desk'
+  if (!hasSeat) blockedReason = 'No free seat'
   else if (cash < candidate.hireCost) blockedReason = 'Not enough cash'
   return {
     id: candidate.id,
@@ -319,25 +333,194 @@ function getStaffView(member: StaffMember, alphaPerMinute: number, book: number)
   }
 }
 
-function getTeamBonuses(mods: GameModifiers): TeamBonus[] {
-  const mult = (label: string, value: number, dormant = false): TeamBonus => ({
-    label,
-    change: value - 1,
-    seconds: null,
-    dormant,
+/** Every bonus the UI shows, in order. Dormant ones feed systems not in the game yet. */
+const BONUS_INFO: readonly {
+  key: keyof GameModifiers
+  label: string
+  inSeconds?: boolean
+  dormant?: boolean
+}[] = [
+  { key: 'slippageMult', label: 'Slippage' },
+  { key: 'feeMult', label: 'Fees' },
+  { key: 'traderXpMult', label: 'Trader XP' },
+  { key: 'analystXpMult', label: 'Analyst XP' },
+  { key: 'burnoutRateMult', label: 'Burnout speed' },
+  { key: 'automationTickSpeedMult', label: 'Automation speed', dormant: true },
+  { key: 'macroLeadTimeTicks', label: 'Macro warning', inSeconds: true, dormant: true },
+]
+
+/** Skips the bonuses that `mods` does not name. */
+function getBonusViews(mods: Partial<GameModifiers>): BonusView[] {
+  return BONUS_INFO.flatMap(({ key, label, inSeconds = false, dormant = false }) => {
+    const value = mods[key]
+    if (value === undefined) return []
+    return {
+      label,
+      change: inSeconds ? null : value - 1,
+      seconds: inSeconds ? value / TICKS_PER_SECOND : null,
+      dormant,
+    }
   })
-  return [
-    mult('Slippage', mods.slippageMult),
-    mult('Fees', mods.feeMult),
-    mult('Trader XP', mods.traderXpMult),
-    mult('Analyst XP', mods.analystXpMult),
-    mult('Burnout speed', mods.burnoutRateMult),
-    mult('Automation speed', mods.automationTickSpeedMult, true),
-    {
-      label: 'Macro warning',
-      change: null,
-      seconds: mods.macroLeadTimeTicks / TICKS_PER_SECOND,
-      dormant: true,
-    },
-  ]
+}
+
+export interface OfficeTierView {
+  id: string
+  name: string
+  description: string
+  spriteId: string
+  cost: number
+  rentPerMinute: number
+  staffSlots: number
+  equipmentSlots: number
+  bonuses: BonusView[]
+  status: 'past' | 'current' | 'next' | 'later'
+}
+
+export interface OfficeUpgradeView {
+  cost: number
+  canUpgrade: boolean
+  blockedReason: string | null
+  /** Running costs and coverage if the player moved now. */
+  upkeepPerMinute: number
+  overheadCoverage: number
+}
+
+export interface EquipmentView {
+  id: string
+  name: string
+  description: string
+  spriteId: string
+  slots: number
+  /** 0 when not owned. */
+  level: number
+  maxLevel: number
+  installed: boolean
+  /** Whether there is room to install it now. */
+  fits: boolean
+  /** Of the current level. Empty and 0 when not owned. */
+  bonuses: BonusView[]
+  upkeepPerMinute: number
+  resaleValue: number
+  /** Null at the top level. */
+  next: {
+    level: number
+    cost: number
+    upkeepPerMinute: number
+    bonuses: BonusView[]
+    canBuy: boolean
+  } | null
+}
+
+export interface BonusRow {
+  label: string
+  dormant: boolean
+  staff: BonusView
+  office: BonusView
+  equipment: BonusView
+  total: BonusView
+}
+
+export interface OfficeTabView {
+  current: OfficeTierView
+  tiers: OfficeTierView[]
+  /** Null in the best office. */
+  upgrade: OfficeUpgradeView | null
+  seats: SlotUsage
+  slots: SlotUsage
+  installed: { id: string; name: string; slots: number }[]
+  equipment: EquipmentView[]
+  upkeep: UpkeepBreakdown
+  dividendsPerMinute: number
+  overheadCoverage: number
+  bonusRows: BonusRow[]
+}
+
+export function getOfficeTabView(state: GameState): OfficeTabView {
+  const hud = getHudView(state)
+  const slots = getSlotUsage(state)
+  const currentIndex = OFFICE_TIERS.indexOf(getOfficeTier(state))
+  const tiers = OFFICE_TIERS.map((tier, index) => getTierView(tier, index - currentIndex))
+  const equipment = EQUIPMENT.map((item) => getEquipmentView(state, item, slots))
+  return {
+    current: getTierView(getOfficeTier(state), 0),
+    tiers,
+    upgrade: getUpgradeView(state),
+    seats: { used: state.staff.length, total: getStaffSlots(state) },
+    slots,
+    installed: equipment.filter((item) => item.installed),
+    equipment,
+    upkeep: getUpkeepBreakdown(state),
+    dividendsPerMinute: hud.dividendsPerMinute,
+    overheadCoverage: hud.overheadCoverage,
+    bonusRows: getBonusRows(state),
+  }
+}
+
+function getTierView(tier: OfficeTier, offset: number): OfficeTierView {
+  const { modifiers, ...rest } = tier
+  let status: OfficeTierView['status'] = offset < 0 ? 'past' : 'later'
+  if (offset === 0) status = 'current'
+  if (offset === 1) status = 'next'
+  return { ...rest, bonuses: getBonusViews(modifiers ?? {}), status }
+}
+
+function getUpgradeView(state: GameState): OfficeUpgradeView | null {
+  const next = getNextOfficeTier(state)
+  if (!next) return null
+  const after = getHudView({ ...state, office: { ...state.office, tierId: next.id } })
+  const canUpgrade = state.cash >= next.cost
+  return {
+    cost: next.cost,
+    canUpgrade,
+    blockedReason: canUpgrade ? null : 'Not enough cash',
+    upkeepPerMinute: after.upkeepPerMinute,
+    overheadCoverage: after.overheadCoverage,
+  }
+}
+
+function getEquipmentView(state: GameState, item: EquipmentItem, slots: SlotUsage): EquipmentView {
+  const level = getOwnedLevel(state, item.id)
+  const current = item.levels[level - 1]
+  const next = item.levels[level]
+  return {
+    id: item.id,
+    name: item.name,
+    description: item.description,
+    spriteId: item.spriteId,
+    slots: item.slots,
+    level,
+    maxLevel: item.levels.length,
+    installed: isInstalled(state, item.id),
+    fits: slots.used + item.slots <= slots.total,
+    bonuses: getBonusViews(current?.modifiers ?? {}),
+    upkeepPerMinute: current?.upkeepPerMinute ?? 0,
+    resaleValue: getResaleValue(item, level),
+    next: next
+      ? {
+          level: level + 1,
+          cost: next.cost,
+          upkeepPerMinute: next.upkeepPerMinute,
+          bonuses: getBonusViews(next.modifiers),
+          canBuy: state.cash >= next.cost,
+        }
+      : null,
+  }
+}
+
+function getBonusRows(state: GameState): BonusRow[] {
+  const staff = getBonusViews(getSourceModifiers(state, 'staff'))
+  const office = getBonusViews(getSourceModifiers(state, 'office'))
+  const equipment = getBonusViews(getSourceModifiers(state, 'equipment'))
+  return getBonusViews(getModifiers(state)).flatMap((total, i) => {
+    const [fromStaff, fromOffice, fromEquipment] = [staff[i], office[i], equipment[i]]
+    if (!fromStaff || !fromOffice || !fromEquipment) return []
+    return {
+      label: total.label,
+      dormant: total.dormant,
+      staff: fromStaff,
+      office: fromOffice,
+      equipment: fromEquipment,
+      total,
+    }
+  })
 }

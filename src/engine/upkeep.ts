@@ -1,18 +1,30 @@
 import type { AssetId, AssetState, GameModifiers, GameState } from '../types/game'
+import { getInstalledLevels, getOfficeTier } from './office'
 
-/** Total running costs per minute at 1x. Later: also rent and gear upkeep. */
-export function getUpkeepPerMinute(state: GameState, _mods: GameModifiers): number {
-  return state.staff.reduce((sum, member) => sum + member.salaryPerMinute, 0)
+/** Running costs per minute at 1x. */
+export interface UpkeepBreakdown {
+  salaries: number
+  rent: number
+  /** Installed equipment only. */
+  equipment: number
+  total: number
+}
+
+export function getUpkeepBreakdown(state: GameState): UpkeepBreakdown {
+  const salaries = state.staff.reduce((sum, member) => sum + member.salaryPerMinute, 0)
+  const rent = getOfficeTier(state).rentPerMinute
+  const equipment = getInstalledLevels(state).reduce((sum, level) => sum + level.upkeepPerMinute, 0)
+  return { salaries, rent, equipment, total: salaries + rent + equipment }
 }
 
 /**
- * Charges running costs every tick. Dividends that have built up pay first,
+ * Charges salaries, rent and equipment upkeep every tick. Dividends that have built up pay first,
  * before DRIP or cash gets them, then cash pays. So at 100% coverage or more,
- * salaries hardly touch cash. What is left becomes a debt that lowers morale.
+ * running costs hardly touch cash. What is left becomes a debt that lowers morale.
  */
-export function processUpkeep(state: GameState, dt: number, mods: GameModifiers): GameState {
+export function processUpkeep(state: GameState, dt: number, _mods: GameModifiers): GameState {
   const minutes = dt / 60
-  const due = state.upkeep.unpaid + getUpkeepPerMinute(state, mods) * minutes
+  const due = state.upkeep.unpaid + getUpkeepBreakdown(state).total * minutes
   if (due <= 0) return state
 
   let accrued = 0

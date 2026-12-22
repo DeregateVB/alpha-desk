@@ -1,16 +1,26 @@
 import { ASSETS_BY_ID } from '../data/assets'
 import { GAME_SPEEDS } from '../data/config'
+import { EQUIPMENT_BY_ID } from '../data/equipment'
 import { CANDIDATES_BY_ID } from '../data/staff'
 import type {
   AssetId,
   GameSpeed,
   GameState,
   Holding,
+  OfficeState,
   StaffAssignment,
   StaffMember,
 } from '../types/game'
 import { getModifiers } from './modifiers'
-import { createStaffMember, getStaffSlots, isValidAssignment } from './staffMember'
+import {
+  getNextOfficeTier,
+  getOwnedLevel,
+  getResaleValue,
+  getSlotUsage,
+  getStaffSlots,
+  isInstalled,
+} from './office'
+import { createStaffMember, isValidAssignment } from './staffMember'
 import { createInitialState } from './state'
 import { maxAffordableShares, quoteBuy, quoteSell } from './trading'
 
@@ -94,7 +104,9 @@ export function hireStaff(state: GameState, candidateId: string): ActionResult {
   if (state.staff.some((member) => member.id === candidateId)) {
     return fail(`${candidate.name} already works here.`)
   }
-  if (state.staff.length >= getStaffSlots(state)) return fail('Every desk is taken.')
+  if (state.staff.length >= getStaffSlots(state)) {
+    return fail('Every seat is taken. A bigger office has room for more people.')
+  }
   if (candidate.hireCost > state.cash) return fail(`Not enough cash to hire ${candidate.name}.`)
   return ok({
     ...state,
@@ -136,6 +148,79 @@ function updateStaff(
   return ok({
     ...state,
     staff: state.staff.map((member) => (member.id === staffId ? change(member) : member)),
+  })
+}
+
+/** Moves up one tier. Staff and equipment move along. */
+export function upgradeOffice(state: GameState): ActionResult {
+  const next = getNextOfficeTier(state)
+  if (!next) return fail('You already have the best office.')
+  if (next.cost > state.cash) return fail(`Not enough cash for the ${next.name}.`)
+  return ok({
+    ...state,
+    cash: state.cash - next.cost,
+    office: { ...state.office, tierId: next.id },
+  })
+}
+
+/**
+ * Buys an item, or the next level of an item the player owns. A new item is
+ * installed at once if it fits, and otherwise goes to storage.
+ */
+export function buyEquipment(state: GameState, itemId: string): ActionResult {
+  const item = EQUIPMENT_BY_ID.get(itemId)
+  if (!item) return fail('Unknown equipment.')
+  const level = getOwnedLevel(state, itemId)
+  const next = item.levels[level]
+  if (!next) return fail(`${item.name} is already at the top level.`)
+  if (next.cost > state.cash) return fail(`Not enough cash for ${item.name} level ${level + 1}.`)
+
+  const { owned, installedIds } = state.office
+  const { used, total } = getSlotUsage(state)
+  const office: OfficeState =
+    level > 0
+      ? {
+          ...state.office,
+          owned: owned.map((o) => (o.itemId === itemId ? { ...o, level: level + 1 } : o)),
+        }
+      : {
+          ...state.office,
+          owned: [...owned, { itemId, level: 1 }],
+          installedIds: used + item.slots <= total ? [...installedIds, itemId] : installedIds,
+        }
+  return ok({ ...state, cash: state.cash - next.cost, office })
+}
+
+export function toggleEquipmentInstalled(state: GameState, itemId: string): ActionResult {
+  const item = EQUIPMENT_BY_ID.get(itemId)
+  if (!item) return fail('Unknown equipment.')
+  if (getOwnedLevel(state, itemId) === 0) return fail(`You do not own ${item.name}.`)
+
+  const { installedIds } = state.office
+  if (isInstalled(state, itemId)) {
+    return ok({
+      ...state,
+      office: { ...state.office, installedIds: installedIds.filter((id) => id !== itemId) },
+    })
+  }
+  const { used, total } = getSlotUsage(state)
+  if (used + item.slots > total) return fail(`Not enough free slots for ${item.name}.`)
+  return ok({ ...state, office: { ...state.office, installedIds: [...installedIds, itemId] } })
+}
+
+export function sellEquipment(state: GameState, itemId: string): ActionResult {
+  const item = EQUIPMENT_BY_ID.get(itemId)
+  if (!item) return fail('Unknown equipment.')
+  const level = getOwnedLevel(state, itemId)
+  if (level === 0) return fail(`You do not own ${item.name}.`)
+  return ok({
+    ...state,
+    cash: state.cash + getResaleValue(item, level),
+    office: {
+      ...state.office,
+      owned: state.office.owned.filter((o) => o.itemId !== itemId),
+      installedIds: state.office.installedIds.filter((id) => id !== itemId),
+    },
   })
 }
 
