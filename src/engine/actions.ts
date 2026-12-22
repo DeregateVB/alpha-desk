@@ -1,7 +1,16 @@
 import { ASSETS_BY_ID } from '../data/assets'
 import { GAME_SPEEDS } from '../data/config'
-import type { AssetId, GameSpeed, GameState, Holding } from '../types/game'
+import { CANDIDATES_BY_ID } from '../data/staff'
+import type {
+  AssetId,
+  GameSpeed,
+  GameState,
+  Holding,
+  StaffAssignment,
+  StaffMember,
+} from '../types/game'
 import { getModifiers } from './modifiers'
+import { createStaffMember, getStaffSlots, isValidAssignment } from './staffMember'
 import { createInitialState } from './state'
 import { maxAffordableShares, quoteBuy, quoteSell } from './trading'
 
@@ -76,6 +85,57 @@ export function toggleDrip(state: GameState, assetId: AssetId): ActionResult {
   return ok({
     ...state,
     assets: { ...state.assets, [assetId]: { ...asset, dripEnabled: !asset.dripEnabled } },
+  })
+}
+
+export function hireStaff(state: GameState, candidateId: string): ActionResult {
+  const candidate = CANDIDATES_BY_ID.get(candidateId)
+  if (!candidate) return fail('Unknown candidate.')
+  if (state.staff.some((member) => member.id === candidateId)) {
+    return fail(`${candidate.name} already works here.`)
+  }
+  if (state.staff.length >= getStaffSlots(state)) return fail('Every desk is taken.')
+  if (candidate.hireCost > state.cash) return fail(`Not enough cash to hire ${candidate.name}.`)
+  return ok({
+    ...state,
+    cash: state.cash - candidate.hireCost,
+    staff: [...state.staff, createStaffMember(candidate)],
+  })
+}
+
+/** Unpaid costs stay on the books, so firing someone does not cancel their wages. */
+export function fireStaff(state: GameState, staffId: string): ActionResult {
+  const staff = state.staff.filter((member) => member.id !== staffId)
+  if (staff.length === state.staff.length) return fail('Nobody by that name works here.')
+  return ok({ ...state, staff })
+}
+
+export function assignStaff(
+  state: GameState,
+  staffId: string,
+  assignment: StaffAssignment,
+): ActionResult {
+  if (!isValidAssignment(assignment)) return fail('Unknown assignment.')
+  return updateStaff(state, staffId, (member) => ({ ...member, assignment }))
+}
+
+export function toggleStaffRest(state: GameState, staffId: string): ActionResult {
+  const member = state.staff.find((m) => m.id === staffId)
+  if (member?.burnedOut) return fail(`${member.name} is burned out and has to recover first.`)
+  return updateStaff(state, staffId, (m) => ({ ...m, resting: !m.resting }))
+}
+
+function updateStaff(
+  state: GameState,
+  staffId: string,
+  change: (member: StaffMember) => StaffMember,
+): ActionResult {
+  if (!state.staff.some((member) => member.id === staffId)) {
+    return fail('Nobody by that name works here.')
+  }
+  return ok({
+    ...state,
+    staff: state.staff.map((member) => (member.id === staffId ? change(member) : member)),
   })
 }
 

@@ -33,3 +33,16 @@ export function maxAffordableShares(price: number, cash: number, mods: GameModif
   // Division can round up at an exact boundary.
   return quoteBuy(price, shares, mods).total <= cash ? shares : shares - 1
 }
+
+export interface TradingCosts {
+  fee: number
+  slippage: number
+}
+
+/** Cost of buying `notional` at the market price and selling it again. */
+export function getRoundTripCosts(notional: number, mods: GameModifiers): TradingCosts {
+  const buy = quoteBuy(1, notional, mods)
+  const sell = quoteSell(1, notional, mods)
+  const fee = buy.fee + sell.fee
+  return { fee, slippage: buy.total - sell.total - fee }
+}

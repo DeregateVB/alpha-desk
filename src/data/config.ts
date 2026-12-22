@@ -29,3 +29,49 @@ export const PRICE_FLOOR_MULT = 0.05
 export const PRICE_CEILING_MULT = 20
 export const HISTORY_INTERVAL_TICKS = TICKS_PER_DAY
 export const HISTORY_LENGTH = 60
+
+// Staff.
+/** Desks available until offices can be bought. */
+export const BASE_STAFF_SLOTS = 4
+export const MAX_SKILL = 100
+export const MAX_STAFF_LEVEL = 10
+export const STAFF_XP_PER_SECOND = 1
+/** XP from level n to n + 1 is this times n ^ XP_LEVEL_EXPONENT. */
+export const XP_BASE = 90
+export const XP_LEVEL_EXPONENT = 1.5
+export const SKILL_GAIN_PER_LEVEL = 3
+export const PRIMARY_SKILL_GAIN_PER_LEVEL = 6
+export const SALARY_RAISE_PER_LEVEL = 0.08
+
+// Morale and burnout. Rates are per second.
+export const STARTING_MORALE = 0.75
+export const MORALE_DRIFT_RATE = 1 / 60
+export const MORALE_TARGET_WORKING = 0.8
+export const MORALE_TARGET_RESTING = 0.95
+export const MORALE_TARGET_UNPAID = 0.05
+/** Taken off the working target at full burnout. */
+export const MORALE_BURNOUT_PENALTY = 0.4
+/** Fresh to burned out in about 11 minutes at good morale. */
+export const BURNOUT_RATE = 1 / 900
+/** Added to the burnout rate at zero morale, as a share of it. */
+export const LOW_MORALE_BURNOUT = 1
+export const BURNOUT_RECOVERY_RATE = 1 / 120
+/** Someone who burned out returns to work at this level. */
+export const BURNOUT_RETURN_LEVEL = 0.3
+/** From here on a person looks stressed in the UI. */
+export const BURNOUT_WARNING_LEVEL = 0.7
+/** Share of output left at zero morale, and lost at full burnout. */
+export const MIN_MORALE_OUTPUT = 0.6
+export const BURNOUT_OUTPUT_LOSS = 0.5
+
+// Trading desk. Each trader makes one round trip per market day.
+/** Share of a trader's book that is traded each day. */
+export const DESK_DAILY_TURNOVER = 0.02
+/** Profit per round trip, before costs, at skill 100. */
+export const DESK_MAX_EDGE = 0.04
+/** Standard deviation of one round trip without risk control. */
+export const DESK_TRADE_VOLATILITY = 0.04
+/** Share of that swing removed at risk control 100. */
+export const RISK_CONTROL_EFFECT = 0.7
+/** Extra edge from an analyst at skill 100, as a share of the trader's own. */
+export const RESEARCH_MAX_BOOST = 1.5

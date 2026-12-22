@@ -1,21 +1,10 @@
 import type { ReactNode } from 'react'
 import { EQUIPMENT } from '../data/equipment'
 import { OFFICE_TIERS } from '../data/offices'
-import { STAFF_ARCHETYPES } from '../data/staff'
-import type { StaffRole } from '../types/game'
 import { formatMoney } from './format'
 import { Sprite } from './Sprite'
 
 /** Previews of future systems, filled from the registries. No actions yet. */
-
-export function StaffTab() {
-  return (
-    <Placeholder intro="Hiring is not open yet. Traders and analysts will work here.">
-      <StaffGroup title="Traders" role="trader" />
-      <StaffGroup title="Analysts" role="analyst" />
-    </Placeholder>
-  )
-}
 
 export function AutomationTab() {
   return (
@@ -39,16 +28,6 @@ export function OfficeTab() {
         ))}
       </Group>
     </Placeholder>
-  )
-}
-
-function StaffGroup({ title, role }: { title: string; role: StaffRole }) {
-  return (
-    <Group title={title}>
-      {STAFF_ARCHETYPES.filter((item) => item.role === role).map((item) => (
-        <PreviewItem key={item.id} {...item} cost={item.hireCost} />
-      ))}
-    </Group>
   )
 }
 
