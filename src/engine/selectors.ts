@@ -25,6 +25,7 @@ import type {
 import type { SpriteStateKey } from '../types/sprites'
 import { getBookLimit, planDesk } from './desk'
 import { getNetYield } from './dividends'
+import { getRegime, getRegimeForecast } from './macro'
 import { getModifiers, getSourceModifiers } from './modifiers'
 import {
   getNextOfficeTier,
@@ -111,6 +112,33 @@ export function getMarketRows(state: GameState): MarketRow[] {
       maxBuy: maxAffordableShares(asset.price, state.cash, mods),
     }
   })
+}
+
+export interface RegimeView {
+  name: string
+  description: string
+  tone: 'up' | 'down'
+  /** Null while the next shift is further away than the desk can see. */
+  forecast: { name: string; tone: 'up' | 'down'; days: number } | null
+  /** How far ahead the desk sees a shift, in market days. */
+  leadDays: number
+}
+
+export function getRegimeView(state: GameState): RegimeView {
+  const mods = getModifiers(state)
+  const { name, description, tone } = getRegime(state)
+  const forecast = getRegimeForecast(state, mods)
+  return {
+    name,
+    description,
+    tone,
+    forecast: forecast && {
+      name: forecast.regime.name,
+      tone: forecast.regime.tone,
+      days: forecast.ticksLeft / TICKS_PER_DAY,
+    },
+    leadDays: mods.macroLeadTimeTicks / TICKS_PER_DAY,
+  }
 }
 
 export interface SkillView {
@@ -346,7 +374,7 @@ const BONUS_INFO: readonly {
   { key: 'analystXpMult', label: 'Analyst XP' },
   { key: 'burnoutRateMult', label: 'Burnout speed' },
   { key: 'automationTickSpeedMult', label: 'Automation speed', dormant: true },
-  { key: 'macroLeadTimeTicks', label: 'Macro warning', inSeconds: true, dormant: true },
+  { key: 'macroLeadTimeTicks', label: 'Macro warning', inSeconds: true },
 ]
 
 /** Skips the bonuses that `mods` does not name. */

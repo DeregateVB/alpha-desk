@@ -18,6 +18,8 @@ export const formatShares = (value: number) => shares.format(value)
 
 export const formatPercent = (value: number, digits = 2) => `${(value * 100).toFixed(digits)}%`
 
+export const formatDays = (days: number) => `${days.toFixed(1)} ${days.toFixed(1) === '1.0' ? 'day' : 'days'}`
+
 export function formatBonus({ change, seconds }: BonusView): string {
   if (!change && !seconds) return '–'
   if (change === null) return `+${(seconds ?? 0).toFixed(1)} s`

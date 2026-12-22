@@ -26,6 +26,8 @@ export interface AssetDefinition {
   volatility: number
   /** ETFs only. */
   constituents?: readonly Constituent[]
+  /** ETFs only. The price moves against the constituents. */
+  inverse?: boolean
   /** Annual fund fee, taken out of the dividend yield. 0 for stocks. */
   expenseRatioAnnual: number
   dividendYieldAnnual: number
@@ -72,6 +74,7 @@ export interface GameState {
   staff: StaffMember[]
   upkeep: UpkeepState
   office: OfficeState
+  macro: MacroState
 
   // Future slices. Nothing reads or writes these yet.
   automationRules?: AutomationRule[]
@@ -88,6 +91,34 @@ export interface GameModifiers {
   burnoutRateMult: number
   macroLeadTimeTicks: number
   automationTickSpeedMult: number
+}
+
+// ---------------------------------------------------------------------------
+// Market regimes
+// ---------------------------------------------------------------------------
+
+/** Static registry entry: a mood of the whole market. */
+export interface MarketRegime {
+  id: string
+  name: string
+  description: string
+  /** Which way stocks lean. */
+  tone: 'up' | 'down'
+  /** The regime that follows. */
+  nextId: string
+  /** Added to the yearly log return of every stock. */
+  driftAnnual: number
+  volatilityMult: number
+  /** Length in market days, drawn evenly between the two. */
+  minDays: number
+  maxDays: number
+}
+
+export interface MacroState {
+  regimeId: string
+  startedTick: number
+  /** When the next regime starts. The UI may only show it as a forecast. */
+  shiftTick: number
 }
 
 // ---------------------------------------------------------------------------

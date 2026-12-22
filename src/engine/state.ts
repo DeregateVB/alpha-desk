@@ -2,6 +2,7 @@ import { ASSETS } from '../data/assets'
 import { STARTING_CASH } from '../data/config'
 import { OFFICE_TIERS } from '../data/offices'
 import type { AssetId, AssetState, GameState } from '../types/game'
+import { createMacroState } from './macro'
 import { clampPrice, computeEtfPrice } from './market'
 
 export const SAVE_VERSION = 3
@@ -30,5 +31,6 @@ export function createInitialState(seed: number = Date.now()): GameState {
     staff: [],
     upkeep: { unpaid: 0, paidFromDividends: 0, paidFromCash: 0 },
     office: { tierId: OFFICE_TIERS[0].id, owned: [], installedIds: [] },
+    macro: createMacroState(0),
   }
 }

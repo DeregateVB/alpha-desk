@@ -71,6 +71,27 @@ export const ASSETS: readonly AssetDefinition[] = [
     payoutIntervalTicks: 420,
     dripEnabled: false,
   },
+  {
+    id: 'adxi',
+    ticker: 'ADXI',
+    name: 'Alpha Desk Inverse Index',
+    kind: 'etf',
+    sector: 'Inverse ETF',
+    spriteId: 'asset-adxi',
+    price: 100,
+    basePrice: 100,
+    volatility: 0,
+    inverse: true,
+    constituents: [
+      { assetId: 'nova', weight: 0.5 },
+      { assetId: 'helio', weight: 0.3 },
+      { assetId: 'mercy', weight: 0.2 },
+    ],
+    expenseRatioAnnual: 0.009,
+    dividendYieldAnnual: 0,
+    payoutIntervalTicks: 420,
+    dripEnabled: false,
+  },
 ]
 
 export const ASSETS_BY_ID: ReadonlyMap<AssetId, AssetDefinition> = new Map(
