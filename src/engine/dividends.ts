@@ -1,6 +1,7 @@
 import { ASSETS } from '../data/assets'
 import { SECONDS_PER_YEAR } from '../data/config'
 import type { AssetDefinition, GameModifiers, GameState } from '../types/game'
+import { collectDividendCash } from './automation'
 
 /** Annual yield after bonuses and, for funds, after the expense ratio. */
 export function getNetYield(def: AssetDefinition, mods: GameModifiers): number {
@@ -18,6 +19,7 @@ export function processDividends(state: GameState, dt: number, mods: GameModifie
   const holdings = { ...state.holdings }
   let cash = state.cash
   let paid = 0
+  let paidInCash = 0
 
   for (const def of ASSETS) {
     const asset = assets[def.id]
@@ -45,14 +47,16 @@ export function processDividends(state: GameState, dt: number, mods: GameModifie
       }
     } else {
       cash += accrued
+      paidInCash += accrued
     }
   }
 
-  return {
+  const next = {
     ...state,
     assets,
     holdings,
     cash,
     stats: { ...state.stats, totalDividends: state.stats.totalDividends + paid },
   }
+  return paidInCash > 0 ? collectDividendCash(next, paidInCash) : next
 }

@@ -1,3 +1,4 @@
+import type { RuleUnit } from '../data/automation'
 import type { BonusView } from '../engine/selectors'
 
 /** Display formatting only. */
@@ -19,6 +20,19 @@ export const formatShares = (value: number) => shares.format(value)
 export const formatPercent = (value: number, digits = 2) => `${(value * 100).toFixed(digits)}%`
 
 export const formatDays = (days: number) => `${days.toFixed(1)} ${days.toFixed(1) === '1.0' ? 'day' : 'days'}`
+
+export function formatUnit(value: number, unit: RuleUnit): string {
+  switch (unit) {
+    case 'percent':
+      return `${value < 0 ? '−' : ''}${Math.abs(value).toFixed(1)}%`
+    case 'money':
+      return formatMoney(value)
+    case 'days':
+      return formatDays(value)
+    case 'shares':
+      return formatShares(value)
+  }
+}
 
 export function formatBonus({ change, seconds }: BonusView): string {
   if (!change && !seconds) return '–'

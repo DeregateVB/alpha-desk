@@ -74,6 +74,15 @@ export const RISK_CONTROL_EFFECT = 0.7
 /** Extra edge from an analyst at skill 100, as a share of the trader's own. */
 export const RESEARCH_MAX_BOOST = 1.5
 
+// Automation.
+/** Ticks between two checks of the rules at normal automation speed. */
+export const AUTOMATION_CHECK_INTERVAL_TICKS = 2 * TICKS_PER_DAY
+export const MAX_AUTOMATION_RULES = 12
+export const MAX_RULE_COOLDOWN_TICKS = TICKS_PER_YEAR
+export const AUTOMATION_LOG_LENGTH = 30
+/** Smallest order a rule places, in dollars. */
+export const MIN_RULE_ORDER = 10
+
 // Office and equipment.
 /** Share of everything paid for an item that selling it returns. */
 export const EQUIPMENT_RESALE_SHARE = 0.5

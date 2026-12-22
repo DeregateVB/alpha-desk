@@ -68,7 +68,7 @@ export const EQUIPMENT: readonly EquipmentItem[] = [
   {
     id: 'research-server',
     name: 'Research Servers',
-    description: 'Analysts learn faster, and automation will run faster.',
+    description: 'Analysts learn faster, and automation runs faster.',
     spriteId: 'equipment-research-server',
     slots: 2,
     levels: [

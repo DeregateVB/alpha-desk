@@ -1,19 +1,32 @@
-import { ASSETS } from '../data/assets'
-import { GAME_SPEEDS, HISTORY_LENGTH, MAX_SKILL, MAX_STAFF_LEVEL, TICKS_PER_DAY } from '../data/config'
+import { ASSETS, ASSETS_BY_ID } from '../data/assets'
+import {
+  AUTOMATION_LOG_LENGTH,
+  GAME_SPEEDS,
+  HISTORY_LENGTH,
+  MAX_AUTOMATION_RULES,
+  MAX_SKILL,
+  MAX_STAFF_LEVEL,
+  TICKS_PER_DAY,
+} from '../data/config'
 import { EQUIPMENT_BY_ID } from '../data/equipment'
 import { OFFICE_TIERS } from '../data/offices'
 import { REGIMES_BY_ID } from '../data/regimes'
 import { CANDIDATES_BY_ID } from '../data/staff'
 import type {
   AssetState,
+  AutomationLogEntry,
+  AutomationRule,
+  AutomationState,
   GameSpeed,
   GameState,
   Holding,
   MacroState,
   OfficeState,
   OwnedEquipment,
+  RuleSettings,
   StaffMember,
 } from '../types/game'
+import { getSettingsError, isTriggerType, pickSettings, renumber } from './automationRule'
 import { createMacroState } from './macro'
 import { clampPrice, computeEtfPrice } from './market'
 import { createStaffMember, isValidAssignment } from './staffMember'
@@ -45,6 +58,15 @@ const MIGRATIONS: Readonly<Record<number, (save: RawRecord) => RawRecord>> = {
       ...rest,
       saveVersion: 3,
       office: { tierId: 'home-office', owned: [], installedIds: [] },
+    }
+  },
+  // Version 4 adds automation. The placeholder list before it was never filled.
+  3: (save) => {
+    const { automationRules: _unused, ...rest } = save
+    return {
+      ...rest,
+      saveVersion: 4,
+      automation: { rules: [], log: [], checkProgress: 0, dividendCash: 0 },
     }
   },
 }
@@ -143,6 +165,63 @@ function hydrateMacro(raw: unknown, tick: number): MacroState {
   }
 }
 
+/** Drops rules that no longer make sense, such as one for an unknown asset. */
+function hydrateAutomation(raw: unknown, tick: number): AutomationState {
+  const saved = toRecord(raw)
+  const toPastTick = (value: unknown) =>
+    typeof value === 'number' && value >= 0 ? Math.min(tick, value) : null
+
+  const rules = new Map<string, AutomationRule>()
+  for (const entry of Array.isArray(saved.rules) ? saved.rules : []) {
+    const rule = toRecord(entry)
+    // Checked right below, before anything reads it.
+    const settings = pickSettings(rule as unknown as RuleSettings)
+    if (typeof rule.id !== 'string' || rules.has(rule.id) || getSettingsError(settings)) continue
+    if (rules.size >= MAX_AUTOMATION_RULES) break
+    rules.set(rule.id, {
+      ...settings,
+      id: rule.id,
+      enabled: rule.enabled === true,
+      priority: toNumber(rule.priority, Infinity),
+      lastTriggeredTick: toPastTick(rule.lastTriggeredTick),
+      // Can lie ahead of now, when the rule acted on a forecast.
+      lastRegimeTick: typeof rule.lastRegimeTick === 'number' ? rule.lastRegimeTick : null,
+      runs: toNumber(rule.runs, 0, 0),
+    })
+  }
+
+  const log = (Array.isArray(saved.log) ? saved.log : []).flatMap((entry): AutomationLogEntry[] => {
+    const { tick: at, ruleId, triggerType, actionType, assetId, ...rest } = toRecord(entry)
+    const isKnown =
+      typeof ruleId === 'string' &&
+      isTriggerType(triggerType) &&
+      (actionType === 'buy' || actionType === 'sell') &&
+      typeof assetId === 'string' &&
+      ASSETS_BY_ID.has(assetId)
+    if (!isKnown) return []
+    return [
+      {
+        tick: toNumber(at, 0, 0),
+        ruleId,
+        triggerType,
+        actionType,
+        assetId,
+        shares: toNumber(rest.shares, 0, 0),
+        total: toNumber(rest.total, 0, 0),
+        costs: toNumber(rest.costs, 0, 0),
+        early: rest.early === true,
+      },
+    ]
+  })
+
+  return {
+    rules: renumber([...rules.values()].sort((a, b) => a.priority - b.priority)),
+    log: log.slice(0, AUTOMATION_LOG_LENGTH),
+    checkProgress: toNumber(saved.checkProgress, 0, 0),
+    dividendCash: toNumber(saved.dividendCash, 0, 0),
+  }
+}
+
 /** Fills gaps with defaults and replaces invalid values. */
 function hydrate(save: RawRecord): GameState {
   const defaults = createInitialState()
@@ -208,6 +287,7 @@ function hydrate(save: RawRecord): GameState {
     },
     office: hydrateOffice(save.office),
     macro: hydrateMacro(save.macro, tick),
+    automation: hydrateAutomation(save.automation, tick),
   }
 }
 

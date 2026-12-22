@@ -1,6 +1,15 @@
-import { ASSETS } from '../data/assets'
+import { ASSETS, ASSETS_BY_ID } from '../data/assets'
+import {
+  RULE_TEMPLATES,
+  SIZING_MODES,
+  TRIGGERS,
+  type NumberRange,
+  type RuleUnit,
+} from '../data/automation'
 import {
   BURNOUT_WARNING_LEVEL,
+  MAX_AUTOMATION_RULES,
+  MAX_RULE_COOLDOWN_TICKS,
   MAX_SKILL,
   MAX_STAFF_LEVEL,
   SECONDS_PER_YEAR,
@@ -9,13 +18,18 @@ import {
 } from '../data/config'
 import { EQUIPMENT } from '../data/equipment'
 import { OFFICE_TIERS } from '../data/offices'
+import { REGIMES } from '../data/regimes'
 import { ARCHETYPES_BY_ID, SKILL_LABELS, STAFF_CANDIDATES } from '../data/staff'
 import type {
   AssetDefinition,
+  AutomationRule,
   EquipmentItem,
   GameModifiers,
   GameState,
   OfficeTier,
+  RuleActionType,
+  RuleSizingMode,
+  RuleTarget,
   SlotUsage,
   StaffAssignment,
   StaffCandidate,
@@ -23,6 +37,8 @@ import type {
   StaffRole,
 } from '../types/game'
 import type { SpriteStateKey } from '../types/sprites'
+import { getCheckIntervalDays, planRule } from './automation'
+import { getRuleName } from './automationRule'
 import { getBookLimit, planDesk } from './desk'
 import { getNetYield } from './dividends'
 import { getRegime, getRegimeForecast } from './macro'
@@ -373,7 +389,7 @@ const BONUS_INFO: readonly {
   { key: 'traderXpMult', label: 'Trader XP' },
   { key: 'analystXpMult', label: 'Analyst XP' },
   { key: 'burnoutRateMult', label: 'Burnout speed' },
-  { key: 'automationTickSpeedMult', label: 'Automation speed', dormant: true },
+  { key: 'automationTickSpeedMult', label: 'Automation speed' },
   { key: 'macroLeadTimeTicks', label: 'Macro warning', inSeconds: true },
 ]
 
@@ -551,4 +567,156 @@ function getBonusRows(state: GameState): BonusRow[] {
       total,
     }
   })
+}
+
+export type RuleStatus =
+  | { kind: 'off' | 'done' | 'ready' }
+  | { kind: 'cooldown'; days: number }
+  | { kind: 'watching'; reading: number | null; unit: RuleUnit }
+  | { kind: 'blocked'; reason: string }
+
+export interface RuleField extends NumberRange {
+  label: string
+  value: number
+  unit: RuleUnit
+}
+
+export interface RuleView {
+  id: string
+  name: string
+  priority: number
+  enabled: boolean
+  isFirst: boolean
+  isLast: boolean
+  status: RuleStatus
+  targetKey: string
+  /** Null for rules that do not wait for a regime. */
+  regimeId: string | null
+  threshold: RuleField
+  actionType: RuleActionType
+  actions: RuleActionType[]
+  sizingMode: RuleSizingMode
+  sizingOptions: { mode: RuleSizingMode; label: string }[]
+  /** Null when the sizing mode needs no number. */
+  size: RuleField | null
+  cooldown: RuleField
+  runs: number
+}
+
+export interface ExecutionView {
+  key: string
+  ruleName: string
+  actionType: RuleActionType
+  ticker: string
+  shares: number
+  total: number
+  costs: number
+  early: boolean
+  daysAgo: number
+}
+
+export interface AutomationTabView {
+  rules: RuleView[]
+  maxRules: number
+  checkIntervalDays: number
+  /** Waiting for a sweep rule. Null when no such rule is on. */
+  dividendCash: number | null
+  executions: ExecutionView[]
+}
+
+export interface TargetOption {
+  key: string
+  label: string
+  target: RuleTarget
+}
+
+/** Everything a rule can trade. The key identifies it in a form. */
+export const TARGET_OPTIONS: readonly TargetOption[] = ASSIGNMENT_OPTIONS.flatMap(
+  ({ key, label, assignment }) =>
+    assignment.scope === 'macro' ? [] : { key, label, target: assignment },
+)
+
+export const REGIME_OPTIONS = REGIMES.map(({ id, name }) => ({ id, name }))
+export const TEMPLATE_OPTIONS = RULE_TEMPLATES.map(({ id, name, description }) => ({
+  id,
+  name,
+  description,
+}))
+
+export const daysToTicks = (days: number) => Math.round(days * TICKS_PER_DAY)
+
+export function getAutomationTabView(state: GameState): AutomationTabView {
+  const mods = getModifiers(state)
+  const { rules, log, dividendCash } = state.automation
+  const isSweeping = rules.some((rule) => rule.enabled && rule.triggerType === 'dividends')
+  return {
+    rules: rules.map((rule) => getRuleView(state, rule, mods)),
+    maxRules: MAX_AUTOMATION_RULES,
+    checkIntervalDays: getCheckIntervalDays(mods),
+    dividendCash: isSweeping ? dividendCash : null,
+    executions: log.map((entry) => ({
+      key: `${entry.tick}:${entry.ruleId}`,
+      ruleName: getRuleName(entry),
+      actionType: entry.actionType,
+      ticker: ASSETS_BY_ID.get(entry.assetId)?.ticker ?? entry.assetId,
+      shares: entry.shares,
+      total: entry.total,
+      costs: entry.costs,
+      early: entry.early,
+      daysAgo: Math.floor((state.tick - entry.tick) / TICKS_PER_DAY),
+    })),
+  }
+}
+
+function getRuleView(state: GameState, rule: AutomationRule, mods: GameModifiers): RuleView {
+  const trigger = TRIGGERS[rule.triggerType]
+  const sizing = SIZING_MODES[rule.sizingMode]
+  return {
+    id: rule.id,
+    name: getRuleName(rule),
+    priority: rule.priority,
+    enabled: rule.enabled,
+    isFirst: rule.priority === 1,
+    isLast: rule.priority === state.automation.rules.length,
+    status: getRuleStatus(state, rule, mods),
+    targetKey: getAssignmentKey(rule.target),
+    regimeId: rule.triggerType === 'regime' ? rule.regimeId : null,
+    threshold: {
+      ...trigger.threshold,
+      label: trigger.label,
+      value: rule.threshold,
+      unit: trigger.unit,
+    },
+    actionType: rule.actionType,
+    actions: Object.keys(trigger.names) as RuleActionType[],
+    sizingMode: rule.sizingMode,
+    sizingOptions: trigger.sizingModes.map((mode) => ({
+      mode,
+      label: SIZING_MODES[mode].labels[rule.actionType],
+    })),
+    size: sizing.size && { ...sizing.size, label: 'Size', value: rule.size },
+    cooldown: {
+      label: 'Cooldown',
+      value: rule.cooldownTicks / TICKS_PER_DAY,
+      unit: 'days',
+      min: 0,
+      max: MAX_RULE_COOLDOWN_TICKS / TICKS_PER_DAY,
+      step: 1,
+    },
+    runs: rule.runs,
+  }
+}
+
+function getRuleStatus(state: GameState, rule: AutomationRule, mods: GameModifiers): RuleStatus {
+  const plan = planRule(state, rule, mods)
+  switch (plan.status) {
+    case 'cooldown':
+      return { kind: 'cooldown', days: plan.ticksLeft / TICKS_PER_DAY }
+    case 'watching':
+      return { kind: 'watching', reading: plan.reading, unit: TRIGGERS[rule.triggerType].unit }
+    case 'blocked':
+      return { kind: 'blocked', reason: plan.reason }
+    default:
+      return { kind: plan.status }
+  }
 }
