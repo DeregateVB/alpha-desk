@@ -32,7 +32,9 @@ Engine functions are pure: they return a new state and never mutate the one they
 | `src/engine/desk.ts` | Daily trading by staff, called by `processStaff` |
 | `src/engine/staffMember.ts` | Facts about one person, shared by stages, actions and UI |
 | `src/engine/office.ts` | Facts about the office and gear: seats, slots, levels, resale |
-| `src/engine/automation.ts` | Stubbed stage |
+| `src/engine/macro.ts` | Market regimes and the forecast of the next shift |
+| `src/engine/automation.ts` | The rule engine: cadence, triggers, sizing, orders, log |
+| `src/engine/automationRule.ts` | Checks and facts of one rule, shared by actions, saves and UI |
 | `src/engine/modifiers.ts` | Combines all bonuses |
 | `src/engine/actions.ts`, `trading.ts` | Player actions, trade pricing |
 | `src/engine/state.ts`, `save.ts` | New game, persistence |
@@ -44,11 +46,12 @@ Engine functions are pure: they return a new state and never mutate the one they
 
 `runTick(state, dt)` computes the modifiers once, then runs:
 
-1. `updateMarket`: stock prices, then ETF prices from their constituents
-2. `processDividends`: builds up dividends, then pays cash or reinvests (DRIP)
-3. `processStaff`: XP, levels, burnout and morale, then one desk trade per trader per market day
-4. `runAutomation`: stub
-5. `processUpkeep`: takes salaries, rent and gear upkeep from built-up dividends, then cash, then `upkeep.unpaid`
+1. `updateMacro`: starts the next market regime when the current one is over
+2. `updateMarket`: stock prices, then ETF prices from their constituents
+3. `processDividends`: builds up dividends, then pays cash or reinvests (DRIP)
+4. `processStaff`: XP, levels, burnout and morale, then one desk trade per trader per market day
+5. `runAutomation`: checks the rules by priority and places their orders
+6. `processUpkeep`: takes salaries, rent and gear upkeep from built-up dividends, then cash, then `upkeep.unpaid`
 
 - Each stage is `(state, dt, mods) => GameState`.
 - `dt` is always `TICK_DT` (1/20 s). Game speed runs more ticks and never changes `dt`.
@@ -74,7 +77,7 @@ const MODIFIER_SOURCES = {
 
 To add a new kind of bonus, add the key to `GameModifiers` and `BASE_MODIFIERS`, then use it in the stage it affects and list it in `BONUS_INFO` in `selectors.ts`. An additive key also goes in `OFFSET_KEYS`.
 
-`macroLeadTimeTicks` and `automationTickSpeedMult` are computed but nothing uses them until macro events and automation exist. When they do, clear `dormant` in `BONUS_INFO`.
+A bonus for a system that is not in the game yet is marked `dormant` in `BONUS_INFO`. No bonus is dormant now.
 
 ## Staff
 
@@ -93,15 +96,30 @@ To add a new kind of bonus, add the key to `GameModifiers` and `BASE_MODIFIERS`,
 - Gear in storage gives no bonus, costs no upkeep and takes no slot.
 - `getUpkeepBreakdown` is the only place that adds up running costs. The HUD's overhead coverage uses it too.
 
+## Market regimes
+
+- `REGIMES` in `src/data/regimes.ts` is a cycle: each regime names the next. It sets a drift and a volatility multiplier for all stocks.
+- Drift times average length should cancel out over a full cycle.
+- `state.macro.shiftTick` is the hidden truth. Rules and the UI must go through `getRegimeForecast`, which shows a shift only within `macroLeadTimeTicks`.
+
+## Automation
+
+- Rules are checked every `AUTOMATION_CHECK_INTERVAL_TICKS`, divided by `automationTickSpeedMult`. Cooldowns count normal ticks.
+- `planRule` decides without acting. The engine and the status badges both use it, so they cannot disagree.
+- Orders go through `buyAsset` and `sellAsset`. Each asset is traded by at most one rule per check.
+- Thresholds and sizes are stored in the unit the player sees: whole percents, dollars, days or shares.
+- A regime rule acts once per regime (`lastRegimeTick`). Once the next shift is in sight, the current regime no longer counts.
+- `automation.dividendCash` collects dividends paid as cash, only while a sweep rule is on.
+
 ## How to add things
 
-**Asset.** Append to `ASSETS` in `src/data/assets.ts` and add its sprite. For an ETF: set `kind: 'etf'`, `volatility: 0`, and `constituents` with weights that sum to 1 and refer to stocks only, not other ETFs. `dividendYieldAnnual` is before the expense ratio. Existing saves pick the asset up on load. Never rename or delete a shipped id, because players would lose that holding.
+**Asset.** Append to `ASSETS` in `src/data/assets.ts` and add its sprite. For an ETF: set `kind: 'etf'`, `volatility: 0`, and `constituents` with weights that sum to 1 and refer to stocks only, not other ETFs. `inverse: true` makes it rise when they fall. `dividendYieldAnnual` is before the expense ratio. Existing saves pick the asset up on load. Never rename or delete a shipped id, because players would lose that holding.
 
 **Staff.** Append people to `TRADER_CANDIDATES` or `ANALYST_CANDIDATES` and job types to the archetype arrays beside them. Skill bonuses are in `SKILL_BUFFS` and scope weights beside it, in `src/data/staff.ts`. Never rename or delete a shipped id. For a new role, extend `StaffRole` and the `StaffMember` union, and add a group in `StaffTab`.
 
 **Office or equipment.** Append to `OFFICE_TIERS` (cheapest first) or `EQUIPMENT` with its `modifiers`, and add its sprite. Never rename or delete a shipped id. Do not give an item only dormant bonuses, because buying it would do nothing.
 
-**Automation rule.** Add rules to `state.automationRules` through an action. `runAutomation` evaluates them by ascending `priority` and must trade through `buyAsset` and `sellAsset`. For a new condition, extend `AutomationRule['condition']`.
+**Automation rule.** Append a ready-made rule to `RULE_TEMPLATES` in `src/data/automation.ts`. For a new trigger, extend `RuleTriggerType`, describe it in `TRIGGERS` and measure it in `readTrigger`. For a new way to size orders, extend `RuleSizingMode`, `SIZING_MODES` and `sizeBuy` or `sizeSell`. Never rename a shipped trigger or sizing mode.
 
 **Sprite.** Append to `SPRITES` in `src/data/sprites.ts`, put the file in `public/sprites/`, and render `<Sprite id="..." state="active" size={48} />`. A missing file shows a badge. Sizes are in `public/sprites/README.md`.
 

@@ -39,6 +39,14 @@ export const SPRITES: readonly SpriteDefinition[] = [
     fallback: { text: 'IX', iconPath: 'M12 3l9 5-9 5-9-5zM3 12l9 5 9-5M3 16l9 5 9-5', color: '#b8a5ff' },
     pixelated: true,
   },
+  {
+    id: 'asset-adxi',
+    category: 'assets',
+    alt: 'Alpha Desk Inverse Index logo',
+    states: { idle: { src: 'sprites/assets/adxi.png' } },
+    fallback: { text: 'IV', iconPath: 'M3 6l6 6 4-4 8 9M21 11v6h-6', color: '#ff8078' },
+    pixelated: true,
+  },
 
   // Staff
   {

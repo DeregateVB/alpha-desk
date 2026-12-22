@@ -1,6 +1,7 @@
 import type { GameModifiers, GameState } from '../types/game'
 import { runAutomation } from './automation'
 import { processDividends } from './dividends'
+import { updateMacro } from './macro'
 import { updateMarket } from './market'
 import { getModifiers } from './modifiers'
 import { processStaff } from './staff'
@@ -10,6 +11,7 @@ export type TickStage = (state: GameState, dt: number, mods: GameModifiers) => G
 
 /** Order matters. Each stage sees the result of the stages before it. */
 const STAGES: readonly TickStage[] = [
+  updateMacro,
   updateMarket,
   processDividends,
   processStaff,

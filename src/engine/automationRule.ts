@@ -1,0 +1,63 @@
+import { SIZING_MODES, TRIGGERS } from '../data/automation'
+import { MAX_RULE_COOLDOWN_TICKS } from '../data/config'
+import { REGIMES_BY_ID } from '../data/regimes'
+import type { AutomationRule, AutomationState, RuleSettings, RuleTarget, RuleTriggerType } from '../types/game'
+import { isValidAssignment } from './staffMember'
+
+/** Facts about one rule, shared by the actions, saves and the UI. */
+
+export function createAutomationState(): AutomationState {
+  return { rules: [], log: [], checkProgress: 0, dividendCash: 0 }
+}
+
+export function getRuleName({
+  triggerType,
+  actionType,
+}: Pick<RuleSettings, 'triggerType' | 'actionType'>): string {
+  return TRIGGERS[triggerType].names[actionType] ?? 'Rule'
+}
+
+/** Priority 1 runs first. Closes the gaps that a move or a deletion leaves. */
+export function renumber(rules: readonly AutomationRule[]): AutomationRule[] {
+  return rules.map((rule, index) => ({ ...rule, priority: index + 1 }))
+}
+
+export const isTriggerType = (value: unknown): value is RuleTriggerType =>
+  typeof value === 'string' && Object.hasOwn(TRIGGERS, value)
+
+/** Only the settings, without anything else the object carries. */
+export function pickSettings(source: RuleSettings): RuleSettings {
+  const { triggerType, target, threshold, regimeId, actionType, sizingMode, size, cooldownTicks } =
+    source
+  return { triggerType, target, threshold, regimeId, actionType, sizingMode, size, cooldownTicks }
+}
+
+const isValidTarget = (value: unknown): value is RuleTarget =>
+  isValidAssignment(value) && value.scope !== 'macro'
+
+const isWithin = (value: unknown, { min, max }: { min: number; max: number }) =>
+  typeof value === 'number' && value >= min && value <= max
+
+/** Why the settings cannot work, or null. Also checks settings from a save. */
+export function getSettingsError(settings: RuleSettings): string | null {
+  const { triggerType, actionType, sizingMode, target, regimeId } = settings
+  if (!isTriggerType(triggerType)) return 'Unknown trigger.'
+  const trigger = TRIGGERS[triggerType]
+  if (!Object.hasOwn(trigger.names, actionType)) return 'This trigger cannot do that.'
+  if (!trigger.sizingModes.includes(sizingMode)) return 'This trigger cannot use that size.'
+  if (!isValidTarget(target)) return 'Unknown asset or sector.'
+  if (triggerType === 'regime' && !REGIMES_BY_ID.has(String(regimeId))) return 'Unknown market regime.'
+
+  const { min, max } = trigger.threshold
+  if (!isWithin(settings.threshold, trigger.threshold)) {
+    return `The trigger must be between ${min} and ${max.toLocaleString('en-US')}.`
+  }
+  const { size } = SIZING_MODES[sizingMode]
+  if (size && !isWithin(settings.size, size)) {
+    return `The size must be between ${size.min} and ${size.max.toLocaleString('en-US')}.`
+  }
+  if (!isWithin(settings.cooldownTicks, { min: 0, max: MAX_RULE_COOLDOWN_TICKS })) {
+    return 'The cooldown is out of range.'
+  }
+  return null
+}

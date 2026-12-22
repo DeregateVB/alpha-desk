@@ -26,6 +26,8 @@ export interface AssetDefinition {
   volatility: number
   /** ETFs only. */
   constituents?: readonly Constituent[]
+  /** ETFs only. The price moves against the constituents. */
+  inverse?: boolean
   /** Annual fund fee, taken out of the dividend yield. 0 for stocks. */
   expenseRatioAnnual: number
   dividendYieldAnnual: number
@@ -72,9 +74,10 @@ export interface GameState {
   staff: StaffMember[]
   upkeep: UpkeepState
   office: OfficeState
+  macro: MacroState
+  automation: AutomationState
 
   // Future slices. Nothing reads or writes these yet.
-  automationRules?: AutomationRule[]
   prestige?: PrestigeState
 }
 
@@ -88,6 +91,34 @@ export interface GameModifiers {
   burnoutRateMult: number
   macroLeadTimeTicks: number
   automationTickSpeedMult: number
+}
+
+// ---------------------------------------------------------------------------
+// Market regimes
+// ---------------------------------------------------------------------------
+
+/** Static registry entry: a mood of the whole market. */
+export interface MarketRegime {
+  id: string
+  name: string
+  description: string
+  /** Which way stocks lean. */
+  tone: 'up' | 'down'
+  /** The regime that follows. */
+  nextId: string
+  /** Added to the yearly log return of every stock. */
+  driftAnnual: number
+  volatilityMult: number
+  /** Length in market days, drawn evenly between the two. */
+  minDays: number
+  maxDays: number
+}
+
+export interface MacroState {
+  regimeId: string
+  startedTick: number
+  /** When the next regime starts. The UI may only show it as a forecast. */
+  shiftTick: number
 }
 
 // ---------------------------------------------------------------------------
@@ -260,24 +291,74 @@ export interface SlotUsage {
 }
 
 // ---------------------------------------------------------------------------
-// Stubs for future systems
+// Automation
 // ---------------------------------------------------------------------------
 
-export interface AutomationRule {
+export type RuleTriggerType = 'dip' | 'profit' | 'loss' | 'regime' | 'dividends'
+export type RuleActionType = 'buy' | 'sell'
+/** `percent` is of cash when buying, and of the position when selling. */
+export type RuleSizingMode = 'percent' | 'amount' | 'shares' | 'dividends'
+
+/** One asset, or the best match in a sector. */
+export type RuleTarget = Exclude<StaffAssignment, { scope: 'macro' }>
+
+/** What the player decides about a rule. */
+export interface RuleSettings {
+  triggerType: RuleTriggerType
+  /** What the rule watches and trades. */
+  target: RuleTarget
+  /** In the unit of the trigger: whole percents, dollars or market days. */
+  threshold: number
+  /** Regime rules only: the regime to act on. */
+  regimeId: string | null
+  actionType: RuleActionType
+  sizingMode: RuleSizingMode
+  /** In the unit of the sizing mode. `dividends` ignores it. */
+  size: number
+  cooldownTicks: number
+}
+
+export interface AutomationRule extends RuleSettings {
   id: string
   enabled: boolean
-  /** Lower runs first. */
+  /** 1 runs first. Always the position in the list, plus 1. */
   priority: number
-  assetId: AssetId
-  condition: {
-    metric: 'price' | 'changePct' | 'cash'
-    comparator: 'above' | 'below'
-    value: number
-  }
-  action: { type: 'buy' | 'sell'; quantity: number | 'max' }
-  cooldownTicks: number
-  lastRunTick?: number
+  lastTriggeredTick: number | null
+  /** Start of the regime that a regime rule last acted on. */
+  lastRegimeTick: number | null
+  /** Orders placed so far. */
+  runs: number
 }
+
+/** One order placed by a rule. Stays readable after the rule is deleted. */
+export interface AutomationLogEntry {
+  tick: number
+  ruleId: string
+  triggerType: RuleTriggerType
+  actionType: RuleActionType
+  assetId: AssetId
+  shares: number
+  /** Cash paid or received, costs included. */
+  total: number
+  /** Fee and slippage. */
+  costs: number
+  /** Placed ahead of a regime shift. */
+  early: boolean
+}
+
+export interface AutomationState {
+  rules: AutomationRule[]
+  /** Newest first, up to `AUTOMATION_LOG_LENGTH`. */
+  log: AutomationLogEntry[]
+  /** Counts up to the next check of all rules. */
+  checkProgress: number
+  /** Dividends paid out as cash that no sweep rule has invested yet. */
+  dividendCash: number
+}
+
+// ---------------------------------------------------------------------------
+// Stubs for future systems
+// ---------------------------------------------------------------------------
 
 export interface PrestigeState {
   points: number

@@ -1,7 +1,8 @@
 import { buyAsset, sellAsset, toggleDrip, type TradeQuantity } from '../engine/actions'
-import { getMarketRows, type MarketRow } from '../engine/selectors'
+import { getMarketRows, getRegimeView, type MarketRow } from '../engine/selectors'
 import { gameStore, type GameSnapshot } from '../engine/store'
 import { formatMoney, formatPercent, formatShares, formatSigned } from './format'
+import { RegimeBar } from './RegimeBar'
 import { Sparkline } from './Sparkline'
 import { Sprite } from './Sprite'
 
@@ -12,6 +13,7 @@ const CELL = 'px-3 py-3'
 export function MarketTab({ snapshot }: { snapshot: GameSnapshot }) {
   return (
     <section aria-label="Market and ETFs">
+      <RegimeBar regime={getRegimeView(snapshot.state)} />
       <div className="overflow-x-auto rounded border border-line bg-panel">
         <table className="w-full min-w-[1080px] text-sm tabular-nums">
           <thead className="border-b border-line text-left text-xs text-muted">
