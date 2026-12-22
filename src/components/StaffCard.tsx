@@ -1,8 +1,9 @@
-import { useEffect, useId, useState } from 'react'
+import { useId } from 'react'
 import { assignStaff, fireStaff, toggleStaffRest } from '../engine/actions'
 import { ASSIGNMENT_OPTIONS, type StaffStatus, type StaffView } from '../engine/selectors'
 import { gameStore } from '../engine/store'
 import type { AssignmentScope } from '../types/game'
+import { ConfirmButton } from './ConfirmButton'
 import { formatMoney, formatSigned } from './format'
 import { Meter } from './Meter'
 import { SkillBars } from './SkillBars'
@@ -77,27 +78,15 @@ function RestToggle({ member }: { member: StaffView }) {
   )
 }
 
-/** Needs a second click within four seconds. */
 function FireButton({ member }: { member: StaffView }) {
-  const [armed, setArmed] = useState(false)
-
-  useEffect(() => {
-    if (!armed) return
-    const timer = setTimeout(() => setArmed(false), 4000)
-    return () => clearTimeout(timer)
-  }, [armed])
-
   return (
-    <button
-      type="button"
-      aria-label={armed ? `Confirm firing ${member.name}` : `Fire ${member.name}`}
-      onClick={() =>
-        armed ? gameStore.dispatch((s) => fireStaff(s, member.id)) : setArmed(true)
-      }
-      className={armed ? `${BUTTON} border-down text-down` : BUTTON}
+    <ConfirmButton
+      label={`Fire ${member.name}`}
+      onConfirm={() => gameStore.dispatch((s) => fireStaff(s, member.id))}
+      className={BUTTON}
     >
-      {armed ? 'Sure?' : 'Fire'}
-    </button>
+      Fire
+    </ConfirmButton>
   )
 }
 

@@ -1,6 +1,5 @@
 import { ASSETS, ASSETS_BY_ID } from '../data/assets'
 import {
-  BASE_STAFF_SLOTS,
   BURNOUT_OUTPUT_LOSS,
   MAX_SKILL,
   MIN_MORALE_OUTPUT,
@@ -11,7 +10,6 @@ import {
 import { ANALYST_SCOPE_WEIGHTS, SCOPE_FOCUS, TRADER_SCOPE_WEIGHTS } from '../data/staff'
 import type {
   AssetDefinition,
-  GameState,
   StaffAssignment,
   StaffCandidate,
   StaffMember,
@@ -36,9 +34,6 @@ export function createStaffMember(candidate: StaffCandidate): StaffMember {
     ? { ...person, ...fresh, skills: { ...person.skills } }
     : { ...person, ...fresh, skills: { ...person.skills } }
 }
-
-/** Later: the office tier's `staffSlots`. */
-export const getStaffSlots = (_state: GameState): number => BASE_STAFF_SLOTS
 
 export const isWorking = (member: StaffMember): boolean => !member.resting && !member.burnedOut
 

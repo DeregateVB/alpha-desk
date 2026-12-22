@@ -1,9 +1,10 @@
 import { ASSETS } from '../data/assets'
 import { STARTING_CASH } from '../data/config'
+import { OFFICE_TIERS } from '../data/offices'
 import type { AssetId, AssetState, GameState } from '../types/game'
 import { clampPrice, computeEtfPrice } from './market'
 
-export const SAVE_VERSION = 2
+export const SAVE_VERSION = 3
 
 /** A fresh game. Also supplies defaults for anything an older save lacks. */
 export function createInitialState(seed: number = Date.now()): GameState {
@@ -28,5 +29,6 @@ export function createInitialState(seed: number = Date.now()): GameState {
     stats: { totalDividends: 0, totalFees: 0, realizedPnl: 0 },
     staff: [],
     upkeep: { unpaid: 0, paidFromDividends: 0, paidFromCash: 0 },
+    office: { tierId: OFFICE_TIERS[0].id, owned: [], installedIds: [] },
   }
 }

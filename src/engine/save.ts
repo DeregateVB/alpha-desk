@@ -1,7 +1,17 @@
 import { ASSETS } from '../data/assets'
 import { GAME_SPEEDS, HISTORY_LENGTH, MAX_SKILL, MAX_STAFF_LEVEL } from '../data/config'
+import { EQUIPMENT_BY_ID } from '../data/equipment'
+import { OFFICE_TIERS } from '../data/offices'
 import { CANDIDATES_BY_ID } from '../data/staff'
-import type { AssetState, GameSpeed, GameState, Holding, StaffMember } from '../types/game'
+import type {
+  AssetState,
+  GameSpeed,
+  GameState,
+  Holding,
+  OfficeState,
+  OwnedEquipment,
+  StaffMember,
+} from '../types/game'
 import { clampPrice, computeEtfPrice } from './market'
 import { createStaffMember, isValidAssignment } from './staffMember'
 import { createInitialState, SAVE_VERSION } from './state'
@@ -24,6 +34,16 @@ const MIGRATIONS: Readonly<Record<number, (save: RawRecord) => RawRecord>> = {
     staff: [],
     upkeep: { unpaid: 0, paidFromDividends: 0, paidFromCash: 0 },
   }),
+  // Version 3 adds offices and equipment. Everyone starts in the first office.
+  // A team larger than it seats stays, but cannot grow.
+  2: (save) => {
+    const { equipment: _unused, ...rest } = save
+    return {
+      ...rest,
+      saveVersion: 3,
+      office: { tierId: 'home-office', owned: [], installedIds: [] },
+    }
+  },
 }
 
 const isRecord = (value: unknown): value is RawRecord =>
@@ -77,6 +97,34 @@ function hydrateStaff(raw: unknown): StaffMember[] {
     )
   }
   return [...staff.values()]
+}
+
+/** Drops unknown items and repeats. Installed items that do not fit go to storage. */
+function hydrateOffice(raw: unknown): OfficeState {
+  const saved = toRecord(raw)
+  const tier = OFFICE_TIERS.find((t) => t.id === saved.tierId) ?? OFFICE_TIERS[0]
+
+  const owned = new Map<string, OwnedEquipment>()
+  for (const entry of Array.isArray(saved.owned) ? saved.owned : []) {
+    const { itemId, level } = toRecord(entry)
+    const item = EQUIPMENT_BY_ID.get(String(itemId))
+    if (!item || owned.has(item.id)) continue
+    owned.set(item.id, {
+      itemId: item.id,
+      level: Math.min(item.levels.length, Math.floor(toNumber(level, 1, 1))),
+    })
+  }
+
+  const installed = new Set<string>()
+  let used = 0
+  for (const entry of Array.isArray(saved.installedIds) ? saved.installedIds : []) {
+    const item = EQUIPMENT_BY_ID.get(String(entry))
+    if (!item || !owned.has(item.id) || installed.has(item.id)) continue
+    if (used + item.slots > tier.equipmentSlots) continue
+    installed.add(item.id)
+    used += item.slots
+  }
+  return { tierId: tier.id, owned: [...owned.values()], installedIds: [...installed] }
 }
 
 /** Fills gaps with defaults and replaces invalid values. */
@@ -138,6 +186,7 @@ function hydrate(save: RawRecord): GameState {
       paidFromDividends: toNumber(rawUpkeep.paidFromDividends, 0, 0),
       paidFromCash: toNumber(rawUpkeep.paidFromCash, 0, 0),
     },
+    office: hydrateOffice(save.office),
   }
 }
 
