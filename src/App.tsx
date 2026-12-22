@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react'
 import { MarketTab } from './components/MarketTab'
-import { AutomationTab, OfficeTab, StaffTab } from './components/PlaceholderTabs'
+import { AutomationTab, OfficeTab } from './components/PlaceholderTabs'
+import { StaffTab } from './components/StaffTab'
 import { TopHud } from './components/TopHud'
 import type { GameSnapshot } from './engine/store'
 import { useGame } from './hooks/useGame'
@@ -13,7 +14,7 @@ interface Tab {
 
 const TABS: readonly [Tab, ...Tab[]] = [
   { id: 'market', label: 'Market & ETFs', render: (snapshot) => <MarketTab snapshot={snapshot} /> },
-  { id: 'staff', label: 'Staff', render: () => <StaffTab /> },
+  { id: 'staff', label: 'Staff', render: (snapshot) => <StaffTab snapshot={snapshot} /> },
   { id: 'automation', label: 'Automation', render: () => <AutomationTab /> },
   { id: 'office', label: 'Office & Gear', render: () => <OfficeTab /> },
 ]

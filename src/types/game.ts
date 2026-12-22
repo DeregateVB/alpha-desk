@@ -69,9 +69,10 @@ export interface GameState {
   assets: Record<AssetId, AssetState>
   holdings: Record<AssetId, Holding>
   stats: GameStats
+  staff: StaffMember[]
+  upkeep: UpkeepState
 
   // Future slices. Nothing reads or writes these yet.
-  staff?: StaffMember[]
   automationRules?: AutomationRule[]
   office?: OfficeState
   equipment?: EquipmentItem[]
@@ -91,34 +92,120 @@ export interface GameModifiers {
 }
 
 // ---------------------------------------------------------------------------
-// Stubs for future systems
+// Staff
 // ---------------------------------------------------------------------------
 
 export type StaffRole = 'trader' | 'analyst'
+export type TraderSkill = 'execution' | 'macroSense' | 'riskControl' | 'quant'
+export type AnalystSkill = 'research' | 'macroModeling' | 'valuation' | 'quantResearch'
+export type StaffSkill = TraderSkill | AnalystSkill
 
-export interface StaffArchetype {
+/** Every skill runs from 0 to 100. */
+export type TraderSkills = Record<TraderSkill, number>
+export type AnalystSkills = Record<AnalystSkill, number>
+
+/** What a person covers. `macro` is the whole portfolio. */
+export type StaffAssignment =
+  | { scope: 'macro' }
+  | { scope: 'sector'; sector: string }
+  | { scope: 'ticker'; assetId: AssetId }
+export type AssignmentScope = StaffAssignment['scope']
+
+interface StaffArchetypeBase {
   id: string
-  role: StaffRole
   name: string
   description: string
   spriteId: string
-  hireCost: number
-  salaryPerMinute: number
-  modifiers?: Partial<GameModifiers>
 }
 
-/** A hired person. */
-export interface StaffMember {
+export interface TraderArchetype extends StaffArchetypeBase {
+  role: 'trader'
+  /** Grows fastest when the trader levels up. */
+  primarySkill: TraderSkill
+  /** Portfolio value that a level 1 trader can work. Grows with level. */
+  bookLimit: number
+}
+
+export interface AnalystArchetype extends StaffArchetypeBase {
+  role: 'analyst'
+  primarySkill: AnalystSkill
+}
+
+export type StaffArchetype = TraderArchetype | AnalystArchetype
+
+interface StaffCandidateBase {
+  /** Also the id of the person once hired. */
   id: string
   archetypeId: string
-  role: StaffRole
+  name: string
+  hireCost: number
+  salaryPerMinute: number
+}
+
+export interface TraderCandidate extends StaffCandidateBase {
+  role: 'trader'
+  skills: TraderSkills
+}
+
+export interface AnalystCandidate extends StaffCandidateBase {
+  role: 'analyst'
+  skills: AnalystSkills
+}
+
+export type StaffCandidate = TraderCandidate | AnalystCandidate
+
+/** Lifetime totals of one person. */
+export interface StaffRecord {
+  /** Trading result before costs. For an analyst, what their research added. */
+  grossAlpha: number
+  /** Trading fees and slippage. Always 0 for analysts. */
+  tradingCosts: number
+  salary: number
+}
+
+interface StaffMemberBase {
+  id: string
+  archetypeId: string
   name: string
   level: number
   xp: number
+  salaryPerMinute: number
+  /** 0 = miserable, 1 = delighted. */
+  morale: number
   /** 0 = fresh, 1 = burned out. */
   burnout: number
-  assignedAssetId?: AssetId
+  /** Sent to rest by the player, until the player calls them back. */
+  resting: boolean
+  /** Forced rest. Ends without the player once they have recovered. */
+  burnedOut: boolean
+  assignment: StaffAssignment
+  record: StaffRecord
 }
+
+export interface TraderMember extends StaffMemberBase {
+  role: 'trader'
+  skills: TraderSkills
+}
+
+export interface AnalystMember extends StaffMemberBase {
+  role: 'analyst'
+  skills: AnalystSkills
+}
+
+/** A hired person. */
+export type StaffMember = TraderMember | AnalystMember
+
+export interface UpkeepState {
+  /** Costs that neither dividends nor cash could cover. Settled first. */
+  unpaid: number
+  /** Lifetime totals. */
+  paidFromDividends: number
+  paidFromCash: number
+}
+
+// ---------------------------------------------------------------------------
+// Stubs for future systems
+// ---------------------------------------------------------------------------
 
 export interface AutomationRule {
   id: string

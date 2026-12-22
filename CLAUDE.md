@@ -28,8 +28,10 @@ Engine functions are pure: they return a new state and never mutate the one they
 | `src/types/` | Types only |
 | `src/data/` | Registries and tuning constants |
 | `src/engine/tick.ts` | Runs the stages in order |
-| `src/engine/market.ts`, `dividends.ts` | Working stages |
-| `src/engine/staff.ts`, `automation.ts`, `upkeep.ts` | Stubbed stages |
+| `src/engine/market.ts`, `dividends.ts`, `staff.ts`, `upkeep.ts` | Working stages |
+| `src/engine/desk.ts` | Daily trading by staff, called by `processStaff` |
+| `src/engine/staffMember.ts` | Facts about one person, shared by stages, actions and UI |
+| `src/engine/automation.ts` | Stubbed stage |
 | `src/engine/modifiers.ts` | Combines all bonuses |
 | `src/engine/actions.ts`, `trading.ts` | Player actions, trade pricing |
 | `src/engine/state.ts`, `save.ts` | New game, persistence |
@@ -43,9 +45,9 @@ Engine functions are pure: they return a new state and never mutate the one they
 
 1. `updateMarket`: stock prices, then ETF prices from their constituents
 2. `processDividends`: builds up dividends, then pays cash or reinvests (DRIP)
-3. `processStaff`: stub
+3. `processStaff`: XP, levels, burnout and morale, then one desk trade per trader per market day
 4. `runAutomation`: stub
-5. `processUpkeep`: stub
+5. `processUpkeep`: takes salaries from built-up dividends, then cash, then `upkeep.unpaid`
 
 - Each stage is `(state, dt, mods) => GameState`.
 - `dt` is always `TICK_DT` (1/20 s). Game speed runs more ticks and never changes `dt`.
@@ -63,16 +65,27 @@ const officeModifiers: ModifierSource = (state) => {
   const tier = OFFICE_TIERS.find((t) => t.id === state.office?.tierId)
   return tier?.modifiers ? [tier.modifiers] : []
 }
-const MODIFIER_SOURCES: readonly ModifierSource[] = [officeModifiers]
+const MODIFIER_SOURCES: readonly ModifierSource[] = [staffModifiers, officeModifiers]
 ```
 
 To add a new kind of bonus, add the key to `GameModifiers` and `BASE_MODIFIERS`, then use it in the stage it affects. An additive key also goes in `OFFSET_KEYS`.
+
+`macroLeadTimeTicks` and `automationTickSpeedMult` are computed but nothing uses them until macro events and automation exist. When they do, clear `dormant` in `getTeamBonuses`.
+
+## Staff
+
+- Traders work the shares the player holds. Each trades a slice of their book out and back once per market day. Holdings do not change, and the result goes to cash.
+- No value is worked by two traders, and each asset uses only its best analyst. Narrow assignments choose first. A trader's book is capped by `bookLimit` times level.
+- An analyst's alpha is the extra edge they give the traders who cover the same assets.
+- At full burnout a person rests by force and returns alone. `resting` is the player's own switch.
+- Salaries take accrued dividends before DRIP does. Unpaid costs are a debt that lowers morale, and are settled first.
+- `BASE_STAFF_SLOTS` caps the team until offices exist. Then change `getStaffSlots`.
 
 ## How to add things
 
 **Asset.** Append to `ASSETS` in `src/data/assets.ts` and add its sprite. For an ETF: set `kind: 'etf'`, `volatility: 0`, and `constituents` with weights that sum to 1 and refer to stocks only, not other ETFs. `dividendYieldAnnual` is before the expense ratio. Existing saves pick the asset up on load. Never rename or delete a shipped id, because players would lose that holding.
 
-**Staff role.** Append people to `STAFF_ARCHETYPES`. For a new role, extend `StaffRole` and add a group in `StaffTab`. Behaviour goes in `processStaff`, hiring in a new action, salaries in `getUpkeepPerMinute`, bonuses in a modifier source.
+**Staff.** Append people to `TRADER_CANDIDATES` or `ANALYST_CANDIDATES` and job types to the archetype arrays beside them. Skill bonuses are in `SKILL_BUFFS` and scope weights beside it, in `src/data/staff.ts`. Never rename or delete a shipped id. For a new role, extend `StaffRole` and the `StaffMember` union, and add a group in `StaffTab`.
 
 **Office or equipment.** Append to `OFFICE_TIERS` or `EQUIPMENT` with its `modifiers`. The first time, also add the buy action, the modifier source, and the rent or upkeep.
 

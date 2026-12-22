@@ -27,8 +27,21 @@ export function TopHud({ snapshot }: { snapshot: GameSnapshot }) {
           <Stat
             label="Overhead coverage"
             value={formatPercent(hud.overheadCoverage, 0)}
-            title="Dividends compared with running costs. There are no running costs yet."
+            title={
+              hud.upkeepPerMinute > 0
+                ? `Dividends pay ${formatPercent(hud.overheadCoverage, 0)} of ${formatMoney(hud.upkeepPerMinute)}/min running costs. Cash pays the rest.`
+                : 'Dividends compared with running costs. You have no running costs.'
+            }
+            warn={hud.overheadCoverage < 1}
           />
+          {hud.unpaid > 0 && (
+            <Stat
+              label="Unpaid costs"
+              value={formatMoney(hud.unpaid)}
+              title="Dividends and cash could not cover these. Staff morale falls until they are paid."
+              warn
+            />
+          )}
         </dl>
 
         <div className="flex flex-wrap items-center gap-3">
@@ -66,11 +79,18 @@ export function TopHud({ snapshot }: { snapshot: GameSnapshot }) {
   )
 }
 
-function Stat({ label, value, title }: { label: string; value: string; title?: string }) {
+interface StatProps {
+  label: string
+  value: string
+  title?: string
+  warn?: boolean
+}
+
+function Stat({ label, value, title, warn = false }: StatProps) {
   return (
     <div title={title} className="sm:min-w-28">
       <dt className="text-xs text-muted">{label}</dt>
-      <dd className="text-lg font-semibold tabular-nums">{value}</dd>
+      <dd className={`text-lg font-semibold tabular-nums ${warn ? 'text-down' : ''}`}>{value}</dd>
     </div>
   )
 }

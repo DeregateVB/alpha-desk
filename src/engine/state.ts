@@ -3,7 +3,7 @@ import { STARTING_CASH } from '../data/config'
 import type { AssetId, AssetState, GameState } from '../types/game'
 import { clampPrice, computeEtfPrice } from './market'
 
-export const SAVE_VERSION = 1
+export const SAVE_VERSION = 2
 
 /** A fresh game. Also supplies defaults for anything an older save lacks. */
 export function createInitialState(seed: number = Date.now()): GameState {
@@ -26,5 +26,7 @@ export function createInitialState(seed: number = Date.now()): GameState {
     assets,
     holdings: {},
     stats: { totalDividends: 0, totalFees: 0, realizedPnl: 0 },
+    staff: [],
+    upkeep: { unpaid: 0, paidFromDividends: 0, paidFromCash: 0 },
   }
 }

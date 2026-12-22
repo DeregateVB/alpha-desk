@@ -65,6 +65,54 @@ export const SPRITES: readonly SpriteDefinition[] = [
     fallback: { text: 'AN', color: '#7cb7ff' },
     pixelated: true,
   },
+  {
+    id: 'staff-macro-trader',
+    category: 'staff',
+    alt: 'Macro trader watching the news',
+    states: {
+      idle: { src: 'sprites/staff/macro-trader-idle.png' },
+      active: { src: 'sprites/staff/macro-trader-active.png' },
+      stressed: { src: 'sprites/staff/macro-trader-stressed.png' },
+    },
+    fallback: { text: 'MT', color: '#ffb454' },
+    pixelated: true,
+  },
+  {
+    id: 'staff-quant-trader',
+    category: 'staff',
+    alt: 'Quant trader in front of code',
+    states: {
+      idle: { src: 'sprites/staff/quant-trader-idle.png' },
+      active: { src: 'sprites/staff/quant-trader-active.png' },
+      stressed: { src: 'sprites/staff/quant-trader-stressed.png' },
+    },
+    fallback: { text: 'QT', color: '#ffb454' },
+    pixelated: true,
+  },
+  {
+    id: 'staff-macro-strategist',
+    category: 'staff',
+    alt: 'Macro strategist at a whiteboard',
+    states: {
+      idle: { src: 'sprites/staff/macro-strategist-idle.png' },
+      active: { src: 'sprites/staff/macro-strategist-active.png' },
+      stressed: { src: 'sprites/staff/macro-strategist-stressed.png' },
+    },
+    fallback: { text: 'MS', color: '#7cb7ff' },
+    pixelated: true,
+  },
+  {
+    id: 'staff-quant-researcher',
+    category: 'staff',
+    alt: 'Quant researcher with a model',
+    states: {
+      idle: { src: 'sprites/staff/quant-researcher-idle.png' },
+      active: { src: 'sprites/staff/quant-researcher-active.png' },
+      stressed: { src: 'sprites/staff/quant-researcher-stressed.png' },
+    },
+    fallback: { text: 'QR', color: '#7cb7ff' },
+    pixelated: true,
+  },
 
   // Offices
   {

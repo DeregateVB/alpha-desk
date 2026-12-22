@@ -1,7 +1,9 @@
 import { ASSETS } from '../data/assets'
-import { GAME_SPEEDS, HISTORY_LENGTH } from '../data/config'
-import type { AssetState, GameSpeed, GameState, Holding } from '../types/game'
+import { GAME_SPEEDS, HISTORY_LENGTH, MAX_SKILL, MAX_STAFF_LEVEL } from '../data/config'
+import { CANDIDATES_BY_ID } from '../data/staff'
+import type { AssetState, GameSpeed, GameState, Holding, StaffMember } from '../types/game'
 import { clampPrice, computeEtfPrice } from './market'
+import { createStaffMember, isValidAssignment } from './staffMember'
 import { createInitialState, SAVE_VERSION } from './state'
 
 export const SAVE_KEY = 'alpha-desk:save'
@@ -14,7 +16,15 @@ type RawRecord = Record<string, unknown>
  * `MIGRATIONS[n]` turns a version n save into version n + 1. Only needed when
  * existing data changes shape: new slices get defaults from `hydrate`.
  */
-const MIGRATIONS: Readonly<Record<number, (save: RawRecord) => RawRecord>> = {}
+const MIGRATIONS: Readonly<Record<number, (save: RawRecord) => RawRecord>> = {
+  // Version 2 adds staff and running costs. Nobody could be hired before it.
+  1: (save) => ({
+    ...save,
+    saveVersion: 2,
+    staff: [],
+    upkeep: { unpaid: 0, paidFromDividends: 0, paidFromCash: 0 },
+  }),
+}
 
 const isRecord = (value: unknown): value is RawRecord =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -24,12 +34,58 @@ const toRecord = (value: unknown): RawRecord => (isRecord(value) ? value : {})
 const toNumber = (value: unknown, fallback: number, min = -Infinity): number =>
   typeof value === 'number' && Number.isFinite(value) && value >= min ? value : fallback
 
+const toShare = (value: unknown, fallback: number) => Math.min(1, toNumber(value, fallback, 0))
+
+function hydrateSkills<K extends string>(raw: unknown, defaults: Record<K, number>): Record<K, number> {
+  const saved = toRecord(raw)
+  const skills = { ...defaults }
+  for (const key of Object.keys(defaults) as K[]) {
+    skills[key] = Math.min(MAX_SKILL, toNumber(saved[key], defaults[key], 0))
+  }
+  return skills
+}
+
+/** Drops entries that name no known candidate, and repeats of the same person. */
+function hydrateStaff(raw: unknown): StaffMember[] {
+  const staff = new Map<string, StaffMember>()
+  for (const entry of Array.isArray(raw) ? raw : []) {
+    const saved = toRecord(entry)
+    const candidate = CANDIDATES_BY_ID.get(String(saved.id))
+    if (!candidate || staff.has(candidate.id)) continue
+    const fresh = createStaffMember(candidate)
+    const record = toRecord(saved.record)
+    const common = {
+      level: Math.min(MAX_STAFF_LEVEL, Math.floor(toNumber(saved.level, 1, 1))),
+      xp: toNumber(saved.xp, 0, 0),
+      salaryPerMinute: toNumber(saved.salaryPerMinute, fresh.salaryPerMinute, 0),
+      morale: toShare(saved.morale, fresh.morale),
+      burnout: toShare(saved.burnout, 0),
+      resting: saved.resting === true,
+      burnedOut: saved.burnedOut === true,
+      assignment: isValidAssignment(saved.assignment) ? saved.assignment : fresh.assignment,
+      record: {
+        grossAlpha: toNumber(record.grossAlpha, 0),
+        tradingCosts: toNumber(record.tradingCosts, 0, 0),
+        salary: toNumber(record.salary, 0, 0),
+      },
+    }
+    staff.set(
+      fresh.id,
+      fresh.role === 'trader'
+        ? { ...fresh, ...common, skills: hydrateSkills(saved.skills, fresh.skills) }
+        : { ...fresh, ...common, skills: hydrateSkills(saved.skills, fresh.skills) },
+    )
+  }
+  return [...staff.values()]
+}
+
 /** Fills gaps with defaults and replaces invalid values. */
 function hydrate(save: RawRecord): GameState {
   const defaults = createInitialState()
   const rawAssets = toRecord(save.assets)
   const rawHoldings = toRecord(save.holdings)
   const rawStats = toRecord(save.stats)
+  const rawUpkeep = toRecord(save.upkeep)
 
   const assets: Record<string, AssetState> = {}
   const holdings: Record<string, Holding> = {}
@@ -75,6 +131,12 @@ function hydrate(save: RawRecord): GameState {
       totalDividends: toNumber(rawStats.totalDividends, 0),
       totalFees: toNumber(rawStats.totalFees, 0),
       realizedPnl: toNumber(rawStats.realizedPnl, 0),
+    },
+    staff: hydrateStaff(save.staff),
+    upkeep: {
+      unpaid: toNumber(rawUpkeep.unpaid, 0, 0),
+      paidFromDividends: toNumber(rawUpkeep.paidFromDividends, 0, 0),
+      paidFromCash: toNumber(rawUpkeep.paidFromCash, 0, 0),
     },
   }
 }
