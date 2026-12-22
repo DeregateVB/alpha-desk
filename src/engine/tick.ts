@@ -1,0 +1,29 @@
+import type { GameModifiers, GameState } from '../types/game'
+import { runAutomation } from './automation'
+import { processDividends } from './dividends'
+import { updateMarket } from './market'
+import { getModifiers } from './modifiers'
+import { processStaff } from './staff'
+import { processUpkeep } from './upkeep'
+
+export type TickStage = (state: GameState, dt: number, mods: GameModifiers) => GameState
+
+/** Order matters. Each stage sees the result of the stages before it. */
+const STAGES: readonly TickStage[] = [
+  updateMarket,
+  processDividends,
+  processStaff,
+  runAutomation,
+  processUpkeep,
+]
+
+/**
+ * Advances the game by one fixed step of `dt` seconds. Pure: returns a new state.
+ * Game speed runs more ticks. It never changes `dt`.
+ */
+export function runTick(state: GameState, dt: number): GameState {
+  const mods = getModifiers(state)
+  let next: GameState = { ...state, tick: state.tick + 1 }
+  for (const stage of STAGES) next = stage(next, dt, mods)
+  return next
+}

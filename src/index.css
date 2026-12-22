@@ -1,0 +1,39 @@
+@import 'tailwindcss';
+
+@theme {
+  --font-sans: ui-monospace, 'Cascadia Code', 'JetBrains Mono', 'SF Mono', Menlo, Consolas, monospace;
+  --color-ink: #0a0e0d;
+  --color-panel: #101614;
+  --color-raised: #18201d;
+  --color-line: #26312d;
+  --color-text: #dbe5e0;
+  --color-muted: #8fa199;
+  --color-amber: #ffb454;
+  --color-up: #5fd08a;
+  --color-down: #ff8078;
+}
+
+body {
+  @apply bg-ink text-text antialiased;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-amber);
+  outline-offset: 2px;
+}
+
+button:not(:disabled) {
+  cursor: pointer;
+}
+
+@keyframes sprite-strip {
+  to {
+    background-position-x: var(--sprite-strip-end);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sprite-strip {
+    animation: none !important;
+  }
+}

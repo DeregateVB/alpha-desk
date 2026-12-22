@@ -1,0 +1,104 @@
+import { useEffect, useState } from 'react'
+import { GAME_SPEEDS } from '../data/config'
+import { resetGame, setGameSpeed } from '../engine/actions'
+import { getHudView } from '../engine/selectors'
+import { gameStore, type GameSnapshot } from '../engine/store'
+import { formatMoney, formatPercent } from './format'
+
+const BUTTON = 'rounded border border-line px-3 py-1.5 text-sm hover:bg-raised'
+
+export function TopHud({ snapshot }: { snapshot: GameSnapshot }) {
+  const { state, saveStatus, lastSavedAt } = snapshot
+  const hud = getHudView(state)
+
+  return (
+    <header className="sticky top-0 z-10 border-b border-line bg-panel">
+      <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-8 gap-y-3 px-4 py-3">
+        <h1 className="text-base font-bold text-amber">Alpha Desk</h1>
+
+        <dl className="grid grow grid-cols-2 gap-x-8 gap-y-2 sm:flex sm:flex-wrap">
+          <Stat label="Net worth" value={formatMoney(hud.netWorth)} />
+          <Stat label="Cash" value={formatMoney(hud.cash)} />
+          <Stat
+            label="Dividend $/min"
+            value={formatMoney(hud.dividendsPerMinute)}
+            title="Average income at 1x speed"
+          />
+          <Stat
+            label="Overhead coverage"
+            value={formatPercent(hud.overheadCoverage, 0)}
+            title="Dividends compared with running costs. There are no running costs yet."
+          />
+        </dl>
+
+        <div className="flex flex-wrap items-center gap-3">
+          <div role="group" aria-label="Game speed" className="flex overflow-hidden rounded border border-line">
+            {GAME_SPEEDS.map((speed) => (
+              <button
+                key={speed}
+                type="button"
+                aria-pressed={state.speed === speed}
+                onClick={() => gameStore.dispatch((s) => setGameSpeed(s, speed))}
+                className={`px-3 py-1.5 text-sm -outline-offset-2 ${
+                  state.speed === speed ? 'bg-amber font-semibold text-ink' : 'hover:bg-raised'
+                }`}
+              >
+                {speed === 0 ? 'Pause' : `${speed}x`}
+              </button>
+            ))}
+          </div>
+          <button
+            type="button"
+            onClick={gameStore.save}
+            className={BUTTON}
+            title={lastSavedAt ? `Last saved ${new Date(lastSavedAt).toLocaleTimeString()}` : 'Saves every 10 seconds'}
+          >
+            Save
+          </button>
+          <ResetButton />
+          <span role="status" className="w-24 text-xs text-muted">
+            {saveStatus === 'saved' && 'Saved'}
+            {saveStatus === 'failed' && <span className="text-down">Save failed</span>}
+          </span>
+        </div>
+      </div>
+    </header>
+  )
+}
+
+function Stat({ label, value, title }: { label: string; value: string; title?: string }) {
+  return (
+    <div title={title} className="sm:min-w-28">
+      <dt className="text-xs text-muted">{label}</dt>
+      <dd className="text-lg font-semibold tabular-nums">{value}</dd>
+    </div>
+  )
+}
+
+/** Needs a second click within four seconds. */
+function ResetButton() {
+  const [armed, setArmed] = useState(false)
+
+  useEffect(() => {
+    if (!armed) return
+    const timer = setTimeout(() => setArmed(false), 4000)
+    return () => clearTimeout(timer)
+  }, [armed])
+
+  const onClick = () => {
+    if (!armed) return setArmed(true)
+    gameStore.dispatch(resetGame)
+    gameStore.save()
+    setArmed(false)
+  }
+
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={armed ? 'rounded border border-down px-3 py-1.5 text-sm text-down' : BUTTON}
+    >
+      {armed ? 'Erase game?' : 'Reset'}
+    </button>
+  )
+}

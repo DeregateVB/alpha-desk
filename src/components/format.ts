@@ -1,0 +1,26 @@
+/** Display formatting only. */
+
+const usd = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' })
+const usdCompact = new Intl.NumberFormat('en-US', {
+  style: 'currency',
+  currency: 'USD',
+  notation: 'compact',
+  maximumFractionDigits: 2,
+})
+const shares = new Intl.NumberFormat('en-US', { maximumFractionDigits: 3 })
+
+export const formatMoney = (value: number) =>
+  Math.abs(value) >= 10_000_000 ? usdCompact.format(value) : usd.format(value)
+
+export const formatShares = (value: number) => shares.format(value)
+
+export const formatPercent = (value: number, digits = 2) => `${(value * 100).toFixed(digits)}%`
+
+/** Direction by sign and arrow, so it never depends on colour alone. */
+export function formatSigned(value: number, format: (abs: number) => string) {
+  const text = format(Math.abs(value))
+  if (!/[1-9]/.test(text)) return { text: text, className: 'text-muted' }
+  return value > 0
+    ? { text: `▲ ${text}`, className: 'text-up' }
+    : { text: `▼ ${text}`, className: 'text-down' }
+}
