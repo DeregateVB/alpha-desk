@@ -63,7 +63,7 @@ export function MarketTab({ snapshot, onOpenCompany }: MarketTabProps) {
               <th scope="col" className={`${HEAD} text-right`}>Price</th>
               <th scope="col" className={`${HEAD} text-right`}>Change, {HISTORY_SPAN}</th>
               <th scope="col" className={HEAD}>Last {HISTORY_SPAN}</th>
-              <th scope="col" className={`${HEAD} text-right`}>Yield {PER}</th>
+              <th scope="col" className={`${HEAD} text-right whitespace-nowrap`}>Yield {PER}</th>
               <th scope="col" className={`${HEAD} text-right`}>Company</th>
               <th scope="col" className={`${HEAD} text-right`}>Position</th>
               <th scope="col" className={HEAD}>DRIP</th>
