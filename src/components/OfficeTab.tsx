@@ -253,6 +253,9 @@ function BonusTable({ rows }: { rows: readonly BonusRow[] }) {
           ))}
         </tbody>
       </table>
+      <p className="border-t border-line py-1.5 text-xs text-muted">
+        Bonuses add up. The more a cost is cut already, the less another cut brings.
+      </p>
     </Panel>
   )
 }

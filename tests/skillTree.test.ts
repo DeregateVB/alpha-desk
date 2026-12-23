@@ -18,6 +18,7 @@ import { getModifiers } from '../src/engine/modifiers'
 import { getSalary } from '../src/engine/person'
 import { migrateSave } from '../src/engine/save'
 import { getPointsIn, getSkillPoints, getSkillTree } from '../src/engine/skillTree'
+import { stackMults } from '../src/engine/stacking'
 import { createInitialState } from '../src/engine/state'
 import type { GameState, StaffMember } from '../src/types/game'
 import { runDays } from './helpers'
@@ -108,7 +109,8 @@ test('firm bonuses of a perk count only while the person works', () => {
   const state = start(1)
   const expert = { ...first(state), perks: [step.id] }
   const fee = (member: StaffMember) => getModifiers({ ...state, staff: [member] }).feeMult
-  expect(fee(expert) / fee(first(state))).toBeCloseTo(step.firmModifiers?.feeMult ?? 0)
+  const both = stackMults([fee(first(state)), step.firmModifiers?.feeMult ?? 0])
+  expect(fee(expert)).toBeCloseTo(both)
   expect(fee({ ...expert, resting: true })).toBe(1)
 })
 

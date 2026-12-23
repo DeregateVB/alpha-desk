@@ -684,7 +684,7 @@ const BONUS_INFO: readonly {
   key: keyof GameModifiers
   label: string
   inSeconds?: boolean
-  /** Added instead of multiplied. */
+  /** A plain sum instead of a factor. */
   isOffset?: boolean
   dormant?: boolean
 }[] = [
