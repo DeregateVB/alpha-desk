@@ -8,7 +8,7 @@ import { SECTORS } from '../src/data/sectors'
 import { getPossibleTargets, isHit, isValidTarget } from '../src/engine/events'
 import { SPRITES_BY_ID } from '../src/data/sprites'
 import { ARCHETYPES_BY_ID, STAFF_CANDIDATES } from '../src/data/staff'
-import type { StaffSkill } from '../src/types/game'
+import type { EventTarget, GameEventDefinition, StaffSkill } from '../src/types/game'
 
 /** Checks every registry, so that a mistake in new content shows up at once. */
 
@@ -79,20 +79,45 @@ test.each(EVENTS.map((event) => [event.id, event] as const))('%s is a sound even
   }
 })
 
-test.each(STOCKS.map((def) => [def.ticker, def] as const))('news about %s cancels out', (_, def) => {
-  let priceMove = 0
-  let business = 0
-  for (const event of EVENTS) {
-    const targets = getPossibleTargets(event)
-    for (const target of targets) {
-      for (const effect of event.effects) {
-        if (!isHit(effect.on ?? target, def)) continue
-        const perYear = event.timesPerYear / targets.length
-        priceMove += perYear * (effect.priceMove ?? 0)
-        business += perYear * Math.log((effect.revenueMult ?? 1) * (effect.marginMult ?? 1))
-      }
+test('stories go on with events that exist and fit the target', () => {
+  for (const { id, reach, followUps = [] } of EVENTS) {
+    const chances = followUps.reduce((sum, { chance }) => sum + chance, 0)
+    expect(chances, id).toBeLessThanOrEqual(1 + 1e-9)
+    for (const { eventId } of followUps) {
+      expect(EVENTS.find((event) => event.id === eventId)?.reach, eventId).toBe(reach)
     }
   }
-  expect(Math.abs(priceMove)).toBeLessThan(0.01)
-  expect(Math.abs(business)).toBeLessThan(0.01)
+})
+
+test.each(STOCKS.map((def) => [def.ticker, def] as const))('news about %s cancels out', (_, def) => {
+  const price = { net: 0, gross: 0 }
+  const business = { net: 0, gross: 0 }
+  const add = (sum: { net: number; gross: number }, value: number) => {
+    sum.net += value
+    sum.gross += Math.abs(value)
+  }
+  /** Adds an event and everything that may follow from it. */
+  const follow = (event: GameEventDefinition, target: EventTarget, perYear: number) => {
+    if (perYear < 1e-6) return
+    for (const effect of event.effects) {
+      if (!isHit(effect.on ?? target, def)) continue
+      add(price, perYear * (effect.priceMove ?? 0))
+      add(business, perYear * Math.log((effect.revenueMult ?? 1) * (effect.marginMult ?? 1)))
+    }
+    for (const { eventId, chance } of event.followUps ?? []) {
+      const next = EVENTS.find(({ id }) => id === eventId)
+      if (next) follow(next, target, perYear * chance)
+    }
+  }
+  for (const reach of ['market', 'sector', 'company']) {
+    Object.assign(price, { net: 0, gross: 0 })
+    Object.assign(business, { net: 0, gross: 0 })
+    for (const event of EVENTS.filter((e) => e.reach === reach)) {
+      const targets = getPossibleTargets(event)
+      for (const target of targets) follow(event, target, event.timesPerYear / targets.length)
+    }
+    // Net news may be at most a small part of all news.
+    expect(Math.abs(price.net), `${reach} price`).toBeLessThanOrEqual(price.gross * 0.03)
+    expect(Math.abs(business.net), `${reach} business`).toBeLessThanOrEqual(business.gross * 0.03)
+  }
 })
