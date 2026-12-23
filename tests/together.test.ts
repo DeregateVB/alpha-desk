@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import {
   buyGear,
   fillPosts,
@@ -80,7 +80,10 @@ const withoutFundPrices = (state: GameState): GameState => ({
   ),
 })
 
+// What the old save lacks gets its luck from the clock, so the clock stands still here.
+const clock = vi.spyOn(Date, 'now').mockReturnValue(7)
 const oldGame = migrateSave(saveV4)
+clock.mockRestore()
 
 describe.each([
   ['a new game', createInitialState(7)],

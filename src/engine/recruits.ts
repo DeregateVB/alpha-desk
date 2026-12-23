@@ -15,7 +15,9 @@ import {
 import { ROLES } from '../data/roles'
 import { ARCHETYPES_BY_ID, STAFF_CANDIDATES } from '../data/staff'
 import type { GameState, Recruit, RecruitsState, StaffCandidate, StaffSkills } from '../types/game'
+import { record } from './journal'
 import { nextUniform } from './rng'
+import { drawTraits, findStarTrait, getTraitPriceMult, getTraitStayMult } from './traits'
 
 /**
  * Who can be hired: the people in the registry, and recruits who come and go.
@@ -47,20 +49,25 @@ function createRecruit(rngState: number, number: number, tick: number) {
   const priceAt = ({ base, perSkill, exponent }: typeof RECRUIT_HIRE_COST | typeof RECRUIT_SALARY) =>
     base + perSkill * (primary / 50) ** exponent
 
+  const born = drawTraits(rngState, archetype.role)
+  rngState = born.rngState
+
   const person: StaffCandidate = {
     id: `recruit-${number}`,
     role: archetype.role,
     archetypeId: archetype.id,
     name: `${pick(FIRST_NAMES)} ${pick(LAST_NAMES)}`,
     skills,
-    hireCost: Math.round(priceAt(RECRUIT_HIRE_COST) / 50) * 50,
+    hireCost: Math.round((priceAt(RECRUIT_HIRE_COST) * getTraitPriceMult(born)) / 50) * 50,
     salaryPerMinute: Math.round(priceAt(RECRUIT_SALARY)),
     potential: {
       limit: Math.min(MAX_SKILL, primary + between(RECRUIT_GROWTH, roll() ** RECRUIT_GROWTH_RARITY)),
       guessAt: roll(),
     },
+    traits: born.traits,
   }
-  const recruit: Recruit = { person, leavesTick: tick + between(RECRUIT_STAY_DAYS) * TICKS_PER_DAY }
+  const stayDays = Math.round(between(RECRUIT_STAY_DAYS) * getTraitStayMult(person))
+  const recruit: Recruit = { person, leavesTick: tick + stayDays * TICKS_PER_DAY }
   return { rngState, recruit }
 }
 
@@ -95,6 +102,12 @@ export function updateRecruits(state: GameState): GameState {
   if (pool.length < recruits.pool.length) recruits = { ...recruits, pool }
   if (pool.length < RECRUIT_POOL_SIZE && state.tick >= recruits.nextArrivalTick) {
     recruits = addRecruit(recruits, state.tick)
+    const person = recruits.pool.at(-1)?.person
+    const star = person && findStarTrait(person)
+    if (star) {
+      const label = `${person.name} is looking for a job: ${star.name}`
+      return record({ ...state, recruits }, { kind: 'starRecruit', subjectId: person.id, label })
+    }
   }
   return recruits === state.recruits ? state : { ...state, recruits }
 }

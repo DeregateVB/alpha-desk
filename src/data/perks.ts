@@ -1,23 +1,14 @@
 import type { Perk } from '../types/game'
 import { PERSONAL_ITEMS } from './items'
 import { SKILL_STEPS } from './skillTrees'
+import { TRAITS } from './traits'
 
 /**
  * Everything a person can have. Skill tree steps are written in `skillTrees.ts`,
- * and personal items in `items.ts`. Append traits here. A perk that is deleted
- * disappears from saves.
- *
- * Example of a trait with a good and a bad side:
- *
- *   {
- *     id: 'night-owl',
- *     kind: 'trait',
- *     name: 'Night owl',
- *     description: 'Gets more done, but tires faster.',
- *     modifiers: { outputMult: 1.1, burnoutRateMult: 1.2 },
- *   }
+ * personal items in `items.ts` and what people are born with in `traits.ts`. A perk
+ * that is deleted disappears from saves.
  */
-export const PERKS: readonly Perk[] = [...SKILL_STEPS, ...PERSONAL_ITEMS]
+export const PERKS: readonly Perk[] = [...SKILL_STEPS, ...PERSONAL_ITEMS, ...TRAITS]
 
 export const PERKS_BY_ID: ReadonlyMap<string, Perk> = new Map(
   PERKS.map((perk) => [perk.id, perk]),

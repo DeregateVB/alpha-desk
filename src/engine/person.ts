@@ -1,5 +1,5 @@
 import { PERKS_BY_ID } from '../data/perks'
-import type { GameModifiers, PersonModifiers, StaffMember } from '../types/game'
+import type { GameModifiers, Learner, Perk, PersonModifiers, StaffMember } from '../types/game'
 import { stackModifiers } from './stacking'
 
 /** The modifier pipeline of one person. Firm-wide bonuses are combined in `modifiers.ts`. */
@@ -21,16 +21,28 @@ export const BASE_PERSON_MODIFIERS: Readonly<PersonModifiers> = {
   tickerFocusMult: 1,
 }
 
+/**
+ * Everything that changes how a person works: what they were born with, and what they
+ * got since then. Every pipeline asks this, so nobody else needs to know where a perk is
+ * from.
+ */
+export const getPerks = ({ traits = [], perks }: Pick<Learner, 'traits' | 'perks'>): Perk[] =>
+  [...traits, ...perks].flatMap((id) => PERKS_BY_ID.get(id) ?? [])
+
 /** The only place where personal bonuses are combined. */
-export function getPersonModifiers(member: StaffMember): Readonly<PersonModifiers> {
-  if (member.perks.length === 0) return BASE_PERSON_MODIFIERS
-  const parts = member.perks.flatMap((id) => PERKS_BY_ID.get(id)?.modifiers ?? [])
-  return stackModifiers(BASE_PERSON_MODIFIERS, parts)
+export function getPersonModifiers(
+  member: Pick<Learner, 'traits' | 'perks'>,
+): Readonly<PersonModifiers> {
+  const perks = getPerks(member)
+  if (perks.length === 0) return BASE_PERSON_MODIFIERS
+  return stackModifiers(BASE_PERSON_MODIFIERS, perks.map(({ modifiers }) => modifiers))
 }
 
 /** What the perks of one person do for the whole firm. */
 export const getFirmContributions = (member: StaffMember): Partial<GameModifiers>[] =>
-  member.perks.flatMap((id) => PERKS_BY_ID.get(id)?.firmModifiers ?? [])
+  getPerks(member).flatMap(({ firmModifiers }) => firmModifiers ?? [])
 
-export const getSalary = (member: StaffMember): number =>
+export const getSalary = (
+  member: Pick<Learner, 'traits' | 'perks'> & Pick<StaffMember, 'salaryPerMinute'>,
+): number =>
   member.salaryPerMinute * getPersonModifiers(member).salaryMult
