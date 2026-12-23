@@ -246,17 +246,24 @@ function reviewPost(
   return withPerson(company, next, post.id, planned.person).management ?? next
 }
 
-/** One market day: everyone learns, and now and then the CEO looks at the team. */
-export function runManagement(state: GameState, company: CompanyState): CompanyState {
+/** Everyone who runs a subsidiary learns for one market day, or a share of it. */
+export function learnInTeam(company: CompanyState, share = 1): CompanyState {
   if (!company.management) return company
   const { ceo, team } = company.management
-  let management: ManagementState = {
+  const management: ManagementState = {
     ...company.management,
-    ceo: learnForADay(ceo),
+    ceo: learnForADay(ceo, share),
     team: Object.fromEntries(
-      Object.entries(team).map(([id, person]) => [id, learnForADay(person)]),
+      Object.entries(team).map(([id, person]) => [id, learnForADay(person, share)]),
     ),
   }
+  return { ...company, management }
+}
+
+/** One market day: everyone learns, and now and then the CEO looks at the team. */
+export function runManagement(state: GameState, company: CompanyState): CompanyState {
+  let { management } = learnInTeam(company)
+  if (!management) return company
   if (state.tick >= management.reviewTick) {
     for (const post of MANAGEMENT_POSTS) {
       management = reviewPost(state, company, management, post, String(state.tick))

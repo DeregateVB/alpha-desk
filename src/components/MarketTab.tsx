@@ -70,7 +70,7 @@ export function MarketTab({ snapshot, onOpenCompany }: MarketTabProps) {
       </div>
       <p role="alert" className="mt-3 min-h-5 text-sm text-down">{snapshot.error}</p>
       <p className="max-w-prose text-sm text-muted">
-        One market day passes each second at 1x. DRIP reinvests dividends into the same asset
+        One market day passes each second. DRIP reinvests dividends into the same asset
         instead of paying cash.
       </p>
     </section>
