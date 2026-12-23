@@ -19,6 +19,7 @@ import type {
 } from '../types/game'
 import { readCurve } from './decision'
 import { getFactoryModifiers } from './keyPeople'
+import { getManagementModifiers } from './management'
 import { getControl } from './ownership'
 import { getUsualLevel } from './quality'
 
@@ -53,7 +54,10 @@ export function getResearchCost(
   // What most others know already can be learned from them.
   const known = Math.max(RESEARCH_CATCH_UP, technology / getUsualLevel(goods, goodId))
   const { researchPriceMult, catchUpPriceMult } = getFactoryModifiers(company.factory)
-  const price = researchPriceMult * (known < 1 ? known * catchUpPriceMult : 1)
+  const price =
+    researchPriceMult *
+    getManagementModifiers(company).researchPriceMult *
+    (known < 1 ? known * catchUpPriceMult : 1)
   const years = RESEARCH_YEARS * technology ** RESEARCH_HARDER * price
   const speed = readCurve(RESEARCH_SPEED, officerSkill)
   return (years * share * getUsualResearch(company) * getSizeCost(company)) / speed

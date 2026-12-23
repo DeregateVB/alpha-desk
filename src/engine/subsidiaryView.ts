@@ -1,0 +1,236 @@
+import { MANAGER_HIRE_COST, MAX_STAFF_LEVEL, STAKE_SALE_COST } from '../data/config'
+import { GOODS_BY_ID } from '../data/goods'
+import { KEY_POSTS_BY_ID } from '../data/keyPeople'
+import { CEO_CANDIDATES, MANAGEMENT_POSTS } from '../data/management'
+import type { CeoCandidate, CompanyId, CompanyState, GameState, GoodId, KeyPerson } from '../types/game'
+import { getAccount } from './accounts'
+import { getResults } from './company'
+import { viewProduct, type QualityView } from './companyPage'
+import { getMainCompany } from './factory'
+import { getKeyResetCost, getKeySalary, MANAGER_SLOT } from './keyPeople'
+import { getDutySkill, getManagementModifiers, getManagementWages, getReviewDays } from './management'
+import { getSkillTreeView, type SkillTreeView } from './selectors'
+import { getXpToNextLevel } from './staffMember'
+import { getPrivateWorth } from './stakes'
+import {
+  buysFrom,
+  getSubsidiaries,
+  getSupplies,
+  getTakeoverOffers,
+  lowersQuality,
+  type Relation,
+} from './subsidiaries'
+
+/** Derived values for the companies that belong to the player's own. Only reads. */
+
+export interface GroupView {
+  cash: number
+  /** What all of them bring per year, and what is saved by buying from them. */
+  profitAnnual: number
+  savedAnnual: number
+  companies: SubsidiaryView[]
+  offers: { relation: Relation; title: string; hint: string; entries: OfferView[] }[]
+}
+
+export interface ManagerView {
+  id: string
+  name: string
+  skill: number
+  wageAnnual: number
+  level: number
+  /** Share of the way to the next level. 1 at the highest. */
+  progress: number
+  skillTree: SkillTreeView
+}
+
+export interface SubsidiaryView {
+  id: CompanyId
+  name: string
+  products: { name: string; quality: QualityView }[]
+  revenueAnnual: number
+  profitAnnual: number
+  /** Of everyone who runs it. Part of its costs. */
+  wagesAnnual: number
+  /** What a sale would bring now. */
+  saleValue: number
+  supplies: SupplyView[]
+  ceo: ManagerView
+  /** What the CEO is like when customers want more than the team can handle. */
+  style: string
+  /** Until the CEO looks at the team again. */
+  reviewDays: number
+  posts: { id: string; name: string; description: string; person: ManagerView | null; skill: number }[]
+  candidates: CeoOption[]
+  /** People of the player's own factory who could go there. */
+  ownPeople: { slot: string; name: string; skill: number; job: string }[]
+}
+
+export interface SupplyView {
+  goodId: GoodId
+  name: string
+  isUsed: boolean
+  neededAnnual: number
+  deliveredAnnual: number
+  savedAnnual: number
+  /** The player's own products would get worse. */
+  lowersQuality: boolean
+}
+
+export interface CeoOption {
+  id: string
+  name: string
+  skill: number
+  style: string
+  wageAnnual: number
+  hireCost: number
+  status: 'hired' | 'available' | 'tooExpensive' | 'busy'
+}
+
+export interface OfferView {
+  id: CompanyId
+  name: string
+  productName: string
+  quality: number
+  revenueAnnual: number
+  profitAnnual: number
+  growth: number
+  price: number
+  canPay: boolean
+}
+
+/** Null before the player has founded a company. */
+export function getGroupView(state: GameState): GroupView | null {
+  const main = getMainCompany(state)
+  if (!main) return null
+  const cash = getAccount(state, main.id)?.cash ?? 0
+  const subsidiaries = getSubsidiaries(state)
+  const busy = new Set(subsidiaries.map(({ company }) => company.management?.ceo.id))
+  const { profit = 0, supply = 0 } = main.company.groupIncome ?? {}
+  const getEntries = (relation: Relation) =>
+    getTakeoverOffers(state, relation).map(
+      ({ id, company, price, growth }): OfferView => ({
+        id,
+        name: company.name,
+        productName: getProductNames(company),
+        quality: Math.max(...company.lines.map(({ quality }) => quality)),
+        revenueAnnual: company.revenueAnnual,
+        profitAnnual: getResults(state, company).profitAnnual,
+        growth: Math.exp(growth) - 1,
+        price,
+        canPay: price <= cash,
+      }),
+    )
+  return {
+    cash,
+    profitAnnual: profit,
+    savedAnnual: supply,
+    companies: subsidiaries.flatMap(({ id, company }) => {
+      const { management } = company
+      if (!management) return []
+      const { teamWageMult } = getManagementModifiers(company)
+      return {
+        id,
+        name: company.name,
+        products: company.lines.map((line) => ({
+          name: getGoodName(line.goodId),
+          quality: viewProduct(state, line),
+        })),
+        ...getResults(state, company),
+        wagesAnnual: getManagementWages(company),
+        saleValue: getPrivateWorth(state, company) * (1 - STAKE_SALE_COST),
+        supplies: getSupplies(main.company, company).map((entry) => ({
+          ...entry,
+          name: getGoodName(entry.goodId),
+          isUsed: buysFrom(main.company, entry.goodId, id),
+          lowersQuality: lowersQuality(state, main.company, entry.goodId, id),
+        })),
+        ceo: viewManager(management.ceo, cash, 1),
+        style: getStyle(company.leader?.boldness ?? 0.5),
+        reviewDays: getReviewDays(management, state.tick),
+        posts: MANAGEMENT_POSTS.map(({ id: postId, name, description, duty }) => {
+          const person = management.team[postId]
+          return {
+            id: postId,
+            name,
+            description,
+            person: person ? viewManager(person, cash, teamWageMult) : null,
+            skill: getDutySkill(company, duty) ?? 0,
+          }
+        }),
+        candidates: CEO_CANDIDATES.map((candidate) =>
+          viewCandidate(candidate, management.ceo, busy, cash),
+        ),
+        ownPeople: getOwnPeople(main.factory.manager, main.factory.keyPeople),
+      }
+    }),
+    offers: [
+      {
+        relation: 'supplier',
+        title: 'Suppliers',
+        hint: 'They make what your company needs. With a good CEO you buy from them for less.',
+        entries: getEntries('supplier'),
+      },
+      {
+        relation: 'rival',
+        title: 'Rivals',
+        hint: 'They make the same as you, so you earn from their customers too.',
+        entries: getEntries('rival'),
+      },
+    ],
+  }
+}
+
+const getGoodName = (goodId: GoodId): string => GOODS_BY_ID.get(goodId)?.name ?? goodId
+
+const getProductNames = ({ lines }: CompanyState): string =>
+  lines.map(({ goodId }) => getGoodName(goodId)).join(', ')
+
+/** The limits are only words for the player. */
+function getStyle(boldness: number): string {
+  if (boldness < 0.34) return 'Careful'
+  return boldness > 0.66 ? 'Bold' : 'Balanced'
+}
+
+const viewManager = (person: KeyPerson, cash: number, wageMult: number): ManagerView => ({
+  id: person.id,
+  name: person.name,
+  skill: person.skill,
+  wageAnnual: getKeySalary(person) * wageMult,
+  level: person.level,
+  progress: person.level < MAX_STAFF_LEVEL ? person.xp / getXpToNextLevel(person.level) : 1,
+  skillTree: getSkillTreeView(person, cash, (branch) => getKeyResetCost(person, branch)),
+})
+
+function viewCandidate(
+  { id, name, skill, salaryAnnual, boldness }: CeoCandidate,
+  ceo: KeyPerson,
+  busy: ReadonlySet<string | undefined>,
+  cash: number,
+): CeoOption {
+  const hireCost = salaryAnnual * MANAGER_HIRE_COST
+  const isHired = ceo.id === id
+  let status: CeoOption['status'] = cash >= hireCost ? 'available' : 'tooExpensive'
+  if (busy.has(id)) status = isHired ? 'hired' : 'busy'
+  return {
+    id,
+    name,
+    skill: isHired ? ceo.skill : skill,
+    style: getStyle(boldness),
+    wageAnnual: isHired ? getKeySalary(ceo) : salaryAnnual,
+    hireCost,
+    status,
+  }
+}
+
+const getOwnPeople = (
+  manager: KeyPerson | null,
+  keyPeople: Readonly<Record<string, KeyPerson>>,
+): SubsidiaryView['ownPeople'] => [
+  ...(manager ? [{ slot: MANAGER_SLOT, name: manager.name, skill: manager.skill, job: 'Factory manager' }] : []),
+  ...Object.entries(keyPeople).map(([slot, { name, skill }]) => ({
+    slot,
+    name,
+    skill,
+    job: KEY_POSTS_BY_ID.get(slot)?.name ?? slot,
+  })),
+]

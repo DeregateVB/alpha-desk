@@ -198,6 +198,8 @@ const NEWS_KINDS: Partial<
     tone: 'mixed',
   }),
   stakeLost: () => ({ targetName: 'Your stake is lost', tone: 'down' }),
+  takenOver: () => ({ targetName: 'Now part of your group', tone: 'up' }),
+  subsidiaryClosed: () => ({ targetName: 'Your subsidiary is gone', tone: 'down' }),
   fundClosed: () => ({ targetName: null, tone: 'down' }),
   delisted: ({ targetId }, state) => ({
     targetName: getNameOfId(state, targetId),

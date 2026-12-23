@@ -191,6 +191,9 @@ function Overview({ view }: { view: FactoryView }) {
           <Fact label="Profit / year">
             <span className={profit.className}>{profit.text}</span>
           </Fact>
+          {view.groupIncome !== null && (
+            <Fact label="From subsidiaries / year">{formatWholeMoney(view.groupIncome)}</Fact>
+          )}
           <Fact label={`Price of ${view.productName.toLowerCase()}`}>
             {formatPercent(view.productPrice, 0)} of normal
           </Fact>

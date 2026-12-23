@@ -258,6 +258,61 @@ export interface CompanyState {
   fixedCostsAnnual?: number
   /** Sites and lines in detail. Missing: it always has enough of them. */
   factory?: FactoryState
+  /** The people who run a subsidiary. Missing: `leader` stands for all of them. */
+  management?: ManagementState
+  /** What it gets from the companies it owns, per year. Worked out once a day. */
+  groupIncome?: GroupIncome
+}
+
+// ---------------------------------------------------------------------------
+// Subsidiaries
+// ---------------------------------------------------------------------------
+
+/** Someone who could run a subsidiary. */
+export interface CeoCandidate extends FactoryManager {
+  /** As for a `CompanyLeader`. */
+  boldness: number
+}
+
+export type ManagementDuty = 'costs' | 'growth' | 'research'
+
+/** A job below the CEO. See `src/data/management.ts`. */
+export interface ManagementPost {
+  id: string
+  name: string
+  description: string
+  duty: ManagementDuty
+}
+
+export interface ManagementState {
+  /** Their skill is copied to `leader` once a day, so everything else keeps reading that. */
+  ceo: KeyPerson
+  /** By the id of the job. The CEO does the rest on the side. */
+  team: Record<ManagementPost['id'], KeyPerson>
+  /** When the CEO thinks about the team again. */
+  reviewTick: number
+  /** Their own random numbers, so that no subsidiary ever changes the market. */
+  rngState: number
+}
+
+export interface GroupIncome {
+  /** Profits of the subsidiaries, less their losses. */
+  profit: number
+  /** What is saved by buying from them. Below 0 when they deliver badly. */
+  supply: number
+}
+
+/** Bonuses for a subsidiary, from the skill trees of the people who run it. All multiply. */
+export interface CompanyModifiers {
+  /** Everything that making its products costs. */
+  costMult: number
+  growthMult: number
+  researchPriceMult: number
+  /** What its owner saves by buying from it. */
+  supplyMult: number
+  /** Skill of the people that the CEO finds, for the same wage. */
+  teamSkillMult: number
+  teamWageMult: number
 }
 
 // ---------------------------------------------------------------------------
@@ -589,6 +644,8 @@ export type JournalKind =
   | 'fundClosed'
   | 'gemFound'
   | 'stakeLost'
+  | 'takenOver'
+  | 'subsidiaryClosed'
   | 'falseRumour'
 
 /** What one analyst believes about a story, before or while it happens. */
@@ -780,6 +837,8 @@ export interface Perk {
   firmModifiers?: Partial<GameModifiers>
   /** What it does for the factory that the person works in. */
   factoryModifiers?: Partial<FactoryModifiers>
+  /** What it does for the subsidiary that the person helps to run. */
+  companyModifiers?: Partial<CompanyModifiers>
 }
 
 /** One step of a skill tree. */

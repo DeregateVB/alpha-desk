@@ -106,7 +106,7 @@ export const getKeySalary = ({ salaryAnnual, perks }: KeyPerson): number =>
 // Learning --------------------------------------------------------------------
 
 /** One day at work. A level brings skill, a point for the tree and a higher wage. */
-function learnForADay(person: KeyPerson): KeyPerson {
+export function learnForADay(person: KeyPerson): KeyPerson {
   if (person.level >= MAX_STAFF_LEVEL) return followPlan(person)
   const xp = person.xp + KEY_XP_PER_DAY
   const needed = getXpToNextLevel(person.level)

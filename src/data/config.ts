@@ -367,6 +367,22 @@ export const LISTING_FEE = 0.07
 /** Smaller companies are not worth the effort to investors. */
 export const MIN_LISTING_PROFIT = 2_000_000
 
+// Subsidiaries.
+/** Paid on top of what the owners ask, because the buyer gets to decide everything. */
+export const TAKEOVER_PREMIUM = 1.25
+/** Companies that the player can pick from, for suppliers and for rivals. */
+export const TAKEOVER_CHOICES = 6
+/** How often a CEO thinks about the team, and how many people they meet for each job. */
+export const TEAM_REVIEW_DAYS = 84
+export const TEAM_APPLICANTS = 5
+export const APPLICANT_SKILL = { mean: 45, spread: 18 } as const
+/** The wage of a manager in a subsidiary. It rises by this power of e per point of skill. */
+export const MANAGEMENT_WAGE = { base: 10_000, growth: 0.034 } as const
+/** A CEO earns this many times as much as a manager of the same skill. */
+export const CEO_WAGE = 2
+/** Years that count when a CEO asks what growth is worth. */
+export const TEAM_GROWTH_YEARS = 3
+
 // Joining and leaving the stock market.
 /** First price of one share. The number of shares follows from the company's size. */
 export const IPO_SHARE_PRICE = 20

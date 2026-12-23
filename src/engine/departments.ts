@@ -28,6 +28,7 @@ import { getResults } from './company'
 import { getFactoryModifiers } from './keyPeople'
 import { decide, readCurve, type Option } from './decision'
 import { getDutySkill, getLineUpkeep } from './factory'
+import { getDutySkill as getManagerSkill } from './management'
 import { getLineQuality, getQualityStrength } from './quality'
 import { getResearchCost, getUsualResearch } from './research'
 import { forkRng } from './rng'
@@ -203,10 +204,14 @@ export const DEPARTMENTS: readonly Department[] = [hiring, training, production,
  * elsewhere good leaders find good people.
  */
 export const getOfficerSkill = (
-  { factory, leader }: CompanyState,
+  company: CompanyState,
   id: DepartmentId,
   { skill }: DepartmentState,
-): number => (factory && getDutySkill(factory, id)) ?? leader?.skill ?? skill
+): number =>
+  (company.factory && getDutySkill(company.factory, id)) ??
+  (id === 'research' ? getManagerSkill(company, 'research') : null) ??
+  company.leader?.skill ??
+  skill
 
 /**
  * Once per market day: budgets come in, and officers who have a decision due make it.

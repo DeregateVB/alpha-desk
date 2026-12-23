@@ -122,3 +122,25 @@ export const RESEARCH_SPEED: SkillCurve = [
   [70, 1.2],
   [99, 1.5],
 ]
+
+/** What a head of production adds to the costs of a subsidiary, as a share of them. */
+export const PRODUCTION_COSTS: SkillCurve = [
+  [1, 0.03],
+  [20, 0.015],
+  [50, 0],
+  [70, -0.01],
+  [99, -0.025],
+]
+
+/**
+ * What the owner saves on everything it buys from a subsidiary, by the skill of the CEO.
+ * A bad one sends the wrong parts too late.
+ */
+export const SUPPLY_SAVING: SkillCurve = [
+  [1, -0.08],
+  [20, -0.03],
+  [35, 0],
+  [50, 0.03],
+  [70, 0.06],
+  [99, 0.1],
+]

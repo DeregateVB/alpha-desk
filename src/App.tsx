@@ -11,6 +11,7 @@ import { NewsTicker } from './components/NewsTicker'
 import { OfficeTab } from './components/OfficeTab'
 import { RescueBanner } from './components/RescueBanner'
 import { StaffTab } from './components/StaffTab'
+import { SubsidiariesTab } from './components/SubsidiariesTab'
 import { TopHud } from './components/TopHud'
 import type { GameSnapshot } from './engine/store'
 import { useGame } from './hooks/useGame'
@@ -46,6 +47,7 @@ const TABS: readonly [Tab, ...Tab[]] = [
   },
   { id: 'gems', label: 'Hidden Gems', render: (snapshot) => <GemsTab snapshot={snapshot} /> },
   { id: 'factory', label: 'My Company', render: (snapshot, { openCompany }) => <FactoryTab snapshot={snapshot} onOpenCompany={openCompany} /> },
+  { id: 'subsidiaries', label: 'Subsidiaries', render: (snapshot) => <SubsidiariesTab snapshot={snapshot} /> },
   { id: 'fund', label: 'My Fund', render: (snapshot) => <FundTab snapshot={snapshot} /> },
   { id: 'news', label: 'News', render: (snapshot) => <NewsTab snapshot={snapshot} /> },
   { id: 'staff', label: 'Staff', render: (snapshot) => <StaffTab snapshot={snapshot} /> },

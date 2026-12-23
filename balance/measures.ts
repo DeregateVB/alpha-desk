@@ -329,3 +329,31 @@ export const stakesBought: Measure = {
     }
   },
 }
+
+/** For an owner who keeps them: what they brought so far, and will bring in the next years. */
+export const groupResult: Measure = {
+  id: 'groupResult',
+  label: 'Brought in, and in the next years',
+  format: dollars,
+  start: () => {
+    let brought = 0
+    return {
+      watch: (state) => {
+        brought += getGroupIncome(state) / DAYS_PER_YEAR
+      },
+      read: (state) => brought + YEARS_OF_PROFIT * getGroupIncome(state),
+    }
+  },
+}
+
+const getGroupIncome = (state: GameState): number => {
+  const { profit = 0, supply = 0 } = getMainCompany(state)?.company.groupIncome ?? {}
+  return profit + supply
+}
+
+export const groupProfit: Measure = {
+  id: 'groupProfit',
+  label: 'Profit and savings per year at the end',
+  format: dollars,
+  start: () => ({ read: getGroupIncome }),
+}

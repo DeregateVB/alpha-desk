@@ -516,6 +516,228 @@ const FAST_FOLLOWER: SkillBranch = {
   ],
 }
 
+/** Pays off in a large company, where wages are a small part of the costs. */
+const TALENT_MAGNET: SkillBranch = {
+  id: 'ceo-talent-magnet',
+  name: 'Talent magnet',
+  description: 'Finds better people for every job. Best for a large company with good margins. A small one cannot pay for them.',
+  steps: [
+    step(1, {
+      id: 'ceo-good-name',
+      name: 'Good name',
+      description: 'Good people like to work here.',
+      modifiers: {},
+      companyModifiers: { teamSkillMult: 1.12 },
+    }),
+    step(2, {
+      id: 'ceo-headhunter',
+      name: 'Headhunter',
+      description: 'Knows whom to call.',
+      modifiers: {},
+      companyModifiers: { teamSkillMult: 1.15 },
+    }),
+    step(3, {
+      id: 'ceo-dream-team',
+      name: 'Dream team',
+      description: 'Only the best will do, and they know what they are worth.',
+      modifiers: {},
+      companyModifiers: { teamSkillMult: 1.25, teamWageMult: 1.4 },
+    }),
+  ],
+}
+
+/** Pays off where little is left of each sale. */
+const COST_CUTTER: SkillBranch = {
+  id: 'ceo-cost-cutter',
+  name: 'Cost cutter',
+  description: 'Makes everything cheaper. Best for a company with thin margins that has stopped growing.',
+  steps: [
+    step(1, {
+      id: 'ceo-tight-budget',
+      name: 'Tight budget',
+      description: 'Looks at every bill twice.',
+      modifiers: {},
+      companyModifiers: { costMult: 0.995 },
+    }),
+    step(2, {
+      id: 'ceo-bulk-orders',
+      name: 'Bulk orders',
+      description: 'Buys a lot at once. Changing plans gets harder.',
+      modifiers: {},
+      companyModifiers: { costMult: 0.992, growthMult: 0.85 },
+    }),
+    step(3, {
+      id: 'ceo-lean-company',
+      name: 'Lean company',
+      description: 'Nothing is left over, also not for growing.',
+      modifiers: {},
+      companyModifiers: { costMult: 0.988, growthMult: 0.7 },
+    }),
+  ],
+}
+
+/** Pays off for a supplier of the owner, and does nothing for a rival. */
+const GROUP_PLAYER: SkillBranch = {
+  id: 'ceo-group-player',
+  name: 'Group player',
+  description: 'Works closely with your company. Only useful for a supplier that you buy from.',
+  steps: [
+    step(1, {
+      id: 'ceo-shared-plans',
+      name: 'Shared plans',
+      description: 'Knows what you need before you order it.',
+      modifiers: {},
+      companyModifiers: { supplyMult: 1.25 },
+    }),
+    step(2, {
+      id: 'ceo-just-in-time',
+      name: 'Just in time',
+      description: 'Everything arrives when you need it.',
+      modifiers: {},
+      companyModifiers: { supplyMult: 1.3 },
+    }),
+    step(3, {
+      id: 'ceo-made-for-you',
+      name: 'Made for you',
+      description: 'Your orders come first. Other customers cost more effort.',
+      modifiers: {},
+      companyModifiers: { supplyMult: 1.5, costMult: 1.003 },
+    }),
+  ],
+}
+
+const LEAN_PRODUCTION: SkillBranch = {
+  id: 'group-lean-production',
+  name: 'Lean production',
+  description: 'Wastes less. Best while the company does not grow.',
+  steps: [
+    step(1, {
+      id: 'group-less-waste',
+      name: 'Less waste',
+      description: 'Uses what others throw away.',
+      modifiers: {},
+      companyModifiers: { costMult: 0.997 },
+    }),
+    step(3, {
+      id: 'group-fixed-routines',
+      name: 'Fixed routines',
+      description: 'Every step is planned, so changes take longer.',
+      modifiers: {},
+      companyModifiers: { costMult: 0.993, growthMult: 0.9 },
+    }),
+  ],
+}
+
+const FLEXIBLE_LINES: SkillBranch = {
+  id: 'group-flexible-lines',
+  name: 'Flexible lines',
+  description: 'Adds capacity without trouble. Best while customers are waiting.',
+  steps: [
+    step(1, {
+      id: 'group-quick-setup',
+      name: 'Quick setup',
+      description: 'New machines run within days.',
+      modifiers: {},
+      companyModifiers: { growthMult: 1.15 },
+    }),
+    step(3, {
+      id: 'group-spare-capacity',
+      name: 'Spare capacity',
+      description: 'Always ready for more, which is not free.',
+      modifiers: {},
+      companyModifiers: { growthMult: 1.35, costMult: 1.002 },
+    }),
+  ],
+}
+
+const FAST_HIRING: SkillBranch = {
+  id: 'group-fast-hiring',
+  name: 'Fast hiring',
+  description: 'Finds many people quickly. Best while customers are waiting.',
+  steps: [
+    step(1, {
+      id: 'group-open-day',
+      name: 'Open day',
+      description: 'Shows everyone in town what working here is like.',
+      modifiers: {},
+      companyModifiers: { growthMult: 1.15 },
+    }),
+    step(3, {
+      id: 'group-own-school',
+      name: 'Own school',
+      description: 'New people are ready on their first day.',
+      modifiers: {},
+      companyModifiers: { growthMult: 1.35, costMult: 1.002 },
+    }),
+  ],
+}
+
+const LOYAL_STAFF: SkillBranch = {
+  id: 'group-loyal-staff',
+  name: 'Loyal staff',
+  description: 'People stay, and the best ask for less. Best for a company that has found its size.',
+  steps: [
+    step(1, {
+      id: 'group-fair-shifts',
+      name: 'Fair shifts',
+      description: 'Fewer people call in sick.',
+      modifiers: {},
+      companyModifiers: { costMult: 0.998 },
+    }),
+    step(3, {
+      id: 'group-family-firm',
+      name: 'Family firm',
+      description: 'Everyone stays for years, so few new people come in.',
+      modifiers: {},
+      companyModifiers: { costMult: 0.996, teamWageMult: 0.85, growthMult: 0.9 },
+    }),
+  ],
+}
+
+const NEW_IDEAS: SkillBranch = {
+  id: 'group-new-ideas',
+  name: 'New ideas',
+  description: 'Reaches new levels sooner. Best where buyers pay for quality.',
+  steps: [
+    step(1, {
+      id: 'group-idea-box',
+      name: 'Idea box',
+      description: 'Listens to the people at the machines.',
+      modifiers: {},
+      companyModifiers: { researchPriceMult: 0.9 },
+    }),
+    step(3, {
+      id: 'group-test-lab',
+      name: 'Test lab',
+      description: 'Finds out early what will not work.',
+      modifiers: {},
+      companyModifiers: { researchPriceMult: 0.78, costMult: 1.001 },
+    }),
+  ],
+}
+
+const SIMPLE_DESIGN: SkillBranch = {
+  id: 'group-simple-design',
+  name: 'Simple design',
+  description: 'Makes products that are cheap to build. Best for thin margins.',
+  steps: [
+    step(1, {
+      id: 'group-fewer-parts',
+      name: 'Fewer parts',
+      description: 'What is not there costs nothing.',
+      modifiers: {},
+      companyModifiers: { costMult: 0.998 },
+    }),
+    step(3, {
+      id: 'group-shared-parts',
+      name: 'Shared parts',
+      description: 'The same parts in every product. New ideas have to fit in.',
+      modifiers: {},
+      companyModifiers: { costMult: 0.995, researchPriceMult: 1.1 },
+    }),
+  ],
+}
+
 /**
  * One tree for each staff role, for the factory manager and for the jobs in
  * `keyPeople.ts`, by their id. Whoever has no tree, such as a new role, gets no points.
@@ -528,6 +750,10 @@ export const SKILL_TREES: Readonly<Record<string, SkillTree>> = {
   hiring: { branches: [TALENT_SCOUT, LOYAL_CREW] },
   training: { branches: [GROUP_COURSES, CRAFT_SCHOOL] },
   technology: { branches: [OWN_LAB, FAST_FOLLOWER] },
+  ceo: { branches: [TALENT_MAGNET, COST_CUTTER, GROUP_PLAYER] },
+  'group-operations': { branches: [LEAN_PRODUCTION, FLEXIBLE_LINES] },
+  'group-staff': { branches: [FAST_HIRING, LOYAL_STAFF] },
+  'group-research': { branches: [NEW_IDEAS, SIMPLE_DESIGN] },
 }
 
 export const SKILL_STEPS: readonly SkillStep[] = Object.values(SKILL_TREES).flatMap((tree) =>
