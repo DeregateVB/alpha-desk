@@ -75,8 +75,9 @@ export function getResults(
     }
   }
   const revenueAnnual = company.revenueAnnual * output * priceLevel
+  const swing = persistence * (company.groupIncome?.swing ?? 0)
   const costsAnnual =
-    company.revenueAnnual * (1 - company.netMargin) * costLevel + overheadAnnual
+    company.revenueAnnual * (1 - company.netMargin) * costLevel + overheadAnnual - swing
   return { revenueAnnual, costsAnnual, profitAnnual: revenueAnnual - costsAnnual }
 }
 

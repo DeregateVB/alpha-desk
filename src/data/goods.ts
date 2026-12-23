@@ -16,6 +16,7 @@ export const GOODS: readonly GoodDefinition[] = [
     id: 'oil',
     name: 'Oil and gas',
     sector: 'Energy',
+    raw: true,
     inputs: [
       { goodId: 'labor', share: 0.3 },
       { goodId: 'machines', share: 0.25 },
@@ -29,6 +30,7 @@ export const GOODS: readonly GoodDefinition[] = [
     id: 'ore',
     name: 'Ore',
     sector: 'Materials',
+    raw: true,
     inputs: [
       { goodId: 'labor', share: 0.3 },
       { goodId: 'power', share: 0.2 },
@@ -43,6 +45,7 @@ export const GOODS: readonly GoodDefinition[] = [
     id: 'crops',
     name: 'Crops',
     sector: 'Consumer',
+    raw: true,
     inputs: [
       { goodId: 'labor', share: 0.3 },
       { goodId: 'oil', share: 0.15 },
@@ -57,6 +60,7 @@ export const GOODS: readonly GoodDefinition[] = [
     id: 'timber',
     name: 'Timber',
     sector: 'Materials',
+    raw: true,
     inputs: [
       { goodId: 'labor', share: 0.4 },
       { goodId: 'transport', share: 0.2 },
