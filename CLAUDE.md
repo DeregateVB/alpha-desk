@@ -48,7 +48,11 @@ Engine functions are pure: they return a new state and never mutate the one they
 | `src/engine/staffMember.ts` | Facts about one person, shared by stages, actions and UI |
 | `src/engine/office.ts` | Facts about the office and gear: seats, slots, levels, resale |
 | `src/engine/accounts.ts` | Separate pots of money |
-| `src/engine/company.ts` | The business behind a stock: figures and fair value |
+| `src/engine/company.ts` | The one model of every company: results, figures and fair value |
+| `src/engine/companyEffects.ts` | Combines everything that makes a company run better or worse |
+| `src/engine/departments.ts`, `workforce.ts` | Officers who use a budget, and workers as numbers |
+| `src/engine/quality.ts`, `ownership.ts` | Quality levels of products, and who owns a company |
+| `src/engine/goods.ts`, `goodsMarket.ts` | Goods, their recipes and prices |
 | `src/engine/forces.ts` | Combines everything that pushes a stock |
 | `src/engine/events.ts`, `journal.ts` | Things that happen, and the record of notable moments |
 | `src/engine/news.ts` | What the player sees of events |
@@ -71,11 +75,13 @@ Engine functions are pure: they return a new state and never mutate the one they
 
 1. `updateMacro`: starts the next market regime when the current one is over
 2. `processEvents`: ends events that are over and draws new ones once per market day
-3. `updateMarket`: stock prices, then ETF prices from their constituents
-4. `processDividends`: builds up dividends, then pays cash or reinvests (DRIP)
-5. `processStaff`: XP, levels, burnout and morale, then at most one trade per trader per market day
-6. `runAutomation`: checks the rules by priority and places their orders
-7. `processUpkeep`: each account pays its salaries, rent and gear upkeep from built-up dividends, then cash, then `upkeep.unpaid`
+3. `updateGoods`: prices of goods, once per market day
+4. `runDepartments`: officers of companies decide, once per market day
+5. `updateMarket`: stock prices, then ETF prices from their constituents
+6. `processDividends`: builds up dividends, then pays cash or reinvests (DRIP)
+7. `processStaff`: XP, levels, burnout and morale, then at most one trade per trader per market day
+8. `runAutomation`: checks the rules by priority and places their orders
+9. `processUpkeep`: each account pays its salaries, rent and gear upkeep from built-up dividends, then cash, then `upkeep.unpaid`
 
 - Each stage is `(state, dt, mods) => GameState`.
 - `dt` is always `TICK_DT` (1/20 s). Game speed runs more ticks and never changes `dt`.
@@ -96,8 +102,38 @@ Engine functions are pure: they return a new state and never mutate the one they
 
 - A stock is pulled toward `getFairValue`, which follows from the company's revenue, margin and shares. All figures come from these, so they always agree. The fair value is hidden: the UI and staff may only see estimates of it.
 - Its swings are the sum of a market move (times `beta`), a sector move and its own. `volatility` is the total, so the own part is what is left.
-- Anything else that pushes a stock is a `ForceSource` in `forces.ts`. Regimes and events are sources. Large orders and the factory company will be.
+- Anything else that pushes a stock is a `ForceSource` in `forces.ts`. Regimes and events are sources. Large orders will be.
 - To change a business for good, change `state.companies`. The price follows by itself.
+
+## Companies
+
+Every company runs on the same model: the player's own, a subsidiary, a supplier or a rival, listed or not. Never write code for one kind of company.
+
+- `state.companies` is keyed by company id, which is also the asset id if it has a stock. A company without a stock is described by the save alone.
+- `getResults` is the only source of revenue, costs and profit. `revenueAnnual` and `netMargin` are the plain business, at normal prices.
+- What a company does not have runs normally. `workers: null` means there are always just enough, and a missing department changes nothing. So the many companies in the background cost almost nothing, and any of them can be given more detail at any time.
+- Whatever makes a company better or worse is a `CompanyEffectSource` in `companyEffects.ts`. The lowest `capacity` sets the output, and `getBottleneck` names it.
+- `ownerId` is the only thing a takeover changes. Use `changeOwner` and `getControl`, and never compare owners by hand.
+- Results do not reach an account yet, because nobody owns a company in the game. The stage that pays them out goes after `runDepartments`, and pays into the company's own account.
+
+**Goods.** The inputs of a good are its recipe. Once a day its price follows its costs (`passOn`, `delayDays`) and the pushes in `goodsMarket.ts`. A stock only counts `GOOD_PRICE_PERSISTENCE` of an unusual price, because most of it passes. Events push goods with `goodPrices`.
+
+**Departments.** The owner sets a budget, an officer decides, a resource does the work. An officer picks from `getOptions` with `decide`. Officers are only a skill for now. When they become people with skill trees, change `getOfficerSkill`.
+
+**Quality.** `getLineQuality` is the lowest of the aim, the technology and the worst key input plus `QUALITY_STEP`. `getQualityDemand` says which levels are wanted, and `shareOutSupply` lets better parts fill in for sold-out ones. Nothing in the game sets a level above 1 yet.
+
+Where the next parts go:
+
+| Part | Place |
+|---|---|
+| Logistics, research, repairs | A department each, and an effect source if it changes the results |
+| Machines, sites, night shifts | An effect source with a `capacity` |
+| Brand | A field on the company and an effect that raises prices. Add that key to `CompanyEffects` |
+| CEO and style | A field on the company. The CEO's skill picks the officers |
+| Limited workers per region | A limit in the options of the hiring department |
+| Price per quality level | `GoodState`, read through `getGoodPrice` |
+| Demand of companies for goods | A push source in `goodsMarket.ts` |
+| Contracts with a supplier | `suppliers` of a product line |
 
 ## Events and journal
 
@@ -183,9 +219,15 @@ A bonus for a system that is not in the game yet is marked `dormant` in `BONUS_I
 
 ## How to add things
 
-**Stock.** Append one line to `LISTED_STOCKS` in `src/data/stocks.ts`. It needs a sector from `SECTORS`. The logo comes from the sector until `public/sprites/assets/<id>.png` exists.
+**Stock.** Append one line to `LISTED_STOCKS` in `src/data/stocks.ts`. It needs a sector from `SECTORS` and a `product` from `GOODS`. The logo comes from the sector until `public/sprites/assets/<id>.png` exists.
 
 **Fund.** Append to `ASSETS` in `src/data/assets.ts` and add its sprite. Set `kind: 'etf'` and `constituents` with weights that sum to 1 and refer to stocks only, not other ETFs. `inverse: true` makes it rise when they fall. `dividendYieldAnnual` is before the expense ratio. Existing saves pick the asset up on load. Never rename or delete a shipped id, because players would lose that holding.
+
+**Good.** Append to `GOODS` in `src/data/goods.ts` with its recipe, then use it in other recipes or as `product` of a stock. To remove one, take it out of all three.
+
+**Department.** Add its id to `DepartmentId` and an entry to `DEPARTMENTS` in `src/engine/departments.ts`. To remove one, delete both.
+
+**Worker tier.** Append to `WORKER_TIERS` in `src/data/workers.ts`. A save turns workers of a deleted tier into newly hired ones.
 
 **Staff.** Append people to `TRADER_CANDIDATES` or `ANALYST_CANDIDATES` and job types to the archetype arrays beside them. Skill bonuses are in `SKILL_BUFFS` and scope weights beside it, in `src/data/staff.ts`. Never rename or delete a shipped id. For a new role, add its id to `StaffRole`, its skills to `StaffSkill`, an entry to `ROLES`, and labels and buffs in `src/data/staff.ts`. Then write what it does in a stage.
 

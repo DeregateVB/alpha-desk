@@ -1,0 +1,68 @@
+import type { CompanyState, DepartmentState, GoodId } from '../types/game'
+import { getWorkerUse } from './workforce'
+
+/**
+ * Everything that makes a company run better or worse than its plain business.
+ * This is the modifier pipeline of a company: to connect a system, add a source.
+ * A source returns nothing for a company that does not have the system.
+ */
+export interface CompanyEffects {
+  /**
+   * How much it can make, as a share of what it could sell. The weakest part of the
+   * company sets the output, so the lowest one counts.
+   */
+  capacity: number
+  /** Extra costs per year, in dollars. They add up. */
+  overheadAnnual: number
+  /**
+   * How much of an input it uses, as a share of normal, whatever its output is.
+   * Several multiply. Inputs that are not listed follow the output.
+   */
+  inputUse: Readonly<Record<GoodId, number>>
+}
+
+export type CompanyEffectSource = (company: CompanyState) => Partial<CompanyEffects>
+
+const workerEffects: CompanyEffectSource = getWorkerUse
+
+const budgetEffects: CompanyEffectSource = ({ departments }) => ({
+  overheadAnnual: Object.values(departments).reduce(
+    (sum: number, { budgetAnnual }: DepartmentState) => sum + budgetAnnual,
+    0,
+  ),
+})
+
+/** Plug machines, sites, brand, the CEO and integration after a takeover in here. */
+const EFFECT_SOURCES = {
+  workers: workerEffects,
+  budgets: budgetEffects,
+} satisfies Record<string, CompanyEffectSource>
+
+export type CompanyEffectSourceId = keyof typeof EFFECT_SOURCES
+
+/** The only place where the effects on a company are combined. */
+export function getCompanyEffects(company: CompanyState): CompanyEffects {
+  let capacity = 1
+  let overheadAnnual = 0
+  const inputUse: Record<GoodId, number> = {}
+  for (const source of Object.values<CompanyEffectSource>(EFFECT_SOURCES)) {
+    const effects = source(company)
+    capacity = Math.min(capacity, effects.capacity ?? 1)
+    overheadAnnual += effects.overheadAnnual ?? 0
+    for (const [goodId, use] of Object.entries(effects.inputUse ?? {})) {
+      inputUse[goodId] = (inputUse[goodId] ?? 1) * use
+    }
+  }
+  return { capacity: Math.max(0, capacity), overheadAnnual, inputUse }
+}
+
+/** What holds the company back, so the game can say what to improve. Null if nothing does. */
+export function getBottleneck(company: CompanyState): CompanyEffectSourceId | null {
+  let lowest = 1
+  let bottleneck: CompanyEffectSourceId | null = null
+  for (const [id, source] of Object.entries<CompanyEffectSource>(EFFECT_SOURCES)) {
+    const { capacity = 1 } = source(company)
+    if (capacity < lowest) [lowest, bottleneck] = [capacity, id as CompanyEffectSourceId]
+  }
+  return bottleneck
+}

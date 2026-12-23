@@ -18,7 +18,7 @@ import type {
   GameState,
   StockDefinition,
 } from '../types/game'
-import { createCompany, getFairValue } from './company'
+import { getFairValue } from './company'
 import { getForces } from './forces'
 import { nextGaussian } from './rng'
 
@@ -93,8 +93,7 @@ export function updateMarket(state: GameState, dt: number, _mods: GameModifiers)
   for (const def of STOCKS) {
     const asset = assets[def.id]
     if (!asset) continue
-    const company = state.companies[def.id] ?? createCompany(def)
-    const fairValue = clampPrice(def, getFairValue(def, company))
+    const fairValue = clampPrice(def, getFairValue(state, def))
     const { driftAnnual, volatilityMult } = getStockForces(def)
     const pull = MEAN_REVERSION_PER_YEAR * Math.log(fairValue / asset.price)
     const move =

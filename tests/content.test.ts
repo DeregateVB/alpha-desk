@@ -2,18 +2,20 @@ import { expect, test } from 'vitest'
 import { ASSETS, ASSETS_BY_ID, ETFS, STOCKS } from '../src/data/assets'
 import { MARKET_VOLATILITY } from '../src/data/config'
 import { EVENTS } from '../src/data/events'
+import { GOODS, GOODS_BY_ID } from '../src/data/goods'
 import { PERKS } from '../src/data/perks'
 import { ROLES } from '../src/data/roles'
 import { SECTORS } from '../src/data/sectors'
 import { getPossibleTargets, isHit, isValidTarget } from '../src/engine/events'
 import { SPRITES_BY_ID } from '../src/data/sprites'
 import { ARCHETYPES_BY_ID, STAFF_CANDIDATES } from '../src/data/staff'
+import { WORKER_TIERS } from '../src/data/workers'
 import type { EventTarget, GameEventDefinition, StaffSkill } from '../src/types/game'
 
 /** Checks every registry, so that a mistake in new content shows up at once. */
 
 test('ids are unique', () => {
-  for (const list of [ASSETS, SECTORS, EVENTS, PERKS, STAFF_CANDIDATES]) {
+  for (const list of [ASSETS, GOODS, WORKER_TIERS, SECTORS, EVENTS, PERKS, STAFF_CANDIDATES]) {
     const ids = list.map((entry) => entry.id)
     expect(new Set(ids).size).toBe(ids.length)
   }
@@ -87,6 +89,17 @@ test('stories go on with events that exist and fit the target', () => {
       expect(EVENTS.find((event) => event.id === eventId)?.reach, eventId).toBe(reach)
     }
   }
+})
+
+test('events push the price of every good up as much as down', () => {
+  const net = new Map<string, number>()
+  for (const { effects, timesPerYear } of EVENTS) {
+    for (const [goodId, mult] of effects.flatMap((e) => Object.entries(e.goodPrices ?? {}))) {
+      expect(GOODS_BY_ID.has(goodId), goodId).toBe(true)
+      net.set(goodId, (net.get(goodId) ?? 0) + timesPerYear * Math.log(mult))
+    }
+  }
+  for (const [goodId, push] of net) expect(push, goodId).toBeCloseTo(0)
 })
 
 test.each(STOCKS.map((def) => [def.ticker, def] as const))('news about %s cancels out', (_, def) => {

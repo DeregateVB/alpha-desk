@@ -123,8 +123,7 @@ test('an event hits its sector, lasts and lowers the business for good', () => {
 
   const after = runDays(hit(createInitialState(1)), 21)
   expect(after.events.active.some((e) => e.eventId === 'sector-slump')).toBe(false)
-  const { profitAnnual } = getCompanyFigures(after, stock('helio'))
-  expect(profitAnnual).toBeCloseTo(getCompanyFigures(createInitialState(1), stock('helio')).profitAnnual / 2)
+  expect(after.companies.helio?.netMargin).toBeCloseTo(stock('helio').company.netMargin / 2)
   expect(after.journal.map((entry) => entry.kind)).toContain('eventEnded')
 })
 

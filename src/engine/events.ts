@@ -104,8 +104,9 @@ function changeCompanies(
     if (revenueMult === 1 && marginMult === 1) continue
     for (const def of STOCKS) {
       if (!isHit(on, def)) continue
-      const company = companies[def.id] ?? createCompany(def)
+      const company = companies[def.id] ?? createCompany(def.name, def.company)
       companies[def.id] = {
+        ...company,
         revenueAnnual: changeFigure(
           company.revenueAnnual,
           def.company.revenueAnnual,
@@ -234,6 +235,18 @@ const getRunningEffects = (state: GameState) =>
       on: effect.on ?? event.target,
     })),
   )
+
+/** What running events do to the price of each good, as a log move. Fades like the price moves. */
+export function getEventGoodPushes(state: GameState): Record<string, number> {
+  const pushes: Record<string, number> = {}
+  for (const { event, effect } of getRunningEffects(state)) {
+    for (const [goodId, mult] of Object.entries(effect.goodPrices ?? {})) {
+      const push = Math.log(mult) * event.strength * getTimeLeft(event, state.tick)
+      pushes[goodId] = (pushes[goodId] ?? 0) + push
+    }
+  }
+  return pushes
+}
 
 /** The push is strongest at the start and fades to nothing at the end. */
 export const eventForces: ForceSource = (state) => {
