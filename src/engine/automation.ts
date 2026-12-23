@@ -1,4 +1,3 @@
-import { ASSETS } from '../data/assets'
 import {
   AUTOMATION_CHECK_INTERVAL_TICKS,
   AUTOMATION_LOG_LENGTH,
@@ -16,6 +15,7 @@ import type {
 } from '../types/game'
 import { getAccount, setAccount } from './accounts'
 import { buyAsset, sellAsset } from './actions'
+import { getMarket } from './listings'
 import { getRegime, getRegimeForecast } from './macro'
 import { getModifiers } from './modifiers'
 import { getFreeHolding } from './positions'
@@ -73,7 +73,7 @@ export function planRule(
   const account = getAccount(state, rule.accountId)
   if (!account) return { status: 'blocked', reason: 'Unknown account' }
 
-  const covered = ASSETS.filter((def) => covers(rule.target, def))
+  const covered = getMarket(state).assets.filter((def) => covers(rule.target, def))
   let candidates = covered
   let early = false
   let regimeTick: number | null = null

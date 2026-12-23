@@ -139,3 +139,12 @@ export const HIRE_COST = 0.03
 export const SEVERANCE_COST = 0.06
 /** How impressive an advanced course looks. 1 = worth its price, whatever it brings. */
 export const COURSE_APPEAL = 1.5
+
+// Joining and leaving the stock market.
+/** First price of one share. The number of shares follows from the company's size. */
+export const IPO_SHARE_PRICE = 20
+/** Young stocks swing more than most. */
+export const IPO_VOLATILITY = 0.5
+export const IPO_BETA = 1.2
+/** Market days with a loss after which a company closes. */
+export const BANKRUPTCY_LOSS_DAYS = 252

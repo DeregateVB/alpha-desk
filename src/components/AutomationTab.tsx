@@ -43,7 +43,7 @@ function RuleStack({ view, error }: { view: AutomationTabView; error: string | n
       {view.rules.length > 0 ? (
         <ol className="flex flex-col gap-3">
           {view.rules.map((rule) => (
-            <RuleCard key={rule.id} rule={rule} />
+            <RuleCard key={rule.id} rule={rule} targetOptions={view.targetOptions} />
           ))}
         </ol>
       ) : (

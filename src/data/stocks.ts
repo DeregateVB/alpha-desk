@@ -1,4 +1,4 @@
-import type { StockDefinition } from '../types/game'
+import type { StockDefinition, StockListing } from '../types/game'
 
 /**
  * The stock list. Append a line to add a stock: its logo follows from its
@@ -6,34 +6,10 @@ import type { StockDefinition } from '../types/game'
  * or remove an id that has shipped, because saves refer to it.
  */
 
-/** A stock described the way people talk about it. The rest follows from it. */
-interface StockListing {
-  id: string
-  ticker: string
-  name: string
-  /** From `SECTORS`. */
-  sector: string
-  /** What the company makes, from `GOODS`. Its costs follow from the recipe. */
-  product: string
-  /** The long-run price. */
-  basePrice: number
-  /** Starting price of a new game, if it starts out cheap or expensive. */
-  price?: number
-  /** At the base price, in billions of dollars. */
-  marketCapBn: number
-  /** At the base price. */
-  priceEarnings: number
-  netMargin: number
-  /** See `StockDefinition`. */
-  volatility: number
-  beta: number
-  dividendYield: number
-}
-
 const BILLION = 1_000_000_000
 const PAYOUT_INTERVAL_TICKS = 1260
 
-function listStock(listing: StockListing): StockDefinition {
+export function listStock(listing: StockListing): StockDefinition {
   const { id, ticker, name, sector, basePrice, netMargin, volatility, beta } = listing
   const marketCap = listing.marketCapBn * BILLION
   return {
