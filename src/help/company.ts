@@ -49,17 +49,20 @@ import { WISHES } from '../data/wishes'
 import { WORKER_TIERS } from '../data/workers'
 import { getMoodNotes } from '../engine/conditions'
 import { yearlyToGrowth } from '../engine/realTime'
+import { onlyOn, type SwitchKind } from '../engine/switches'
 import { atSkills, percent } from './text'
 import type { Topic } from './types'
 
 interface Described {
+  id: string
   name: string
   description: string
 }
 
-const describe = (title: string, registry: readonly Described[]) => ({
+/** With `kind`, entries that are switched off are left out. */
+const describe = (title: string, registry: readonly Described[], kind?: SwitchKind) => ({
   title,
-  entries: () => registry.map(({ name, description }) => ({ name, text: description })),
+  entries: () => (kind ? onlyOn(kind, registry) : registry).map(({ name, description }) => ({ name, text: description })),
 })
 
 /** A change such as -8% or +10%. */
@@ -69,6 +72,7 @@ const change = (share: number) => `${share < 0 ? '−' : '+'}${formatPercent(Mat
 export const COMPANY = {
   ownCompany: {
     title: 'Your own company',
+    needs: 'feature:ownCompany',
     short: 'It makes and sells goods, with its own money and a loan from the bank. Your trading firm is not touched.',
     more: [
       'You get permits, build sites, buy lines and pick the people. They decide about workers, trucks and the pace of the lines.',
@@ -78,7 +82,7 @@ export const COMPANY = {
       'Profit = sales − costs. Sales are orders, or what your lines can make if that is less.',
       'Fixed costs, such as wages of managers and upkeep of sites, are paid even without orders.',
     ],
-    list: describe('What it can make', INDUSTRIES),
+    list: describe('What it can make', INDUSTRIES, 'industry'),
     tab: 'factory',
     related: ['orders', 'sites', 'plantTeam', 'loan'],
   },
@@ -135,7 +139,7 @@ export const COMPANY = {
   siteUpgrades: {
     title: 'Site upgrades',
     short: 'Extras for one site. Each helps in some factories and is not worth it in others.',
-    list: describe('All upgrades', SITE_UPGRADES),
+    list: describe('All upgrades', SITE_UPGRADES, 'siteUpgrade'),
     tab: 'factory',
     related: ['sites', 'mood'],
   },
@@ -163,6 +167,7 @@ export const COMPANY = {
   },
   wishes: {
     title: 'What you ask for',
+    needs: 'feature:wishes',
     short: 'You can ask the leader of a region for something. They keep their own mind, but the more they trust you, the more it counts.',
     sums: [
       'Their character and your wish both pull at every choice. A much better option still wins.',
@@ -181,7 +186,7 @@ export const COMPANY = {
       `Work done under a manager, where 100% is normal: ${atSkills(LEADERSHIP)}.`,
       'Good people cost a lot, so they pay off in large plants.',
     ],
-    list: describe('The jobs', KEY_POSTS),
+    list: describe('The jobs', KEY_POSTS, 'job'),
     tab: 'factory',
     related: ['workers', 'skillTree', 'regions'],
   },
@@ -230,7 +235,7 @@ export const COMPANY = {
     list: {
       title: 'Contracts',
       entries: () =>
-        FREIGHT_OFFERS.map(({ name, days, price }) => ({
+        onlyOn('freightOffer', FREIGHT_OFFERS).map(({ name, days, price }) => ({
           name,
           text: `${formatDays(days)}, for ${formatPercent(price, 0)} of the price of transport on the day you sign.`,
         })),
@@ -251,6 +256,7 @@ export const COMPANY = {
   },
   brand: {
     title: 'Brand and reputation of a company',
+    needs: 'feature:brands',
     short: 'How well customers like the name. Makers of end products have a brand, and suppliers have a reputation.',
     sums: [
       'The level moves slowly to what the company deserves: quality, filled orders, trust, and marketing for a brand. A good name is lost faster than it is won.',
@@ -274,6 +280,7 @@ export const COMPANY = {
   },
   subsidiaries: {
     title: 'Subsidiaries',
+    needs: 'feature:subsidiaries',
     short: 'Companies that belong to yours. You pick the CEO, and the CEO does the rest.',
     more: ['You can take over companies that make your parts, or the same product as you. Your company pays, not your firm.'],
     sums: [
@@ -285,17 +292,19 @@ export const COMPANY = {
   },
   ceo: {
     title: 'CEO',
+    needs: 'feature:subsidiaries',
     short: 'Runs a subsidiary and picks its team. The only person there that you choose and teach.',
     sums: [
       `Every ${formatDays(TEAM_REVIEW_DAYS)} the CEO looks at the team and at people who want a job. Better CEOs pick better people.`,
       'A bold CEO grows faster, and sometimes too fast.',
     ],
-    list: describe('The team', MANAGEMENT_POSTS),
+    list: describe('The team', MANAGEMENT_POSTS, 'job'),
     tab: 'subsidiaries',
     related: ['subsidiaries', 'skillTree', 'growth'],
   },
   supplier: {
     title: 'Own suppliers',
+    needs: 'feature:subsidiaries',
     short: 'A subsidiary that makes your parts can deliver them cheaper. A bad CEO makes them dearer.',
     sums: [
       `What you save: ${atSkills(SUPPLY_SAVING, change)}. It is the skill of its CEO that counts.`,
@@ -306,6 +315,7 @@ export const COMPANY = {
   },
   extraMoney: {
     title: 'Extra money',
+    needs: 'feature:subsidiaries',
     short: 'A gift from your company to a subsidiary. The CEO decides what to do with it.',
     sums: [
       `The CEO spends it every ${formatDays(EXTRA_MONEY_DAYS)}: on courses, on research, or just to show off.`,
@@ -316,6 +326,7 @@ export const COMPANY = {
   },
   materials: {
     title: 'Raw materials',
+    needs: 'feature:materials',
     short: 'What your products are made of in the end. A contract fixes a price, and an own mine earns when it rises.',
     sums: [
       `A contract lasts ${formatDays(CONTRACT_DAYS)}. It is a bet: good if the price rises, bad if it falls.`,
@@ -326,12 +337,13 @@ export const COMPANY = {
   },
   mines: {
     title: 'Mines and farms',
+    needs: 'feature:materials',
     short: 'A subsidiary that gets raw materials from the ground. Most run empty one day, and are then worth nothing.',
     sums: [
       'It earns more when its material is dear.',
       `The best places go first, so each further one of a kind costs ${percent(MINE_COST_RISE)} more than the first.`,
     ],
-    list: describe('All kinds', MINES),
+    list: describe('All kinds', MINES, 'mine'),
     tab: 'materials',
     related: ['materials', 'subsidiaries'],
   },

@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'vitest'
+import { FEATURES } from '../src/data/features'
 import { ROLES } from '../src/data/roles'
 import { createInitialState } from '../src/engine/state'
+import { isSwitchKey } from '../src/engine/switchList'
+import { getSwitchKey, setSwitchedOff } from '../src/engine/switches'
 import { getOpenTopics, getTopic, searchTopics, TOPICS } from '../src/help'
+
+const ALL_TABS = Object.fromEntries(TOPICS.flatMap(({ tab }) => (tab ? [[tab, tab]] : [])))
 
 describe('wiki', () => {
   it('has every topic once, with links that lead somewhere', () => {
@@ -36,6 +41,21 @@ describe('wiki', () => {
 
   it('explains every role in the office', () => {
     for (const role of Object.keys(ROLES)) expect(getTopic(role), role).toBeDefined()
+  })
+
+  it('explains every feature, and hides it while it is off', () => {
+    const open = (off: string[]) => {
+      setSwitchedOff(off)
+      const ids = getOpenTopics(ALL_TABS).map(({ needs }) => needs)
+      setSwitchedOff()
+      return ids
+    }
+    for (const key of TOPICS.flatMap(({ needs = [] }) => needs)) expect(isSwitchKey(key), key).toBe(true)
+    for (const id of Object.keys(FEATURES)) {
+      const key = getSwitchKey('feature', id)
+      expect(open([]), `Add a topic with needs: '${key}'`).toContain(key)
+      expect(open([key])).not.toContain(key)
+    }
   })
 
   it('hides topics of a tab that is not in the game', () => {

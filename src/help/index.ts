@@ -1,3 +1,4 @@
+import { getSwitchedOff } from '../engine/switches'
 import type { TabId } from '../types/game'
 import { BASICS } from './basics'
 import { COMPANY } from './company'
@@ -36,9 +37,11 @@ const TOPICS_BY_ID: ReadonlyMap<string, WikiTopic> = new Map(TOPICS.map((topic) 
 
 export const getTopic = (id: string): WikiTopic | undefined => TOPICS_BY_ID.get(id)
 
-/** Topics about parts of the game that are there now. */
-export const getOpenTopics = (tabs: Readonly<Partial<Record<TabId, string>>>): WikiTopic[] =>
-  TOPICS.filter(({ tab }) => !tab || tab in tabs)
+/** Topics about parts of the game that are there now. `tabs` has the names of all open tabs. */
+export function getOpenTopics(tabs: Readonly<Partial<Record<TabId, string>>>): WikiTopic[] {
+  const off = getSwitchedOff()
+  return TOPICS.filter(({ tab, needs }) => (!tab || tab in tabs) && (!needs || !off.includes(needs)))
+}
 
 /** Topics with every word of the search. Those with it in the title come first. */
 export function searchTopics(topics: readonly WikiTopic[], search: string): readonly WikiTopic[] {

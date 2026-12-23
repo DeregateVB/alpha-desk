@@ -19,6 +19,7 @@ import type {
 } from '../types/game'
 import { getPlantModifiers } from './keyPeople'
 import { getRegion, getRegionSites, getSiteLeader, HOME_REGION } from './regions'
+import { onlyOn } from './switches'
 
 /**
  * Every site is a plant with a team of its own, and some jobs serve the whole company.
@@ -122,7 +123,7 @@ export function getPlantLead(factory: FactoryState, site: FactorySite): DutyHold
 }
 
 const findPost = (duty: FactoryDuty): KeyPost | undefined =>
-  KEY_POSTS.find(({ duties }) => duties.includes(duty))
+  onlyOn('job', KEY_POSTS).find(({ duties }) => duties.includes(duty))
 
 type DutySource = (factory: FactoryState, site: FactorySite, duty: FactoryDuty) => DutyHolder | null
 

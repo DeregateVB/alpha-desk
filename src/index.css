@@ -49,7 +49,22 @@ button:not(:disabled) {
   }
 }
 
+@keyframes just-happened {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
+.just-happened {
+  animation: just-happened 400ms ease-out;
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .just-happened {
+    animation: none;
+  }
+
   .sprite-strip {
     animation: none !important;
   }

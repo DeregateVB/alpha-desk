@@ -10,10 +10,14 @@ import {
   hireManager,
   openSite,
   setSiteProduct,
+  signContract,
   type ActionResult,
 } from '../src/engine/actions'
 import { getBranches, getLinesShare, getMainCompany } from '../src/engine/factory'
 import { getFactoryView } from '../src/engine/factoryView'
+import { getResults } from '../src/engine/company'
+import { getGoodPrice } from '../src/engine/goods'
+import { getContractOffers } from '../src/engine/materials'
 import { getProductDemand } from '../src/engine/growth'
 import { getShortage } from '../src/engine/productMarkets'
 import { addSales, createLine, findLine, getLineDemand, getLineSales, keepProducts } from '../src/engine/products'
@@ -189,4 +193,58 @@ test('products survive a save, and a site with an unknown one still loads', () =
   const broken = JSON.parse(JSON.stringify(state).replaceAll('"productId":"gaming-pcs"', '"productId":"gone"'))
   const repaired = migrateSave(broken)
   expect(repaired && getFactoryView(repaired)?.sites).toHaveLength(2)
+})
+
+/** The same with all the workers it needs. */
+function staffed(state: GameState): GameState {
+  const { id, company } = main(state)
+  return { ...state, companies: { ...state.companies, [id]: { ...company, workers: null } } }
+}
+
+test('a shortage of computers reaches the makers of their parts, and parts never stop a line', () => {
+  const start = createInitialState(3)
+  const withBuyers = (mult: number): GameState => {
+    const state = runDays(start, 1)
+    const good = state.goods['gaming-pcs']
+    if (!good?.buyers) throw new Error('No buyers')
+    const buyers = { ...good.buyers, annual: good.buyers.annual * mult }
+    return runDays({ ...state, goods: { ...state.goods, 'gaming-pcs': { ...good, buyers } } }, 30)
+  }
+  const usual = withBuyers(1)
+  const wanted = withBuyers(1.8)
+  expect(getShortage(wanted.goods, 'graphics')).toBeGreaterThan(getShortage(usual.goods, 'graphics'))
+  expect(getGoodPrice(wanted, 'graphics')).toBeGreaterThan(getGoodPrice(usual, 'graphics'))
+  // Screens hardly go into them.
+  const rise = (id: string) => getGoodPrice(wanted, id) / getGoodPrice(usual, id)
+  expect(rise('graphics')).toBeGreaterThan(rise('screens'))
+
+  const state = staffed(build())
+  const { company } = main(state)
+  const scarce = { ...state.goods, memory: { ...state.goods.memory, price: 2 } }
+  const now = getResults(state, company)
+  const later = getResults({ goods: scarce }, company)
+  expect(later.costsAnnual).toBeGreaterThan(now.costsAnnual)
+  expect(later.revenueAnnual).toBe(now.revenueAnnual)
+})
+
+test('a contract can fix the price of a part', () => {
+  const state = staffed(build())
+  const [offer] = getContractOffers(state, main(state).company, 'memory')
+  if (!offer) throw new Error('No offer')
+  const signed = unwrap(signContract(state, 'memory', offer.supplierId))
+  expect(main(signed).company.contracts).toHaveLength(1)
+  expect(getContractOffers(state, main(state).company, 'office-pcs')).toEqual([])
+})
+
+test('makers that an update adds know as much as the others in the save', () => {
+  const state = createInitialState(3)
+  const { rcll: _new, ...others } = state.companies
+  const companies = Object.fromEntries(
+    Object.entries(others).map(([id, company]) => [
+      id,
+      { ...company, lines: company.lines.map((line) => ({ ...line, quality: 6, technology: 6 })) },
+    ]),
+  )
+  const loaded = migrateSave(JSON.parse(JSON.stringify({ ...state, companies })))
+  expect(loaded?.companies.rcll?.lines[0]?.technology).toBe(6)
 })

@@ -3,6 +3,7 @@ import {
   DAYS_PER_YEAR,
   MAX_SHORTAGE,
   OUTSIDE_SALES,
+  PARTS_PULL,
   SHORTAGE_ORDERS,
   SHORTAGE_PRICE,
   TICKS_PER_DAY,
@@ -18,6 +19,25 @@ import type { GameModifiers, GameState, GoodId, GoodsState } from '../types/game
  */
 
 const OWN_MARKETS = GOODS.filter(({ market }) => market !== undefined)
+
+/** The products that a part goes into, by how much of it they take. Weights sum to 1. */
+const PART_USERS: ReadonlyMap<GoodId, readonly { goodId: GoodId; weight: number }[]> = new Map(
+  OWN_MARKETS.map(({ id }) => {
+    const users = OWN_MARKETS.flatMap(({ id: goodId, inputs }) => {
+      const share = inputs.reduce((sum, input) => (input.goodId === id ? sum + input.share : sum), 0)
+      return share > 0 ? [{ goodId, weight: share }] : []
+    })
+    const total = users.reduce((sum, { weight }) => sum + weight, 0)
+    return [id, users.map(({ goodId, weight }) => ({ goodId, weight: weight / total }))]
+  }),
+)
+
+/** Makers whose products are wanted order more parts, so a shortage moves up the chain. */
+const getPull = (goods: GoodsState, goodId: GoodId): number =>
+  (PART_USERS.get(goodId) ?? []).reduce(
+    (sum, user) => sum + PARTS_PULL * user.weight * getShortage(goods, user.goodId),
+    0,
+  )
 
 /** Once per market day: how many buyers there are for what all companies sell. */
 export function updateProductMarkets(state: GameState, _dt: number, _mods: GameModifiers): GameState {
@@ -37,7 +57,7 @@ export function updateProductMarkets(state: GameState, _dt: number, _mods: GameM
     const gap = Math.log(before / supply)
     // Some give up, or find out what they could use it for.
     const annual = before * Math.exp((-gap * BUYER_PATIENCE) / DAYS_PER_YEAR)
-    const shortage = Math.min(MAX_SHORTAGE, Math.max(-MAX_SHORTAGE, gap))
+    const shortage = Math.min(MAX_SHORTAGE, Math.max(-MAX_SHORTAGE, gap + getPull(state.goods, id)))
     goods[id] = { ...good, buyers: { annual, shortage } }
   }
   return { ...state, goods }

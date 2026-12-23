@@ -20,6 +20,7 @@ import { TRAIT_RARITIES, TRAITS } from '../data/traits'
 import { getRewards } from '../engine/experience'
 import { getModifiers } from '../engine/modifiers'
 import { getBonusViews } from '../engine/selectors'
+import { onlyOn } from '../engine/switches'
 import type { StaffRole, StaffSkill } from '../types/game'
 import { atSkills, percent } from './text'
 import type { Topic } from './types'
@@ -68,6 +69,7 @@ export const PEOPLE = {
   },
   trader: {
     title: 'Trader',
+    needs: 'role:trader',
     short: 'Buys and sells stocks for you. Nobody else in the office can.',
     more: ['Beginners often lose money. They get better with every level.'],
     sums: getSpecials('trader'),
@@ -77,6 +79,7 @@ export const PEOPLE = {
   },
   analyst: {
     title: 'Analyst',
+    needs: 'role:analyst',
     short: 'Never trades, but makes traders better. Also hears news early and finds unknown companies.',
     sums: [
       `On stocks that both cover, a trader comes up to ${percent(RESEARCH_MAX_BOOST)} closer to top skill. Only the best analyst counts for each stock.`,
@@ -89,6 +92,7 @@ export const PEOPLE = {
   },
   riskOfficer: {
     title: 'Risk officer',
+    needs: 'role:riskOfficer',
     short: 'The only one who can stop your traders. Closes dangerous trades, so losses stay smaller. One is enough.',
     sums: [
       `Limits how much of the money goes into one stock: ${atSkills(RISK_LIMIT)}.`,
@@ -103,6 +107,7 @@ export const PEOPLE = {
   },
   officeManager: {
     title: 'Office manager',
+    needs: 'role:officeManager',
     short: 'The only one who hires cleaners. Keeps everyone fresh, which pays off in a large office. One is enough.',
     sums: [
       `One cleaner is enough for ${PEOPLE_PER_CLEANER} people. A good manager hires no more than it takes.`,
@@ -111,6 +116,23 @@ export const PEOPLE = {
     list: getSkills('officeManager'),
     tab: 'staff',
     related: ['cleanliness', 'burnout'],
+  },
+  recruits: {
+    title: 'People who look for a job',
+    short: 'Some wait for you as long as it takes. Others find another job after a while, and new ones come.',
+    more: ['The price follows from what everyone can see. So someone cheap can still have a lot of potential.'],
+    needs: 'feature:recruits',
+    tab: 'staff',
+    related: ['potential', 'perks'],
+  },
+  teamwork: {
+    title: 'Who helped whom',
+    short: 'Shows what a colleague changed: a trade that the trader would have missed, or did not dare to make.',
+    sums: [
+      'For each choice, the game also works out what the person would have done alone, with the same luck. The difference is what the help did.',
+    ],
+    tab: 'staff',
+    related: ['analyst', 'decisions'],
   },
   assignment: {
     title: 'Assignment',
@@ -147,6 +169,7 @@ export const PEOPLE = {
   },
   perks: {
     title: 'Perks',
+    needs: 'feature:traits',
     short: 'What someone is born with. Perks never change, and good ones are rare.',
     more: ['People with rare perks cost more to hire, but look for a job longer.'],
     sums: [
@@ -155,7 +178,7 @@ export const PEOPLE = {
     list: {
       title: 'All perks',
       entries: () =>
-        TRAITS.map(({ name, rarity, description }) => ({
+        onlyOn('perk', TRAITS).map(({ name, rarity, description }) => ({
           name,
           text: `${TRAIT_RARITIES[rarity].name}. ${description}`,
         })),
@@ -170,6 +193,7 @@ export const PEOPLE = {
   },
   skillTree: {
     title: 'Skill tree',
+    needs: 'feature:skillTrees',
     short: 'Decides how someone works. Levels bring points, and each branch is best in another situation.',
     more: [
       'A plan spends new points by itself, in the order that you pick.',
@@ -200,17 +224,19 @@ export const PEOPLE = {
   },
   items: {
     title: 'Personal items',
+    needs: 'feature:items',
     short: 'People earn them by what happens to them at work. Each has a good and a bad side.',
     more: ['You decide which ones are in use. They belong to the person and leave with them.'],
     list: {
       title: 'All items',
-      entries: () => PERSONAL_ITEMS.map(({ name, description }) => ({ name, text: description })),
+      entries: () => onlyOn('perk', PERSONAL_ITEMS).map(({ name, description }) => ({ name, text: description })),
     },
     tab: 'staff',
     related: ['stacking'],
   },
   cleanliness: {
     title: 'Clean office',
+    needs: 'feature:cleanliness',
     short: 'In a clean office people tire more slowly and are happier.',
     sums: [
       `Up to ${SELF_CLEANING_TEAM} people keep it in order by themselves. A larger team needs cleaners, or it gets dirtier.`,

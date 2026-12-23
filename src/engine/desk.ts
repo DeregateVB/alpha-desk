@@ -16,10 +16,13 @@ import type {
   AccountId,
   AccountState,
   AssetDefinition,
+  Contribution,
+  ContributionKind,
   DeskPosition,
   DeskTrade,
   GameModifiers,
   GameState,
+  HelpEffect,
   StaffMember,
 } from '../types/game'
 import { FIRM_ID, getAccount, isClientAccount, setAccount } from './accounts'
@@ -27,6 +30,7 @@ import { buyAsset, sellLot } from './actions'
 import { isTradedBy } from './automationRule'
 import { decide, readCurve, type Option } from './decision'
 import { getBookMult, getOwed } from './fund'
+import { noteContribution } from './influence'
 import { getMarket, type Market } from './listings'
 import { getModifiers } from './modifiers'
 import { getCriticalGain, rollMoment } from './moments'
@@ -53,7 +57,7 @@ import { getRoundTripCosts, getSharesFor, quoteSell } from './trading'
 
 type Order =
   | { kind: 'buy'; def: AssetDefinition; shares: number; research: DeskPosition['research'] }
-  | { kind: 'sell'; position: DeskPosition }
+  | { kind: 'sell'; position: DeskPosition; research?: DeskPosition['research'] }
 
 interface OrderPlan {
   order: Order
@@ -202,17 +206,18 @@ const findSales: OrderSource = ({
     const amount = position.shares * priceOf(state, def.id)
     const { expected, worst } = getOutlook(def)
     const trap = getTrap(def)
+    const { skill, research } = getInsight(def)
     const costs =
       amount - quoteSell(priceOf(state, def.id), position.shares, mods, getFloat(def)).total
     return {
       choice: {
-        order: { kind: 'sell', position },
+        order: { kind: 'sell', position, research },
         reason: expected < DESK_HURDLE ? (worst ?? SPENT) : trap.move < 0 ? trap.reason : HUNCH,
       },
       value: amount * (DESK_HURDLE - expected) - costs,
       temptation: -amount * trap.move * getPersonModifiers(trader).temptationMult,
       scale: amount * DESK_JUDGMENT_SCALE,
-      skill: getInsight(def).skill,
+      skill,
     }
   })
 
@@ -402,13 +407,33 @@ function runTrader(
     : ORDER_SOURCES.flatMap((source) => source(view))
   const { rngState, picked } = decide(state.rngState, options, getOwnSkill(trader))
   const next = { ...state, rngState }
-  return picked ? placeOrder(next, trader, picked.choice) : next
+  return picked ? placeOrder(next, trader, picked.choice, picked.help) : next
 }
 
-function placeOrder(state: GameState, trader: StaffMember, { order, reason }: OrderPlan): GameState {
+/** `help` is what an analyst did to this choice. */
+function placeOrder(
+  state: GameState,
+  trader: StaffMember,
+  { order, reason }: OrderPlan,
+  help: HelpEffect | null = null,
+): GameState {
+  const research = order.research && help ? { ...order.research, effect: help } : null
   return order.kind === 'buy'
-    ? openPosition(state, trader, order, reason)
-    : closePosition(state, trader, order.position, reason)
+    ? openPosition(state, trader, { ...order, research }, reason)
+    : closePosition(state, trader, order.position, reason, research)
+}
+
+/** What an analyst did for a trade. Nobody if they have left. */
+function getParts(
+  state: GameState,
+  kind: ContributionKind,
+  research: DeskPosition['research'],
+  money: number | null,
+): Contribution[] {
+  const analyst = state.staff.find(({ id }) => id === research?.analystId)
+  if (!analyst || !research) return []
+  const { id: personId, name: personName } = analyst
+  return [{ kind, personId, personName, effect: research.effect ?? null, money }]
 }
 
 /** Their skill on the current assignment, without help. */
@@ -475,7 +500,7 @@ function openPosition(
     ...bought,
     desk: { ...bought.desk, positions: [...bought.desk.positions, position] },
   }
-  return logTrade(next, trader, { assetId: def.id, actionType: 'buy', shares, total, reason, profit: null })
+  return logTrade(next, trader, { assetId: def.id, actionType: 'buy', shares, total, reason, profit: null, parts: getParts(state, 'pick', research, null) })
 }
 
 function closePosition(
@@ -483,6 +508,8 @@ function closePosition(
   trader: StaffMember,
   position: DeskPosition,
   reason: string,
+  /** Who helped to see that it was time to sell. */
+  timing: DeskPosition['research'] = null,
 ): GameState {
   // Not that of the trader, who may be on loan to a client.
   const { accountId, assetId, shares, costBasis } = position
@@ -501,15 +528,20 @@ function closePosition(
   // Without the critical part, which is a result and no saved cost.
   const costs = position.costs + amount - (total - critical)
   // Shares that nobody looked after are no merit of whoever sells them.
-  const next =
-    reason === LEFTOVER ? sold : creditResult(sold, position, total - costBasis + costs, costs)
+  const gross = total - costBasis + costs
+  const parts = [
+    ...(reason === LEFTOVER ? [] : getResultParts(state, position, gross)),
+    ...getParts(state, 'timing', timing, null),
+  ]
+  const credited = reason === LEFTOVER ? sold : creditResult(sold, position, gross, costs)
+  const next = noteParts(credited, position.traderId, parts)
   return logTrade(
     {
       ...next,
       desk: { ...next.desk, positions: next.desk.positions.filter((p) => p !== position) },
     },
     trader,
-    { assetId, actionType: 'sell', shares, total, reason, profit: total - costBasis, ...(critical > 0 && { critical }) },
+    { assetId, actionType: 'sell', shares, total, reason, profit: total - costBasis, parts, ...(critical > 0 && { critical }) },
   )
 }
 
@@ -527,7 +559,9 @@ export function settlePositions(
     if (position.assetId !== assetId) continue
     const { traderId, accountId, shares, costBasis, costs } = position
     const total = shares * getPayout(accountId)
-    next = creditResult(next, position, total - costBasis + costs, costs)
+    const gross = total - costBasis + costs
+    const parts = getResultParts(state, position, gross)
+    next = noteParts(creditResult(next, position, gross, costs), traderId, parts)
     const trader = state.staff.find(({ id }) => id === traderId)
     if (!trader) continue
     next = logTrade(next, trader, {
@@ -537,11 +571,19 @@ export function settlePositions(
       total,
       reason: DELISTED,
       profit: total - costBasis,
+      parts,
     })
   }
   const positions = next.desk.positions.filter((position) => position.assetId !== assetId)
   return { ...next, desk: { ...next.desk, positions } }
 }
+
+/** The analyst's part in a closed trade. */
+const getResultParts = (state: GameState, { research }: DeskPosition, gross: number): Contribution[] =>
+  getParts(state, 'pick', research, gross * (research?.share ?? 0))
+
+const noteParts = (state: GameState, traderId: string, parts: readonly Contribution[]): GameState =>
+  parts.reduce((next, part) => noteContribution(next, traderId, part), state)
 
 /**
  * Splits a closed trade between the trader and the analyst who helped. With a client's

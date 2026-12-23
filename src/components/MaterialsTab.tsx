@@ -24,13 +24,13 @@ const MAIN_BUTTON =
   'rounded border border-amber px-3 py-1.5 text-xs whitespace-nowrap text-amber tabular-nums hover:bg-raised disabled:border-line disabled:text-muted disabled:opacity-60 disabled:hover:bg-transparent'
 const PANEL = 'min-w-0 rounded border border-line bg-panel p-4'
 
-/** Where the raw materials of the player's own company come from. */
+/** Where the parts and raw materials of the player's own company come from. */
 export function MaterialsTab({ snapshot }: { snapshot: GameSnapshot }) {
   const view = getMaterialsView(snapshot.state)
   if (!view) {
     return (
       <p className="max-w-prose text-sm text-muted">
-        Found your own company first. Then you can choose where its raw materials come from.
+        Found your own company first. Then you can choose where its parts and materials come from.
       </p>
     )
   }
@@ -38,19 +38,19 @@ export function MaterialsTab({ snapshot }: { snapshot: GameSnapshot }) {
     <div className="flex flex-col gap-8">
       <Section title="What your company needs" help="materials">
         <p className="mb-3 max-w-prose text-xs text-muted">
-          This includes what the makers of your parts need, because you pay for it in the end.
-          Without a contract you pay the current price. A contract fixes the price for{' '}
+          Raw materials include what the makers of your parts need, because you pay for it in the
+          end. Your lines never wait for a delivery, but scarce goods cost more. Without a
+          contract you pay the current price. A contract fixes the price for{' '}
           {formatDays(view.contractDays)}. It pays off when the price rises. When it falls you lose, because you have to take everything
           you ordered.
         </p>
         {view.materials.length === 0 ? (
           <p className="text-xs">Your factory does not make anything yet, so it needs nothing.</p>
         ) : (
-          <ul className="grid items-start gap-4 lg:grid-cols-2">
-            {view.materials.map((material) => (
-              <Material key={material.id} material={material} contractDays={view.contractDays} />
-            ))}
-          </ul>
+          <div className="flex flex-col gap-4">
+            <Materials title="Parts" materials={view.materials.filter(({ isRaw }) => !isRaw)} contractDays={view.contractDays} />
+            <Materials title="Raw materials" materials={view.materials.filter(({ isRaw }) => isRaw)} contractDays={view.contractDays} />
+          </div>
         )}
         <p role="alert" className="mt-2 min-h-5 text-sm text-down">{snapshot.error}</p>
       </Section>
@@ -84,15 +84,37 @@ function Rate({ annual }: { annual: number }) {
 /** 1.05 reads as 105% of the normal price. */
 const formatPrice = (price: number): string => formatPercent(price, 0)
 
+function Materials({ title, materials, contractDays }: { title: string; materials: MaterialView[]; contractDays: number }) {
+  if (materials.length === 0) return null
+  return (
+    <div>
+      <h3 className="mb-2 text-xs text-muted">{title}</h3>
+      <ul className="grid items-start gap-4 lg:grid-cols-2">
+        {materials.map((material) => (
+          <Material key={material.id} material={material} contractDays={contractDays} />
+        ))}
+      </ul>
+    </div>
+  )
+}
+
+const SUPPLY: Readonly<Record<NonNullable<MaterialView['demand']>, string>> = {
+  waiting: 'Scarce. Makers of computers and others want more than there is.',
+  enough: 'Enough for everyone.',
+  few: 'Too much of it on the market.',
+}
+
 function Material({ material, contractDays }: { material: MaterialView; contractDays: number }) {
-  const { id, name, price, neededAnnual, contract, ownSupplier, offers } = material
+  const { id, name, price, neededAnnual, extraAnnual, demand, contract, ownSupplier, offers } = material
   return (
     <li className={PANEL}>
-      <h3 className="mb-2 text-sm font-semibold">{name}</h3>
-      <dl className="grid grid-cols-2 gap-3 text-sm tabular-nums">
+      <h4 className="mb-2 text-sm font-semibold">{name}</h4>
+      <dl className="grid grid-cols-3 gap-3 text-sm tabular-nums">
         <Fact label={`Needed ${PER}`}>{formatRate(neededAnnual)}</Fact>
         <Fact label="Price, 100% is normal">{formatPrice(price)}</Fact>
+        <Fact label={`Compared with normal ${PER}`}><Rate annual={-extraAnnual} /></Fact>
       </dl>
+      {demand && <p className="mt-3 text-xs text-muted">{SUPPLY[demand]}</p>}
       {ownSupplier && <p className="mt-3 text-xs">Comes from your own company {ownSupplier}.</p>}
       {contract && (
         <p className="mt-3 text-xs tabular-nums">

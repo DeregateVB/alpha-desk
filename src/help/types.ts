@@ -1,3 +1,4 @@
+import type { SwitchKind } from '../engine/switches'
 import type { GameState, TabId } from '../types/game'
 
 /**
@@ -18,6 +19,8 @@ export interface Topic {
   now?: (state: GameState) => readonly TopicValue[]
   /** The tab that shows it. Without that tab in the game, the topic is hidden too. */
   tab?: TabId
+  /** The switch of what it explains, such as `feature:clients`. While that is off, the topic is hidden. */
+  needs?: `${SwitchKind}:${string}`
   /** Ids of other topics. */
   related?: readonly string[]
 }

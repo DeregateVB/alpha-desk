@@ -15,6 +15,7 @@ import { EARLY_NEWS_CHANCE, ORDER_SLIP, POSITION_SHARE } from '../data/skillCurv
 import { TRADER_STYLES } from '../data/traderStyles'
 import { getFactList } from '../engine/companyPage'
 import { SIGNALS } from '../engine/signals'
+import { onlyOn } from '../engine/switches'
 import { atSkills, percent } from './text'
 import type { Topic } from './types'
 
@@ -99,7 +100,7 @@ export const TRADING = {
     list: {
       title: 'What they look at',
       entries: () =>
-        SIGNALS.map(({ buyReason, sellReason }) => ({ name: buyReason, text: `Or the opposite: ${sellReason.toLowerCase()}.` })),
+        onlyOn('signal', SIGNALS).map(({ buyReason, sellReason }) => ({ name: buyReason, text: `Or the opposite: ${sellReason.toLowerCase()}.` })),
     },
     tab: 'staff',
     related: ['decisions', 'trader', 'budget'],
@@ -132,20 +133,40 @@ export const TRADING = {
     more: ['Nothing is ever sold to fill it up.'],
     related: ['budget', 'cash'],
   },
+  events: {
+    title: 'Events',
+    short: 'Things that happen in the world. They move prices, and some change a company for good.',
+    more: [
+      'One event can help some companies and hurt others. Some are only the start of a story.',
+      'In the long run good and bad ones cancel out.',
+    ],
+    sums: ['Most of a price move comes early, and the rest slowly after it.'],
+    needs: 'feature:events',
+    tab: 'news',
+    related: ['news', 'prices'],
+  },
+  newCompanies: {
+    title: 'New companies',
+    short: 'Small companies start all the time. Most stay small, some fail, and the best go to the stock market.',
+    sums: ['Founders go where prices are good and makers are few. How far they get depends on their idea, which nobody can see.'],
+    needs: 'feature:founding',
+    related: ['gems', 'growth'],
+  },
   news: {
-    title: 'News and tips',
-    short: 'Events move prices. Analysts can hear of them before everyone else, and tell your traders.',
+    title: 'Early news and tips',
+    needs: 'feature:newsAnalysts',
+    short: 'Analysts can hear of events before everyone else, and tell your traders.',
     sums: [
       `Something is certain ${formatDays(EVENT_LEAD_DAYS)} before it happens. The chance that an analyst hears of it is, each second: ${atSkills(EARLY_NEWS_CHANCE, percent)}.`,
       'Someone with one field hears more about it than someone who watches everything.',
       'Some stories are not true. Weak analysts believe more of them, and nobody can tell you which.',
-      'Most of a price move comes early, and the rest slowly after it.',
     ],
     tab: 'news',
-    related: ['analyst', 'prices'],
+    related: ['events', 'analyst', 'prices'],
   },
   automation: {
     title: 'Automation rules',
+    needs: 'feature:automation',
     short: 'Rules that buy or sell by themselves when something happens, such as a fall in price.',
     more: [
       'They run in order, the first one first. Each stock is traded by at most one rule at a time.',

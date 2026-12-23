@@ -17,6 +17,7 @@ import { CLIENT_TYPES } from '../data/clients'
 import { FIRM_MILESTONES, FIRM_STAGES } from '../data/firmStages'
 import { OFFICE_TIERS } from '../data/offices'
 import { getReputation } from '../engine/firmPath'
+import { onlyOn } from '../engine/switches'
 import { percent } from './text'
 import type { Topic } from './types'
 
@@ -58,6 +59,7 @@ export const FIRM = {
   },
   clients: {
     title: 'Clients',
+    needs: 'feature:clients',
     short: 'They lend you money for one trader to invest. If the trader does what they want, they pay you.',
     more: [
       'You pick the trader, and nothing else until the end. That trader does not trade for your firm in the meantime.',
@@ -66,7 +68,7 @@ export const FIRM = {
     sums: [`After a disappointed client the next one takes ${formatDays(CLIENT_DISAPPOINTED_DAYS)} longer to come.`],
     list: {
       title: 'Who comes',
-      entries: () => CLIENT_TYPES.map(({ name, description }) => ({ name, text: description })),
+      entries: () => onlyOn('client', CLIENT_TYPES).map(({ name, description }) => ({ name, text: description })),
     },
     tab: 'firm',
     related: ['reputation', 'trader'],
@@ -88,6 +90,7 @@ export const FIRM = {
   },
   gear: {
     title: 'Gear',
+    needs: 'feature:equipment',
     short: 'Equipment that helps the whole firm. It only works while it stands in the office, and takes slots there.',
     sums: [
       'Each level shows its full effect, not what it adds to the one before.',
@@ -98,6 +101,7 @@ export const FIRM = {
   },
   fund: {
     title: 'Hedge fund',
+    needs: 'feature:hedgeFund',
     short: 'Your traders invest the money of others. The investors carry the losses, and your firm earns fees.',
     more: [
       `Investors trust you once your firm is worth ${formatWholeMoney(FUND_MIN_FIRM_WORTH)}.`,
@@ -112,6 +116,7 @@ export const FIRM = {
   },
   investors: {
     title: 'What investors think',
+    needs: 'feature:hedgeFund',
     short: 'Good results bring new money into the fund, and bad ones make investors leave.',
     sums: [
       `They get a report every ${formatDays(FUND_QUARTER_DAYS)}. Newer reports count more.`,
@@ -123,6 +128,7 @@ export const FIRM = {
   },
   gems: {
     title: 'Hidden gems',
+    needs: 'feature:hiddenGems',
     short: 'Small companies that are not on the stock market. Your analysts find them, and you decide whether to invest.',
     more: [
       `The owners wait ${formatDays(FIND_OPEN_DAYS)} for your answer.`,

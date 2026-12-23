@@ -1,4 +1,5 @@
 import type { TradeView } from '../engine/selectors'
+import { Contributions } from './Contributions'
 import { formatAgo, formatMoney, formatShares, formatSigned } from './format'
 import { Term } from './Term'
 
@@ -48,6 +49,7 @@ function TradeRow({ trade }: { trade: TradeView }) {
         {trade.critical > 0 && (
           <span className="block text-amber">Critical trade, {formatMoney(trade.critical)} more</span>
         )}
+        <Contributions parts={trade.parts} />
       </td>
       <td className={`${CELL} text-right`}>{formatMoney(trade.total)}</td>
       <td className={`${CELL} text-right ${profit?.className ?? ''}`}>{profit?.text}</td>

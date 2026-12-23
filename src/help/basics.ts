@@ -82,6 +82,7 @@ export const BASICS = {
   },
   rescue: {
     title: 'Rescue loan',
+    needs: 'feature:rescueLoan',
     short: 'Helps a broke firm to its feet, once. It is paid back by itself when your firm has recovered.',
     sums: [
       `You get ${formatWholeMoney(RESCUE_LOAN)} on top of what you owe, if the firm is worth less than ${formatWholeMoney(RESCUE_LIMIT)}.`,

@@ -17,6 +17,7 @@ import { ARCHETYPES_BY_ID, STAFF_CANDIDATES } from '../data/staff'
 import type { GameState, Recruit, RecruitsState, StaffCandidate, StaffSkills } from '../types/game'
 import { record } from './journal'
 import { nextUniform } from './rng'
+import { isFeatureOn, isOn } from './switches'
 import { drawTraits, findStarTrait, getTraitPriceMult, getTraitStayMult } from './traits'
 
 /**
@@ -123,8 +124,8 @@ export function getJobSeekers(state: GameState): JobSeeker[] {
   const hired = new Set(state.staff.map(({ id }) => id))
   return [
     ...STAFF_CANDIDATES.map((person) => ({ person, leavesTick: null })),
-    ...state.recruits.pool,
-  ].filter(({ person }) => !hired.has(person.id))
+    ...(isFeatureOn('recruits') ? state.recruits.pool : []),
+  ].filter(({ person }) => !hired.has(person.id) && isOn('role', person.role))
 }
 
 /** Takes someone who was hired out of the pool. Their place is filled later. */

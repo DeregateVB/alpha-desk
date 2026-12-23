@@ -20,6 +20,7 @@ import { getIndustry, getSiteBranch } from './factory'
 import { getDutySkill } from './plants'
 import { stackModifiers } from './stacking'
 import { countWorkers, getPeopleNeeded, loseWorkers } from './workforce'
+import { onlyOn } from './switches'
 
 /**
  * What it is like to work in a factory. Lines make dirt, cleaners remove it, and the
@@ -44,7 +45,7 @@ function getUpgradeEffects({ sites }: FactoryState): UpgradeEffects {
   for (const site of sites) {
     const { mood, dirtMult, lineUpkeepMult } = stackModifiers(
       NO_EFFECTS,
-      getSiteUpgrades(site).map(({ effects }) => effects),
+      onlyOn('siteUpgrade', getSiteUpgrades(site)).map(({ effects }) => effects),
       new Set(['mood'] as const),
     )
     const share = site.lines / lines
