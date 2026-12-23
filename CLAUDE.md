@@ -60,6 +60,7 @@ Engine functions are pure: they return a new state and never mutate the one they
 | `src/engine/news.ts` | What the player sees of events |
 | `src/engine/decision.ts` | How skill turns options into a choice |
 | `src/engine/person.ts` | Bonuses of one person |
+| `src/engine/skillTree.ts` | Skill points, learning, resets and plans |
 | `src/engine/macro.ts` | Market regimes and the forecast of the next shift |
 | `src/engine/automation.ts` | The rule engine: cadence, triggers, sizing, orders, log |
 | `src/engine/automationRule.ts` | Checks and facts of one rule, shared by actions, saves and UI |
@@ -83,7 +84,7 @@ Engine functions are pure: they return a new state and never mutate the one they
 5. `processBankruptcies`: closes companies that lost money for too long, once per market day
 6. `updateMarket`: stock prices, then ETF prices from their constituents
 7. `processDividends`: builds up dividends, then pays cash or reinvests (DRIP)
-8. `processStaff`: XP, levels, burnout and morale, then at most one trade per trader per market day
+8. `processStaff`: XP, levels, skill plans, burnout and morale, then at most one trade per trader per market day
 9. `runAutomation`: checks the rules by priority and places their orders
 10. `processUpkeep`: each account pays its salaries, rent and gear upkeep from built-up dividends, then cash, then `upkeep.unpaid`
 
@@ -201,6 +202,15 @@ A bonus for a system that is not in the game yet is marked `dormant` in `BONUS_I
 - Salaries take accrued dividends before DRIP does. Unpaid costs are a debt that lowers morale, and are settled first.
 - The office's `staffSlots` caps hiring. A team can be larger than that only in a save from before offices. Nobody is fired, but hiring waits for room.
 
+## Skill trees
+
+- The skill level says how well someone works, and the tree decides how they work. `SKILL_TREES` in `src/data/skillTrees.ts` has one tree per role, made of branches with steps that are learned in order.
+- A step is a perk with a `cost`. `modifiers` change the person, and `firmModifiers` count for the whole firm while they are at work.
+- Points are never saved. They follow from the level, less the learned steps, so a deleted step gives its points back.
+- No branch may be the best everywhere. Give each a situation in its `description`, and a downside to its strongest steps. The `skill-trees` scenario checks this for traders. Analysts have no such check yet.
+- A `skillPlan` lists branches, and `followPlan` spends points in that order. `state.skillPlans` holds the plan that new people of a role start with. A person that the player may not control, such as the staff of a subsidiary, only needs a plan that someone else picks.
+- `resetSkillBranch` is expensive on purpose, and switches the plan off.
+
 ## Trading desk
 
 - Once per market day `runDesk` lets every trader do the one thing they believe is best, or nothing. Traders buy with the account's cash.
@@ -260,6 +270,8 @@ A bonus for a system that is not in the game yet is marked `dormant` in `BONUS_I
 **Staff.** Append people to `TRADER_CANDIDATES` or `ANALYST_CANDIDATES` and job types to the archetype arrays beside them. Skill bonuses are in `SKILL_BUFFS` and scope weights beside it, in `src/data/staff.ts`. Never rename or delete a shipped id. For a new role, add its id to `StaffRole`, its skills to `StaffSkill`, an entry to `ROLES`, and labels and buffs in `src/data/staff.ts`. Then write what it does in a stage.
 
 **Something traders react to.** Append to `SIGNALS` in `src/engine/signals.ts`. For something new they can do, such as selling short, add an `OrderSource` to `ORDER_SOURCES` in `src/engine/desk.ts` and carry it out in `placeOrder`. Both can be deleted again without touching anything else.
+
+**Skill step or branch.** Append to a tree in `src/data/skillTrees.ts`. Both can be deleted at any time. For a new kind of effect, add a key to `PersonModifiers`, `BASE_PERSON_MODIFIERS` and `PERSON_BONUS_LABELS`, then use it where it counts. A new role gets its tree in `SKILL_TREES`.
 
 **Perk or event.** Append to `PERKS` in `src/data/perks.ts` or `EVENTS` in `src/data/events.ts`. An event can be deleted at any time. News about it stays readable.
 

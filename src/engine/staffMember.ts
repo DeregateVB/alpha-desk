@@ -32,6 +32,7 @@ export function createStaffMember(
   const fresh = {
     accountId,
     perks: [],
+    skillPlan: [],
     level: 1,
     xp: 0,
     morale: STARTING_MORALE,
@@ -72,7 +73,8 @@ export function getEffectiveness(member: StaffMember): number {
   const weights = ROLES[member.role].scopeWeights[scope]
   let skill = 0
   for (const [key, value] of getSkillEntries(member)) skill += value * (weights[key] ?? 0)
-  return skill * SCOPE_FOCUS[scope] * getOutput(member)
+  const focus = SCOPE_FOCUS[scope] * getPersonModifiers(member)[`${scope}FocusMult`]
+  return skill * focus * getOutput(member)
 }
 
 export function covers(assignment: StaffAssignment, def: AssetDefinition): boolean {

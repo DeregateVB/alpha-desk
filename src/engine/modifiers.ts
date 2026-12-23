@@ -1,6 +1,7 @@
 import { SKILL_BUFFS } from '../data/staff'
 import type { GameModifiers, GameState } from '../types/game'
 import { getInstalledLevels, getOfficeTier } from './office'
+import { getFirmContributions } from './person'
 import { getOutput, getSkillEntries, isWorking } from './staffMember'
 
 export const BASE_MODIFIERS: Readonly<GameModifiers> = {
@@ -21,11 +22,11 @@ const MODIFIER_KEYS = Object.keys(BASE_MODIFIERS) as (keyof GameModifiers)[]
 /** Reads state and returns one contribution per bonus-giving item. */
 export type ModifierSource = (state: GameState) => readonly Partial<GameModifiers>[]
 
-/** Each skill of everyone at work, scaled by skill, morale and burnout. */
+/** Each skill of everyone at work, scaled by skill, morale and burnout, and their perks. */
 const staffModifiers: ModifierSource = (state) =>
   state.staff.filter(isWorking).flatMap((member) => {
     const output = getOutput(member)
-    return getSkillEntries(member).map(([skill, value]) => {
+    const skills = getSkillEntries(member).map(([skill, value]) => {
       const contribution: Partial<GameModifiers> = {}
       for (const key of MODIFIER_KEYS) {
         const atFullSkill = SKILL_BUFFS[skill][key]
@@ -35,6 +36,7 @@ const staffModifiers: ModifierSource = (state) =>
       }
       return contribution
     })
+    return [...skills, ...getFirmContributions(member)]
   })
 
 const officeModifiers: ModifierSource = (state) => {

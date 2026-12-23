@@ -36,9 +36,12 @@ import type {
   StaffCandidate,
   StaffMember,
   StaffRole,
+  PersonModifiers,
+  Perk,
+  SkillPlan,
 } from '../types/game'
 import type { SpriteStateKey } from '../types/sprites'
-import { FIRM_ID, hasDrip } from './accounts'
+import { FIRM_ID, getAccount, hasDrip } from './accounts'
 import { getCheckIntervalDays, planRule } from './automation'
 import { getRuleName, isSweeping } from './automationRule'
 import { getCompanyFigures } from './company'
@@ -59,6 +62,7 @@ import {
 } from './office'
 import { getSalary } from './person'
 import { getFreeHolding, getPositions } from './positions'
+import { getNextStep, getPointsIn, getResetCost, getSkillPoints, getSkillTree, hasLearned } from './skillTree'
 import { getXpToNextLevel, isWorking } from './staffMember'
 import { maxAffordableShares } from './trading'
 import { getUpkeepBreakdown, type UpkeepBreakdown } from './upkeep'
@@ -214,6 +218,7 @@ export interface StaffView {
   burnout: number
   burnoutWarning: boolean
   assignmentKey: string
+  skillTree: SkillTreeView
   salaryPerMinute: number
   /** Traders only. */
   desk: TraderDeskView | null
@@ -223,6 +228,36 @@ export interface StaffView {
   salaryTotal: number
   /** Net alpha and open trades less salary. */
   contribution: number
+}
+
+export interface SkillTreeView {
+  pointsFree: number
+  pointsTotal: number
+  branches: SkillBranchView[]
+  plan: SkillPlan
+  /** Everyone of this role, such as "traders". */
+  roleName: string
+}
+
+export interface SkillBranchView {
+  id: string
+  name: string
+  description: string
+  steps: SkillStepView[]
+  /** The next step can be learned now. */
+  canLearn: boolean
+  /** Null while nothing in it has been learned. */
+  resetCost: number | null
+  canReset: boolean
+}
+
+export interface SkillStepView {
+  id: string
+  name: string
+  description: string
+  cost: number
+  status: 'learned' | 'next' | 'locked'
+  bonuses: BonusView[]
 }
 
 export interface TraderDeskView {
@@ -408,6 +443,37 @@ function getTraderDeskView(state: GameState, trader: StaffMember): TraderDeskVie
   }
 }
 
+function getSkillTreeView(state: GameState, member: StaffMember): SkillTreeView {
+  const { free, total } = getSkillPoints(member)
+  const cash = getAccount(state, member.accountId)?.cash ?? 0
+  return {
+    pointsFree: free,
+    pointsTotal: total,
+    plan: member.skillPlan,
+    roleName: ROLES[member.role].plural.toLowerCase(),
+    branches: getSkillTree(member.role).branches.map((branch) => {
+      const next = getNextStep(member, branch)
+      const resetCost = getPointsIn(member, branch) > 0 ? getResetCost(member, branch) : null
+      return {
+        id: branch.id,
+        name: branch.name,
+        description: branch.description,
+        canLearn: next !== undefined && next.cost <= free,
+        resetCost,
+        canReset: resetCost !== null && resetCost <= cash,
+        steps: branch.steps.map((step) => ({
+          id: step.id,
+          name: step.name,
+          description: step.description,
+          cost: step.cost,
+          status: hasLearned(member, step) ? 'learned' : step === next ? 'next' : 'locked',
+          bonuses: getPerkBonuses(step),
+        })),
+      }
+    }),
+  }
+}
+
 function getStaffView(state: GameState, member: StaffMember): StaffView {
   const desk = member.role === 'trader' ? getTraderDeskView(state, member) : null
   const archetype = ARCHETYPES_BY_ID.get(member.archetypeId)
@@ -434,6 +500,7 @@ function getStaffView(state: GameState, member: StaffMember): StaffView {
     burnout: member.burnout,
     burnoutWarning,
     assignmentKey: getAssignmentKey(member.assignment),
+    skillTree: getSkillTreeView(state, member),
     salaryPerMinute: getSalary(member),
     desk,
     netAlpha,
@@ -458,6 +525,32 @@ const BONUS_INFO: readonly {
   { key: 'automationTickSpeedMult', label: 'Automation speed' },
   { key: 'macroLeadTimeTicks', label: 'Macro warning', inSeconds: true },
 ]
+
+/** Bonuses for one person, in the order the UI shows them. */
+const PERSON_BONUS_LABELS: Readonly<Record<keyof PersonModifiers, string>> = {
+  outputMult: 'Output',
+  bookLimitMult: 'Money limit',
+  positionShareMult: 'Size per idea',
+  temptationMult: 'Falls for hype',
+  researchMult: 'Help for traders',
+  macroFocusMult: 'On the whole portfolio',
+  sectorFocusMult: 'On a sector',
+  tickerFocusMult: 'On one ticker',
+  xpMult: 'Own XP',
+  burnoutRateMult: 'Own burnout speed',
+  salaryMult: 'Salary',
+}
+
+/** Everything a perk does, for the person first and then for the firm. */
+function getPerkBonuses({ modifiers, firmModifiers = {} }: Perk): BonusView[] {
+  const own = (Object.keys(PERSON_BONUS_LABELS) as (keyof PersonModifiers)[]).flatMap((key) => {
+    const value = modifiers[key]
+    if (value === undefined) return []
+    return { label: PERSON_BONUS_LABELS[key], change: value - 1, seconds: null, dormant: false }
+  })
+  const firm = getBonusViews(firmModifiers).map((bonus) => ({ ...bonus, label: `Firm: ${bonus.label}` }))
+  return [...own, ...firm]
+}
 
 /** Skips the bonuses that `mods` does not name. */
 function getBonusViews(mods: Partial<GameModifiers>): BonusView[] {

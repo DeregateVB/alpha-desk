@@ -11,8 +11,10 @@ import type {
   Holding,
   OfficeState,
   RuleSettings,
+  SkillPlan,
   StaffAssignment,
   StaffMember,
+  StaffRole,
 } from '../types/game'
 import { FIRM_ID, getAccount, hasDrip, setAccount } from './accounts'
 import { getSettingsError, renumber } from './automationRule'
@@ -29,6 +31,7 @@ import {
   isInstalled,
 } from './office'
 import { getFreeHolding, releasePositions, SHARE_ROUNDING } from './positions'
+import { cleanPlan, findBranch, followPlan, forgetBranch, getNextStep, getPointsIn, getResetCost, learnNext } from './skillTree'
 import { createStaffMember, isValidAssignment } from './staffMember'
 import { createInitialState } from './state'
 import { maxAffordableShares, quoteBuy, quoteSell } from './trading'
@@ -154,12 +157,16 @@ export function toggleDrip(
   return ok(setAccount(state, { ...account, drip }))
 }
 
-/** Takes a cost of the trading firm, or says no with the given reason. */
-function payFromFirm(state: GameState, cost: number, refusal: string): ActionResult {
-  const { firm } = state.accounts
-  if (cost > firm.cash) return fail(refusal)
-  return ok(setAccount(state, { ...firm, cash: firm.cash - cost }))
+/** Takes a cost from one account, or says no with the given reason. */
+function pay(state: GameState, accountId: AccountId, cost: number, refusal: string): ActionResult {
+  const account = getAccount(state, accountId)
+  if (!account) return fail('Unknown account.')
+  if (cost > account.cash) return fail(refusal)
+  return ok(setAccount(state, { ...account, cash: account.cash - cost }))
 }
+
+const payFromFirm = (state: GameState, cost: number, refusal: string): ActionResult =>
+  pay(state, FIRM_ID, cost, refusal)
 
 export function hireStaff(state: GameState, candidateId: string): ActionResult {
   const candidate = CANDIDATES_BY_ID.get(candidateId)
@@ -172,7 +179,11 @@ export function hireStaff(state: GameState, candidateId: string): ActionResult {
   }
   const paid = payFromFirm(state, candidate.hireCost, `Not enough cash to hire ${candidate.name}.`)
   if (!paid.ok) return paid
-  const next = { ...paid.state, staff: [...state.staff, createStaffMember(candidate)] }
+  const person = {
+    ...createStaffMember(candidate),
+    skillPlan: state.skillPlans[candidate.role] ?? [],
+  }
+  const next = { ...paid.state, staff: [...state.staff, person] }
   return ok(record(next, { kind: 'hired', subjectId: candidate.id, label: candidate.name }))
 }
 
@@ -212,6 +223,53 @@ export function toggleStaffRest(state: GameState, staffId: string): ActionResult
   const member = state.staff.find((m) => m.id === staffId)
   if (member?.burnedOut) return fail(`${member.name} is burned out and has to recover first.`)
   return updateStaff(state, staffId, (m) => ({ ...m, resting: !m.resting }))
+}
+
+/** Learns the next step of a branch. */
+export function learnSkill(state: GameState, staffId: string, branchId: string): ActionResult {
+  const member = state.staff.find((m) => m.id === staffId)
+  if (!member) return fail('Nobody by that name works here.')
+  const branch = findBranch(member.role, branchId)
+  if (!branch) return fail('Unknown branch.')
+  if (!getNextStep(member, branch)) return fail(`${member.name} has learned all of ${branch.name}.`)
+  const learned = learnNext(member, branch)
+  if (!learned) return fail(`${member.name} needs more skill points.`)
+  return updateStaff(state, staffId, () => learned)
+}
+
+/**
+ * Gives the points of a branch back for money. The plan is switched off, because
+ * it could spend them on the same branch at once.
+ */
+export function resetSkillBranch(state: GameState, staffId: string, branchId: string): ActionResult {
+  const member = state.staff.find((m) => m.id === staffId)
+  if (!member) return fail('Nobody by that name works here.')
+  const branch = findBranch(member.role, branchId)
+  if (!branch) return fail('Unknown branch.')
+  if (getPointsIn(member, branch) === 0) return fail(`${member.name} has not learned any of ${branch.name}.`)
+  const cost = getResetCost(member, branch)
+  const paid = pay(state, member.accountId, cost, `Not enough cash to reset ${branch.name}.`)
+  if (!paid.ok) return paid
+  return updateStaff(paid.state, staffId, (m) => ({ ...forgetBranch(m, branch), skillPlan: [] }))
+}
+
+/** Lets a person spend skill points on their own. An empty plan stops it. */
+export function setSkillPlan(state: GameState, staffId: string, plan: SkillPlan): ActionResult {
+  return updateStaff(state, staffId, (member) =>
+    followPlan({ ...member, skillPlan: cleanPlan(plan, member.role) }),
+  )
+}
+
+/** Gives everyone of a role the same plan, and all who are hired later. */
+export function setRoleSkillPlan(state: GameState, role: StaffRole, plan: SkillPlan): ActionResult {
+  const skillPlan = cleanPlan(plan, role)
+  return ok({
+    ...state,
+    skillPlans: { ...state.skillPlans, [role]: skillPlan },
+    staff: state.staff.map((member) =>
+      member.role === role ? followPlan({ ...member, skillPlan }) : member,
+    ),
+  })
 }
 
 function updateStaff(

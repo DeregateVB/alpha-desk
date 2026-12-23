@@ -1,0 +1,124 @@
+import { expect, test } from 'vitest'
+import { OFFICE_TIERS } from '../src/data/offices'
+import { ROLES } from '../src/data/roles'
+import { SKILL_STEPS } from '../src/data/skillTrees'
+import {
+  hireStaff,
+  learnSkill,
+  resetSkillBranch,
+  setRoleSkillPlan,
+  setSkillPlan,
+  type ActionResult,
+} from '../src/engine/actions'
+import { getModifiers } from '../src/engine/modifiers'
+import { getSalary } from '../src/engine/person'
+import { migrateSave } from '../src/engine/save'
+import { getPointsIn, getSkillPoints, getSkillTree } from '../src/engine/skillTree'
+import { createInitialState } from '../src/engine/state'
+import type { GameState, StaffMember } from '../src/types/game'
+import { runDays } from './helpers'
+import saveV4 from './save-v4.json'
+
+const MINA = 'trader-mina-park'
+const unwrap = (result: ActionResult): GameState => {
+  if (!result.ok) throw new Error(result.error)
+  return result.state
+}
+const start = (level: number): GameState => {
+  const state = unwrap(hireStaff(createInitialState(1), MINA))
+  return { ...state, staff: state.staff.map((member) => ({ ...member, level })) }
+}
+const first = (state: GameState): StaffMember => {
+  const [member] = state.staff
+  if (!member) throw new Error('Nobody here')
+  return member
+}
+const [one, two] = getSkillTree('trader').branches
+if (!one || !two) throw new Error('The trader tree needs two branches')
+
+test('every role has a sound tree', () => {
+  for (const role of Object.values(ROLES)) {
+    const { branches } = getSkillTree(role.id)
+    expect(new Set(branches.map(({ id }) => id)).size).toBe(branches.length)
+    for (const { steps } of branches) expect(steps.length).toBeGreaterThan(0)
+  }
+  for (const { cost, modifiers, firmModifiers = {} } of SKILL_STEPS) {
+    expect(cost).toBeGreaterThan(0)
+    expect(Object.keys(modifiers).length + Object.keys(firmModifiers).length).toBeGreaterThan(0)
+  }
+})
+
+test('steps cost points and are learned in order', () => {
+  expect(learnSkill(start(1), MINA, one.id).ok).toBe(false)
+  const state = unwrap(learnSkill(start(3), MINA, one.id))
+  expect(first(state).perks).toEqual([one.steps[0]?.id])
+  expect(getSkillPoints(first(state))).toEqual({ free: 1, total: 2 })
+  // The second step costs two points.
+  expect(learnSkill(state, MINA, one.id).ok).toBe(false)
+  expect(learnSkill(state, MINA, 'no-such-branch').ok).toBe(false)
+})
+
+test('a plan spends points when they come, one branch after the other', () => {
+  const planned = unwrap(setSkillPlan(start(1), MINA, [two.id, one.id]))
+  // Enough experience for level 2 at once.
+  const state = runDays({ ...planned, staff: [{ ...first(planned), xp: 89 }] }, 2)
+  expect(first(state).level).toBe(2)
+  expect(first(state).perks).toEqual([two.steps[0]?.id])
+
+  const veteran = first(unwrap(setSkillPlan(start(10), MINA, [two.id, one.id])))
+  expect(veteran.perks.slice(0, two.steps.length)).toEqual(two.steps.map(({ id }) => id))
+  expect(getPointsIn(veteran, one)).toBeGreaterThan(0)
+})
+
+test('a plan for a role also counts for people hired later', () => {
+  let state = unwrap(setRoleSkillPlan(start(2), 'trader', [one.id]))
+  expect(first(state).perks).toHaveLength(1)
+  state = { ...state, office: { ...state.office, tierId: OFFICE_TIERS.at(-1)?.id ?? '' } }
+  state = unwrap(hireStaff(state, 'trader-tomas-reyes'))
+  state = unwrap(hireStaff(state, 'analyst-omar-haddad'))
+  expect(state.staff.map(({ skillPlan }) => skillPlan)).toEqual([[one.id], [one.id], []])
+})
+
+test('a reset costs a lot, gives the points back and stops the plan', () => {
+  const state = unwrap(setSkillPlan(start(4), MINA, [one.id]))
+  const { cash } = state.accounts.firm
+  const reset = unwrap(resetSkillBranch(state, MINA, one.id))
+  expect(cash - reset.accounts.firm.cash).toBeCloseTo(3 * 30 * first(state).salaryPerMinute)
+  expect(first(reset)).toMatchObject({ perks: [], skillPlan: [] })
+  expect(getSkillPoints(first(reset)).free).toBe(3)
+  expect(resetSkillBranch(reset, MINA, one.id).ok).toBe(false)
+
+  const { firm } = state.accounts
+  const poor = { ...state, accounts: { ...state.accounts, firm: { ...firm, cash: 1 } } }
+  expect(resetSkillBranch(poor, MINA, one.id).ok).toBe(false)
+})
+
+test('firm bonuses of a perk count only while the person works', () => {
+  const step = SKILL_STEPS.find(({ firmModifiers }) => firmModifiers?.feeMult)
+  if (!step) throw new Error('No step lowers fees')
+  const state = start(1)
+  const expert = { ...first(state), perks: [step.id] }
+  const fee = (member: StaffMember) => getModifiers({ ...state, staff: [member] }).feeMult
+  expect(fee(expert) / fee(first(state))).toBeCloseTo(step.firmModifiers?.feeMult ?? 0)
+  expect(fee({ ...expert, resting: true })).toBe(1)
+})
+
+test('saves keep trees and plans, and lose steps that are gone', () => {
+  const state = unwrap(setRoleSkillPlan(start(4), 'trader', [one.id]))
+  const reload = (s: GameState) => migrateSave(JSON.parse(JSON.stringify(s)))
+  const loaded = reload(state)
+  expect(loaded && first(loaded)).toEqual(first(state))
+  expect(loaded?.skillPlans.trader).toEqual([one.id])
+
+  const broken = { ...first(state), perks: ['gone'], skillPlan: ['gone', two.id] }
+  const mended = reload({ ...state, staff: [broken] })
+  expect(mended && first(mended)).toMatchObject({ perks: [], skillPlan: [two.id] })
+  expect(mended && getSkillPoints(first(mended)).free).toBe(3)
+  expect(mended && getSalary(first(mended))).toBe(broken.salaryPerMinute)
+})
+
+test('people in old saves get the points of their level', () => {
+  for (const member of migrateSave(saveV4)?.staff ?? []) {
+    expect(getSkillPoints(member).free).toBe(member.level - 1)
+  }
+})

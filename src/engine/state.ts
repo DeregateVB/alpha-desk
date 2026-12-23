@@ -33,6 +33,7 @@ export function createInitialState(seed: number = Date.now()): GameState {
     companies: createCompanies(stocks),
     accounts: { firm: createFirmAccount() },
     staff: [],
+    skillPlans: {},
     desk: createDeskState(),
     office: { tierId: OFFICE_TIERS[0].id, owned: [], installedIds: [] },
     macro: createMacroState(0),
