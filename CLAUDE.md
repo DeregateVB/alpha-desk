@@ -705,6 +705,7 @@ A bonus for a system that is not in the game yet is marked `dormant` in `BONUS_I
 - Work on a short-lived branch: `feat/...`, `fix/...` or `chore/...`. Keep `main` playable.
 - Use Conventional Commits, such as `feat: add trader hiring`. One logical change per commit, and explain why in the body when it is not obvious.
 - Run all checks before committing, and review `git diff --staged`.
+- Right before a merge, merge `origin/main` into the branch, run `npm run build` on a clean `git status`, and wait for the `build` check on GitHub. Several people merge at the same time, and a file that was never committed only breaks the build for everyone else.
 - Keep balance changes apart from engine changes.
 - Never commit `node_modules`, `dist`, `.env` or secrets. Commit `package-lock.json`.
 - Never force-push `main`.
