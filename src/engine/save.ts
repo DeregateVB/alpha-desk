@@ -68,6 +68,7 @@ import { createMacroState } from './macro'
 import { clampPrice, computeEtfPrice } from './market'
 import { dropBrokenOwners } from './ownership'
 import { getFreeHolding, SHARE_ROUNDING } from './positions'
+import { cleanPlan } from './skillTree'
 import { createStaffMember, isValidAssignment } from './staffMember'
 import { createInitialState, SAVE_VERSION } from './state'
 import { createWorkers } from './workforce'
@@ -188,6 +189,7 @@ function hydrateStaff(raw: unknown, accounts: Accounts, market: Market): StaffMe
       accountId: toAccountId(saved.accountId, accounts),
       skills: hydrateSkills(saved.skills, fresh.role, fresh.skills),
       perks: [...new Set(perks)].filter((id): id is string => PERKS_BY_ID.has(id as string)),
+      skillPlan: cleanPlan(saved.skillPlan, fresh.role),
       level: Math.min(MAX_STAFF_LEVEL, Math.floor(toNumber(saved.level, 1, 1))),
       xp: toNumber(saved.xp, 0, 0),
       salaryPerMinute: toNumber(saved.salaryPerMinute, fresh.salaryPerMinute, 0),
@@ -205,6 +207,16 @@ function hydrateStaff(raw: unknown, accounts: Accounts, market: Market): StaffMe
     })
   }
   return [...staff.values()]
+}
+
+function hydrateSkillPlans(raw: unknown): GameState['skillPlans'] {
+  const saved = toRecord(raw)
+  const plans: GameState['skillPlans'] = {}
+  for (const { id } of Object.values(ROLES)) {
+    const plan = cleanPlan(saved[id], id)
+    if (plan.length > 0) plans[id] = plan
+  }
+  return plans
 }
 
 /** Drops positions without a trader or without the shares: those are the player's. */
@@ -660,6 +672,7 @@ function hydrate(save: RawRecord): GameState {
     companies: hydrateCompanies(save.companies, market),
     accounts,
     staff,
+    skillPlans: hydrateSkillPlans(save.skillPlans),
     desk: hydrateDesk(save.desk, tick, staff, accounts, listings),
     office: hydrateOffice(save.office),
     macro: hydrateMacro(save.macro, tick),

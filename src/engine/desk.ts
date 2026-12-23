@@ -113,9 +113,13 @@ const findPurchases: OrderSource = (view) => {
   // Wages come before new shares.
   if (account.upkeep.unpaid > 0) return []
   const covered = getMarket(state).assets.filter((def) => covers(trader.assignment, def))
+  const personal = getPersonModifiers(trader)
   const riskControl = (trader.skills.riskControl ?? MIN_SKILL) * getOutput(trader)
   // Someone who covers a single asset can put everything into it.
-  const positionShare = Math.max(readCurve(POSITION_SHARE, riskControl), 1 / covered.length)
+  const positionShare = Math.min(
+    1,
+    Math.max(readCurve(POSITION_SHARE, riskControl) * personal.positionShareMult, 1 / covered.length),
+  )
   const money = Math.min(budget.limit * positionShare, budget.limit - budget.invested, account.cash)
   if (money < MIN_DESK_ORDER) return []
 
@@ -136,7 +140,7 @@ const findPurchases: OrderSource = (view) => {
         reason: expected > HURDLE && best ? best : hype > 0 ? HYPE : HUNCH,
       },
       value: amount * (expected - HURDLE) - fee - slippage,
-      temptation: amount * DESK_HYPE_SCALE * hype,
+      temptation: amount * DESK_HYPE_SCALE * hype * personal.temptationMult,
       scale: amount * DESK_JUDGMENT_SCALE,
       skill,
     }
@@ -144,7 +148,7 @@ const findPurchases: OrderSource = (view) => {
 }
 
 /** Closes a position that is no longer worth its money. */
-const findSales: OrderSource = ({ state, mods, positions, getOutlook, getInsight }) =>
+const findSales: OrderSource = ({ state, mods, trader, positions, getOutlook, getInsight }) =>
   positions.flatMap((position) => {
     const def = getMarket(state).byId.get(position.assetId)
     if (!def) return []
@@ -158,7 +162,7 @@ const findSales: OrderSource = ({ state, mods, positions, getOutlook, getInsight
         reason: expected < HURDLE && worst ? worst : hype < 0 ? HYPE : HUNCH,
       },
       value: amount * (HURDLE - expected) - costs,
-      temptation: -amount * DESK_HYPE_SCALE * hype,
+      temptation: -amount * DESK_HYPE_SCALE * hype * getPersonModifiers(trader).temptationMult,
       scale: amount * DESK_JUDGMENT_SCALE,
       skill: getInsight(def).skill,
     }
@@ -189,12 +193,15 @@ function findReassigned(
   return position ? { order: { kind: 'sell', position }, reason: REASSIGNED } : null
 }
 
+const getResearchStrength = (analyst: StaffMember): number =>
+  Math.min(1, getEffectiveness(analyst) * getPersonModifiers(analyst).researchMult)
+
 /** An analyst closes part of the gap between the trader and top skill. */
 function getInsightReader(state: GameState, trader: StaffMember): TraderView['getInsight'] {
   const own = getEffectiveness(trader)
   const analysts = state.staff
     .filter((m) => m.role === 'analyst' && m.accountId === trader.accountId && isWorking(m))
-    .map((member) => ({ member, strength: Math.min(1, getEffectiveness(member)) }))
+    .map((member) => ({ member, strength: getResearchStrength(member) }))
     .sort((a, b) => b.strength - a.strength)
   return (def) => {
     const best = analysts.find(({ member }) => covers(member.assignment, def))

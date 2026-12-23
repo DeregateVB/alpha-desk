@@ -13,6 +13,7 @@ import { ConfirmButton } from './ConfirmButton'
 import { formatMoney, formatPercent, formatSigned } from './format'
 import { Meter } from './Meter'
 import { SkillBars } from './SkillBars'
+import { SkillTree } from './SkillTree'
 import { Sprite } from './Sprite'
 
 const STATUS: Readonly<Record<StaffStatus, { text: string; className: string }>> = {
@@ -68,6 +69,7 @@ export function StaffCard({ member, options }: StaffCardProps) {
         <Meter label="Burnout" share={member.burnout} tone={member.burnoutWarning ? 'down' : 'muted'} />
       </div>
       <SkillBars skills={member.skills} />
+      <SkillTree member={member} />
     </li>
   )
 }

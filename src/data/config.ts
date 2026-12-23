@@ -58,6 +58,10 @@ export const XP_LEVEL_EXPONENT = 1.5
 export const SKILL_GAIN_PER_LEVEL = 3
 export const PRIMARY_SKILL_GAIN_PER_LEVEL = 6
 export const SALARY_RAISE_PER_LEVEL = 0.08
+/** For every level after the first. */
+export const SKILL_POINTS_PER_LEVEL = 1
+/** Price of forgetting a branch, in minutes of salary per point in it. */
+export const RESET_COST_SALARY_MINUTES = 30
 
 // Morale and burnout. Rates are per second.
 export const STARTING_MORALE = 0.75

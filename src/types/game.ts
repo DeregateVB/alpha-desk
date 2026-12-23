@@ -275,6 +275,8 @@ export interface GameState {
   companies: Record<CompanyId, CompanyState>
   accounts: Accounts
   staff: StaffMember[]
+  /** The plan that new people of a role start with. */
+  skillPlans: Partial<Record<StaffRole, SkillPlan>>
   desk: DeskState
   office: OfficeState
   macro: MacroState
@@ -478,6 +480,16 @@ export interface PersonModifiers {
   burnoutRateMult: number
   salaryMult: number
   bookLimitMult: number
+  /** Most of the budget that a trader puts into one asset. */
+  positionShareMult: number
+  /** How far a trader falls for hype. */
+  temptationMult: number
+  /** How much an analyst helps the traders who cover the same assets. */
+  researchMult: number
+  /** Results on each scope. */
+  macroFocusMult: number
+  sectorFocusMult: number
+  tickerFocusMult: number
 }
 
 /**
@@ -490,7 +502,34 @@ export interface Perk {
   name: string
   description: string
   modifiers: Partial<PersonModifiers>
+  /** What it does for the whole firm while the person is at work. */
+  firmModifiers?: Partial<GameModifiers>
 }
+
+/** One step of a skill tree. */
+export interface SkillStep extends Perk {
+  kind: 'skill'
+  /** In skill points. */
+  cost: number
+}
+
+/** A direction in which a person can grow. */
+export interface SkillBranch {
+  id: string
+  name: string
+  /** What it is good for, and when. */
+  description: string
+  /** Learned in this order. */
+  steps: readonly SkillStep[]
+}
+
+/** Static registry entry: everything that people of one role can learn. */
+export interface SkillTree {
+  branches: readonly SkillBranch[]
+}
+
+/** Ids of branches, in the order they are learned. Empty: the player decides. */
+export type SkillPlan = string[]
 
 /** What the player lets a person do. A future limit, such as on risk, goes here. */
 export interface StaffMandate {
@@ -518,6 +557,8 @@ export interface StaffMember {
   skills: StaffSkills
   /** Ids of the perks they have. */
   perks: string[]
+  /** How they spend skill points on their own. */
+  skillPlan: SkillPlan
   level: number
   xp: number
   /** Before their personal bonuses. `getSalary` has the wage they are paid. */
