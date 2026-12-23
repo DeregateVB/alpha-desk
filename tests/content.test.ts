@@ -5,6 +5,7 @@ import { EVENTS } from '../src/data/events'
 import { PERKS } from '../src/data/perks'
 import { ROLES } from '../src/data/roles'
 import { SECTORS } from '../src/data/sectors'
+import { getPossibleTargets, isHit, isValidTarget } from '../src/engine/events'
 import { SPRITES_BY_ID } from '../src/data/sprites'
 import { ARCHETYPES_BY_ID, STAFF_CANDIDATES } from '../src/data/staff'
 import type { StaffSkill } from '../src/types/game'
@@ -57,4 +58,35 @@ test('every asset and archetype has a sprite', () => {
   for (const { spriteId } of [...ASSETS, ...ARCHETYPES_BY_ID.values()]) {
     expect(SPRITES_BY_ID.has(spriteId)).toBe(true)
   }
+})
+
+test.each(EVENTS.map((event) => [event.id, event] as const))('%s is a sound event', (_, event) => {
+  const targets = getPossibleTargets(event)
+  expect(targets.length).toBeGreaterThan(0)
+  for (const sector of event.sectors ?? []) expect(SECTORS.map((s) => s.id)).toContain(sector)
+  expect(event.durationDays).toBeGreaterThan(0)
+  for (const effect of event.effects) {
+    expect(isValidTarget(effect.on ?? targets[0])).toBe(true)
+    for (const mult of [effect.volatilityMult, effect.revenueMult, effect.marginMult]) {
+      expect(mult ?? 1).toBeGreaterThan(0)
+    }
+  }
+})
+
+test.each(STOCKS.map((def) => [def.ticker, def] as const))('news about %s cancels out', (_, def) => {
+  let priceMove = 0
+  let business = 0
+  for (const event of EVENTS) {
+    const targets = getPossibleTargets(event)
+    for (const target of targets) {
+      for (const effect of event.effects) {
+        if (!isHit(effect.on ?? target, def)) continue
+        const perYear = event.timesPerYear / targets.length
+        priceMove += perYear * (effect.priceMove ?? 0)
+        business += perYear * Math.log((effect.revenueMult ?? 1) * (effect.marginMult ?? 1))
+      }
+    }
+  }
+  expect(Math.abs(priceMove)).toBeLessThan(0.01)
+  expect(Math.abs(business)).toBeLessThan(0.01)
 })

@@ -39,6 +39,7 @@ Engine functions are pure: they return a new state and never mutate the one they
 | `src/engine/company.ts` | The business behind a stock: figures and fair value |
 | `src/engine/forces.ts` | Combines everything that pushes a stock |
 | `src/engine/events.ts`, `journal.ts` | Things that happen, and the record of notable moments |
+| `src/engine/news.ts` | What the player sees of events |
 | `src/engine/decision.ts` | How skill turns options into a choice |
 | `src/engine/person.ts` | Bonuses of one person |
 | `src/engine/macro.ts` | Market regimes and the forecast of the next shift |
@@ -87,7 +88,11 @@ Engine functions are pure: they return a new state and never mutate the one they
 
 ## Events and journal
 
-- `EVENTS` in `src/data/events.ts` is empty until the first events are designed. An event hits the market, a sector or a company, with a strength, a length and a fade-out. `revenueMult` and `marginMult` last.
+- An event in `EVENTS` hits the market, a sector or a company, with a strength and a length. `sectors` limits where it is drawn. An effect with its own `on` hits someone else too, so one event can help a sector and hurt the rest.
+- `priceMove` comes mostly in the first days (`EVENT_FRONT_LOAD`). `revenueMult` and `marginMult` last, within `EVENT_COMPANY_RANGE`.
+- Good and bad events must cancel out for every stock, or prices drift away. The content test checks it, so add events in pairs.
+- `getPendingEventMove` is the hidden truth about what is still to come. Staff may only get an estimate of it.
+- `news.ts` turns events and journal entries into news. It never shows the strength. To report another `JournalKind`, add it to `NEWS_KINDS`.
 - `startEvent` is the only way to start one, so other systems can make news too.
 - `record` in `journal.ts` writes down notable moments. News, missions, achievements and diaries read `state.journal`. Add a `JournalKind` for a new kind of moment. It keeps the last `JOURNAL_LENGTH` entries, so never count lifetime totals from it.
 
@@ -157,7 +162,7 @@ A bonus for a system that is not in the game yet is marked `dormant` in `BONUS_I
 
 **Staff.** Append people to `TRADER_CANDIDATES` or `ANALYST_CANDIDATES` and job types to the archetype arrays beside them. Skill bonuses are in `SKILL_BUFFS` and scope weights beside it, in `src/data/staff.ts`. Never rename or delete a shipped id. For a new role, add its id to `StaffRole`, its skills to `StaffSkill`, an entry to `ROLES`, and labels and buffs in `src/data/staff.ts`. Then write what it does in a stage.
 
-**Perk or event.** Append to `PERKS` in `src/data/perks.ts` or `EVENTS` in `src/data/events.ts`. Both files have an example.
+**Perk or event.** Append to `PERKS` in `src/data/perks.ts` or `EVENTS` in `src/data/events.ts`. An event can be deleted at any time. News about it stays readable.
 
 **Office or equipment.** Append to `OFFICE_TIERS` (cheapest first) or `EQUIPMENT` with its `modifiers`, and add its sprite. Never rename or delete a shipped id. Do not give an item only dormant bonuses, because buying it would do nothing.
 
