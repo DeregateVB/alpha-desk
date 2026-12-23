@@ -10,7 +10,7 @@ import {
   type ActionResult,
 } from '../src/engine/actions'
 import { decide } from '../src/engine/decision'
-import { getTraderBudget } from '../src/engine/desk'
+import { getTraderBudget, getTraderStyle } from '../src/engine/desk'
 import { getModifiers } from '../src/engine/modifiers'
 import { getFreeHolding } from '../src/engine/positions'
 import { migrateSave } from '../src/engine/save'
@@ -135,6 +135,23 @@ test('signals can be taken away or added one by one', () => {
   expect(more.best).toBe('rumour')
 })
 
+test('a trader reads and trades by their level', () => {
+  // Short enough that the trade list still holds every trade.
+  const trade = (skill: number) => runDays(withStaff(3, createPerson('trader', 'tess', skill)), 35)
+  const [low, high] = [trade(5), trade(95)]
+  const read = (state: GameState) => {
+    const [trader] = state.staff
+    if (!trader) throw new Error('Nobody')
+    const { closedTrades, goodTrades, tradingCosts } = trader.record
+    expect(closedTrades).toBe(state.desk.trades.filter((t) => t.actionType === 'sell').length)
+    expect(goodTrades).toBe(state.desk.trades.filter((t) => (t.profit ?? 0) > 0).length)
+    const traded = state.desk.trades.reduce((sum, { total }) => sum + total, 0)
+    return { style: getTraderStyle(trader).name, costShare: tradingCosts / traded }
+  }
+  expect(read(low).style).not.toBe(read(high).style)
+  expect(read(low).costShare).toBeGreaterThan(read(high).costShare * 2)
+})
+
 test('skill sees through a temptation', () => {
   const countFooled = (skill: number) => {
     let rngState = 1
@@ -156,7 +173,7 @@ test('skill sees through a temptation', () => {
  * The gaps are what a player feels, so a change that closes one should fail.
  */
 test('more skill makes clearly more money', { timeout: 60_000 }, () => {
-  const skills = [1, 30, 50, 70, 99]
+  const skills = [1, 10, 20, 30, 50, 70, 99]
   const totals = skills.map(() => 0)
   const seeds = 8
   for (let seed = 1; seed <= seeds; seed++) {
@@ -166,5 +183,6 @@ test('more skill makes clearly more money', { timeout: 60_000 }, () => {
     skills.forEach((s, i) => (totals[i] = (totals[i] ?? 0) + getWorth(state, `a${s}`) / 15_000 / seeds))
   }
   totals.slice(1).forEach((total, i) => expect(total).toBeGreaterThan((totals[i] ?? 0) + 0.05))
-  expect(totals[0]).toBeLessThan(1.15)
+  // A beginner costs money, and that has to show.
+  expect(totals[0]).toBeLessThan(0.95)
 })

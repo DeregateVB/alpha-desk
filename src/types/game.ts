@@ -699,6 +699,9 @@ export interface StaffRecord {
   grossAlpha: number
   /** Trading fees and slippage. Always 0 for analysts. */
   tradingCosts: number
+  /** Traders only: closed trades, and how many of them made money. */
+  closedTrades: number
+  goodTrades: number
   salary: number
 }
 
