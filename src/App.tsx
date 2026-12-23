@@ -104,7 +104,6 @@ export function App() {
   const openTopic = (id: TopicId) => {
     setTopicId(id)
     setActiveId('wiki')
-    window.scrollTo(0, 0)
   }
   const tabs = TABS.filter(({ feature }) => !feature || isFeatureOn(feature))
   const active = tabs.find((tab) => tab.id === activeId) ?? TABS[0]
