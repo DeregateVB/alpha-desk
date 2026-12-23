@@ -8,7 +8,7 @@ import {
 import type { GameState } from '../types/game'
 import { startAfk, type ActionResult } from './actions'
 import { offerBriefing } from './briefing'
-import { getOfferedSpeeds } from './devMode'
+import { withOfferedSpeed } from './devMode'
 import { loadGame, saveGame } from './save'
 import { createInitialState } from './state'
 import { runTick } from './tick'
@@ -17,10 +17,6 @@ export type SaveStatus = 'none' | 'saved' | 'failed'
 
 /** What shows that the player is here. Moving the mouse across a second screen does not. */
 const INPUT_EVENTS = ['pointerdown', 'keydown', 'wheel'] as const
-
-/** A save from dev mode may run too fast for a normal game. */
-const withOfferedSpeed = (state: GameState): GameState =>
-  getOfferedSpeeds().includes(state.speed) ? state : { ...state, speed: 1 }
 
 /** Immutable. A new object is published for every UI update. */
 export interface GameSnapshot {

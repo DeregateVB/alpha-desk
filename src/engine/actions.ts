@@ -99,6 +99,8 @@ import {
 import { getFreeHolding, releasePositions, SHARE_ROUNDING } from './positions'
 import { getJobSeekers, removeRecruit } from './recruits'
 import { cleanPlan, findBranch, followPlan, forgetBranch, getNextStep, getPointsIn, getResetCost, learnNext } from './skillTree'
+import { parseSave } from './save'
+import { withOfferedSpeed } from './devMode'
 import { applyRescue, getRescueOffer } from './rescue'
 import { getMaxStake } from './scouting'
 import { forkRng } from './rng'
@@ -1221,6 +1223,12 @@ export function setGameSpeed(state: GameState, speed: GameSpeed): ActionResult {
 
 export function resetGame(_state: GameState): ActionResult {
   return ok(createInitialState())
+}
+
+/** Goes on with the game from a save file, such as one from the browser or the desktop app. */
+export function importSave(_state: GameState, text: string): ActionResult {
+  const state = parseSave(text)
+  return state ? ok(withOfferedSpeed(state)) : fail('This is not a save of Alpha Desk, or it is from a newer version.')
 }
 
 /** The game goes on without the player, who earns less but loses nothing. */

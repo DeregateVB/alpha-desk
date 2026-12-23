@@ -111,6 +111,7 @@ import { clampPrice, computeEtfPrice } from './market'
 import { dropBrokenOwners } from './ownership'
 import { getFreeHolding, SHARE_ROUNDING } from './positions'
 import { createRecruits } from './recruits'
+import { saveStorage } from './saveStorage'
 import { cleanPlan } from './skillTree'
 import { createStaffMember, isValidAssignment } from './staffMember'
 import { createInitialState, SAVE_VERSION } from './state'
@@ -1265,10 +1266,20 @@ export function migrateSave(raw: unknown): GameState | null {
   return hydrate(save)
 }
 
+/** Reads the text of a save. Returns null when there is nothing usable in it. */
+export function parseSave(text: string): GameState | null {
+  try {
+    return migrateSave(JSON.parse(text))
+  } catch {
+    // Not JSON, or a migration failed.
+    return null
+  }
+}
+
 /** Returns false when storage is full or blocked. */
 export function saveGame(state: GameState): boolean {
   try {
-    localStorage.setItem(SAVE_KEY, JSON.stringify(state))
+    saveStorage.write(SAVE_KEY, JSON.stringify(state))
     return true
   } catch {
     return false
@@ -1279,20 +1290,16 @@ export function saveGame(state: GameState): boolean {
 export function loadGame(): GameState | null {
   let text: string | null
   try {
-    text = localStorage.getItem(SAVE_KEY)
+    text = saveStorage.read(SAVE_KEY)
   } catch {
     return null
   }
   if (text === null) return null
 
+  const state = parseSave(text)
+  if (state) return state
   try {
-    const state = migrateSave(JSON.parse(text))
-    if (state) return state
-  } catch {
-    // Not JSON, or a migration failed. Back it up below.
-  }
-  try {
-    localStorage.setItem(BACKUP_KEY, text)
+    saveStorage.write(BACKUP_KEY, text)
   } catch {
     // Storage is full. Nothing more can be done.
   }
