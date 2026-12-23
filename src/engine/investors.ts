@@ -16,6 +16,7 @@ import type {
 import { getLastingProfit, getPlainProfit, getStockCompany, getValueOfProfit } from './company'
 import { record } from './journal'
 import { getMarket } from './listings'
+import { getScarcity } from './supply'
 
 /**
  * What investors know and hope for. They learn how a company does from its reports,
@@ -51,7 +52,7 @@ export function getNextReport(state: GameState, def: StockDefinition): CompanyRe
 
 /**
  * What investors think one share is worth, by the last report or another one. Prices of
- * goods are public, so what they do to the profit counts at once.
+ * goods are public, so what they do to the profit counts at once. Scarce shares cost more.
  */
 export function getExpectedValue(
   state: GameState,
@@ -62,7 +63,7 @@ export function getExpectedValue(
   const goodsShift = getLastingProfit(state, company) - getPlainProfit(company)
   const growth = Math.min(GROWTH_HOPE_LIMIT, Math.max(-GROWTH_HOPE_LIMIT, growthAnnual))
   const hope = Math.exp(growth * GROWTH_HOPE_YEARS)
-  return getValueOfProfit(def, profitAnnual + goodsShift) * hope
+  return getValueOfProfit(def, profitAnnual + goodsShift) * hope * getScarcity(state, def)
 }
 
 /** Companies report on different days, so that there is always some news. */

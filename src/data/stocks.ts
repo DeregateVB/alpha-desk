@@ -23,6 +23,7 @@ export function listStock(listing: StockListing): StockDefinition {
     basePrice,
     volatility,
     beta,
+    ...(listing.floatShare !== undefined && { floatShare: listing.floatShare }),
     company: {
       productId: listing.product,
       sharesOutstanding: marketCap / basePrice,

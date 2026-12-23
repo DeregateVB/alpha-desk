@@ -13,6 +13,7 @@ import {
   OUTSIDE_RIVALS,
   SHRINK_EFFORT,
   SHRINK_SPEED,
+  STOCK_FAME_STRENGTH,
   STRAIN_GAIN,
   STRAIN_RECOVERY,
   STRAIN_TRUST_LOSS,
@@ -35,6 +36,7 @@ import { getMarket } from './listings'
 import { getRegime } from './macro'
 import { getControl } from './ownership'
 import { nextGaussian, nextUniform } from './rng'
+import { getHeldShare } from './supply'
 
 /**
  * Why companies grow and shrink. Customers decide what a company could sell, by how
@@ -47,7 +49,7 @@ import { nextGaussian, nextUniform } from './rng'
  * What makes customers prefer a company, as a log: 0.1 = about 10% more sales. To let
  * quality, prices or a brand win customers, add a source.
  */
-type StrengthSource = (company: CompanyState) => number
+type StrengthSource = (company: CompanyState, id: CompanyId, state: GameState) => number
 
 const AVERAGE_SKILL = (MIN_SKILL + MAX_SKILL) / 2
 
@@ -60,10 +62,24 @@ const salesStrength: StrengthSource = ({ leader }) =>
 
 const trustStrength: StrengthSource = ({ trust }) => TRUST_STRENGTH * (trust - 1)
 
-const STRENGTH_SOURCES: readonly StrengthSource[] = [leaderStrength, salesStrength, trustStrength]
+/**
+ * Everyone talks about a stock that is hard to get. This counts the shares that are held
+ * and never the price, or orders and price could push each other up without end.
+ */
+const stockStrength: StrengthSource = (_company, id, state) => {
+  const def = getMarket(state).byId.get(id)
+  return def ? STOCK_FAME_STRENGTH * getHeldShare(state, def) : 0
+}
 
-const getStrength = (company: CompanyState): number =>
-  STRENGTH_SOURCES.reduce((sum, source) => sum + source(company), 0)
+const STRENGTH_SOURCES: readonly StrengthSource[] = [
+  leaderStrength,
+  salesStrength,
+  trustStrength,
+  stockStrength,
+]
+
+const getStrength: StrengthSource = (company, id, state) =>
+  STRENGTH_SOURCES.reduce((sum, source) => sum + source(company, id, state), 0)
 
 /** Companies in the same industry compete. */
 function getIndustry({ lines: [first, ...rest] }: CompanyState): string {
@@ -76,17 +92,17 @@ function getIndustry({ lines: [first, ...rest] }: CompanyState): string {
  * What each company could sell per year right now. Looks at all companies once, then
  * answers for each. What one wins by being strong, its rivals lose.
  */
-export function getDemand(state: GameState): (company: CompanyState) => number {
+export function getDemand(state: GameState): (company: CompanyState, id: CompanyId) => number {
   const industries = new Map<string, { sum: number; count: number }>()
-  for (const company of Object.values(state.companies)) {
+  for (const [id, company] of Object.entries(state.companies)) {
     const industry = getIndustry(company)
     const { sum, count } = industries.get(industry) ?? { sum: 0, count: OUTSIDE_RIVALS }
-    industries.set(industry, { sum: sum + getStrength(company), count: count + 1 })
+    industries.set(industry, { sum: sum + getStrength(company, id, state), count: count + 1 })
   }
   const { demandMult } = getRegime(state)
-  return (company) => {
+  return (company, id) => {
     const rivals = industries.get(getIndustry(company))
-    const lead = getStrength(company) - (rivals ? rivals.sum / rivals.count : 0)
+    const lead = getStrength(company, id, state) - (rivals ? rivals.sum / rivals.count : 0)
     return company.demandAnnual * demandMult * Math.exp(lead)
   }
 }
@@ -150,7 +166,7 @@ export function growCompanies(state: GameState, _dt: number, _mods: GameModifier
   const replaced: CompanyId[] = []
   let { rngState } = state
   for (const [id, before] of Object.entries(state.companies)) {
-    let company = growCompany(before, readDemand(before))
+    let company = growCompany(before, readDemand(before, id))
     if (getControl(state.companies, id) === 'other') {
       const roll = nextUniform(rngState)
       rngState = roll.rngState

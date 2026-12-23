@@ -45,6 +45,8 @@ export interface ListedCompanyProfile extends CompanyProfile {
 /** Static registry entry. Runtime values live in `AssetState` and `CompanyState`. */
 export interface StockDefinition extends AssetBase {
   kind: 'stock'
+  /** Part of all shares that can be traded. Missing: all of them. */
+  floatShare?: number
   /** Starting price of a new game. */
   price: number
   /** Total annualised volatility, e.g. 0.3 = 30%, including market and sector. */
@@ -79,6 +81,7 @@ export interface StockListing {
   volatility: number
   beta: number
   dividendYield: number
+  floatShare?: number
 }
 
 /** How the stock market differs from the registry it started with. */

@@ -5,6 +5,7 @@ import {
   closeOwnCompany,
   foundCompany,
   hireManager,
+  listOwnCompany,
   openSite,
   repayLoan,
   setDepartmentBudget,
@@ -16,11 +17,12 @@ import {
   type FactoryView,
   type IndustryView,
   type SiteView,
+  type StockView,
 } from '../engine/factoryView'
 import { gameStore, type GameSnapshot } from '../engine/store'
 import { ConfirmButton } from './ConfirmButton'
 import { Fact } from './Fact'
-import { formatPercent, formatSigned, formatWholeMoney } from './format'
+import { formatMoney, formatPercent, formatSigned, formatWholeMoney } from './format'
 import { Meter } from './Meter'
 
 const BUTTON = 'rounded border border-line px-3 py-1.5 text-xs tabular-nums hover:bg-raised'
@@ -31,12 +33,19 @@ const LINE_QUANTITIES = [1, 10, 'max'] as const
 
 const formatArea = (area: number) => `${area.toLocaleString('en-US')} m²`
 
+interface FactoryTabProps {
+  snapshot: GameSnapshot
+  onOpenCompany: (id: string) => void
+}
+
 /** The player's own company, or the choice of what to found. */
-export function FactoryTab({ snapshot }: { snapshot: GameSnapshot }) {
+export function FactoryTab({ snapshot, onOpenCompany }: FactoryTabProps) {
   const view = getFactoryView(snapshot.state)
   return (
     <div className="flex flex-col gap-8">
-      {view ? <Company view={view} error={snapshot.error} /> : <Founding error={snapshot.error} />}
+      {view ? (
+        <Company view={view} error={snapshot.error} onOpenCompany={onOpenCompany} />
+      ) : <Founding error={snapshot.error} />}
     </div>
   )
 }
@@ -120,7 +129,12 @@ function IndustryCard({ industry, name }: { industry: IndustryView; name: string
 
 // Running ---------------------------------------------------------------------
 
-function Company({ view, error }: { view: FactoryView; error: string | null }) {
+interface CompanyProps extends Pick<FactoryTabProps, 'onOpenCompany'> {
+  view: FactoryView
+  error: string | null
+}
+
+function Company({ view, error, onOpenCompany }: CompanyProps) {
   return (
     <>
       <Section title={`${view.name}, ${view.industry.name.toLowerCase()}`}>
@@ -133,6 +147,9 @@ function Company({ view, error }: { view: FactoryView; error: string | null }) {
       <Section title="Factory manager">
         <Manager view={view} />
       </Section>
+      <Section title="Stock market">
+        <Stock stock={view.stock} onOpenCompany={onOpenCompany} />
+      </Section>
       <div>
         <ConfirmButton
           label={`Close ${view.name}`}
@@ -142,7 +159,8 @@ function Company({ view, error }: { view: FactoryView; error: string | null }) {
           Close the company
         </ConfirmButton>
         <p className="mt-2 text-xs text-muted">
-          Everything it owns goes to the bank. You can found another one after that.
+          Everything it owns goes to the bank.
+          {view.stock.isListed && ' Its shares are worth nothing then, also yours.'} You can found another one after that.
         </p>
       </div>
     </>
@@ -372,6 +390,62 @@ function Manager({ view }: { view: FactoryView }) {
         {view.departments.map((department) => (
           <Department key={department.id} department={department} />
         ))}
+      </div>
+    </div>
+  )
+}
+
+function Stock({ stock, onOpenCompany }: { stock: StockView } & Pick<FactoryTabProps, 'onOpenCompany'>) {
+  if (!stock.isListed) {
+    return (
+      <div className="flex flex-col gap-3 rounded border border-line bg-panel p-4 text-sm">
+        <p className="max-w-prose text-xs text-muted">
+          Take your company public once. Investors buy a part of it, and the money goes to the
+          company. From then on your trading firm and its traders can buy the shares like any other.
+          The fewer are left, the more they cost and the more orders the company gets. When they are
+          sold again, both go back. A public company can also get into the news, good or bad.
+        </p>
+        {stock.options.length > 0 ? (
+          <div className="flex flex-wrap gap-2">
+            {stock.options.map(({ share, proceeds }) => (
+              <ConfirmButton
+                key={share}
+                label={`Sell ${formatPercent(share, 0)} of the company`}
+                onConfirm={() => gameStore.dispatch((s) => listOwnCompany(s, share))}
+                className={MAIN_BUTTON}
+              >
+                Sell {formatPercent(share, 0)} for {formatWholeMoney(proceeds)}
+              </ConfirmButton>
+            ))}
+          </div>
+        ) : (
+          <p className="text-xs">
+            Investors want to see a profit of {formatWholeMoney(stock.minProfit)} per year first.
+          </p>
+        )}
+      </div>
+    )
+  }
+  const { ticker, price, marketCap, float, floatShare, heldShare, priceGain, ordersGain } = stock
+  return (
+    <div className="flex flex-col gap-4 rounded border border-line bg-panel p-4 text-sm">
+      <dl className="grid grid-cols-2 gap-x-6 gap-y-3 tabular-nums sm:grid-cols-4">
+        <Fact label={`Price of ${ticker}`}>{formatMoney(price)}</Fact>
+        <Fact label="Worth of the company">{formatWholeMoney(marketCap)}</Fact>
+        <Fact label="Shares on the market">
+          {Math.round(float).toLocaleString('en-US')} ({formatPercent(floatShare, 0)})
+        </Fact>
+        <Fact label="Orders from your trades">+{formatPercent(ordersGain, 1)}</Fact>
+      </dl>
+      <Meter label="Your firm holds" share={heldShare} text={formatPercent(heldShare, 0)} tone="up" />
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="max-w-prose text-xs text-muted">
+          The shares that your firm and its traders hold lift the price by{' '}
+          {formatPercent(priceGain, 1)}, and bring the company more orders over time.
+        </p>
+        <button type="button" onClick={() => onOpenCompany(stock.id)} className={BUTTON}>
+          Company page
+        </button>
       </div>
     </div>
   )

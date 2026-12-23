@@ -9,6 +9,7 @@ import {
   buyLines,
   hireManager,
   hireStaff,
+  listOwnCompany,
   openSite,
   setTraderBudget,
   upgradeOffice,
@@ -138,3 +139,17 @@ export const hireFactoryManager =
     if (view.manager && best.salaryAnnual < view.manager.salaryAnnual) return state
     return attempt(state, hireManager(state, best.id))
   }
+
+/** Takes the player's company public as soon as investors want it. */
+export const listCompany =
+  (share: number): Player =>
+  (state) =>
+    getFactoryView(state)?.stock.isListed === false
+      ? attempt(state, listOwnCompany(state, share))
+      : state
+
+/** Puts all cash of the trading firm into the player's own company and keeps it. */
+export const buyOwnStock: Player = (state) => {
+  const stock = getFactoryView(state)?.stock
+  return stock?.isListed ? attempt(state, buyAsset(state, stock.id, 'max')) : state
+}
