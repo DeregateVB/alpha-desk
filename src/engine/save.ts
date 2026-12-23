@@ -49,9 +49,12 @@ import type {
   OfficeState,
   OwnedEquipment,
   ProductLine,
+  Recruit,
+  RecruitsState,
   RuleSettings,
   StaffCandidate,
   StaffMember,
+  StaffPotential,
   StaffRole,
   StaffSkills,
   StockListing,
@@ -68,6 +71,7 @@ import { createMacroState } from './macro'
 import { clampPrice, computeEtfPrice } from './market'
 import { dropBrokenOwners } from './ownership'
 import { getFreeHolding, SHARE_ROUNDING } from './positions'
+import { createRecruits } from './recruits'
 import { cleanPlan } from './skillTree'
 import { createStaffMember, isValidAssignment } from './staffMember'
 import { createInitialState, SAVE_VERSION } from './state'
@@ -173,6 +177,45 @@ function getCandidate(saved: RawRecord): StaffCandidate | null {
   return { id, name, role, archetypeId: archetype.id, skills: {}, hireCost: 0, salaryPerMinute: 0 }
 }
 
+/** People from before potentials existed keep growing without a limit. */
+function hydratePotential(raw: unknown): StaffPotential | null {
+  const { limit, guessAt } = toRecord(raw)
+  if (typeof limit !== 'number' || !Number.isFinite(limit)) return null
+  return {
+    limit: Math.min(MAX_SKILL, Math.max(MIN_SKILL, limit)),
+    guessAt: toShare(guessAt, 0.5),
+  }
+}
+
+/** A save from before recruits gets a full pool. Drops people nobody can hire. */
+function hydrateRecruits(raw: unknown, tick: number, seed: number): RecruitsState {
+  if (!isRecord(raw)) return createRecruits(seed, tick)
+  const pool = new Map<string, Recruit>()
+  for (const entry of Array.isArray(raw.pool) ? raw.pool : []) {
+    const { person, leavesTick } = toRecord(entry)
+    const saved = toRecord(person)
+    const candidate = getCandidate(saved)
+    if (!candidate || CANDIDATES_BY_ID.has(candidate.id)) continue
+    pool.set(candidate.id, {
+      person: {
+        ...candidate,
+        skills: hydrateSkills(saved.skills, candidate.role, {}),
+        hireCost: toNumber(saved.hireCost, 0, 0),
+        salaryPerMinute: toNumber(saved.salaryPerMinute, 0, 0),
+        potential: hydratePotential(saved.potential),
+      },
+      leavesTick: toNumber(leavesTick, tick, 0),
+    })
+  }
+  return {
+    rngState: toNumber(raw.rngState, seed) >>> 0,
+    // Without the counter, the tick is a number that no earlier recruit can have reached.
+    nextNumber: Math.floor(toNumber(raw.nextNumber, tick + 1, 1)),
+    nextArrivalTick: toNumber(raw.nextArrivalTick, tick, 0),
+    pool: [...pool.values()],
+  }
+}
+
 /** Drops entries that describe nobody, and repeats of the same person. */
 function hydrateStaff(raw: unknown, accounts: Accounts, market: Market): StaffMember[] {
   const staff = new Map<string, StaffMember>()
@@ -188,6 +231,7 @@ function hydrateStaff(raw: unknown, accounts: Accounts, market: Market): StaffMe
       ...fresh,
       accountId: toAccountId(saved.accountId, accounts),
       skills: hydrateSkills(saved.skills, fresh.role, fresh.skills),
+      potential: hydratePotential(saved.potential),
       perks: [...new Set(perks)].filter((id): id is string => PERKS_BY_ID.has(id as string)),
       skillPlan: cleanPlan(saved.skillPlan, fresh.role),
       level: Math.min(MAX_STAFF_LEVEL, Math.floor(toNumber(saved.level, 1, 1))),
@@ -672,6 +716,7 @@ function hydrate(save: RawRecord): GameState {
     companies: hydrateCompanies(save.companies, market),
     accounts,
     staff,
+    recruits: hydrateRecruits(save.recruits, tick, toNumber(save.rngState, defaults.rngState)),
     skillPlans: hydrateSkillPlans(save.skillPlans),
     desk: hydrateDesk(save.desk, tick, staff, accounts, listings),
     office: hydrateOffice(save.office),

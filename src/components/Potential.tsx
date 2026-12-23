@@ -1,0 +1,23 @@
+import type { PotentialGuess } from '../engine/potential'
+
+/** How far a person may still grow, as far as anyone can tell. */
+export function Potential({ guess }: { guess: PotentialGuess | null }) {
+  if (!guess) return null
+  const { low, high, reached } = guess
+  let value = `${low} to ${high}`
+  let note = 'A guess. It gets clearer with every level.'
+  if (reached) {
+    value = 'Reached'
+    note = 'The best skill will not grow any more.'
+  } else if (low === high) {
+    value = `${low}`
+    note = 'No skill can grow past this.'
+  }
+  return (
+    <p className="mt-2 flex flex-wrap gap-x-3 text-xs">
+      <span className="w-28 shrink-0 text-muted">Potential</span>
+      <span className="font-semibold tabular-nums">{value}</span>
+      <span className="text-muted">{note}</span>
+    </p>
+  )
+}

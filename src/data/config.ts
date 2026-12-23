@@ -58,6 +58,10 @@ export const XP_LEVEL_EXPONENT = 1.5
 export const SKILL_GAIN_PER_LEVEL = 3
 export const PRIMARY_SKILL_GAIN_PER_LEVEL = 6
 export const SALARY_RAISE_PER_LEVEL = 0.08
+/** How unsure the guess of a new person's potential is, in skill points. */
+export const POTENTIAL_GUESS_WIDTH = 30
+/** From this level on, everyone knows how far a person can grow. */
+export const POTENTIAL_KNOWN_LEVEL = 5
 /** For every level after the first. */
 export const SKILL_POINTS_PER_LEVEL = 1
 /** Price of forgetting a branch, in minutes of salary per point in it. */

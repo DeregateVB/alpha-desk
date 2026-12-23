@@ -9,6 +9,7 @@ import { createGoods } from './goods'
 import { createListings, getMarket } from './listings'
 import { createMacroState } from './macro'
 import { clampPrice, computeEtfPrice } from './market'
+import { createRecruits } from './recruits'
 
 export const SAVE_VERSION = 5
 
@@ -33,6 +34,7 @@ export function createInitialState(seed: number = Date.now()): GameState {
     companies: createCompanies(stocks),
     accounts: { firm: createFirmAccount() },
     staff: [],
+    recruits: createRecruits(seed, 0),
     skillPlans: {},
     desk: createDeskState(),
     office: { tierId: OFFICE_TIERS[0].id, owned: [], installedIds: [] },

@@ -60,6 +60,8 @@ Engine functions are pure: they return a new state and never mutate the one they
 | `src/engine/news.ts` | What the player sees of events |
 | `src/engine/decision.ts` | How skill turns options into a choice |
 | `src/engine/person.ts` | Bonuses of one person |
+| `src/engine/potential.ts` | How far a person can grow, and what others may guess of it |
+| `src/engine/recruits.ts` | Who can be hired now, and the recruits who come and go |
 | `src/engine/skillTree.ts` | Skill points, learning, resets and plans |
 | `src/engine/macro.ts` | Market regimes and the forecast of the next shift |
 | `src/engine/automation.ts` | The rule engine: cadence, triggers, sizing, orders, log |
@@ -85,8 +87,9 @@ Engine functions are pure: they return a new state and never mutate the one they
 6. `updateMarket`: stock prices, then ETF prices from their constituents
 7. `processDividends`: builds up dividends, then pays cash or reinvests (DRIP)
 8. `processStaff`: XP, levels, skill plans, burnout and morale, then at most one trade per trader per market day
-9. `runAutomation`: checks the rules by priority and places their orders
-10. `processUpkeep`: each account pays its salaries, rent and gear upkeep from built-up dividends, then cash, then `upkeep.unpaid`
+9. `updateRecruits`: recruits leave and arrive, once per market day
+10. `runAutomation`: checks the rules by priority and places their orders
+11. `processUpkeep`: each account pays its salaries, rent and gear upkeep from built-up dividends, then cash, then `upkeep.unpaid`
 
 - Each stage is `(state, dt, mods) => GameState`.
 - `dt` is always `TICK_DT` (1/20 s). Game speed runs more ticks and never changes `dt`.
@@ -202,6 +205,16 @@ A bonus for a system that is not in the game yet is marked `dormant` in `BONUS_I
 - Salaries take accrued dividends before DRIP does. Unpaid costs are a debt that lowers morale, and are settled first.
 - The office's `staffSlots` caps hiring. A team can be larger than that only in a save from before offices. Nobody is fired, but hiring waits for room.
 
+## Potential and recruits
+
+- `potential.limit` is the most that any skill of a person can reach. It is fixed when the person is created, never by dice later. `null` means no limit, as for people from old saves.
+- The limit is hidden. The UI and everyone in the game read `getPotentialGuess`, which always holds the truth and gets narrower with each level. `growSkill` is the only place that applies the limit.
+- A price must never follow from the potential, or it gives it away. It follows from the skills that everyone can see.
+- `getJobSeekers` lists everyone who can be hired: `STAFF_CANDIDATES`, who wait forever, and `state.recruits`, who find another job after a while.
+- Recruits have their own random numbers in `state.recruits.rngState`, so changing them never changes the market.
+- Names, skills, prices and the length of a stay are in `src/data/recruits.ts`. Change them at any time.
+- Not built yet: someone who sees potential better, such as a personnel manager (make `getGuessWidth` smaller), and a talent for another role (another field next to `limit`).
+
 ## Skill trees
 
 - The skill level says how well someone works, and the tree decides how they work. `SKILL_TREES` in `src/data/skillTrees.ts` has one tree per role, made of branches with steps that are learned in order.
@@ -267,7 +280,7 @@ A bonus for a system that is not in the game yet is marked `dormant` in `BONUS_I
 
 **Worker tier.** Append to `WORKER_TIERS` in `src/data/workers.ts`. A save turns workers of a deleted tier into newly hired ones.
 
-**Staff.** Append people to `TRADER_CANDIDATES` or `ANALYST_CANDIDATES` and job types to the archetype arrays beside them. Skill bonuses are in `SKILL_BUFFS` and scope weights beside it, in `src/data/staff.ts`. Never rename or delete a shipped id. For a new role, add its id to `StaffRole`, its skills to `StaffSkill`, an entry to `ROLES`, and labels and buffs in `src/data/staff.ts`. Then write what it does in a stage.
+**Staff.** Append people, with their `potential`, to `TRADER_CANDIDATES` or `ANALYST_CANDIDATES` and job types to the archetype arrays beside them. Skill bonuses are in `SKILL_BUFFS` and scope weights beside it, in `src/data/staff.ts`. Never rename or delete a shipped id. For a new role, add its id to `StaffRole`, its skills to `StaffSkill`, an entry to `ROLES`, and labels and buffs in `src/data/staff.ts`. Then write what it does in a stage.
 
 **Something traders react to.** Append to `SIGNALS` in `src/engine/signals.ts`. For something new they can do, such as selling short, add an `OrderSource` to `ORDER_SOURCES` in `src/engine/desk.ts` and carry it out in `placeOrder`. Both can be deleted again without touching anything else.
 
