@@ -24,6 +24,7 @@ import { ROLES } from '../data/roles'
 import { SECTORS } from '../data/sectors'
 import { KEY_POSTS } from '../data/keyPeople'
 import { MANAGEMENT_POSTS } from '../data/management'
+import { MINES_BY_ID } from '../data/mines'
 import { SITE_TIERS_BY_ID } from '../data/sites'
 import { ARCHETYPES_BY_ID, CANDIDATES_BY_ID } from '../data/staff'
 import { WORKER_TIERS } from '../data/workers'
@@ -49,6 +50,8 @@ import type {
   EventsState,
   KeyPerson,
   ManagementState,
+  MineClaim,
+  SupplyContract,
   FactorySite,
   FreightContract,
   Find,
@@ -694,7 +697,7 @@ function hydrateCompanies(raw: unknown, { stocks }: Market): Record<CompanyId, C
   for (const [id, entry] of Object.entries(saved)) {
     const { name, ownerId, revenueAnnual, netMargin, demandAnnual, leader, strain, trust } = toRecord(entry)
     const { lines, workers, departments, lossDays, fixedCostsAnnual, factory } = toRecord(entry)
-    const { management, groupIncome } = toRecord(entry)
+    const { management, groupIncome, mine, claims, contracts } = toRecord(entry)
     const team = hydrateManagement(management)
     const listed = Object.hasOwn(companies, id) ? companies[id] : undefined
     if (!listed && typeof name !== 'string') continue
@@ -716,8 +719,19 @@ function hydrateCompanies(raw: unknown, { stocks }: Market): Record<CompanyId, C
       ...(isRecord(factory) && { factory: hydrateFactory(factory) }),
       ...(team && { management: team }),
       ...(isRecord(groupIncome) && {
-        groupIncome: { profit: toNumber(groupIncome.profit, 0), supply: toNumber(groupIncome.supply, 0) },
+        groupIncome: {
+          profit: toNumber(groupIncome.profit, 0),
+          supply: toNumber(groupIncome.supply, 0),
+          contracts: toNumber(groupIncome.contracts, 0),
+          swing: toNumber(groupIncome.swing, 0),
+        },
       }),
+      ...(isRecord(mine) &&
+        typeof mine.typeId === 'string' && {
+          mine: { typeId: mine.typeId, left: mine.left === null ? null : toNumber(mine.left, 0, 0) },
+        }),
+      ...(Array.isArray(claims) && { claims: hydrateClaims(claims) }),
+      ...(Array.isArray(contracts) && { contracts: hydrateContracts(contracts) }),
     }
   }
   return dropBrokenOwners(companies)
@@ -758,6 +772,31 @@ function hydrateFreight(raw: unknown): FreightContract[] {
     const count = Math.floor(toNumber(trucks, 0, 0))
     if (count === 0) return []
     return [{ trucks: count, rate: toNumber(rate, 1, 0), endTick: toNumber(endTick, 0, 0) }]
+  })
+}
+
+/** Drops permits for places that no longer exist. */
+function hydrateClaims(raw: unknown[]): MineClaim[] {
+  return raw.flatMap((entry): MineClaim[] => {
+    const { id, typeId, permitTick } = toRecord(entry)
+    if (typeof id !== 'number' || typeof typeId !== 'string' || !MINES_BY_ID.has(typeId)) return []
+    return [{ id, typeId, permitTick: toNumber(permitTick, 0, 0) }]
+  })
+}
+
+function hydrateContracts(raw: unknown[]): SupplyContract[] {
+  return raw.flatMap((entry): SupplyContract[] => {
+    const { goodId, supplierId, volumeAnnual, price, endTick } = toRecord(entry)
+    if (typeof goodId !== 'string' || typeof supplierId !== 'string') return []
+    return [
+      {
+        goodId,
+        supplierId,
+        volumeAnnual: toNumber(volumeAnnual, 0, 0),
+        price: toNumber(price, 1, 0),
+        endTick: toNumber(endTick, 0, 0),
+      },
+    ]
   })
 }
 

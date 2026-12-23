@@ -6,6 +6,7 @@ import { factoryTrees } from './factoryTrees'
 import { hedgeFund } from './hedgeFund'
 import { hiddenGems } from './hiddenGems'
 import { keyPeople } from './keyPeople'
+import { minesScenario } from './mines'
 import { newsTips } from './newsTips'
 import { officeTiers } from './offices'
 import { officeManager } from './officeManager'
@@ -35,6 +36,7 @@ export const SCENARIOS: readonly Scenario[] = [
   factoryTrees,
   subsidiaries,
   takeovers,
+  minesScenario,
   ownStock,
   hedgeFund,
   hiddenGems,

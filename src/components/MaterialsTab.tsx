@@ -1,0 +1,219 @@
+import { useId, type ReactNode } from 'react'
+import { applyForMine, openMine, signContract } from '../engine/actions'
+import {
+  getMaterialsView,
+  type MaterialView,
+  type MineTypeView,
+  type MineView,
+} from '../engine/materialsView'
+import { gameStore, type GameSnapshot } from '../engine/store'
+import { ConfirmButton } from './ConfirmButton'
+import { Fact } from './Fact'
+import { formatPercent, formatSigned, formatWholeMoney } from './format'
+
+const MAIN_BUTTON =
+  'rounded border border-amber px-3 py-1.5 text-xs whitespace-nowrap text-amber tabular-nums hover:bg-raised disabled:border-line disabled:text-muted disabled:opacity-60 disabled:hover:bg-transparent'
+const PANEL = 'min-w-0 rounded border border-line bg-panel p-4'
+
+/** Where the raw materials of the player's own company come from. */
+export function MaterialsTab({ snapshot }: { snapshot: GameSnapshot }) {
+  const view = getMaterialsView(snapshot.state)
+  if (!view) {
+    return (
+      <p className="max-w-prose text-sm text-muted">
+        Found your own company first. Then you can choose where its raw materials come from.
+      </p>
+    )
+  }
+  return (
+    <div className="flex flex-col gap-8">
+      <Section title="What your company needs">
+        <p className="mb-3 max-w-prose text-xs text-muted">
+          This includes what the makers of your parts need, because you pay for it in the end.
+          Without a contract you pay the price of the day. A contract fixes the price for a year. It
+          pays off when the price rises. When it falls you lose, because you have to take everything
+          you ordered.
+        </p>
+        {view.materials.length === 0 ? (
+          <p className="text-xs">Your factory does not make anything yet, so it needs nothing.</p>
+        ) : (
+          <ul className="grid items-start gap-4 lg:grid-cols-2">
+            {view.materials.map((material) => (
+              <Material key={material.id} material={material} />
+            ))}
+          </ul>
+        )}
+        <p role="alert" className="mt-2 min-h-5 text-sm text-down">{snapshot.error}</p>
+      </Section>
+      {view.mines.length > 0 && (
+        <Section title="Your mines and farms">
+          <Mines mines={view.mines} />
+        </Section>
+      )}
+      <Section title="Open a new one">
+        <p className="mb-3 max-w-prose text-xs text-muted">
+          Your own mine earns more when its material gets expensive, just when your factory pays
+          more for it. When the price falls it earns little or even loses money, and one day it
+          is empty. Company cash: {formatWholeMoney(view.cash)}.
+        </p>
+        <ul className="grid items-start gap-4 md:grid-cols-3">
+          {view.types.map((entry) => (
+            <MineOffer key={entry.type.id} entry={entry} />
+          ))}
+        </ul>
+      </Section>
+    </div>
+  )
+}
+
+function Section({ title, children }: { title: string; children: ReactNode }) {
+  const id = useId()
+  return (
+    <section aria-labelledby={id}>
+      <h2 id={id} className="mb-2 text-sm font-semibold">{title}</h2>
+      {children}
+    </section>
+  )
+}
+
+function Money({ value }: { value: number }) {
+  const { text, className } = formatSigned(value, formatWholeMoney)
+  return <span className={className}>{text}</span>
+}
+
+/** 1.05 reads as 105% of the normal price. */
+const formatPrice = (price: number): string => formatPercent(price, 0)
+
+function Material({ material }: { material: MaterialView }) {
+  const { id, name, price, neededAnnual, contract, ownSupplier, offers } = material
+  return (
+    <li className={PANEL}>
+      <h3 className="mb-2 text-sm font-semibold">{name}</h3>
+      <dl className="grid grid-cols-2 gap-3 text-sm tabular-nums">
+        <Fact label="Needed / year">{formatWholeMoney(neededAnnual)}</Fact>
+        <Fact label="Price, 100% is normal">{formatPrice(price)}</Fact>
+      </dl>
+      {ownSupplier && <p className="mt-3 text-xs">Comes from your own company {ownSupplier}.</p>}
+      {contract && (
+        <p className="mt-3 text-xs tabular-nums">
+          {contract.supplierName} delivers {formatWholeMoney(contract.volumeAnnual)} per year at{' '}
+          {formatPrice(contract.price)} for {contract.daysLeft} more days. Compared with today&apos;s
+          price: <Money value={contract.savedAnnual} /> per year.
+        </p>
+      )}
+      {offers.length > 0 && (
+        <div className="mt-3 overflow-x-auto">
+          <table className="w-full text-xs tabular-nums">
+            <thead className="text-muted">
+              <tr>
+                {['Supplier', 'Its sales / year', 'Fixed price', ''].map((label) => (
+                  <th key={label} scope="col" className="py-1.5 pr-3 text-left font-normal whitespace-nowrap">{label}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {offers.map((offer) => (
+                <tr key={offer.supplierId} className="border-t border-line">
+                  <th scope="row" className="py-2 pr-3 text-left">{offer.supplierName}</th>
+                  <td className="py-2 pr-3">{formatWholeMoney(offer.salesAnnual)}</td>
+                  <td className="py-2 pr-3">{formatPercent(offer.price, 1)}</td>
+                  <td className="py-2 text-right">
+                    <ConfirmButton
+                      label={`Sign with ${offer.supplierName}`}
+                      onConfirm={() => gameStore.dispatch((s) => signContract(s, id, offer.supplierId))}
+                      className={MAIN_BUTTON}
+                    >
+                      Sign for a year
+                    </ConfirmButton>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <p className="mt-2 text-xs text-muted">
+            Small suppliers are cheaper, but the contract is gone if one goes bankrupt.
+          </p>
+        </div>
+      )}
+    </li>
+  )
+}
+
+function Mines({ mines }: { mines: readonly MineView[] }) {
+  return (
+    <>
+      <div className="overflow-x-auto rounded border border-line bg-panel px-4 py-2">
+        <table className="w-full text-xs tabular-nums">
+          <thead className="text-muted">
+            <tr>
+              {['Name', 'Kind', 'Profit / year', 'Covers', 'Empty in'].map((label) => (
+                <th key={label} scope="col" className="py-1.5 pr-4 text-left font-normal whitespace-nowrap">{label}</th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {mines.map((mine) => (
+              <tr key={mine.id} className="border-t border-line">
+                <th scope="row" className="py-2 pr-4 text-left">{mine.name}</th>
+                <td className="py-2 pr-4">{mine.typeName}</td>
+                <td className="py-2 pr-4"><Money value={mine.profitAnnual} /></td>
+                <td className="py-2 pr-4">
+                  {mine.covers === null
+                    ? 'Sold to others'
+                    : `${formatPercent(mine.covers, 0)} of your ${mine.materialName.toLowerCase()}`}
+                </td>
+                <td className="py-2 pr-4">
+                  {mine.yearsLeft === null ? 'Never' : `${mine.yearsLeft.toFixed(1)} years`}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p className="mt-2 text-xs text-muted">
+        They are subsidiaries. You choose and teach their CEOs in the Subsidiaries tab.
+      </p>
+    </>
+  )
+}
+
+function MineOffer({ entry }: { entry: MineTypeView }) {
+  const { type, materialName, status, claimId } = entry
+  return (
+    <li className={PANEL}>
+      <h3 className="text-sm font-semibold">{type.name}</h3>
+      <p className="mt-1 mb-3 text-xs text-muted">{type.description}</p>
+      <dl className="mb-3 grid grid-cols-2 gap-3 text-sm tabular-nums">
+        <Fact label="Makes">{materialName}</Fact>
+        <Fact label="You need it">{entry.isNeeded ? 'Yes' : 'No'}</Fact>
+        <Fact label="Price to build">{formatWholeMoney(entry.cost)}</Fact>
+        <Fact label="Usual profit / year">{formatWholeMoney(entry.profitAnnual)}</Fact>
+        <Fact label="Permit takes">{type.permitDays} days</Fact>
+        <Fact label="Lasts">{type.years === null ? 'Forever' : `About ${type.years} years`}</Fact>
+      </dl>
+      {status === 'waiting' && (
+        <p className="text-xs">The permit arrives in {entry.daysLeft} days.</p>
+      )}
+      {status === 'none' && (
+        <button
+          type="button"
+          disabled={!entry.canApply}
+          onClick={() => gameStore.dispatch((s) => applyForMine(s, type.id))}
+          className={MAIN_BUTTON}
+        >
+          Apply for a permit, {formatWholeMoney(type.permitFee)}
+        </button>
+      )}
+      {status === 'granted' && claimId !== null && (
+        <button
+          type="button"
+          disabled={!entry.canOpen}
+          onClick={() => gameStore.dispatch((s) => openMine(s, claimId))}
+          className={MAIN_BUTTON}
+        >
+          Build for {formatWholeMoney(entry.cost)}
+        </button>
+      )}
+    </li>
+  )
+}

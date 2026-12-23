@@ -15,3 +15,33 @@ export const getGoodPrice = ({ goods }: Pick<GameState, 'goods'>, id: GoodId): n
   goods[id]?.price ?? 1
 
 export const getRecipe = (id: GoodId) => GOODS_BY_ID.get(id)?.inputs ?? []
+
+/** Longer chains matter less than anyone would notice, and some go in circles. */
+const CHAIN_LENGTH = 4
+
+/** Part of the costs of a product that ends up at the makers of a raw material. */
+const followChain = (productId: GoodId, rawId: GoodId, steps: number): number =>
+  getRecipe(productId).reduce((sum, { goodId, share }) => {
+    if (goodId === rawId) return sum + share
+    if (steps <= 1 || GOODS_BY_ID.get(goodId)?.raw) return sum
+    return sum + share * followChain(goodId, rawId, steps - 1)
+  }, 0)
+
+const NEEDS: ReadonlyMap<GoodId, ReadonlyMap<GoodId, number>> = new Map(
+  GOODS.map(({ id, inputs }) => {
+    const needs = new Map<GoodId, number>()
+    for (const { goodId, share } of inputs) needs.set(goodId, (needs.get(goodId) ?? 0) + share)
+    for (const { id: rawId, raw } of GOODS) {
+      const need = raw ? followChain(id, rawId, CHAIN_LENGTH) : 0
+      if (need > 0) needs.set(rawId, need)
+    }
+    return [id, needs]
+  }),
+)
+
+/**
+ * Part of the costs of a product that a good stands for. A raw material also counts when
+ * only the makers of its inputs need it: a car is made of ore, too.
+ */
+export const getNeed = (productId: GoodId, goodId: GoodId): number =>
+  NEEDS.get(productId)?.get(goodId) ?? 0

@@ -67,6 +67,7 @@ Engine functions are pure: they return a new state and never mutate the one they
 | `src/engine/freight.ts` | How a factory ships its goods: trucks, contracts and what they cost |
 | `src/engine/factoryView.ts` | Derived values for the player's own company |
 | `src/engine/subsidiaries.ts`, `subsidiaryView.ts` | Takeovers, what subsidiaries bring their owner, and derived values |
+| `src/engine/materials.ts`, `materialsView.ts` | Raw materials: contracts with suppliers, permits and own mines, and derived values |
 | `src/engine/exposure.ts` | How much money an account has in each company, ETFs included |
 | `src/engine/management.ts` | The CEO and the team of a subsidiary: what they do, and whom the CEO picks |
 | `src/engine/departments.ts`, `workforce.ts` | Officers who use a budget, and workers as numbers |
@@ -110,22 +111,23 @@ Engine functions are pure: they return a new state and never mutate the one they
 6. `planResearch`: companies decide how much research they want, every few weeks
 7. `runDepartments`: officers of companies decide, once per market day
 8. `updateQuality`: what every line makes and who wants it, once per market day
-9. `runSubsidiaries`: CEOs run their companies, and owners hear what they earn, once per market day
-10. `runFactories`: customers come, permits arrive, lines get finished, and companies with an account are paid their result, once per market day
-11. `processBankruptcies`: closes companies that lost money for too long, once per market day
-12. `processFoundings`: new companies start, and good ones go public, once per market day
-13. `updateStakes`: stakes follow companies that went public or closed, once per market day
-14. `runScouting`: analysts bring companies that nobody knows, once per market day
-15. `publishReports`: companies whose turn it is report to investors, once per market day
-16. `updateMarket`: stock prices, then ETF prices from their constituents
-17. `processDividends`: builds up dividends, then pays cash or reinvests (DRIP)
-18. `runHousekeeping`: cleaners come and go, and the office gets cleaner or dirtier, once per market day
-19. `processStaff`: XP, levels, skill plans, burnout and morale, then risk officers and at most one trade per trader per market day
-20. `updateRecruits`: recruits leave and arrive, once per market day
-21. `runAutomation`: checks the rules by priority and places their orders
-22. `processUpkeep`: each account pays its salaries, rent, cleaners and gear upkeep from built-up dividends, then cash, then `upkeep.unpaid`
-23. `runFund`: the hedge fund pays fees and investors who leave, once per market day, and reports each quarter
-24. `repayRescue`: a recovered firm pays back its rescue loan, once per market day
+9. `runMaterials`: permits for mines arrive, contracts end, and mines get emptier, once per market day
+10. `runSubsidiaries`: CEOs run their companies, and owners hear what they earn, once per market day
+11. `runFactories`: customers come, permits arrive, lines get finished, and companies with an account are paid their result, once per market day
+12. `processBankruptcies`: closes companies that lost money for too long, once per market day
+13. `processFoundings`: new companies start, and good ones go public, once per market day
+14. `updateStakes`: stakes follow companies that went public or closed, once per market day
+15. `runScouting`: analysts bring companies that nobody knows, once per market day
+16. `publishReports`: companies whose turn it is report to investors, once per market day
+17. `updateMarket`: stock prices, then ETF prices from their constituents
+18. `processDividends`: builds up dividends, then pays cash or reinvests (DRIP)
+19. `runHousekeeping`: cleaners come and go, and the office gets cleaner or dirtier, once per market day
+20. `processStaff`: XP, levels, skill plans, burnout and morale, then risk officers and at most one trade per trader per market day
+21. `updateRecruits`: recruits leave and arrive, once per market day
+22. `runAutomation`: checks the rules by priority and places their orders
+23. `processUpkeep`: each account pays its salaries, rent, cleaners and gear upkeep from built-up dividends, then cash, then `upkeep.unpaid`
+24. `runFund`: the hedge fund pays fees and investors who leave, once per market day, and reports each quarter
+25. `repayRescue`: a recovered firm pays back its rescue loan, once per market day
 
 - Each stage is `(state, dt, mods) => GameState`.
 - `dt` is always `TICK_DT` (1/20 s). Game speed runs more ticks and never changes `dt`.
@@ -216,12 +218,22 @@ Every company runs on the same model: the player's own, a subsidiary, a supplier
 - `management` holds the CEO and the team. The CEO is the only person that the player picks and teaches (`hireCeo`, `sendAsCeo`, `learnCeoSkill`). The rest is only shown. Without `management` a company simply has its `leader`.
 - The CEO reviews the team every `TEAM_REVIEW_DAYS` with `decide`, and plans what they learn. `getYearlyWorth` compares teams by the normal rules, so a new effect counts by itself.
 - `MANAGEMENT_POSTS` has one `duty` per job, and `getDutySkill` in `management.ts` says how well it is done. A vacant job is done by the CEO on the side. `companyModifiers` of a skill step are combined only by `getManagementModifiers`.
-- `groupIncome` on the owner is what subsidiaries earn plus what buying from them saves. It is a negative cost in `companyEffects.ts`, so the account, the reports and the stock price all include it, without any payment of its own.
+- `groupIncome` on the owner is what subsidiaries earn, what buying from them saves, and what contracts for raw materials bring. It is a negative cost in `companyEffects.ts`, so the account, the reports and the stock price all include it, without any payment of its own. All of it is at normal prices. What today's prices add is in `swing`, which `getResults` counts like every other unusual price.
 - `SUPPLY_SAVING` by the CEO's skill sets what a supplier saves its owner. A fixed supplier also limits the quality (`suppliers`), so the player can switch back to the open market with `setSupplier`.
 - Subsidiaries have their own random numbers and never change the luck of the market.
 - To remove them, delete `subsidiaries.ts`, `management.ts`, the view, the tab, the actions, the stage and the two effect sources.
 - The `subsidiaries` scenario checks that a good CEO pays off, and that each branch of the CEO is best somewhere: the talent magnet in a large rich company, the cost cutter with thin margins, the group player in a supplier. `takeovers` checks what buying stocks brings for the money.
 - Not built yet: subsidiaries that buy companies, buying only a part of one, shareholders who refuse, several suppliers for one input, and orders of the owner as demand for its supplier.
+
+**Raw materials.** Goods that are `raw` come from the ground. `getNeed` counts them along the whole chain, so a maker of cars also needs ore. Everything here is in `materials.ts`.
+
+- A `SupplyContract` fixes the price of one material for `CONTRACT_DAYS`, for as much as the company needs on that day. It is a bet: the maker's own product gets dearer with its inputs anyway, so a contract pays off when the price rises and costs when it falls. The price holds a part of what is unusual today (`CONTRACT_PRICE_WEIGHT`) plus `CONTRACT_MARGIN`. Small suppliers are cheaper, but the contract ends if one goes bankrupt.
+- A mine is a subsidiary with a CEO, from `MINES`. The player gets a permit (`claims`), then builds it. So who runs it, what it saves its owner and how it is sold needs no code of its own.
+- It earns with the price of its material. `mine.left` falls with what it sells, and an empty mine closes. `getSaleValue` counts only the years that are left, and never more than it cost to build.
+- `MINE_COST_RISE` makes each further one of a kind dearer, because the best places go first.
+- The `mines` scenario checks that each kind pays off without being a money machine, and that contracts signed without a look at the price cost a little.
+- To remove it, delete `materials.ts`, its view, tab, registry, stage and actions, and the three fields on `CompanyState`. Mines in a save go on as normal subsidiaries.
+- Not built yet: contracts for parts that are not raw, contracts for longer or for less than everything, a buyer who signs them (an officer with `decide`), finding deposits of different size (a roll in `createMine`), upgrades of a mine, events for crops and timber, and mines of rivals that run empty (give them `mine`).
 
 **Goods.** The inputs of a good are its recipe. Once a day its price follows its costs (`passOn`, `delayDays`) and the pushes in `goodsMarket.ts`. A stock only counts `GOOD_PRICE_PERSISTENCE` of an unusual price, because most of it passes. Events push goods with `goodPrices`.
 
@@ -269,7 +281,7 @@ Where the next parts go:
 | Extra money for a subsidiary | A budget in `management`, read by `getManagementCosts` |
 | Limited workers per region | A limit in the options of the hiring department |
 | Demand of companies for goods | A push source in `goodsMarket.ts` |
-| Contracts with a supplier | `suppliers` of a product line |
+| Contracts for parts | `getContractOffers`, and `suppliers` of a product line for the quality |
 
 ## Hidden gems and stakes
 
@@ -451,6 +463,8 @@ A bonus for a system that is not in the game yet is marked `dormant` in `BONUS_I
 **Good.** Append to `GOODS` in `src/data/goods.ts` with its recipe, then use it in other recipes or as `product` of a stock. To remove one, take it out of all three.
 
 **Industry, site or factory manager.** Append to `INDUSTRIES`, `SITE_TIERS` or `MANAGER_CANDIDATES` in `src/data/`. The good of an industry must exist. Never rename or delete a shipped industry or site. Managers can go.
+
+**Mine, farm or other source of a raw material.** Append to `MINES` in `src/data/mines.ts`. The good must be `raw`. One can be deleted at any time.
 
 **CEO or job in a subsidiary.** Append to `CEO_CANDIDATES` or `MANAGEMENT_POSTS` in `src/data/management.ts`. A job needs a tree in `SKILL_TREES`, and a new duty is read with `getDutySkill`. Both can be deleted at any time. For a new kind of skill effect, add a key to `CompanyModifiers`, `BASE_COMPANY_MODIFIERS` and `COMPANY_BONUS_LABELS`.
 

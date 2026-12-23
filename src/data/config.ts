@@ -428,6 +428,19 @@ export const CEO_WAGE = 2
 /** Years that count when a CEO asks what growth is worth. */
 export const TEAM_GROWTH_YEARS = 3
 
+// Raw materials.
+export const CONTRACT_DAYS = 252
+/** Suppliers that offer a contract for each material. */
+export const CONTRACT_OFFERS = 3
+/** What suppliers want on top of the expected price. The larger they are, by sales, the more. */
+export const CONTRACT_MARGIN = { small: 5_000_000, large: 5_000_000_000, min: 0.01, max: 0.05 } as const
+/** Share of an unusual price that suppliers expect to last for the length of a contract. */
+export const CONTRACT_PRICE_WEIGHT = 0.4
+/** A supplier never promises more than this share of what it makes to one customer. */
+export const CONTRACT_SUPPLIER_SHARE = 0.5
+/** How much dearer each further mine of a kind is, as a share of the first. */
+export const MINE_COST_RISE = 0.5
+
 // Joining and leaving the stock market.
 /** First price of one share. The number of shares follows from the company's size. */
 export const IPO_SHARE_PRICE = 20
