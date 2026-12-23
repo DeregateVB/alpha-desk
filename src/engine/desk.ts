@@ -10,6 +10,8 @@ import {
 } from '../data/config'
 import { ARCHETYPES_BY_ID } from '../data/staff'
 import type {
+  AccountId,
+  AccountState,
   AnalystMember,
   AssetId,
   AssignmentScope,
@@ -18,6 +20,7 @@ import type {
   StaffRecord,
   TraderMember,
 } from '../types/game'
+import { getAccount, setAccount } from './accounts'
 import { nextGaussian } from './rng'
 import { covers, getEffectiveness, isWorking } from './staffMember'
 import { getRoundTripCosts, type TradingCosts } from './trading'
@@ -31,6 +34,8 @@ import { getRoundTripCosts, type TradingCosts } from './trading'
 /** One trader's expected market day. */
 export interface DeskTrade {
   traderId: string
+  /** Where the profit or loss goes. */
+  accountId: AccountId
   /** Portfolio value the trader works. */
   book: number
   /** Value traded today. */
@@ -68,15 +73,21 @@ export function planDesk(state: GameState, mods: GameModifiers): DeskTrade[] {
     .map((member) => ({ member, strength: getEffectiveness(member) }))
     .sort((a, b) => b.strength - a.strength)
 
-  const free = new Map<AssetId, number>()
-  for (const def of ASSETS) {
-    free.set(def.id, (state.holdings[def.id]?.shares ?? 0) * (state.assets[def.id]?.price ?? 0))
+  // Value not yet taken by a trader. Everyone works only their own account's shares.
+  const freeByAccount = new Map<AccountId, Map<AssetId, number>>()
+  for (const { id, holdings } of Object.values(state.accounts)) {
+    const values = ASSETS.map((def): [AssetId, number] => [
+      def.id,
+      (holdings[def.id]?.shares ?? 0) * (state.assets[def.id]?.price ?? 0),
+    ])
+    freeByAccount.set(id, new Map(values))
   }
 
   return traders.map((trader) => {
     const edge = DESK_MAX_EDGE * getEffectiveness(trader)
     const limit = getBookLimit(trader)
     const research = new Map<string, number>()
+    const free = freeByAccount.get(trader.accountId) ?? new Map<AssetId, number>()
     let book = 0
 
     for (const def of ASSETS) {
@@ -97,6 +108,7 @@ export function planDesk(state: GameState, mods: GameModifiers): DeskTrade[] {
     const calm = 1 - RISK_CONTROL_EFFECT * (trader.skills.riskControl / MAX_SKILL)
     return {
       traderId: trader.id,
+      accountId: trader.accountId,
       book,
       notional,
       expectedGross: notional * edge,
@@ -114,8 +126,7 @@ export function runDesk(state: GameState, mods: GameModifiers): GameState {
   if (trades.length === 0) return state
 
   let rngState = state.rngState
-  let net = 0
-  let fees = 0
+  const totals = new Map<AccountId, { net: number; fees: number }>()
   const results = new Map<string, Pick<StaffRecord, 'grossAlpha' | 'tradingCosts'>>()
   const credit = (id: string, grossAlpha: number, tradingCosts: number) => {
     const sum = results.get(id) ?? { grossAlpha: 0, tradingCosts: 0 }
@@ -123,33 +134,31 @@ export function runDesk(state: GameState, mods: GameModifiers): GameState {
       grossAlpha: sum.grossAlpha + grossAlpha,
       tradingCosts: sum.tradingCosts + tradingCosts,
     })
-    net += grossAlpha - tradingCosts
   }
 
   for (const trade of trades) {
     const luck = nextGaussian(rngState)
     rngState = luck.rngState
-    credit(
-      trade.traderId,
-      trade.expectedGross + trade.risk * luck.value,
-      trade.costs.fee + trade.costs.slippage,
-    )
-    for (const { analystId, amount } of trade.research) credit(analystId, amount, 0)
-    fees += trade.costs.fee
+    const gross = trade.expectedGross + trade.risk * luck.value
+    const costs = trade.costs.fee + trade.costs.slippage
+    const total = totals.get(trade.accountId) ?? { net: 0, fees: 0 }
+    totals.set(trade.accountId, total)
+    total.net += gross - costs
+    total.fees += trade.costs.fee
+    credit(trade.traderId, gross, costs)
+    for (const { analystId, amount } of trade.research) {
+      total.net += amount
+      credit(analystId, amount, 0)
+    }
   }
 
-  const cash = state.cash + net
+  let next: GameState = { ...state, rngState }
+  for (const [accountId, { net, fees }] of totals) {
+    const account = getAccount(state, accountId)
+    if (account) next = setAccount(next, settle(account, net, fees))
+  }
   return {
-    ...state,
-    rngState,
-    cash: Math.max(0, cash),
-    // A loss that cash cannot cover becomes a debt, so an empty account is no shield.
-    upkeep: { ...state.upkeep, unpaid: state.upkeep.unpaid + Math.max(0, -cash) },
-    stats: {
-      ...state.stats,
-      totalFees: state.stats.totalFees + fees,
-      realizedPnl: state.stats.realizedPnl + net,
-    },
+    ...next,
     staff: state.staff.map((member) => {
       const result = results.get(member.id)
       if (!result) return member
@@ -163,5 +172,21 @@ export function runDesk(state: GameState, mods: GameModifiers): GameState {
         },
       }
     }),
+  }
+}
+
+/** Books one day's result. A loss that cash cannot cover becomes a debt. */
+function settle(account: AccountState, net: number, fees: number): AccountState {
+  const { upkeep, stats } = account
+  const cash = account.cash + net
+  return {
+    ...account,
+    cash: Math.max(0, cash),
+    upkeep: { ...upkeep, unpaid: upkeep.unpaid + Math.max(0, -cash) },
+    stats: {
+      ...stats,
+      totalFees: stats.totalFees + fees,
+      realizedPnl: stats.realizedPnl + net,
+    },
   }
 }

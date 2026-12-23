@@ -1,14 +1,20 @@
 import { SIZING_MODES, TRIGGERS } from '../data/automation'
 import { MAX_RULE_COOLDOWN_TICKS } from '../data/config'
 import { REGIMES_BY_ID } from '../data/regimes'
-import type { AutomationRule, AutomationState, RuleSettings, RuleTarget, RuleTriggerType } from '../types/game'
+import type { AccountId, AutomationRule, AutomationState, GameState, RuleSettings, RuleTarget, RuleTriggerType } from '../types/game'
 import { isValidAssignment } from './staffMember'
 
 /** Facts about one rule, shared by the actions, saves and the UI. */
 
 export function createAutomationState(): AutomationState {
-  return { rules: [], log: [], checkProgress: 0, dividendCash: 0 }
+  return { rules: [], log: [], checkProgress: 0 }
 }
+
+/** Whether an active rule of this account invests its dividend cash. */
+export const isSweeping = (state: GameState, accountId: AccountId): boolean =>
+  state.automation.rules.some(
+    (rule) => rule.enabled && rule.triggerType === 'dividends' && rule.accountId === accountId,
+  )
 
 export function getRuleName({
   triggerType,

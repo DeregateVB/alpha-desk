@@ -1,4 +1,5 @@
-import type { AssetId, AssetState, GameModifiers, GameState } from '../types/game'
+import type { AccountId, AccountState, GameModifiers, GameState } from '../types/game'
+import { FIRM_ID } from './accounts'
 import { getInstalledLevels, getOfficeTier } from './office'
 
 /** Running costs per minute at 1x. */
@@ -10,38 +11,33 @@ export interface UpkeepBreakdown {
   total: number
 }
 
-export function getUpkeepBreakdown(state: GameState): UpkeepBreakdown {
-  const salaries = state.staff.reduce((sum, member) => sum + member.salaryPerMinute, 0)
-  const rent = getOfficeTier(state).rentPerMinute
-  const equipment = getInstalledLevels(state).reduce((sum, level) => sum + level.upkeepPerMinute, 0)
+/** What one account pays. The office and its gear belong to the trading firm. */
+export function getUpkeepBreakdown(
+  state: GameState,
+  accountId: AccountId = FIRM_ID,
+): UpkeepBreakdown {
+  const isFirm = accountId === FIRM_ID
+  const salaries = state.staff.reduce(
+    (sum, member) => sum + (member.accountId === accountId ? member.salaryPerMinute : 0),
+    0,
+  )
+  const rent = isFirm ? getOfficeTier(state).rentPerMinute : 0
+  const equipment = isFirm
+    ? getInstalledLevels(state).reduce((sum, level) => sum + level.upkeepPerMinute, 0)
+    : 0
   return { salaries, rent, equipment, total: salaries + rent + equipment }
 }
 
-/**
- * Charges salaries, rent and equipment upkeep every tick. Dividends that have built up pay first,
- * before DRIP or cash gets them, then cash pays. So at 100% coverage or more,
- * running costs hardly touch cash. What is left becomes a debt that lowers morale.
- */
+/** Every account pays its own running costs, every tick. */
 export function processUpkeep(state: GameState, dt: number, _mods: GameModifiers): GameState {
   const minutes = dt / 60
-  const due = state.upkeep.unpaid + getUpkeepBreakdown(state).total * minutes
-  if (due <= 0) return state
-
-  let accrued = 0
-  for (const asset of Object.values(state.assets)) accrued += asset.accruedDividend
-  const fromDividends = Math.min(accrued, due)
-  const fromCash = Math.min(Math.max(0, state.cash), due - fromDividends)
-
+  const accounts = { ...state.accounts }
+  for (const account of Object.values(state.accounts)) {
+    accounts[account.id] = charge(account, getUpkeepBreakdown(state, account.id).total * minutes)
+  }
   return {
     ...state,
-    cash: state.cash - fromCash,
-    assets: fromDividends > 0 ? takeDividends(state.assets, fromDividends / accrued) : state.assets,
-    upkeep: {
-      unpaid: Math.max(0, due - fromDividends - fromCash),
-      paidFromDividends: state.upkeep.paidFromDividends + fromDividends,
-      paidFromCash: state.upkeep.paidFromCash + fromCash,
-    },
-    stats: { ...state.stats, totalDividends: state.stats.totalDividends + fromDividends },
+    accounts,
     staff: state.staff.map((member) => ({
       ...member,
       record: {
@@ -52,14 +48,40 @@ export function processUpkeep(state: GameState, dt: number, _mods: GameModifiers
   }
 }
 
-/** Takes the same share from every asset, so none is drained first. */
-function takeDividends(
-  assets: Readonly<Record<AssetId, AssetState>>,
-  share: number,
-): Record<AssetId, AssetState> {
-  const next: Record<AssetId, AssetState> = {}
-  for (const [id, asset] of Object.entries(assets)) {
-    next[id] = { ...asset, accruedDividend: asset.accruedDividend * (1 - share) }
+/**
+ * Dividends that have built up pay first, before DRIP or cash gets them, then
+ * cash pays. So at 100% coverage or more, running costs hardly touch cash. What
+ * is left becomes a debt that lowers morale.
+ */
+function charge(account: AccountState, costs: number): AccountState {
+  const { upkeep } = account
+  const due = upkeep.unpaid + costs
+  if (due <= 0) return account
+
+  let accrued = 0
+  for (const amount of Object.values(account.accruedDividends)) accrued += amount
+  const fromDividends = Math.min(accrued, due)
+  const fromCash = Math.min(Math.max(0, account.cash), due - fromDividends)
+
+  return {
+    ...account,
+    cash: account.cash - fromCash,
+    accruedDividends:
+      fromDividends > 0
+        ? takeShare(account.accruedDividends, fromDividends / accrued)
+        : account.accruedDividends,
+    upkeep: {
+      unpaid: Math.max(0, due - fromDividends - fromCash),
+      paidFromDividends: upkeep.paidFromDividends + fromDividends,
+      paidFromCash: upkeep.paidFromCash + fromCash,
+    },
+    stats: { ...account.stats, totalDividends: account.stats.totalDividends + fromDividends },
   }
+}
+
+/** Takes the same share from every asset, so none is drained first. */
+function takeShare(amounts: Readonly<Record<string, number>>, share: number): Record<string, number> {
+  const next: Record<string, number> = {}
+  for (const [id, amount] of Object.entries(amounts)) next[id] = amount * (1 - share)
   return next
 }

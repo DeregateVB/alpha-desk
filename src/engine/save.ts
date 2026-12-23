@@ -13,6 +13,10 @@ import { OFFICE_TIERS } from '../data/offices'
 import { REGIMES_BY_ID } from '../data/regimes'
 import { CANDIDATES_BY_ID } from '../data/staff'
 import type {
+  AccountId,
+  AccountState,
+  Accounts,
+  AssetId,
   AssetState,
   AutomationLogEntry,
   AutomationRule,
@@ -26,6 +30,7 @@ import type {
   RuleSettings,
   StaffMember,
 } from '../types/game'
+import { createAccount, createFirmAccount, FIRM_ID } from './accounts'
 import { getSettingsError, isTriggerType, pickSettings, renumber } from './automationRule'
 import { createMacroState } from './macro'
 import { clampPrice, computeEtfPrice } from './market'
@@ -69,6 +74,31 @@ const MIGRATIONS: Readonly<Record<number, (save: RawRecord) => RawRecord>> = {
       automation: { rules: [], log: [], checkProgress: 0, dividendCash: 0 },
     }
   },
+  // Version 5 moves the one pot of money into the trading firm's account, so
+  // that later businesses can have their own. DRIP and dividends move along.
+  4: (save) => {
+    const { cash, holdings, upkeep, stats, ...rest } = save
+    const { dividendCash, ...automation } = toRecord(save.automation)
+    const assets: RawRecord = {}
+    const accruedDividends: RawRecord = {}
+    const drip: RawRecord = {}
+    for (const [id, value] of Object.entries(toRecord(save.assets))) {
+      const { accruedDividend, dripEnabled, ...asset } = toRecord(value)
+      assets[id] = asset
+      accruedDividends[id] = accruedDividend
+      drip[id] = dripEnabled
+    }
+    const firm = {
+      cash,
+      holdings,
+      accruedDividends,
+      drip,
+      sweepableDividends: dividendCash,
+      upkeep,
+      stats,
+    }
+    return { ...rest, saveVersion: 5, assets, automation, accounts: { firm } }
+  },
 }
 
 const isRecord = (value: unknown): value is RawRecord =>
@@ -91,7 +121,7 @@ function hydrateSkills<K extends string>(raw: unknown, defaults: Record<K, numbe
 }
 
 /** Drops entries that name no known candidate, and repeats of the same person. */
-function hydrateStaff(raw: unknown): StaffMember[] {
+function hydrateStaff(raw: unknown, accounts: Accounts): StaffMember[] {
   const staff = new Map<string, StaffMember>()
   for (const entry of Array.isArray(raw) ? raw : []) {
     const saved = toRecord(entry)
@@ -100,6 +130,7 @@ function hydrateStaff(raw: unknown): StaffMember[] {
     const fresh = createStaffMember(candidate)
     const record = toRecord(saved.record)
     const common = {
+      accountId: toAccountId(saved.accountId, accounts),
       level: Math.min(MAX_STAFF_LEVEL, Math.floor(toNumber(saved.level, 1, 1))),
       xp: toNumber(saved.xp, 0, 0),
       salaryPerMinute: toNumber(saved.salaryPerMinute, fresh.salaryPerMinute, 0),
@@ -166,7 +197,7 @@ function hydrateMacro(raw: unknown, tick: number): MacroState {
 }
 
 /** Drops rules that no longer make sense, such as one for an unknown asset. */
-function hydrateAutomation(raw: unknown, tick: number): AutomationState {
+function hydrateAutomation(raw: unknown, tick: number, accounts: Accounts): AutomationState {
   const saved = toRecord(raw)
   const toPastTick = (value: unknown) =>
     typeof value === 'number' && value >= 0 ? Math.min(tick, value) : null
@@ -181,6 +212,7 @@ function hydrateAutomation(raw: unknown, tick: number): AutomationState {
     rules.set(rule.id, {
       ...settings,
       id: rule.id,
+      accountId: toAccountId(rule.accountId, accounts),
       enabled: rule.enabled === true,
       priority: toNumber(rule.priority, Infinity),
       lastTriggeredTick: toPastTick(rule.lastTriggeredTick),
@@ -218,51 +250,101 @@ function hydrateAutomation(raw: unknown, tick: number): AutomationState {
     rules: renumber([...rules.values()].sort((a, b) => a.priority - b.priority)),
     log: log.slice(0, AUTOMATION_LOG_LENGTH),
     checkProgress: toNumber(saved.checkProgress, 0, 0),
-    dividendCash: toNumber(saved.dividendCash, 0, 0),
   }
 }
 
-/** Fills gaps with defaults and replaces invalid values. */
-function hydrate(save: RawRecord): GameState {
-  const defaults = createInitialState()
-  const rawAssets = toRecord(save.assets)
-  const rawHoldings = toRecord(save.holdings)
-  const rawStats = toRecord(save.stats)
-  const rawUpkeep = toRecord(save.upkeep)
-  const tick = Math.floor(toNumber(save.tick, 0, 0))
+/** Anything saved before accounts existed belongs to the trading firm. */
+const toAccountId = (value: unknown, accounts: Accounts): AccountId =>
+  typeof value === 'string' && Object.hasOwn(accounts, value) ? value : FIRM_ID
 
-  const assets: Record<string, AssetState> = {}
-  const holdings: Record<string, Holding> = {}
+function hydrateAccount(
+  raw: unknown,
+  fresh: AccountState,
+  assets: Readonly<Record<AssetId, AssetState>>,
+): AccountState {
+  const saved = toRecord(raw)
+  const rawHoldings = toRecord(saved.holdings)
+  const rawAccrued = toRecord(saved.accruedDividends)
+  const rawDrip = toRecord(saved.drip)
+  const upkeep = toRecord(saved.upkeep)
+  const stats = toRecord(saved.stats)
 
+  const holdings: Record<AssetId, Holding> = {}
+  const accruedDividends: Record<AssetId, number> = {}
+  const drip: Record<AssetId, boolean> = {}
+  for (const { id } of ASSETS) {
+    const holding = toRecord(rawHoldings[id])
+    const shares = toNumber(holding.shares, 0, 0)
+    if (shares > 0) {
+      const value = shares * (assets[id]?.price ?? 0)
+      holdings[id] = { shares, costBasis: toNumber(holding.costBasis, value, 0) }
+    }
+    const accrued = toNumber(rawAccrued[id], 0, 0)
+    if (accrued > 0) accruedDividends[id] = accrued
+    const choice = rawDrip[id]
+    if (typeof choice === 'boolean') drip[id] = choice
+  }
+
+  return {
+    id: fresh.id,
+    name: typeof saved.name === 'string' ? saved.name : fresh.name,
+    cash: toNumber(saved.cash, fresh.cash),
+    holdings,
+    accruedDividends,
+    drip,
+    sweepableDividends: toNumber(saved.sweepableDividends, 0, 0),
+    upkeep: {
+      unpaid: toNumber(upkeep.unpaid, 0, 0),
+      paidFromDividends: toNumber(upkeep.paidFromDividends, 0, 0),
+      paidFromCash: toNumber(upkeep.paidFromCash, 0, 0),
+    },
+    stats: {
+      totalDividends: toNumber(stats.totalDividends, 0),
+      totalFees: toNumber(stats.totalFees, 0),
+      realizedPnl: toNumber(stats.realizedPnl, 0),
+    },
+  }
+}
+
+function hydrateAccounts(raw: unknown, assets: Readonly<Record<AssetId, AssetState>>): Accounts {
+  const saved = toRecord(raw)
+  const accounts: Accounts = { firm: hydrateAccount(saved.firm, createFirmAccount(), assets) }
+  for (const [id, account] of Object.entries(saved)) {
+    if (id === FIRM_ID || !isRecord(account)) continue
+    accounts[id] = hydrateAccount(account, createAccount(id, id, 0), assets)
+  }
+  return accounts
+}
+
+function hydrateAssets(raw: unknown, fallbacks: GameState['assets']): Record<AssetId, AssetState> {
+  const saved = toRecord(raw)
+  const assets: Record<AssetId, AssetState> = {}
   for (const def of ASSETS) {
-    const fallback = defaults.assets[def.id]
+    const fallback = fallbacks[def.id]
     if (!fallback) continue
-    const raw = toRecord(rawAssets[def.id])
-    const price = clampPrice(def, toNumber(raw.price, fallback.price))
-    const history = (Array.isArray(raw.history) ? raw.history : [])
+    const asset = toRecord(saved[def.id])
+    const price = clampPrice(def, toNumber(asset.price, fallback.price))
+    const history = (Array.isArray(asset.history) ? asset.history : [])
       .filter((p): p is number => typeof p === 'number' && Number.isFinite(p) && p > 0)
       .slice(-HISTORY_LENGTH)
-    assets[def.id] = {
-      price,
-      history: history.length > 0 ? history : [price],
-      dripEnabled: typeof raw.dripEnabled === 'boolean' ? raw.dripEnabled : fallback.dripEnabled,
-      accruedDividend: toNumber(raw.accruedDividend, 0, 0),
-    }
-
-    const rawHolding = toRecord(rawHoldings[def.id])
-    const shares = toNumber(rawHolding.shares, 0, 0)
-    if (shares > 0) {
-      holdings[def.id] = { shares, costBasis: toNumber(rawHolding.costBasis, shares * price, 0) }
-    }
+    assets[def.id] = { price, history: history.length > 0 ? history : [price] }
   }
   for (const def of ASSETS) {
     const asset = assets[def.id]
     if (def.kind !== 'etf' || !asset) continue
     asset.price = computeEtfPrice(def, assets)
     // A fund that is new to this save has no past prices.
-    if (!isRecord(rawAssets[def.id])) asset.history = [asset.price]
+    if (!isRecord(saved[def.id])) asset.history = [asset.price]
   }
+  return assets
+}
 
+/** Fills gaps with defaults and replaces invalid values. */
+function hydrate(save: RawRecord): GameState {
+  const defaults = createInitialState()
+  const tick = Math.floor(toNumber(save.tick, 0, 0))
+  const assets = hydrateAssets(save.assets, defaults.assets)
+  const accounts = hydrateAccounts(save.accounts, assets)
   return {
     ...defaults,
     // Carries slices that have no validation here yet.
@@ -271,23 +353,12 @@ function hydrate(save: RawRecord): GameState {
     tick,
     rngState: toNumber(save.rngState, defaults.rngState) >>> 0,
     speed: GAME_SPEEDS.includes(save.speed as GameSpeed) ? (save.speed as GameSpeed) : defaults.speed,
-    cash: toNumber(save.cash, defaults.cash),
     assets,
-    holdings,
-    stats: {
-      totalDividends: toNumber(rawStats.totalDividends, 0),
-      totalFees: toNumber(rawStats.totalFees, 0),
-      realizedPnl: toNumber(rawStats.realizedPnl, 0),
-    },
-    staff: hydrateStaff(save.staff),
-    upkeep: {
-      unpaid: toNumber(rawUpkeep.unpaid, 0, 0),
-      paidFromDividends: toNumber(rawUpkeep.paidFromDividends, 0, 0),
-      paidFromCash: toNumber(rawUpkeep.paidFromCash, 0, 0),
-    },
+    accounts,
+    staff: hydrateStaff(save.staff, accounts),
     office: hydrateOffice(save.office),
     macro: hydrateMacro(save.macro, tick),
-    automation: hydrateAutomation(save.automation, tick),
+    automation: hydrateAutomation(save.automation, tick, accounts),
   }
 }
 

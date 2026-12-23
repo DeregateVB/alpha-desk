@@ -37,8 +37,9 @@ import type {
   StaffRole,
 } from '../types/game'
 import type { SpriteStateKey } from '../types/sprites'
+import { FIRM_ID, hasDrip } from './accounts'
 import { getCheckIntervalDays, planRule } from './automation'
-import { getRuleName } from './automationRule'
+import { getRuleName, isSweeping } from './automationRule'
 import { getBookLimit, planDesk } from './desk'
 import { getNetYield } from './dividends'
 import { getRegime, getRegimeForecast } from './macro'
@@ -87,31 +88,33 @@ export interface MarketRow {
 
 export function getHudView(state: GameState): HudView {
   const mods = getModifiers(state)
+  const { firm } = state.accounts
   let holdingsValue = 0
   let dividendsPerMinute = 0
   for (const def of ASSETS) {
-    const shares = state.holdings[def.id]?.shares ?? 0
+    const shares = firm.holdings[def.id]?.shares ?? 0
     const value = shares * (state.assets[def.id]?.price ?? 0)
     holdingsValue += value
     dividendsPerMinute += (value * getNetYield(def, mods) * 60) / SECONDS_PER_YEAR
   }
   const upkeep = getUpkeepBreakdown(state).total
   return {
-    netWorth: state.cash + holdingsValue - state.upkeep.unpaid,
-    cash: state.cash,
+    netWorth: firm.cash + holdingsValue - firm.upkeep.unpaid,
+    cash: firm.cash,
     dividendsPerMinute,
     overheadCoverage: upkeep > 0 ? dividendsPerMinute / upkeep : 1,
     upkeepPerMinute: upkeep,
-    unpaid: state.upkeep.unpaid,
+    unpaid: firm.upkeep.unpaid,
   }
 }
 
 export function getMarketRows(state: GameState): MarketRow[] {
   const mods = getModifiers(state)
+  const { firm } = state.accounts
   return ASSETS.flatMap((def) => {
     const asset = state.assets[def.id]
     if (!asset) return []
-    const holding = state.holdings[def.id]
+    const holding = firm.holdings[def.id]
     const shares = holding?.shares ?? 0
     const value = shares * asset.price
     const start = asset.history[0] ?? asset.price
@@ -121,11 +124,11 @@ export function getMarketRows(state: GameState): MarketRow[] {
       change: asset.price / start - 1,
       history: [...asset.history, asset.price],
       netYield: getNetYield(def, mods),
-      dripEnabled: asset.dripEnabled,
+      dripEnabled: hasDrip(firm, def),
       shares,
       value,
       unrealizedPnl: value - (holding?.costBasis ?? 0),
-      maxBuy: maxAffordableShares(asset.price, state.cash, mods),
+      maxBuy: maxAffordableShares(asset.price, firm.cash, mods),
     }
   })
 }
@@ -299,14 +302,14 @@ export function getStaffTabView(state: GameState): StaffTabView {
   return {
     members,
     candidates: STAFF_CANDIDATES.filter((candidate) => !hired.has(candidate.id)).map((candidate) =>
-      getCandidateView(candidate, state.cash, state.staff.length < slots),
+      getCandidateView(candidate, state.accounts.firm.cash, state.staff.length < slots),
     ),
     slots,
     salariesPerMinute: members.reduce((sum, member) => sum + member.salaryPerMinute, 0),
     alphaPerMinute: members.reduce((sum, member) => sum + member.alphaPerMinute, 0),
     bonuses: getBonusViews(mods),
-    paidFromDividends: state.upkeep.paidFromDividends,
-    paidFromCash: state.upkeep.paidFromCash,
+    paidFromDividends: state.accounts.firm.upkeep.paidFromDividends,
+    paidFromCash: state.accounts.firm.upkeep.paidFromCash,
   }
 }
 
@@ -512,7 +515,7 @@ function getUpgradeView(state: GameState): OfficeUpgradeView | null {
   const next = getNextOfficeTier(state)
   if (!next) return null
   const after = getHudView({ ...state, office: { ...state.office, tierId: next.id } })
-  const canUpgrade = state.cash >= next.cost
+  const canUpgrade = state.accounts.firm.cash >= next.cost
   return {
     cost: next.cost,
     canUpgrade,
@@ -545,7 +548,7 @@ function getEquipmentView(state: GameState, item: EquipmentItem, slots: SlotUsag
           cost: next.cost,
           upkeepPerMinute: next.upkeepPerMinute,
           bonuses: getBonusViews(next.modifiers),
-          canBuy: state.cash >= next.cost,
+          canBuy: state.accounts.firm.cash >= next.cost,
         }
       : null,
   }
@@ -647,13 +650,12 @@ export const daysToTicks = (days: number) => Math.round(days * TICKS_PER_DAY)
 
 export function getAutomationTabView(state: GameState): AutomationTabView {
   const mods = getModifiers(state)
-  const { rules, log, dividendCash } = state.automation
-  const isSweeping = rules.some((rule) => rule.enabled && rule.triggerType === 'dividends')
+  const { rules, log } = state.automation
   return {
     rules: rules.map((rule) => getRuleView(state, rule, mods)),
     maxRules: MAX_AUTOMATION_RULES,
     checkIntervalDays: getCheckIntervalDays(mods),
-    dividendCash: isSweeping ? dividendCash : null,
+    dividendCash: isSweeping(state, FIRM_ID) ? state.accounts.firm.sweepableDividends : null,
     executions: log.map((entry) => ({
       key: `${entry.tick}:${entry.ruleId}`,
       ruleName: getRuleName(entry),

@@ -32,7 +32,7 @@ export interface AssetDefinition {
   expenseRatioAnnual: number
   dividendYieldAnnual: number
   payoutIntervalTicks: number
-  /** Initial DRIP setting. The player's choice lives in `AssetState`. */
+  /** Initial DRIP setting. The player's choice lives in `AccountState`. */
   dripEnabled: boolean
 }
 
@@ -40,9 +40,6 @@ export interface AssetState {
   price: number
   /** Sampled prices, oldest first, for sparkline and % change. */
   history: number[]
-  dripEnabled: boolean
-  /** Dividends earned since the last payout. */
-  accruedDividend: number
 }
 
 export interface Holding {
@@ -52,10 +49,39 @@ export interface Holding {
   costBasis: number
 }
 
-export interface GameStats {
+/** Lifetime totals of one account. */
+export interface AccountStats {
   totalDividends: number
   totalFees: number
   realizedPnl: number
+}
+
+export type AccountId = string
+
+/**
+ * A separate pot of money: the trading firm now, and later a hedge fund or the
+ * factory company. Each has its own cash, shares, dividends and debts, and
+ * nothing in the engine moves money from one to another.
+ */
+export interface AccountState {
+  id: AccountId
+  name: string
+  cash: number
+  holdings: Record<AssetId, Holding>
+  /** Dividends earned per asset since its last payout. */
+  accruedDividends: Record<AssetId, number>
+  /** The player's DRIP choices. Assets not listed use their default. */
+  drip: Record<AssetId, boolean>
+  /** Dividends paid out as cash that no sweep rule has invested yet. */
+  sweepableDividends: number
+  upkeep: UpkeepState
+  stats: AccountStats
+}
+
+/** The trading firm always exists. */
+export interface Accounts {
+  firm: AccountState
+  [id: AccountId]: AccountState
 }
 
 /**
@@ -67,12 +93,9 @@ export interface GameState {
   tick: number
   rngState: number
   speed: GameSpeed
-  cash: number
   assets: Record<AssetId, AssetState>
-  holdings: Record<AssetId, Holding>
-  stats: GameStats
+  accounts: Accounts
   staff: StaffMember[]
-  upkeep: UpkeepState
   office: OfficeState
   macro: MacroState
   automation: AutomationState
@@ -195,6 +218,8 @@ export interface StaffRecord {
 
 interface StaffMemberBase {
   id: string
+  /** Who employs them: pays the salary and gets what they earn. */
+  accountId: AccountId
   archetypeId: string
   name: string
   level: number
@@ -320,6 +345,8 @@ export interface RuleSettings {
 
 export interface AutomationRule extends RuleSettings {
   id: string
+  /** Whose cash and shares the rule trades with. */
+  accountId: AccountId
   enabled: boolean
   /** 1 runs first. Always the position in the list, plus 1. */
   priority: number
@@ -352,8 +379,6 @@ export interface AutomationState {
   log: AutomationLogEntry[]
   /** Counts up to the next check of all rules. */
   checkProgress: number
-  /** Dividends paid out as cash that no sweep rule has invested yet. */
-  dividendCash: number
 }
 
 // ---------------------------------------------------------------------------

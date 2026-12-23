@@ -17,16 +17,17 @@ import {
 } from '../data/config'
 import { ARCHETYPES_BY_ID } from '../data/staff'
 import type { GameModifiers, GameState, StaffMember } from '../types/game'
+import { getAccount } from './accounts'
 import { runDesk } from './desk'
 import { getXpToNextLevel, isWorking } from './staffMember'
 
 /** XP, levels, burnout and morale for everyone, then the day's trading. */
 export function processStaff(state: GameState, dt: number, mods: GameModifiers): GameState {
   if (state.staff.length === 0) return state
-  const unpaid = state.upkeep.unpaid > 0
-  const staff = state.staff.map((member) =>
-    stepMorale(stepBurnout(stepXp(member, dt, mods), dt, mods), dt, unpaid),
-  )
+  const staff = state.staff.map((member) => {
+    const unpaid = (getAccount(state, member.accountId)?.upkeep.unpaid ?? 0) > 0
+    return stepMorale(stepBurnout(stepXp(member, dt, mods), dt, mods), dt, unpaid)
+  })
   return runDesk({ ...state, staff }, mods)
 }
 

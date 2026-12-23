@@ -9,18 +9,24 @@ import {
 } from '../data/config'
 import { ANALYST_SCOPE_WEIGHTS, SCOPE_FOCUS, TRADER_SCOPE_WEIGHTS } from '../data/staff'
 import type {
+  AccountId,
   AssetDefinition,
   StaffAssignment,
   StaffCandidate,
   StaffMember,
   StaffSkill,
 } from '../types/game'
+import { FIRM_ID } from './accounts'
 
 /** Facts about one person, shared by the stages, actions, modifiers and UI. */
 
-export function createStaffMember(candidate: StaffCandidate): StaffMember {
+export function createStaffMember(
+  candidate: StaffCandidate,
+  accountId: AccountId = FIRM_ID,
+): StaffMember {
   const { hireCost: _hireCost, ...person } = candidate
   const fresh = {
+    accountId,
     level: 1,
     xp: 0,
     morale: STARTING_MORALE,

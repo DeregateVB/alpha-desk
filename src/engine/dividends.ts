@@ -1,7 +1,8 @@
 import { ASSETS } from '../data/assets'
 import { SECONDS_PER_YEAR } from '../data/config'
-import type { AssetDefinition, GameModifiers, GameState } from '../types/game'
-import { collectDividendCash } from './automation'
+import type { AccountState, AssetDefinition, GameModifiers, GameState } from '../types/game'
+import { hasDrip } from './accounts'
+import { isSweeping } from './automationRule'
 
 /** Annual yield after bonuses and, for funds, after the expense ratio. */
 export function getNetYield(def: AssetDefinition, mods: GameModifiers): number {
@@ -15,48 +16,65 @@ export function getNetYield(def: AssetDefinition, mods: GameModifiers): number {
  * earns almost nothing.
  */
 export function processDividends(state: GameState, dt: number, mods: GameModifiers): GameState {
-  const assets = { ...state.assets }
-  const holdings = { ...state.holdings }
-  let cash = state.cash
+  const accounts = { ...state.accounts }
+  for (const account of Object.values(state.accounts)) {
+    accounts[account.id] = stepDividends(state, account, dt, mods)
+  }
+  return { ...state, accounts }
+}
+
+function stepDividends(
+  state: GameState,
+  account: AccountState,
+  dt: number,
+  mods: GameModifiers,
+): AccountState {
+  const accruedDividends = { ...account.accruedDividends }
+  const holdings = { ...account.holdings }
   let paid = 0
   let paidInCash = 0
 
   for (const def of ASSETS) {
-    const asset = assets[def.id]
+    const asset = state.assets[def.id]
     if (!asset) continue
     const holding = holdings[def.id]
     const earned = holding
       ? (holding.shares * asset.price * getNetYield(def, mods) * dt) / SECONDS_PER_YEAR
       : 0
-    const accrued = asset.accruedDividend + earned
-    const isPayout = state.tick % def.payoutIntervalTicks === 0
-
-    if (!isPayout || accrued <= 0) {
-      if (earned > 0) assets[def.id] = { ...asset, accruedDividend: accrued }
+    const accrued = (accruedDividends[def.id] ?? 0) + earned
+    if (accrued <= 0) continue
+    if (state.tick % def.payoutIntervalTicks !== 0) {
+      accruedDividends[def.id] = accrued
       continue
     }
 
     paid += accrued
-    assets[def.id] = { ...asset, accruedDividend: 0 }
+    delete accruedDividends[def.id]
     // DRIP reinvests at the market price, with no fee or slippage. A position
     // that has been sold pays cash instead of being reopened.
-    if (asset.dripEnabled && holding) {
+    if (holding && hasDrip(account, def)) {
       holdings[def.id] = {
         shares: holding.shares + accrued / asset.price,
         costBasis: holding.costBasis + accrued,
       }
     } else {
-      cash += accrued
       paidInCash += accrued
     }
   }
 
-  const next = {
-    ...state,
-    assets,
+  return {
+    ...account,
     holdings,
-    cash,
-    stats: { ...state.stats, totalDividends: state.stats.totalDividends + paid },
+    accruedDividends,
+    cash: account.cash + paidInCash,
+    // Without an active sweep rule nothing is saved up, so a new rule does not
+    // spend old income at once.
+    sweepableDividends:
+      paidInCash > 0
+        ? isSweeping(state, account.id)
+          ? account.sweepableDividends + paidInCash
+          : 0
+        : account.sweepableDividends,
+    stats: { ...account.stats, totalDividends: account.stats.totalDividends + paid },
   }
-  return paidInCash > 0 ? collectDividendCash(next, paidInCash) : next
 }

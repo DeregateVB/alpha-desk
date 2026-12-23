@@ -4,6 +4,7 @@ import { GAME_SPEEDS, MAX_AUTOMATION_RULES } from '../data/config'
 import { EQUIPMENT_BY_ID } from '../data/equipment'
 import { CANDIDATES_BY_ID } from '../data/staff'
 import type {
+  AccountId,
   AssetId,
   AutomationRule,
   GameSpeed,
@@ -14,6 +15,7 @@ import type {
   StaffAssignment,
   StaffMember,
 } from '../types/game'
+import { FIRM_ID, getAccount, hasDrip, setAccount } from './accounts'
 import { getSettingsError, renumber } from './automationRule'
 import { getModifiers } from './modifiers'
 import {
@@ -39,37 +41,53 @@ const ok = (state: GameState): ActionResult => ({ ok: true, state })
 const fail = (error: string): ActionResult => ({ ok: false, error })
 const isValidQuantity = (quantity: number) => Number.isFinite(quantity) && quantity > 0
 
-export function buyAsset(state: GameState, assetId: AssetId, quantity: TradeQuantity): ActionResult {
+export function buyAsset(
+  state: GameState,
+  assetId: AssetId,
+  quantity: TradeQuantity,
+  accountId: AccountId = FIRM_ID,
+): ActionResult {
   const def = ASSETS_BY_ID.get(assetId)
   const asset = state.assets[assetId]
   if (!def || !asset) return fail('Unknown asset.')
+  const account = getAccount(state, accountId)
+  if (!account) return fail('Unknown account.')
 
   const mods = getModifiers(state)
-  const shares = quantity === 'max' ? maxAffordableShares(asset.price, state.cash, mods) : quantity
+  const shares = quantity === 'max' ? maxAffordableShares(asset.price, account.cash, mods) : quantity
   if (quantity === 'max' && shares === 0) return fail(`Not enough cash for 1 ${def.ticker}.`)
   if (!isValidQuantity(shares)) return fail('Enter a quantity above zero.')
 
   const quote = quoteBuy(asset.price, shares, mods)
-  if (quote.total > state.cash) return fail(`Not enough cash for ${shares} ${def.ticker}.`)
+  if (quote.total > account.cash) return fail(`Not enough cash for ${shares} ${def.ticker}.`)
 
-  const held: Holding = state.holdings[assetId] ?? { shares: 0, costBasis: 0 }
-  return ok({
-    ...state,
-    cash: state.cash - quote.total,
-    holdings: {
-      ...state.holdings,
-      [assetId]: { shares: held.shares + shares, costBasis: held.costBasis + quote.total },
-    },
-    stats: { ...state.stats, totalFees: state.stats.totalFees + quote.fee },
-  })
+  const held: Holding = account.holdings[assetId] ?? { shares: 0, costBasis: 0 }
+  return ok(
+    setAccount(state, {
+      ...account,
+      cash: account.cash - quote.total,
+      holdings: {
+        ...account.holdings,
+        [assetId]: { shares: held.shares + shares, costBasis: held.costBasis + quote.total },
+      },
+      stats: { ...account.stats, totalFees: account.stats.totalFees + quote.fee },
+    }),
+  )
 }
 
-export function sellAsset(state: GameState, assetId: AssetId, quantity: TradeQuantity): ActionResult {
+export function sellAsset(
+  state: GameState,
+  assetId: AssetId,
+  quantity: TradeQuantity,
+  accountId: AccountId = FIRM_ID,
+): ActionResult {
   const def = ASSETS_BY_ID.get(assetId)
   const asset = state.assets[assetId]
   if (!def || !asset) return fail('Unknown asset.')
+  const account = getAccount(state, accountId)
+  if (!account) return fail('Unknown account.')
 
-  const held = state.holdings[assetId]
+  const held = account.holdings[assetId]
   if (!held) return fail(`You hold no ${def.ticker}.`)
   const shares = quantity === 'max' ? held.shares : quantity
   if (!isValidQuantity(shares)) return fail('Enter a quantity above zero.')
@@ -77,29 +95,42 @@ export function sellAsset(state: GameState, assetId: AssetId, quantity: TradeQua
 
   const quote = quoteSell(asset.price, shares, getModifiers(state))
   const costSold = held.costBasis * (shares / held.shares)
-  const holdings = { ...state.holdings }
+  const holdings = { ...account.holdings }
   if (shares === held.shares) delete holdings[assetId]
   else holdings[assetId] = { shares: held.shares - shares, costBasis: held.costBasis - costSold }
 
-  return ok({
-    ...state,
-    cash: state.cash + quote.total,
-    holdings,
-    stats: {
-      ...state.stats,
-      totalFees: state.stats.totalFees + quote.fee,
-      realizedPnl: state.stats.realizedPnl + quote.total - costSold,
-    },
-  })
+  return ok(
+    setAccount(state, {
+      ...account,
+      cash: account.cash + quote.total,
+      holdings,
+      stats: {
+        ...account.stats,
+        totalFees: account.stats.totalFees + quote.fee,
+        realizedPnl: account.stats.realizedPnl + quote.total - costSold,
+      },
+    }),
+  )
 }
 
-export function toggleDrip(state: GameState, assetId: AssetId): ActionResult {
-  const asset = state.assets[assetId]
-  if (!asset) return fail('Unknown asset.')
-  return ok({
-    ...state,
-    assets: { ...state.assets, [assetId]: { ...asset, dripEnabled: !asset.dripEnabled } },
-  })
+export function toggleDrip(
+  state: GameState,
+  assetId: AssetId,
+  accountId: AccountId = FIRM_ID,
+): ActionResult {
+  const def = ASSETS_BY_ID.get(assetId)
+  if (!def) return fail('Unknown asset.')
+  const account = getAccount(state, accountId)
+  if (!account) return fail('Unknown account.')
+  const drip = { ...account.drip, [assetId]: !hasDrip(account, def) }
+  return ok(setAccount(state, { ...account, drip }))
+}
+
+/** Takes a cost of the trading firm, or says no with the given reason. */
+function payFromFirm(state: GameState, cost: number, refusal: string): ActionResult {
+  const { firm } = state.accounts
+  if (cost > firm.cash) return fail(refusal)
+  return ok(setAccount(state, { ...firm, cash: firm.cash - cost }))
 }
 
 export function hireStaff(state: GameState, candidateId: string): ActionResult {
@@ -111,12 +142,9 @@ export function hireStaff(state: GameState, candidateId: string): ActionResult {
   if (state.staff.length >= getStaffSlots(state)) {
     return fail('Every seat is taken. A bigger office has room for more people.')
   }
-  if (candidate.hireCost > state.cash) return fail(`Not enough cash to hire ${candidate.name}.`)
-  return ok({
-    ...state,
-    cash: state.cash - candidate.hireCost,
-    staff: [...state.staff, createStaffMember(candidate)],
-  })
+  const paid = payFromFirm(state, candidate.hireCost, `Not enough cash to hire ${candidate.name}.`)
+  if (!paid.ok) return paid
+  return ok({ ...paid.state, staff: [...state.staff, createStaffMember(candidate)] })
 }
 
 /** Unpaid costs stay on the books, so firing someone does not cancel their wages. */
@@ -159,12 +187,9 @@ function updateStaff(
 export function upgradeOffice(state: GameState): ActionResult {
   const next = getNextOfficeTier(state)
   if (!next) return fail('You already have the best office.')
-  if (next.cost > state.cash) return fail(`Not enough cash for the ${next.name}.`)
-  return ok({
-    ...state,
-    cash: state.cash - next.cost,
-    office: { ...state.office, tierId: next.id },
-  })
+  const paid = payFromFirm(state, next.cost, `Not enough cash for the ${next.name}.`)
+  if (!paid.ok) return paid
+  return ok({ ...paid.state, office: { ...state.office, tierId: next.id } })
 }
 
 /**
@@ -177,7 +202,8 @@ export function buyEquipment(state: GameState, itemId: string): ActionResult {
   const level = getOwnedLevel(state, itemId)
   const next = item.levels[level]
   if (!next) return fail(`${item.name} is already at the top level.`)
-  if (next.cost > state.cash) return fail(`Not enough cash for ${item.name} level ${level + 1}.`)
+  const paid = payFromFirm(state, next.cost, `Not enough cash for ${item.name} level ${level + 1}.`)
+  if (!paid.ok) return paid
 
   const { owned, installedIds } = state.office
   const { used, total } = getSlotUsage(state)
@@ -192,7 +218,7 @@ export function buyEquipment(state: GameState, itemId: string): ActionResult {
           owned: [...owned, { itemId, level: 1 }],
           installedIds: used + item.slots <= total ? [...installedIds, itemId] : installedIds,
         }
-  return ok({ ...state, cash: state.cash - next.cost, office })
+  return ok({ ...paid.state, office })
 }
 
 export function toggleEquipmentInstalled(state: GameState, itemId: string): ActionResult {
@@ -217,9 +243,9 @@ export function sellEquipment(state: GameState, itemId: string): ActionResult {
   if (!item) return fail('Unknown equipment.')
   const level = getOwnedLevel(state, itemId)
   if (level === 0) return fail(`You do not own ${item.name}.`)
+  const { firm } = state.accounts
   return ok({
-    ...state,
-    cash: state.cash + getResaleValue(item, level),
+    ...setAccount(state, { ...firm, cash: firm.cash + getResaleValue(item, level) }),
     office: {
       ...state.office,
       owned: state.office.owned.filter((o) => o.itemId !== itemId),
@@ -243,6 +269,7 @@ export function addAutomationRule(state: GameState, templateId: string): ActionR
   const rule: AutomationRule = {
     ...template.settings,
     id: `rule-${Math.max(0, ...numbers) + 1}`,
+    accountId: FIRM_ID,
     enabled: false,
     priority: rules.length + 1,
     lastTriggeredTick: null,
