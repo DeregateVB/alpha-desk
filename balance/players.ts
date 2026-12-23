@@ -3,6 +3,7 @@ import { EQUIPMENT } from '../src/data/equipment'
 import { ROLES } from '../src/data/roles'
 import { KEY_POSTS_BY_ID } from '../src/data/keyPeople'
 import {
+  acceptClient,
   applyForMine,
   applyForPermit,
   buyAsset,
@@ -38,6 +39,8 @@ import {
 } from '../src/engine/actions'
 import { FIRM_ID, FUND_ID, getAccount } from '../src/engine/accounts'
 import { getGroupView } from '../src/engine/subsidiaryView'
+import { canServe } from '../src/engine/clients'
+import { getClientsView } from '../src/engine/clientsView'
 import { getMainCompany } from '../src/engine/factory'
 import { getFactoryView } from '../src/engine/factoryView'
 import { MANAGER_SLOT } from '../src/engine/keyPeople'
@@ -49,6 +52,7 @@ import type { SeatView } from '../src/engine/plantView'
 import { getJobSeekers } from '../src/engine/recruits'
 import { getStakeOptions } from '../src/engine/scouting'
 import { getSkillTree } from '../src/engine/skillTree'
+import { getEffectiveness, isWorking } from '../src/engine/staffMember'
 import { getTakeoverOffers } from '../src/engine/subsidiaries'
 import { getWorth } from './measures'
 import type { Player } from './types'
@@ -176,6 +180,23 @@ export const staffFund =
         .slice(0, Math.max(0, Math.round(people.length * share) - inFund))
       return best.reduce((s, person) => attempt(s, moveStaff(s, person.id, FUND_ID)), next)
     }, state)
+  }
+
+/**
+ * Sends the best free trader to whoever could pay the most. `keep` traders always stay with
+ * the firm.
+ */
+export const serveClients =
+  (keep: number): Player =>
+  (state) => {
+    const free = state.staff.filter((member) => canServe(member) && isWorking(member))
+    const best = free.sort((a, b) => getEffectiveness(b) - getEffectiveness(a))[0]
+    const offer = (getClientsView(state)?.offers ?? []).sort(
+      (a, b) => b.money * (b.fee + b.gainShare / 10) - a.money * (a.fee + a.gainShare / 10),
+    )[0]
+    return best && offer && free.length > keep
+      ? attempt(state, acceptClient(state, offer.id, best.id))
+      : state
   }
 
 /** Takes the rescue loan as soon as the bank offers it. */

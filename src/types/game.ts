@@ -685,6 +685,10 @@ export interface GameState {
   /** The player's hedge fund. Its money is in the account `FUND_ID`. */
   fund: FundState | null
   desk: DeskState
+  /** How far the trading firm has come. */
+  firmPath: FirmPathState
+  /** People who give the firm money to invest for a while. */
+  clients: ClientsState
   /** What analysts found among companies that nobody knows. */
   scouting: ScoutingState
   /** Parts of companies without a stock. */
@@ -715,6 +719,7 @@ export type TabId =
   | 'staff'
   | 'automation'
   | 'office'
+  | 'firm'
 
 export interface AfkState {
   /** Null while the player is here. */
@@ -888,6 +893,10 @@ export type JournalKind =
   | 'subsidiaryClosed'
   | 'falseRumour'
   | 'afk'
+  | 'stageReached'
+  | 'milestone'
+  | 'clientPaid'
+  | 'clientLeft'
 
 /** What one analyst believes about a story, before or while it happens. */
 export interface NewsTip {
@@ -1209,6 +1218,134 @@ export interface StaffMember {
   assignment: StaffAssignment
   mandate: StaffMandate
   record: StaffRecord
+}
+
+// ---------------------------------------------------------------------------
+// The path of the trading firm
+// ---------------------------------------------------------------------------
+
+/** Something that can be counted and reached. `GOALS` in `firmPath.ts` reads each. */
+export type GoalId =
+  | 'worth'
+  | 'team'
+  | 'office'
+  | 'reputation'
+  | 'clientsServed'
+  | 'clientGain'
+  | 'fundSize'
+
+export interface FirmGoal {
+  id: GoalId
+  amount: number
+}
+
+/** Static registry entry. */
+export interface FirmStage {
+  id: string
+  name: string
+  description: string
+  /** What the player's own job is in this stage. */
+  job: string
+  /** What is new, one line each. */
+  opens: readonly string[]
+  /** All of them have to be true at the same time, once. */
+  goals: readonly FirmGoal[]
+}
+
+/** Static registry entry: something that counts only the first time. */
+export interface FirmMilestone {
+  id: string
+  name: string
+  goal: FirmGoal
+  reputation: number
+}
+
+export interface FirmPathState {
+  /** The highest stage so far. A firm never falls back. */
+  stageId: string
+  /** Ids of all milestones reached. The reputation follows from them. */
+  milestones: string[]
+}
+
+/** What a client asks for, and what they pay. A term that is missing does not count. */
+export interface ClientTerms {
+  /** The money must have grown by this share at the end. */
+  minGain?: number
+  /** It must have done better than the index fund. */
+  beatMarket?: true
+  /** The client leaves at once when the money has lost this share. */
+  maxLoss?: number
+}
+
+/** Static registry entry. */
+export interface ClientType {
+  id: string
+  name: string
+  description: string
+  /** What they bring to a firm that nobody knows. It grows with reputation. */
+  money: number
+  days: number
+  /** They want one sector only, drawn for each of them. */
+  isSectorOnly?: true
+  /** Only firms with this much reputation hear of them. */
+  minReputation: number
+  terms: ClientTerms
+  /** What they pay if all terms are met: a share of the money, and one of the gain. */
+  fee: number
+  gainShare: number
+}
+
+export interface ClientOffer {
+  id: number
+  typeId: string
+  name: string
+  money: number
+  /** Null: anything may be bought. */
+  sector: string | null
+  leavesTick: number
+}
+
+/** One trader who works with the money of one client. It lies in an account of its own. */
+export interface ClientJob {
+  id: number
+  accountId: AccountId
+  typeId: string
+  name: string
+  money: number
+  sector: string | null
+  staffId: string
+  startTick: number
+  endsTick: number
+  /** Price of the index fund at the start. */
+  marketPrice: number
+  /** What the trader does again afterwards. */
+  before: { assignment: StaffAssignment; mandate: StaffMandate }
+}
+
+export interface ClientResult {
+  tick: number
+  name: string
+  staffName: string
+  money: number
+  gain: number
+  /** 0 if the client was not happy. */
+  pay: number
+}
+
+export interface ClientsState {
+  /** Own random numbers, apart from those of the market. */
+  rngState: number
+  nextId: number
+  nextArrivalTick: number
+  offers: ClientOffer[]
+  jobs: ClientJob[]
+  /** Lifetime totals. */
+  served: number
+  disappointed: number
+  earned: number
+  bestGain: number
+  /** Newest first, up to `CLIENT_RESULTS_KEPT`. */
+  results: ClientResult[]
 }
 
 // ---------------------------------------------------------------------------

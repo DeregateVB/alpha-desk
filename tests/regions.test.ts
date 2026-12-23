@@ -161,6 +161,10 @@ describe('leaders', () => {
     expect(loaded && siteOf(loaded, 2).regionId).toBe(REGION.id)
     const old = withFactory(led, ({ regions: _regions, ...factory }) => factory as FactoryState)
     expect(main(migrateSave(JSON.parse(JSON.stringify(old))) ?? led).factory.regions).toEqual({})
+    // Plants in a region that is gone stand at home.
+    const gone = migrateSave(JSON.parse(JSON.stringify(led).replaceAll(REGION.id, 'atlantis'))) ?? led
+    expect(getRegion(siteOf(gone, 2))).toBe(HOME_REGION)
+    expect(getFactoryView(runDays(gone, 3))?.plants).toHaveLength(3)
     const without = unwrap(dismissKeyPerson(led, SLOT))
     expect(getKeyPersonIn(main(without).factory, SLOT)).toBeUndefined()
   })

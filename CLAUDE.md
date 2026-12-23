@@ -41,7 +41,7 @@ Peter's rule: this is a long-term idle game, like NGU Idle, Trimps or Evolve Idl
 4. **One tick pipeline.** Anything that happens over time is a stage in `src/engine/tick.ts`. No other timers may change the game.
 5. **Changes by the player are actions.** They live in `src/engine/actions.ts`, validate their input, and return `{ ok, state }` or `{ ok, error }`.
 6. **Saves are versioned.** Old saves must always load.
-7. **Money stays in its account.** A stage or action names the account it works on. The only cash that goes from one to another is the hedge fund's fees, by `payFees`. In AFK mode the fund stands still, so `fromFund` brings the firm its usual fees instead.
+7. **Money stays in its account.** A stage or action names the account it works on. The only cash that goes from one to another is the hedge fund's fees, by `payFees`, and what clients pay, by `finishJob`. In AFK mode the fund stands still, so `fromFund` brings the firm its usual fees instead.
 8. **Staff decide through `decision.ts`.** A person's choice is made by `decide`, then carried out with a normal action.
 
 Engine functions are pure: they return a new state and never mutate the one they get. `src/engine/` never imports from React or `src/components/`. `GameState` is plain JSON (no `Map`, `Date`, class or function). Use the seeded generator in `src/engine/rng.ts` inside ticks, never `Math.random()`.
@@ -68,6 +68,8 @@ Engine functions are pure: they return a new state and never mutate the one they
 | `src/engine/stakes.ts` | Parts of companies without a stock |
 | `src/engine/fund.ts`, `fundStage.ts` | The player's hedge fund: units, fees and what investors think, and what happens each day |
 | `src/engine/fundView.ts` | Derived values for the hedge fund |
+| `src/engine/firmPath.ts` | The stages of the trading firm, its goals, milestones and reputation |
+| `src/engine/clients.ts`, `clientStage.ts`, `clientsView.ts` | Clients who give one trader money for a while: who comes, what they want and pay, what happens each day, and derived values |
 | `src/engine/rescue.ts` | The one-time loan for a broke firm |
 | `src/engine/company.ts` | The one model of every company: results and fair value |
 | `src/engine/growth.ts` | Why companies grow and shrink: demand, rivals, leaders and strain |
@@ -156,8 +158,10 @@ Engine functions are pure: they return a new state and never mutate the one they
 25. `runAutomation`: checks the rules by priority and places their orders
 26. `processUpkeep`: each account pays its salaries, rent, cleaners and gear upkeep from built-up dividends, then cash, then `upkeep.unpaid`
 27. `runFund`: the hedge fund pays fees and investors who leave, once per market day, and reports each quarter
-28. `repayRescue`: a recovered firm pays back its rescue loan, once per market day
-29. `trackPace`: remembers what each person earns lately, for AFK mode, once per market day
+28. `runClients`: jobs for clients end, and clients come and go, once per market day
+29. `followPath`: notes which milestones and stages the firm has reached, once per market day
+30. `repayRescue`: a recovered firm pays back its rescue loan, once per market day
+31. `trackPace`: remembers what each person earns lately, for AFK mode, once per market day
 
 In AFK mode `runAfkTick` runs instead of all of these.
 
@@ -549,6 +553,27 @@ A bonus for a system that is not in the game yet is marked `dormant` in `BONUS_I
 - A good person in the fund is missing in the firm. The `hedge-fund` scenario checks that a fund pays off for a firm that gives it some of its people, and that nobody gets paid for an empty one for long.
 - Not built yet: several funds (make the slice a record by account id), fund types with their own fees and investors (a registry that `createFund` reads), and single large investors.
 
+## The path of the trading firm
+
+- `FIRM_STAGES` is the long path, and the player's own job changes with each stage. `followPath` moves the firm up once all goals of the next stage are true at the same time. It never falls back, so a bad time takes nothing away.
+- A stage opens something new and never locks what was there before. The system that opens asks `hasStage`, so stages know no system.
+- `GOALS` reads everything that a stage or milestone can ask for. A new system adds one entry.
+- `FIRM_MILESTONES` count only the first time. Reputation is their sum and is never saved. It must stay hard to repeat, or the player would only do the same thing again and again.
+- An older save starts at what it has reached, by `catchUp`, without news about it.
+- To remove the path, delete `firmPath.ts`, `firmStages.ts`, the slice, the stage, the card, the two journal kinds, and `hasStage` where systems ask for it.
+- Not built yet: branches in other regions, reputation that brings better recruits (`updateRecruits`), special desks, and goals that need a history, such as a downturn without a loss.
+
+**Clients.** They come from the second stage on. A `ClientJob` lends one trader to a client, whose money lies in an account of its own (`getClientAccountId`), so the desk trades for it like for every account.
+
+- The trader works alone and with all of the money. Their trades for the firm wait, and `getPositions` only gives those of the account they work with now. The firm goes on paying them (`getEmployer`), and they keep their seat.
+- The player chooses whom to send, and nothing else until the end. Otherwise a budget of 0 would be a safe way to get paid. For the same reason every client wants some gain.
+- `TERMS` says what clients can ask for, and `CLIENT_TYPES` what each kind wants and pays. The money grows with reputation, so clients still matter to a large firm.
+- A disappointed client costs time: the next one takes `CLIENT_DISAPPOINTED_DAYS` longer.
+- They have their own random numbers, and stand still in AFK mode.
+- The `clients` scenario checks that clients are worth it with good traders and not with weak ones.
+- To remove them, delete the three files, `src/data/clients.ts`, the slice, the stage, the two actions and `finishJob`, their part of the tab, and the client functions in `accounts.ts`.
+- Not built yet: clients who come back, clients for a whole desk, and a leader who picks clients without the player.
+
 ## Rescue loan
 
 - A firm with nothing left gets one loan per game. Everything about it is in `src/engine/rescue.ts`, the `rescue` slice and the `RESCUE_...` constants.
@@ -619,6 +644,8 @@ A bonus for a system that is not in the game yet is marked `dormant` in `BONUS_I
 **CEO or job in a subsidiary.** Append to `CEO_CANDIDATES` or `MANAGEMENT_POSTS` in `src/data/management.ts`. A job needs a tree in `SKILL_TREES`, and a new duty is read with `getDutySkill`. Both can be deleted at any time. For a new kind of skill effect, add a key to `CompanyModifiers`, `BASE_COMPANY_MODIFIERS` and `COMPANY_BONUS_LABELS`.
 
 **Key person or job in a factory.** Append people to `KEY_CANDIDATES` or a job to `KEY_POSTS` in `src/data/keyPeople.ts`, with a `scope` and a duty that no other job has, and give the job a tree in `SKILL_TREES`. For a new kind of duty, extend `FactoryDuty` and read it with `getDutySkill`. A job can be deleted at any time.
+
+**Stage, milestone or client.** Append to `FIRM_STAGES` or `FIRM_MILESTONES` in `src/data/firmStages.ts`, or to `CLIENT_TYPES` in `src/data/clients.ts`. Never rename a shipped stage. The others can be deleted at any time. For something new to reach, add an id to `GoalId` and an entry to `GOALS`. For a new wish of clients, add a key to `ClientTerms` and an entry to `TERMS`.
 
 **Name of a new company.** Append to `NAME_STARTS` or `NAME_ENDS` in `src/data/companyNames.ts`.
 

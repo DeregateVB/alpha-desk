@@ -629,3 +629,17 @@ export const LEANING_STRENGTH = 0.3
 // Bonuses. How they stack is in `stacking.ts`.
 /** Bonuses never raise a chance or a share of people above this. */
 export const MAX_CHANCE = 0.9
+
+// Clients of the trading firm.
+/** How many offers wait at the same time, and how long until the next one comes. */
+export const CLIENT_OFFERS = 3
+export const CLIENT_ARRIVAL_DAYS = 70
+/** How long one waits for an answer. */
+export const CLIENT_STAY_DAYS = 240
+/** A disappointed client talks, so the next one takes this much longer. */
+export const CLIENT_DISAPPOINTED_DAYS = 120
+/** Each point of reputation brings clients with this much more money. 0.05 = 5%. */
+export const CLIENT_MONEY_PER_REPUTATION = 0.05
+/** How far the money of one client is above or below what is usual for the kind. */
+export const CLIENT_MONEY_SPREAD = 0.3
+export const CLIENT_RESULTS_KEPT = 12

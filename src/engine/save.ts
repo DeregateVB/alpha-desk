@@ -1,6 +1,8 @@
 import { ETFS } from '../data/assets'
 import {
   AUTOMATION_LOG_LENGTH,
+  CLIENT_RESULTS_KEPT,
+  DEFAULT_BUDGET_SHARE,
   DESK_LOG_LENGTH,
   FUND_REPORTS_KEPT,
   DEV_GAME_SPEEDS,
@@ -14,7 +16,9 @@ import {
   STAKE_HISTORY_LENGTH,
   TICKS_PER_DAY,
 } from '../data/config'
+import { CLIENT_TYPES_BY_ID } from '../data/clients'
 import { EQUIPMENT_BY_ID } from '../data/equipment'
+import { FIRM_MILESTONES, FIRM_STAGES } from '../data/firmStages'
 import { GOODS_BY_ID } from '../data/goods'
 import { INDUSTRIES, INDUSTRIES_BY_ID } from '../data/industries'
 import { OFFICE_TIERS } from '../data/offices'
@@ -42,6 +46,11 @@ import type {
   AutomationLogEntry,
   AutomationRule,
   AutomationState,
+  ClientJob,
+  ClientOffer,
+  ClientResult,
+  ClientsState,
+  FirmPathState,
   CompanyId,
   CompanyLeader,
   CompanyState,
@@ -98,7 +107,14 @@ import type {
   Workforce,
 } from '../types/game'
 import { createBriefing } from './briefing'
-import { createAccount, createFirmAccount, FIRM_ID, FUND_ID } from './accounts'
+import {
+  createAccount,
+  createFirmAccount,
+  FIRM_ID,
+  FUND_ID,
+  getClientAccountId,
+  isClientAccount,
+} from './accounts'
 import { getSettingsError, isTriggerType, pickSettings, renumber } from './automationRule'
 import { createCompanies } from './company'
 import { createBrand } from './brand'
@@ -108,6 +124,7 @@ import { createFactory } from './factory'
 import { CEO_ROLE } from './management'
 import { cleanItems, FEAT_IDS } from './items'
 import { MANAGER_SLOT } from './keyPeople'
+import { catchUp } from './firmPath'
 import { hasManager } from './plants'
 import { createFund } from './fund'
 import { clampGoodPrice, createGoods } from './goods'
@@ -389,7 +406,7 @@ function hydrateDesk(
     const shares = toNumber(rest.shares, 0, 0)
     if (!account || typeof assetId !== 'string' || !byId.has(assetId) || shares === 0) continue
     if (typeof traderId !== 'string' || !staff.some(({ id }) => id === traderId)) continue
-    if (positions.some((p) => p.traderId === traderId && p.assetId === assetId)) continue
+    if (positions.some((p) => p.traderId === traderId && p.assetId === assetId && p.accountId === accountId)) continue
     const free = getFreeHolding({ desk: { positions } }, account, assetId)
     if (!free || free.shares < shares - SHARE_ROUNDING) continue
     const { analystId, share } = toRecord(research)
@@ -854,11 +871,11 @@ function hydrateRegions(raw: unknown): FactoryState['regions'] {
       const { leader, reviewTick, rngState } = toRecord(saved[id])
       return [
         id,
-        {
+        complete<RegionState>({
           leader: hydrateKeyPerson(leader, LEADER_ROLE),
           reviewTick: toNumber(reviewTick, 0, 0),
           rngState: typeof rngState === 'number' ? toNumber(rngState, 1, 0) >>> 0 : null,
-        },
+        }),
       ]
     }),
   )
@@ -1280,6 +1297,108 @@ function hydrateAfk(raw: unknown): AfkState {
   }
 }
 
+/** Unknown stages and milestones are dropped. */
+function hydrateFirmPath(raw: unknown): FirmPathState {
+  const { stageId, milestones } = toRecord(raw)
+  const reached = new Set(Array.isArray(milestones) ? milestones : [])
+  return {
+    stageId: (FIRM_STAGES.find(({ id }) => id === stageId) ?? FIRM_STAGES[0]).id,
+    milestones: FIRM_MILESTONES.flatMap(({ id }) => (reached.has(id) ? [id] : [])),
+  }
+}
+
+/** Jobs without their money or their trader are dropped. */
+function hydrateClients(
+  raw: unknown,
+  tick: number,
+  fresh: ClientsState,
+  accounts: Accounts,
+  staff: readonly StaffMember[],
+  market: Market,
+): ClientsState {
+  const saved = toRecord(raw)
+  const toSector = (value: unknown) =>
+    isValidAssignment({ scope: 'sector', sector: value }, market) ? String(value) : null
+  const readAll = <T>(list: unknown, read: (entry: RawRecord) => T | null): T[] =>
+    (Array.isArray(list) ? list : []).flatMap((entry) => read(toRecord(entry)) ?? [])
+  const isOffer = ({ id, typeId, money }: RawRecord) =>
+    Number.isInteger(id) && CLIENT_TYPES_BY_ID.has(String(typeId)) && toNumber(money, 0, 0) > 0
+
+  const offers = readAll(saved.offers, (entry): ClientOffer | null =>
+    isOffer(entry)
+      ? {
+          id: Number(entry.id),
+          typeId: String(entry.typeId),
+          name: String(entry.name ?? ''),
+          money: Number(entry.money),
+          sector: toSector(entry.sector),
+          leavesTick: toNumber(entry.leavesTick, tick, 0),
+        }
+      : null,
+  )
+  const jobs = readAll(saved.jobs, (entry): ClientJob | null => {
+    const id = Number(entry.id)
+    const accountId = getClientAccountId(id)
+    const member = staff.find((m) => m.id === entry.staffId && m.accountId === accountId)
+    if (!isOffer(entry) || !member || !Object.hasOwn(accounts, accountId)) return null
+    const before = toRecord(entry.before)
+    const { budgetShare } = toRecord(before.mandate)
+    return {
+      id,
+      accountId,
+      typeId: String(entry.typeId),
+      name: String(entry.name ?? ''),
+      money: Number(entry.money),
+      sector: toSector(entry.sector),
+      staffId: member.id,
+      startTick: Math.min(tick, toNumber(entry.startTick, tick, 0)),
+      endsTick: toNumber(entry.endsTick, tick, 0),
+      marketPrice: toNumber(entry.marketPrice, 0, 0),
+      before: {
+        assignment: isValidAssignment(before.assignment, market) ? before.assignment : { scope: 'macro' },
+        mandate: { budgetShare: toShare(budgetShare, DEFAULT_BUDGET_SHARE) },
+      },
+    }
+  })
+  const usedIds = [...offers, ...jobs].map(({ id }) => id)
+  return {
+    rngState: toNumber(saved.rngState, fresh.rngState) >>> 0,
+    nextId: Math.max(Math.floor(toNumber(saved.nextId, 1, 1)), ...usedIds.map((id) => id + 1)),
+    nextArrivalTick: toNumber(saved.nextArrivalTick, tick, 0),
+    offers,
+    jobs,
+    served: toNumber(saved.served, 0, 0),
+    disappointed: toNumber(saved.disappointed, 0, 0),
+    earned: toNumber(saved.earned, 0, 0),
+    bestGain: toNumber(saved.bestGain, 0, 0),
+    results: readAll(saved.results, (entry): ClientResult | null => ({
+      tick: Math.min(tick, toNumber(entry.tick, tick, 0)),
+      name: String(entry.name ?? ''),
+      staffName: String(entry.staffName ?? ''),
+      money: toNumber(entry.money, 0, 0),
+      gain: toNumber(entry.gain, 0, -1),
+      pay: toNumber(entry.pay, 0, 0),
+    })).slice(0, CLIENT_RESULTS_KEPT),
+  }
+}
+
+/** Closes accounts of clients whose job is gone, and brings their traders back to the firm. */
+function returnFromClients(state: GameState): GameState {
+  const running = new Set(state.clients.jobs.map(({ accountId }) => accountId))
+  const isLost = (id: AccountId) => isClientAccount(id) && !running.has(id)
+  if (!Object.keys(state.accounts).some(isLost)) return state
+  const { firm, ...others } = state.accounts
+  return {
+    ...state,
+    accounts: { firm, ...Object.fromEntries(Object.entries(others).filter(([id]) => !isLost(id))) },
+    staff: state.staff.map((m) => (isLost(m.accountId) ? { ...m, accountId: FIRM_ID } : m)),
+    desk: {
+      ...state.desk,
+      positions: state.desk.positions.filter(({ accountId }) => !isLost(accountId)),
+    },
+  }
+}
+
 /** Fills gaps with defaults and replaces invalid values. */
 function hydrate(save: RawRecord): GameState {
   const defaults = createInitialState()
@@ -1319,8 +1438,13 @@ function hydrate(save: RawRecord): GameState {
     journal: hydrateJournal(save.journal),
     automation: hydrateAutomation(save.automation, tick, accounts, listings),
     afk: hydrateAfk(save.afk),
+    firmPath: hydrateFirmPath(save.firmPath),
+    clients: hydrateClients(save.clients, tick, defaults.clients, accounts, staff, market),
   })
-  return { ...state, briefing: hydrateBriefing(save.briefing, state) }
+  const full = { ...state, briefing: hydrateBriefing(save.briefing, state) }
+  const checked = returnFromClients(full)
+  // A firm from before the path gets what it has reached already, without any news of it.
+  return isRecord(save.firmPath) ? checked : catchUp(checked)
 }
 
 /**
