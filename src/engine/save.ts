@@ -257,6 +257,8 @@ function hydrateStaff(raw: unknown, accounts: Accounts, market: Market): StaffMe
       record: {
         grossAlpha: toNumber(record.grossAlpha, 0),
         tradingCosts: toNumber(record.tradingCosts, 0, 0),
+        closedTrades: toNumber(record.closedTrades, 0, 0),
+        goodTrades: toNumber(record.goodTrades, 0, 0),
         salary: toNumber(record.salary, 0, 0),
       },
     })

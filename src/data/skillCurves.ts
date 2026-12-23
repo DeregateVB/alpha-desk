@@ -73,3 +73,16 @@ export const LEADERSHIP: SkillCurve = [
   [70, 1.15],
   [99, 1.25],
 ]
+
+/**
+ * Share of every order that a trader loses by clumsy timing, by execution. Luck
+ * cannot hide it, so it is what makes the first levels felt.
+ */
+export const ORDER_SLIP: SkillCurve = [
+  [1, 0.012],
+  [10, 0.0065],
+  [20, 0.0027],
+  [30, 0.0009],
+  [50, 0.0002],
+  [70, 0],
+]

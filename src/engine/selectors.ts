@@ -46,7 +46,7 @@ import type { SpriteStateKey } from '../types/sprites'
 import { FIRM_ID, getAccount, getAccountWorth, hasDrip } from './accounts'
 import { getCheckIntervalDays, planRule } from './automation'
 import { getRuleName, isSweeping } from './automationRule'
-import { getReasonLabel, getTraderBudget } from './desk'
+import { getReasonLabel, getTraderBudget, getTraderStyle } from './desk'
 import { getNetYield } from './dividends'
 import { getCompanyFigures } from './investors'
 import { getAssetLabel, getMarket } from './listings'
@@ -320,6 +320,10 @@ export interface SkillStepView {
 }
 
 export interface TraderDeskView {
+  /** How they trade at their skill on this assignment. */
+  style: { name: string; description: string }
+  closedTrades: number
+  goodTrades: number
   budgetShare: number
   invested: number
   /** Most they may have invested now. */
@@ -498,6 +502,9 @@ function getTraderDeskView(state: GameState, trader: StaffMember): TraderDeskVie
     return { assetId, ticker: getAssetLabel(state, assetId).ticker, value, result: value - costBasis }
   })
   return {
+    style: getTraderStyle(trader),
+    closedTrades: trader.record.closedTrades,
+    goodTrades: trader.record.goodTrades,
     budgetShare: trader.mandate.budgetShare,
     invested,
     limit,
