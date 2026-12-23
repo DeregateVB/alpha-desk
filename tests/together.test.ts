@@ -28,7 +28,7 @@ import { ETFS } from '../src/data/assets'
 import { migrateSave } from '../src/engine/save'
 import { createInitialState } from '../src/engine/state'
 import type { GameState } from '../src/types/game'
-import { runDays } from './helpers'
+import { findBrokenNumbers, runDays } from './helpers'
 import saveV4 from './save-v4.json'
 
 /** Every system at once. The other tests look at one system each. */
@@ -66,13 +66,6 @@ function start(state: GameState): GameState {
 function play(state: GameState, days: number): GameState {
   for (let day = 0; day < days; day++) state = runDays(useEverything(state), 1)
   return state
-}
-
-/** Paths of numbers that are NaN or Infinity, which JSON would silently turn into null. */
-function findBrokenNumbers(value: unknown, path = ''): string[] {
-  if (typeof value === 'number') return Number.isFinite(value) ? [] : [path]
-  if (typeof value !== 'object' || value === null) return []
-  return Object.entries(value).flatMap(([key, entry]) => findBrokenNumbers(entry, `${path}.${key}`))
 }
 
 const toJson = (state: GameState): GameState => JSON.parse(JSON.stringify(state)) as GameState

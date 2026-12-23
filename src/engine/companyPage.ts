@@ -1,4 +1,3 @@
-import { GOODS_BY_ID } from '../data/goods'
 import type {
   AssetId,
   CompanyId,
@@ -11,7 +10,7 @@ import type {
 import { getBrand } from './brand'
 import { createCompany } from './company'
 import { getNetYield } from './dividends'
-import { getGoodPrice, getRecipe } from './goods'
+import { getGoodName, getGoodPrice, getRecipe } from './goods'
 import { getCompanyFigures, type CompanyFigures } from './investors'
 import { getMarket } from './listings'
 import { getModifiers } from './modifiers'
@@ -231,7 +230,7 @@ export function getCompanyPage(state: GameState, id: AssetId): CompanyPage | nul
 
   const viewGood = (goodId: GoodId, share: number, quality: QualityView | null): GoodView => ({
     id: goodId,
-    name: GOODS_BY_ID.get(goodId)?.name ?? goodId,
+    name: getGoodName(goodId),
     share,
     priceChange: getGoodPrice(state, goodId) - 1,
     quality,

@@ -614,6 +614,10 @@ export const SCOUT_HURDLE = 0.2
 /** How good fast growing sales look. 1 = sales that grow by 50% look like 50% more to win. */
 export const SCOUT_HYPE_SCALE = 3
 
+// Decisions. How they are made is in `decision.ts`.
+/** What a full leaning adds to an option that goes fully its way, as a share of what is at stake. */
+export const LEANING_STRENGTH = 0.3
+
 // Bonuses. How they stack is in `stacking.ts`.
 /** Bonuses never raise a chance or a share of people above this. */
 export const MAX_CHANCE = 0.9

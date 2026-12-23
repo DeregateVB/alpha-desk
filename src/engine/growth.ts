@@ -25,7 +25,6 @@ import {
   TRUST_SPEED,
   TRUST_STRENGTH,
 } from '../data/config'
-import { GOODS_BY_ID } from '../data/goods'
 import { HANDLED_GROWTH } from '../data/skillCurves'
 import type {
   CompanyId,
@@ -37,7 +36,7 @@ import type {
 } from '../types/game'
 import { getBrandStrength } from './brand'
 import { readCurve } from './decision'
-import { getMainGood } from './goods'
+import { getMainGood, getSector } from './goods'
 import { record } from './journal'
 import { getPlantModifiers } from './keyPeople'
 import { getMarket } from './listings'
@@ -99,11 +98,7 @@ const getStrength: StrengthSource = (company, id, state) =>
   STRENGTH_SOURCES.reduce((sum, source) => sum + source(company, id, state), 0)
 
 /** Companies in the same industry compete. */
-function getIndustry(company: CompanyState): string {
-  const goodId = getMainGood(company)
-  if (!goodId) return ''
-  return GOODS_BY_ID.get(goodId)?.sector ?? goodId
-}
+const getIndustry = (company: CompanyState): string => getSector(company) ?? getMainGood(company) ?? ''
 
 /**
  * What each company could sell per year right now. Looks at all companies once, then
