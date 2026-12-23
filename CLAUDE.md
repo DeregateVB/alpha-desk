@@ -627,6 +627,10 @@ A bonus for a system that is not in the game yet is marked `dormant` in `BONUS_I
 
 **State slice.** Add it to `GameState` and give it a default in `createInitialState` or keep it optional. Old saves then need no version bump. Validate it in `hydrate` in `save.ts`.
 
+**Field on something that is saved.** Add it to the type and to its function in `save.ts`. `complete<T>` makes a forgotten field a type error, also an optional one, so use it for every type with optional fields or defaults.
+
+**Old saves for the tests.** `tests/saves/` holds saves of real games from earlier versions, and `saves.test.ts` loads each of them. Never change one. After a new system, add a save of a game that uses it. A new registry whose ids are in a save goes in `REGISTRIES` there, which checks that its entries can be deleted.
+
 **Changed save shape.** When existing data is renamed or restructured, raise `SAVE_VERSION` by 1 and add the step to `MIGRATIONS`, keyed by the old version. Never edit a migration that has shipped. An unreadable save is copied to `alpha-desk:save-backup` before a new game starts.
 
 ## Git
