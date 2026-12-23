@@ -18,6 +18,7 @@ import { industries } from './industries'
 import { interns } from './interns'
 import { keyPeople } from './keyPeople'
 import { logistics } from './logistics'
+import { skillLines } from './skillLines'
 import { levels } from './levels'
 import { longGame } from './longGame'
 import { minesScenario } from './mines'
@@ -44,6 +45,7 @@ import { without } from './without'
 export const SCENARIOS: readonly Scenario[] = [
   skill,
   skillTrees,
+  skillLines,
   bornTraits,
   personalItems,
   wages,

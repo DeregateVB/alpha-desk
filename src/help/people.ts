@@ -17,11 +17,14 @@ import {
   SCOUT_SAMPLE,
   SELF_CLEANING_TEAM,
   STAFF_XP_PER_SECOND,
+  EARLY_POINT_LEVELS,
+  LATE_POINT_INTERVAL,
 } from '../data/config'
 import { LEVEL_REWARDS, MOMENT_CHANCE } from '../data/experience'
 import { PERSONAL_ITEMS } from '../data/items'
 import { ROLES } from '../data/roles'
 import { JUDGMENT_ERROR, NOTICE_CHANCE, RISK_LIMIT, TEMPTATION } from '../data/skillCurves'
+import { LINE_LEVELS } from '../data/skillLines'
 import { SKILL_LABELS, SKILL_NOTES } from '../data/staff'
 import { TRAIT_RARITIES, TRAITS } from '../data/traits'
 import { getRewards } from '../engine/experience'
@@ -238,10 +241,27 @@ export const PEOPLE = {
     short: 'Decides how someone works. Levels bring points, and each branch is best in another situation.',
     more: [
       'A plan spends new points by itself, in the order that you pick.',
+      'At some steps a person can only take one of two ways. A plan lets them choose, or you teach them the one you want.',
       'You can reset a branch to get its points back, but that is expensive.',
     ],
     tab: 'staff',
-    related: ['level', 'stacking'],
+    sums: [
+      `Each level up to ${EARLY_POINT_LEVELS} brings a point, and then every ${LATE_POINT_INTERVAL} levels.`,
+      'Nobody ever gets enough points for the whole tree, so everyone turns out different.',
+    ],
+    related: ['level', 'skillLine', 'stacking'],
+  },
+  skillLine: {
+    title: 'Skill line',
+    needs: 'feature:skillLines',
+    short: 'A branch of their own that people find in themselves at work. Nobody knows it when you hire them.',
+    more: [
+      'It is an extra way to spend the same points, so nobody has to use it.',
+      'Someone who becomes a CEO finds another one, because a new job brings out another side.',
+    ],
+    sums: [`It shows somewhere between level ${LINE_LEVELS.min} and ${LINE_LEVELS.max}. Rare lines are as seldom as rare perks.`],
+    tab: 'staff',
+    related: ['skillTree', 'perks', 'level'],
   },
   morale: {
     title: 'Morale',

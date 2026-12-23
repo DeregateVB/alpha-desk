@@ -251,7 +251,7 @@ function Learning({ seat: { slot, siteId }, person }: { seat: SeatView; person: 
       <SkillTree
         name={name}
         tree={skillTree}
-        onLearn={(id) => gameStore.dispatch((s) => learnKeySkill(s, slot, id, siteId))}
+        onLearn={(id, step) => gameStore.dispatch((s) => learnKeySkill(s, slot, id, siteId, step))}
         onReset={(id) => gameStore.dispatch((s) => resetKeySkillBranch(s, slot, id, siteId))}
         onPlan={(plan) => gameStore.dispatch((s) => setKeySkillPlan(s, slot, plan, siteId))}
       />
