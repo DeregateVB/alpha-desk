@@ -20,6 +20,7 @@ import { Fact } from './Fact'
 import { formatDays, formatPercent, formatRate, formatSigned, formatWholeMoney, PER } from './format'
 import { Meter } from './Meter'
 import { SkillTree } from './SkillTree'
+import { Term } from './Term'
 import { Traits } from './Traits'
 
 const BUTTON = 'rounded border border-line px-3 py-1.5 text-xs tabular-nums hover:bg-raised'
@@ -264,7 +265,7 @@ function Workers({ view }: { view: FactoryView }) {
   const { workers } = view
   return (
     <div className="flex flex-col gap-3 rounded border border-line bg-panel p-4 text-xs">
-      <h3 className="text-sm font-semibold">Workers and research</h3>
+      <h3 className="text-sm font-semibold"><Term id="workers">Workers and research</Term></h3>
       <p className="text-muted">
         {view.hasManager
           ? 'Your key people hire, train and lead them. You only set the budget.'

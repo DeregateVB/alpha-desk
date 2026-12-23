@@ -1,4 +1,4 @@
-import { useId, useState, type ReactNode } from 'react'
+import { useId, useState } from 'react'
 import {
   buyLines,
   buySiteUpgrade,
@@ -43,6 +43,7 @@ import {
 } from './format'
 import { Meter } from './Meter'
 import { Products, SiteProduct } from './Products'
+import { Section } from './Section'
 
 const BUTTON = 'rounded border border-line px-3 py-1.5 text-xs tabular-nums hover:bg-raised'
 const MAIN_BUTTON =
@@ -67,16 +68,6 @@ export function FactoryTab({ snapshot, onOpenCompany }: FactoryTabProps) {
   )
 }
 
-function Section({ title, children }: { title: string; children: ReactNode }) {
-  const id = useId()
-  return (
-    <section aria-labelledby={id}>
-      <h2 id={id} className="mb-2 text-sm font-semibold">{title}</h2>
-      {children}
-    </section>
-  )
-}
-
 const ErrorLine = ({ error }: { error: string | null }) => (
   <p role="alert" className="mt-2 min-h-5 text-sm text-down">{error}</p>
 )
@@ -88,7 +79,7 @@ function Founding({ error }: { error: string | null }) {
   const id = useId()
   const industries = getIndustryViews()
   return (
-    <Section title="Found your own company">
+    <Section title="Found your own company" help="ownCompany">
       <p className="mb-4 max-w-prose text-xs text-muted">
         A bank lends the money to start, so your trading firm stays out of it. The two never share
         cash. You decide where to build and who runs it, and the manager does the rest.
@@ -165,11 +156,11 @@ function IndustryCard({ industry, name }: { industry: IndustryView; name: string
         </div>
       )}
       <dl className="grid grid-cols-2 gap-3 tabular-nums">
-        <Fact label="Founding loan">{formatWholeMoney(industry.foundingLoan)}</Fact>
+        <Fact label="Founding loan" help="loan">{formatWholeMoney(industry.foundingLoan)}</Fact>
         <Fact label="Margin before fixed costs">{formatPercent(product.netMargin, 0)}</Fact>
         <Fact label="Price of one line">{formatWholeMoney(line.cost)}</Fact>
         <Fact label="Space for one line">{formatArea(line.area)}</Fact>
-        <Fact label={`Customers in reach ${PER}`}>{formatRate(product.marketAnnual)}</Fact>
+        <Fact label={`Customers in reach ${PER}`} help="orders">{formatRate(product.marketAnnual)}</Fact>
       </dl>
       <p className="text-xs text-muted">
         Spends most on{' '}
@@ -205,30 +196,30 @@ function Company({ view, error, onOpenCompany }: CompanyProps) {
         <Overview view={view} />
         <ErrorLine error={error} />
       </Section>
-      <Section title="Sites and lines">
+      <Section title="Sites and lines" help="sites">
         <Sites view={view} />
       </Section>
-      <Section title="Regions and new sites">
+      <Section title="Regions and new sites" help="regions">
         <FactoryRegions regions={view.regions} />
       </Section>
       {view.branches.length > 0 && (
-        <Section title="Products">
+        <Section title="Products" help="products">
           <Products branches={view.branches} onOpenCompany={onOpenCompany} />
         </Section>
       )}
-      <Section title="Working conditions">
+      <Section title="Working conditions" help="mood">
         <Conditions conditions={view.conditions} />
       </Section>
-      <Section title="Shipping">
+      <Section title="Shipping" help="shipping">
         <Freight freight={view.freight} />
       </Section>
-      <Section title="People">
+      <Section title="People" help="plantTeam">
         <FactoryPeople view={view} />
       </Section>
-      <Section title={view.brand.kind === 'brand' ? 'Brand' : 'Reputation'}>
+      <Section title={view.brand.kind === 'brand' ? 'Brand' : 'Reputation'} help="brand">
         <BrandCard brand={view.brand} />
       </Section>
-      <Section title="Stock market">
+      <Section title="Stock market" help="goingPublic">
         <Stock stock={view.stock} onOpenCompany={onOpenCompany} />
       </Section>
       <div>
@@ -256,18 +247,18 @@ function Overview({ view }: { view: FactoryView }) {
         <p className="text-amber">{view.advice}</p>
         <dl className="grid grid-cols-2 gap-x-6 gap-y-3 tabular-nums sm:grid-cols-3">
           <Fact label="Company cash">{formatWholeMoney(view.cash)}</Fact>
-          <Fact label={`Orders ${PER}`}>{formatRate(view.ordersAnnual)}</Fact>
+          <Fact label={`Orders ${PER}`} help="orders">{formatRate(view.ordersAnnual)}</Fact>
           <Fact label={`Sales ${PER}`}>{formatRate(view.revenueAnnual)}</Fact>
           <Fact label={`Profit ${PER}`}>
             <span className={profit.className}>{profit.text}</span>
           </Fact>
           {view.groupIncome !== null && (
-            <Fact label={`From subsidiaries ${PER}`}>{formatRate(view.groupIncome)}</Fact>
+            <Fact label={`From subsidiaries ${PER}`} help="subsidiaries">{formatRate(view.groupIncome)}</Fact>
           )}
           <Fact label={`Price of ${view.productName.toLowerCase()}`}>
             {formatPercent(view.productPrice, 0)} of normal
           </Fact>
-          <Fact label="Pace of the lines">{formatPercent(view.pace, 0)}</Fact>
+          <Fact label="Pace of the lines" help="pace">{formatPercent(view.pace, 0)}</Fact>
         </dl>
         <div className="flex flex-col gap-1.5">
           <Meter label="Orders filled" share={view.delivered} tone={view.delivered < 1 ? 'amber' : 'up'} />
@@ -287,7 +278,7 @@ function Overview({ view }: { view: FactoryView }) {
       </div>
       <div className="flex flex-col gap-3 border-t border-line p-4 lg:border-t-0 lg:border-l">
         <dl className="tabular-nums">
-          <Fact label="Owed to the bank">{formatWholeMoney(view.loan)}</Fact>
+          <Fact label="Owed to the bank" help="loan">{formatWholeMoney(view.loan)}</Fact>
         </dl>
         {view.loan > 0 && (
           <div className="flex flex-wrap gap-2">
@@ -453,8 +444,8 @@ function Conditions({ conditions }: { conditions: ConditionsView }) {
           takes on cleaners.
         </p>
         <div className="flex flex-col gap-1.5">
-          <Meter label="Mood" share={mood} tone={mood < 0.4 ? 'amber' : 'up'} />
-          <Meter label="Cleanliness" share={cleanliness} tone={cleanliness < 0.6 ? 'amber' : 'up'} />
+          <Meter label="Mood" help="mood" share={mood} tone={mood < 0.4 ? 'amber' : 'up'} />
+          <Meter label="Cleanliness" help="factoryCleanliness" share={cleanliness} tone={cleanliness < 0.6 ? 'amber' : 'up'} />
         </div>
         <dl className="grid grid-cols-2 gap-x-6 gap-y-3 tabular-nums">
           <Fact label="Cleaners">{cleaners.toLocaleString('en-US')}</Fact>
@@ -496,7 +487,7 @@ function Freight({ freight }: { freight: FreightView }) {
         </p>
         <dl className="grid grid-cols-2 gap-x-6 gap-y-3 tabular-nums">
           <Fact label="Price of transport">{formatPercent(price, 0)} of normal</Fact>
-          <Fact label={`Shipping ${PER}`}>{formatRate(costAnnual)}</Fact>
+          <Fact label={`Shipping ${PER}`} help="shipping">{formatRate(costAnnual)}</Fact>
         </dl>
         <Meter
           label="Trucks"
@@ -633,7 +624,7 @@ function Stock({ stock, onOpenCompany }: { stock: StockView } & Pick<FactoryTabP
         <Fact label="Shares on the market">
           {Math.round(float).toLocaleString('en-US')} ({formatPercent(floatShare, 0)})
         </Fact>
-        <Fact label="Orders from your trades">+{formatPercent(ordersGain, 1)}</Fact>
+        <Fact label="Orders from your trades" help="goingPublic">+{formatPercent(ordersGain, 1)}</Fact>
       </dl>
       <Meter label="Your firm holds" share={heldShare} text={formatPercent(heldShare, 0)} tone="up" />
       <div className="flex flex-wrap items-center justify-between gap-3">

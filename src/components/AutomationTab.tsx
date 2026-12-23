@@ -11,6 +11,7 @@ import { CashReserve } from './CashReserve'
 import { formatAgo, formatDays, formatMoney, formatShares } from './format'
 import { RegimeBar } from './RegimeBar'
 import { RuleCard } from './RuleCard'
+import { Term } from './Term'
 
 export function AutomationTab({ snapshot }: { snapshot: GameSnapshot }) {
   const view = getAutomationTabView(snapshot.state)
@@ -61,7 +62,7 @@ function RuleStack({ view, error }: { view: AutomationTabView; error: string | n
 function AddRule({ isFull }: { isFull: boolean }) {
   return (
     <section aria-labelledby="add-heading">
-      <h2 id="add-heading" className="mb-2 text-sm font-semibold">Add a rule</h2>
+      <h2 id="add-heading" className="mb-2 text-sm font-semibold"><Term id="automation">Add a rule</Term></h2>
       <ul className="divide-y divide-line rounded border border-line bg-panel">
         {TEMPLATE_OPTIONS.map((template) => (
           <li key={template.id} className="flex items-center gap-3 px-4 py-3">

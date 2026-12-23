@@ -1,5 +1,6 @@
 import type { RegimeView } from '../engine/selectors'
 import { formatDays } from './format'
+import { Term } from './Term'
 
 const TONE = { up: { arrow: '▲', className: 'text-up' }, down: { arrow: '▼', className: 'text-down' } }
 
@@ -10,7 +11,7 @@ export function RegimeBar({ regime }: { regime: RegimeView }) {
   return (
     <div className="mb-4 flex flex-wrap items-baseline gap-x-6 gap-y-1 rounded border border-line bg-panel px-4 py-3 text-sm">
       <div>
-        <span className="text-muted">Market: </span>
+        <span className="text-muted"><Term id="regime">Market</Term>: </span>
         <span className={`font-semibold ${now.className}`}>
           {now.arrow} {regime.name}
         </span>

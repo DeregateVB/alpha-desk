@@ -47,6 +47,22 @@ export const SKILL_LABELS: Readonly<Record<StaffSkill, string>> = {
   empathy: 'Empathy',
 }
 
+/** What each skill is good for, for the hints and the wiki. Bonuses for the firm are in `SKILL_BUFFS`. */
+export const SKILL_NOTES: Readonly<Record<StaffSkill, string>> = {
+  execution: 'Places orders without losing money on the way. Counts most on a single stock.',
+  macroSense: 'Feels where the whole market is going. Counts most on the whole portfolio.',
+  riskControl: 'Spreads money over several stocks instead of betting it all on one.',
+  quant: 'Works with numbers and models. Helps on every assignment.',
+  research: 'Digs up facts about companies. Counts most on a sector, for news and for hidden gems.',
+  macroModeling: 'Works out what comes next for the whole market. Counts most there, and for news.',
+  valuation: 'Knows what a company is really worth. Counts most on a single stock, and for hidden gems.',
+  quantResearch: 'Finds patterns in the numbers. Helps on the whole portfolio and on a sector.',
+  riskAnalysis: 'Tells dangerous trades from harmless ones.',
+  composure: 'Stays calm after a fall, instead of closing good trades in a panic.',
+  organization: 'Keeps the office clean with just enough cleaners.',
+  empathy: 'Notices who needs a break, so that everyone tires more slowly.',
+}
+
 /**
  * Global bonus of one person at top skill and full output. For `...Mult` keys
  * this is the change from 1, so -0.15 means 15% less. Offsets are absolute.

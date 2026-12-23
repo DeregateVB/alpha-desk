@@ -9,6 +9,7 @@ import {
 import type { GameSnapshot } from '../engine/store'
 import { formatAgo, formatDays, formatMoney } from './format'
 import { NewsTone } from './NewsTone'
+import { Term } from './Term'
 
 export function NewsTab({ snapshot }: { snapshot: GameSnapshot }) {
   const active = getActiveNews(snapshot.state)
@@ -30,7 +31,7 @@ export function NewsTab({ snapshot }: { snapshot: GameSnapshot }) {
           Prices react hardest at first, then the effect fades. How strong a story really
           is stays open, but an analyst who covers it can give you an opinion.
         </p>
-        <h2 className="mt-6 mb-3 text-sm font-semibold">Heard by your analysts</h2>
+        <h2 className="mt-6 mb-3 text-sm font-semibold"><Term id="news">Heard by your analysts</Term></h2>
         {early.length === 0 && (
           <p className="max-w-prose text-sm text-muted">
             Nothing at the moment. Analysts sometimes hear a story before it is public. An analyst

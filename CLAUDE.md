@@ -134,6 +134,7 @@ Engine functions are pure: they return a new state and never mutate the one they
 | `tests/` | Vitest. `content.test.ts` checks every registry |
 | `balance/` | Balance tool for developers. Never part of the game |
 | `desktop/` | The Windows app around the web build. Never part of the game |
+| `src/help/` | What the hints and the wiki say. One file per group, and `index.ts` is the list |
 | `src/components/` | UI. `Sprite.tsx` is the only way to show a game image |
 
 ## Tick pipeline
@@ -711,6 +712,19 @@ Everything can be switched off without deleting it, to test the balance or becau
 
 - First split the work of the day over its 20 ticks, since a stage can take a part of the companies each time. Move the game to a worker when that is not enough: `GameStore` is the only place that would change, because actions are plain functions and `GameState` is plain JSON. Each snapshot is then copied to the page, so send less than everything.
 
+## Hints and wiki
+
+Peter's rule: everything gets a hint on hover and a page in the wiki that also tells the idea behind its calculation. Both read the same `Topic` in `src/help/`, so a new feature adds its topic in the same pull request.
+
+- A topic needs a `title` and a `short` text of at most 160 characters, which is the hint. `more` is what else to know, `sums` the idea behind the numbers, `list` everything of a registry, and `now` values of the running game.
+- Texts take their numbers from `config.ts` and the skill curves (`atSkills`), and never repeat them by hand. Names and descriptions come from the registries with `list`. So nothing goes out of date.
+- `tab` names where it is shown. A topic without its tab in the game is hidden, and so is one whose switch in `needs` is off, such as `feature:clients`. `onlyOn` does the same for the entries of a `list`. The tests want a topic for every feature and every role.
+- To show a hint, use `<Term id="...">` around a label, or `help="..."` on `Fact`, `Meter` and `Section`. On a button use `hint('...')` or `topicHint('...')`. Never use `title`, because it does not work on touch screens and by keyboard.
+- `HintLayer.tsx` shows them all. By touch a tap opens the hint, or a long press where a tap already does something.
+- To remove a topic, delete it. The type check names every `<Term>` that still asks for it.
+- The engine never imports from `src/help/`.
+- Not built yet: hints that open by themselves for new players (a list of topics, and what the player has seen), and topics that are hidden until the player gets that far (a check of the state next to `tab`).
+
 ## Balance tool
 
 `npm run balance -- [scenario ...] [--games n] [--years n]` plays whole games with the real `runTick` and prints a Markdown report. `--list` shows the scenarios. Run it before and after a balance change, and put both tables in the pull request.
@@ -779,6 +793,8 @@ Everything can be switched off without deleting it, to test the balance or becau
 **Office or equipment.** Append to `OFFICE_TIERS` (cheapest first) or `EQUIPMENT` with its `modifiers`, and add its sprite. Never rename or delete a shipped id. Do not give an item only dormant bonuses, because buying it would do nothing.
 
 **Automation rule.** Append a ready-made rule to `RULE_TEMPLATES` in `src/data/automation.ts`. For a new trigger, extend `RuleTriggerType`, describe it in `TRIGGERS` and measure it in `readTrigger`. For a new way to size orders, extend `RuleSizingMode`, `SIZING_MODES` and `sizeBuy` or `sizeSell`. Never rename a shipped trigger or sizing mode.
+
+**Explanation.** Append a topic to the file of its group in `src/help/`. See "Hints and wiki". A new skill also needs its line in `SKILL_NOTES`, and a new role a topic with its id.
 
 **Sprite.** Append to `SPRITES` in `src/data/sprites.ts`, put the file in `public/sprites/`, and render `<Sprite id="..." state="active" size={48} />`. A missing file shows a badge. Sizes are in `public/sprites/README.md`.
 

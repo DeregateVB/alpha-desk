@@ -26,6 +26,23 @@ button:not(:disabled) {
   cursor: pointer;
 }
 
+[data-topic] {
+  cursor: help;
+  text-decoration: underline dotted;
+  text-decoration-color: color-mix(in srgb, currentColor 55%, transparent);
+  text-underline-offset: 3px;
+}
+
+[data-topic]:hover {
+  text-decoration-color: currentColor;
+}
+
+/* A long press shows the hint, so it must not start the menu of the phone. */
+[data-topic],
+[data-hint] {
+  -webkit-touch-callout: none;
+}
+
 @keyframes sprite-strip {
   to {
     background-position-x: var(--sprite-strip-end);
