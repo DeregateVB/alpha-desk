@@ -7,6 +7,7 @@ import {
   setRoleSkillPlan,
   setSkillPlan,
   setTraderBudget,
+  toggleItem,
   toggleStaffRest,
 } from '../engine/actions'
 import {
@@ -21,6 +22,7 @@ import type { AssignmentScope } from '../types/game'
 import { ConfirmButton } from './ConfirmButton'
 import { formatMoney, formatPercent, formatSigned } from './format'
 import { Meter } from './Meter'
+import { PersonalItems } from './PersonalItems'
 import { Potential } from './Potential'
 import { SkillBars } from './SkillBars'
 import { SkillTree } from './SkillTree'
@@ -58,6 +60,9 @@ export function StaffCard({ member, options }: StaffCardProps) {
             {member.title}, level {member.level}
             {member.employer && `, works for ${member.employer}`}
           </div>
+          {member.personalItems.inUse.length > 0 && (
+            <div className="text-xs text-amber">{member.personalItems.inUse.join(', ')}</div>
+          )}
           <div className={`text-xs ${status.className}`}>{status.text}</div>
         </div>
         <div className="flex shrink-0 gap-2">
@@ -102,6 +107,11 @@ export function StaffCard({ member, options }: StaffCardProps) {
           label: `Use for all ${member.roleName}`,
           onPlan: (plan) => gameStore.dispatch((s) => setRoleSkillPlan(s, member.role, plan)),
         }}
+      />
+      <PersonalItems
+        name={member.name}
+        view={member.personalItems}
+        onToggle={(id) => gameStore.dispatch((s) => toggleItem(s, member.id, id))}
       />
     </li>
   )

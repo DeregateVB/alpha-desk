@@ -90,6 +90,7 @@ Engine functions are pure: they return a new state and never mutate the one they
 | `src/engine/person.ts` | Bonuses of one person |
 | `src/engine/potential.ts` | How far a person can grow, and what others may guess of it |
 | `src/engine/recruits.ts` | Who can be hired now, and the recruits who come and go |
+| `src/engine/items.ts` | Personal items: what is counted for each person, and which items they have and use |
 | `src/engine/skillTree.ts` | Skill points, learning, resets and plans |
 | `src/engine/macro.ts` | Market regimes and the forecast of the next shift |
 | `src/engine/automation.ts` | The rule engine: cadence, triggers, sizing, orders, log |
@@ -128,11 +129,12 @@ Engine functions are pure: they return a new state and never mutate the one they
 19. `processDividends`: builds up dividends, then pays cash or reinvests (DRIP)
 20. `runHousekeeping`: cleaners come and go, and the office gets cleaner or dirtier, once per market day
 21. `processStaff`: XP, levels, skill plans, burnout and morale, then risk officers and at most one trade per trader per market day
-22. `updateRecruits`: recruits leave and arrive, once per market day
-23. `runAutomation`: checks the rules by priority and places their orders
-24. `processUpkeep`: each account pays its salaries, rent, cleaners and gear upkeep from built-up dividends, then cash, then `upkeep.unpaid`
-25. `runFund`: the hedge fund pays fees and investors who leave, once per market day, and reports each quarter
-26. `repayRescue`: a recovered firm pays back its rescue loan, once per market day
+22. `awardItems`: counts what people went through, and hands out personal items, once per market day
+23. `updateRecruits`: recruits leave and arrive, once per market day
+24. `runAutomation`: checks the rules by priority and places their orders
+25. `processUpkeep`: each account pays its salaries, rent, cleaners and gear upkeep from built-up dividends, then cash, then `upkeep.unpaid`
+26. `runFund`: the hedge fund pays fees and investors who leave, once per market day, and reports each quarter
+27. `repayRescue`: a recovered firm pays back its rescue loan, once per market day
 
 - Each stage is `(state, dt, mods) => GameState`.
 - `dt` is always `TICK_DT` (1/20 s). Game speed runs more ticks and never changes `dt`.
@@ -419,6 +421,16 @@ A bonus for a system that is not in the game yet is marked `dormant` in `BONUS_I
 - A `skillPlan` lists branches, and `followPlan` spends points in that order. `state.skillPlans` holds the plan that new people of a role start with. A person that the player may not control, such as the staff of a subsidiary, only needs a plan that someone else picks.
 - `resetSkillBranch` is expensive on purpose, and switches the plan off.
 
+## Personal items
+
+- People earn items by what happens to them at work, never by chance and never for money. `PERSONAL_ITEMS` in `src/data/items.ts` names a feat and a goal, and `FEATS` in `items.ts` counts the feats once per market day.
+- An item in use is a perk, so it needs no code where it counts. `items` lists what a person owns, and `perks` also has those in use.
+- `ITEM_SLOT_LEVELS` limits how many are in use. A new item fills a free place by itself, and `toggleItem` lets the player change that.
+- Items belong to the person and leave with them. Nobody can pass them on, or hiring and firing would collect them.
+- Every item has a downside, and its effect stays small. The `personal-items` scenario checks this for traders. The items of the other roles have no such check yet.
+- To remove them, delete `src/data/items.ts`, `items.ts`, `PersonalItems.tsx`, the stage, the action, the scenario, `ItemsView`, `ITEM_SLOT_LEVELS`, `BIG_WIN`, `BIG_LOSS`, and the two fields on `StaffMember`.
+- Not built yet: items for key people in the factory and CEOs (they are learners with `perks` too), a sprite per item, a `JournalKind` for news about a new item, and swapping by a plan.
+
 ## Trading desk
 
 - Once per market day `runDesk` lets every trader do the one thing they believe is best, or nothing. Traders buy with the account's cash.
@@ -516,6 +528,8 @@ A bonus for a system that is not in the game yet is marked `dormant` in `BONUS_I
 **Something traders react to.** Append to `SIGNALS` in `src/engine/signals.ts`. For something new they can do, such as selling short, add an `OrderSource` to `ORDER_SOURCES` in `src/engine/desk.ts` and carry it out in `placeOrder`. Both can be deleted again without touching anything else.
 
 **Skill step or branch.** Append to a tree in `src/data/skillTrees.ts`. Both can be deleted at any time. For a new kind of effect, add a key to `PersonModifiers`, `BASE_PERSON_MODIFIERS` and `PERSON_BONUS_LABELS`, then use it where it counts. For a factory, that is `FactoryModifiers`, `BASE_FACTORY_MODIFIERS` and `FACTORY_BONUS_LABELS`. A new role or job gets its tree in `SKILL_TREES`, and a job also its situations in the `factory-trees` scenario.
+
+**Personal item.** Append to `PERSONAL_ITEMS` in `src/data/items.ts`, with a downside. For something new to count, add an id to `FeatId` and an entry to `FEATS`. An item can be deleted at any time.
 
 **Perk or event.** Append to `PERKS` in `src/data/perks.ts` or `EVENTS` in `src/data/events.ts`. An event can be deleted at any time. News about it stays readable.
 

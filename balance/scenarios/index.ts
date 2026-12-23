@@ -15,6 +15,7 @@ import { newsTips } from './newsTips'
 import { officeTiers } from './offices'
 import { officeManager } from './officeManager'
 import { ownStock } from './ownStock'
+import { personalItems } from './personalItems'
 import { recovery } from './recovery'
 import { riskOfficer } from './riskOfficer'
 import { skill } from './skill'
@@ -28,6 +29,7 @@ import { wages } from './wages'
 export const SCENARIOS: readonly Scenario[] = [
   skill,
   skillTrees,
+  personalItems,
   wages,
   events,
   officeTiers,
