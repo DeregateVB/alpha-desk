@@ -146,7 +146,7 @@ export const DESK_HURDLE = (DESK_HURDLE_ANNUAL * DESK_HORIZON_DAYS) / DAYS_PER_Y
 export const DESK_JUDGMENT_SCALE = 0.6
 /** How tempting a recent rise is. 1 = a 10% rise looks like 10% more to come. */
 export const DESK_HYPE_SCALE = 4
-/** Share of an account's money that a new trader may invest. */
+/** Share of the cash outside the reserve, plus their own trades, that a new trader may invest. */
 export const DEFAULT_BUDGET_SHARE = 0.5
 /** Smallest purchase, in dollars. */
 export const MIN_DESK_ORDER = 100

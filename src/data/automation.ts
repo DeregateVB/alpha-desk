@@ -73,7 +73,7 @@ export interface SizingDefinition {
 
 export const SIZING_MODES: Readonly<Record<RuleSizingMode, SizingDefinition>> = {
   percent: {
-    labels: { buy: '% of cash', sell: '% of position' },
+    labels: { buy: '% of free cash', sell: '% of position' },
     size: { unit: 'percent', min: 1, max: 100, step: 1 },
   },
   amount: {

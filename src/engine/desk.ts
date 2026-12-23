@@ -30,6 +30,7 @@ import { getMarket, type Market } from './listings'
 import { getModifiers } from './modifiers'
 import { getPersonModifiers } from './person'
 import { getPositions } from './positions'
+import { getInvestable } from './reserve'
 import { findStop, getRoomReader, isStopped, reviewStops } from './riskOffice'
 import { getHype, getOutlooks, getRumour, SIGNALS, type Outlook } from './signals'
 import { capChance } from './stacking'
@@ -118,9 +119,10 @@ export function getTraderBudget(state: GameState, trader: StaffMember): TraderBu
     (sum, { assetId, shares }) => sum + shares * priceOf(state, assetId),
     0,
   )
-  // Of cash and their own positions, so that several traders share what is there
+  // Of free cash and their own positions, so that several traders share what is there
   // and none of them can use up the last dollar.
-  const cash = Math.max(0, getAccount(state, trader.accountId)?.cash ?? 0)
+  const account = getAccount(state, trader.accountId)
+  const cash = account ? getInvestable(state, account).cash : 0
   const limit = Math.min(bookLimit, trader.mandate.budgetShare * (cash + invested))
   return { invested, limit, bookLimit }
 }
@@ -144,7 +146,11 @@ const findPurchases: OrderSource = (view) => {
     1,
     Math.max(readCurve(POSITION_SHARE, riskControl) * personal.positionShareMult, 1 / covered.length),
   )
-  const money = Math.min(budget.limit * positionShare, budget.limit - budget.invested, account.cash)
+  const money = Math.min(
+    budget.limit * positionShare,
+    budget.limit - budget.invested,
+    getInvestable(state, account).cash,
+  )
   if (money < MIN_DESK_ORDER) return []
   const getRoom = getRoomReader(state, account.id)
 

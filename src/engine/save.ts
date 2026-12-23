@@ -30,6 +30,7 @@ import { SITE_UPGRADES_BY_ID } from '../data/siteUpgrades'
 import { ARCHETYPES_BY_ID, CANDIDATES_BY_ID } from '../data/staff'
 import { WORKER_TIERS } from '../data/workers'
 import type {
+  CashReserve,
   ExtraMoneyState,
   BrandState,
   ActiveEvent,
@@ -115,6 +116,7 @@ import { clampPrice, computeEtfPrice } from './market'
 import { dropBrokenOwners } from './ownership'
 import { getFreeHolding, SHARE_ROUNDING } from './positions'
 import { createRecruits } from './recruits'
+import { getReserveError } from './reserve'
 import { saveStorage } from './saveStorage'
 import { cleanPlan } from './skillTree'
 import { createStaffMember, isValidAssignment } from './staffMember'
@@ -564,6 +566,13 @@ function hydrateAutomation(
 const toAccountId = (value: unknown, accounts: Accounts): AccountId =>
   typeof value === 'string' && Object.hasOwn(accounts, value) ? value : FIRM_ID
 
+function hydrateReserve(raw: unknown, fresh: CashReserve): CashReserve {
+  const { unit, size } = toRecord(raw)
+  if ((unit !== 'percent' && unit !== 'money') || typeof size !== 'number') return fresh
+  const reserve: CashReserve = { unit, size }
+  return getReserveError(reserve) ? fresh : reserve
+}
+
 function hydrateAccount(
   raw: unknown,
   fresh: AccountState,
@@ -596,6 +605,7 @@ function hydrateAccount(
     id: fresh.id,
     name: typeof saved.name === 'string' ? saved.name : fresh.name,
     cash: toNumber(saved.cash, fresh.cash),
+    reserve: hydrateReserve(saved.reserve, fresh.reserve),
     holdings,
     accruedDividends,
     drip,
