@@ -2,7 +2,16 @@ import type { ReactNode } from 'react'
 import type { CompanyFact, CompanyPage, GoodView, QualityView } from '../engine/companyPage'
 import { CompanyLink } from './CompanyLink'
 import { Fact } from './Fact'
-import { formatMoney, formatPercent, formatShares, formatSigned } from './format'
+import {
+  formatExactRate,
+  formatMoney,
+  formatPercent,
+  formatShareRate,
+  formatShares,
+  formatSigned,
+  HISTORY_SPAN,
+} from './format'
+import { yearlyToGrowth } from '../engine/realTime'
 import { NewsCard, PastNewsList } from './NewsTab'
 import { Sparkline } from './Sparkline'
 import { Sprite } from './Sprite'
@@ -48,7 +57,7 @@ export function CompanyPageView({ page, onOpen }: SectionProps) {
           <div className="text-xl font-semibold">{formatMoney(page.price)}</div>
           <div className="text-xs">
             <span className={change.className}>{change.text}</span>
-            <span className="text-muted"> in 60 days</span>
+            <span className="text-muted"> in {HISTORY_SPAN}</span>
           </div>
         </div>
         <Sparkline points={page.history} label={`${entry.ticker} price`} width={280} height={56} />
@@ -74,7 +83,10 @@ export function CompanyPageView({ page, onOpen }: SectionProps) {
 
 const FORMATS: Record<CompanyFact['format'], (value: number) => string> = {
   money: formatMoney,
+  rate: formatExactRate,
   percent: (value) => formatPercent(value, 1),
+  shareRate: (value) => formatShareRate(value),
+  growth: (value) => formatPercent(yearlyToGrowth(value), 1),
   ratio: (value) => value.toFixed(1),
   shares: (value) => formatShares(Math.round(value)),
   points: (value) => String(Math.round(value)),

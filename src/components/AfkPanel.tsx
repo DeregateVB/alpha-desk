@@ -3,7 +3,7 @@ import { AFK_IDLE_MINUTES } from '../data/config'
 import { endAfk } from '../engine/actions'
 import type { AfkView } from '../engine/afk'
 import { gameStore } from '../engine/store'
-import { formatPercent, formatWholeMoney } from './format'
+import { formatMinuteRate, formatPercent, formatWholeMoney, PER } from './format'
 
 /** Takes the place of the whole game while the player is away, so that nobody can miss it. */
 export function AfkPanel({ view }: { view: AfkView }) {
@@ -27,7 +27,7 @@ export function AfkPanel({ view }: { view: AfkView }) {
         <thead>
           <tr className="text-left text-xs text-muted">
             <th className="pb-2 font-normal">Account</th>
-            <th className="pb-2 text-right font-normal">Per minute</th>
+            <th className="pb-2 text-right font-normal">Income {PER}</th>
             <th className="pb-2 text-right font-normal">Earned so far</th>
           </tr>
         </thead>
@@ -35,7 +35,7 @@ export function AfkPanel({ view }: { view: AfkView }) {
           {view.accounts.map(({ id, name, earned, perMinute }) => (
             <tr key={id} className="border-t border-line">
               <td className="py-2">{name}</td>
-              <td className="py-2 text-right">{formatWholeMoney(perMinute)}</td>
+              <td className="py-2 text-right">{formatMinuteRate(perMinute)}</td>
               <td className="py-2 text-right text-lg font-semibold">{formatWholeMoney(earned)}</td>
             </tr>
           ))}

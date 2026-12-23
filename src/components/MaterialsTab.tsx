@@ -9,7 +9,16 @@ import {
 import { gameStore, type GameSnapshot } from '../engine/store'
 import { ConfirmButton } from './ConfirmButton'
 import { Fact } from './Fact'
-import { formatPercent, formatSigned, formatWholeMoney } from './format'
+import {
+  formatDays,
+  formatPercent,
+  formatRate,
+  formatSigned,
+  formatWholeMoney,
+  formatYears,
+  PER,
+  PER_LONG,
+} from './format'
 
 const MAIN_BUTTON =
   'rounded border border-amber px-3 py-1.5 text-xs whitespace-nowrap text-amber tabular-nums hover:bg-raised disabled:border-line disabled:text-muted disabled:opacity-60 disabled:hover:bg-transparent'
@@ -30,8 +39,8 @@ export function MaterialsTab({ snapshot }: { snapshot: GameSnapshot }) {
       <Section title="What your company needs">
         <p className="mb-3 max-w-prose text-xs text-muted">
           This includes what the makers of your parts need, because you pay for it in the end.
-          Without a contract you pay the price of the day. A contract fixes the price for a year. It
-          pays off when the price rises. When it falls you lose, because you have to take everything
+          Without a contract you pay the current price. A contract fixes the price for{' '}
+          {formatDays(view.contractDays)}. It pays off when the price rises. When it falls you lose, because you have to take everything
           you ordered.
         </p>
         {view.materials.length === 0 ? (
@@ -39,7 +48,7 @@ export function MaterialsTab({ snapshot }: { snapshot: GameSnapshot }) {
         ) : (
           <ul className="grid items-start gap-4 lg:grid-cols-2">
             {view.materials.map((material) => (
-              <Material key={material.id} material={material} />
+              <Material key={material.id} material={material} contractDays={view.contractDays} />
             ))}
           </ul>
         )}
@@ -53,8 +62,8 @@ export function MaterialsTab({ snapshot }: { snapshot: GameSnapshot }) {
       <Section title="Open a new one">
         <p className="mb-3 max-w-prose text-xs text-muted">
           Your own mine earns more when its material gets expensive, just when your factory pays
-          more for it. When the price falls it earns little or even loses money, and one day it
-          is empty. Company cash: {formatWholeMoney(view.cash)}.
+          more for it. When the price falls it earns little or even loses money, and at some
+          point it is empty. Company cash: {formatWholeMoney(view.cash)}.
         </p>
         <ul className="grid items-start gap-4 md:grid-cols-3">
           {view.types.map((entry) => (
@@ -76,29 +85,30 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
   )
 }
 
-function Money({ value }: { value: number }) {
-  const { text, className } = formatSigned(value, formatWholeMoney)
+/** Money per period of time, from a yearly amount. */
+function Rate({ annual }: { annual: number }) {
+  const { text, className } = formatSigned(annual, formatRate)
   return <span className={className}>{text}</span>
 }
 
 /** 1.05 reads as 105% of the normal price. */
 const formatPrice = (price: number): string => formatPercent(price, 0)
 
-function Material({ material }: { material: MaterialView }) {
+function Material({ material, contractDays }: { material: MaterialView; contractDays: number }) {
   const { id, name, price, neededAnnual, contract, ownSupplier, offers } = material
   return (
     <li className={PANEL}>
       <h3 className="mb-2 text-sm font-semibold">{name}</h3>
       <dl className="grid grid-cols-2 gap-3 text-sm tabular-nums">
-        <Fact label="Needed / year">{formatWholeMoney(neededAnnual)}</Fact>
+        <Fact label={`Needed ${PER}`}>{formatRate(neededAnnual)}</Fact>
         <Fact label="Price, 100% is normal">{formatPrice(price)}</Fact>
       </dl>
       {ownSupplier && <p className="mt-3 text-xs">Comes from your own company {ownSupplier}.</p>}
       {contract && (
         <p className="mt-3 text-xs tabular-nums">
-          {contract.supplierName} delivers {formatWholeMoney(contract.volumeAnnual)} per year at{' '}
-          {formatPrice(contract.price)} for {contract.daysLeft} more days. Compared with today&apos;s
-          price: <Money value={contract.savedAnnual} /> per year.
+          {contract.supplierName} delivers {formatRate(contract.volumeAnnual)} {PER_LONG} at{' '}
+          {formatPrice(contract.price)} for another {formatDays(contract.daysLeft)}. Compared with the
+          current price: <Rate annual={contract.savedAnnual} /> {PER_LONG}.
         </p>
       )}
       {offers.length > 0 && (
@@ -106,7 +116,7 @@ function Material({ material }: { material: MaterialView }) {
           <table className="w-full text-xs tabular-nums">
             <thead className="text-muted">
               <tr>
-                {['Supplier', 'Its sales / year', 'Fixed price', ''].map((label) => (
+                {['Supplier', `Its sales ${PER}`, 'Fixed price', ''].map((label) => (
                   <th key={label} scope="col" className="py-1.5 pr-3 text-left font-normal whitespace-nowrap">{label}</th>
                 ))}
               </tr>
@@ -115,7 +125,7 @@ function Material({ material }: { material: MaterialView }) {
               {offers.map((offer) => (
                 <tr key={offer.supplierId} className="border-t border-line">
                   <th scope="row" className="py-2 pr-3 text-left">{offer.supplierName}</th>
-                  <td className="py-2 pr-3">{formatWholeMoney(offer.salesAnnual)}</td>
+                  <td className="py-2 pr-3">{formatRate(offer.salesAnnual)}</td>
                   <td className="py-2 pr-3">{formatPercent(offer.price, 1)}</td>
                   <td className="py-2 text-right">
                     <ConfirmButton
@@ -123,7 +133,7 @@ function Material({ material }: { material: MaterialView }) {
                       onConfirm={() => gameStore.dispatch((s) => signContract(s, id, offer.supplierId))}
                       className={MAIN_BUTTON}
                     >
-                      Sign for a year
+                      Sign for {formatDays(contractDays)}
                     </ConfirmButton>
                   </td>
                 </tr>
@@ -146,7 +156,7 @@ function Mines({ mines }: { mines: readonly MineView[] }) {
         <table className="w-full text-xs tabular-nums">
           <thead className="text-muted">
             <tr>
-              {['Name', 'Kind', 'Profit / year', 'Covers', 'Empty in'].map((label) => (
+              {['Name', 'Kind', `Profit ${PER}`, 'Covers', 'Empty in'].map((label) => (
                 <th key={label} scope="col" className="py-1.5 pr-4 text-left font-normal whitespace-nowrap">{label}</th>
               ))}
             </tr>
@@ -156,14 +166,14 @@ function Mines({ mines }: { mines: readonly MineView[] }) {
               <tr key={mine.id} className="border-t border-line">
                 <th scope="row" className="py-2 pr-4 text-left">{mine.name}</th>
                 <td className="py-2 pr-4">{mine.typeName}</td>
-                <td className="py-2 pr-4"><Money value={mine.profitAnnual} /></td>
+                <td className="py-2 pr-4"><Rate annual={mine.profitAnnual} /></td>
                 <td className="py-2 pr-4">
                   {mine.covers === null
                     ? 'Sold to others'
                     : `${formatPercent(mine.covers, 0)} of your ${mine.materialName.toLowerCase()}`}
                 </td>
                 <td className="py-2 pr-4">
-                  {mine.yearsLeft === null ? 'Never' : `${mine.yearsLeft.toFixed(1)} years`}
+                  {mine.yearsLeft === null ? 'Never' : formatYears(mine.yearsLeft)}
                 </td>
               </tr>
             ))}
@@ -187,12 +197,12 @@ function MineOffer({ entry }: { entry: MineTypeView }) {
         <Fact label="Makes">{materialName}</Fact>
         <Fact label="You need it">{entry.isNeeded ? 'Yes' : 'No'}</Fact>
         <Fact label="Price to build">{formatWholeMoney(entry.cost)}</Fact>
-        <Fact label="Usual profit / year">{formatWholeMoney(entry.profitAnnual)}</Fact>
-        <Fact label="Permit takes">{type.permitDays} days</Fact>
-        <Fact label="Lasts">{type.years === null ? 'Forever' : `About ${type.years} years`}</Fact>
+        <Fact label={`Usual profit ${PER}`}>{formatRate(entry.profitAnnual)}</Fact>
+        <Fact label="Permit takes">{formatDays(type.permitDays)}</Fact>
+        <Fact label="Lasts">{type.years === null ? 'Forever' : `About ${formatYears(type.years)}`}</Fact>
       </dl>
       {status === 'waiting' && (
-        <p className="text-xs">The permit arrives in {entry.daysLeft} days.</p>
+        <p className="text-xs">The permit arrives in {formatDays(entry.daysLeft)}.</p>
       )}
       {status === 'none' && (
         <button

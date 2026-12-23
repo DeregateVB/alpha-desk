@@ -29,6 +29,7 @@ Peter's rule: this is a long-term idle game, like NGU Idle, Trimps or Evolve Idl
 - A new system should still give the player something to reach long after the first hours. Say where its next steps would go.
 - Prefer a next goal that is always in sight to a number that only gets larger, and a new decision to a longer wait.
 - Nothing may run out for good or reach a limit without something that follows it.
+- The player never sees an in-game calendar. See "Real time".
 - How the long-term progression works is still being planned. Until then, do not stretch numbers only to make things last longer.
 
 ## Architectural laws
@@ -52,6 +53,7 @@ Engine functions are pure: they return a new state and never mutate the one they
 | `src/data/` | Registries and tuning constants |
 | `src/engine/tick.ts` | Runs the stages in order |
 | `src/engine/market.ts`, `dividends.ts`, `staff.ts`, `upkeep.ts` | Working stages |
+| `src/engine/realTime.ts` | Turns market time into the real time that the player sees |
 | `src/engine/desk.ts` | Trades that traders make on their own, called by `processStaff` |
 | `src/engine/signals.ts` | What there is to know about an asset before trading it |
 | `src/engine/positions.ts` | Which shares a trader looks after, and which are the player's |
@@ -159,6 +161,15 @@ In AFK mode `runAfkTick` runs instead of all of these.
 - Prices always pass through `clampPrice`, which removes `NaN` and `Infinity` and applies the floor and ceiling.
 - The loop catches up after a throttled background tab, up to 120 s. Nothing happens while the game is closed.
 - Players get only pause and normal speed (`GAME_SPEEDS`). `?dev` in the address offers `DEV_GAME_SPEEDS`, and a normal game slows a faster save down.
+
+## Real time
+
+- Peter's rule: the game progresses in real time, so no screen or text says "per year", "market days", "quarter" or "tomorrow". The engine still counts in market days and years, and only the display converts them.
+- `src/engine/realTime.ts` is the only place that converts. `RATE_PERIOD` is the time that every income, cost and rate is shown for, now one minute. Change it there, and all labels and values follow.
+- Components use `formatRate` for a yearly amount, `formatMinuteRate` for one per minute, `formatShareRate` for a yearly share, `formatGrowth` for yearly growth, and `formatDays`, `formatYears` and `formatAgo` for times. `PER` and `PER_LONG` are the words behind a rate. Labels in the engine read `RATE_PERIOD`.
+- P/E stays the usual number, because players know it from real markets.
+- Rules keep market days in the save, and the fields show them as seconds. That only works while a market day is one second.
+- `tests/realTime.test.ts` looks for calendar words in the code of the game.
 
 ## Accounts
 

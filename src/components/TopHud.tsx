@@ -3,7 +3,7 @@ import { resetGame, setGameSpeed, startAfk } from '../engine/actions'
 import { getOfferedSpeeds } from '../engine/devMode'
 import { getHudView } from '../engine/selectors'
 import { gameStore, type GameSnapshot } from '../engine/store'
-import { formatMoney, formatPercent } from './format'
+import { formatMinuteRate, formatMoney, formatPercent, PER } from './format'
 
 const BUTTON = 'rounded border border-line px-3 py-1.5 text-sm hover:bg-raised'
 
@@ -20,8 +20,8 @@ export function TopHud({ snapshot }: { snapshot: GameSnapshot }) {
           <Stat label="Net worth" value={formatMoney(hud.netWorth)} />
           <Stat label="Cash" value={formatMoney(hud.cash)} />
           <Stat
-            label="Dividend $/min"
-            value={formatMoney(hud.dividendsPerMinute)}
+            label={`Dividends ${PER}`}
+            value={formatMinuteRate(hud.dividendsPerMinute)}
             title="Average income"
           />
           <Stat
@@ -29,7 +29,7 @@ export function TopHud({ snapshot }: { snapshot: GameSnapshot }) {
             value={formatPercent(hud.overheadCoverage, 0)}
             title={
               hud.upkeepPerMinute > 0
-                ? `Dividends pay ${formatPercent(hud.overheadCoverage, 0)} of ${formatMoney(hud.upkeepPerMinute)}/min running costs. Cash pays the rest.`
+                ? `Dividends pay ${formatPercent(hud.overheadCoverage, 0)} of ${formatMinuteRate(hud.upkeepPerMinute)} ${PER} running costs. Cash pays the rest.`
                 : 'Dividends compared with running costs. You have no running costs.'
             }
             warn={hud.overheadCoverage < 1}

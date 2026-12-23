@@ -20,7 +20,7 @@ import {
 import { gameStore } from '../engine/store'
 import type { AssignmentScope } from '../types/game'
 import { ConfirmButton } from './ConfirmButton'
-import { formatMoney, formatPercent, formatSigned } from './format'
+import { formatMinuteRate, formatMoney, formatPercent, formatSigned } from './format'
 import { Meter } from './Meter'
 import { PersonalItems } from './PersonalItems'
 import { Potential } from './Potential'
@@ -267,7 +267,7 @@ function Results({ member }: { member: StaffView }) {
         )}
         <tr className="border-t border-line">
           <th scope="row" className="py-1 text-left font-normal">Salary</th>
-          <td className="py-1 text-right">{formatMoney(member.salaryPerMinute)}</td>
+          <td className="py-1 text-right">{formatMinuteRate(member.salaryPerMinute)}</td>
           <td className="py-1 text-right">{formatMoney(member.salaryTotal)}</td>
         </tr>
         {member.assignmentKey !== null && <tr className="border-t border-line font-semibold">

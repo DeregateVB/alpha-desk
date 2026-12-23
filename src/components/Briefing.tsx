@@ -3,7 +3,7 @@ import { closeBriefing } from '../engine/actions'
 import { getBriefingView, type BriefingView } from '../engine/briefingView'
 import { gameStore, type GameSnapshot } from '../engine/store'
 import type { TabId } from '../types/game'
-import { formatPercent, formatSigned, formatWholeMoney } from './format'
+import { formatDays, formatPercent, formatRate, formatSigned, formatWholeMoney } from './format'
 import { NewsTone } from './NewsTone'
 
 const BUTTON = 'rounded border border-line px-3 py-1.5 hover:bg-raised'
@@ -30,7 +30,7 @@ export function Briefing({ snapshot, tabLabels, onOpenTab }: Props) {
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
         <h2 className="font-semibold text-amber">Briefing</h2>
         <p className="grow text-muted tabular-nums">
-          The last {view.days.toLocaleString('en-US')} market days
+          The last {formatDays(view.days)}
           {isFolded && view.decisions.length > 0 && `, ${view.decisions.length} to decide`}
         </p>
         <button type="button" aria-expanded={!isFolded} onClick={() => setFolded(!isFolded)} className={BUTTON}>
@@ -81,6 +81,12 @@ export function Briefing({ snapshot, tabLabels, onOpenTab }: Props) {
   )
 }
 
+const FORMATS: Record<BriefingView['figures'][number]['kind'], (value: number) => string> = {
+  money: formatWholeMoney,
+  rate: formatRate,
+  growth: formatPercent,
+}
+
 function Results({ view }: { view: BriefingView }) {
   return (
     <div>
@@ -90,9 +96,9 @@ function Results({ view }: { view: BriefingView }) {
           <div key={id} className="flex justify-between gap-4">
             <dt>{label}</dt>
             <dd className="text-right whitespace-nowrap">
-              {kind === 'money' && formatWholeMoney(value)}{' '}
+              {kind !== 'growth' && FORMATS[kind](value)}{' '}
               {change !== null && (
-                <Change value={change} format={kind === 'money' ? formatWholeMoney : formatPercent} />
+                <Change value={change} format={FORMATS[kind]} />
               )}
             </dd>
           </div>

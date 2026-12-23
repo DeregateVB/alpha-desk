@@ -1,4 +1,4 @@
-import { TICKS_PER_DAY } from '../data/config'
+import { CONTRACT_DAYS, TICKS_PER_DAY } from '../data/config'
 import { GOODS_BY_ID } from '../data/goods'
 import { MINES, MINES_BY_ID } from '../data/mines'
 import type { CompanyId, GameState, GoodId, MineType } from '../types/game'
@@ -19,6 +19,8 @@ import { getSubsidiaries, getSupplies } from './subsidiaries'
 
 export interface MaterialsView {
   cash: number
+  /** How long a contract runs. */
+  contractDays: number
   materials: MaterialView[]
   mines: MineView[]
   types: MineTypeView[]
@@ -138,6 +140,7 @@ export function getMaterialsView(state: GameState): MaterialsView | null {
 
   return {
     cash,
+    contractDays: CONTRACT_DAYS,
     materials,
     mines,
     types: MINES.map((type) => {

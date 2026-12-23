@@ -95,7 +95,7 @@ interface FundFee {
 const FUND_FEES: readonly FundFee[] = [
   {
     id: 'management',
-    label: 'Of the money, per year',
+    label: 'Of the money',
     getDue: ({ units }, unitPrice) => (units * unitPrice * FUND_MANAGEMENT_FEE) / QUARTERS_PER_YEAR,
   },
   {

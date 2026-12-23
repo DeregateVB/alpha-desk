@@ -97,7 +97,7 @@ export const INDUSTRIES: readonly [IndustryDefinition, ...IndustryDefinition[]] 
   {
     id: 'cars',
     name: 'Cars',
-    description: 'An end product that needs a large site from the first day. Slow and heavy, but huge.',
+    description: 'An end product that needs a large site from the start. Slow and heavy, but huge.',
     goodId: 'cars',
     netMargin: 0.24,
     foundingLoan: 16_000_000,

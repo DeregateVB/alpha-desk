@@ -1,4 +1,13 @@
 import type { RuleUnit } from '../data/automation'
+import { HISTORY_INTERVAL_TICKS, HISTORY_LENGTH, TICKS_PER_DAY } from '../data/config'
+import {
+  RATE_PERIOD,
+  daysToSeconds,
+  minuteToRate,
+  yearlyToGrowth,
+  yearlyToRate,
+  yearsToDays,
+} from '../engine/realTime'
 import type { BonusView } from '../engine/selectors'
 
 /** Display formatting only. */
@@ -28,7 +37,55 @@ export const formatShares = (value: number) => shares.format(value)
 
 export const formatPercent = (value: number, digits = 2) => `${(value * 100).toFixed(digits)}%`
 
-export const formatDays = (days: number) => `${days.toFixed(1)} ${days.toFixed(1) === '1.0' ? 'day' : 'days'}`
+// Real time -------------------------------------------------------------------
+
+/** Goes behind every amount of `formatRate`, such as "$20 / min". */
+export const PER = RATE_PERIOD.short
+/** The same in a sentence. */
+export const PER_LONG = RATE_PERIOD.long
+
+/** A yearly amount of money, for the period in `PER`. */
+export const formatRate = (annual: number) => formatWholeMoney(yearlyToRate(annual))
+
+/** Like `formatRate`, for small amounts where cents count. */
+export const formatExactRate = (annual: number) => formatMoney(yearlyToRate(annual))
+
+/** An amount that the trading firm counts per minute. */
+export const formatMinuteRate = (perMinute: number) => formatMoney(minuteToRate(perMinute))
+
+/** A yearly share, such as a dividend yield. */
+export const formatShareRate = (annual: number, digits = 2) =>
+  formatPercent(yearlyToRate(annual), digits)
+
+/** Yearly growth, with its direction. */
+export const formatGrowth = (annual: number) => formatSigned(yearlyToGrowth(annual), formatPercent)
+
+/** Market days as real time: "45 s", "4 min 12 s", "50 min" or "1 h 5 min". */
+export function formatDays(days: number): string {
+  const exact = daysToSeconds(days)
+  if (exact < 10) return `${Number(exact.toFixed(1))} s`
+  const seconds = Math.round(exact)
+  if (seconds < 60) return `${seconds} s`
+  if (seconds < 600) return join([Math.floor(seconds / 60), 'min'], [seconds % 60, 's'])
+  const minutes = Math.round(seconds / 60)
+  return minutes < 60 ? `${minutes} min` : join([Math.floor(minutes / 60), 'h'], [minutes % 60, 'min'])
+}
+
+function join(...parts: [count: number, unit: string][]): string {
+  return parts
+    .filter(([count]) => count > 0)
+    .map(([count, unit]) => `${count} ${unit}`)
+    .join(' ')
+}
+
+export const formatYears = (years: number) => formatDays(yearsToDays(years))
+
+/** How far back the price charts and changes go. */
+export const HISTORY_SPAN = formatDays((HISTORY_LENGTH * HISTORY_INTERVAL_TICKS) / TICKS_PER_DAY)
+
+export const formatAgo = (days: number) => (days === 0 ? 'just now' : `${formatDays(days)} ago`)
+
+// -----------------------------------------------------------------------------
 
 export function formatUnit(value: number, unit: RuleUnit): string {
   switch (unit) {
