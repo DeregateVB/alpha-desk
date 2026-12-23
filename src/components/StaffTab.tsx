@@ -10,6 +10,7 @@ import type { StaffRole } from '../types/game'
 import { DeskTrades } from './DeskTrades'
 import { Fact } from './Fact'
 import { formatBonus, formatMoney, formatSigned } from './format'
+import { Potential } from './Potential'
 import { SkillBars } from './SkillBars'
 import { Sprite } from './Sprite'
 import { StaffCard } from './StaffCard'
@@ -120,6 +121,12 @@ function Candidate({ candidate }: { candidate: CandidateView }) {
           <div className="font-semibold">{candidate.name}</div>
           <div className="text-xs text-muted">{candidate.title}</div>
           <div className="mt-1 text-xs text-muted">{candidate.description}</div>
+          {candidate.leavesInDays !== null && (
+            <div className="mt-1 text-xs text-muted tabular-nums">
+              New recruit, takes another job in {candidate.leavesInDays}{' '}
+              {candidate.leavesInDays === 1 ? 'day' : 'days'}
+            </div>
+          )}
         </div>
         <div className="shrink-0 text-right tabular-nums">
           <button
@@ -136,6 +143,7 @@ function Candidate({ candidate }: { candidate: CandidateView }) {
         </div>
       </div>
       <SkillBars skills={candidate.skills} />
+      <Potential guess={candidate.potential} />
     </li>
   )
 }

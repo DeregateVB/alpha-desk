@@ -388,6 +388,7 @@ export interface GameState {
   reports: Record<AssetId, CompanyReport>
   accounts: Accounts
   staff: StaffMember[]
+  recruits: RecruitsState
   /** The plan that new people of a role start with. */
   skillPlans: Partial<Record<StaffRole, SkillPlan>>
   desk: DeskState
@@ -590,6 +591,31 @@ export interface StaffCandidate {
   skills: StaffSkills
   hireCost: number
   salaryPerMinute: number
+  /** Leave it out for someone without a limit of their own. */
+  potential?: StaffPotential | null
+}
+
+/** Fixed when a person is created. Hidden: read it through `potential.ts`. */
+export interface StaffPotential {
+  /** No skill grows past this. */
+  limit: number
+  /** Where in the range that others guess the limit lies, 0 = low end, 1 = high end. */
+  guessAt: number
+}
+
+/** Someone who looks for a job for a while. */
+export interface Recruit {
+  person: StaffCandidate
+  leavesTick: number
+}
+
+export interface RecruitsState {
+  /** Their own random numbers, apart from those of the market. */
+  rngState: number
+  /** Makes ids that are never used twice. */
+  nextNumber: number
+  nextArrivalTick: number
+  pool: Recruit[]
 }
 
 /** Bonuses for one person only, produced by `getPersonModifiers(member)`. */
@@ -674,6 +700,8 @@ export interface StaffMember {
   archetypeId: string
   name: string
   skills: StaffSkills
+  /** Null for people without a limit of their own, such as those from old saves. */
+  potential: StaffPotential | null
   /** Ids of the perks they have. */
   perks: string[]
   /** How they spend skill points on their own. */

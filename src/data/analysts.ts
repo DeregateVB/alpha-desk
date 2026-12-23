@@ -41,6 +41,7 @@ export const ANALYST_CANDIDATES: readonly StaffCandidate[] = [
     skills: { research: 46, macroModeling: 20, valuation: 42, quantResearch: 24 },
     hireCost: 2_200,
     salaryPerMinute: 18,
+    potential: { limit: 74, guessAt: 0.2 },
   },
   {
     id: 'analyst-lucia-ferrante',
@@ -50,6 +51,7 @@ export const ANALYST_CANDIDATES: readonly StaffCandidate[] = [
     skills: { research: 60, macroModeling: 30, valuation: 58, quantResearch: 32 },
     hireCost: 5_000,
     salaryPerMinute: 34,
+    potential: { limit: 82, guessAt: 0.8 },
   },
   {
     id: 'analyst-henrik-lund',
@@ -59,6 +61,7 @@ export const ANALYST_CANDIDATES: readonly StaffCandidate[] = [
     skills: { research: 44, macroModeling: 68, valuation: 36, quantResearch: 48 },
     hireCost: 7_000,
     salaryPerMinute: 44,
+    potential: { limit: 86, guessAt: 0.5 },
   },
   {
     id: 'analyst-yuki-tanabe',
@@ -68,5 +71,6 @@ export const ANALYST_CANDIDATES: readonly StaffCandidate[] = [
     skills: { research: 56, macroModeling: 58, valuation: 50, quantResearch: 78 },
     hireCost: 13_000,
     salaryPerMinute: 70,
+    potential: { limit: 92, guessAt: 0.4 },
   },
 ]

@@ -11,7 +11,6 @@ import { EQUIPMENT_BY_ID } from '../data/equipment'
 import { INDUSTRIES_BY_ID } from '../data/industries'
 import { MANAGER_CANDIDATES } from '../data/managers'
 import { SITE_TIERS_BY_ID } from '../data/sites'
-import { CANDIDATES_BY_ID } from '../data/staff'
 import type {
   AccountId,
   AssetId,
@@ -57,6 +56,7 @@ import {
   isInstalled,
 } from './office'
 import { getFreeHolding, releasePositions, SHARE_ROUNDING } from './positions'
+import { getJobSeekers, removeRecruit } from './recruits'
 import { cleanPlan, findBranch, followPlan, forgetBranch, getNextStep, getPointsIn, getResetCost, learnNext } from './skillTree'
 import { createStaffMember, isValidAssignment } from './staffMember'
 import { createInitialState } from './state'
@@ -198,11 +198,10 @@ const payFromFirm = (state: GameState, cost: number, refusal: string): ActionRes
   pay(state, FIRM_ID, cost, refusal)
 
 export function hireStaff(state: GameState, candidateId: string): ActionResult {
-  const candidate = CANDIDATES_BY_ID.get(candidateId)
-  if (!candidate) return fail('Unknown candidate.')
-  if (state.staff.some((member) => member.id === candidateId)) {
-    return fail(`${candidate.name} already works here.`)
-  }
+  const colleague = state.staff.find((member) => member.id === candidateId)
+  if (colleague) return fail(`${colleague.name} already works here.`)
+  const candidate = getJobSeekers(state).find(({ person }) => person.id === candidateId)?.person
+  if (!candidate) return fail('This person is not looking for a job.')
   if (countFirmStaff(state) >= getStaffSlots(state)) {
     return fail('Every seat is taken. A bigger office has room for more people.')
   }
@@ -212,7 +211,7 @@ export function hireStaff(state: GameState, candidateId: string): ActionResult {
     ...createStaffMember(candidate),
     skillPlan: state.skillPlans[candidate.role] ?? [],
   }
-  const next = { ...paid.state, staff: [...state.staff, person] }
+  const next = removeRecruit({ ...paid.state, staff: [...state.staff, person] }, candidate.id)
   return ok(record(next, { kind: 'hired', subjectId: candidate.id, label: candidate.name }))
 }
 

@@ -30,6 +30,7 @@ export function createStaffMember(
 ): StaffMember {
   const { hireCost: _hireCost, ...person } = candidate
   const fresh = {
+    potential: person.potential ?? null,
     accountId,
     perks: [],
     skillPlan: [],

@@ -20,7 +20,7 @@ import { EQUIPMENT } from '../data/equipment'
 import { OFFICE_TIERS } from '../data/offices'
 import { REGIMES } from '../data/regimes'
 import { ROLES } from '../data/roles'
-import { ARCHETYPES_BY_ID, SKILL_LABELS, STAFF_CANDIDATES } from '../data/staff'
+import { ARCHETYPES_BY_ID, SKILL_LABELS } from '../data/staff'
 import type {
   AssetDefinition,
   AssetState,
@@ -64,6 +64,8 @@ import {
 } from './office'
 import { getSalary } from './person'
 import { getFreeHolding, getPositions } from './positions'
+import { getPotentialGuess, type PotentialGuess } from './potential'
+import { getJobSeekers } from './recruits'
 import { getNextStep, getPointsIn, getResetCost, getSkillPoints, getSkillTree, hasLearned } from './skillTree'
 import { getXpToNextLevel, isWorking } from './staffMember'
 import { maxAffordableShares } from './trading'
@@ -224,6 +226,10 @@ export interface CandidateView {
   description: string
   spriteId: string
   skills: SkillView[]
+  /** Null for someone without a limit of their own. */
+  potential: PotentialGuess | null
+  /** Market days until they take another job. Null if they never do. */
+  leavesInDays: number | null
   hireCost: number
   salaryPerMinute: number
   canHire: boolean
@@ -245,6 +251,7 @@ export interface StaffView {
   /** Progress to the next level, 0 to 1. Null at the top level. */
   xpShare: number | null
   skills: SkillView[]
+  potential: PotentialGuess | null
   morale: number
   burnout: number
   burnoutWarning: boolean
@@ -397,14 +404,14 @@ export function getStaffTabView(state: GameState): StaffTabView {
   const mods = getModifiers(state)
   const members = state.staff.map((member) => getStaffView(state, member))
   const slots = getStaffSlots(state)
-  const hired = new Set(state.staff.map((member) => member.id))
 
   return {
     members,
     assignmentOptions: getAssignmentOptions(state),
-    candidates: STAFF_CANDIDATES.filter((candidate) => !hired.has(candidate.id)).map((candidate) =>
-      getCandidateView(candidate, state.accounts.firm.cash, countFirmStaff(state) < slots),
-    ),
+    candidates: getJobSeekers(state).map(({ person, leavesTick }) => ({
+      ...getCandidateView(person, state.accounts.firm.cash, countFirmStaff(state) < slots),
+      leavesInDays: leavesTick && Math.max(1, Math.ceil((leavesTick - state.tick) / TICKS_PER_DAY)),
+    })),
     slots,
     salariesPerMinute: members.reduce((sum, member) => sum + member.salaryPerMinute, 0),
     invested: members.reduce((sum, { desk }) => sum + (desk?.invested ?? 0), 0),
@@ -438,7 +445,11 @@ function getSkillViews(person: StaffCandidate | StaffMember): SkillView[] {
   )
 }
 
-function getCandidateView(candidate: StaffCandidate, cash: number, hasSeat: boolean): CandidateView {
+function getCandidateView(
+  candidate: StaffCandidate,
+  cash: number,
+  hasSeat: boolean,
+): Omit<CandidateView, 'leavesInDays'> {
   const archetype = ARCHETYPES_BY_ID.get(candidate.archetypeId)
   let blockedReason: string | null = null
   if (!hasSeat) blockedReason = 'No free seat'
@@ -451,6 +462,7 @@ function getCandidateView(candidate: StaffCandidate, cash: number, hasSeat: bool
     description: archetype?.description ?? '',
     spriteId: archetype?.spriteId ?? '',
     skills: getSkillViews(candidate),
+    potential: getPotentialGuess(candidate),
     hireCost: candidate.hireCost,
     salaryPerMinute: candidate.salaryPerMinute,
     canHire: blockedReason === null,
@@ -527,6 +539,7 @@ function getStaffView(state: GameState, member: StaffMember): StaffView {
     level: member.level,
     xpShare: member.level < MAX_STAFF_LEVEL ? member.xp / getXpToNextLevel(member.level) : null,
     skills: getSkillViews(member),
+    potential: getPotentialGuess(member),
     morale: member.morale,
     burnout: member.burnout,
     burnoutWarning,
