@@ -72,6 +72,7 @@ Engine functions are pure: they return a new state and never mutate the one they
 | `src/engine/materials.ts`, `materialsView.ts` | Raw materials: contracts with suppliers, permits and own mines, and derived values |
 | `src/engine/exposure.ts` | How much money an account has in each company, ETFs included |
 | `src/engine/management.ts` | The CEO and the team of a subsidiary: what they do, and whom the CEO picks |
+| `src/engine/extraMoney.ts` | What the CEO of a subsidiary does with extra money from its owner |
 | `src/engine/departments.ts`, `workforce.ts` | Officers who use a budget, and workers as numbers |
 | `src/engine/listings.ts`, `stockMarket.ts` | What can be traded now, and how companies join and leave |
 | `src/engine/supply.ts` | How many shares are left to buy, and what scarcity does to the price |
@@ -239,8 +240,10 @@ Every company runs on the same model: the player's own, a subsidiary, a supplier
 - `MANAGEMENT_POSTS` has one `duty` per job, and `getDutySkill` in `management.ts` says how well it is done. A vacant job is done by the CEO on the side. `companyModifiers` of a skill step are combined only by `getManagementModifiers`.
 - `groupIncome` on the owner is what subsidiaries earn, what buying from them saves, and what contracts for raw materials bring. It is a negative cost in `companyEffects.ts`, so the account, the reports and the stock price all include it, without any payment of its own. All of it is at normal prices. What today's prices add is in `swing`, which `getResults` counts like every other unusual price.
 - `SUPPLY_SAVING` by the CEO's skill sets what a supplier saves its owner. A fixed supplier also limits the quality (`suppliers`), so the player can switch back to the open market with `setSupplier`.
+- `setExtraMoney` gives a subsidiary a share of its sales on top (`extraMoney.ts`). It counts as a cost, so the owner pays it by the normal way. The CEO spends what was saved up on one of `EXTRA_USES`, picked with `decide`. `MONEY_WELL_SPENT` says how much of it does what it should. Know-how from courses fades, and a buyer does not pay for it. To add a use, append one entry.
 - Subsidiaries have their own random numbers and never change the luck of the market.
-- To remove them, delete `subsidiaries.ts`, `management.ts`, the view, the tab, the actions, the stage and the two effect sources.
+- To remove them, delete `subsidiaries.ts`, `management.ts`, `extraMoney.ts`, the view, the tab, the actions, the stage and the three effect sources.
+- The `extra-money` scenario checks that a good CEO makes something of extra money and a weak one wastes it.
 - The `subsidiaries` scenario checks that a good CEO pays off, and that each branch of the CEO is best somewhere: the talent magnet in a large rich company, the cost cutter with thin margins, the group player in a supplier. `takeovers` checks what buying stocks brings for the money.
 - Not built yet: subsidiaries that buy companies, buying only a part of one, shareholders who refuse, several suppliers for one input, and orders of the owner as demand for its supplier.
 
@@ -306,7 +309,6 @@ Where the next parts go:
 | More customers for a full company | Whatever raises `marketAnnual`, such as regions |
 | Buying only parts of a company, or a board that fights back | `getTender` and `getTakeoverOffer` |
 | Mergers, or a rival's know-how for the owner | An action that changes both companies, or a factor in `getResearchCost` |
-| Extra money for a subsidiary | A budget in `management`, read by `getManagementCosts` |
 | Limited workers per region | A limit in the options of the hiring department |
 | Demand of companies for goods | A push source in `goodsMarket.ts` |
 | Contracts for parts | `getContractOffers`, and `suppliers` of a product line for the quality |

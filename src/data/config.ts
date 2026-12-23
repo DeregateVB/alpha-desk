@@ -508,6 +508,18 @@ export const APPLICANT_SKILL = { mean: 45, spread: 18 } as const
 export const MANAGEMENT_WAGE = { base: 10_000, growth: 0.034 } as const
 /** A CEO earns this many times as much as a manager of the same skill. */
 export const CEO_WAGE = 2
+/** What an owner can give a subsidiary on top, as a share of its sales per year. */
+export const EXTRA_MONEY_SHARES: readonly number[] = [0, 0.005, 0.01, 0.02, 0.04]
+/** Days between two times that a CEO spends it. */
+export const EXTRA_MONEY_DAYS = 42
+/** The most that trained workers save, as a share of all costs. */
+export const KNOW_HOW_SAVING = 0.08
+/** Half of that takes this much well spent money, as a share of the costs of a year. */
+export const KNOW_HOW_COST = 0.08
+/** Share of the know-how that is lost each year, when people leave. */
+export const KNOW_HOW_LOSS = 0.25
+/** How good something seems that only shows off, as a share of its price. */
+export const SHOW_OFF_APPEAL = 2.5
 /** Years that count when a CEO asks what growth is worth. */
 export const TEAM_GROWTH_YEARS = 3
 

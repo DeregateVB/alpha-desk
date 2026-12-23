@@ -13,12 +13,14 @@ import {
   sellSubsidiary,
   sendAsCeo,
   setCeoSkillPlan,
+  setExtraMoney,
   setSupplier,
   takeOverCompany,
   type ActionResult,
 } from '../src/engine/actions'
 import { createCompany, getResults } from '../src/engine/company'
 import { getExposure } from '../src/engine/exposure'
+import { getKnowHowSaving } from '../src/engine/extraMoney'
 import { getMainCompany } from '../src/engine/factory'
 import { MANAGER_SLOT } from '../src/engine/keyPeople'
 import { getMarket } from '../src/engine/listings'
@@ -27,7 +29,7 @@ import { migrateSave } from '../src/engine/save'
 import { getSkillTree } from '../src/engine/skillTree'
 import { createInitialState } from '../src/engine/state'
 import { closeCompany } from '../src/engine/stockMarket'
-import { getSupplies, getTakeoverOffer, getTakeoverOffers } from '../src/engine/subsidiaries'
+import { getSaleValue, getSupplies, getTakeoverOffer, getTakeoverOffers } from '../src/engine/subsidiaries'
 import { getGroupView } from '../src/engine/subsidiaryView'
 import type { AccountState, CompanyState, GameState } from '../src/types/game'
 import { runDays } from './helpers'
@@ -289,4 +291,53 @@ test('money in an ETF counts for each of its stocks', () => {
   const sum = (id: string) => [...hold(id).values()].reduce((all, { throughFunds }) => all + throughFunds, 0)
   expect(sum('adx')).toBeCloseTo(10 * (state.assets.adx?.price ?? 0))
   expect(sum('adxi')).toBeCloseTo(-10 * (state.assets.adxi?.price ?? 0))
+})
+
+// Extra money -----------------------------------------------------------------------------
+
+const cashAfter = (state: GameState) => getAccount(state, getMain(state).id)?.cash ?? 0
+
+test('extra money is paid by the owner, and a good CEO makes more of it', () => {
+  const plain = own(1e9, 90)
+  // Nobody learns much more about a product that is far ahead already.
+  const after = (skill: number) => {
+    const state = own(1e9, skill)
+    const lines = get(state).lines.map((line) => ({ ...line, technology: 40 }))
+    return runDays(unwrap(setExtraMoney(change(state, SUPPLIER, { lines }), SUPPLIER, 0.04)), 200)
+  }
+  expect(setExtraMoney(plain, SUPPLIER, 0.123).ok).toBe(false)
+  expect(setExtraMoney(plain, 'nobody', 0.01).ok).toBe(false)
+
+  const first = runDays(unwrap(setExtraMoney(plain, SUPPLIER, 0.04)), 5)
+  expect(cashAfter(first)).toBeLessThan(cashAfter(runDays(plain, 5)))
+
+  const saved = (skill: number) => getKnowHowSaving(get(after(skill)))
+  expect(saved(95)).toBeGreaterThan(saved(5))
+})
+
+test('trained workers do not raise the price of a sale, and forget with time', () => {
+  const state = own()
+  const { management } = get(state)
+  if (!management) throw new Error('No management')
+  const trained = change(state, SUPPLIER, {
+    management: { ...management, extraMoney: { share: 0, fund: 0, knowHow: 5e6, lastUse: null } },
+  })
+  expect(getKnowHowSaving(get(trained))).toBeGreaterThan(0)
+  expect(getSaleValue(trained, get(trained))).toBe(getSaleValue(state, get(state)))
+  const later = get(runDays(trained, 100)).management?.extraMoney?.knowHow ?? 0
+  expect(later).toBeLessThan(5e6)
+  expect(later).toBeGreaterThan(4e6)
+})
+
+test('a save keeps extra money and repairs a broken one', () => {
+  const state = runDays(unwrap(setExtraMoney(own(), SUPPLIER, 0.01)), 100)
+  const loaded = migrateSave(JSON.parse(JSON.stringify(state)))
+  expect(loaded?.companies[SUPPLIER]?.management).toEqual(get(state).management)
+  const { management } = get(state)
+  const broken = change(state, SUPPLIER, {
+    management: { ...management!, extraMoney: { share: -1, lastUse: 3 } as never },
+  })
+  expect(migrateSave(JSON.parse(JSON.stringify(broken)))?.companies[SUPPLIER]?.management?.extraMoney).toEqual(
+    { share: 0, fund: 0, knowHow: 0, lastUse: null },
+  )
 })

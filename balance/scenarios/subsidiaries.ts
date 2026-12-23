@@ -83,6 +83,9 @@ const createVariant = (situation: Situation, skill: number, name = '', perks: st
   world: withoutEvents,
 })
 
+export const createSupplierGroup = (seed: number, skill: number): GameState =>
+  createGroup(seed, SUPPLIER, skill, [])
+
 const skills = [20, 50, 90].map((skill) => createVariant(SUPPLIER, skill))
 const [poor, usual, great] = skills
 
