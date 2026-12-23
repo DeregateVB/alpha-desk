@@ -14,6 +14,7 @@ import { createInitialState } from '../src/engine/state'
 import { getKnownTraits, getShowDay, getTraitPriceMult } from '../src/engine/traits'
 import type { GameState } from '../src/types/game'
 import saveV4 from './save-v4.json'
+import savedTalks from './saves/hidden-sides-v6.json'
 
 const reload = (state: GameState) => migrateSave(JSON.parse(JSON.stringify(state)))
 
@@ -109,6 +110,15 @@ test('the hiring manager of a factory finds out about its candidates', () => {
   const state = pass(result.state, 20 * INTERVIEW_INTERVAL_DAYS)
   expect(Object.keys(state.insight.opinions).length).toBeGreaterThan(0)
   expect(getInsight(state, id)).toBe(20 * INTERVIEW_INTERVAL_DAYS)
+})
+
+test('a save with talks in it loads, and the talks go on', () => {
+  const state = migrateSave(savedTalks)
+  if (!state) throw new Error('No save')
+  expect(state.insight).toEqual(savedTalks.insight)
+  expect(Object.keys(state.insight.opinions).length).toBeGreaterThan(5)
+  const [id = ''] = Object.keys(state.insight.opinions)
+  expect(getInsight(pass(state, 200), id)).toBeGreaterThan(getInsight(state, id))
 })
 
 test('what is known survives a reload, and an old team has no secrets', () => {

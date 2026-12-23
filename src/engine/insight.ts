@@ -22,6 +22,7 @@ import { getPersonModifiers } from './person'
 import { getJobSeekers } from './recruits'
 import { getSubsidiaries } from './subsidiaries'
 import { findPostHolder, getEffectiveness, isWorking } from './staffMember'
+import { isFeatureOn } from './switches'
 import { getBornTraits, getKnownTraits, type Born } from './traits'
 
 /**
@@ -38,9 +39,9 @@ export const createInsight = (seed: number): InsightState => ({
   rngState: (seed ^ 0x6c8e9cf5) >>> 0,
 })
 
-/** Days that someone is known for. */
+/** Days that someone is known for. Without this feature nobody has secrets. */
 export const getInsight = ({ insight }: Pick<GameState, 'insight'>, id: string): number =>
-  insight.days[id] ?? 0
+  isFeatureOn('hiddenSides') ? (insight.days[id] ?? 0) : INSIGHT_FULL_DAYS
 
 /** From 0 for a stranger to 1 for someone without secrets. */
 export const getInsightShare = (state: Pick<GameState, 'insight'>, id: string): number =>
@@ -205,6 +206,7 @@ function forget(state: GameState): GameState {
 
 /** One day of working together. Also goes on in AFK mode, because it harms nobody. */
 export function workTogether(state: GameState): GameState {
+  if (!isFeatureOn('hiddenSides')) return state
   const resting = new Set(state.staff.filter((member) => !isWorking(member)).map(({ id }) => id))
   return [...getFirmPeople(state), ...getCompanyPeople(state)]
     .filter(({ id }) => !resting.has(id))

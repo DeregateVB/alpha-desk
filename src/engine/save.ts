@@ -1,3 +1,4 @@
+import { CONTRIBUTIONS } from '../data/contributions'
 import { ETFS } from '../data/assets'
 import {
   AUTOMATION_LOG_LENGTH,
@@ -15,6 +16,7 @@ import {
   MIN_SKILL,
   STAKE_HISTORY_LENGTH,
   TICKS_PER_DAY,
+  USUAL_LEADER_SPENDING,
 } from '../data/config'
 import { CLIENT_TYPES_BY_ID } from '../data/clients'
 import { EQUIPMENT_BY_ID } from '../data/equipment'
@@ -30,6 +32,7 @@ import { KEY_POSTS } from '../data/keyPeople'
 import { MANAGEMENT_POSTS } from '../data/management'
 import { MINES_BY_ID } from '../data/mines'
 import { REGIONS_BY_ID } from '../data/regions'
+import { WISHES_BY_ID } from '../data/wishes'
 import { SITE_TIERS_BY_ID } from '../data/sites'
 import { SITE_UPGRADES_BY_ID } from '../data/siteUpgrades'
 import { ARCHETYPES_BY_ID, CANDIDATES_BY_ID } from '../data/staff'
@@ -57,6 +60,8 @@ import type {
   CompanyState,
   DepartmentState,
   Constituent,
+  Contribution,
+  ContributionKind,
   DeskPosition,
   DeskState,
   DeskTrade,
@@ -69,6 +74,7 @@ import type {
   SupplyContract,
   FactorySite,
   RegionState,
+  Mind,
   Fleet,
   FreightContract,
   Find,
@@ -100,6 +106,8 @@ import type {
   RiskState,
   StaffCandidate,
   StaffMember,
+  HelpEffect,
+  InfluenceLink,
   StaffPotential,
   StaffRole,
   StaffSkills,
@@ -128,6 +136,7 @@ import { CEO_ROLE } from './management'
 import { cleanItems, FEAT_IDS } from './items'
 import { MANAGER_SLOT } from './keyPeople'
 import { catchUp } from './firmPath'
+import { createMind } from './minds'
 import { hasManager } from './plants'
 import { createFund } from './fund'
 import { clampGoodPrice, createGoods } from './goods'
@@ -396,6 +405,47 @@ function hydrateSkillPlans(raw: unknown): GameState['skillPlans'] {
   return plans
 }
 
+const isHelpEffect = (value: unknown): value is HelpEffect =>
+  value === 'found' || value === 'convinced' || value === 'agreed'
+
+const isContributionKind = (value: unknown): value is ContributionKind =>
+  typeof value === 'string' && Object.hasOwn(CONTRIBUTIONS, value)
+
+const hydrateParts = (raw: unknown): Contribution[] =>
+  (Array.isArray(raw) ? raw : []).flatMap((entry): Contribution[] => {
+    const { kind, personId, personName, effect, money } = toRecord(entry)
+    if (!isContributionKind(kind) || typeof personId !== 'string') return []
+    return [
+      {
+        kind,
+        personId,
+        personName: typeof personName === 'string' ? personName : personId,
+        effect: isHelpEffect(effect) ? effect : null,
+        money: typeof money === 'number' && Number.isFinite(money) ? money : null,
+      },
+    ]
+  })
+
+/** Drops what people did who are gone, and repeats. */
+function hydrateInfluence(raw: unknown, staff: readonly StaffMember[]): InfluenceLink[] {
+  const links = new Map<string, InfluenceLink>()
+  for (const entry of Array.isArray(raw) ? raw : []) {
+    const { kind, fromId, toId, times, decisive, money } = toRecord(entry)
+    const from = staff.find(({ id }) => id === fromId)
+    const to = staff.find(({ id }) => id === toId)
+    if (!isContributionKind(kind) || !from || !to) continue
+    links.set(`${kind}:${from.id}:${to.id}`, {
+      kind,
+      fromId: from.id,
+      toId: to.id,
+      times: toNumber(times, 0, 0),
+      decisive: toNumber(decisive, 0, 0),
+      money: toNumber(money, 0),
+    })
+  }
+  return [...links.values()]
+}
+
 /** Drops positions without a trader or without the shares: those are the player's. */
 function hydrateDesk(
   raw: unknown,
@@ -418,7 +468,7 @@ function hydrateDesk(
     if (positions.some((p) => p.traderId === traderId && p.assetId === assetId && p.accountId === accountId)) continue
     const free = getFreeHolding({ desk: { positions } }, account, assetId)
     if (!free || free.shares < shares - SHARE_ROUNDING) continue
-    const { analystId, share } = toRecord(research)
+    const { analystId, share, effect } = toRecord(research)
     positions.push({
       traderId,
       accountId: account.id,
@@ -427,12 +477,12 @@ function hydrateDesk(
       costBasis: toNumber(rest.costBasis, free.costBasis * (shares / free.shares), 0),
       costs: toNumber(rest.costs, 0, 0),
       openedTick: toPastTick(rest.openedTick),
-      research: typeof analystId === 'string' ? { analystId, share: toShare(share, 0) } : null,
+      research: typeof analystId === 'string' ? { analystId, share: toShare(share, 0), ...(isHelpEffect(effect) && { effect }) } : null,
     })
   }
 
   const trades = (Array.isArray(saved.trades) ? saved.trades : []).flatMap((entry): DeskTrade[] => {
-    const { traderId, traderName, assetId, actionType, reason, profit, critical, ...rest } = toRecord(entry)
+    const { traderId, traderName, assetId, actionType, reason, profit, critical, parts, ...rest } = toRecord(entry)
     if (typeof traderId !== 'string' || typeof assetId !== 'string') return []
     if (!isKnownAsset({ listings }, assetId) || (actionType !== 'buy' && actionType !== 'sell')) return []
     return [
@@ -447,6 +497,7 @@ function hydrateDesk(
         reason: typeof reason === 'string' ? reason : '',
         profit: typeof profit === 'number' ? profit : null,
         ...(typeof critical === 'number' && { critical }),
+        parts: hydrateParts(parts),
       },
     ]
   })
@@ -804,9 +855,27 @@ function hydrateLines(raw: unknown, fallback: ProductLine[]): ProductLine[] {
  * Every stock has a company. Others, such as one the player founded, are described
  * by the save alone.
  */
+/**
+ * A stock that an update added knows as much as most others by now. Otherwise the makers
+ * of a new part would hold back everyone who needs it.
+ */
+function catchUpNewStocks(companies: Record<CompanyId, CompanyState>, saved: RawRecord): void {
+  const known = Object.values(saved).flatMap((entry) =>
+    hydrateLines(toRecord(entry).lines, []).map(({ technology }) => technology),
+  )
+  if (known.length === 0) return
+  const usual = Math.max(1, Math.round(known.reduce((sum, level) => sum + level, 0) / known.length))
+  for (const [id, company] of Object.entries(companies)) {
+    if (Object.hasOwn(saved, id)) continue
+    const lines = company.lines.map((line) => ({ ...line, quality: usual, technology: usual }))
+    companies[id] = { ...company, lines }
+  }
+}
+
 function hydrateCompanies(raw: unknown, { stocks }: Market): Record<CompanyId, CompanyState> {
   const saved = toRecord(raw)
   const companies = createCompanies(stocks)
+  catchUpNewStocks(companies, saved)
   for (const [id, entry] of Object.entries(saved)) {
     const { name, ownerId, revenueAnnual, netMargin, demandAnnual, leader, strain, trust } = toRecord(entry)
     const { lines, workers, departments, lossDays, fixedCostsAnnual, factory } = toRecord(entry)
@@ -895,13 +964,14 @@ function hydrateRegions(raw: unknown): FactoryState['regions'] {
   const saved = toRecord(raw)
   return Object.fromEntries(
     LED_REGIONS.filter(({ id }) => Object.hasOwn(saved, id)).map(({ id }): [string, RegionState] => {
-      const { leader, reviewTick, rngState } = toRecord(saved[id])
+      const { leader, reviewTick, rngState, spending } = toRecord(saved[id])
       return [
         id,
         complete<RegionState>({
           leader: hydrateKeyPerson(leader, LEADER_ROLE),
           reviewTick: toNumber(reviewTick, 0, 0),
           rngState: typeof rngState === 'number' ? toNumber(rngState, 1, 0) >>> 0 : null,
+          spending: Math.min(1, toNumber(spending, USUAL_LEADER_SPENDING, 0)),
         }),
       ]
     }),
@@ -996,7 +1066,7 @@ function hydrateKeyPeople(
 
 /** People from before skill trees start at level 1. */
 function hydrateKeyPerson(raw: unknown, role: string): KeyPerson | null {
-  const { id, name, traits, skill, salaryAnnual, level, xp, perks, skillPlan } = toRecord(raw)
+  const { id, name, traits, skill, salaryAnnual, level, xp, perks, skillPlan, mind } = toRecord(raw)
   if (typeof id !== 'string' || typeof name !== 'string') return null
   return {
     id,
@@ -1009,7 +1079,16 @@ function hydrateKeyPerson(raw: unknown, role: string): KeyPerson | null {
     traits: readTraits(traits, { id, role }),
     perks: hydratePerks(perks),
     skillPlan: cleanPlan(skillPlan, role),
+    ...(isRecord(mind) && { mind: hydrateMind(mind) }),
   }
+}
+
+function hydrateMind({ wishId, trust }: RawRecord): Mind {
+  const fresh = createMind()
+  return complete<Mind>({
+    wishId: typeof wishId === 'string' && WISHES_BY_ID.has(wishId) ? wishId : null,
+    trust: Math.min(1, toNumber(trust, fresh.trust, 0)),
+  })
 }
 
 const hydrateLeader = ({ skill, boldness }: RawRecord): CompanyLeader => ({
@@ -1473,6 +1552,7 @@ function hydrate(save: RawRecord): GameState {
     rescue: isRecord(save.rescue) ? { owed: toNumber(save.rescue.owed, 0, 0) } : null,
     fund: hydrateFund(save.fund, { tick, accounts, assets, companies, goods, listings, stakes }),
     desk: hydrateDesk(save.desk, tick, staff, accounts, listings),
+    influence: hydrateInfluence(save.influence, staff),
     scouting: hydrateScouting(save.scouting, tick, defaults.scouting, companies),
     insight: hydrateInsight(save.insight, defaults.insight),
     stakes,

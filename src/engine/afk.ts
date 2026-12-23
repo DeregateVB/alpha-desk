@@ -33,6 +33,7 @@ import { getSalary } from './person'
 import { learnAtWork } from './staff'
 import { isWorking } from './staffMember'
 import { getUpkeepBreakdown } from './upkeep'
+import { whenOn } from './switches'
 
 /**
  * AFK mode: the player is away while the game stays open. `state.tick` stands still, and
@@ -116,8 +117,8 @@ const fromCosts: AfkSource = (state) => ({
 const AFK_SOURCES: readonly AfkSource[] = [
   fromPeople,
   fromDividends,
-  fromFund,
-  fromCompanies,
+  whenOn('hedgeFund', fromFund, () => ({})),
+  whenOn('ownCompany', fromCompanies, () => ({})),
   fromCosts,
 ]
 

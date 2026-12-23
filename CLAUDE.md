@@ -107,9 +107,12 @@ Engine functions are pure: they return a new state and never mutate the one they
 | `src/engine/briefing.ts`, `briefingView.ts` | The report for a player who comes back: when it opens and what it compares with, and what it says |
 | `src/engine/afk.ts` | AFK mode: what goes on while the player is away, and what it brings |
 | `src/engine/devMode.ts` | Dev mode, and the speeds that the player can pick |
+| `src/engine/switches.ts`, `switchList.ts` | Turns features and single entries off, and the names of all that can be |
 | `src/engine/tips.ts` | Analysts who follow the news: early tips, opinions and rumours |
 | `src/engine/companyPage.ts` | What the player can look up about a company |
+| `src/engine/influence.ts`, `happenings.ts` | Who had a part in what somebody else did, and the line about what just happened |
 | `src/engine/decision.ts` | How skill turns options into a choice |
+| `src/engine/minds.ts` | People with minds of their own: what the player asks them for, and how far they trust the player |
 | `src/engine/person.ts` | Bonuses of one person |
 | `src/engine/traits.ts` | What people are born with: how it is drawn, what it costs and what the player may see |
 | `src/engine/insight.ts` | How well the player knows each person, and who finds out more |
@@ -150,7 +153,7 @@ Engine functions are pure: they return a new state and never mutate the one they
 11. `runMaterials`: permits for mines arrive, contracts end, and mines get emptier, once per market day
 12. `runSubsidiaries`: CEOs run their companies, and owners hear what they earn, once per market day
 13. `runFactories`: customers come, permits arrive, lines get finished, and companies with an account are paid their result, once per market day
-14. `runRegions`: leaders of regions hire for vacant jobs, now and then
+14. `runRegions`: leaders of regions trust the player more or less, once per market day, and now and then hire for vacant jobs and buy lines
 15. `processBankruptcies`: closes companies that lost money for too long, once per market day
 16. `processFoundings`: new companies start, and good ones go public, once per market day
 17. `updateStakes`: stakes follow companies that went public or closed, once per market day
@@ -263,8 +266,9 @@ Every company runs on the same model: the player's own, a subsidiary, a supplier
 - What a company knows is a head start for its next product (`BRANCH_HEAD_START`), but never a condition.
 - A good with a `market` has buyers and rivals of its own. `wins` says how much each entry of `STRENGTH_SOURCES` counts there. That is what makes gaming computers different from servers.
 - `updateProductMarkets` compares buyers with all sales. A shortage brings every maker orders and a better price, so makers grow and founders join until it is crowded. So the best product changes, and always for a reason. Events move the buyers with `goodBuyers`, and must cancel out.
-- The `branches` scenario checks that each product earns money and that looking for buyers pays off.
-- Not built yet: several products on one site (a list instead of `productId`), a brand per product, parts such as memory and screens as goods of their own (append to `GOODS` and the recipes), stock that loses value, and rivals that add products (`addSales` works for every company).
+- The `branches` and `part-branches` scenarios check that each product earns money and that looking for buyers pays off.
+- Parts such as memory and screens are goods with a `market` that are no `endProduct`. `PARTS_PULL` of a shortage of computers reaches their makers. Scarce parts cost more, but a line never waits for them. The industry `computer-parts` makes them.
+- Not built yet: several products on one site (a list instead of `productId`), a brand per product, a plant that makes parts for the other plants of the same company (today a subsidiary does that), stock that loses value, and rivals that add products (`addSales` works for every company).
 
 **Plant teams.** Every site is a plant with its own `team`: a manager and the `KEY_POSTS` with the scope `plant`. Jobs with the scope `company`, such as logistics, exist once, in `factory.keyPeople`.
 
@@ -283,10 +287,12 @@ Every company runs on the same model: the player's own, a subsidiary, a supplier
 - A leader is a key person with the slot `leader:<region>` (`getLeaderSlot`). So hiring, learning, letting go and candidates use the normal actions. `factory.regions` holds the leader, the next review and their own luck.
 - A leader counts in three ways: their skill in all plants there (`REGION_LEADERSHIP`), their skill tree for the same plants, and their choices.
 - What they choose is in `regionStage.ts`. Every `LEADER_REVIEW_DAYS` they fill vacant jobs with `decide`, valued by `getYearlyWorth` with the normal rules, and plan what those people learn. They never let anyone go and never touch the main plant.
-- `getLeanings` in `regionStage.ts` is where leaders differ besides skill. It adds up what they are drawn to, now only their character (`leanings` in `LEADER_CANDIDATES`). A wish of the player, a friendship or a quarrel is one more source for `addLeanings`.
+- They also buy lines (`expand`), with at most `spending` of the company's cash at once, which the player sets. `getLineGain` counts the customers of the next years, so there is no sharp end to what is worth buying. Then what a leader likes can decide the close cases.
+- Besides skill, leaders differ in their character (`leanings` in `LEADER_CANDIDATES`) and in what the player asks them for (`mind`, see "Minds and wishes"). Every hire and order is in the journal with the leader's own reason.
 - The `region-leaders` scenario checks that large plants need a leader, that a better one is worth more there, and that the best one is too expensive for small plants.
 - To remove leaders, delete `regionStage.ts`, their part of `regionView.ts`, `fromLeader`, `LEADER_CANDIDATES`, the tree and the scenario. Regions go on without them.
-- Not built yet: leaders who buy lines or build plants with a budget (a step in `reviewRegion`), who replace or promote people, wishes that the player can give them, customers and workers per region (`finishWork` and the hiring department), and more regions.
+- The `leader-wishes` scenario checks that wishes change what a leader does, and that none is a mistake.
+- Not built yet: leaders who build plants (a step in `reviewRegion`), who replace or promote people, customers and workers per region (`finishWork` and the hiring department), and more regions.
 
 **Working conditions.** `conditions.ts` holds the mood of the workers, cleanliness and what site upgrades do.
 
@@ -329,15 +335,15 @@ Every company runs on the same model: the player's own, a subsidiary, a supplier
 - The `subsidiaries` scenario checks that a good CEO pays off, and that each branch of the CEO is best somewhere: the talent magnet in a large rich company, the cost cutter with thin margins, the group player in a supplier. `takeovers` checks what buying stocks brings for the money.
 - Not built yet: subsidiaries that buy companies, buying only a part of one, shareholders who refuse, several suppliers for one input, and orders of the owner as demand for its supplier.
 
-**Raw materials.** Goods that are `raw` come from the ground. `getNeed` counts them along the whole chain, so a maker of cars also needs ore. Everything here is in `materials.ts`.
+**Raw materials and parts.** Goods that are `raw` come from the ground. `getNeed` counts them along the whole chain, so a maker of cars also needs ore. Everything here is in `materials.ts`.
 
-- A `SupplyContract` fixes the price of one material for `CONTRACT_DAYS`, for as much as the company needs on that day. It is a bet: the maker's own product gets dearer with its inputs anyway, so a contract pays off when the price rises and costs when it falls. The price holds a part of what is unusual today (`CONTRACT_PRICE_WEIGHT`) plus `CONTRACT_MARGIN`. Small suppliers are cheaper, but the contract ends if one goes bankrupt.
+- A `SupplyContract` fixes the price of one of the `SUPPLY_GOODS`, a raw material or a part, for `CONTRACT_DAYS`, for as much as the company needs on that day. It is a bet: the maker's own product gets dearer with its inputs anyway, so a contract pays off when the price rises and costs when it falls. The price holds a part of what is unusual today (`CONTRACT_PRICE_WEIGHT`) plus `CONTRACT_MARGIN`. Small suppliers are cheaper, but the contract ends if one goes bankrupt.
 - A mine is a subsidiary with a CEO, from `MINES`. The player gets a permit (`claims`), then builds it. So who runs it, what it saves its owner and how it is sold needs no code of its own.
 - It earns with the price of its material. `mine.left` falls with what it sells, and an empty mine closes. `getSaleValue` counts only the years that are left, and never more than it cost to build.
 - `MINE_COST_RISE` makes each further one of a kind dearer, because the best places go first.
 - The `mines` scenario checks that each kind pays off without being a money machine, and that contracts signed without a look at the price cost a little.
 - To remove it, delete `materials.ts`, its view, tab, registry, stage and actions, and the three fields on `CompanyState`. Mines in a save go on as normal subsidiaries.
-- Not built yet: contracts for parts that are not raw, contracts for longer or for less than everything, a buyer who signs them (an officer with `decide`), finding deposits of different size (a roll in `createMine`), upgrades of a mine, events for crops and timber, and mines of rivals that run empty (give them `mine`).
+- Not built yet: contracts for parts without a `market`, contracts for longer or for less than everything, a buyer who signs them (an officer with `decide`), finding deposits of different size (a roll in `createMine`), upgrades of a mine, events for crops and timber, and mines of rivals that run empty (give them `mine`).
 
 **Goods.** The inputs of a good are its recipe. Once a day its price follows its costs (`passOn`, `delayDays`) and the pushes in `goodsMarket.ts`. A stock only counts `GOOD_PRICE_PERSISTENCE` of an unusual price, because most of it passes. Events push goods with `goodPrices`.
 
@@ -393,7 +399,7 @@ Where the next parts go:
 | Mergers, or a rival's know-how for the owner | An action that changes both companies, or a factor in `getResearchCost` |
 | Limited workers per region | A limit in the options of the hiring department |
 | Demand of companies for goods | A push source in `goodsMarket.ts` |
-| Contracts for parts | `getContractOffers`, and `suppliers` of a product line for the quality |
+| Contracts for all parts | `SUPPLY_GOODS`, and `suppliers` of a product line for the quality |
 | Another firm that the player's company builds itself | `createSubsidiary` in `newSubsidiary.ts` |
 
 ## Hidden gems and stakes
@@ -460,8 +466,29 @@ Where the next parts go:
 - `skill` on an option replaces the person's own, for example where an analyst helps.
 - `Leanings` are what a person is drawn to, whatever it is worth. An option says in `leans` which way it goes, and `decide` takes the leanings of the person. Character and what the player asks for are both leanings, joined by `addLeanings`. So the player nudges people and never forces them.
 - `picked.reason` says what spoke for a choice most, so that people can tell why they did it.
-- Only leaders of regions have leanings so far (`getLeaderLeanings`). More belong in one list of sources in a file of their own (character, and what the player asks for), so that no stage knows where a leaning comes from. A new direction is one word in `LeaningId`.
+- Only leaders of regions have leanings so far. `getLeanings` in `minds.ts` is the only place that adds them up, so that no stage knows where a leaning comes from. A new direction is one word in `LeaningId` and its words in `LEANING_WORDS`.
 - Everyone who decides uses this: traders, risk officers, office managers, analysts, officers of companies and CEOs. A new kind of leader does too.
+
+## Who helped whom
+
+- Peter's rule: the player must see what just happened, why, and who caused it. Only real numbers count. Never make up an effect to have something to show.
+- `decide` also works out what the person would have done with only their own skill and the same luck. `picked.help` says what the help did: `found`, `convinced` or `agreed`. It uses no extra random numbers, so it never changes the game.
+- A `Contribution` is one person's part in something that somebody else did. The stage keeps it with what happened, such as `parts` of a trade, and `noteContribution` adds it to `state.influence`, one entry per pair and kind. So it never grows with time.
+- An analyst's part in the money is the same share that `creditResult` gives them.
+- Another way to help is an id in `ContributionKind`, an entry in `CONTRIBUTIONS` in `src/data/contributions.ts`, and a call where it happens. It can be deleted again: saves drop unknown kinds.
+- The line on every tab shows what mattered most in the last `HAPPENING_DAYS`. Another part of the game joins with one entry in `HAPPENING_SOURCES`.
+- To remove it, delete both engine files, the registry, `Contributions.tsx`, `JustHappened.tsx`, the slice and `parts`.
+- Not built yet: people outside `state.staff` (`hydrateInfluence` and `getTeamwork` look names up there), the risk officer's stops, trades that an analyst talked someone out of (they leave no trade behind), and the factory.
+
+## Minds and wishes
+
+- `minds.ts` knows no job. A person has a character, which never changes, and a `Mind`: the wish of the player and trust in the player.
+- A wish from `WISHES` is a leaning like any other, times trust. So it nudges, counts more with someone who trusts the player, and never forces.
+- Trust moves slowly to what `TRUST_SOURCES` add up to: a free hand raises it, and so does a wish that suits the person. One against their nature lowers it. Each new wish costs a little, or the player would change it all the time. A new reason is one entry, and the UI shows it by itself.
+- `explain` turns the reason of a decision into words, and says so when it was the idea of the player.
+- To give wishes to someone else, such as a trader or a CEO: put `mind` on the person, pass `getLeanings(character, mind)` to `decide`, let the options say what they lean to, call `followTrust` once per market day, and use `askFor` in an action.
+- To remove wishes, delete `minds.ts`, `src/data/wishes.ts`, `mind` on `KeyPerson`, the action, `MindView` and the scenario, and pass the character alone.
+- Not built yet: goals in life, friends and rivals (more parts of `getLeanings`), rewards and talks (more `TRUST_SOURCES`), and overruling a decision for trust.
 
 ## Modifier pipeline
 
@@ -573,7 +600,7 @@ The player calls them perks. In the code, a perk is anything that changes how a 
 - `JUDGES` lists who finds out about people: the HR manager for the trading firm, and the best hiring manager for the factory. Each picks someone with `decide`. A talk is worth many days, by skill, and brings an opinion of what is still hidden, which can be wrong.
 - The guess of the potential gets narrower by the same number.
 - The UI must never show that something is hidden, only how well the player knows a person.
-- To remove hiding, delete `insight.ts`, its slice, stage and AFK step, the role with its people, tree and traits, `hideChance`, `isSecret`, and the days in `getKnownTraits`.
+- `hiddenSides` switches all of it off, and then nobody has secrets. To remove it, delete `insight.ts`, its slice, stage and AFK step, the role with its people, tree and traits, `hideChance`, `isSecret`, and the days in `getKnownTraits`.
 - Not built yet: the player asking HR to look at one person (a leaning in `talk`), a cheap trial period, HR that warns before someone leaves, leaders of regions as candidates, and a scenario for what HR is worth. The players in `balance/` do not hire recruits yet.
 
 ## Personal items
@@ -655,6 +682,19 @@ The player calls them perks. In the code, a perk is anything that changes how a 
 - Drift times average length should cancel out over a full cycle.
 - `state.macro.shiftTick` is the hidden truth. Rules and the UI must go through `getRegimeForecast`, which shows a shift only within `macroLeadTimeTicks`.
 
+## Switches
+
+Everything can be switched off without deleting it, to test the balance or because it is not good enough yet. What players have of it stays in their save, does nothing, and works again later.
+
+- `FEATURES` in `src/data/features.ts` lists whole features, and `SWITCHED_OFF` beside it is what is off for everyone. A key is `feature:clients`, or `perk:old-umbrella` for one entry.
+- In dev mode (`?dev`), a list at the bottom of the page turns them off and on while the game runs. It never counts in a normal game.
+- `npm run balance -- strategies --off feature:clients,job:floor` plays any scenario without them, `off` on a `Variant` does it for one variant, and the scenario `without` compares the game with and without each feature.
+- Ask as close to the source as possible: `partOf` for a stage in `tick.ts`, `whenOn` for an entry in a list of sources, `onlyOn` where a registry is offered, and `isFeatureOn` in the action that starts something. Never ask in `save.ts`, or a save would lose what is off.
+- An event is drawn before its switch is asked, so the luck of everything else stays the same.
+- Switches belong to the program, like the numbers in `config.ts`, and are not in `GameState`. No stage and no action may set one.
+- `tests/switches.test.ts` plays without each feature and without all entries of each kind, and checks that the switch does something.
+- Not built yet: a switch for research, quality and stakes, which other systems lean on. A department can be switched off instead.
+
 ## Automation
 
 - Rules are checked every `AUTOMATION_CHECK_INTERVAL_TICKS`, divided by `automationTickSpeedMult`. Cooldowns count normal ticks.
@@ -697,6 +737,8 @@ The player calls them perks. In the code, a perk is anything that changes how a 
 
 ## How to add things
 
+**Feature.** Append it to `FEATURES`, then ask for it as described in "Switches". A new registry gets a word in `SwitchKind` and a group in `SWITCH_GROUPS`.
+
 **Stock.** Append one line to `LISTED_STOCKS` in `src/data/stocks.ts`. It needs a sector from `SECTORS` and a `product` from `GOODS`. The logo comes from the sector until `public/sprites/assets/<id>.png` exists.
 
 **Fund.** Append to `ASSETS` in `src/data/assets.ts` and add its sprite. Set `kind: 'etf'` and `constituents` with weights that sum to 1 and refer to stocks only, not other ETFs. `inverse: true` makes it rise when they fall. `dividendYieldAnnual` is before the expense ratio. Existing saves pick the asset up on load. Never rename or delete a shipped id, because players would lose that holding.
@@ -710,6 +752,8 @@ The player calls them perks. In the code, a perk is anything that changes how a 
 **Branch of an industry.** Append to its list in `src/data/industries.ts`, such as `COMPUTERS`. The good needs a `market` in `GOODS`, and events with `goodBuyers` in pairs. To give another industry branches, set `branches` with its present product first. Never rename or delete a shipped one.
 
 **Region or leader.** Append to `REGIONS` or `LEADER_CANDIDATES` in `src/data/regions.ts`. Never rename or delete a shipped region. Leaders can go at any time.
+
+**Wish.** Append to `WISHES` in `src/data/wishes.ts`. One can be deleted at any time.
 
 **Mine, farm or other source of a raw material.** Append to `MINES` in `src/data/mines.ts`. The good must be `raw`. One can be deleted at any time.
 

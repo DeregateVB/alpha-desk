@@ -16,6 +16,7 @@ import { decide } from './decision'
 import { countSeatedStaff, OFFICE_ACCOUNTS } from './office'
 import { getPersonModifiers } from './person'
 import { findPostHolder, getEffectiveness, getOutput } from './staffMember'
+import { isFeatureOn } from './switches'
 
 /**
  * How clean the office is, and the cleaners. The office manager decides how many
@@ -35,7 +36,7 @@ export const getOfficeManager = (state: GameState): StaffMember | undefined =>
   findPostHolder(state, 'officeManager', OFFICE_ACCOUNTS)
 
 export const getCleaningCosts = (state: GameState): number =>
-  state.office.housekeeping.cleaners * CLEANER_WAGE_PER_MINUTE
+  isFeatureOn('cleanliness') ? state.office.housekeeping.cleaners * CLEANER_WAGE_PER_MINUTE : 0
 
 /** Where this many cleaners bring the office in the end. */
 export function getCleanlinessGoal(

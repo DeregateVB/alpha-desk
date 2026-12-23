@@ -1,0 +1,53 @@
+import type { LeaningId } from '../engine/decision'
+import type { WishDefinition } from '../types/game'
+
+/**
+ * What the player can ask people for. A wish is only a leaning like someone's own character,
+ * so it changes how they choose and never what they can do. To add one, append it here.
+ * Wishes can be deleted at any time.
+ */
+export const WISHES: readonly WishDefinition[] = [
+  {
+    id: 'grow',
+    name: 'Grow',
+    description: 'Buy more lines, even if it takes longer until they pay off.',
+    leanings: { growth: 1 },
+  },
+  {
+    id: 'best-people',
+    name: 'Hire the best',
+    description: 'Look for excellent people, even if they are expensive.',
+    leanings: { generous: 1 },
+  },
+  {
+    id: 'save-money',
+    name: 'Save money',
+    description: 'Hire cheap people and buy only what is really needed.',
+    leanings: { generous: -0.8, growth: -0.8 },
+  },
+]
+
+export const WISHES_BY_ID: ReadonlyMap<string, WishDefinition> = new Map(
+  WISHES.map((wish) => [wish.id, wish]),
+)
+
+/**
+ * Each leaning in words, toward 1 (`more`) and toward -1 (`less`). `trait` describes someone,
+ * and `reason` is what they say when it was what decided a choice.
+ */
+export const LEANING_WORDS: Readonly<
+  Record<LeaningId, Record<'more' | 'less', { trait: string; reason: string }>>
+> = {
+  bold: {
+    more: { trait: 'Takes risks', reason: 'It was a chance I had to take' },
+    less: { trait: 'Is careful', reason: 'It was the safe choice' },
+  },
+  generous: {
+    more: { trait: 'Likes to hire expensive people', reason: 'Good people have their price' },
+    less: { trait: 'Hates to pay high wages', reason: 'I do not pay more than I must' },
+  },
+  growth: {
+    more: { trait: 'Loves to build', reason: 'I want this region to be the largest' },
+    less: { trait: 'Grows with care', reason: 'One step at a time' },
+  },
+}

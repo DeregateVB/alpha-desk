@@ -51,6 +51,7 @@ import { averageOverPlants, getPlantLead } from './plants'
 import { getQualityStrength } from './quality'
 import { forkRng, nextGaussian, nextUniform } from './rng'
 import { getHeldShare } from './supply'
+import { whenOn } from './switches'
 
 /**
  * Why companies grow and shrink. Customers decide what a company could sell, by how
@@ -100,7 +101,7 @@ const STRENGTH_SOURCES: Readonly<Record<StrengthId, StrengthSource>> = {
   leader: leaderStrength,
   sales: salesStrength,
   trust: trustStrength,
-  brand: getBrandStrength,
+  brand: whenOn('brands', getBrandStrength, () => 0),
   stock: stockStrength,
 }
 

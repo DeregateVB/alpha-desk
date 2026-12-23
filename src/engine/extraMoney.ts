@@ -14,6 +14,7 @@ import type { CompanyState, ExtraMoneyState, GameState } from '../types/game'
 import { decide, readCurve } from './decision'
 import { getAppeal } from './quality'
 import { getResearchCost } from './research'
+import { onlyOn } from './switches'
 
 /**
  * Money that the owner gives a subsidiary on top of what it needs. It is saved up, and
@@ -135,7 +136,7 @@ export function runExtraMoney(state: GameState, before: CompanyState): CompanySt
 
   const { skill } = management.ceo
   const useful = extra.fund * readCurve(MONEY_WELL_SPENT, skill)
-  const options = EXTRA_USES.flatMap((use) => {
+  const options = onlyOn('extraUse', EXTRA_USES).flatMap((use) => {
     const value = use.getValue(state, company, useful, skill)
     const temptation = (use.appeal ?? 0) * extra.fund
     return value === null ? [] : [{ choice: use, value, scale: extra.fund, temptation }]

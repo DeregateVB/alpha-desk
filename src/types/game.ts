@@ -549,6 +549,8 @@ export interface RegionState {
   reviewTick: number
   /** Their own luck. Null until the first decision. */
   rngState: number | null
+  /** Most of the company's cash that the leader may spend on lines at once. */
+  spending: number
 }
 
 /** The people who work at one plant. Jobs for the whole company are in `FactoryState`. */
@@ -570,9 +572,27 @@ export interface FactoryManager {
   traits?: readonly string[]
 }
 
+/** Something that the player can ask people for. See `src/data/wishes.ts`. */
+export interface WishDefinition {
+  id: string
+  name: string
+  description: string
+  leanings: Leanings
+}
+
+/** What someone thinks of the player. Their character is not saved, because it never changes. */
+export interface Mind {
+  /** What the player asked for last. Null: they have a free hand. */
+  wishId: WishDefinition['id'] | null
+  /** From 0 to 1. */
+  trust: number
+}
+
 /** Someone who runs a factory or has a job in it, with what they learned there. */
 export interface KeyPerson extends FactoryManager, Learner {
   xp: number
+  /** Only people whom the player can ask for something. */
+  mind?: Mind
 }
 
 /** Work in a factory that takes skill: leading the workers, or a department. */
@@ -732,6 +752,8 @@ export interface GameState {
   /** The player's hedge fund. Its money is in the account `FUND_ID`. */
   fund: FundState | null
   desk: DeskState
+  /** Who helped whom so far. */
+  influence: InfluenceLink[]
   /** How far the trading firm has come. */
   firmPath: FirmPathState
   /** People who give the firm money to invest for a while. */
@@ -938,6 +960,7 @@ export type JournalKind =
   | 'report'
   | 'leaderChanged'
   | 'leaderHired'
+  | 'leaderBuilt'
   | 'breakthrough'
   | 'fundOpened'
   | 'fundClosed'
@@ -1477,7 +1500,40 @@ export interface DeskPosition {
   costs: number
   openedTick: number
   /** Whose research helped to pick it, and their share of the result. */
-  research: { analystId: string; share: number } | null
+  research: { analystId: string; share: number; effect?: HelpEffect } | null
+}
+
+/**
+ * What help did to a choice, with the same luck: they would not have noticed it alone, they
+ * would have chosen something else, or they would have done the same.
+ */
+export type HelpEffect = 'found' | 'convinced' | 'agreed'
+
+/** A way to have a part in what somebody else does. */
+export type ContributionKind = 'pick' | 'timing'
+
+/** The part of one person in something that somebody else did. */
+export interface Contribution {
+  kind: ContributionKind
+  personId: string
+  /** Their name at that time, because people leave. */
+  personName: string
+  /** Null if it was not written down. */
+  effect: HelpEffect | null
+  /** Their part in the result. Null while there is no result, or for help that is not paid for. */
+  money: number | null
+}
+
+/** All that one person has done for another in one way. */
+export interface InfluenceLink {
+  kind: ContributionKind
+  fromId: string
+  toId: string
+  times: number
+  /** How often it would have gone another way without them. */
+  decisive: number
+  /** Their part in the results so far. */
+  money: number
 }
 
 /** One order placed by a trader. Stays readable after they have left. */
@@ -1496,6 +1552,8 @@ export interface DeskTrade {
   profit: number | null
   /** What a critical trade brought on top. Part of the profit. */
   critical?: number
+  /** Who helped, and what it did. */
+  parts?: Contribution[]
 }
 
 export interface DeskState {
