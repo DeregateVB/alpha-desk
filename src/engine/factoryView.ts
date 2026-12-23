@@ -5,7 +5,6 @@ import {
   LOGISTICS_FIRM_FEE,
   MANAGER_HIRE_COST,
   MAX_STAFF_LEVEL,
-  MIN_LISTING_PROFIT,
   SPOT_FREIGHT_PRICE,
   RESEARCH_EFFORTS,
   STOCK_FAME_STRENGTH,
@@ -53,6 +52,7 @@ import {
   getLineOutput,
   getLeadership,
   getLineSlots,
+  getListingProfit,
   getMainCompany,
   getPermitDays,
   getSiteSlots,
@@ -353,7 +353,7 @@ export function getFactoryView(state: GameState): FactoryView | null {
       return { tier, days, slots, canApply: slots > 0 && cash >= tier.permitFee }
     }),
     manager: factory.manager && getKeyPersonView(factory.manager, MANAGER_SLOT, cash),
-    stock: getStockView(state, id, company, cash),
+    stock: getStockView(state, main, cash),
     candidates: MANAGER_CANDIDATES.map((manager) => getManagerView(manager, factory.manager, cash)),
     keyPosts: KEY_POSTS.map((post) => {
       const person = factory.keyPeople[post.id] ?? null
@@ -454,7 +454,11 @@ function getManagerView(
   return { manager: profile, hireCost, status: cash >= hireCost ? 'available' : 'tooExpensive' }
 }
 
-function getStockView(state: GameState, id: string, company: CompanyState, cash: number): StockView {
+function getStockView(
+  state: GameState,
+  { id, company, factory }: NonNullable<ReturnType<typeof getMainCompany>>,
+  cash: number,
+): StockView {
   const def = getMarket(state).byId.get(id)
   if (def?.kind === 'stock') {
     const price = state.assets[id]?.price ?? def.basePrice
@@ -472,10 +476,11 @@ function getStockView(state: GameState, id: string, company: CompanyState, cash:
       ordersGain: Math.exp(STOCK_FAME_STRENGTH * heldShare) - 1,
     }
   }
-  const isReady = getLastingProfit(state, company) >= MIN_LISTING_PROFIT
+  const minProfit = getListingProfit(factory)
+  const isReady = getLastingProfit(state, company) >= minProfit
   return {
     isListed: false,
-    minProfit: MIN_LISTING_PROFIT,
+    minProfit,
     options: (isReady ? FLOAT_OPTIONS : []).flatMap((share) => {
       const result = listOwnCompany(state, share)
       if (!result.ok) return []

@@ -492,8 +492,11 @@ export const LISTING_ROOM = 80
 export const FLOAT_OPTIONS: readonly number[] = [0.1, 0.25, 0.45]
 /** What the banks keep of the money from investors. */
 export const LISTING_FEE = 0.07
-/** Smaller companies are not worth the effort to investors. */
-export const MIN_LISTING_PROFIT = 2_000_000
+/**
+ * Investors want a yearly profit of this many founding loans first. A fixed sum would let a
+ * maker of cars go public in the first year and ride on all the growth still to come.
+ */
+export const LISTING_PROFIT_OF_LOAN = 1.25
 
 // Subsidiaries.
 /** Paid on top of what the owners ask, because the buyer gets to decide everything. */

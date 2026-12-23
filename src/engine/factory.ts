@@ -1,6 +1,7 @@
 import {
   CLEANER_WAGE_ANNUAL,
   DAYS_PER_YEAR,
+  LISTING_PROFIT_OF_LOAN,
   LOAN_INTEREST_ANNUAL,
   MAX_SKILL,
   MIN_SKILL,
@@ -53,6 +54,10 @@ export const createFactory = ({ id, foundingLoan }: IndustryDefinition): Factory
 
 export const getIndustry = ({ industryId }: FactoryState): IndustryDefinition =>
   INDUSTRIES_BY_ID.get(industryId) ?? INDUSTRIES[0]
+
+/** The yearly profit from which on investors want a part of the company. */
+export const getListingProfit = (factory: FactoryState): number =>
+  getIndustry(factory).foundingLoan * LISTING_PROFIT_OF_LOAN
 
 export const getSiteTier = ({ tierId }: FactorySite): SiteTier =>
   SITE_TIERS_BY_ID.get(tierId) ?? SITE_TIERS[0]
