@@ -128,20 +128,23 @@ export const DEPARTMENTS: readonly Department[] = [hiring, training]
 /** Who leads a department. Once officers are people, look them up here. */
 export const getOfficerSkill = ({ skill }: DepartmentState): number => skill
 
-/** Once per market day: budgets come in, and officers who have a decision due make it. */
+/**
+ * Once per market day: budgets come in, and officers who have a decision due make it.
+ * Companies take turns, so that not all of them decide on the same day.
+ */
 export function runDepartments(state: GameState, _dt: number, _mods: GameModifiers): GameState {
   if (state.tick % TICKS_PER_DAY !== 0) return state
   const day = state.tick / TICKS_PER_DAY
   let { rngState } = state
-  let companies: GameState['companies'] | null = null
+  const changed: GameState['companies'] = {}
 
-  for (const [id, before] of Object.entries(state.companies)) {
+  for (const [index, [id, before]] of Object.entries(state.companies).entries()) {
     let company = before
     for (const { id: departmentId, everyDays, getOptions } of DEPARTMENTS) {
       const current = company.departments[departmentId]
       if (!current) continue
       const department = { ...current, fund: current.fund + current.budgetAnnual / DAYS_PER_YEAR }
-      if (day % everyDays === 0) {
+      if ((day + index) % everyDays === 0) {
         const options = getOptions(state, company, department)
         const decision = decide(rngState, options, getOfficerSkill(department))
         rngState = decision.rngState
@@ -156,7 +159,8 @@ export function runDepartments(state: GameState, _dt: number, _mods: GameModifie
         departments: { ...company.departments, [departmentId]: department },
       }
     }
-    if (company !== before) companies = { ...(companies ?? state.companies), [id]: company }
+    if (company !== before) changed[id] = company
   }
-  return companies ? { ...state, companies, rngState } : state
+  if (Object.keys(changed).length === 0) return state
+  return { ...state, companies: { ...state.companies, ...changed }, rngState }
 }

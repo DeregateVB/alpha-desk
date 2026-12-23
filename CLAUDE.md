@@ -120,13 +120,16 @@ Every company runs on the same model: the player's own, a subsidiary, a supplier
 
 **Departments.** The owner sets a budget, an officer decides, a resource does the work. An officer picks from `getOptions` with `decide`. Officers are only a skill for now. When they become people with skill trees, change `getOfficerSkill`.
 
-**Quality.** `getLineQuality` is the lowest of the aim, the technology and the worst key input plus `QUALITY_STEP`. `getQualityDemand` says which levels are wanted, and `shareOutSupply` lets better parts fill in for sold-out ones. Nothing in the game sets a level above 1 yet.
+**Quality.** `getLineQuality` is the lowest of the aim, the technology and the worst key input plus `QUALITY_STEP`. `getQualityDemand` says which levels are wanted, and `shareOutSupply` lets better parts fill in for sold-out ones. Levels have no practical top (`MAX_QUALITY` is a safety net), so what keeps them apart is that each costs more research than the last. Nothing in the game sets a level above 1 yet.
+
+**Many companies.** Plan for a thousand and more. Look at all of them once and remember the result, as `getBestOffers` does, and never loop over all companies for each company. Measured on 2026-12-23: 1,000 companies with officers and workers take 4.5 ms per market day and 0.5 MB in the save, 5,000 take 25 ms and 2 MB. Browsers allow about 5 MB.
 
 Where the next parts go:
 
 | Part | Place |
 |---|---|
 | Logistics, research, repairs | A department each, and an effect source if it changes the results |
+| Research speed by company size | The value of the options in the research department |
 | Machines, sites, night shifts | An effect source with a `capacity` |
 | Brand | A field on the company and an effect that raises prices. Add that key to `CompanyEffects` |
 | CEO and style | A field on the company. The CEO's skill picks the officers |
