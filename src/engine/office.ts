@@ -1,4 +1,4 @@
-import { EQUIPMENT_RESALE_SHARE } from '../data/config'
+import { EQUIPMENT_RESALE_SHARE, OFFICE_REFUND_SHARE } from '../data/config'
 import { EQUIPMENT_BY_ID } from '../data/equipment'
 import { OFFICE_TIERS } from '../data/offices'
 import type {
@@ -21,6 +21,19 @@ export function getNextOfficeTier(state: GameState): OfficeTier | null {
   return OFFICE_TIERS[OFFICE_TIERS.indexOf(getOfficeTier(state)) + 1] ?? null
 }
 
+/** Null in the first office. */
+export function getPreviousOfficeTier(state: GameState): OfficeTier | null {
+  return OFFICE_TIERS[OFFICE_TIERS.indexOf(getOfficeTier(state)) - 1] ?? null
+}
+
+/** Cash that comes back for the current office when moving to a smaller one. */
+export const getOfficeRefund = (state: GameState): number =>
+  getOfficeTier(state).cost * OFFICE_REFUND_SHARE
+
+/** People who must go before the team fits into an office. */
+export const countTooMany = (state: GameState, tier: OfficeTier): number =>
+  Math.max(0, countFirmStaff(state) - tier.staffSlots)
+
 /** People who need a seat. Other accounts, such as a factory, seat their own. */
 export const countFirmStaff = (state: GameState): number =>
   state.staff.filter((member) => member.accountId === FIRM_ID).length
@@ -34,6 +47,17 @@ export const isInstalled = (state: GameState, itemId: string): boolean =>
 /** 0 when the player does not own the item. */
 export const getOwnedLevel = (state: GameState, itemId: string): number =>
   state.office.owned.find((owned) => owned.itemId === itemId)?.level ?? 0
+
+/** Installed gear that fits into an office. What was installed last goes to storage first. */
+export function getFittingGear(state: GameState, tier: OfficeTier): string[] {
+  let used = 0
+  return state.office.installedIds.filter((id) => {
+    const slots = EQUIPMENT_BY_ID.get(id)?.slots ?? 0
+    if (used + slots > tier.equipmentSlots) return false
+    used += slots
+    return true
+  })
+}
 
 export function getSlotUsage(state: GameState): SlotUsage {
   let used = 0

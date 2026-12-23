@@ -54,7 +54,11 @@ import type { MoveCause } from './market'
 import { getModifiers, getSourceModifiers } from './modifiers'
 import {
   countFirmStaff,
+  countTooMany,
+  getFittingGear,
   getNextOfficeTier,
+  getOfficeRefund,
+  getPreviousOfficeTier,
   getOfficeTier,
   getOwnedLevel,
   getResaleValue,
@@ -636,6 +640,17 @@ export interface OfficeUpgradeView {
   overheadCoverage: number
 }
 
+export interface OfficeDowngradeView {
+  name: string
+  refund: number
+  canMove: boolean
+  blockedReason: string | null
+  /** Pieces of gear that lose their slot. */
+  toStorage: number
+  /** Running costs if the player moved now. */
+  upkeepPerMinute: number
+}
+
 export interface EquipmentView {
   id: string
   name: string
@@ -676,6 +691,8 @@ export interface OfficeTabView {
   tiers: OfficeTierView[]
   /** Null in the best office. */
   upgrade: OfficeUpgradeView | null
+  /** Null in the first office. */
+  downgrade: OfficeDowngradeView | null
   seats: SlotUsage
   slots: SlotUsage
   installed: { id: string; name: string; slots: number }[]
@@ -696,6 +713,7 @@ export function getOfficeTabView(state: GameState): OfficeTabView {
     current: getTierView(getOfficeTier(state), 0),
     tiers,
     upgrade: getUpgradeView(state),
+    downgrade: getDowngradeView(state),
     seats: { used: countFirmStaff(state), total: getStaffSlots(state) },
     slots,
     installed: equipment.filter((item) => item.installed),
@@ -726,6 +744,25 @@ function getUpgradeView(state: GameState): OfficeUpgradeView | null {
     blockedReason: canUpgrade ? null : 'Not enough cash',
     upkeepPerMinute: after.upkeepPerMinute,
     overheadCoverage: after.overheadCoverage,
+  }
+}
+
+function getDowngradeView(state: GameState): OfficeDowngradeView | null {
+  const previous = getPreviousOfficeTier(state)
+  if (!previous) return null
+  const installedIds = getFittingGear(state, previous)
+  const tooMany = countTooMany(state, previous)
+  const after = { ...state, office: { ...state.office, tierId: previous.id, installedIds } }
+  return {
+    name: previous.name,
+    refund: getOfficeRefund(state),
+    canMove: tooMany === 0,
+    blockedReason:
+      tooMany === 0
+        ? null
+        : `${tooMany} of your team must leave first. It has ${previous.staffSlots} seats.`,
+    toStorage: state.office.installedIds.length - installedIds.length,
+    upkeepPerMinute: getUpkeepBreakdown(after).total,
   }
 }
 

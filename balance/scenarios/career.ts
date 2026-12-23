@@ -3,7 +3,15 @@ import { OFFICE_TIERS } from '../../src/data/offices'
 import { createInitialState } from '../../src/engine/state'
 import { beats, isReached, staysWithin } from '../checks'
 import { daysInDebt, reachOffice, teamSize, worth } from '../measures'
-import { buyAndHold, buyGear, hirePeople, moveOffice, saveForOffice, withHabits } from '../players'
+import {
+  buyAndHold,
+  buyGear,
+  hirePeople,
+  moveOffice,
+  planSkills,
+  saveForOffice,
+  withHabits,
+} from '../players'
 import type { Player, Scenario, Variant } from '../types'
 
 const createVariant = (id: string, label: string, player?: Player): Variant => ({
@@ -18,17 +26,17 @@ const index = createVariant('index', 'Buys the index fund', buyAndHold('adx'))
 const careful = createVariant(
   'careful',
   'Builds carefully',
-  withHabits(hirePeople(0.25), saveForOffice(0.3), buyGear(0.1)),
+  withHabits(planSkills, hirePeople(0.25), saveForOffice(0.3), buyGear(0.1)),
 )
 const small = createVariant(
   'small',
   'Hires but never moves',
-  withHabits(hirePeople(0.25), buyGear(0.1)),
+  withHabits(planSkills, hirePeople(0.25), buyGear(0.1)),
 )
 const eager = createVariant(
   'eager',
   'Spends all at once',
-  withHabits(hirePeople(1), moveOffice(1), buyGear(1)),
+  withHabits(planSkills, hirePeople(1), moveOffice(1), buyGear(1)),
 )
 
 const milestones = OFFICE_TIERS.slice(1).map((tier) => ({ tier, measure: reachOffice(tier) }))

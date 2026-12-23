@@ -130,6 +130,8 @@ export const MIN_RULE_ORDER = 10
 // Office and equipment.
 /** Share of everything paid for an item that selling it returns. */
 export const EQUIPMENT_RESALE_SHARE = 0.5
+/** Share of the price of an office that comes back when moving to a smaller one. */
+export const OFFICE_REFUND_SHARE = 0.5
 
 // Goods and companies.
 /** Goods never get further from their normal price than this many times, up or down. */

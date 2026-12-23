@@ -274,7 +274,7 @@ A bonus for a system that is not in the game yet is marked `dormant` in `BONUS_I
 
 ## Office and equipment
 
-- `upgradeOffice` moves up one tier at a time. There is no way back down.
+- `upgradeOffice` moves up one tier at a time. `downgradeOffice` moves down one and returns `OFFICE_REFUND_SHARE` of the price of the office left. Too many people block the move, or a full team could work without rent. Gear without a slot goes to storage.
 - `state.office` holds the tier, the owned items with their levels, and the installed ids. Slot usage is derived by `getSlotUsage` and never saved.
 - `buyEquipment` buys an item, or the next level of an owned one. Each level in the data states its full effect, not the change from the level before.
 - Gear in storage gives no bonus, costs no upkeep and takes no slot.
@@ -303,7 +303,7 @@ A bonus for a system that is not in the game yet is marked `dormant` in `BONUS_I
 - A variant is a starting state, plus an optional `player` that acts once per day and a `world` that bends the rules. A player is a list of habits from `players.ts`, which use normal actions.
 - A new number to watch is a `Measure` in `measures.ts`. A new system usually needs one habit and one scenario.
 - All variants play the same seeds. `UNCLEAR` means that chance could explain the result, so use more `--games`.
-- Build variants from the registries, such as `STAFF_CANDIDATES`, so that new content is measured without a change here.
+- Build variants from the registries, such as `STAFF_CANDIDATES`, so that new content is measured without a change here People come from `getJobSeekers`, which includes recruits.
 - The limits in the checks are opinions about good balance, not rules. A `PROBLEM` never fails `npm test`.
 - `src/` never imports from `balance/`. Only `run.js` knows Node. To compare two saved reports by machine, add an output format next to `formatReport`.
 

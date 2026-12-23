@@ -1,14 +1,16 @@
 import type { ReactNode } from 'react'
-import { upgradeOffice } from '../engine/actions'
+import { downgradeOffice, upgradeOffice } from '../engine/actions'
 import {
   getOfficeTabView,
   type BonusRow,
+  type OfficeDowngradeView,
   type OfficeTabView,
   type OfficeTierView,
   type OfficeUpgradeView,
 } from '../engine/selectors'
 import { gameStore, type GameSnapshot } from '../engine/store'
 import { BonusList, DORMANT_HINT } from './BonusList'
+import { ConfirmButton } from './ConfirmButton'
 import { EquipmentCard } from './EquipmentCard'
 import { Fact } from './Fact'
 import { formatBonus, formatMoney, formatPercent } from './format'
@@ -62,7 +64,7 @@ export function OfficeTab({ snapshot }: { snapshot: GameSnapshot }) {
 }
 
 function CurrentOffice({ view }: { view: OfficeTabView }) {
-  const { current, seats, slots, installed, upgrade } = view
+  const { current, seats, slots, installed, upgrade, downgrade } = view
   const next = view.tiers.find((tier) => tier.status === 'next')
   const full = seats.used >= seats.total
   return (
@@ -91,6 +93,7 @@ function CurrentOffice({ view }: { view: OfficeTabView }) {
           )}
         </div>
         <SlotBar slots={slots} installed={installed} />
+        {downgrade && <Downgrade downgrade={downgrade} />}
       </div>
       <div className="border-t border-line p-4 lg:border-t-0 lg:border-l">
         {upgrade && next ? (
@@ -99,6 +102,29 @@ function CurrentOffice({ view }: { view: OfficeTabView }) {
           <p className="text-xs text-muted">This is the best office in town.</p>
         )}
       </div>
+    </div>
+  )
+}
+
+function Downgrade({ downgrade }: { downgrade: OfficeDowngradeView }) {
+  const { name, refund, canMove, blockedReason, toStorage, upkeepPerMinute } = downgrade
+  return (
+    <div className="mt-auto flex flex-col items-start gap-2 border-t border-line pt-4">
+      <p className="text-xs text-muted tabular-nums">
+        Short of money? The {name} lowers running costs to {formatMoney(upkeepPerMinute)} / min.
+        {toStorage > 0 && ` ${toStorage} of your gear would go to storage.`}
+      </p>
+      {canMove ? (
+        <ConfirmButton
+          label={`Move to the ${name} and get ${formatMoney(refund)} back`}
+          onConfirm={() => gameStore.dispatch(downgradeOffice)}
+          className="rounded border border-line px-3 py-1.5 text-xs tabular-nums hover:bg-raised"
+        >
+          Move back and get {formatMoney(refund)}
+        </ConfirmButton>
+      ) : (
+        <p className="text-xs">{blockedReason}</p>
+      )}
     </div>
   )
 }
@@ -125,7 +151,7 @@ function Upgrade({ next, upgrade }: { next: OfficeTierView; upgrade: OfficeUpgra
         <span className={upgrade.overheadCoverage < 1 ? 'text-down' : 'text-up'}>
           {formatPercent(upgrade.overheadCoverage, 0)}
         </span>{' '}
-        of that. You cannot move back to a smaller office.
+        of that. Moving back later returns only part of the price.
       </p>
       <div className="mt-auto flex flex-wrap items-center gap-3">
         <button
@@ -222,7 +248,7 @@ function Panel({ children }: { children: ReactNode }) {
 }
 
 const TIER_STATUS: Readonly<Record<OfficeTierView['status'], string>> = {
-  past: 'Moved out',
+  past: 'Smaller',
   current: 'You are here',
   next: 'Next',
   later: '',
