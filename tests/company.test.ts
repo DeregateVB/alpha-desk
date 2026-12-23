@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import { STOCKS } from '../src/data/assets'
-import { DAYS_PER_YEAR, MAX_QUALITY } from '../src/data/config'
+import { DAYS_PER_YEAR } from '../src/data/config'
 import { GOODS, GOODS_BY_ID } from '../src/data/goods'
 import { createCompany, getFairValue, getResults } from '../src/engine/company'
 import { getBottleneck } from '../src/engine/companyEffects'
@@ -217,7 +217,7 @@ test('quality is limited by the aim, the technology and the worst key input', ()
   expect(getLineQuality(companies, { ...machines, technology: 1 })).toBe(1)
   // Bound to the own, weaker subsidiary.
   expect(getLineQuality(companies, { ...machines, suppliers: { metals: 'ownSteel' } })).toBe(2)
-  expect(getInputQuality(companies, machines, 'crops')).toBe(MAX_QUALITY)
+  expect(getInputQuality(companies, machines, 'crops')).toBe(Infinity)
 })
 
 test('nobody asks for parts that are better than anyone can use', () => {
@@ -228,7 +228,7 @@ test('nobody asks for parts that are better than anyone can use', () => {
   const demand = getQualityDemand(companies, 'metals')
   expect(demand[0]).toBeGreaterThan(0)
   expect(demand[1]).toBeCloseTo(demand[0] ?? 0)
-  expect(demand.slice(2).every((spending) => spending === 0)).toBe(true)
+  expect(demand).toHaveLength(2)
 })
 
 test('better parts fill in when the right ones are sold out, but never worse ones', () => {
@@ -241,6 +241,20 @@ test('better parts fill in when the right ones are sold out, but never worse one
     sold: [0, 0, 6, 8],
     unmet: [0, 0, 4, 0],
   })
+})
+
+test('levels can climb far, and a newcomer gets in one level above its suppliers', () => {
+  const companies = {
+    leader: makeCompany('metals', { lines: [makeLine('metals', 39)] }),
+    parts: makeCompany('electronics', { lines: [makeLine('electronics', 39)] }),
+    small: makeCompany('machines', { lines: [makeLine('machines', 1)] }),
+  }
+  expect(getLineQuality(companies, makeLine('machines', 40))).toBe(40)
+  expect(getLineQuality(companies, makeLine('machines', 41))).toBe(40)
+  // The low end keeps its own demand.
+  expect(getQualityDemand(companies, 'metals')[0]).toBeGreaterThan(0)
+  const state = { ...createInitialState(1), companies: { ...createInitialState(1).companies, ...companies } }
+  expect(reload(state)?.companies.leader?.lines[0]?.technology).toBe(39)
 })
 
 // Adding and removing ---------------------------------------------------------

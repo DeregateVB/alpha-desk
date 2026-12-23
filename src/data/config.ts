@@ -120,7 +120,8 @@ export const GOOD_PRICE_RANGE = 5
 export const GOOD_PRICE_PERSISTENCE = 0.15
 /** A product is at most this much better than its worst key input. 0 = both need the same level. */
 export const QUALITY_STEP = 1
-export const MAX_QUALITY = 10
+/** Only a safety net for broken saves. Research should get so hard that nobody comes near it. */
+export const MAX_QUALITY = 1_000
 /** Yearly wage of a newly hired worker at normal wages. It sets how many a company needs. */
 export const WORKER_WAGE_ANNUAL = 50_000
 
