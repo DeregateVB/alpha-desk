@@ -14,6 +14,7 @@ import { getCompanyFigures, type CompanyFigures } from './investors'
 import { getMarket } from './listings'
 import { getModifiers } from './modifiers'
 import { getActiveNews, getPastNews, type ActiveNews, type PastNews } from './news'
+import { getControl } from './ownership'
 
 /**
  * What anyone can look up about a company. It only reads what the engine already
@@ -179,6 +180,14 @@ const getVisibleStocks = (state: GameState): readonly StockDefinition[] => getMa
 /** Every company with a page, the largest first. */
 export const getCompanyDirectory = (state: GameState): CompanyEntry[] =>
   bySize(getVisibleStocks(state).map((def) => getEntry(state, def)))
+
+/** Companies that work in the background, too small for a page. */
+export function countHiddenCompanies(state: GameState): number {
+  const visible = new Set(getVisibleStocks(state).map(({ id }) => id))
+  return Object.keys(state.companies).filter(
+    (id) => !visible.has(id) && getControl(state.companies, id) === 'other',
+  ).length
+}
 
 /** Null for a company without a page, such as one that has left the market. */
 export function getCompanyPage(state: GameState, id: AssetId): CompanyPage | null {

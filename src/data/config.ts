@@ -155,6 +155,12 @@ export const TRUST_SPEED = 1
 export const OUTSIDE_RIVALS = 2
 /** How fast a company closes the gap to what it could sell, without a limit. */
 export const GROWTH_SPEED = 0.9
+/** Nobody goes for more than this, however much customers want. */
+export const MAX_GROWTH = 1.2
+/** Below this revenue a company counts as small: it changes faster, and rivals notice it less. */
+export const AGILE_BELOW = 400_000_000
+/** How much more change a team can handle for each time its company is ten times smaller. */
+export const SMALL_AGILITY = 0.8
 /** Customers leave faster than new ones come. */
 export const SHRINK_SPEED = 1
 /** Shrinking causes strain too, but only this share of what growing does. */
@@ -164,7 +170,7 @@ export const STRAIN_GAIN = 5
 export const STRAIN_RECOVERY = 0.6
 /** What it costs to have no trust left, as a share of the normal profit and of revenue. */
 export const TROUBLE_PROFIT_COST = 1.2
-export const TROUBLE_REVENUE_COST = 0.03
+export const TROUBLE_REVENUE_COST = 0.07
 /** Chance per year that a leader goes, plus what each year of losses or full strain adds. */
 export const LEADER_CHANGE_RATE = 0.08
 export const LEADER_FAILURE_RATE = 0.6
@@ -211,6 +217,30 @@ export const PRODUCTION_INTERVAL_DAYS = 5
 /** Paid once to hire a manager, as a share of the yearly wage. */
 export const MANAGER_HIRE_COST = 0.1
 export const MAX_COMPANY_NAME_LENGTH = 24
+
+// New companies.
+/** Founded per year in an empty world. It falls to 0 at `COMPANY_ROOM`. */
+export const FOUNDING_RATE = 60
+export const COMPANY_ROOM = 300
+/** Yearly sales of a new company, drawn evenly between the two. */
+export const FOUNDING_REVENUE: readonly [number, number] = [2_000_000, 6_000_000]
+/** Fixed costs, as shares of the profit that the first sales would bring. Above 1 = a loss. */
+export const FOUNDING_FIXED_COSTS: readonly [number, number] = [0.7, 2]
+/** What the best idea could sell per year. */
+export const LARGEST_IDEA = 4_000_000_000
+/** Higher = large ideas are rarer. */
+export const RARE_IDEAS = 2
+/** Average makers of a good that founders always expect, so an empty market is not everything. */
+export const FOUNDING_CROWD = 3
+/** Small companies at the start of a game. The oldest are this many times as large as a new one. */
+export const STARTING_COMPANIES = 120
+export const STARTING_COMPANY_SPREAD = 60
+/** A company needs this revenue and trust to go public. */
+export const LISTING_MIN_REVENUE = 250_000_000
+export const LISTING_MIN_TRUST = 0.85
+/** How many go public per year when there are enough good ones. It falls to 0 at `LISTING_ROOM`. */
+export const LISTING_RATE = 3
+export const LISTING_ROOM = 80
 
 // Joining and leaving the stock market.
 /** First price of one share. The number of shares follows from the company's size. */

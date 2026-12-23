@@ -5,6 +5,7 @@ import { createAutomationState } from './automationRule'
 import { createCompanies } from './company'
 import { createDeskState } from './positions'
 import { createEventsState } from './events'
+import { foundStartingCompanies } from './founding'
 import { createGoods } from './goods'
 import { createListings, getMarket } from './listings'
 import { createMacroState } from './macro'
@@ -23,7 +24,7 @@ export function createInitialState(seed: number = Date.now()): GameState {
   }
   for (const def of stocks) addAsset(def.id, clampPrice(def, def.price))
   for (const def of etfs) addAsset(def.id, computeEtfPrice(def, assets, byId))
-  return {
+  const state: GameState = {
     saveVersion: SAVE_VERSION,
     tick: 0,
     rngState: seed >>> 0,
@@ -44,4 +45,5 @@ export function createInitialState(seed: number = Date.now()): GameState {
     journal: [],
     automation: createAutomationState(),
   }
+  return foundStartingCompanies(state, seed)
 }
