@@ -7,6 +7,8 @@ import {
   HIRING_STEPS,
   LINE_PACES,
   PRODUCTION_INTERVAL_DAYS,
+  RESEARCH_HORIZON_YEARS,
+  RESEARCH_INTERVAL_DAYS,
   SEVERANCE_COST,
   TICKS_PER_DAY,
   TRAINING_HORIZON_DAYS,
@@ -26,6 +28,9 @@ import { getResults } from './company'
 import { getFactoryModifiers } from './keyPeople'
 import { decide, readCurve, type Option } from './decision'
 import { getDutySkill, getLineUpkeep } from './factory'
+import { getLineQuality, getQualityStrength } from './quality'
+import { getResearchCost, getUsualResearch } from './research'
+import { forkRng } from './rng'
 import { changeWorkers, countWorkers, getWorkersNeeded } from './workforce'
 
 /**
@@ -44,6 +49,8 @@ export interface Department {
   description: string
   /** Market days between two decisions. */
   everyDays: number
+  /** For a budget that follows the size of the company. The owner picks an effort instead. */
+  getUsualBudget?: (company: CompanyState) => number
   /** What the officer could do now, worth in dollars. */
   getOptions: (
     state: GameState,
@@ -166,14 +173,40 @@ const production: Department = {
   },
 }
 
-export const DEPARTMENTS: readonly Department[] = [hiring, training, production]
+/** Saves up for the next level of technology, and decides which product gets it. */
+const research: Department = {
+  id: 'research',
+  name: 'Research',
+  description: 'Works on better products. The usual amount is part of the normal costs.',
+  everyDays: RESEARCH_INTERVAL_DAYS,
+  getUsualBudget: getUsualResearch,
+  getOptions: ({ goods, companies }, company, department, skill) => {
+    const profit = Math.max(0, company.netMargin) * company.revenueAnnual
+    return company.lines.flatMap((line, index) => {
+      const cost = getResearchCost(goods, company, line, skill)
+      if (cost <= 0 || department.fund < cost) return []
+      const better = { ...line, technology: line.technology + 1 }
+      const quality = getLineQuality(companies, better)
+      const gain = getQualityStrength(goods, { ...line, quality }) - getQualityStrength(goods, line)
+      const value = gain * line.share * profit * RESEARCH_HORIZON_YEARS
+      const lines = company.lines.with(index, better)
+      // Nobody needs convincing that better is better, so it is only a question of which.
+      return [{ choice: { company: { lines }, spend: cost }, value, scale: Math.abs(value) }]
+    })
+  },
+}
 
-/** How well a department is led. In a factory that follows from who has the job. */
+export const DEPARTMENTS: readonly Department[] = [hiring, training, production, research]
+
+/**
+ * How well a department is led. In a factory that follows from who has the job, and
+ * elsewhere good leaders find good people.
+ */
 export const getOfficerSkill = (
-  { factory }: CompanyState,
+  { factory, leader }: CompanyState,
   id: DepartmentId,
   { skill }: DepartmentState,
-): number => (factory && getDutySkill(factory, id)) ?? skill
+): number => (factory && getDutySkill(factory, id)) ?? leader?.skill ?? skill
 
 /**
  * Once per market day: budgets come in, and officers who have a decision due make it.
@@ -182,21 +215,25 @@ export const getOfficerSkill = (
 export function runDepartments(state: GameState, _dt: number, _mods: GameModifiers): GameState {
   if (state.tick % TICKS_PER_DAY !== 0) return state
   const day = state.tick / TICKS_PER_DAY
-  let { rngState } = state
+  const fork = forkRng(state.rngState)
+  let chance = fork.own
   const changed: GameState['companies'] = {}
   const accounts = { ...state.accounts }
 
   for (const [index, [id, before]] of Object.entries(state.companies).entries()) {
     let company = before
-    for (const { id: departmentId, everyDays, getOptions } of DEPARTMENTS) {
+    for (const { id: departmentId, everyDays, getUsualBudget, getOptions } of DEPARTMENTS) {
       const current = company.departments[departmentId]
       if (!current) continue
-      const department = { ...current, fund: current.fund + current.budgetAnnual / DAYS_PER_YEAR }
+      const budgetAnnual = getUsualBudget
+        ? (current.effort ?? 1) * getUsualBudget(company)
+        : current.budgetAnnual
+      const department = { ...current, fund: current.fund + budgetAnnual / DAYS_PER_YEAR }
       if ((day + index) % everyDays === 0) {
         const skill = getOfficerSkill(company, departmentId, department)
         const options = getOptions(state, company, department, skill)
-        const decision = decide(rngState, options, skill)
-        rngState = decision.rngState
+        const decision = decide(chance, options, skill)
+        chance = decision.rngState
         if (decision.picked) {
           const { choice } = decision.picked
           department.fund = Math.max(0, department.fund - choice.spend)
@@ -215,5 +252,5 @@ export function runDepartments(state: GameState, _dt: number, _mods: GameModifie
     if (company !== before) changed[id] = company
   }
   if (Object.keys(changed).length === 0) return state
-  return { ...state, accounts, companies: { ...state.companies, ...changed }, rngState }
+  return { ...state, accounts, companies: { ...state.companies, ...changed }, rngState: fork.rngState }
 }

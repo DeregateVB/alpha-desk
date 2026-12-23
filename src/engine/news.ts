@@ -191,6 +191,7 @@ const NEWS_KINDS: Partial<
     targetName: getNameOfId(state, targetId),
     tone: 'mixed',
   }),
+  breakthrough: ({ targetId }, state) => ({ targetName: getNameOfId(state, targetId), tone: 'up' }),
   bankrupt: ({ targetId }, state) => ({ targetName: getNameOfId(state, targetId), tone: 'down' }),
   falseRumour: ({ targetId }, state) => ({
     targetName: getNameOfId(state, targetId),

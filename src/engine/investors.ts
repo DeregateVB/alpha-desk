@@ -25,19 +25,19 @@ import { getScarcity } from './supply'
  */
 
 const createReport = (
-  tick: number,
+  state: GameState,
   company: CompanyState,
   growthAnnual: number,
 ): CompanyReport => ({
-  tick,
+  tick: state.tick,
   revenueAnnual: company.revenueAnnual,
-  profitAnnual: getPlainProfit(company),
+  profitAnnual: getPlainProfit(state, company),
   growthAnnual,
 })
 
 /** The last report. A company that has none yet is seen as it is, without growth. */
 export const getReport = (state: GameState, def: StockDefinition): CompanyReport =>
-  state.reports[def.id] ?? createReport(state.tick, getStockCompany(state, def), 0)
+  state.reports[def.id] ?? createReport(state, getStockCompany(state, def), 0)
 
 /** What the company would report today. Only `Signal`s may look at it. */
 export function getNextReport(state: GameState, def: StockDefinition): CompanyReport {
@@ -47,7 +47,7 @@ export function getNextReport(state: GameState, def: StockDefinition): CompanyRe
   const days = Math.max(REPORT_INTERVAL_DAYS, last ? (state.tick - last.tick) / TICKS_PER_DAY : 0)
   const growth = last ? Math.log(company.revenueAnnual / last.revenueAnnual) : 0
   const growthAnnual = Number.isFinite(growth) ? growth * (DAYS_PER_YEAR / days) : 0
-  return createReport(state.tick, company, growthAnnual)
+  return createReport(state, company, growthAnnual)
 }
 
 /**
@@ -60,7 +60,7 @@ export function getExpectedValue(
   { profitAnnual, growthAnnual }: CompanyReport = getReport(state, def),
 ): number {
   const company = getStockCompany(state, def)
-  const goodsShift = getLastingProfit(state, company) - getPlainProfit(company)
+  const goodsShift = getLastingProfit(state, company) - getPlainProfit(state, company)
   const growth = Math.min(GROWTH_HOPE_LIMIT, Math.max(-GROWTH_HOPE_LIMIT, growthAnnual))
   const hope = Math.exp(growth * GROWTH_HOPE_YEARS)
   return getValueOfProfit(def, profitAnnual + goodsShift) * hope * getScarcity(state, def)

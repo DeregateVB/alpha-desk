@@ -9,6 +9,8 @@ import {
   MIN_LISTING_PROFIT,
   MIN_STAKE,
   STARTING_ORDERS,
+  FOUNDER_TALENT,
+  RESEARCH_EFFORTS,
   TICKS_PER_DAY,
 } from '../data/config'
 import { EQUIPMENT_BY_ID } from '../data/equipment'
@@ -60,6 +62,7 @@ import {
   MANAGER_SLOT,
 } from './keyPeople'
 import { getMarket } from './listings'
+import { getEntryLevel } from './research'
 import { clampPrice } from './market'
 import { getModifiers } from './modifiers'
 import {
@@ -639,12 +642,15 @@ export function foundCompany(state: GameState, industryId: string, name: string)
 
   const { goodId, netMargin, line } = industry
   const id = `own-${state.tick}`
+  const plain = createCompany(cleanName, {
+    productId: goodId,
+    revenueAnnual: line.revenueAnnual * STARTING_ORDERS,
+    netMargin,
+  })
+  const level = getEntryLevel(state.goods, goodId, FOUNDER_TALENT)
   const company: CompanyState = {
-    ...createCompany(cleanName, {
-      productId: goodId,
-      revenueAnnual: line.revenueAnnual * STARTING_ORDERS,
-      netMargin,
-    }),
+    ...plain,
+    lines: plain.lines.map((product) => ({ ...product, quality: level, technology: level })),
     ownerId: PLAYER_ID,
     workers: createWorkers(0),
     factory: createFactory(industry),
@@ -829,6 +835,26 @@ export function setDepartmentBudget(
   return changeMain(state, (company) => ({
     ...company,
     departments: { ...company.departments, [departmentId]: { ...department, budgetAnnual } },
+  }))
+}
+
+/** How much a department does whose budget follows the size of the company. 1 = what is usual. */
+export function setDepartmentEffort(
+  state: GameState,
+  departmentId: DepartmentId,
+  effort: number,
+): ActionResult {
+  const main = getMainCompany(state)
+  if (!main) return fail(NO_COMPANY)
+  if (!RESEARCH_EFFORTS.includes(effort)) return fail('Pick one of the efforts.')
+  const department = main.company.departments[departmentId]
+  if (!department) return fail('Nobody leads this department yet.')
+  if (!DEPARTMENTS.find(({ id }) => id === departmentId)?.getUsualBudget) {
+    return fail('This department needs no effort.')
+  }
+  return changeMain(state, (company) => ({
+    ...company,
+    departments: { ...company.departments, [departmentId]: { ...department, effort } },
   }))
 }
 

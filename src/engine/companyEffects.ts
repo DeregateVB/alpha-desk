@@ -1,6 +1,7 @@
 import { TROUBLE_PROFIT_COST, TROUBLE_REVENUE_COST } from '../data/config'
 import type { CompanyState, DepartmentState, GoodId } from '../types/game'
 import { getFactoryEffects } from './factory'
+import { getExtraResearch } from './research'
 import { getWorkerUse } from './workforce'
 
 /**
@@ -47,10 +48,15 @@ const fixedCostEffects: CompanyEffectSource = ({ fixedCostsAnnual = 0 }) => ({
   overheadAnnual: fixedCostsAnnual,
 })
 
+const researchEffects: CompanyEffectSource = (company) => ({
+  overheadAnnual: getExtraResearch(company),
+})
+
 /** Plug brand, the CEO and integration after a takeover in here. */
 const EFFECT_SOURCES = {
   workers: workerEffects,
   budgets: budgetEffects,
+  research: researchEffects,
   trouble: troubleEffects,
   fixedCosts: fixedCostEffects,
   factory: getFactoryEffects,

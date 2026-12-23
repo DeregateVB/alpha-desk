@@ -150,7 +150,22 @@ export interface GoodDefinition {
 export interface GoodState {
   /** 1 = normal. */
   price: number
+  /** Missing: nobody makes it, or every level is alike. */
+  quality?: GoodQuality
 }
+
+/** Who makes and wants which level of a good. Kept up to date by `engine/qualityMarket.ts`. */
+export interface GoodQuality {
+  /** Average level of everything on sale. */
+  usual: number
+  /** Average profit margin of its makers. Only where they earn well can a shortage add much. */
+  margin: number
+  /** The best level that anyone ever made. */
+  record: number
+  /** How wanted each level is, from level 1. 1 = buyers wait for it, -1 = nobody takes it. */
+  pressure: number[]
+}
+
 export type GoodsState = Record<GoodId, GoodState>
 
 /** Also the asset id of its stock, if it has one. */
@@ -161,8 +176,10 @@ export interface ProductLine {
   goodId: GoodId
   /** Share of the company's business. The lines of a company sum to 1. */
   share: number
-  /** The level it aims for, from 1. `getLineQuality` has what comes out. */
+  /** The level that comes out, from 1. Worked out once a day by `getLineQuality`. */
   quality: number
+  /** The best level that the owner wants. Missing: as good as it can. */
+  aim?: number
   /** The best level it knows how to make. */
   technology: number
   /** Fixed suppliers. Every other input is bought on the open market. */
@@ -183,7 +200,7 @@ export interface WorkerTier {
 /** Head count per tier. */
 export type Workforce = Record<WorkerTier['id'], number>
 
-export type DepartmentId = 'hiring' | 'training' | 'production'
+export type DepartmentId = 'hiring' | 'training' | 'production' | 'research'
 
 /** The owner sets the budget, an officer decides, and a resource does the work. */
 export interface DepartmentState {
@@ -193,6 +210,11 @@ export interface DepartmentState {
   budgetAnnual: number
   /** Budget that has not been spent yet. */
   fund: number
+  /**
+   * For a department whose budget follows the size of the company, instead of
+   * `budgetAnnual`. 1 = what is usual, and that is already part of the normal costs.
+   */
+  effort?: number
 }
 
 /** Who runs a company, as long as nobody needs to know more about them. */
@@ -562,6 +584,7 @@ export type JournalKind =
   | 'permitGranted'
   | 'report'
   | 'leaderChanged'
+  | 'breakthrough'
   | 'fundOpened'
   | 'fundClosed'
   | 'gemFound'
@@ -741,6 +764,10 @@ export interface FactoryModifiers {
   coursePriceMult: number
   /** What everyone above the lowest tier gets done. */
   trainedOutputMult: number
+  /** What a new level of technology costs. */
+  researchPriceMult: number
+  /** The same on top, for levels that most others know already. */
+  catchUpPriceMult: number
 }
 
 export interface Perk {

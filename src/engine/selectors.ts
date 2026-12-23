@@ -642,6 +642,8 @@ const FACTORY_BONUS_LABELS: Readonly<Record<keyof FactoryModifiers, string>> = {
   workerWageMult: 'Wages of workers',
   coursePriceMult: 'Price of courses',
   trainedOutputMult: 'Work per trained person',
+  researchPriceMult: 'Cost of research',
+  catchUpPriceMult: 'Cost of catching up',
 }
 
 /** Everything a perk does: for the person, the firm and the factory. */

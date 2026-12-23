@@ -309,7 +309,7 @@ export const factoryWorth: Measure = {
       const main = getMainCompany(state)
       if (!main) return null
       const cash = state.accounts[main.id]?.cash ?? 0
-      return cash - main.factory.loan + YEARS_OF_PROFIT * getPlainProfit(main.company)
+      return cash - main.factory.loan + YEARS_OF_PROFIT * getPlainProfit(state, main.company)
     },
   }),
 }

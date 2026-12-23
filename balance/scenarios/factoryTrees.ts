@@ -30,6 +30,8 @@ interface Situation {
   /** Fills every job with the third best person. Otherwise only the one it is about. */
   isStaffed?: boolean
   change?: (company: CompanyState) => CompanyState
+  /** Quality that everyone else starts with. 1 if missing. */
+  worldQuality?: number
 }
 
 /** So many customers that they are all in reach already. */
@@ -50,6 +52,10 @@ const withTrained = (company: CompanyState): CompanyState => ({
     skilled: Math.round(getWorkersNeeded(company) * 0.35),
   },
 })
+const withQuality = (level: number) => (company: CompanyState): CompanyState => ({
+  ...company,
+  lines: company.lines.map((line) => ({ ...line, quality: level, technology: level })),
+})
 
 const SITUATIONS: readonly Situation[] = [
   { slot: MANAGER_SLOT, label: 'small and alone', factory: SMALL },
@@ -67,9 +73,11 @@ const SITUATIONS: readonly Situation[] = [
   { slot: 'hiring', label: 'steady', factory: { ...LARGE, industryId: 'clothing', lines: 160 }, change: (company) => withTrained(fillMarket(company)) },
   { slot: 'training', label: 'new workers', factory: { ...LARGE, budget: 100_000 } },
   { slot: 'training', label: 'trained workers', factory: { ...LARGE, budget: 100_000 }, change: withTrained },
+  { slot: 'technology', label: 'ahead of all', factory: LARGE, change: withQuality(4) },
+  { slot: 'technology', label: 'far behind', factory: LARGE, change: withQuality(4), worldQuality: 12 },
 ]
 
-function createSituation(seed: number, { slot, factory, isStaffed, change }: Situation): GameState {
+function createSituation(seed: number, { slot, factory, isStaffed, change, worldQuality }: Situation): GameState {
   let state = createTestFactory(seed, factory)
   for (const { id } of KEY_POSTS) {
     const person = KEY_CANDIDATES[id]?.at(-2)
@@ -77,7 +85,13 @@ function createSituation(seed: number, { slot, factory, isStaffed, change }: Sit
   }
   const main = getMainCompany(state)
   if (!main || !change) return state
-  return { ...state, companies: { ...state.companies, [main.id]: change(main.company) } }
+  const others = worldQuality
+    ? Object.entries(state.companies).map(([id, company]) => [id, withQuality(worldQuality)(company)])
+    : Object.entries(state.companies)
+  return {
+    ...state,
+    companies: { ...Object.fromEntries(others), [main.id]: change(main.company) },
+  }
 }
 
 /** At the highest level, so that nobody learns anything else. */

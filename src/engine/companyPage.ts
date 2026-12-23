@@ -5,6 +5,7 @@ import type {
   CompanyState,
   GameState,
   GoodId,
+  ProductLine,
   StockDefinition,
 } from '../types/game'
 import { createCompany } from './company'
@@ -15,6 +16,7 @@ import { getMarket } from './listings'
 import { getModifiers } from './modifiers'
 import { getActiveNews, getPastNews, type ActiveNews, type PastNews } from './news'
 import { getControl } from './ownership'
+import { getBestLevel, getNeededLevel, getPressure, getUsualLevel } from './quality'
 
 /**
  * What anyone can look up about a company. It only reads what the engine already
@@ -40,6 +42,20 @@ export interface GoodView {
   /** Price compared to normal. 0.05 = 5% above. */
   priceChange: number
   makers: CompanyEntry[]
+  /** Null where quality plays no role. */
+  quality: QualityView | null
+}
+
+/** The quality of a product, or the one that an input needs. */
+export interface QualityView {
+  level: number
+  /** Average level of everything on sale. */
+  usual: number
+  /** The best level on sale. */
+  best: number
+  demand: 'soldOut' | 'normal' | 'unwanted'
+  /** The company could make better ones, if it got better inputs. */
+  waitsForInputs: boolean
 }
 
 export interface CompanyFact {
@@ -203,11 +219,12 @@ export function getCompanyPage(state: GameState, id: AssetId): CompanyPage | nul
   const holding = state.accounts.firm.holdings[id]
   const value = (holding?.shares ?? 0) * asset.price
 
-  const viewGood = (goodId: GoodId, share: number): GoodView => ({
+  const viewGood = (goodId: GoodId, share: number, quality: QualityView | null): GoodView => ({
     id: goodId,
     name: GOODS_BY_ID.get(goodId)?.name ?? goodId,
     share,
     priceChange: getGoodPrice(state, goodId) - 1,
+    quality,
     makers: bySize((makers.get(goodId) ?? []).filter((maker) => maker.id !== id)),
   })
 
@@ -224,10 +241,10 @@ export function getCompanyPage(state: GameState, id: AssetId): CompanyPage | nul
     change: asset.price / (asset.history[0] ?? asset.price) - 1,
     history: [...asset.history, asset.price],
     facts: getFacts(state, def, rivals),
-    products: company.lines.map(({ goodId, share }) => viewGood(goodId, share)),
+    products: company.lines.map((line) => viewGood(line.goodId, line.share, viewProduct(state, line))),
     inputs: [...getInputShares(company)]
       .sort(([, a], [, b]) => b - a)
-      .map(([goodId, share]) => viewGood(goodId, share)),
+      .map(([goodId, share]) => viewGood(goodId, share, viewInput(state, company, goodId))),
     customers: bySize([...customers.values()]),
     sector,
     sectorRank: sector.findIndex((entry) => entry.id === id) + 1,
@@ -242,6 +259,34 @@ export function getCompanyPage(state: GameState, id: AssetId): CompanyPage | nul
 
 const getCompany = (state: GameState, def: StockDefinition): CompanyState =>
   state.companies[def.id] ?? createCompany(def.name, def.company)
+
+/** From this pressure on, buyers are clearly waiting, or clearly staying away. */
+const CLEAR_PRESSURE = 0.15
+
+function viewQuality(state: GameState, goodId: GoodId, level: number): QualityView {
+  const pressure = getPressure(state.goods, goodId, level)
+  return {
+    level,
+    usual: getUsualLevel(state.goods, goodId),
+    best: getBestLevel(state.companies, goodId),
+    demand: pressure > CLEAR_PRESSURE ? 'soldOut' : pressure < -CLEAR_PRESSURE ? 'unwanted' : 'normal',
+    waitsForInputs: false,
+  }
+}
+
+/** The quality of a product. Any screen that shows a product line can use it. */
+export const viewProduct = (state: GameState, line: ProductLine): QualityView => ({
+  ...viewQuality(state, line.goodId, line.quality),
+  waitsForInputs: line.quality < Math.min(line.aim ?? line.technology, line.technology),
+})
+
+/** What the best product of a company needs. Null for an input that does not limit it. */
+function viewInput(state: GameState, { lines }: CompanyState, goodId: GoodId): QualityView | null {
+  const levels = lines
+    .filter((line) => getRecipe(line.goodId).some((input) => input.key && input.goodId === goodId))
+    .map(({ quality }) => getNeededLevel(quality))
+  return levels.length > 0 ? viewQuality(state, goodId, Math.max(...levels)) : null
+}
 
 const getEntry = (state: GameState, def: StockDefinition): CompanyEntry => ({
   id: def.id,
