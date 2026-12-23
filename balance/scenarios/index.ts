@@ -1,5 +1,6 @@
 import type { Scenario } from '../types'
 import { bornTraits } from './bornTraits'
+import { branches } from './branches'
 import { afk } from './afk'
 import { brands } from './brands'
 import { career } from './career'
@@ -15,6 +16,7 @@ import { hiddenGems } from './hiddenGems'
 import { industries } from './industries'
 import { keyPeople } from './keyPeople'
 import { logistics } from './logistics'
+import { longGame } from './longGame'
 import { minesScenario } from './mines'
 import { newsTips } from './newsTips'
 import { officeTiers } from './offices'
@@ -57,6 +59,7 @@ export const SCENARIOS: readonly Scenario[] = [
   siteUpgrades,
   logistics,
   brands,
+  branches,
   subsidiaries,
   extraMoney,
   takeovers,
@@ -69,4 +72,5 @@ export const SCENARIOS: readonly Scenario[] = [
   strategies,
   richStrategies,
   afk,
+  longGame,
 ]

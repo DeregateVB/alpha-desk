@@ -513,3 +513,45 @@ export const clientsEarned: Measure = {
   format: dollars,
   start: () => ({ read: ({ clients }) => clients.earned }),
 }
+
+const getWorldSales = ({ companies }: GameState): number =>
+  Object.values(companies).reduce((sum, { revenueAnnual }) => sum + revenueAnnual, 0)
+
+export const worldSales: Measure = {
+  id: 'worldSales',
+  label: 'Sales of all companies, 100% = at the start',
+  format: percent,
+  start: (start) => ({ read: (state) => getWorldSales(state) / getWorldSales(start) }),
+}
+
+export const largestCompany: Measure = {
+  id: 'largestCompany',
+  label: 'Sales of the largest company',
+  format: dollars,
+  start: () => ({
+    read: ({ companies }) =>
+      Math.max(...Object.values(companies).map(({ revenueAnnual }) => revenueAnnual)),
+  }),
+}
+
+export const companyCount: Measure = {
+  id: 'companyCount',
+  label: 'Companies',
+  format: count,
+  start: () => ({ read: ({ companies }) => Object.keys(companies).length }),
+}
+
+export const stockCount: Measure = {
+  id: 'stockCount',
+  label: 'Stocks',
+  format: count,
+  start: () => ({ read: (state) => getMarket(state).stocks.length }),
+}
+
+/** Browsers keep about 5 MB. */
+export const saveSize: Measure = {
+  id: 'saveSize',
+  label: 'Size of the save, in KB',
+  format: count,
+  start: () => ({ read: (state) => JSON.stringify(state).length / 1_000 }),
+}

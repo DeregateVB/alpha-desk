@@ -16,7 +16,7 @@ import {
 } from '../data/config'
 import { SITE_UPGRADES_BY_ID } from '../data/siteUpgrades'
 import type { CompanyState, FactorySite, FactoryState, SiteUpgrade } from '../types/game'
-import { getIndustry } from './factory'
+import { getIndustry, getSiteBranch } from './factory'
 import { getDutySkill } from './plants'
 import { stackModifiers } from './stacking'
 import { countWorkers, getPeopleNeeded, loseWorkers } from './workforce'
@@ -59,8 +59,10 @@ function getUpgradeEffects({ sites }: FactoryState): UpgradeEffects {
 
 /** Cleaners it takes to keep everything spotless. Faster lines make more dirt. */
 export function getCleanersNeeded(factory: FactoryState): number {
-  const lines = factory.sites.reduce((sum, site) => sum + site.lines, 0)
-  const area = lines * getIndustry(factory).line.area
+  const area = factory.sites.reduce(
+    (sum, site) => sum + site.lines * getSiteBranch(factory, site).line.area,
+    0,
+  )
   return (area * factory.pace * getUpgradeEffects(factory).dirtMult) / CLEANER_AREA
 }
 

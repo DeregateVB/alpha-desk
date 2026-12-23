@@ -44,6 +44,10 @@ export const LISTED_STOCKS: readonly StockDefinition[] = [
   listStock({ id: 'cirr', ticker: 'CIRR', name: 'Cirrus Stack', sector: 'Technology', product: 'software', basePrice: 88, marketCapBn: 24, priceEarnings: 45, netMargin: 0.14, volatility: 0.48, beta: 1.35, dividendYield: 0 }),
   listStock({ id: 'qbit', ticker: 'QBIT', name: 'Qubit Foundry', sector: 'Technology', product: 'chips', basePrice: 14, price: 17, marketCapBn: 0.9, priceEarnings: 60, netMargin: 0.04, volatility: 0.75, beta: 1.6, dividendYield: 0 }),
   listStock({ id: 'lmno', ticker: 'LMNO', name: 'Lumeno Displays', sector: 'Technology', product: 'electronics', basePrice: 31, marketCapBn: 4.2, priceEarnings: 18, netMargin: 0.09, volatility: 0.44, beta: 1.2, dividendYield: 0.012 }),
+  listStock({ id: 'dskw', ticker: 'DSKW', name: 'Deskwell Computers', sector: 'Technology', product: 'office-pcs', basePrice: 64, marketCapBn: 22, priceEarnings: 15, netMargin: 0.08, volatility: 0.3, beta: 1.05, dividendYield: 0.021 }),
+  listStock({ id: 'frag', ticker: 'FRAG', name: 'Fragmere Gaming', sector: 'Technology', product: 'gaming-pcs', basePrice: 28, marketCapBn: 3.2, priceEarnings: 27, netMargin: 0.1, volatility: 0.52, beta: 1.35, dividendYield: 0 }),
+  listStock({ id: 'slat', ticker: 'SLAT', name: 'Slatebook', sector: 'Technology', product: 'laptops', basePrice: 118, marketCapBn: 48, priceEarnings: 23, netMargin: 0.14, volatility: 0.32, beta: 1.15, dividendYield: 0.009 }),
+  listStock({ id: 'rack', ticker: 'RACK', name: 'Rackspire Systems', sector: 'Technology', product: 'servers', basePrice: 75, marketCapBn: 17, priceEarnings: 24, netMargin: 0.1, volatility: 0.42, beta: 1.3, dividendYield: 0.005 }),
 
   // Energy
   listStock({ id: 'ptrx', ticker: 'PTRX', name: 'Petrox Drilling', sector: 'Energy', product: 'oil', basePrice: 52, marketCapBn: 38, priceEarnings: 10, netMargin: 0.11, volatility: 0.36, beta: 1.1, dividendYield: 0.055 }),

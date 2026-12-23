@@ -25,9 +25,12 @@ import { REGIMES } from '../data/regimes'
 import { ROLES } from '../data/roles'
 import { ARCHETYPES_BY_ID, SKILL_LABELS } from '../data/staff'
 import type {
+  AccountId,
+  AccountState,
   AssetDefinition,
   AssetState,
   AutomationRule,
+  CashReserve,
   EquipmentItem,
   CompanyModifiers,
   FactoryModifiers,
@@ -58,6 +61,7 @@ import { getNetYield } from './dividends'
 import { getCompanyFigures } from './investors'
 import { FEATS, getItemsInUse, getItemSlots, getPossibleItems, isInUse } from './items'
 import { getAssetLabel, getMarket } from './listings'
+import { getInvestable } from './reserve'
 import { getRegime, getRegimeForecast } from './macro'
 import type { MoveCause } from './market'
 import { getModifiers, getSourceModifiers } from './modifiers'
@@ -343,7 +347,8 @@ export interface TraderDeskView {
   style: { name: string; description: string }
   closedTrades: number
   goodTrades: number
-  budgetShare: number
+  /** What the player lets them invest. */
+  budget: RuleField
   invested: number
   /** Most they may have invested now. */
   limit: number
@@ -373,8 +378,6 @@ export interface TradeView {
   daysAgo: number
 }
 
-/** What a player can let a trader invest, as shares of the firm's money. */
-export const BUDGET_OPTIONS: readonly number[] = [0, 0.1, 0.25, 0.5, 0.75, 1]
 
 export interface BonusView {
   label: string
@@ -394,6 +397,7 @@ export interface StaffTabView {
   /** Money in open trades, and how they stand. */
   invested: number
   openResult: number
+  reserve: ReserveView
   trades: TradeView[]
   bonuses: BonusView[]
   paidFromDividends: number
@@ -460,6 +464,7 @@ export function getStaffTabView(state: GameState): StaffTabView {
     salariesPerMinute: members.reduce((sum, member) => sum + member.salaryPerMinute, 0),
     invested: members.reduce((sum, { desk }) => sum + (desk?.invested ?? 0), 0),
     openResult: members.reduce((sum, { desk }) => sum + (desk?.openResult ?? 0), 0),
+    reserve: getReserveView(state, state.accounts.firm),
     trades: state.desk.trades.map((trade) => ({
       key: `${trade.tick}:${trade.traderId}`,
       traderName: trade.traderName,
@@ -515,6 +520,44 @@ function getCandidateView(
   }
 }
 
+const PERCENT_RANGE: NumberRange = { min: 0, max: 100, step: 1 }
+
+/** With one digit, so that a share never shows the crumbs of a division. */
+const toPercent = (share: number): number => Math.round(share * 1_000) / 10
+
+export interface ReserveView {
+  accountId: AccountId
+  unit: CashReserve['unit']
+  field: RuleField
+  /** The reserve of today in each unit, for changing it. */
+  inUnit: Record<CashReserve['unit'], CashReserve>
+  target: number
+  kept: number
+  investable: number
+}
+
+export function getReserveView(state: GameState, account: AccountState): ReserveView {
+  const { unit, size } = account.reserve
+  const { target, kept, cash, targetPercent } = getInvestable(state, account)
+  return {
+    accountId: account.id,
+    unit,
+    field: {
+      label: 'Keep in reserve',
+      value: size,
+      unit,
+      ...(unit === 'percent' ? PERCENT_RANGE : { min: 0, max: 1_000_000_000, step: 100 }),
+    },
+    inUnit: {
+      percent: { unit: 'percent', size: Math.round(targetPercent) },
+      money: { unit: 'money', size: Math.round(target) },
+    },
+    target,
+    kept,
+    investable: cash,
+  }
+}
+
 function getTraderDeskView(state: GameState, trader: StaffMember): TraderDeskView {
   const { invested, limit, bookLimit } = getTraderBudget(state, trader)
   const positions = getPositions(state, trader).map(({ assetId, shares, costBasis }) => {
@@ -525,7 +568,12 @@ function getTraderDeskView(state: GameState, trader: StaffMember): TraderDeskVie
     style: getTraderStyle(trader),
     closedTrades: trader.record.closedTrades,
     goodTrades: trader.record.goodTrades,
-    budgetShare: trader.mandate.budgetShare,
+    budget: {
+      label: 'May invest',
+      value: toPercent(trader.mandate.budgetShare),
+      unit: 'percent',
+      ...PERCENT_RANGE,
+    },
     invested,
     limit,
     atBookLimit: limit >= bookLimit,
@@ -1065,6 +1113,7 @@ export interface ExecutionView {
 }
 
 export interface AutomationTabView {
+  reserve: ReserveView
   rules: RuleView[]
   targetOptions: TargetOption[]
   maxRules: number
@@ -1103,6 +1152,7 @@ export function getAutomationTabView(state: GameState): AutomationTabView {
     targetOptions: getTargetOptions(state),
     maxRules: MAX_AUTOMATION_RULES,
     checkIntervalDays: getCheckIntervalDays(mods),
+    reserve: getReserveView(state, state.accounts.firm),
     dividendCash: isSweeping(state, FIRM_ID) ? state.accounts.firm.sweepableDividends : null,
     executions: log.map((entry) => ({
       key: `${entry.tick}:${entry.ruleId}`,

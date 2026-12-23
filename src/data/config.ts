@@ -146,7 +146,7 @@ export const DESK_HURDLE = (DESK_HURDLE_ANNUAL * DESK_HORIZON_DAYS) / DAYS_PER_Y
 export const DESK_JUDGMENT_SCALE = 0.6
 /** How tempting a recent rise is. 1 = a 10% rise looks like 10% more to come. */
 export const DESK_HYPE_SCALE = 4
-/** Share of an account's money that a new trader may invest. */
+/** Share of the cash outside the reserve, plus their own trades, that a new trader may invest. */
 export const DEFAULT_BUDGET_SHARE = 0.5
 /** Smallest purchase, in dollars. */
 export const MIN_DESK_ORDER = 100
@@ -254,6 +254,17 @@ export const GOOD_PRICE_RANGE = 5
  * passes before it changes what a company is worth.
  */
 export const GOOD_PRICE_PERSISTENCE = 0.15
+/**
+ * Goods with a market of their own. What each unit of shortage does, as logs: to what each
+ * maker could sell, and to the price.
+ */
+export const SHORTAGE_ORDERS = 0.5
+export const SHORTAGE_PRICE = 0.15
+/** How fast buyers get used to what is on sale, per year. So no shortage lasts forever. */
+export const BUYER_PATIENCE = 0.4
+export const MAX_SHORTAGE = 0.7
+/** Sales per year of makers in the rest of the world, in dollars. */
+export const OUTSIDE_SALES = 2_000_000_000
 /** A product is at most this much better than its worst key input. 0 = both need the same level. */
 export const QUALITY_STEP = 1
 /** Only a safety net for broken saves. Research should get so hard that nobody comes near it. */
@@ -313,6 +324,8 @@ export const RESEARCH_YEARS = 0.6
 export const RESEARCH_HARDER = 0.6
 /** What others know already costs less to learn, down to this share. */
 export const RESEARCH_CATCH_UP = 0.25
+/** Research on a small product costs as much as if it made this share of the sales. */
+export const RESEARCH_MIN_SHARE = 0.2
 /** A company ten times as large pays this much more for each level, for its size. */
 export const RESEARCH_SIZE_COST = 0.1
 /** Days between two decisions of the officer, and between two of the owner about the effort. */
@@ -405,6 +418,10 @@ export const NEW_LINE_ORDERS = 0.7
 export const NEARBY_LINES = 4
 /** Growth per year from customers who hear of a company that delivers, in an empty market. */
 export const WORD_OF_MOUTH = 0.12
+/** What a factory knows about one product is a head start for the next. 1 = it knows all of it. */
+export const BRANCH_HEAD_START = 0.7
+/** Changing the lines of a site to another product, as a share of the price of new ones. */
+export const RETOOL_COST = 0.35
 /** Below this share of filled orders nobody recommends a company. At 1 everybody does. */
 export const MIN_DELIVERY = 0.8
 /** A manager on site handles this many times the growth that a leader far away does. */

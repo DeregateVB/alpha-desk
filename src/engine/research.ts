@@ -1,7 +1,10 @@
 import {
   AGILE_BELOW,
+  BRANCH_HEAD_START,
+  FOUNDER_TALENT,
   RESEARCH_CATCH_UP,
   RESEARCH_HARDER,
+  RESEARCH_MIN_SHARE,
   RESEARCH_PLAN_DAYS,
   RESEARCH_SHARE,
   RESEARCH_SIZE_COST,
@@ -61,12 +64,22 @@ export function getResearchCost(
     (known < 1 ? known * catchUpPriceMult : 1)
   const years = RESEARCH_YEARS * technology ** RESEARCH_HARDER * price
   const speed = readCurve(RESEARCH_SPEED, officerSkill)
-  return (years * share * getUsualResearch(company) * getSizeCost(company)) / speed
+  return (years * Math.max(RESEARCH_MIN_SHARE, share) * getUsualResearch(company) * getSizeCost(company)) / speed
 }
 
 /** The level a new company starts with. `talent` from 0 to 1 is how much its founders know. */
 export const getEntryLevel = (goods: GoodsState, goodId: GoodId, talent: number): number =>
   Math.max(1, Math.round(getUsualLevel(goods, goodId) * (0.4 + 0.6 * talent)))
+
+/**
+ * The level that a company starts another product with. What it learned from its own
+ * products is a head start.
+ */
+export const getBranchLevel = (goods: GoodsState, { lines }: CompanyState, goodId: GoodId): number =>
+  Math.max(
+    getEntryLevel(goods, goodId, FOUNDER_TALENT),
+    ...lines.map(({ technology }) => Math.round(technology * BRANCH_HEAD_START)),
+  )
 
 /**
  * Now and then every company decides how much research there should be. Leaders do as
