@@ -3,7 +3,7 @@ import {
   AUTOMATION_LOG_LENGTH,
   DESK_LOG_LENGTH,
   FUND_REPORTS_KEPT,
-  GAME_SPEEDS,
+  DEV_GAME_SPEEDS,
   HISTORY_LENGTH,
   JOURNAL_LENGTH,
   MAX_AUTOMATION_RULES,
@@ -65,6 +65,7 @@ import type {
   GoodQuality,
   GoodsState,
   Holding,
+  AfkState,
   BriefingState,
   JournalEntry,
   JournalKind,
@@ -1180,6 +1181,31 @@ function hydrateBriefing(raw: unknown, state: GameState): BriefingState {
   }
 }
 
+/** Whoever closed the game in AFK mode is still away until they say that they are back. */
+function hydrateAfk(raw: unknown): AfkState {
+  const { run, pace } = toRecord(raw)
+  return {
+    run: isRecord(run)
+      ? {
+          startedBy: run.startedBy === 'idle' ? 'idle' : 'player',
+          ticks: Math.floor(toNumber(run.ticks, 0, 0)),
+          seconds: toNumber(run.seconds, 0, 0),
+          earned: Object.fromEntries(
+            Object.entries(toRecord(run.earned)).map(([id, amount]) => [id, toNumber(amount, 0, 0)]),
+          ),
+        }
+      : null,
+    pace: Object.fromEntries(
+      Object.entries(toRecord(pace)).flatMap(([id, entry]) => {
+        const { accountId, total, perDay } = toRecord(entry)
+        return typeof accountId === 'string'
+          ? [[id, { accountId, total: toNumber(total, 0), perDay: toNumber(perDay, 0) }]]
+          : []
+      }),
+    ),
+  }
+}
+
 /** Fills gaps with defaults and replaces invalid values. */
 function hydrate(save: RawRecord): GameState {
   const defaults = createInitialState()
@@ -1199,7 +1225,7 @@ function hydrate(save: RawRecord): GameState {
     saveVersion: SAVE_VERSION,
     tick,
     rngState: toNumber(save.rngState, defaults.rngState) >>> 0,
-    speed: GAME_SPEEDS.includes(save.speed as GameSpeed) ? (save.speed as GameSpeed) : defaults.speed,
+    speed: DEV_GAME_SPEEDS.includes(save.speed as GameSpeed) ? (save.speed as GameSpeed) : defaults.speed,
     listings,
     assets,
     goods,
@@ -1221,6 +1247,7 @@ function hydrate(save: RawRecord): GameState {
     tips: hydrateTips(save.tips, tick, defaults.tips, staff, market),
     journal: hydrateJournal(save.journal),
     automation: hydrateAutomation(save.automation, tick, accounts, listings),
+    afk: hydrateAfk(save.afk),
   }
   return { ...state, briefing: hydrateBriefing(save.briefing, state) }
 }

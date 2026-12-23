@@ -3,7 +3,7 @@
 A stock market and fund management idle game. Vite, React, TypeScript (strict), Tailwind CSS v4. No backend.
 
 ```
-npm run dev        # play locally
+npm run dev        # play locally. Add ?dev to the address for 2x and 5x speed
 npx tsc --noEmit   # type check
 npm test           # content checks and engine tests
 npm run build      # type check + production build
@@ -40,7 +40,7 @@ Peter's rule: this is a long-term idle game, like NGU Idle, Trimps or Evolve Idl
 4. **One tick pipeline.** Anything that happens over time is a stage in `src/engine/tick.ts`. No other timers may change the game.
 5. **Changes by the player are actions.** They live in `src/engine/actions.ts`, validate their input, and return `{ ok, state }` or `{ ok, error }`.
 6. **Saves are versioned.** Old saves must always load.
-7. **Money stays in its account.** A stage or action names the account it works on. The only cash that goes from one to another is the hedge fund's fees, by `payFees`.
+7. **Money stays in its account.** A stage or action names the account it works on. The only cash that goes from one to another is the hedge fund's fees, by `payFees`. In AFK mode the fund stands still, so `fromFund` brings the firm its usual fees instead.
 8. **Staff decide through `decision.ts`.** A person's choice is made by `decide`, then carried out with a normal action.
 
 Engine functions are pure: they return a new state and never mutate the one they get. `src/engine/` never imports from React or `src/components/`. `GameState` is plain JSON (no `Map`, `Date`, class or function). Use the seeded generator in `src/engine/rng.ts` inside ticks, never `Math.random()`.
@@ -98,6 +98,8 @@ Engine functions are pure: they return a new state and never mutate the one they
 | `src/engine/events.ts`, `journal.ts` | Things that happen, and the record of notable moments |
 | `src/engine/news.ts` | What the player sees of events |
 | `src/engine/briefing.ts`, `briefingView.ts` | The report for a player who comes back: when it opens and what it compares with, and what it says |
+| `src/engine/afk.ts` | AFK mode: what goes on while the player is away, and what it brings |
+| `src/engine/devMode.ts` | Dev mode, and the speeds that the player can pick |
 | `src/engine/tips.ts` | Analysts who follow the news: early tips, opinions and rumours |
 | `src/engine/companyPage.ts` | What the player can look up about a company |
 | `src/engine/decision.ts` | How skill turns options into a choice |
@@ -126,6 +128,7 @@ Engine functions are pure: they return a new state and never mutate the one they
 1. `updateMacro`: starts the next market regime when the current one is over
 2. `processEvents`: ends and starts events that are due, and draws new ones once per market day
 3. `followNews`: analysts hear of news and rumours, and old tips turn out true or false, once per market day
+<<<<<<< HEAD
 4. `updateProductMarkets`: how many buyers there are for goods with a market of their own, once per market day
 5. `updateGoods`: prices of goods, once per market day
 6. `growCompanies`: companies win and lose customers, and boards pick leaders, once per market day
@@ -151,13 +154,43 @@ Engine functions are pure: they return a new state and never mutate the one they
 26. `processUpkeep`: each account pays its salaries, rent, cleaners and gear upkeep from built-up dividends, then cash, then `upkeep.unpaid`
 27. `runFund`: the hedge fund pays fees and investors who leave, once per market day, and reports each quarter
 28. `repayRescue`: a recovered firm pays back its rescue loan, once per market day
+=======
+4. `updateGoods`: prices of goods, once per market day
+5. `growCompanies`: companies win and lose customers, and boards pick leaders, once per market day
+6. `planResearch`: companies decide how much research they want, every few weeks
+7. `runDepartments`: officers of companies decide, once per market day
+8. `updateQuality`: what every line makes and who wants it, once per market day
+9. `updateBrands`: levels move toward what companies deserve, and leaders decide about marketing, once per market day
+10. `runMaterials`: permits for mines arrive, contracts end, and mines get emptier, once per market day
+11. `runSubsidiaries`: CEOs run their companies, and owners hear what they earn, once per market day
+12. `runFactories`: customers come, permits arrive, lines get finished, and companies with an account are paid their result, once per market day
+13. `processBankruptcies`: closes companies that lost money for too long, once per market day
+14. `processFoundings`: new companies start, and good ones go public, once per market day
+15. `updateStakes`: stakes follow companies that went public or closed, once per market day
+16. `runScouting`: analysts bring companies that nobody knows, once per market day
+17. `publishReports`: companies whose turn it is report to investors, once per market day
+18. `updateMarket`: stock prices, then ETF prices from their constituents
+19. `processDividends`: builds up dividends, then pays cash or reinvests (DRIP)
+20. `runHousekeeping`: cleaners come and go, and the office gets cleaner or dirtier, once per market day
+21. `processStaff`: XP, levels, skill plans, burnout and morale, then risk officers and at most one trade per trader per market day
+22. `awardItems`: counts what people went through, and hands out personal items, once per market day
+23. `updateRecruits`: recruits leave and arrive, once per market day
+24. `runAutomation`: checks the rules by priority and places their orders
+25. `processUpkeep`: each account pays its salaries, rent, cleaners and gear upkeep from built-up dividends, then cash, then `upkeep.unpaid`
+26. `runFund`: the hedge fund pays fees and investors who leave, once per market day, and reports each quarter
+27. `repayRescue`: a recovered firm pays back its rescue loan, once per market day
+28. `trackPace`: remembers what each person earns lately, for AFK mode, once per market day
+
+In AFK mode `runAfkTick` runs instead of all of these.
+>>>>>>> origin/main
 
 - Each stage is `(state, dt, mods) => GameState`.
 - `dt` is always `TICK_DT` (1/20 s). Game speed runs more ticks and never changes `dt`.
 - The UI gets snapshots at 10 FPS, whatever the tick rate.
 - One market day is 20 ticks, and one market year is 252 days (252 s at 1x). Rates named `...Annual` use market years.
 - Prices always pass through `clampPrice`, which removes `NaN` and `Infinity` and applies the floor and ceiling.
-- The loop catches up after a throttled background tab, up to 120 s. There is no offline progress yet.
+- The loop catches up after a throttled background tab, up to 120 s. Nothing happens while the game is closed.
+- Players get only pause and normal speed (`GAME_SPEEDS`). `?dev` in the address offers `DEV_GAME_SPEEDS`, and a normal game slows a faster save down.
 
 ## Real time
 
@@ -383,7 +416,19 @@ Where the next parts go:
 - It only reads the game. Each part is a list: `FIGURES` for the numbers, `HIGHLIGHT_KINDS` for journal entries and `DECISIONS` for what needs the player, both in order of importance. A new system adds one entry. A decision names the tab to open, and goes away by itself once it is done.
 - Highlights come from the journal, which keeps `JOURNAL_LENGTH` entries. After a very long time they only cover the end of it, while figures and people cover all of it.
 - To remove it, delete the two files, `Briefing.tsx`, the slice, `hydrateBriefing`, `closeBriefing`, `offerBriefing` in `store.ts` and the `BRIEFING_...` constants. `TabId` can stay.
-- Not built yet: time that passes while the game is closed. It would need the time of the last save, a limit on the hours that count, and a fast way to run them, because a long absence is too many ticks for one frame. The end of it calls `offerBriefing`.
+- Peter decided that no time passes while the game is closed. AFK mode takes that place, and its end opens the briefing.
+
+## AFK mode
+
+- Peter's rule: the player still earns, but nothing that punishes can happen. The button starts it, and so do `AFK_IDLE_MINUTES` without a click, a key or scrolling. Only the player ends it, also after a reload.
+- `state.tick` stands still, and with it everything that waits for a tick: prices, contracts, events and other companies. So a new system is safe by default, and only what should go on needs an entry in `AFK_STEPS`.
+- `AFK_SOURCES` says what each account earns per day. Costs come off first, then `AFK_EARNING_SHARE` counts, and the result is never below 0. A new way to earn money is one entry.
+- What traders earn is their own average (`trackPace`), without losses. It moves slowly (`AFK_PACE_DAYS`), or a lucky trade just before a night away would pay for all of it. Money that the player makes by hand does not count, for the same reason.
+- Income does not grow with the money it brings, so a long absence never runs away.
+- Permits and lines come closer, but arrive only once the player is back.
+- The `afk` scenario checks that playing brings more. The firm falls further behind than the company, because its traders also grow with their money.
+- To remove it, delete `afk.ts`, `AfkPanel.tsx`, the slice, `hydrateAfk`, the two actions, the scenario, the idle check in `store.ts` and the `AFK_...` constants. `learnAtWork` and `getAverageFees` serve only this.
+- Not built yet: bonuses for AFK income (a key in `GameModifiers`), decisions that wait for the player, and automation rules that trade while away.
 
 ## News analysts
 

@@ -102,10 +102,10 @@ export const getKeySalary = ({ salaryAnnual, perks }: KeyPerson): number =>
 
 // Learning --------------------------------------------------------------------
 
-/** One day at work. A level brings skill, a point for the tree and a higher wage. */
-export function learnForADay(person: KeyPerson): KeyPerson {
+/** One day at work, or a share of it. A level brings skill, a point for the tree and a higher wage. */
+export function learnForADay(person: KeyPerson, share = 1): KeyPerson {
   if (person.level >= MAX_STAFF_LEVEL) return followPlan(person)
-  const xp = person.xp + KEY_XP_PER_DAY
+  const xp = person.xp + KEY_XP_PER_DAY * share
   const needed = getXpToNextLevel(person.level)
   if (xp < needed) return followPlan({ ...person, xp })
   return followPlan({
@@ -117,11 +117,11 @@ export function learnForADay(person: KeyPerson): KeyPerson {
   })
 }
 
-export const gainExperience = (factory: FactoryState): FactoryState => ({
+export const gainExperience = (factory: FactoryState, share = 1): FactoryState => ({
   ...factory,
-  manager: factory.manager && learnForADay(factory.manager),
+  manager: factory.manager && learnForADay(factory.manager, share),
   keyPeople: Object.fromEntries(
-    Object.entries(factory.keyPeople).map(([slot, person]) => [slot, learnForADay(person)]),
+    Object.entries(factory.keyPeople).map(([slot, person]) => [slot, learnForADay(person, share)]),
   ),
 })
 

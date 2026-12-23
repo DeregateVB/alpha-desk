@@ -691,6 +691,8 @@ export interface GameState {
   automation: AutomationState
   /** The report for a player who comes back. */
   briefing: BriefingState
+  /** What goes on while the player is away. */
+  afk: AfkState
 
   // Future slices. Nothing reads or writes these yet.
   prestige?: PrestigeState
@@ -709,6 +711,22 @@ export type TabId =
   | 'staff'
   | 'automation'
   | 'office'
+
+export interface AfkState {
+  /** Null while the player is here. */
+  run: AfkRun | null
+  /** What each person earns lately, by id. */
+  pace: Record<string, { accountId: AccountId; total: number; perDay: number }>
+}
+
+export interface AfkRun {
+  startedBy: 'player' | 'idle'
+  /** The clock of AFK mode, because `tick` stands still. */
+  ticks: number
+  /** Real time. */
+  seconds: number
+  earned: Record<AccountId, number>
+}
 
 export interface BriefingState {
   isOpen: boolean
@@ -866,6 +884,7 @@ export type JournalKind =
   | 'takenOver'
   | 'subsidiaryClosed'
   | 'falseRumour'
+  | 'afk'
 
 /** What one analyst believes about a story, before or while it happens. */
 export interface NewsTip {

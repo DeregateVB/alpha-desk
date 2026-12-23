@@ -9,13 +9,27 @@ export const TICKS_PER_DAY = 20
 export const DAYS_PER_YEAR = 252
 export const TICKS_PER_YEAR = TICKS_PER_DAY * DAYS_PER_YEAR
 export const SECONDS_PER_YEAR = TICKS_PER_YEAR / TICKS_PER_SECOND
-export const GAME_SPEEDS: readonly GameSpeed[] = [0, 1, 2, 5]
+export const GAME_SPEEDS: readonly GameSpeed[] = [0, 1]
+/** With `?dev` in the address, to test the balance faster. */
+export const DEV_GAME_SPEEDS: readonly GameSpeed[] = [0, 1, 2, 5]
 
 // Runtime loop.
 export const UI_FPS = 10
 export const AUTOSAVE_INTERVAL_MS = 10_000
 /** Most real time simulated in one go, e.g. after a throttled background tab. */
 export const MAX_CATCH_UP_SECONDS = 120
+
+// AFK mode.
+/** Without a click, a key or scrolling for this long, the game goes into AFK mode by itself. */
+export const AFK_IDLE_MINUTES = 20
+/** Of what everyone earns at the usual pace while the player is here, after costs. */
+export const AFK_EARNING_SHARE = 0.5
+/** Of the XP that work brings while the player is here. */
+export const AFK_LEARNING_SHARE = 0.5
+/** What people earn is their average over about this many market days. */
+export const AFK_PACE_DAYS = 2 * DAYS_PER_YEAR
+/** A shorter time in AFK mode is not worth a briefing. */
+export const AFK_BRIEFING_SECONDS = 60
 
 // Economy.
 export const STARTING_CASH = 20_000
