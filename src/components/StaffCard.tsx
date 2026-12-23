@@ -1,6 +1,5 @@
 import { useId } from 'react'
 import {
-  assignStaff,
   fireStaff,
   learnSkill,
   resetSkillBranch,
@@ -8,11 +7,13 @@ import {
   setSkillPlan,
   setStudent,
   setTraderBudget,
+  suggestFocus,
   toggleItem,
   toggleStaffRest,
 } from '../engine/actions'
 import {
   type AssignmentOption,
+  type FocusView,
   type StaffStatus,
   type StaffView,
   type TraderDeskView,
@@ -22,7 +23,7 @@ import { getTopic } from '../help'
 import type { AssignmentScope } from '../types/game'
 import { ConfirmButton } from './ConfirmButton'
 import { Teamwork } from './Contributions'
-import { formatMinuteRate, formatMoney, formatSigned } from './format'
+import { formatDays, formatMinuteRate, formatMoney, formatSigned } from './format'
 import { hint } from './hints'
 import { Growth } from './Growth'
 import { Meter } from './Meter'
@@ -42,9 +43,9 @@ const STATUS: Readonly<Record<StaffStatus, { text: string; className: string }>>
 }
 
 const SCOPES: readonly { scope: AssignmentScope; label: string }[] = [
-  { scope: 'macro', label: 'Macro' },
-  { scope: 'sector', label: 'Sector' },
-  { scope: 'ticker', label: 'Ticker' },
+  { scope: 'macro', label: 'Everything' },
+  { scope: 'sector', label: 'One industry' },
+  { scope: 'ticker', label: 'One stock or fund' },
 ]
 
 const BUTTON = 'rounded border border-line px-3 py-1.5 text-xs hover:bg-raised'
@@ -80,9 +81,7 @@ export function StaffCard({ member, options }: StaffCardProps) {
 
       <Traits traits={member.traits} />
 
-      {member.assignmentKey !== null && (
-        <AssignmentSelect member={member} value={member.assignmentKey} options={options} />
-      )}
+      {member.focus && <Focus member={member} focus={member.focus} options={options} />}
       {member.postReport.length > 0 && (
         <ul className="flex flex-col gap-1 text-xs">
           {member.postReport.map((line) => (
@@ -164,29 +163,48 @@ function FireButton({ member }: { member: StaffView }) {
   )
 }
 
-function AssignmentSelect({ member, value, options }: StaffCardProps & { value: string }) {
+/** What they work on is their choice. The player can only say what they would like. */
+function Focus({ member, focus, options }: StaffCardProps & { focus: FocusView }) {
   const id = useId()
-  const assign = (key: string) => {
-    const option = options.find((o) => o.key === key)
-    if (option) gameStore.dispatch((s) => assignStaff(s, member.id, option.assignment))
+  const suggest = (key: string) => {
+    const wish = options.find((o) => o.key === key)?.assignment ?? null
+    gameStore.dispatch((s) => suggestFocus(s, member.id, wish))
   }
   return (
-    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
-      <label htmlFor={id} className="w-28 shrink-0 text-muted">Assignment</label>
-      <select
-        id={id}
-        value={value}
-        onChange={(event) => assign(event.target.value)}
-        className="rounded border border-line bg-raised px-2 py-1.5"
-      >
-        {SCOPES.map(({ scope, label }) => (
-          <optgroup key={scope} label={label}>
-            {options.filter((o) => o.assignment.scope === scope).map((option) => (
-              <option key={option.key} value={option.key}>{option.label}</option>
+    <div className="flex flex-col gap-2 text-xs">
+      <div className="flex flex-wrap gap-x-3 gap-y-1">
+        <span className="w-28 shrink-0 text-muted"><Term id="assignment">Works on</Term></span>
+        <span>
+          {focus.label}
+          {focus.isOnLoan && <span className="text-muted">, as the client asked</span>}
+          {!focus.isOnLoan && focus.reason && focus.days !== null && (
+            <span className="text-muted">, for {formatDays(focus.days)}. {focus.reason}.</span>
+          )}
+        </span>
+      </div>
+      {!focus.isOnLoan && (
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <label htmlFor={id} className="w-28 shrink-0 text-muted">You would like</label>
+          <select
+            id={id}
+            value={focus.wishKey ?? ''}
+            onChange={(event) => suggest(event.target.value)}
+            className="rounded border border-line bg-raised px-2 py-1.5"
+          >
+            <option value="">Their own choice</option>
+            {SCOPES.map(({ scope, label }) => (
+              <optgroup key={scope} label={label}>
+                {options.filter((o) => o.assignment.scope === scope).map((option) => (
+                  <option key={option.key} value={option.key}>{option.label}</option>
+                ))}
+              </optgroup>
             ))}
-          </optgroup>
-        ))}
-      </select>
+          </select>
+          {focus.wishKey && (
+            <span className="text-muted">They think about it, but may still decide otherwise.</span>
+          )}
+        </div>
+      )}
     </div>
   )
 }
@@ -244,7 +262,7 @@ function Results({ member }: { member: StaffView }) {
         </tr>
       </thead>
       <tbody>
-        {member.assignmentKey !== null && <tr className="border-t border-line">
+        {member.focus && <tr className="border-t border-line">
           <th scope="row" className="py-1 text-left font-normal">
             {member.desk ? 'Closed trades' : 'Part in closed trades'}
             {member.desk && member.desk.closedTrades > 0 && (
@@ -275,7 +293,7 @@ function Results({ member }: { member: StaffView }) {
           <td className="py-1 text-right">{formatMinuteRate(member.salaryPerMinute)}</td>
           <td className="py-1 text-right">{formatMoney(member.salaryTotal)}</td>
         </tr>
-        {member.assignmentKey !== null && <tr className="border-t border-line font-semibold">
+        {member.focus && <tr className="border-t border-line font-semibold">
           <th scope="row" className="py-1 text-left">After salary</th>
           <td />
           <td className={`py-1 text-right ${contribution.className}`}>{contribution.text}</td>

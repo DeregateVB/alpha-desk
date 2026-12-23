@@ -1,6 +1,8 @@
 import { formatBonus, formatDays, formatPercent, formatWholeMoney } from '../components/format'
 import {
   BURNOUT_OUTPUT_LOSS,
+  FOCUS_DAYS,
+  FOCUS_WISH_DAYS,
   HIDDEN_TRAIT_MIN_DAYS,
   INSIGHT_FULL_DAYS,
   INTERVIEW_DAYS,
@@ -155,11 +157,17 @@ export const PEOPLE = {
     related: ['analyst', 'decisions'],
   },
   assignment: {
-    title: 'Assignment',
-    short: 'What someone works on: the whole portfolio, one sector or a single stock.',
-    more: ['The narrower it is, the better they do it, but the fewer chances they have. Other skills count on each.'],
+    title: 'Focus',
+    needs: 'feature:ownFocus',
+    short: 'What someone works on: the whole market, one industry or a single stock. They choose it themselves.',
+    sums: [
+      `They look at it again about every ${formatDays(FOCUS_DAYS)}.`,
+      'They compare the chances there, their own skill for it, how much can go wrong and the cost of moving. Better people judge this better.',
+      'The narrower it is, the better they do it, but the fewer new chances come up.',
+      `You can say what you would like. That counts a lot, but it is no order. If they do something else, they think about it again after about ${formatDays(FOCUS_WISH_DAYS)}.`,
+    ],
     tab: 'staff',
-    related: ['skill', 'desk'],
+    related: ['skill', 'desk', 'decisions'],
   },
   level: {
     title: 'Level and XP',
