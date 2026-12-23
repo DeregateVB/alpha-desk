@@ -1,0 +1,41 @@
+# Builds the Windows app and checks it on a real Windows. On main, a new version
+# in desktop/package.json also becomes a release that can be downloaded.
+name: Desktop app
+
+on:
+  push:
+    branches: [main]
+    paths: [desktop/**, .github/workflows/desktop.yml]
+  pull_request:
+    paths: [desktop/**, .github/workflows/desktop.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: npm ci
+      - run: npm ci --prefix desktop
+      - run: npm run desktop:package
+      - run: node desktop/check.js "desktop/out/win-unpacked/Alpha Desk.exe"
+      - name: Release
+        if: github.ref == 'refs/heads/main'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(node -p "require('./desktop/package.json').version")
+          if gh release view "app-v$version" > /dev/null 2>&1; then
+            echo "Version $version is released already."
+          else
+            gh release create "app-v$version" desktop/out/Alpha-Desk-Setup-*.exe \
+              --target "$GITHUB_SHA" --title "Alpha Desk $version for Windows" --generate-notes
+          fi
