@@ -1,6 +1,6 @@
 import { GOOD_PRICE_RANGE } from '../data/config'
 import { GOODS, GOODS_BY_ID } from '../data/goods'
-import type { GameState, GoodId, GoodsState } from '../types/game'
+import type { CompanyState, GameState, GoodId, GoodsState } from '../types/game'
 
 /** Facts about goods. What moves their prices is in `goodsMarket.ts`. */
 
@@ -45,3 +45,7 @@ const NEEDS: ReadonlyMap<GoodId, ReadonlyMap<GoodId, number>> = new Map(
  */
 export const getNeed = (productId: GoodId, goodId: GoodId): number =>
   NEEDS.get(productId)?.get(goodId) ?? 0
+
+/** The good that a company mainly makes. Undefined for one that makes nothing. */
+export const getMainGood = ({ lines: [first, ...rest] }: Pick<CompanyState, 'lines'>): GoodId | undefined =>
+  first && rest.reduce((main, line) => (line.share > main.share ? line : main), first).goodId

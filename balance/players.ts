@@ -21,6 +21,8 @@ import {
   listOwnCompany,
   openSite,
   setRoleSkillPlan,
+  setDepartmentEffort,
+  setMarketing,
   signContract,
   setTraderBudget,
   sellAsset,
@@ -306,6 +308,20 @@ export const ownMine =
 export const signContracts: Player = (state) =>
   (getMaterialsView(state)?.materials ?? []).reduce((next, { id, offers: [cheapest] }) =>
     cheapest ? attempt(next, signContract(next, id, cheapest.supplierId)) : next, state)
+
+/** Always spends this much on marketing and on research. 1 = usual. */
+export const spendOnName =
+  (marketing: number, research: number): Player =>
+  (state) => {
+    const view = getFactoryView(state)
+    if (!view) return state
+    const next =
+      view.brand.marketing && view.brand.marketing.effort !== marketing
+        ? attempt(state, setMarketing(state, marketing))
+        : state
+    const isSet = view.departments.some(({ id, effort }) => id === 'research' && effort?.value === research)
+    return isSet ? next : attempt(next, setDepartmentEffort(next, 'research', research))
+  }
 
 /** Puts all cash of the trading firm into the player's own company and keeps it. */
 export const buyOwnStock: Player = (state) => {

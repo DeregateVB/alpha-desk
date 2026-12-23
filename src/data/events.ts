@@ -407,7 +407,7 @@ export const EVENTS: readonly GameEventDefinition[] = [
     reach: 'company',
     timesPerYear: 0.4,
     durationDays: 25,
-    effects: [{ priceMove: -0.2, volatilityMult: 2, marginMult: 1 / 1.12 }],
+    effects: [{ priceMove: -0.2, volatilityMult: 2, marginMult: 1 / 1.12, brandMult: 0.75 }],
   },
   {
     id: 'takeover-bid',
@@ -425,7 +425,7 @@ export const EVENTS: readonly GameEventDefinition[] = [
     reach: 'company',
     timesPerYear: 1,
     durationDays: 15,
-    effects: [{ priceMove: 0.07, revenueMult: 1.05 }],
+    effects: [{ priceMove: 0.07, revenueMult: 1.05, brandMult: 1.15 }],
   },
   {
     id: 'product-recall',
@@ -434,7 +434,7 @@ export const EVENTS: readonly GameEventDefinition[] = [
     reach: 'company',
     timesPerYear: 1,
     durationDays: 15,
-    effects: [{ priceMove: -0.07, revenueMult: 1 / 1.05 }],
+    effects: [{ priceMove: -0.07, revenueMult: 1 / 1.05, brandMult: 0.85 }],
   },
   {
     id: 'share-buyback',
@@ -443,7 +443,7 @@ export const EVENTS: readonly GameEventDefinition[] = [
     reach: 'company',
     timesPerYear: 0.8,
     durationDays: 10,
-    effects: [{ priceMove: 0.04 }],
+    effects: [{ priceMove: 0.04, brandMult: 1.05 }],
   },
   {
     id: 'data-breach',
@@ -452,7 +452,7 @@ export const EVENTS: readonly GameEventDefinition[] = [
     reach: 'company',
     timesPerYear: 0.8,
     durationDays: 10,
-    effects: [{ priceMove: -0.04, volatilityMult: 1.2 }],
+    effects: [{ priceMove: -0.04, volatilityMult: 1.2, brandMult: 0.85 }],
   },
 
   // Stories about one company that unfold in steps.
@@ -463,7 +463,7 @@ export const EVENTS: readonly GameEventDefinition[] = [
     reach: 'company',
     timesPerYear: 0.8,
     durationDays: 15,
-    effects: [{ priceMove: -0.08, volatilityMult: 1.4 }],
+    effects: [{ priceMove: -0.08, volatilityMult: 1.4, brandMult: 0.9 }],
     followUps: [
       { eventId: 'government-probe', chance: 0.5 },
       { eventId: 'boss-resigns', chance: 0.2 },
@@ -499,7 +499,7 @@ export const EVENTS: readonly GameEventDefinition[] = [
     reach: 'company',
     timesPerYear: 0,
     durationDays: 15,
-    effects: [{ priceMove: -0.06, marginMult: 1 / 1.05 }],
+    effects: [{ priceMove: -0.06, marginMult: 1 / 1.05, brandMult: 0.85 }],
   },
   {
     id: 'boss-resigns',
@@ -520,7 +520,7 @@ export const EVENTS: readonly GameEventDefinition[] = [
     reach: 'company',
     timesPerYear: 0.77,
     durationDays: 15,
-    effects: [{ priceMove: 0.1, revenueMult: 1.03 }],
+    effects: [{ priceMove: 0.1, revenueMult: 1.03, brandMult: 1.1 }],
   },
   {
     id: 'short-attack',
@@ -542,7 +542,7 @@ export const EVENTS: readonly GameEventDefinition[] = [
     reach: 'company',
     timesPerYear: 0,
     durationDays: 10,
-    effects: [{ priceMove: 0.12 }],
+    effects: [{ priceMove: 0.12, brandMult: 1.1 }],
   },
   {
     id: 'famous-investor',
@@ -551,7 +551,7 @@ export const EVENTS: readonly GameEventDefinition[] = [
     reach: 'company',
     timesPerYear: 0.8,
     durationDays: 12,
-    effects: [{ priceMove: 0.09 }],
+    effects: [{ priceMove: 0.09, brandMult: 1.1 }],
   },
   {
     id: 'drug-trial',
@@ -575,7 +575,7 @@ export const EVENTS: readonly GameEventDefinition[] = [
     sectors: ['Healthcare'],
     timesPerYear: 0,
     durationDays: 15,
-    effects: [{ priceMove: 0.2, revenueMult: 1.12 }],
+    effects: [{ priceMove: 0.2, revenueMult: 1.12, brandMult: 1.15 }],
   },
   {
     id: 'trial-failure',
@@ -585,7 +585,7 @@ export const EVENTS: readonly GameEventDefinition[] = [
     sectors: ['Healthcare'],
     timesPerYear: 0,
     durationDays: 15,
-    effects: [{ priceMove: -0.2, revenueMult: 1 / 1.12 }],
+    effects: [{ priceMove: -0.2, revenueMult: 1 / 1.12, brandMult: 1 / 1.15 }],
   },
   {
     id: 'oil-field',
@@ -605,6 +605,6 @@ export const EVENTS: readonly GameEventDefinition[] = [
     sectors: ['Energy'],
     timesPerYear: 0.3,
     durationDays: 20,
-    effects: [{ priceMove: -0.12, marginMult: 1 / 1.08 }],
+    effects: [{ priceMove: -0.12, marginMult: 1 / 1.08, brandMult: 0.75 }],
   },
 ]

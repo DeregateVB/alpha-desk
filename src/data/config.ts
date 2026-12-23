@@ -246,6 +246,35 @@ export const QUALITY_DELAY_DAYS = 100
 /** Most of a good that companies buy. The rest goes to people, who all want something else. */
 export const MAX_BUSINESS_DEMAND = 0.7
 
+// Brands and reputations, from 1 to 100. All rates are per year.
+/** What a company has that is as well liked as most, and one that nobody knows yet. */
+export const USUAL_BRAND = 50
+export const NEW_BRAND = 25
+/** How much more a company at 100 sells than one at 0, as a log. Suppliers are chosen by facts. */
+export const BRAND_STRENGTH = 0.3
+export const REPUTATION_STRENGTH = 0.15
+/** What the same step adds to the price, as a share of the company's own profit margin. */
+export const BRAND_PRICE = 0.5
+/** How fast a level rises and falls to what the company deserves. Names are lost faster. */
+export const BRAND_GAIN = 0.4
+export const BRAND_LOSS = 0.8
+/** Points for quality, per step of its appeal as a log, and the most it can bring or cost. */
+export const BRAND_QUALITY = 60
+export const BRAND_QUALITY_LIMIT = 30
+/** Points lost by a company that nobody trusts, and by one that fills no order at all. */
+export const BRAND_TRUST = 40
+export const BRAND_DELIVERY = 60
+/** Points for marketing. The more there is already, the less another dollar does. */
+export const BRAND_MARKETING = 30
+/** How much more extra marketing does for the best products. For poor ones it does nothing. */
+export const MARKETING_TRUTH = 2
+/** Usual marketing, as a share of the normal profit. It is part of the normal costs. */
+export const MARKETING_SHARE = 0.1
+/** What an owner can pick. 1 = usual. */
+export const MARKETING_EFFORTS: readonly number[] = [0, 0.5, 1, 1.5, 2, 3]
+/** Days between two decisions of a leader about marketing. */
+export const MARKETING_PLAN_DAYS = 63
+
 // Research. Its costs are counted in years of what is usual for the size of a company.
 /** What companies usually spend on research, as a share of their normal profit. */
 export const RESEARCH_SHARE = 0.2

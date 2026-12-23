@@ -1,5 +1,6 @@
 import { TROUBLE_PROFIT_COST, TROUBLE_REVENUE_COST } from '../data/config'
 import type { CompanyState, DepartmentState, GoodId } from '../types/game'
+import { getBrandPremium, getExtraMarketing } from './brand'
 import { getFactoryEffects } from './factory'
 import { getFreightEffects } from './freight'
 import { getManagementCosts } from './management'
@@ -17,6 +18,8 @@ export interface CompanyEffects {
    * company sets the output, so the lowest one counts.
    */
   capacity: number
+  /** What it can ask above the usual price. 0.02 = 2% more. They add up. */
+  premium: number
   /** Extra costs per year, in dollars. They add up. */
   overheadAnnual: number
   /**
@@ -64,11 +67,17 @@ const groupEffects: CompanyEffectSource = ({ groupIncome }) => ({
   overheadAnnual: groupIncome ? -groupIncome.profit - groupIncome.supply - groupIncome.contracts : 0,
 })
 
-/** Plug a brand and integration after a takeover in here. */
+const brandEffects: CompanyEffectSource = (company) => ({
+  premium: getBrandPremium(company),
+  overheadAnnual: getExtraMarketing(company),
+})
+
+/** Plug integration after a takeover in here. */
 const EFFECT_SOURCES = {
   workers: workerEffects,
   budgets: budgetEffects,
   research: researchEffects,
+  brand: brandEffects,
   trouble: troubleEffects,
   fixedCosts: fixedCostEffects,
   factory: getFactoryEffects,
@@ -86,9 +95,11 @@ export type CompanyEffectSourceId = keyof typeof EFFECT_SOURCES
 /** The only place where the effects on a company are combined. */
 export function getCompanyEffects(company: CompanyState): CompanyEffects {
   let capacity = 1
+  let premium = 0
   let overheadAnnual = 0
   const inputUse: Record<GoodId, number> = {}
   const add = (effects: Partial<CompanyEffects>) => {
+    premium += effects.premium ?? 0
     overheadAnnual += effects.overheadAnnual ?? 0
     for (const [goodId, use] of Object.entries(effects.inputUse ?? {})) {
       inputUse[goodId] = (inputUse[goodId] ?? 1) * use
@@ -101,7 +112,7 @@ export function getCompanyEffects(company: CompanyState): CompanyEffects {
   }
   capacity = Math.max(0, capacity)
   for (const source of Object.values(OUTPUT_EFFECT_SOURCES)) add(source(company, capacity))
-  return { capacity, overheadAnnual, inputUse }
+  return { capacity, premium, overheadAnnual, inputUse }
 }
 
 /** What holds the company back, so the game can say what to improve. Null if nothing does. */

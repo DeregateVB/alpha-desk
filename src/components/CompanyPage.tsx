@@ -77,6 +77,7 @@ const FORMATS: Record<CompanyFact['format'], (value: number) => string> = {
   percent: (value) => formatPercent(value, 1),
   ratio: (value) => value.toFixed(1),
   shares: (value) => formatShares(Math.round(value)),
+  points: (value) => String(Math.round(value)),
 }
 
 function Figures({ page }: SectionProps) {

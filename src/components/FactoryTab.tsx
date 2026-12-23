@@ -34,6 +34,7 @@ import {
   type StockView,
 } from '../engine/factoryView'
 import { gameStore, type GameSnapshot } from '../engine/store'
+import { BrandCard } from './BrandCard'
 import { Quality } from './CompanyPage'
 import { ConfirmButton } from './ConfirmButton'
 import { Fact } from './Fact'
@@ -168,6 +169,9 @@ function Company({ view, error, onOpenCompany }: CompanyProps) {
       </Section>
       <Section title="People">
         <People view={view} />
+      </Section>
+      <Section title={view.brand.kind === 'brand' ? 'Brand' : 'Reputation'}>
+        <BrandCard brand={view.brand} />
       </Section>
       <Section title="Stock market">
         <Stock stock={view.stock} onOpenCompany={onOpenCompany} />

@@ -14,6 +14,7 @@ import {
   STARTING_COMPANIES,
   STARTING_COMPANY_SPREAD,
   TICKS_PER_DAY,
+  NEW_BRAND,
 } from '../data/config'
 import { NAME_ENDS, NAME_STARTS } from '../data/companyNames'
 import { GOODS } from '../data/goods'
@@ -27,6 +28,7 @@ import type {
   GoodId,
 } from '../types/game'
 import { createCompany } from './company'
+import { createBrand } from './brand'
 import { getGoodPrice } from './goods'
 import { findLeader } from './growth'
 import { getMarket } from './listings'
@@ -116,6 +118,7 @@ export function foundCompany<T extends World>(
     demandAnnual: Math.max(revenueAnnual, low * idea),
     fixedCostsAnnual: (revenueAnnual / growth) * netMargin * (cheap + roll() * (dear - cheap)),
     leader: found.leader,
+    brand: createBrand(NEW_BRAND),
   }
   return { state: { ...state, companies: { ...state.companies, [id]: company } }, rngState }
 }

@@ -34,7 +34,9 @@ import type {
   GameModifiers,
   GameState,
 } from '../types/game'
+import { getBrandStrength } from './brand'
 import { readCurve } from './decision'
+import { getMainGood } from './goods'
 import { record } from './journal'
 import { getFactoryModifiers } from './keyPeople'
 import { getMarket } from './listings'
@@ -54,7 +56,7 @@ import { getHeldShare } from './supply'
 
 /**
  * What makes customers prefer a company, as a log: 0.1 = about 10% more sales. To let
- * prices or a brand win customers, add a source.
+ * prices win customers, add a source.
  */
 type StrengthSource = (company: CompanyState, id: CompanyId, state: GameState) => number
 
@@ -87,6 +89,7 @@ const STRENGTH_SOURCES: readonly StrengthSource[] = [
   leaderStrength,
   salesStrength,
   trustStrength,
+  getBrandStrength,
   stockStrength,
 ]
 
@@ -94,9 +97,9 @@ const getStrength: StrengthSource = (company, id, state) =>
   STRENGTH_SOURCES.reduce((sum, source) => sum + source(company, id, state), 0)
 
 /** Companies in the same industry compete. */
-function getIndustry({ lines: [first, ...rest] }: CompanyState): string {
-  if (!first) return ''
-  const { goodId } = rest.reduce((main, line) => (line.share > main.share ? line : main), first)
+function getIndustry(company: CompanyState): string {
+  const goodId = getMainGood(company)
+  if (!goodId) return ''
   return GOODS_BY_ID.get(goodId)?.sector ?? goodId
 }
 

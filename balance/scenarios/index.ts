@@ -1,4 +1,5 @@
 import type { Scenario } from '../types'
+import { brands } from './brands'
 import { career } from './career'
 import { events } from './events'
 import { factory } from './factory'
@@ -36,6 +37,7 @@ export const SCENARIOS: readonly Scenario[] = [
   keyPeople,
   factoryTrees,
   siteUpgrades,
+  brands,
   subsidiaries,
   takeovers,
   minesScenario,
