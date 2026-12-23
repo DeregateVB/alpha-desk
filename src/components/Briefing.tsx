@@ -1,8 +1,9 @@
 import { useState } from 'react'
+import type { TabId } from '../data/tabs'
 import { closeBriefing } from '../engine/actions'
 import { getBriefingView, type BriefingView } from '../engine/briefingView'
 import { gameStore, type GameSnapshot } from '../engine/store'
-import type { TabId } from '../types/game'
+import { getTabLabel } from '../engine/worlds'
 import { formatDays, formatPercent, formatRate, formatSigned, formatWholeMoney } from './format'
 import { NewsTone } from './NewsTone'
 import { Term } from './Term'
@@ -12,12 +13,11 @@ const HEADING = 'mb-2 text-xs text-muted'
 
 interface Props {
   snapshot: GameSnapshot
-  tabLabels: Readonly<Record<TabId, string>>
   onOpenTab: (id: TabId) => void
 }
 
 /** The report for a player who comes back. It folds up when it sends the player to a tab. */
-export function Briefing({ snapshot, tabLabels, onOpenTab }: Props) {
+export function Briefing({ snapshot, onOpenTab }: Props) {
   const [isFolded, setFolded] = useState(false)
   const view = getBriefingView(snapshot.state)
   if (!view) return null
@@ -70,7 +70,7 @@ export function Briefing({ snapshot, tabLabels, onOpenTab }: Props) {
                     }}
                     className="text-amber hover:underline"
                   >
-                    Go to {tabLabels[tab]}
+                    Go to {getTabLabel(tab)}
                   </button>
                 </li>
               ))}

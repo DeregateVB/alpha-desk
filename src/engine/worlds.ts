@@ -1,0 +1,27 @@
+import { TABS, WORLDS, type TabId, type WorldId } from '../data/tabs'
+import { isFeatureOn } from './switches'
+import type { FeatureId } from '../data/features'
+
+/** Which worlds and tabs there are now, and which tab belongs where. */
+
+const isShown = (entry: { id: string; feature?: FeatureId }): boolean => !entry.feature || isFeatureOn(entry.feature)
+
+export const getWorlds = () => WORLDS.filter(isShown)
+
+export const isInWorld = (tabId: TabId, worldId: WorldId): boolean =>
+  TABS.some(({ id, worlds }) => id === tabId && (worlds as readonly WorldId[]).includes(worldId))
+
+export const getTabs = (worldId: WorldId) =>
+  TABS.filter((tab) => isShown(tab) && isInWorld(tab.id, worldId))
+
+export const getTabLabel = (tabId: TabId): string => TABS.find(({ id }) => id === tabId)?.label ?? tabId
+
+/** The names of all tabs of all worlds that are there now. */
+export const getTabLabels = (): Partial<Record<TabId, string>> =>
+  Object.fromEntries(TABS.filter(isShown).map(({ id, label }) => [id, label]))
+
+/** Where to go for a tab: it stays in this world if the tab is part of it. */
+export const findWorld = (tabId: TabId, current: WorldId): WorldId =>
+  getWorlds().find(({ id }) => id === current && isInWorld(tabId, id))?.id ??
+  getWorlds().find(({ id }) => isInWorld(tabId, id))?.id ??
+  current
