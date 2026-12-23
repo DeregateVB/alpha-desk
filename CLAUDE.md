@@ -102,6 +102,8 @@ Engine functions are pure: they return a new state and never mutate the one they
 ## Events and journal
 
 - An event in `EVENTS` hits the market, a sector or a company, with a strength and a length. `sectors` limits where it is drawn. An effect with its own `on` hits someone else too, so one event can help a sector and hurt the rest.
+- `followUps` lets a story unfold in steps on the same target, such as an affair, then a probe, then a verdict. The balance test counts the follow-ups too.
+- People and companies in events are made up. Never use a real person.
 - `priceMove` comes mostly in the first days (`EVENT_FRONT_LOAD`). `revenueMult` and `marginMult` last, within `EVENT_COMPANY_RANGE`.
 - Good and bad events must cancel out for every stock, or prices drift away. The content test checks it, so add events in pairs.
 - `getPendingEventMove` is the hidden truth about what is still to come. Staff may only get an estimate of it.

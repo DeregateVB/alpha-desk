@@ -172,13 +172,28 @@ function endEvents(state: GameState): GameState {
     ...state,
     events: { ...state.events, active: active.filter((event) => event.endTick > state.tick) },
   }
-  for (const { eventId, target } of over) {
+  for (const event of over) {
     next = record(next, {
       kind: 'eventEnded',
-      subjectId: eventId,
-      label: getEventDefinition(eventId)?.name ?? eventId,
-      targetId: getTargetId(target),
+      subjectId: event.eventId,
+      label: getEventDefinition(event.eventId)?.name ?? event.eventId,
+      targetId: getTargetId(event.target),
     })
+    next = continueStory(next, event)
+  }
+  return next
+}
+
+/** Draws at most one follow-up. It is as strong as the event it grew out of. */
+function continueStory(state: GameState, { eventId, target, strength }: ActiveEvent): GameState {
+  const followUps = getEventDefinition(eventId)?.followUps ?? []
+  if (followUps.length === 0) return state
+  const roll = nextUniform(state.rngState)
+  const next = { ...state, rngState: roll.rngState }
+  let limit = 0
+  for (const followUp of followUps) {
+    limit += followUp.chance
+    if (roll.value < limit) return startEvent(next, followUp.eventId, target, strength)
   }
   return next
 }
