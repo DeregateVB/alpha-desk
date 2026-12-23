@@ -3,6 +3,7 @@ import { bornTraits } from './bornTraits'
 import { afk } from './afk'
 import { brands } from './brands'
 import { career } from './career'
+import { clients } from './clients'
 import { events } from './events'
 import { extraMoney } from './extraMoney'
 import { factory } from './factory'
@@ -21,6 +22,7 @@ import { officeManager } from './officeManager'
 import { ownStock } from './ownStock'
 import { personalItems } from './personalItems'
 import { plantTeams } from './plantTeams'
+import { regionLeaders } from './regionLeaders'
 import { recovery } from './recovery'
 import { riskOfficer } from './riskOfficer'
 import { skill } from './skill'
@@ -43,10 +45,12 @@ export const SCENARIOS: readonly Scenario[] = [
   riskOfficer,
   officeManager,
   career,
+  clients,
   recovery,
   factory,
   keyPeople,
   plantTeams,
+  regionLeaders,
   factoryTrees,
   siteUpgrades,
   logistics,

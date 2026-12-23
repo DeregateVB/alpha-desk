@@ -1,10 +1,12 @@
 import type { GameModifiers, GameState } from '../types/game'
 import { runAfkTick, trackPace } from './afk'
 import { runAutomation } from './automation'
+import { runClients } from './clientStage'
 import { runDepartments } from './departments'
 import { processDividends } from './dividends'
 import { processEvents } from './events'
 import { runFactories } from './factoryStage'
+import { followPath } from './firmPath'
 import { processFoundings } from './founding'
 import { runFund } from './fundStage'
 import { growCompanies } from './growth'
@@ -19,6 +21,7 @@ import { runMaterials } from './materials'
 import { getModifiers } from './modifiers'
 import { updateQuality } from './qualityMarket'
 import { updateRecruits } from './recruits'
+import { runRegions } from './regionStage'
 import { repayRescue } from './rescue'
 import { planResearch } from './research'
 import { runScouting } from './scouting'
@@ -45,6 +48,7 @@ const STAGES: readonly TickStage[] = [
   runMaterials,
   runSubsidiaries,
   runFactories,
+  runRegions,
   processBankruptcies,
   processFoundings,
   updateStakes,
@@ -59,6 +63,8 @@ const STAGES: readonly TickStage[] = [
   runAutomation,
   processUpkeep,
   runFund,
+  runClients,
+  followPath,
   repayRescue,
   trackPace,
 ]

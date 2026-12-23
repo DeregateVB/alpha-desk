@@ -6,6 +6,7 @@ import {
   TICKS_PER_DAY,
 } from '../data/config'
 import { REGIMES_BY_ID } from '../data/regimes'
+import { canServe } from './clients'
 import type { GameState, JournalEntry, JournalKind, StaffMember, TabId } from '../types/game'
 import { FIGURES, getEarned, type BriefingFigure } from './briefing'
 import { countLines, getMainCompany } from './factory'
@@ -138,7 +139,12 @@ const HIGHLIGHT_KINDS: readonly {
     read: ({ subjectId, label }, { recruits }) =>
       recruits.pool.some(({ person }) => person.id === subjectId) ? { text: label, tone: 'up' } : null,
   },
+  { kind: 'stageReached', read: ({ label }) => ({ text: `Your firm is now a ${label.toLowerCase()}`, tone: 'up' }) },
+  { kind: 'clientLeft', read: ({ label }) => ({ text: `A client was not happy: ${label}`, tone: 'down' }) },
+  { kind: 'clientPaid', read: ({ label }) => ({ text: `A client paid: ${label}`, tone: 'up' }) },
+  { kind: 'milestone', read: ({ label }) => ({ text: `Milestone: ${label}`, tone: 'up' }) },
   { kind: 'permitGranted', read: ({ label }) => ({ text: label, tone: 'up' }) },
+  { kind: 'leaderHired', read: ({ label }) => ({ text: label, tone: 'up' }) },
   { kind: 'burnedOut', read: ({ label }) => ({ text: `${label} burned out`, tone: 'down' }) },
   {
     kind: 'eventStarted',
@@ -212,6 +218,15 @@ const DECISIONS: readonly {
       return finds.length === 1
         ? 'An analyst found a small company. Invest in it or decline.'
         : `Analysts found ${finds.length} small companies. Invest in them or decline.`
+    },
+  },
+  {
+    id: 'clients',
+    tab: 'firm',
+    read: ({ clients, staff }) => {
+      const count = clients.offers.length
+      if (count === 0 || !staff.some(canServe)) return null
+      return count === 1 ? 'A client waits for an answer.' : `${count} clients wait for an answer.`
     },
   },
   {

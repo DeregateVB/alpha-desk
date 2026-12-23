@@ -3,6 +3,7 @@ import { EQUIPMENT } from '../src/data/equipment'
 import { ROLES } from '../src/data/roles'
 import { KEY_POSTS_BY_ID } from '../src/data/keyPeople'
 import {
+  acceptClient,
   applyForMine,
   applyForPermit,
   buyAsset,
@@ -38,6 +39,8 @@ import {
 } from '../src/engine/actions'
 import { FIRM_ID, FUND_ID, getAccount } from '../src/engine/accounts'
 import { getGroupView } from '../src/engine/subsidiaryView'
+import { canServe } from '../src/engine/clients'
+import { getClientsView } from '../src/engine/clientsView'
 import { getMainCompany } from '../src/engine/factory'
 import { getFactoryView } from '../src/engine/factoryView'
 import { MANAGER_SLOT } from '../src/engine/keyPeople'
@@ -49,6 +52,7 @@ import type { SeatView } from '../src/engine/plantView'
 import { getJobSeekers } from '../src/engine/recruits'
 import { getStakeOptions } from '../src/engine/scouting'
 import { getSkillTree } from '../src/engine/skillTree'
+import { getEffectiveness, isWorking } from '../src/engine/staffMember'
 import { getTakeoverOffers } from '../src/engine/subsidiaries'
 import { getWorth } from './measures'
 import type { Player } from './types'
@@ -178,6 +182,23 @@ export const staffFund =
     }, state)
   }
 
+/**
+ * Sends the best free trader to whoever could pay the most. `keep` traders always stay with
+ * the firm.
+ */
+export const serveClients =
+  (keep: number): Player =>
+  (state) => {
+    const free = state.staff.filter((member) => canServe(member) && isWorking(member))
+    const best = free.sort((a, b) => getEffectiveness(b) - getEffectiveness(a))[0]
+    const offer = (getClientsView(state)?.offers ?? []).sort(
+      (a, b) => b.money * (b.fee + b.gainShare / 10) - a.money * (a.fee + a.gainShare / 10),
+    )[0]
+    return best && offer && free.length > keep
+      ? attempt(state, acceptClient(state, offer.id, best.id))
+      : state
+  }
+
 /** Takes the rescue loan as soon as the bank offers it. */
 export const askForLoan: Player = (state) => attempt(state, takeRescueLoan(state))
 
@@ -219,7 +240,7 @@ export const growFactory: Player = (state) => {
     ({ status, lines, building, slots }) => status === 'open' && lines + building >= slots,
   )
   if (isFull) {
-    const affordable = view.permits.filter(({ slots, tier }) => slots > 0 && tier.cost < (view?.cash ?? 0))
+    const affordable = (view.regions[0]?.permits ?? []).filter(({ slots, cost }) => slots > 0 && cost < (view?.cash ?? 0))
     const permit = view.sites.length === 0 ? affordable[0] : affordable.at(-1)
     if (permit) state = attempt(state, applyForPermit(state, permit.tier.id))
   }
@@ -282,7 +303,13 @@ export const fillKeyPosts =
 /** Lets the people in the factory spend their points, starting with the first branch. */
 export const planKeyTrees: Player = (state) => {
   const view = getFactoryView(state)
-  const seats = view ? [...view.plants.flatMap((plant) => plant.seats), ...view.companySeats] : []
+  const seats = view
+    ? [
+        ...view.plants.flatMap((plant) => plant.seats),
+        ...view.companySeats,
+        ...view.regions.flatMap(({ leaderSeat }) => leaderSeat ?? []),
+      ]
+    : []
   return seats.reduce((next, { slot, siteId, person }) => {
     if (!person || person.skillTree.plan.length > 0) return next
     const plan = person.skillTree.branches.map(({ id }) => id)

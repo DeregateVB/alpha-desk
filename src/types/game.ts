@@ -1,3 +1,4 @@
+import type { Leanings } from '../engine/decision'
 /** Core domain types. Pure types only: no values, no logic. */
 
 export type AssetId = string
@@ -472,6 +473,8 @@ export interface FactorySite {
   /** Unique within the factory. */
   id: number
   tierId: SiteTier['id']
+  /** Where it stands. At home if it is missing. */
+  regionId?: RegionDefinition['id']
   /** `applied`: waits for the permit. `permitted`: can be built. */
   status: 'applied' | 'permitted' | 'open'
   /** When the permit arrives. */
@@ -484,9 +487,36 @@ export interface FactorySite {
   team: PlantTeam
 }
 
+/** Static registry entry: a place for plants. See `src/data/regions.ts`. */
+export interface RegionDefinition {
+  id: string
+  name: string
+  description: string
+  /** Of the land, the building and what is added to it. */
+  siteCostMult: number
+  permitTimeMult: number
+  /** For every plant there. */
+  modifiers: Partial<FactoryModifiers>
+}
+
+/** Someone who can lead a region. */
+export interface LeaderCandidate extends FactoryManager {
+  /** Their character: what they are drawn to when they choose. */
+  leanings: Leanings
+}
+
+/** What a leader left behind in a region, or is doing there. */
+export interface RegionState {
+  leader: KeyPerson | null
+  /** When they look at the teams next. */
+  reviewTick: number
+  /** Their own luck. Null until the first decision. */
+  rngState: number | null
+}
+
 /** The people who work at one plant. Jobs for the whole company are in `FactoryState`. */
 export interface PlantTeam {
-  /** Null: someone from the main plant looks after it from there. */
+  /** Null: the leader of the region or someone from the main plant looks after it. */
   manager: KeyPerson | null
   /** Who has which job, by the id of the job. The manager does the rest on the side. */
   keyPeople: Record<KeyPost['id'], KeyPerson>
@@ -552,6 +582,8 @@ export interface FactoryState {
    * plant does the rest on the side.
    */
   keyPeople: Record<KeyPost['id'], KeyPerson>
+  /** Regions that have or had a leader, by their id. */
+  regions: Record<RegionDefinition['id'], RegionState>
   /** Owed to the bank. */
   loan: number
   /** How much the workers like it here, from 0 to 1. */
@@ -653,6 +685,10 @@ export interface GameState {
   /** The player's hedge fund. Its money is in the account `FUND_ID`. */
   fund: FundState | null
   desk: DeskState
+  /** How far the trading firm has come. */
+  firmPath: FirmPathState
+  /** People who give the firm money to invest for a while. */
+  clients: ClientsState
   /** What analysts found among companies that nobody knows. */
   scouting: ScoutingState
   /** Parts of companies without a stock. */
@@ -683,6 +719,7 @@ export type TabId =
   | 'staff'
   | 'automation'
   | 'office'
+  | 'firm'
 
 export interface AfkState {
   /** Null while the player is here. */
@@ -847,6 +884,7 @@ export type JournalKind =
   | 'permitGranted'
   | 'report'
   | 'leaderChanged'
+  | 'leaderHired'
   | 'breakthrough'
   | 'fundOpened'
   | 'fundClosed'
@@ -856,6 +894,10 @@ export type JournalKind =
   | 'subsidiaryClosed'
   | 'falseRumour'
   | 'afk'
+  | 'stageReached'
+  | 'milestone'
+  | 'clientPaid'
+  | 'clientLeft'
 
 /** What one analyst believes about a story, before or while it happens. */
 export interface NewsTip {
@@ -1196,6 +1238,134 @@ export interface StaffMember {
   assignment: StaffAssignment
   mandate: StaffMandate
   record: StaffRecord
+}
+
+// ---------------------------------------------------------------------------
+// The path of the trading firm
+// ---------------------------------------------------------------------------
+
+/** Something that can be counted and reached. `GOALS` in `firmPath.ts` reads each. */
+export type GoalId =
+  | 'worth'
+  | 'team'
+  | 'office'
+  | 'reputation'
+  | 'clientsServed'
+  | 'clientGain'
+  | 'fundSize'
+
+export interface FirmGoal {
+  id: GoalId
+  amount: number
+}
+
+/** Static registry entry. */
+export interface FirmStage {
+  id: string
+  name: string
+  description: string
+  /** What the player's own job is in this stage. */
+  job: string
+  /** What is new, one line each. */
+  opens: readonly string[]
+  /** All of them have to be true at the same time, once. */
+  goals: readonly FirmGoal[]
+}
+
+/** Static registry entry: something that counts only the first time. */
+export interface FirmMilestone {
+  id: string
+  name: string
+  goal: FirmGoal
+  reputation: number
+}
+
+export interface FirmPathState {
+  /** The highest stage so far. A firm never falls back. */
+  stageId: string
+  /** Ids of all milestones reached. The reputation follows from them. */
+  milestones: string[]
+}
+
+/** What a client asks for, and what they pay. A term that is missing does not count. */
+export interface ClientTerms {
+  /** The money must have grown by this share at the end. */
+  minGain?: number
+  /** It must have done better than the index fund. */
+  beatMarket?: true
+  /** The client leaves at once when the money has lost this share. */
+  maxLoss?: number
+}
+
+/** Static registry entry. */
+export interface ClientType {
+  id: string
+  name: string
+  description: string
+  /** What they bring to a firm that nobody knows. It grows with reputation. */
+  money: number
+  days: number
+  /** They want one sector only, drawn for each of them. */
+  isSectorOnly?: true
+  /** Only firms with this much reputation hear of them. */
+  minReputation: number
+  terms: ClientTerms
+  /** What they pay if all terms are met: a share of the money, and one of the gain. */
+  fee: number
+  gainShare: number
+}
+
+export interface ClientOffer {
+  id: number
+  typeId: string
+  name: string
+  money: number
+  /** Null: anything may be bought. */
+  sector: string | null
+  leavesTick: number
+}
+
+/** One trader who works with the money of one client. It lies in an account of its own. */
+export interface ClientJob {
+  id: number
+  accountId: AccountId
+  typeId: string
+  name: string
+  money: number
+  sector: string | null
+  staffId: string
+  startTick: number
+  endsTick: number
+  /** Price of the index fund at the start. */
+  marketPrice: number
+  /** What the trader does again afterwards. */
+  before: { assignment: StaffAssignment; mandate: StaffMandate }
+}
+
+export interface ClientResult {
+  tick: number
+  name: string
+  staffName: string
+  money: number
+  gain: number
+  /** 0 if the client was not happy. */
+  pay: number
+}
+
+export interface ClientsState {
+  /** Own random numbers, apart from those of the market. */
+  rngState: number
+  nextId: number
+  nextArrivalTick: number
+  offers: ClientOffer[]
+  jobs: ClientJob[]
+  /** Lifetime totals. */
+  served: number
+  disappointed: number
+  earned: number
+  bestGain: number
+  /** Newest first, up to `CLIENT_RESULTS_KEPT`. */
+  results: ClientResult[]
 }
 
 // ---------------------------------------------------------------------------

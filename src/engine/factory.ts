@@ -18,6 +18,7 @@ import type {
   FactoryState,
   GameState,
   IndustryDefinition,
+  RegionDefinition,
   SiteTier,
   SiteUpgrade,
 } from '../types/game'
@@ -27,6 +28,7 @@ import { readCurve } from './decision'
 import { getKeySalary, getPlantModifiers } from './keyPeople'
 import { getControl } from './ownership'
 import { averageOverPlants, getDutyHolder, getMainSite } from './plants'
+import { getRegion } from './regions'
 
 /**
  * Facts about sites, production lines and what they cost. Any company can have a
@@ -37,6 +39,7 @@ export const createFactory = ({ id, foundingLoan }: IndustryDefinition): Factory
   industryId: id,
   sites: [],
   keyPeople: {},
+  regions: {},
   loan: foundingLoan,
   mood: NORMAL_MOOD,
   cleanliness: 1,
@@ -74,8 +77,12 @@ export const countAllLines = ({ lines, building }: FactorySite): number => lines
 export const countLines = ({ sites }: FactoryState): number =>
   sites.reduce((sum, { lines }) => sum + lines, 0)
 
-export const getPermitDays = (factory: FactoryState, tier: SiteTier): number =>
-  Math.round(tier.permitDays * getIndustry(factory).permitTimeMult)
+export const getPermitDays = (
+  factory: FactoryState,
+  tier: SiteTier,
+  region: RegionDefinition,
+): number =>
+  Math.round(tier.permitDays * getIndustry(factory).permitTimeMult * region.permitTimeMult)
 
 /** What the lines of a plant can make in a year at the current pace and in today's dirt, at normal prices. */
 export const getSiteOutput = (factory: FactoryState, site: FactorySite): number =>
@@ -97,8 +104,12 @@ export const getLineUpkeep = (factory: FactoryState): number =>
     0,
   )
 
+/** What it costs to build a plant there. */
+export const getSiteCost = (tier: SiteTier, region: RegionDefinition): number =>
+  tier.cost * region.siteCostMult
+
 export const getUpgradeCost = (site: FactorySite, { costShare }: SiteUpgrade): number =>
-  getSiteTier(site).cost * costShare
+  getSiteCost(getSiteTier(site), getRegion(site)) * costShare
 
 const getSiteUpkeep = (site: FactorySite): number =>
   getSiteTier(site).upkeepAnnual *
@@ -124,6 +135,10 @@ export function getFactoryCosts(factory: FactoryState) {
     keyPeople: sites.reduce(
       (sum, site) => sum + pay(Object.values(site.team.keyPeople), site),
       pay(Object.values(factory.keyPeople), getMainSite(factory)),
+    ),
+    leaders: Object.values(factory.regions).reduce(
+      (sum, { leader }) => sum + (leader ? getKeySalary(leader) : 0),
+      0,
     ),
     interest: factory.loan * LOAN_INTEREST_ANNUAL,
   }

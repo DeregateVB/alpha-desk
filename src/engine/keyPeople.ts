@@ -7,6 +7,7 @@ import {
   SALARY_RAISE_PER_LEVEL,
 } from '../data/config'
 import { KEY_POSTS_BY_ID } from '../data/keyPeople'
+import { REGION_LEADERSHIP } from '../data/skillCurves'
 import type {
   FactoryManager,
   FactoryModifiers,
@@ -17,7 +18,9 @@ import type {
   SkillBranch,
 } from '../types/game'
 import { getPerks } from './person'
+import { readCurve } from './decision'
 import { averageOverPlants, getMainSite } from './plants'
+import { getRegion, getRegionState, getSiteLeader, getSlotRegion, getLeaderSlot, setLeader } from './regions'
 import { followPlan, getPointsIn } from './skillTree'
 import { stackModifiers, stackMults } from './stacking'
 import { getXpToNextLevel } from './staffMember'
@@ -50,13 +53,16 @@ export interface Seat {
 const getTeamPeople = ({ manager, keyPeople }: PlantTeam): KeyPerson[] =>
   manager ? [manager, ...Object.values(keyPeople)] : Object.values(keyPeople)
 
-/** Everyone with a job, plant by plant, then those who serve the whole company. */
-export const getSeats = ({ sites, keyPeople }: FactoryState): Seat[] => [
+/** Everyone with a job, plant by plant, then those for the whole company, then the leaders of regions. */
+export const getSeats = ({ sites, keyPeople, regions }: FactoryState): Seat[] => [
   ...sites.flatMap(({ id: siteId, team }): Seat[] => [
     ...(team.manager ? [{ slot: MANAGER_SLOT, siteId, person: team.manager }] : []),
     ...Object.entries(team.keyPeople).map(([slot, person]) => ({ slot, siteId, person })),
   ]),
   ...Object.entries(keyPeople).map(([slot, person]) => ({ slot, siteId: null, person })),
+  ...Object.entries(regions).flatMap(([id, { leader }]): Seat[] =>
+    leader ? [{ slot: getLeaderSlot({ id }), siteId: null, person: leader }] : [],
+  ),
 ]
 
 export const getKeyPeople = (factory: FactoryState): KeyPerson[] =>
@@ -75,6 +81,8 @@ export function getKeyPersonIn(
   slot: string,
   siteId?: number,
 ): KeyPerson | undefined {
+  const region = getSlotRegion(slot)
+  if (region) return getRegionState(factory, region)?.leader ?? undefined
   const team = isPlantSlot(slot) ? findSeatSite(factory, siteId)?.team : { ...factory, manager: null }
   if (slot === MANAGER_SLOT) return team?.manager ?? undefined
   return team && Object.hasOwn(team.keyPeople, slot) ? team.keyPeople[slot] : undefined
@@ -87,6 +95,8 @@ export function setKeyPerson(
   siteId: number | undefined,
   person: KeyPerson | null,
 ): FactoryState {
+  const region = getSlotRegion(slot)
+  if (region) return setLeader(factory, region, person)
   const fill = (people: PlantTeam['keyPeople']): PlantTeam['keyPeople'] => {
     const { [slot]: _before, ...others } = people
     return person ? { ...people, [slot]: person } : others
@@ -155,7 +165,7 @@ function remember(factory: FactoryState): Known {
   return fresh
 }
 
-/** What a plant gets from its own team and from the people who serve the whole company. */
+/** What a plant gets from its own team, its region, and the people who serve the whole company. */
 export function getPlantModifiers(
   factory: FactoryState,
   site: FactorySite,
@@ -163,8 +173,14 @@ export function getPlantModifiers(
   const { plants } = remember(factory)
   const before = plants.get(site.id)
   if (before) return before
-  const people = [...Object.values(factory.keyPeople), ...getTeamPeople(site.team)]
-  const result = stackModifiers(BASE_FACTORY_MODIFIERS, getParts(people))
+  const leader = getSiteLeader(factory, site)
+  const people = [...Object.values(factory.keyPeople), ...getTeamPeople(site.team), ...(leader ? [leader] : [])]
+  const parts = [
+    ...getParts(people),
+    getRegion(site).modifiers,
+    leader ? { workMult: readCurve(REGION_LEADERSHIP, leader.skill) } : {},
+  ]
+  const result = stackModifiers(BASE_FACTORY_MODIFIERS, parts)
   plants.set(site.id, result)
   return result
 }
@@ -209,9 +225,19 @@ export function learnForADay(person: KeyPerson, share = 1): KeyPerson {
 const teach = (people: PlantTeam['keyPeople'], share: number): PlantTeam['keyPeople'] =>
   Object.fromEntries(Object.entries(people).map(([slot, person]) => [slot, learnForADay(person, share)]))
 
+/** Leaders learn while there are lines in their region. */
+const teachLeaders = ({ regions, sites }: FactoryState, share: number): FactoryState['regions'] =>
+  Object.fromEntries(
+    Object.entries(regions).map(([id, region]) => {
+      const isBusy = sites.some((site) => site.lines > 0 && getRegion(site).id === id)
+      return [id, region.leader && isBusy ? { ...region, leader: learnForADay(region.leader, share) } : region]
+    }),
+  )
+
 /** People at a plant without lines have nothing to learn from. */
 export const gainExperience = (factory: FactoryState, share = 1): FactoryState => ({
   ...factory,
+  regions: teachLeaders(factory, share),
   keyPeople: teach(factory.keyPeople, share),
   sites: factory.sites.map((site) => {
     if (site.lines === 0) return site

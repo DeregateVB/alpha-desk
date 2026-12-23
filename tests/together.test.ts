@@ -14,6 +14,7 @@ import {
   ownMine,
   planSkills,
   saveForOffice,
+  serveClients,
   signContracts,
   spendOnName,
   staffFund,
@@ -41,6 +42,7 @@ const useEverything = withHabits(
   buyGear(0.1),
   openHedgeFund,
   staffFund(1 / 3),
+  serveClients(0),
   investInFinds(1),
   growFactory,
   hireFactoryManager(0.03),
@@ -93,6 +95,7 @@ describe.each([
   it('uses them', () => {
     expect(end.fund).toBeTruthy()
     expect(end.staff.length).toBeGreaterThan(2)
+    expect(end.clients.jobs.length + end.clients.results.length).toBeGreaterThan(0)
     expect(end.stakes.length).toBeGreaterThan(0)
     expect(end.desk.positions.length).toBeGreaterThan(0)
   })

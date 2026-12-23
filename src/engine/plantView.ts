@@ -12,6 +12,7 @@ import {
   getPlantName,
   type DutyHolder,
 } from './plants'
+import { getRegion } from './regions'
 import { getSkillTreeView, type SkillTreeView } from './selectors'
 import { canLearn } from './skillTree'
 import { getXpToNextLevel } from './staffMember'
@@ -24,6 +25,7 @@ export interface PlantView {
   name: string
   /** What kind of site it is. */
   siteName: string
+  regionName: string
   /** Its people help out in plants without a manager. */
   isMain: boolean
   lines: number
@@ -61,6 +63,8 @@ export interface SeatView {
 export interface ManagerView {
   manager: FactoryManager
   hireCost: number
+  /** What else to know about them. */
+  note?: string | null
   status: 'hired' | 'available' | 'tooExpensive'
 }
 
@@ -92,6 +96,7 @@ export function getPlantViews(state: GameState, factory: FactoryState, cash: num
       siteId: site.id,
       name: getPlantName(site),
       siteName: getSiteTier(site).name,
+      regionName: getRegion(site).name,
       isMain: site.id === mainId && site.team.manager !== null,
       lines: site.lines,
       lead: viewHolder(getPlantLead(factory, site)),
@@ -114,7 +119,7 @@ export const getCompanySeats = (state: GameState, factory: FactoryState, cash: n
     return viewSeat(state, factory, cash, post, duty ? getCompanyDutyHolder(factory, duty) : null)
   })
 
-function viewSeat(
+export function viewSeat(
   state: GameState,
   factory: FactoryState,
   cash: number,
