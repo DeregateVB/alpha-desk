@@ -3,6 +3,7 @@ import { STOCKS } from '../src/data/assets'
 import { REPORT_INTERVAL_DAYS, TICK_DT, TICKS_PER_DAY } from '../src/data/config'
 import { getFairValue } from '../src/engine/company'
 import { growCompanies } from '../src/engine/growth'
+import { getMarket } from '../src/engine/listings'
 import { getCompanyFigures, getDaysToReport, getExpectedValue } from '../src/engine/investors'
 import { getModifiers } from '../src/engine/modifiers'
 import { getPastNews } from '../src/engine/news'
@@ -73,7 +74,7 @@ test('investors learn about a company only from its report', () => {
 
 test('growth, reports and price moves survive a reload, and an old save starts without them', () => {
   const state = runDays(createInitialState(3), 150)
-  expect(Object.keys(state.reports).length).toBe(STOCKS.length)
+  expect(Object.keys(state.reports).length).toBe(getMarket(state).stocks.length)
   expect(migrateSave(JSON.parse(JSON.stringify(state)))).toEqual(state)
 
   const { reports: _reports, ...old } = state

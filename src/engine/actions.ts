@@ -73,7 +73,10 @@ import { DEPARTMENTS } from './departments'
 import {
   countAllLines,
   createFactory,
-  getIndustry,
+  getBranch,
+  getBranches,
+  getRetoolCost,
+  getSiteBranch,
   getLineSlots,
   getSiteSlots,
   getListingProfit,
@@ -103,7 +106,9 @@ import { createTeam, getPlantLead, getPlantName, hasManager } from './plants'
 import { hasFreeItemSlot, isInUse, putAway, putToUse } from './items'
 import { getMarket } from './listings'
 import { CEO_ROLE, createManagement, replaceCeo } from './management'
-import { getEntryLevel } from './research'
+import { getMainGood } from './goods'
+import { addSales, createLine, keepProducts } from './products'
+import { getBranchLevel, getEntryLevel } from './research'
 import { clampPrice } from './market'
 import { getModifiers } from './modifiers'
 import {
@@ -740,14 +745,23 @@ const setRules = (state: GameState, rules: readonly AutomationRule[]): ActionRes
  * Starts the player's own company. Its only money is a loan from the bank, so the
  * trading firm neither pays for it nor gets anything out of it.
  */
-export function foundCompany(state: GameState, industryId: string, name: string): ActionResult {
+export function foundCompany(
+  state: GameState,
+  industryId: string,
+  name: string,
+  /** What it makes first, in an industry with several products. */
+  productId?: GoodId,
+): ActionResult {
   const industry = INDUSTRIES_BY_ID.get(industryId)
   if (!industry) return fail('Unknown industry.')
   if (getMainCompany(state)) return fail('You already run a company.')
   const cleanName = name.trim().slice(0, MAX_COMPANY_NAME_LENGTH)
   if (!cleanName) return fail('Give your company a name.')
 
-  const { goodId, netMargin, line } = industry
+  const branches = getBranches(industry)
+  const branch = productId ? branches.find((entry) => entry.goodId === productId) : branches[0]
+  if (!branch) return fail('Unknown product.')
+  const { goodId, netMargin, line } = branch
   const id = `own-${state.tick}`
   const plain = createCompany(cleanName, {
     productId: goodId,
@@ -757,7 +771,7 @@ export function foundCompany(state: GameState, industryId: string, name: string)
   const level = getEntryLevel(state.goods, goodId, FOUNDER_TALENT)
   const company: CompanyState = {
     ...plain,
-    lines: plain.lines.map((product) => ({ ...product, quality: level, technology: level })),
+    lines: plain.lines.map((product) => ({ ...product, netMargin, quality: level, technology: level })),
     ownerId: PLAYER_ID,
     workers: createWorkers(0),
     brand: createBrand(NEW_BRAND),
@@ -819,20 +833,27 @@ function getListingValue(state: GameState, id: CompanyId): number {
   return def ? getFloat(def) * (state.assets[id]?.price ?? 0) : 0
 }
 
+/** `productId` is what the site will make. Missing: what the company makes most. */
 export function applyForPermit(
   state: GameState,
   tierId: string,
   regionId: string = HOME_REGION.id,
+  productId?: GoodId,
 ): ActionResult {
   const tier = SITE_TIERS_BY_ID.get(tierId)
   const region = REGIONS_BY_ID.get(regionId)
+  const main = getMainCompany(state)
   if (!tier || !region) return fail('Unknown site or region.')
+  if (!main) return fail(NO_COMPANY)
+  const branch = getBranch(main.factory, productId ?? getMainGood(main.company))
+  if (productId && branch.goodId !== productId) return fail('Your industry does not make this.')
   return changeFactory(state, tier.permitFee, (factory) => {
-    if (getLineSlots(factory, tier) < 1) return `A ${tier.name} is too small for your lines.`
+    if (getLineSlots(branch, tier) < 1) return `A ${tier.name} is too small for your lines.`
     const site: FactorySite = {
       id: Math.max(0, ...factory.sites.map(({ id }) => id)) + 1,
       tierId,
       regionId,
+      productId: branch.goodId,
       status: 'applied',
       permitTick: state.tick + getPermitDays(factory, tier, region) * TICKS_PER_DAY,
       lines: 0,
@@ -841,6 +862,46 @@ export function applyForPermit(
       team: createTeam(),
     }
     return { ...factory, sites: [...factory.sites, site] }
+  })
+}
+
+/**
+ * Lets a site make another product of the industry. It is free as long as there are no
+ * lines. A product that no site makes any more is given up, with its customers.
+ */
+export function setSiteProduct(state: GameState, siteId: number, productId: GoodId): ActionResult {
+  const main = getMainCompany(state)
+  const site = findSite(state, siteId)
+  if (!main || !site) return fail('Unknown site.')
+  const branch = getBranch(main.factory, productId)
+  if (branch.goodId !== productId) return fail('Your industry does not make this.')
+  if (getSiteBranch(main.factory, site).goodId === productId) return fail('This site makes that already.')
+  const count = countAllLines(site)
+  const readyTick = state.tick + branch.line.buildDays * TICKS_PER_DAY
+  const changed: FactorySite = {
+    ...site,
+    productId,
+    lines: 0,
+    building: Array.from({ length: count }, () => readyTick),
+  }
+  const slots = getSiteSlots(main.factory, changed)
+  if (slots < Math.max(1, count)) {
+    return fail(slots < 1 ? 'This site is too small for that.' : `Only ${slots} of these lines fit here.`)
+  }
+  const retooled = changeFactory(state, getRetoolCost(site, branch), (factory) =>
+    changeSite(factory, changed),
+  )
+  if (!retooled.ok) return retooled
+  return changeMain(retooled.state, (company) => {
+    const { factory } = company
+    const isMade = (goodId: GoodId) =>
+      factory?.sites.some((other) => getSiteBranch(factory, other).goodId === goodId) ?? false
+    if (company.lines.some(({ goodId }) => isMade(goodId))) return keepProducts(company, isMade)
+    // The only product was given up, so the next one starts with the first orders.
+    const orders = branch.line.revenueAnnual * STARTING_ORDERS
+    const level = getBranchLevel(state.goods, company, productId)
+    const line = createLine(company, productId, branch.netMargin, level)
+    return keepProducts(addSales(company, line, orders, orders), isMade)
   })
 }
 
@@ -861,7 +922,7 @@ export function buyLines(state: GameState, siteId: number, quantity: TradeQuanti
   const site = findSite(state, siteId)
   if (!main || !site) return fail('Unknown site.')
   if (site.status !== 'open') return fail('This site is not open yet.')
-  const { line } = getIndustry(main.factory)
+  const { line } = getSiteBranch(main.factory, site)
   const room = getSiteSlots(main.factory, site) - countAllLines(site)
   if (room < 1) return fail('This site is full.')
   const cash = getAccount(state, main.id)?.cash ?? 0

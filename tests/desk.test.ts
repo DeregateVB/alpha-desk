@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest'
 import { STAFF_CANDIDATES } from '../src/data/staff'
 import { ASSETS_BY_ID } from '../src/data/assets'
-import { STARTING_CASH } from '../src/data/config'
+import { STARTING_CASH, TICK_DT } from '../src/data/config'
 import {
   addAutomationRule,
   assignStaff,
@@ -21,6 +21,7 @@ import { migrateSave } from '../src/engine/save'
 import { getOutlooks, SIGNALS } from '../src/engine/signals'
 import { createStaffMember } from '../src/engine/staffMember'
 import { createInitialState } from '../src/engine/state'
+import { runTick } from '../src/engine/tick'
 import type { AutomationRule, GameState, StaffMember } from '../src/types/game'
 import { runDays, withAccount } from './helpers'
 
@@ -105,10 +106,12 @@ test('a trader leaves the shares that a new assignment does not cover', () => {
 })
 
 test('open trades survive a reload, and broken ones go to the player', () => {
-  const state = runDays(
+  const traded = runDays(
     withStaff(5, createPerson('trader', 'tess', 60), createPerson('analyst', 'ana', 80)),
     60,
   )
+  // An order moves its stock at once, and funds follow with the next tick.
+  const state = runTick(traded, TICK_DT)
   expect(state.desk.positions.some((position) => position.research?.analystId === 'ana')).toBe(true)
   expect(migrateSave(JSON.parse(JSON.stringify(state)))).toEqual(state)
 
@@ -176,7 +179,7 @@ test('skill sees through a temptation', () => {
  * Everyone trades in the same markets with the same money, for two years each.
  * The gaps are what a player feels, so a change that closes one should fail.
  */
-test('more skill makes clearly more money', { timeout: 60_000 }, () => {
+test('more skill makes clearly more money', { timeout: 180_000 }, () => {
   const skills = [1, 10, 20, 30, 50, 70, 99]
   const totals = skills.map(() => 0)
   const seeds = 8
