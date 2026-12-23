@@ -181,7 +181,7 @@ export const EVENTS: readonly GameEventDefinition[] = [
     timesPerYear: 0.6,
     durationDays: 30,
     effects: [
-      { priceMove: 0.18, marginMult: 1.08 },
+      { priceMove: 0.18, marginMult: 1.08, goodPrices: { oil: 1.3 } },
       { on: { reach: 'market' }, priceMove: -0.04 },
     ],
   },
@@ -194,7 +194,7 @@ export const EVENTS: readonly GameEventDefinition[] = [
     timesPerYear: 0.6,
     durationDays: 30,
     effects: [
-      { priceMove: -0.18, marginMult: 1 / 1.08 },
+      { priceMove: -0.18, marginMult: 1 / 1.08, goodPrices: { oil: 1 / 1.3 } },
       { on: { reach: 'market' }, priceMove: 0.04 },
     ],
   },
@@ -279,7 +279,7 @@ export const EVENTS: readonly GameEventDefinition[] = [
     timesPerYear: 0.5,
     durationDays: 30,
     effects: [
-      { priceMove: 0.15, marginMult: 1.08 },
+      { priceMove: 0.15, marginMult: 1.08, goodPrices: { ore: 1.25 } },
       { on: { reach: 'sector', sector: 'Industrials' }, priceMove: -0.05 },
     ],
   },
@@ -292,7 +292,7 @@ export const EVENTS: readonly GameEventDefinition[] = [
     timesPerYear: 0.5,
     durationDays: 30,
     effects: [
-      { priceMove: -0.15, marginMult: 1 / 1.08 },
+      { priceMove: -0.15, marginMult: 1 / 1.08, goodPrices: { ore: 1 / 1.25 } },
       { on: { reach: 'sector', sector: 'Industrials' }, priceMove: 0.05 },
     ],
   },
