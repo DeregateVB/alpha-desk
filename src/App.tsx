@@ -5,6 +5,7 @@ import { Briefing } from './components/Briefing'
 import { CompaniesTab } from './components/CompaniesTab'
 import { FactoryTab } from './components/FactoryTab'
 import { FindNotice } from './components/FindNotice'
+import { FirmTab } from './components/FirmTab'
 import { FundTab } from './components/FundTab'
 import { GemsTab } from './components/GemsTab'
 import { MarketTab } from './components/MarketTab'
@@ -50,6 +51,7 @@ const TABS: readonly [Tab, ...Tab[]] = [
       <CompaniesTab snapshot={snapshot} companyId={companyId} onOpen={openCompany} />
     ),
   },
+  { id: 'firm', label: 'My Firm', render: (snapshot) => <FirmTab snapshot={snapshot} /> },
   { id: 'gems', label: 'Hidden Gems', render: (snapshot) => <GemsTab snapshot={snapshot} /> },
   { id: 'factory', label: 'My Company', render: (snapshot, { openCompany }) => <FactoryTab snapshot={snapshot} onOpenCompany={openCompany} /> },
   { id: 'subsidiaries', label: 'Subsidiaries', render: (snapshot) => <SubsidiariesTab snapshot={snapshot} /> },

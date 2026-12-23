@@ -17,7 +17,10 @@ import {
   NEW_BRAND,
   RESEARCH_EFFORTS,
   TICKS_PER_DAY,
+  CLIENT_DISAPPOINTED_DAYS,
+  CLIENT_RESULTS_KEPT,
 } from '../data/config'
+import { CLIENT_TYPES_BY_ID } from '../data/clients'
 import { EQUIPMENT_BY_ID } from '../data/equipment'
 import { INDUSTRIES_BY_ID } from '../data/industries'
 import { KEY_POSTS_BY_ID } from '../data/keyPeople'
@@ -33,6 +36,8 @@ import type {
   AssetId,
   AutomationRule,
   CashReserve,
+  ClientJob,
+  ClientResult,
   CompanyId,
   CompanyState,
   DepartmentId,
@@ -51,7 +56,15 @@ import type {
   StaffRole,
   Stake,
 } from '../types/game'
-import { createAccount, FIRM_ID, FUND_ID, getAccount, hasDrip, setAccount } from './accounts'
+import {
+  createAccount,
+  FIRM_ID,
+  FUND_ID,
+  getAccount,
+  getClientAccountId,
+  hasDrip,
+  setAccount,
+} from './accounts'
 import { beginAfk, finishAfk } from './afk'
 import { getSettingsError, renumber } from './automationRule'
 import { createCompany, getLastingProfit } from './company'
@@ -68,7 +81,8 @@ import {
   getSiteTier,
   getUpgradeCost,
 } from './factory'
-import { createFund, getFundOffer, payFees } from './fund'
+import { canServe, findJobOf, getClientAssignment, getPay, getStanding, isOver } from './clients'
+import { createFund, getBenchmarkPrice, getFundOffer, payFees } from './fund'
 import { getReserveError } from './reserve'
 import { record } from './journal'
 import {
@@ -311,8 +325,10 @@ export function hireStaff(state: GameState, candidateId: string): ActionResult {
 export function fireStaff(state: GameState, staffId: string): ActionResult {
   const member = state.staff.find((m) => m.id === staffId)
   if (!member) return fail('Nobody by that name works here.')
+  const job = findJobOf(state, staffId)
+  const free = job ? finishJob(state, job, 0) : state
   const next = releasePositions(
-    { ...state, staff: state.staff.filter((m) => m !== member) },
+    { ...free, staff: free.staff.filter(({ id }) => id !== staffId) },
     staffId,
   )
   return ok(record(next, { kind: 'left', subjectId: member.id, label: member.name }))
@@ -326,6 +342,7 @@ export function assignStaff(
   if (!isValidAssignment(assignment, getMarket(state))) return fail('Unknown assignment.')
   const role = state.staff.find(({ id }) => id === staffId)?.role
   if (role && ROLES[role].isPost) return fail('This job always covers everything.')
+  if (findJobOf(state, staffId)) return fail(ON_LOAN)
   return updateStaff(state, staffId, (member) => ({ ...member, assignment }))
 }
 
@@ -336,6 +353,7 @@ export function assignStaff(
 export function moveStaff(state: GameState, staffId: string, accountId: AccountId): ActionResult {
   const member = state.staff.find((m) => m.id === staffId)
   if (!member) return fail('Nobody by that name works here.')
+  if (findJobOf(state, staffId)) return fail(ON_LOAN)
   if (!OFFICE_ACCOUNTS.includes(member.accountId) || !OFFICE_ACCOUNTS.includes(accountId)) {
     return fail(`${member.name} cannot work there.`)
   }
@@ -344,9 +362,10 @@ export function moveStaff(state: GameState, staffId: string, accountId: AccountI
   return updateStaff(releasePositions(state, staffId), staffId, (m) => ({ ...m, accountId }))
 }
 
-/** How much of what the reserve leaves a trader may invest. 0 = no new purchases. */
+/** Share of the cash outside the reserve, plus their own trades, that a trader may invest. 0 = no new purchases. */
 export function setTraderBudget(state: GameState, staffId: string, share: number): ActionResult {
   if (!Number.isFinite(share) || share < 0 || share > 1) return fail('Pick between 0% and 100%.')
+  if (findJobOf(state, staffId)) return fail(ON_LOAN)
   return updateStaff(state, staffId, (member) => ({
     ...member,
     mandate: { ...member.mandate, budgetShare: share },
@@ -1284,6 +1303,113 @@ export function sellUnmanaged(state: GameState, accountId: AccountId): GameState
     const sold = sellAsset(next, assetId, 'max', accountId)
     return sold.ok ? sold.state : next
   }, state)
+}
+
+// Clients of the trading firm ---------------------------------------------------------------
+
+const ON_LOAN = 'This trader works for a client until the job is done.'
+
+/**
+ * Lends a trader of the firm to a client. The client's money gets an account of its own,
+ * and the trader works with all of it. Their trades for the firm wait until they are back.
+ */
+export function acceptClient(state: GameState, offerId: number, staffId: string): ActionResult {
+  const { clients } = state
+  const offer = clients.offers.find(({ id }) => id === offerId)
+  const type = offer && CLIENT_TYPES_BY_ID.get(offer.typeId)
+  if (!offer || !type) return fail('This client no longer waits for an answer.')
+  const member = state.staff.find(({ id }) => id === staffId)
+  if (!member || !canServe(member)) return fail('Send one of the traders of your firm.')
+  const { id, name, money, sector, typeId } = offer
+  const accountId = getClientAccountId(id)
+  const account = {
+    ...createAccount(accountId, `Client ${name}`, money),
+    drip: Object.fromEntries(getMarket(state).assets.map((def) => [def.id, false])),
+  }
+  const job: ClientJob = {
+    id,
+    accountId,
+    typeId,
+    name,
+    money,
+    sector,
+    staffId,
+    startTick: state.tick,
+    endsTick: state.tick + type.days * TICKS_PER_DAY,
+    marketPrice: getBenchmarkPrice(state),
+    before: { assignment: member.assignment, mandate: member.mandate },
+  }
+  const next: GameState = {
+    ...setAccount(state, account),
+    clients: {
+      ...clients,
+      offers: clients.offers.filter((o) => o !== offer),
+      jobs: [...clients.jobs, job],
+    },
+  }
+  return updateStaff(next, staffId, (m) => ({
+    ...m,
+    accountId,
+    assignment: getClientAssignment(offer),
+    mandate: { ...m.mandate, budgetShare: 1 },
+  }))
+}
+
+/**
+ * Sells everything and gives the client their money back, less what they pay. The stage
+ * calls it when a job is over. A player who calls the trader back early gets nothing.
+ */
+export function endClientJob(state: GameState, jobId: number): ActionResult {
+  const job = state.clients.jobs.find(({ id }) => id === jobId)
+  if (!job) return fail('This job is over already.')
+  return ok(finishJob(state, job, isOver(state, job) ? 1 : 0))
+}
+
+/** `payShare` 0 = the client pays nothing, whatever the result. */
+function finishJob(state: GameState, job: ClientJob, payShare: 0 | 1): GameState {
+  const positions = state.desk.positions.filter(({ accountId }) => accountId !== job.accountId)
+  const sold = sellUnmanaged({ ...state, desk: { ...state.desk, positions } }, job.accountId)
+  const standing = getStanding(sold, job)
+  const cash = Math.max(0, getAccount(sold, job.accountId)?.cash ?? 0)
+  const pay = Math.min(cash, payShare * getPay(job, standing))
+  const accounts = { ...sold.accounts }
+  delete accounts[job.accountId]
+  accounts.firm = { ...accounts.firm, cash: accounts.firm.cash + pay }
+  const member = state.staff.find(({ id }) => id === job.staffId)
+  // Their stock may have left the market meanwhile.
+  const assignment: StaffAssignment = isValidAssignment(job.before.assignment, getMarket(sold))
+    ? job.before.assignment
+    : { scope: 'macro' }
+  const isHappy = pay > 0
+  const { clients } = sold
+  const wait = isHappy ? 0 : CLIENT_DISAPPOINTED_DAYS * TICKS_PER_DAY
+  const result: ClientResult = {
+    tick: state.tick,
+    name: job.name,
+    staffName: member?.name ?? '',
+    money: job.money,
+    gain: standing.gain,
+    pay,
+  }
+  const next: GameState = {
+    ...sold,
+    accounts,
+    staff: sold.staff.map((m) =>
+      m.id === job.staffId ? { ...m, accountId: FIRM_ID, ...job.before, assignment } : m,
+    ),
+    clients: {
+      ...clients,
+      jobs: clients.jobs.filter(({ id }) => id !== job.id),
+      nextArrivalTick: Math.max(clients.nextArrivalTick, state.tick) + wait,
+      served: clients.served + (isHappy ? 1 : 0),
+      disappointed: clients.disappointed + (isHappy ? 0 : 1),
+      earned: clients.earned + pay,
+      bestGain: isHappy ? Math.max(clients.bestGain, standing.gain) : clients.bestGain,
+      results: [result, ...clients.results].slice(0, CLIENT_RESULTS_KEPT),
+    },
+  }
+  const label = `${result.staffName} for ${job.name}`
+  return record(next, { kind: isHappy ? 'clientPaid' : 'clientLeft', subjectId: String(job.id), label })
 }
 
 export function setGameSpeed(state: GameState, speed: GameSpeed): ActionResult {

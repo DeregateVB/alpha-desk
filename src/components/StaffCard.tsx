@@ -191,7 +191,7 @@ function TraderDesk({ member, desk }: { member: StaffView; desk: TraderDeskView 
           }
         />
         <span className="leading-8 text-muted tabular-nums">
-          {formatMoney(desk.invested)} of {formatMoney(desk.limit)} invested
+          of free cash, {formatMoney(desk.invested)} of {formatMoney(desk.limit)} invested
           {desk.atBookLimit && ' (more with higher level)'}
         </span>
       </div>

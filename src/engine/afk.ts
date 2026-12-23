@@ -17,7 +17,7 @@ import type {
   GameState,
   StaffMember,
 } from '../types/game'
-import { FIRM_ID, getAccount, setAccount } from './accounts'
+import { FIRM_ID, getAccount, isClientAccount, setAccount } from './accounts'
 import { getEarned } from './briefing'
 import { getResults } from './company'
 import { getNetYield } from './dividends'
@@ -67,6 +67,8 @@ function getNextPace(member: StaffMember, before: AfkState['pace'][string] | und
     const days = salary > 0 ? (member.record.salary / salary) * (60 / SECONDS_PER_DAY) : 0
     return { accountId, total, perDay: total / Math.max(AFK_PACE_DAYS, days) }
   }
+  // On loan to a client, their own trades wait. They pick up where they left.
+  if (isClientAccount(accountId)) return { ...before, total }
   // With the money of another account they start again.
   if (before.accountId !== accountId) return { accountId, total, perDay: 0 }
   const change = (total - before.total - before.perDay) / AFK_PACE_DAYS

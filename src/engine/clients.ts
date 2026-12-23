@@ -1,0 +1,178 @@
+import {
+  CLIENT_ARRIVAL_DAYS,
+  CLIENT_MONEY_PER_REPUTATION,
+  CLIENT_MONEY_SPREAD,
+  CLIENT_STAY_DAYS,
+  TICKS_PER_DAY,
+} from '../data/config'
+import { CLIENT_NAMES, CLIENT_TYPES, CLIENT_TYPES_BY_ID } from '../data/clients'
+import { SECTORS } from '../data/sectors'
+import type {
+  ClientJob,
+  ClientOffer,
+  ClientsState,
+  ClientTerms,
+  GameState,
+  StaffAssignment,
+  StaffMember,
+} from '../types/game'
+import { FIRM_ID, getAccount } from './accounts'
+import { getReputation, hasStage } from './firmPath'
+import { getBenchmarkPrice } from './fund'
+import { nextUniform } from './rng'
+import { getAccountWorth } from './worth'
+
+/**
+ * Clients who give the firm money for a while. One trader is lent to each: they work with
+ * the client's own account, so the desk trades for them like for everyone else. Their
+ * trades for the firm wait meanwhile, and the firm goes on paying them. The actions
+ * `acceptClient` and `endClientJob` start and end a job, and `clientStage.ts` runs it.
+ */
+
+/** The stage in which clients start to come. */
+const CLIENT_STAGE = 'small-firm'
+
+export const createClients = (seed: number): ClientsState => ({
+  // Mixed, so that clients do not follow the same numbers as the market.
+  rngState: (seed ^ 0x3c6ef372) >>> 0,
+  nextId: 1,
+  nextArrivalTick: 0,
+  offers: [],
+  jobs: [],
+  served: 0,
+  disappointed: 0,
+  earned: 0,
+  bestGain: 0,
+  results: [],
+})
+
+export const hasClients = (state: Pick<GameState, 'firmPath'>): boolean => hasStage(state, CLIENT_STAGE)
+
+export const findJobOf = (state: Pick<GameState, 'clients'>, staffId: string): ClientJob | undefined =>
+  state.clients.jobs.find((job) => job.staffId === staffId)
+
+/** Someone new asks for help. Better known firms hear from richer people. */
+export function addOffer(state: GameState): ClientsState {
+  let { rngState } = state.clients
+  const roll = () => {
+    const next = nextUniform(rngState)
+    rngState = next.rngState
+    return next.value
+  }
+  const pick = <T>(list: readonly T[]): T | undefined => list[Math.floor(roll() * list.length)]
+
+  const { clients, tick } = state
+  const reputation = getReputation(state)
+  // Never the same kind twice at once, so there is always a choice.
+  const type = pick(
+    CLIENT_TYPES.filter(
+      ({ id, minReputation }) =>
+        minReputation <= reputation && !clients.offers.some(({ typeId }) => typeId === id),
+    ),
+  )
+  const nextArrivalTick = tick + CLIENT_ARRIVAL_DAYS * TICKS_PER_DAY
+  if (!type) return { ...clients, rngState, nextArrivalTick }
+  const spread = 1 + CLIENT_MONEY_SPREAD * (2 * roll() - 1)
+  const money = type.money * (1 + CLIENT_MONEY_PER_REPUTATION) ** reputation * spread
+  const offer: ClientOffer = {
+    id: clients.nextId,
+    typeId: type.id,
+    name: pick(CLIENT_NAMES) ?? type.name,
+    money: Math.round(money / 1_000) * 1_000,
+    sector: type.isSectorOnly ? (pick(SECTORS)?.id ?? null) : null,
+    leavesTick: tick + CLIENT_STAY_DAYS * TICKS_PER_DAY,
+  }
+  return {
+    ...clients,
+    rngState,
+    nextArrivalTick,
+    nextId: clients.nextId + 1,
+    offers: [...clients.offers, offer],
+  }
+}
+
+/** Traders of the firm who could go now. Analysts and officers stay. */
+export const canServe = (member: StaffMember): boolean =>
+  member.role === 'trader' && member.accountId === FIRM_ID
+
+export const getClientAssignment = ({ sector }: Pick<ClientOffer, 'sector'>): StaffAssignment =>
+  sector === null ? { scope: 'macro' } : { scope: 'sector', sector }
+
+/** How a job stands. */
+export interface JobStanding {
+  worth: number
+  gain: number
+  marketGain: number
+}
+
+export function getStanding(state: GameState, job: ClientJob): JobStanding {
+  const account = getAccount(state, job.accountId)
+  const worth = account ? getAccountWorth(state, account) : 0
+  return {
+    worth,
+    gain: worth / job.money - 1,
+    marketGain: job.marketPrice > 0 ? getBenchmarkPrice(state) / job.marketPrice - 1 : 0,
+  }
+}
+
+// Terms --------------------------------------------------------------------------------------
+
+type TermId = keyof ClientTerms
+
+interface TermDefinition<Value> {
+  describe: (value: Value) => string
+  isMet: (standing: JobStanding, value: Value) => boolean
+  /** The client does not wait for the end when it is broken. */
+  isFinal?: true
+}
+
+const percent = (share: number) => `${Number((share * 100).toFixed(1))}%`
+
+/** Everything a client can ask for. A new wish is one more entry and a key in `ClientTerms`. */
+const TERMS: { readonly [Id in TermId]: TermDefinition<NonNullable<ClientTerms[Id]>> } = {
+  minGain: {
+    describe: (share) => (share > 0 ? `Gain at least ${percent(share)}` : 'Do not lose money'),
+    isMet: ({ gain }, share) => gain >= share,
+  },
+  beatMarket: {
+    describe: () => 'Beat the index fund',
+    isMet: ({ gain, marketGain }) => gain > marketGain,
+  },
+  maxLoss: {
+    describe: (share) => `Leaves at once after a loss of ${percent(share)}`,
+    isMet: ({ gain }, share) => gain > -share,
+    isFinal: true,
+  },
+}
+
+export interface TermView {
+  id: string
+  text: string
+  isMet: boolean
+  isFinal: boolean
+}
+
+/** What a client asks for, and whether it is true now. */
+export function readTerms(terms: ClientTerms, standing: JobStanding): TermView[] {
+  const read = <Id extends TermId>(id: Id): TermView[] => {
+    const value = terms[id]
+    if (value === undefined) return []
+    const { describe, isMet, isFinal } = TERMS[id]
+    return [{ id, text: describe(value), isMet: isMet(standing, value), isFinal: isFinal === true }]
+  }
+  return (Object.keys(TERMS) as TermId[]).flatMap((id) => read(id))
+}
+
+/** A client who has lost too much does not wait. */
+export const isOver = (state: GameState, job: ClientJob): boolean =>
+  state.tick >= job.endsTick ||
+  readTerms(CLIENT_TYPES_BY_ID.get(job.typeId)?.terms ?? {}, getStanding(state, job)).some(
+    (term) => term.isFinal && !term.isMet,
+  )
+
+/** What a client pays at the end. 0 if they did not get what they wanted. */
+export function getPay({ typeId, money }: Pick<ClientJob, 'typeId' | 'money'>, standing: JobStanding): number {
+  const type = CLIENT_TYPES_BY_ID.get(typeId)
+  if (!type || readTerms(type.terms, standing).some(({ isMet }) => !isMet)) return 0
+  return money * (type.fee + type.gainShare * Math.max(0, standing.gain))
+}
