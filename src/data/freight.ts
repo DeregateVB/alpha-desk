@@ -6,6 +6,6 @@ import type { FreightOffer } from '../types/game'
  * one at any time: contracts in a save keep their own price and end.
  */
 export const FREIGHT_OFFERS: readonly FreightOffer[] = [
-  { id: 'quarter', name: 'Quarter', days: 63, price: 0.95 },
-  { id: 'year', name: 'Year', days: 252, price: 0.87 },
+  { id: 'quarter', name: 'Short', days: 63, price: 0.95 },
+  { id: 'year', name: 'Long', days: 252, price: 0.87 },
 ]

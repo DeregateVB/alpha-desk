@@ -1,5 +1,5 @@
 import type { TradeView } from '../engine/selectors'
-import { formatMoney, formatShares, formatSigned } from './format'
+import { formatAgo, formatMoney, formatShares, formatSigned } from './format'
 
 const HEAD = 'px-3 py-2 font-normal'
 const CELL = 'px-3 py-2'
@@ -19,7 +19,7 @@ export function DeskTrades({ trades }: { trades: readonly TradeView[] }) {
               <th scope="col" className={HEAD}>Why</th>
               <th scope="col" className={`${HEAD} text-right`}>Amount</th>
               <th scope="col" className={`${HEAD} text-right`}>Result</th>
-              <th scope="col" className={`${HEAD} text-right`}>Days ago</th>
+              <th scope="col" className={`${HEAD} text-right`}>When</th>
             </tr>
           </thead>
           <tbody>
@@ -45,7 +45,7 @@ function TradeRow({ trade }: { trade: TradeView }) {
       <td className={`${CELL} text-muted`}>{trade.reason}</td>
       <td className={`${CELL} text-right`}>{formatMoney(trade.total)}</td>
       <td className={`${CELL} text-right ${profit?.className ?? ''}`}>{profit?.text}</td>
-      <td className={`${CELL} text-right`}>{trade.daysAgo}</td>
+      <td className={`${CELL} text-right whitespace-nowrap`}>{formatAgo(trade.daysAgo)}</td>
     </tr>
   )
 }

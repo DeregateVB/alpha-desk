@@ -167,7 +167,7 @@ export const ARGUMENTS: readonly Argument[] = [
   },
   {
     id: 'room',
-    text: 'More customers want its products than it can serve today.',
+    text: 'More customers want its products than it can serve.',
     read: ({ room }) => room,
   },
   {

@@ -3,7 +3,17 @@ import { SECTORS } from '../data/sectors'
 import { buyAsset, sellAsset, toggleDrip, type TradeQuantity } from '../engine/actions'
 import { getMarketRows, getRegimeView, type MarketRow } from '../engine/selectors'
 import { gameStore, type GameSnapshot } from '../engine/store'
-import { formatMoney, formatPercent, formatShares, formatSigned } from './format'
+import {
+  formatGrowth,
+  formatMoney,
+  formatPercent,
+  formatShareRate,
+  formatShares,
+  formatSigned,
+  HISTORY_SPAN,
+  PER,
+  PER_LONG,
+} from './format'
 import { RegimeBar } from './RegimeBar'
 import { Sparkline } from './Sparkline'
 import { Sprite } from './Sprite'
@@ -51,9 +61,9 @@ export function MarketTab({ snapshot, onOpenCompany }: MarketTabProps) {
             <tr>
               <th scope="col" className={HEAD}>Asset</th>
               <th scope="col" className={`${HEAD} text-right`}>Price</th>
-              <th scope="col" className={`${HEAD} text-right`}>60-day change</th>
-              <th scope="col" className={HEAD}>60 days</th>
-              <th scope="col" className={`${HEAD} text-right`}>Yield / year</th>
+              <th scope="col" className={`${HEAD} text-right`}>Change, {HISTORY_SPAN}</th>
+              <th scope="col" className={HEAD}>Last {HISTORY_SPAN}</th>
+              <th scope="col" className={`${HEAD} text-right`}>Yield {PER}</th>
               <th scope="col" className={`${HEAD} text-right`}>Company</th>
               <th scope="col" className={`${HEAD} text-right`}>Position</th>
               <th scope="col" className={HEAD}>DRIP</th>
@@ -70,7 +80,7 @@ export function MarketTab({ snapshot, onOpenCompany }: MarketTabProps) {
       </div>
       <p role="alert" className="mt-3 min-h-5 text-sm text-down">{snapshot.error}</p>
       <p className="max-w-prose text-sm text-muted">
-        One market day passes each second at 1x. DRIP reinvests dividends into the same asset
+        DRIP reinvests dividends into the same asset
         instead of paying cash.
       </p>
     </section>
@@ -121,16 +131,16 @@ function AssetRow({ row, onOpenCompany }: AssetRowProps) {
       <td className={CELL}>
         <Sparkline points={row.history} label={`${def.ticker} price`} />
       </td>
-      <td className={`${CELL} text-right`}>{formatPercent(row.netYield)}</td>
+      <td className={`${CELL} text-right`}>{formatShareRate(row.netYield)}</td>
       <td className={`${CELL} text-right whitespace-nowrap`}>
         {row.company && (
           <>
             <div title="Market cap: the price of the whole company">{formatMoney(row.company.marketCap)}</div>
-            <div className="text-xs text-muted" title="Price divided by yearly earnings per share">
+            <div className="text-xs text-muted" title="How dear the stock is for what the company earns. Lower is cheaper">
               P/E {row.company.priceEarnings?.toFixed(1) ?? 'none'}
             </div>
-            <div className="text-xs text-muted" title="Growth of sales per year, by the last report">
-              Sales {formatSigned(row.company.growthAnnual, formatPercent).text}
+            <div className="text-xs text-muted" title={`Growth of sales ${PER_LONG}, by the last report`}>
+              Sales {formatGrowth(row.company.growthAnnual).text}
             </div>
           </>
         )}

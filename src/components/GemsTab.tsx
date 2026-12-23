@@ -10,7 +10,16 @@ import {
 import { gameStore, type GameSnapshot } from '../engine/store'
 import { ConfirmButton } from './ConfirmButton'
 import { Fact } from './Fact'
-import { formatMoney, formatPercent, formatSigned, formatWholeMoney } from './format'
+import {
+  formatDays,
+  formatGrowth,
+  formatMoney,
+  formatRate,
+  formatSigned,
+  formatWholeMoney,
+  formatYears,
+  PER,
+} from './format'
 import { Sparkline } from './Sparkline'
 
 const PANEL = 'rounded border border-line bg-panel p-4 text-sm'
@@ -34,7 +43,7 @@ export function GemsTab({ snapshot }: { snapshot: GameSnapshot }) {
         {view.stakes.length === 0 && (
           <p className="max-w-prose text-sm text-muted">
             None yet. A part you buy cannot be traded on the market. You can sell it to other
-            investors, or wait: if the company goes public one day, it turns into normal shares.
+            investors, or wait: if the company goes public, it turns into normal shares.
           </p>
         )}
         <ul className="grid gap-4 lg:grid-cols-2">
@@ -63,7 +72,7 @@ function NoFinds({ view: { scouts, intervalDays } }: { view: ScoutingView }) {
       <p>
         Hundreds of small companies work where nobody looks. An analyst who covers a sector or the
         whole portfolio looks around among them, and tells you about the best one roughly every{' '}
-        {intervalDays} days. Good analysts see what a company is worth. Weak ones fall for sales that
+        {formatDays(intervalDays)}. Good analysts see what a company is worth. Weak ones fall for sales that
         shoot up and then collapse.
       </p>
       {scouts.length === 0 ? (
@@ -83,16 +92,16 @@ function NoFinds({ view: { scouts, intervalDays } }: { view: ScoutingView }) {
 }
 
 function Books({ books }: { books: CompanyBooks }) {
-  const growth = formatSigned(books.growthAnnual, (value) => formatPercent(value, 0))
+  const growth = formatGrowth(books.growthAnnual)
   return (
     <>
-      <Fact label="Sales / year">{formatWholeMoney(books.revenueAnnual)}</Fact>
-      <Fact label="Profit / year">
+      <Fact label={`Sales ${PER}`}>{formatRate(books.revenueAnnual)}</Fact>
+      <Fact label={`Profit ${PER}`}>
         <span className={books.profitAnnual < 0 ? 'text-down' : ''}>
-          {formatWholeMoney(books.profitAnnual)}
+          {formatRate(books.profitAnnual)}
         </span>
       </Fact>
-      <Fact label="Sales grow by / year"><span className={growth.className}>{growth.text}</span></Fact>
+      <Fact label={`Growth of sales ${PER}`}><span className={growth.className}>{growth.text}</span></Fact>
     </>
   )
 }
@@ -104,13 +113,13 @@ function FindCard({ find, horizonYears }: { find: FindView; horizonYears: number
       <div className="flex items-baseline gap-3">
         <h3 className="grow font-semibold">{books.name}</h3>
         <span className="text-xs whitespace-nowrap text-muted tabular-nums">
-          {find.daysLeft} {find.daysLeft === 1 ? 'day' : 'days'} left
+          {formatDays(find.daysLeft)} left
         </span>
       </div>
       <p className="text-xs text-muted">{books.product}</p>
       <blockquote className="mt-3 max-w-prose border-l-2 border-amber pl-3">
         <p>
-          {find.text} In {horizonYears} years, I expect $1,000 to become{' '}
+          {find.text} In {formatYears(horizonYears)}, I expect $1,000 to become{' '}
           {formatWholeMoney(expected.low * 1000)} to {formatWholeMoney(expected.high * 1000)}.
         </p>
         <footer className="mt-1 text-xs text-muted">
@@ -156,7 +165,7 @@ function StakeCard({ stake }: { stake: StakeView }) {
         <div className="grow">
           <h3 className="font-semibold">{stake.name}</h3>
           <p className="text-xs text-muted tabular-nums">
-            {books?.product} · you own {formatShare(stake.share)} for {stake.yearsHeld.toFixed(1)} years
+            {books?.product} · you own {formatShare(stake.share)} for {formatYears(stake.yearsHeld)}
             {stake.foundBy && ` · found by ${stake.foundBy}`}
           </p>
         </div>

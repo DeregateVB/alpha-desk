@@ -9,10 +9,21 @@ import {
   type FundReportView,
   type FundView,
 } from '../engine/fundView'
+import { yearlyToGrowth } from '../engine/realTime'
 import { gameStore, type GameSnapshot } from '../engine/store'
 import { ConfirmButton } from './ConfirmButton'
 import { Fact } from './Fact'
-import { formatMoney, formatPercent, formatSigned, formatWholeMoney } from './format'
+import {
+  formatAgo,
+  formatDays,
+  formatMoney,
+  formatPercent,
+  formatShareRate,
+  formatSigned,
+  formatWholeMoney,
+  PER,
+  PER_LONG,
+} from './format'
 
 const BUTTON = 'rounded border border-line px-3 py-1.5 text-xs hover:bg-raised'
 const MAIN_BUTTON =
@@ -63,12 +74,12 @@ function Opening({ offer, error }: { offer: FundOfferView; error: string | null 
         <p className="max-w-prose text-xs text-muted">
           Investors give you their money, and your traders invest it on their own. The money is not
           yours, but your firm earns fees with it. Good results bring more investors. They hope for
-          about {formatPercent(offer.expectedReturn, 0)} per year and leave if the fund disappoints.
+          about {formatPercent(yearlyToGrowth(offer.expectedReturn), 1)} {PER_LONG} and leave if the fund disappoints.
         </p>
         <dl className="mt-4 flex flex-wrap gap-x-8 gap-y-3 tabular-nums">
           <Fact label="First investors bring">{formatWholeMoney(offer.money)}</Fact>
           <Fact label="Licence, paid by your firm">{formatWholeMoney(offer.licence)}</Fact>
-          <Fact label="Your fee per year">{formatPercent(offer.managementFee, 0)} of the money</Fact>
+          <Fact label={`Your fee ${PER}`}>{formatShareRate(offer.managementFee)} of the money</Fact>
           <Fact label="Your part of new gains">{formatPercent(offer.performanceFee, 0)}</Fact>
         </dl>
         {offer.isTrusted ? (
@@ -117,9 +128,9 @@ function Fund({ view, error }: { view: FundView; error: string | null }) {
             <Fact label="Not invested">{formatMoney(view.cash)}</Fact>
             <Fact label="Its traders can handle">{formatMoney(view.capacity)}</Fact>
             <Fact label="Return since opening"><Signed value={view.totalReturn} /></Fact>
-            <Fact label="This quarter, before fees"><Signed value={view.quarterReturn} /></Fact>
+            <Fact label="Since the last report, before fees"><Signed value={view.quarterReturn} /></Fact>
             <Fact label="Next report">
-              {view.daysToReport} {view.daysToReport === 1 ? 'day' : 'days'}
+              In {formatDays(view.daysToReport)}
             </Fact>
             <Fact label="Fees your firm earned">{formatMoney(view.feesPaid)}</Fact>
           </dl>
@@ -213,7 +224,7 @@ function Mood({ view: { mood } }: { view: FundView }) {
     <Section title="What investors think">
       <div className={PANEL}>
         <p className="mb-3 max-w-prose text-xs text-muted">
-          How much money each reason brings or drives away per quarter, as a part of the fund.
+          How much money each reason brings or drives away with each report, as a part of the fund.
           Nobody joins while the fund has more money than its traders can handle.
         </p>
         {mood ? (
@@ -221,7 +232,7 @@ function Mood({ view: { mood } }: { view: FundView }) {
             {mood.parts.map((part) => (
               <Fact key={part.id} label={part.label}><Signed value={part.mood} /></Fact>
             ))}
-            <Fact label="Together, last quarter"><Signed value={mood.flowShare} /></Fact>
+            <Fact label="Together, last report"><Signed value={mood.flowShare} /></Fact>
           </dl>
         ) : (
           <p className="text-xs text-muted">They wait for the first report.</p>
@@ -241,7 +252,7 @@ function Reports({ reports }: { reports: readonly FundReportView[] }) {
         <table className="w-full min-w-[560px] text-xs tabular-nums">
           <thead className="text-muted">
             <tr>
-              <th scope="col" className="px-3 py-2 text-left font-normal">Days ago</th>
+              <th scope="col" className="px-3 py-2 text-left font-normal">When</th>
               <th scope="col" className={HEAD}>Return after fees</th>
               <th scope="col" className={HEAD}>Index fund</th>
               <th scope="col" className={HEAD}>Your fees</th>
@@ -252,7 +263,7 @@ function Reports({ reports }: { reports: readonly FundReportView[] }) {
           <tbody>
             {reports.map((report) => (
               <tr key={report.key} className="border-t border-line">
-                <td className="px-3 py-2">{report.daysAgo}</td>
+                <td className="px-3 py-2">{formatAgo(report.daysAgo)}</td>
                 <td className={CELL}><Signed value={report.gain} /></td>
                 <td className={CELL}><Signed value={report.marketGain} /></td>
                 <td className={CELL}>{formatMoney(report.fees)}</td>
