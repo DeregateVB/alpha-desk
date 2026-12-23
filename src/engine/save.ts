@@ -1,4 +1,4 @@
-import { ASSETS, ASSETS_BY_ID, ETFS, STOCKS } from '../data/assets'
+import { ASSETS, ASSETS_BY_ID, ETFS } from '../data/assets'
 import {
   AUTOMATION_LOG_LENGTH,
   DESK_LOG_LENGTH,
@@ -6,17 +6,20 @@ import {
   HISTORY_LENGTH,
   JOURNAL_LENGTH,
   MAX_AUTOMATION_RULES,
+  MAX_QUALITY,
   MAX_SKILL,
   MAX_STAFF_LEVEL,
   MIN_SKILL,
   TICKS_PER_DAY,
 } from '../data/config'
 import { EQUIPMENT_BY_ID } from '../data/equipment'
+import { GOODS_BY_ID } from '../data/goods'
 import { OFFICE_TIERS } from '../data/offices'
 import { PERKS_BY_ID } from '../data/perks'
 import { REGIMES_BY_ID } from '../data/regimes'
 import { ROLES } from '../data/roles'
 import { ARCHETYPES_BY_ID, CANDIDATES_BY_ID } from '../data/staff'
+import { WORKER_TIERS } from '../data/workers'
 import type {
   ActiveEvent,
   AccountId,
@@ -27,6 +30,7 @@ import type {
   AutomationLogEntry,
   AutomationRule,
   AutomationState,
+  CompanyId,
   CompanyState,
   DeskPosition,
   DeskState,
@@ -34,27 +38,34 @@ import type {
   EventsState,
   GameSpeed,
   GameState,
+  GoodsState,
   Holding,
   JournalEntry,
   JournalKind,
   MacroState,
   OfficeState,
   OwnedEquipment,
+  ProductLine,
   RuleSettings,
   StaffCandidate,
   StaffMember,
   StaffRole,
   StaffSkills,
+  Workforce,
 } from '../types/game'
 import { createAccount, createFirmAccount, FIRM_ID } from './accounts'
 import { getSettingsError, isTriggerType, pickSettings, renumber } from './automationRule'
-import { createCompany } from './company'
+import { createCompanies } from './company'
+import { DEPARTMENTS } from './departments'
 import { getEventDefinition, isValidTarget } from './events'
+import { clampGoodPrice, createGoods } from './goods'
 import { createMacroState } from './macro'
 import { clampPrice, computeEtfPrice } from './market'
+import { dropBrokenOwners } from './ownership'
 import { getFreeHolding, SHARE_ROUNDING } from './positions'
 import { createStaffMember, isValidAssignment } from './staffMember'
 import { createInitialState, SAVE_VERSION } from './state'
+import { createWorkers } from './workforce'
 
 export const SAVE_KEY = 'alpha-desk:save'
 /** An unreadable save is copied here before a new game can overwrite it. */
@@ -424,21 +435,90 @@ function hydrateAssets(raw: unknown, fallbacks: GameState['assets']): Record<Ass
   return assets
 }
 
-function hydrateCompanies(raw: unknown): Record<AssetId, CompanyState> {
+function hydrateGoods(raw: unknown): GoodsState {
   const saved = toRecord(raw)
-  return Object.fromEntries(
-    STOCKS.map((def) => {
-      const fresh = createCompany(def)
-      const company = toRecord(saved[def.id])
-      return [
-        def.id,
-        {
-          revenueAnnual: toNumber(company.revenueAnnual, fresh.revenueAnnual, 0),
-          netMargin: toNumber(company.netMargin, fresh.netMargin),
-        },
-      ]
-    }),
-  )
+  const goods = createGoods()
+  for (const [id, good] of Object.entries(goods)) {
+    good.price = clampGoodPrice(toNumber(toRecord(saved[id]).price, good.price))
+  }
+  return goods
+}
+
+/** Drops products that no longer exist. A company left without any keeps its default. */
+function hydrateLines(raw: unknown, fallback: ProductLine[]): ProductLine[] {
+  const toLevel = (value: unknown, or: number) =>
+    Math.min(MAX_QUALITY, Math.floor(toNumber(value, or, 1)))
+  const lines = (Array.isArray(raw) ? raw : []).flatMap((entry): ProductLine[] => {
+    const { goodId, share, quality, technology, suppliers } = toRecord(entry)
+    if (typeof goodId !== 'string' || !GOODS_BY_ID.has(goodId)) return []
+    return [
+      {
+        goodId,
+        share: toNumber(share, 0, 0),
+        quality: toLevel(quality, 1),
+        technology: toLevel(technology, 1),
+        suppliers: Object.fromEntries(
+          Object.entries(toRecord(suppliers)).filter(
+            (link): link is [string, string] => typeof link[1] === 'string',
+          ),
+        ),
+      },
+    ]
+  })
+  const total = lines.reduce((sum, { share }) => sum + share, 0)
+  if (total <= 0) return fallback
+  // Leaves sound shares exactly as they are.
+  if (Math.abs(total - 1) < 1e-9) return lines
+  return lines.map((line) => ({ ...line, share: line.share / total }))
+}
+
+/**
+ * Every stock has a company. Others, such as one the player founded, are described
+ * by the save alone.
+ */
+function hydrateCompanies(raw: unknown): Record<CompanyId, CompanyState> {
+  const saved = toRecord(raw)
+  const companies = createCompanies()
+  for (const [id, entry] of Object.entries(saved)) {
+    const { name, ownerId, revenueAnnual, netMargin, lines, workers, departments } = toRecord(entry)
+    const listed = Object.hasOwn(companies, id) ? companies[id] : undefined
+    if (!listed && typeof name !== 'string') continue
+    companies[id] = {
+      name: listed?.name ?? String(name),
+      ownerId: typeof ownerId === 'string' ? ownerId : null,
+      revenueAnnual: toNumber(revenueAnnual, listed?.revenueAnnual ?? 0, 0),
+      netMargin: toNumber(netMargin, listed?.netMargin ?? 0),
+      lines: hydrateLines(lines, listed?.lines ?? []),
+      workers: isRecord(workers) ? hydrateWorkers(workers) : null,
+      departments: hydrateDepartments(departments),
+    }
+  }
+  return dropBrokenOwners(companies)
+}
+
+/** People of a tier that no longer exists count as newly hired. */
+function hydrateWorkers(saved: RawRecord): Workforce {
+  const workers = createWorkers(0)
+  for (const [id, value] of Object.entries(saved)) {
+    const tierId = Object.hasOwn(workers, id) ? id : WORKER_TIERS[0].id
+    workers[tierId] = (workers[tierId] ?? 0) + Math.floor(toNumber(value, 0, 0))
+  }
+  return workers
+}
+
+function hydrateDepartments(raw: unknown): CompanyState['departments'] {
+  const saved = toRecord(raw)
+  const departments: CompanyState['departments'] = {}
+  for (const { id } of DEPARTMENTS) {
+    if (!isRecord(saved[id])) continue
+    const { skill, budgetAnnual, fund } = saved[id]
+    departments[id] = {
+      skill: Math.min(MAX_SKILL, toNumber(skill, MIN_SKILL, MIN_SKILL)),
+      budgetAnnual: toNumber(budgetAnnual, 0, 0),
+      fund: toNumber(fund, 0, 0),
+    }
+  }
+  return departments
 }
 
 /** Drops events that are over, unknown or on an unknown target. */
@@ -500,6 +580,7 @@ function hydrate(save: RawRecord): GameState {
     rngState: toNumber(save.rngState, defaults.rngState) >>> 0,
     speed: GAME_SPEEDS.includes(save.speed as GameSpeed) ? (save.speed as GameSpeed) : defaults.speed,
     assets,
+    goods: hydrateGoods(save.goods),
     companies: hydrateCompanies(save.companies),
     accounts,
     staff,

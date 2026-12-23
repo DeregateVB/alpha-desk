@@ -109,3 +109,32 @@ export const MIN_RULE_ORDER = 10
 // Office and equipment.
 /** Share of everything paid for an item that selling it returns. */
 export const EQUIPMENT_RESALE_SHARE = 0.5
+
+// Goods and companies.
+/** Goods never get further from their normal price than this many times, up or down. */
+export const GOOD_PRICE_RANGE = 5
+/**
+ * Share of today's unusual prices of goods that investors expect to last. The rest
+ * passes before it changes what a company is worth.
+ */
+export const GOOD_PRICE_PERSISTENCE = 0.15
+/** A product is at most this much better than its worst key input. 0 = both need the same level. */
+export const QUALITY_STEP = 1
+export const MAX_QUALITY = 10
+/** Yearly wage of a newly hired worker at normal wages. It sets how many a company needs. */
+export const WORKER_WAGE_ANNUAL = 50_000
+
+// Officers.
+/** Days between two decisions of a department. */
+export const HIRING_INTERVAL_DAYS = 5
+export const TRAINING_INTERVAL_DAYS = 10
+/** Sizes of the changes that a hiring officer considers, as shares of all workers. */
+export const HIRING_STEPS: readonly number[] = [0.01, 0.03, 0.1, 0.25]
+/** How far ahead an officer counts what a change brings. */
+export const HIRING_HORIZON_DAYS = 120
+export const TRAINING_HORIZON_DAYS = 504
+/** One-time costs per person, as shares of their yearly wage. */
+export const HIRE_COST = 0.03
+export const SEVERANCE_COST = 0.06
+/** How impressive an advanced course looks. 1 = worth its price, whatever it brings. */
+export const COURSE_APPEAL = 1.5

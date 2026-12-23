@@ -29,12 +29,17 @@ interface AssetBase {
   dripEnabled: boolean
 }
 
-/** The business behind a stock on day one. */
+/** A business on day one. */
 export interface CompanyProfile {
-  sharesOutstanding: number
+  /** What it makes. Its recipe says what its costs are spent on. */
+  productId: GoodId
   revenueAnnual: number
   /** Profit as a share of revenue. Must be above 0 here, but can fall below later. */
   netMargin: number
+}
+
+export interface ListedCompanyProfile extends CompanyProfile {
+  sharesOutstanding: number
 }
 
 /** Static registry entry. Runtime values live in `AssetState` and `CompanyState`. */
@@ -46,7 +51,7 @@ export interface StockDefinition extends AssetBase {
   volatility: number
   /** How strongly it moves with the whole market. 1 = just like it. */
   beta: number
-  company: CompanyProfile
+  company: ListedCompanyProfile
 }
 
 /** Static registry entry. Its price and swings come from its constituents. */
@@ -70,10 +75,100 @@ export interface SectorDefinition {
   iconPath: string
 }
 
-/** The business behind a stock now. Its figures are in `engine/company.ts`. */
+// ---------------------------------------------------------------------------
+// Goods and companies
+// ---------------------------------------------------------------------------
+
+export type GoodId = string
+
+/** One line of a recipe. */
+export interface RecipeInput {
+  goodId: GoodId
+  /** Share of all costs that is spent on it. */
+  share: number
+  /** The quality of the product depends on the quality of this. */
+  key?: boolean
+}
+
+/** Static registry entry: something companies make, together with its recipe. */
+export interface GoodDefinition {
+  id: GoodId
+  name: string
+  /** The shares may sum to less than 1. The rest never changes its price. */
+  inputs: readonly RecipeInput[]
+  /** Share of a cost change that ends up in the price. Below 1, or chains never fade. */
+  passOn: number
+  /** How slowly the price follows its costs and events. */
+  delayDays: number
+  /** Annualised volatility of its own moves. 0 = moves only for a reason. */
+  volatility: number
+}
+
+/** The market of one good. */
+export interface GoodState {
+  /** 1 = normal. */
+  price: number
+}
+export type GoodsState = Record<GoodId, GoodState>
+
+/** Also the asset id of its stock, if it has one. */
+export type CompanyId = string
+
+/** Something a company makes. */
+export interface ProductLine {
+  goodId: GoodId
+  /** Share of the company's business. The lines of a company sum to 1. */
+  share: number
+  /** The level it aims for, from 1. `getLineQuality` has what comes out. */
+  quality: number
+  /** The best level it knows how to make. */
+  technology: number
+  /** Fixed suppliers. Every other input is bought on the open market. */
+  suppliers: Record<GoodId, CompanyId>
+}
+
+/** Static registry entry. */
+export interface WorkerTier {
+  id: string
+  name: string
+  /** Both relative to someone newly hired. */
+  output: number
+  wage: number
+  /** Price of the course that leads to this tier, per person. */
+  courseCost: number
+}
+
+/** Head count per tier. */
+export type Workforce = Record<WorkerTier['id'], number>
+
+export type DepartmentId = 'hiring' | 'training'
+
+/** The owner sets the budget, an officer decides, and a resource does the work. */
+export interface DepartmentState {
+  /** Skill of the officer who leads it. Read it with `getOfficerSkill`. */
+  skill: number
+  /** Dollars per year, set by the owner. */
+  budgetAnnual: number
+  /** Budget that has not been spent yet. */
+  fund: number
+}
+
+/**
+ * Any company: the player's own, a subsidiary, a supplier or a rival. They all
+ * work the same. How much detail one has depends only on what is filled in, and
+ * whatever is missing runs normally. Its figures are in `engine/company.ts`.
+ */
 export interface CompanyState {
+  name: string
+  /** Another company, `PLAYER_ID`, or null when it is independent. */
+  ownerId: CompanyId | null
+  /** The lasting business, at normal prices and with everything running well. */
   revenueAnnual: number
   netMargin: number
+  lines: ProductLine[]
+  /** Null: there are always just enough. */
+  workers: Workforce | null
+  departments: Partial<Record<DepartmentId, DepartmentState>>
 }
 
 export interface AssetState {
@@ -134,7 +229,8 @@ export interface GameState {
   rngState: number
   speed: GameSpeed
   assets: Record<AssetId, AssetState>
-  companies: Record<AssetId, CompanyState>
+  goods: GoodsState
+  companies: Record<CompanyId, CompanyState>
   accounts: Accounts
   staff: StaffMember[]
   desk: DeskState
@@ -208,6 +304,8 @@ export interface EventEffect {
   /** Changes the business for good, and with it the fair value of the stock. */
   revenueMult?: number
   marginMult?: number
+  /** Pushes prices of goods while the event lasts, whatever it hits. 1.2 = 20% up. */
+  goodPrices?: Readonly<Record<GoodId, number>>
 }
 
 /** Static registry entry: something that can happen. */

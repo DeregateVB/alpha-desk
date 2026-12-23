@@ -6,6 +6,7 @@ import { createAutomationState } from './automationRule'
 import { createCompanies } from './company'
 import { createDeskState } from './positions'
 import { createEventsState } from './events'
+import { createGoods } from './goods'
 import { createMacroState } from './macro'
 import { clampPrice, computeEtfPrice } from './market'
 
@@ -25,6 +26,7 @@ export function createInitialState(seed: number = Date.now()): GameState {
     rngState: seed >>> 0,
     speed: 1,
     assets,
+    goods: createGoods(),
     companies: createCompanies(),
     accounts: { firm: createFirmAccount() },
     staff: [],

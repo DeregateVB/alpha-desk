@@ -1,7 +1,9 @@
 import type { GameModifiers, GameState } from '../types/game'
 import { runAutomation } from './automation'
+import { runDepartments } from './departments'
 import { processDividends } from './dividends'
 import { processEvents } from './events'
+import { updateGoods } from './goodsMarket'
 import { updateMacro } from './macro'
 import { updateMarket } from './market'
 import { getModifiers } from './modifiers'
@@ -14,6 +16,8 @@ export type TickStage = (state: GameState, dt: number, mods: GameModifiers) => G
 const STAGES: readonly TickStage[] = [
   updateMacro,
   processEvents,
+  updateGoods,
+  runDepartments,
   updateMarket,
   processDividends,
   processStaff,

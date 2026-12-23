@@ -6,7 +6,7 @@ import {
   TICKS_PER_DAY,
 } from '../data/config'
 import type { AssetDefinition, GameModifiers, GameState, StockDefinition } from '../types/game'
-import { createCompany, getFairValue } from './company'
+import { getFairValue } from './company'
 import { getNetYield } from './dividends'
 import { getPendingEventMove } from './events'
 import { getRegime, getRegimeForecast } from './macro'
@@ -63,7 +63,7 @@ const getSwingGain = ({ volatility }: StockDefinition) =>
 const readValue: Signal['read'] = (state) => {
   const readStock = (def: StockDefinition) => {
     const price = state.assets[def.id]?.price ?? def.basePrice
-    const fairValue = clampPrice(def, getFairValue(def, state.companies[def.id] ?? createCompany(def)))
+    const fairValue = clampPrice(def, getFairValue(state, def))
     return Math.log(fairValue / price) * getClosedShare(HORIZON_YEARS)
   }
   const read = throughStocks(state, readStock)
