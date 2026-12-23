@@ -10,6 +10,8 @@ import {
   MIN_STAKE,
   STARTING_ORDERS,
   FOUNDER_TALENT,
+  MARKETING_EFFORTS,
+  NEW_BRAND,
   RESEARCH_EFFORTS,
   TICKS_PER_DAY,
 } from '../data/config'
@@ -97,6 +99,7 @@ import { forkRng } from './rng'
 import { findStake, getStakeSaleValue } from './stakes'
 import { createStaffMember, isValidAssignment } from './staffMember'
 import { createInitialState } from './state'
+import { createBrand, getBrandKind } from './brand'
 import { createContract, createMine, getContractOffers, getMineCost } from './materials'
 import { closeCompany, delist, goPublic } from './stockMarket'
 import {
@@ -675,6 +678,7 @@ export function foundCompany(state: GameState, industryId: string, name: string)
     lines: plain.lines.map((product) => ({ ...product, quality: level, technology: level })),
     ownerId: PLAYER_ID,
     workers: createWorkers(0),
+    brand: createBrand(NEW_BRAND),
     factory: createFactory(industry),
   }
   const next: GameState = {
@@ -683,6 +687,18 @@ export function foundCompany(state: GameState, industryId: string, name: string)
     accounts: { ...state.accounts, [id]: createAccount(id, cleanName, industry.foundingLoan) },
   }
   return ok(record(next, { kind: 'founded', subjectId: id, label: cleanName }))
+}
+
+/** How much the player's company spends to be known. 1 = the usual amount. */
+export function setMarketing(state: GameState, effort: number): ActionResult {
+  const main = getMainCompany(state)
+  if (!main) return fail(NO_COMPANY)
+  if (!MARKETING_EFFORTS.includes(effort)) return fail('Pick one of the amounts.')
+  if (getBrandKind(main.company) !== 'brand') return fail('A supplier is chosen by its goods.')
+  return changeMain(state, (company) => ({
+    ...company,
+    brand: { ...(company.brand ?? createBrand()), effort },
+  }))
 }
 
 /** Gives up the player's company with everything it has and owes. Another can follow. */

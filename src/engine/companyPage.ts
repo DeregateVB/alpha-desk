@@ -8,6 +8,7 @@ import type {
   ProductLine,
   StockDefinition,
 } from '../types/game'
+import { getBrand } from './brand'
 import { createCompany } from './company'
 import { getNetYield } from './dividends'
 import { getGoodPrice, getRecipe } from './goods'
@@ -64,7 +65,7 @@ export interface CompanyFact {
   /** What it means, for someone new to the market. */
   hint: string
   value: number | null
-  format: 'money' | 'percent' | 'ratio' | 'shares'
+  format: 'money' | 'percent' | 'ratio' | 'shares' | 'points'
   /** The usual value among its rivals. Null where comparing says nothing. */
   sectorValue: number | null
 }
@@ -161,6 +162,14 @@ const FACTS: readonly FactSource[] = [
     compare: true,
     read: ({ profitAnnual, revenueAnnual }) =>
       revenueAnnual > 0 ? profitAnnual / revenueAnnual : null,
+  },
+  {
+    id: 'brand',
+    label: 'Brand or reputation',
+    hint: 'How well liked it is, from 1 to 100. More brings customers, and brands can ask higher prices',
+    format: 'points',
+    compare: true,
+    read: (_figures, def, state) => getBrand(getCompany(state, def)).level,
   },
   {
     id: 'shares',

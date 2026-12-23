@@ -38,12 +38,12 @@ const demandOf = (state: GameState) => {
 }
 const priceOf = (state: GameState) => state.assets[ID]?.price ?? NaN
 
-/** A company of a sound size, without the way there: enough lines, workers and customers. */
+/** A company of a sound size, without the way there: enough lines, workers and customers, and a usual brand. */
 function withCompany(revenueAnnual = 20_000_000): GameState {
   const state = unwrap(foundCompany(createInitialState(4), 'food', 'Brightline'))
   const main = getMainCompany(state)
   if (!main) throw new Error('No company')
-  const { factory: _factory, ...rest } = main.company
+  const { factory: _factory, brand: _brand, ...rest } = main.company
   const company = { ...rest, revenueAnnual, demandAnnual: revenueAnnual, workers: null }
   const factory = {
     ...main.factory,

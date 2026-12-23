@@ -57,10 +57,10 @@ export function getResults(
   company: CompanyState,
   persistence = 1,
 ): CompanyResults {
-  const { capacity: output, overheadAnnual, inputUse } = getCompanyEffects(company)
+  const { capacity: output, premium: ownPremium, overheadAnnual, inputUse } = getCompanyEffects(company)
   // Both are sums of differences from normal. So a good that was removed, or a recipe
   // that does not add up to 1, counts as normal instead of breaking the figures.
-  let priceLevel = 1
+  let priceLevel = 1 + ownPremium
   let costLevel = output
   for (const { goodId, share, quality } of company.lines) {
     const premium = getLevelPremium(state.goods, goodId, quality)

@@ -20,6 +20,7 @@ import type {
   StockDefinition,
   UpcomingEvent,
 } from '../types/game'
+import { changeBrand } from './brand'
 import { createCompany } from './company'
 import type { ForceSource } from './forces'
 import { record } from './journal'
@@ -124,13 +125,13 @@ function changeCompanies(
   event: ActiveEvent,
 ): GameState {
   const companies = { ...state.companies }
-  for (const { on = event.target, revenueMult = 1, marginMult = 1 } of definition.effects) {
-    if (revenueMult === 1 && marginMult === 1) continue
+  for (const { on = event.target, revenueMult = 1, marginMult = 1, brandMult = 1 } of definition.effects) {
+    if (revenueMult === 1 && marginMult === 1 && brandMult === 1) continue
     for (const def of getMarket(state).stocks) {
       if (!isHit(on, def)) continue
       const company = companies[def.id] ?? createCompany(def.name, def.company)
       companies[def.id] = {
-        ...company,
+        ...changeBrand(company, brandMult ** event.strength),
         // What it can sell. Its revenue follows as customers come and go.
         demandAnnual: changeFigure(
           company.demandAnnual,

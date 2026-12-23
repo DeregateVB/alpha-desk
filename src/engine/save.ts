@@ -30,6 +30,7 @@ import { SITE_UPGRADES_BY_ID } from '../data/siteUpgrades'
 import { ARCHETYPES_BY_ID, CANDIDATES_BY_ID } from '../data/staff'
 import { WORKER_TIERS } from '../data/workers'
 import type {
+  BrandState,
   ActiveEvent,
   AccountId,
   AccountState,
@@ -90,6 +91,7 @@ import type {
 import { createAccount, createFirmAccount, FIRM_ID, FUND_ID } from './accounts'
 import { getSettingsError, isTriggerType, pickSettings, renumber } from './automationRule'
 import { createCompanies } from './company'
+import { createBrand } from './brand'
 import { DEPARTMENTS } from './departments'
 import { getEventDefinition, isValidTarget } from './events'
 import { createFactory } from './factory'
@@ -698,7 +700,7 @@ function hydrateCompanies(raw: unknown, { stocks }: Market): Record<CompanyId, C
   for (const [id, entry] of Object.entries(saved)) {
     const { name, ownerId, revenueAnnual, netMargin, demandAnnual, leader, strain, trust } = toRecord(entry)
     const { lines, workers, departments, lossDays, fixedCostsAnnual, factory } = toRecord(entry)
-    const { management, groupIncome, mine, claims, contracts } = toRecord(entry)
+    const { management, groupIncome, mine, claims, contracts, brand } = toRecord(entry)
     const team = hydrateManagement(management)
     const listed = Object.hasOwn(companies, id) ? companies[id] : undefined
     if (!listed && typeof name !== 'string') continue
@@ -731,6 +733,7 @@ function hydrateCompanies(raw: unknown, { stocks }: Market): Record<CompanyId, C
         typeof mine.typeId === 'string' && {
           mine: { typeId: mine.typeId, left: mine.left === null ? null : toNumber(mine.left, 0, 0) },
         }),
+      ...(isRecord(brand) && { brand: hydrateBrand(brand) }),
       ...(Array.isArray(claims) && { claims: hydrateClaims(claims) }),
       ...(Array.isArray(contracts) && { contracts: hydrateContracts(contracts) }),
     }
@@ -887,6 +890,15 @@ function hydrateWorkers(saved: RawRecord): Workforce {
 }
 
 /** A factory with a manager has every department, also those added after the save. */
+function hydrateBrand({ level, usual, effort }: Record<string, unknown>): BrandState {
+  const plain = createBrand()
+  return {
+    level: Math.min(100, toNumber(level, plain.level, 1)),
+    usual: Math.min(100, toNumber(usual, plain.usual, 1)),
+    effort: toNumber(effort, plain.effort, 0),
+  }
+}
+
 function hydrateDepartments(raw: unknown, isComplete: boolean): CompanyState['departments'] {
   const saved = toRecord(raw)
   const departments: CompanyState['departments'] = {}

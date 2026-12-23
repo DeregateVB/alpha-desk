@@ -260,6 +260,13 @@ export const factoryProfit: Measure = {
   start: () => ({ read: (state) => getFactoryView(state)?.profitAnnual ?? null }),
 }
 
+export const brandLevel: Measure = {
+  id: 'brandLevel',
+  label: 'Its brand',
+  format: (value) => value.toFixed(0),
+  start: () => ({ read: (state) => getFactoryView(state)?.brand.level ?? null }),
+}
+
 export const factoryCash: Measure = {
   id: 'factoryCash',
   label: 'Its cash less its loan',

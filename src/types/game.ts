@@ -146,6 +146,8 @@ export interface GoodDefinition {
   volatility: number
   /** Comes from the ground, so everything in its chain counts as a buyer. */
   raw?: true
+  /** People buy it, so its makers have a brand. Everyone else is a supplier with a reputation. */
+  endProduct?: true
 }
 
 /** The market of one good. */
@@ -256,6 +258,8 @@ export interface CompanyState {
   departments: Partial<Record<DepartmentId, DepartmentState>>
   /** Market days with a loss. A good day takes one back. */
   lossDays: number
+  /** How well known and liked it is. Missing: like most others. */
+  brand?: BrandState
   /** Costs per year that do not depend on sales. Missing: they are part of the margin. */
   fixedCostsAnnual?: number
   /** Sites and lines in detail. Missing: it always has enough of them. */
@@ -270,6 +274,20 @@ export interface CompanyState {
   claims?: MineClaim[]
   /** Raw materials at a fixed price. */
   contracts?: SupplyContract[]
+}
+
+// ---------------------------------------------------------------------------
+// Brands
+// ---------------------------------------------------------------------------
+
+/** The brand of a company that sells to people, or the reputation of a supplier. */
+export interface BrandState {
+  /** From 1 to 100. */
+  level: number
+  /** Average level of those who make the same. Worked out once a day. */
+  usual: number
+  /** Marketing, as a share of what is usual for its size. */
+  effort: number
 }
 
 // ---------------------------------------------------------------------------
@@ -682,6 +700,8 @@ export interface EventEffect {
   /** Changes the business for good: what it can sell, and what it keeps of that. */
   revenueMult?: number
   marginMult?: number
+  /** Changes how well liked a company is. It comes back over time. */
+  brandMult?: number
   /** Pushes prices of goods while the event lasts, whatever it hits. 1.2 = 20% up. */
   goodPrices?: Readonly<Record<GoodId, number>>
 }

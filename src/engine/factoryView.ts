@@ -28,6 +28,7 @@ import type {
   SiteTier,
   SiteUpgrade,
 } from '../types/game'
+import { getBrandView, type BrandView } from './brandView'
 import { getAccount } from './accounts'
 import { buySiteUpgrade, listOwnCompany, removeSiteUpgrade } from './actions'
 import { getLastingProfit, getResults } from './company'
@@ -73,6 +74,7 @@ export interface FactoryView {
   products: { name: string; quality: QualityView }[]
   /** Part of the profit that comes from subsidiaries. Null without any. */
   groupIncome: number | null
+  brand: BrandView
   cash: number
   loan: number
   /** What a click on repay would pay. */
@@ -277,6 +279,7 @@ export function getFactoryView(state: GameState): FactoryView | null {
     groupIncome: company.groupIncome
       ? company.groupIncome.profit + company.groupIncome.supply
       : null,
+    brand: getBrandView(state, company),
     cash,
     loan: factory.loan,
     repayable: Math.min(factory.loan, Math.max(0, cash)),

@@ -178,6 +178,7 @@ export const GOODS: readonly GoodDefinition[] = [
     id: 'electronics',
     name: 'Electronics',
     sector: 'Technology',
+    endProduct: true,
     inputs: [
       { goodId: 'chips', share: 0.35, key: true },
       { goodId: 'metals', share: 0.1, key: true },
@@ -208,6 +209,7 @@ export const GOODS: readonly GoodDefinition[] = [
     id: 'cars',
     name: 'Cars',
     sector: 'Consumer',
+    endProduct: true,
     inputs: [
       { goodId: 'car-parts', share: 0.5, key: true },
       { goodId: 'electronics', share: 0.08, key: true },
@@ -223,6 +225,7 @@ export const GOODS: readonly GoodDefinition[] = [
     id: 'medicine',
     name: 'Medicine',
     sector: 'Healthcare',
+    endProduct: true,
     inputs: [
       { goodId: 'chemicals', share: 0.2, key: true },
       { goodId: 'labor', share: 0.55 },
@@ -237,6 +240,7 @@ export const GOODS: readonly GoodDefinition[] = [
     id: 'food',
     name: 'Food and drinks',
     sector: 'Consumer',
+    endProduct: true,
     inputs: [
       { goodId: 'crops', share: 0.35, key: true },
       { goodId: 'labor', share: 0.3 },
@@ -252,6 +256,7 @@ export const GOODS: readonly GoodDefinition[] = [
     id: 'clothing',
     name: 'Clothing',
     sector: 'Consumer',
+    endProduct: true,
     inputs: [
       { goodId: 'crops', share: 0.2, key: true },
       { goodId: 'chemicals', share: 0.1, key: true },
@@ -268,6 +273,7 @@ export const GOODS: readonly GoodDefinition[] = [
     id: 'retail',
     name: 'Shops',
     sector: 'Consumer',
+    endProduct: true,
     inputs: [
       { goodId: 'food', share: 0.2 },
       { goodId: 'clothing', share: 0.15 },
@@ -283,6 +289,7 @@ export const GOODS: readonly GoodDefinition[] = [
     id: 'care',
     name: 'Medical care',
     sector: 'Healthcare',
+    endProduct: true,
     inputs: [
       { goodId: 'labor', share: 0.65 },
       { goodId: 'medicine', share: 0.15, key: true },
@@ -297,6 +304,7 @@ export const GOODS: readonly GoodDefinition[] = [
     id: 'software',
     name: 'Software',
     sector: 'Technology',
+    endProduct: true,
     inputs: [
       { goodId: 'labor', share: 0.8 },
       { goodId: 'electronics', share: 0.05 },
@@ -310,6 +318,7 @@ export const GOODS: readonly GoodDefinition[] = [
     id: 'telecom',
     name: 'Networks',
     sector: 'Communication',
+    endProduct: true,
     inputs: [
       { goodId: 'labor', share: 0.4 },
       { goodId: 'electronics', share: 0.2, key: true },
@@ -323,6 +332,7 @@ export const GOODS: readonly GoodDefinition[] = [
     id: 'media',
     name: 'Media',
     sector: 'Communication',
+    endProduct: true,
     inputs: [
       { goodId: 'labor', share: 0.7 },
       { goodId: 'software', share: 0.05 },
@@ -336,6 +346,7 @@ export const GOODS: readonly GoodDefinition[] = [
     id: 'finance',
     name: 'Financial services',
     sector: 'Finance',
+    endProduct: true,
     inputs: [
       { goodId: 'labor', share: 0.7 },
       { goodId: 'software', share: 0.1 },
@@ -348,6 +359,7 @@ export const GOODS: readonly GoodDefinition[] = [
     id: 'property',
     name: 'Buildings',
     sector: 'Real Estate',
+    endProduct: true,
     inputs: [
       { goodId: 'labor', share: 0.25 },
       { goodId: 'power', share: 0.1 },
