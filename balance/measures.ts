@@ -227,3 +227,22 @@ export const factoryLines: Measure = {
   format: count,
   start: () => ({ read: (state) => getFactoryView(state)?.lineCount ?? null }),
 }
+
+/** Null when investors never wanted it. */
+export const yearsToListing: Measure = {
+  id: 'yearsToListing',
+  label: 'Years until it can go public',
+  format: (value) => value.toFixed(1),
+  start: (start) => {
+    let reached: number | null = null
+    return {
+      watch: (state) => {
+        const stock = getFactoryView(state)?.stock
+        if (reached === null && stock && (stock.isListed || stock.options.length > 0)) {
+          reached = yearsSince(start, state)
+        }
+      },
+      read: () => reached,
+    }
+  },
+}

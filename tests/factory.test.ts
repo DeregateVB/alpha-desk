@@ -18,13 +18,15 @@ import {
 import { getResults } from '../src/engine/company'
 import { getBottleneck } from '../src/engine/companyEffects'
 import { runDepartments } from '../src/engine/departments'
+import { runFactories } from '../src/engine/factoryStage'
 import { getFactoryView } from '../src/engine/factoryView'
 import { getMainCompany } from '../src/engine/factory'
+import { getHandledGrowth } from '../src/engine/growth'
 import { getModifiers } from '../src/engine/modifiers'
 import { migrateSave } from '../src/engine/save'
 import { createInitialState } from '../src/engine/state'
 import { countWorkers } from '../src/engine/workforce'
-import type { GameState } from '../src/types/game'
+import type { CompanyState, GameState } from '../src/types/game'
 import { runDays } from './helpers'
 
 const unwrap = (result: ActionResult): GameState => {
@@ -143,6 +145,50 @@ test('a better manager earns more in a large factory, and less than a cheap one 
   }
   expect(profitWith('manager-viktor', 3)).toBeLessThan(profitWith('manager-omar', 3))
   expect(profitWith('manager-viktor', 90)).toBeGreaterThan(profitWith('manager-omar', 90))
+})
+
+/** One more day of the factory stage alone, with the company changed first. */
+function nextDay(state: GameState, change: Partial<CompanyState>): CompanyState {
+  const { id, company } = main(state)
+  const companies = { ...state.companies, [id]: { ...company, ...change } }
+  const next = { ...state, companies, tick: state.tick + TICKS_PER_DAY }
+  return main(runFactories(next, TICK_DT, getModifiers(next))).company
+}
+
+test('customers only recommend a company that delivers', () => {
+  const state = build()
+  const demandAnnual = 1_000_000
+  const delivers = nextDay(state, { demandAnnual, revenueAnnual: demandAnnual, workers: null })
+  expect(delivers.demandAnnual).toBeGreaterThan(demandAnnual)
+  // Ten times what its lines can make.
+  const late = nextDay(state, { demandAnnual, revenueAnnual: 30_000_000, workers: null })
+  expect(late.demandAnnual).toBe(demandAnnual)
+})
+
+test('a new line brings fewer customers to a company that has many', () => {
+  const state = build()
+  const { factory } = main(state)
+  const [site] = factory.sites
+  if (!site) throw new Error('No site')
+  const building = [state.tick + TICKS_PER_DAY]
+  const gain = (demandAnnual: number) => {
+    // Nobody works here, so only the line brings customers.
+    const change = { demandAnnual, revenueAnnual: demandAnnual }
+    const next = nextDay(state, {
+      ...change,
+      factory: { ...factory, sites: [{ ...site, building }] },
+    })
+    return next.demandAnnual - demandAnnual
+  }
+  expect(gain(1_000_000)).toBeGreaterThan(gain(10_000_000) * 2)
+  expect(gain(10_000_000)).toBeGreaterThan(0)
+})
+
+test('a better manager can handle more growth', () => {
+  const handledBy = (id: string) =>
+    getHandledGrowth(main(unwrap(hireManager(build(), id))).company)
+  expect(handledBy('manager-viktor')).toBeGreaterThan(handledBy('manager-omar') * 2)
+  expect(handledBy('manager-omar')).toBeGreaterThan(getHandledGrowth(main(build()).company))
 })
 
 test('the loan can be paid back, a budget set, and the company closed', () => {
