@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from 'react'
 import { AutomationTab } from './components/AutomationTab'
+import { Briefing } from './components/Briefing'
 import { CompaniesTab } from './components/CompaniesTab'
 import { FactoryTab } from './components/FactoryTab'
 import { FindNotice } from './components/FindNotice'
@@ -16,6 +17,7 @@ import { SubsidiariesTab } from './components/SubsidiariesTab'
 import { TopHud } from './components/TopHud'
 import type { GameSnapshot } from './engine/store'
 import { useGame } from './hooks/useGame'
+import type { TabId } from './types/game'
 
 /** What a tab may do outside itself. */
 interface Navigation {
@@ -26,7 +28,7 @@ interface Navigation {
 }
 
 interface Tab {
-  id: string
+  id: TabId
   label: string
   render: (snapshot: GameSnapshot, navigation: Navigation) => ReactNode
 }
@@ -61,9 +63,11 @@ const TABS: readonly [Tab, ...Tab[]] = [
   { id: 'office', label: 'Office & Gear', render: (snapshot) => <OfficeTab snapshot={snapshot} /> },
 ]
 
+const TAB_LABELS = Object.fromEntries(TABS.map(({ id, label }) => [id, label])) as Record<TabId, string>
+
 export function App() {
   const snapshot = useGame()
-  const [activeId, setActiveId] = useState(TABS[0].id)
+  const [activeId, setActiveId] = useState<TabId>(TABS[0].id)
   const [companyId, setCompanyId] = useState<string | null>(null)
   const openCompany = (id: string | null) => {
     setCompanyId(id)
@@ -78,6 +82,7 @@ export function App() {
         <NewsTicker snapshot={snapshot} onOpen={() => setActiveId('news')} />
         <FindNotice snapshot={snapshot} onOpen={() => setActiveId('gems')} />
         <RescueBanner snapshot={snapshot} />
+        <Briefing snapshot={snapshot} tabLabels={TAB_LABELS} onOpenTab={setActiveId} />
         <nav aria-label="Sections" className="mb-5 flex overflow-x-auto border-b border-line">
           {TABS.map((tab) => (
             <button

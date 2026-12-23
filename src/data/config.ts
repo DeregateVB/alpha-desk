@@ -63,6 +63,15 @@ export const RUMOURS_PER_YEAR = 60
 /** How good a rumour sounds, compared with what believing it costs. */
 export const RUMOUR_APPEAL = 2.5
 export const JOURNAL_LENGTH = 200
+/** A shorter absence is not worth a briefing. */
+export const BRIEFING_MIN_DAYS = 60
+/** How much a briefing says at most. */
+export const BRIEFING_HIGHLIGHTS = 4
+export const BRIEFING_DECISIONS = 3
+/** A trader who lost this share of the account since the last briefing is worth a decision. */
+export const BRIEFING_LOSS_SHARE = 0.01
+/** Burnout below which a resting person may as well work again. */
+export const BRIEFING_RESTED_LEVEL = 0.05
 /** Older stories that the news page lists. */
 export const NEWS_LENGTH = 30
 

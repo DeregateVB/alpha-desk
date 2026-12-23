@@ -65,6 +65,7 @@ import type {
   GoodQuality,
   GoodsState,
   Holding,
+  BriefingState,
   JournalEntry,
   JournalKind,
   NewsTip,
@@ -90,6 +91,7 @@ import type {
   StockListing,
   Workforce,
 } from '../types/game'
+import { createBriefing } from './briefing'
 import { createAccount, createFirmAccount, FIRM_ID, FUND_ID } from './accounts'
 import { getSettingsError, isTriggerType, pickSettings, renumber } from './automationRule'
 import { createCompanies } from './company'
@@ -1143,6 +1145,26 @@ function hydrateFund(
   }
 }
 
+/** A save without a briefing starts one now, so that it does not compare with nothing. */
+function hydrateBriefing(raw: unknown, state: GameState): BriefingState {
+  const { isOpen, look } = toRecord(raw)
+  if (!isRecord(look)) return createBriefing(state)
+  const toNumbers = (value: unknown): Record<string, number> =>
+    Object.fromEntries(
+      Object.entries(toRecord(value)).filter(
+        (entry): entry is [string, number] => Number.isFinite(entry[1]),
+      ),
+    )
+  return {
+    isOpen: isOpen === true,
+    look: {
+      tick: Math.min(state.tick, toNumber(look.tick, state.tick, 0)),
+      figures: toNumbers(look.figures),
+      people: toNumbers(look.people),
+    },
+  }
+}
+
 /** Fills gaps with defaults and replaces invalid values. */
 function hydrate(save: RawRecord): GameState {
   const defaults = createInitialState()
@@ -1155,7 +1177,7 @@ function hydrate(save: RawRecord): GameState {
   const goods = hydrateGoods(save.goods)
   const companies = hydrateCompanies(save.companies, market)
   const stakes = hydrateStakes(save.stakes, tick, accounts, companies)
-  return {
+  const state: GameState = {
     ...defaults,
     // Carries slices that have no validation here yet.
     ...save,
@@ -1185,6 +1207,7 @@ function hydrate(save: RawRecord): GameState {
     journal: hydrateJournal(save.journal),
     automation: hydrateAutomation(save.automation, tick, accounts, listings),
   }
+  return { ...state, briefing: hydrateBriefing(save.briefing, state) }
 }
 
 /**

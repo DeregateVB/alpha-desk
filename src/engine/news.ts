@@ -96,7 +96,7 @@ function getTone({ priceMove = 0, revenueMult = 1, marginMult = 1 }: EventEffect
 }
 
 /** The first effect sets the tone of the whole story. */
-const getStoryTone = (definition: GameEventDefinition | undefined): NewsTone =>
+export const getStoryTone = (definition: GameEventDefinition | undefined): NewsTone =>
   definition?.effects[0] ? getTone(definition.effects[0]) : 'mixed'
 
 /** Below or above these, a story is unusual. Strength 1 is normal. */

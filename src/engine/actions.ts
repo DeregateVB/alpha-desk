@@ -103,6 +103,7 @@ import { findStake, getStakeSaleValue } from './stakes'
 import { createStaffMember, isValidAssignment } from './staffMember'
 import { createInitialState } from './state'
 import { createLogisticsFirm, getLogisticsFirmPlan } from './logisticsFirm'
+import { createBriefing } from './briefing'
 import { createBrand, getBrandKind } from './brand'
 import { createExtraMoney } from './extraMoney'
 import { createContract, createMine, getContractOffers, getMineCost } from './materials'
@@ -1207,6 +1208,11 @@ export function setGameSpeed(state: GameState, speed: GameSpeed): ActionResult {
 
 export function resetGame(_state: GameState): ActionResult {
   return ok(createInitialState())
+}
+
+/** The player has read the briefing. The next one starts from here. */
+export function closeBriefing(state: GameState): ActionResult {
+  return ok({ ...state, briefing: createBriefing(state) })
 }
 
 // Raw materials ---------------------------------------------------------------

@@ -19,7 +19,7 @@ import { getAccountWorth } from './worth'
  */
 
 /** What the firm still owes for the loan. */
-export const getRescueDebt = (state: GameState): number => state.rescue?.owed ?? 0
+export const getRescueDebt = (state: Pick<GameState, 'rescue'>): number => state.rescue?.owed ?? 0
 
 export interface RescueOffer {
   /** Cash in hand after the overdue costs are settled. */
