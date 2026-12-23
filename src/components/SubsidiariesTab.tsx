@@ -13,6 +13,7 @@ import { gameStore, type GameSnapshot } from '../engine/store'
 import {
   getGroupView,
   type GroupView,
+  type InterestView,
   type ManagerView,
   type OfferView,
   type SubsidiaryView,
@@ -21,7 +22,7 @@ import {
 import { Quality } from './CompanyPage'
 import { ConfirmButton } from './ConfirmButton'
 import { Fact } from './Fact'
-import { formatPercent, formatSigned, formatWholeMoney } from './format'
+import { formatMoney, formatPercent, formatSigned, formatWholeMoney } from './format'
 import { Meter } from './Meter'
 import { SkillTree } from './SkillTree'
 
@@ -52,6 +53,9 @@ export function SubsidiariesTab({ snapshot }: { snapshot: GameSnapshot }) {
           <Offers entries={entries} />
         </Section>
       ))}
+      <Section title="Your money in rivals and suppliers">
+        <Interests entries={view.interests} />
+      </Section>
     </div>
   )
 }
@@ -76,8 +80,9 @@ function Overview({ view, error }: { view: GroupView; error: string | null }) {
     <Section title="Your group">
       <div className="flex flex-col gap-3 rounded border border-line bg-panel p-4 text-sm">
         <p className="max-w-prose text-xs text-muted">
-          Your company pays for a takeover and gets what the other one earns. A subsidiary runs
-          itself. You only choose its CEO, who picks everyone else.
+          Your company pays for a takeover and gets what the other one earns. If it has a stock,
+          everyone who holds shares gets paid, and the stock is gone. Your trading firm knows of
+          the plan, so it only gets the market price. A subsidiary runs itself. You only choose its CEO, who picks everyone else.
         </p>
         <dl className="grid grid-cols-2 gap-3 tabular-nums sm:grid-cols-4">
           <Fact label="Company cash">{formatWholeMoney(view.cash)}</Fact>
@@ -325,7 +330,10 @@ function Offers({ entries }: { entries: readonly OfferView[] }) {
         <tbody>
           {entries.map((offer) => (
             <tr key={offer.id} className="border-t border-line">
-              <th scope="row" className="py-2 pr-4 text-left">{offer.name}</th>
+              <th scope="row" className="py-2 pr-4 text-left">
+                {offer.name}
+                {offer.stock && <StockTerms stock={offer.stock} />}
+              </th>
               <td className="py-2 pr-4">{offer.productName}</td>
               <td className="py-2 pr-4">{offer.quality}</td>
               <td className="py-2 pr-4">{formatWholeMoney(offer.revenueAnnual)}</td>
@@ -351,5 +359,62 @@ function Offers({ entries }: { entries: readonly OfferView[] }) {
         </tbody>
       </table>
     </div>
+  )
+}
+
+function StockTerms({ stock }: { stock: NonNullable<OfferView['stock']> }) {
+  return (
+    <div className="font-normal text-muted">
+      {stock.ticker}, {formatMoney(stock.payout)} per share
+      {stock.received.map(({ id, name, amount }) => (
+        <div key={id}>{name} gets {formatWholeMoney(amount)}</div>
+      ))}
+    </div>
+  )
+}
+
+/** What the player loses elsewhere when one of these companies does badly. */
+function Interests({ entries }: { entries: readonly InterestView[] }) {
+  if (entries.length === 0) {
+    return (
+      <p className="max-w-prose text-xs text-muted">
+        Your trading firm and your hedge fund hold no shares of them, so you lose nothing when
+        they do badly.
+      </p>
+    )
+  }
+  return (
+    <>
+      <p className="mb-2 max-w-prose text-xs text-muted">
+        When you win customers from a rival, its stock can fall. Then you lose money on these
+        shares.
+      </p>
+      <div className="overflow-x-auto rounded border border-line bg-panel px-4 py-2">
+        <table className="w-full text-xs tabular-nums">
+          <thead className="text-muted">
+            <tr>
+              {['Company', 'Is a', 'Held by', 'Shares', 'Through ETFs'].map((label) => (
+                <th key={label} scope="col" className="py-1.5 pr-4 text-left font-normal whitespace-nowrap">{label}</th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {entries.flatMap(({ id, name, ticker, relation, accounts }) =>
+              accounts.map((account) => (
+                <tr key={`${id} ${account.id}`} className="border-t border-line">
+                  <th scope="row" className="py-2 pr-4 text-left">
+                    {name} <span className="font-normal text-muted">{ticker}</span>
+                  </th>
+                  <td className="py-2 pr-4">{relation === 'rival' ? 'Rival' : 'Supplier'}</td>
+                  <td className="py-2 pr-4">{account.name}</td>
+                  <td className="py-2 pr-4">{formatWholeMoney(account.shares)}</td>
+                  <td className="py-2 pr-4">{formatWholeMoney(account.throughFunds)}</td>
+                </tr>
+              )),
+            )}
+          </tbody>
+        </table>
+      </div>
+    </>
   )
 }

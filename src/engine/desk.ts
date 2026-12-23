@@ -421,12 +421,16 @@ function closePosition(
  * Closes every position in a stock that leaves the market. Only the desk's side of
  * it: the account settles the shares themselves, whoever looked after them.
  */
-export function settlePositions(state: GameState, assetId: string, payout: number): GameState {
+export function settlePositions(
+  state: GameState,
+  assetId: string,
+  getPayout: (accountId: AccountId) => number,
+): GameState {
   let next = state
   for (const position of state.desk.positions) {
     if (position.assetId !== assetId) continue
-    const { traderId, shares, costBasis, costs } = position
-    const total = shares * payout
+    const { traderId, accountId, shares, costBasis, costs } = position
+    const total = shares * getPayout(accountId)
     next = creditResult(next, position, total - costBasis + costs, costs)
     const trader = state.staff.find(({ id }) => id === traderId)
     if (!trader) continue

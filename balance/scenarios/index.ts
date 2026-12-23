@@ -14,6 +14,7 @@ import { skill } from './skill'
 import { skillTrees } from './skillTrees'
 import { richStrategies, strategies } from './strategies'
 import { subsidiaries } from './subsidiaries'
+import { takeovers } from './takeovers'
 import { wages } from './wages'
 
 /** Every question the tool can answer. Nothing else names a scenario. */
@@ -29,6 +30,7 @@ export const SCENARIOS: readonly Scenario[] = [
   keyPeople,
   factoryTrees,
   subsidiaries,
+  takeovers,
   ownStock,
   hedgeFund,
   hiddenGems,

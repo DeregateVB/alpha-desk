@@ -1,8 +1,9 @@
 import { expect, test } from 'vitest'
 import { CEO_CANDIDATES } from '../src/data/management'
 import { KEY_CANDIDATES } from '../src/data/keyPeople'
-import { getAccount, setAccount } from '../src/engine/accounts'
+import { createAccount, getAccount, setAccount } from '../src/engine/accounts'
 import {
+  buyAsset,
   closeOwnCompany,
   foundCompany,
   hireCeo,
@@ -17,8 +18,10 @@ import {
   type ActionResult,
 } from '../src/engine/actions'
 import { createCompany, getResults } from '../src/engine/company'
+import { getExposure } from '../src/engine/exposure'
 import { getMainCompany } from '../src/engine/factory'
 import { MANAGER_SLOT } from '../src/engine/keyPeople'
+import { getMarket } from '../src/engine/listings'
 import { getControl } from '../src/engine/ownership'
 import { migrateSave } from '../src/engine/save'
 import { getSkillTree } from '../src/engine/skillTree'
@@ -26,7 +29,7 @@ import { createInitialState } from '../src/engine/state'
 import { closeCompany } from '../src/engine/stockMarket'
 import { getSupplies, getTakeoverOffer, getTakeoverOffers } from '../src/engine/subsidiaries'
 import { getGroupView } from '../src/engine/subsidiaryView'
-import type { CompanyState, GameState } from '../src/types/game'
+import type { AccountState, CompanyState, GameState } from '../src/types/game'
 import { runDays } from './helpers'
 
 const SUPPLIER = 'supplier-x'
@@ -83,8 +86,8 @@ test('a takeover is paid by the own company alone, and only for companies that f
   expect(takeOverCompany(after, SUPPLIER).ok).toBe(false)
   expect(takeOverCompany(start(1000), SUPPLIER).ok).toBe(false)
   expect(takeOverCompany(before, 'nobody').ok).toBe(false)
-  // Listed companies and those of another trade are not for sale.
-  expect(takeOverCompany(before, 'NOVA').ok).toBe(false)
+  // Companies of another trade are not for sale.
+  expect(takeOverCompany(before, 'nova').ok).toBe(false)
   const software = change(before, SUPPLIER, {
     lines: createCompany('', { productId: 'software', revenueAnnual: 1, netMargin: 0 }).lines,
   })
@@ -209,4 +212,80 @@ test('a team survives a save, and a broken one is replaced', () => {
   expect(loaded?.companies[SUPPLIER]?.management).toBeUndefined()
   // The next day it has a team again.
   expect(loaded && get(runDays(loaded, 1)).management).toBeDefined()
+})
+
+/** A listed supplier, of which the firm and a fund hold some. */
+function startWithShares(firm: number, fund: number) {
+  let state = start(1e13)
+  const def = getMarket(state).byId.get('lmno')
+  if (def?.kind !== 'stock') throw new Error('No stock')
+  const { sharesOutstanding } = def.company
+  const hold = (accountId: string, share: number) => {
+    const account = getAccount(state, accountId) ?? createAccount(accountId, 'Fund', 0)
+    const holdings: AccountState['holdings'] = share > 0 ? { lmno: { shares: share * sharesOutstanding, costBasis: 0 } } : {}
+    state = setAccount(state, { ...account, holdings })
+  }
+  hold('firm', firm)
+  hold('fund', fund)
+  return { state, sharesOutstanding, price: state.assets.lmno?.price ?? 0 }
+}
+const cashOf = (state: GameState, id: string) => getAccount(state, id)?.cash ?? 0
+
+test('buying a listed company pays everyone who holds shares, and the stock is gone', () => {
+  const { state, sharesOutstanding, price } = startWithShares(0.1, 0.1)
+  const offer = getTakeoverOffer(state, 'lmno')
+  if (!offer?.tender) throw new Error('No offer')
+  const { payout, exceptions } = offer.tender
+  expect(payout).toBeGreaterThan(price * 1.2)
+  const after = unwrap(takeOverCompany(state, 'lmno'))
+  const id = getMain(state).id
+  expect(cashOf(state, id) - cashOf(after, id)).toBeCloseTo(offer.price, -2)
+  expect(cashOf(after, 'fund') - cashOf(state, 'fund')).toBeCloseTo(0.1 * sharesOutstanding * payout, -2)
+  expect(cashOf(after, 'firm') - cashOf(state, 'firm')).toBeCloseTo(
+    0.1 * sharesOutstanding * (exceptions.firm ?? 0),
+    -2,
+  )
+  expect(getMarket(after).byId.has('lmno')).toBe(false)
+  expect(after.accounts.firm.holdings).toEqual({})
+  expect(getControl(after.companies, 'lmno')).toBe('subsidiary')
+  expect(getGroupView(state)?.interests.find((entry) => entry.id === 'lmno')?.accounts).toHaveLength(2)
+  const later = runDays(after, 5)
+  expect(getMain(later).company.groupIncome?.profit).toBeGreaterThan(0)
+  const loaded = migrateSave(JSON.parse(JSON.stringify(later)))
+  expect(loaded?.companies).toEqual(later.companies)
+  expect(loaded?.listings).toEqual(later.listings)
+})
+
+test('the trading firm cannot take money out of the company by buying shares first', () => {
+  const plain = startWithShares(0, 0)
+  const before = getTakeoverOffer(plain.state, 'lmno')
+  const bought = unwrap(buyAsset(
+    setAccount(plain.state, { ...plain.state.accounts.firm, cash: 1e12 }),
+    'lmno',
+    Math.floor(plain.sharesOutstanding * 0.3),
+  ))
+  const offer = getTakeoverOffer(bought, 'lmno')
+  // The company pays the same in the end, and the firm only gets its money back.
+  expect((offer?.price ?? 0) / (before?.price ?? 1)).toBeCloseTo(1, 2)
+  expect(cashOf(unwrap(takeOverCompany(bought, 'lmno')), 'firm')).toBeLessThanOrEqual(1e12)
+})
+
+test('buying a listed company and selling it again never makes money', () => {
+  const { state } = startWithShares(0, 0)
+  // As if nobody wanted the stock.
+  const asset = state.assets.lmno
+  if (!asset) throw new Error('No price')
+  const cheap = { ...state, assets: { ...state.assets, lmno: { ...asset, price: asset.price * 0.3 } } }
+  const after = unwrap(sellSubsidiary(unwrap(takeOverCompany(cheap, 'lmno')), 'lmno'))
+  const id = getMain(state).id
+  expect(cashOf(after, id)).toBeLessThan(cashOf(cheap, id))
+})
+
+test('money in an ETF counts for each of its stocks', () => {
+  const state = runDays(createInitialState(2), 20)
+  const hold = (id: string) =>
+    getExposure(state, { ...state.accounts.firm, holdings: { [id]: { shares: 10, costBasis: 0 } } })
+  const sum = (id: string) => [...hold(id).values()].reduce((all, { throughFunds }) => all + throughFunds, 0)
+  expect(sum('adx')).toBeCloseTo(10 * (state.assets.adx?.price ?? 0))
+  expect(sum('adxi')).toBeCloseTo(-10 * (state.assets.adxi?.price ?? 0))
 })

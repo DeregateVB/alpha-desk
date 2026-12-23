@@ -293,6 +293,8 @@ export interface ManagementState {
   reviewTick: number
   /** Their own random numbers, so that no subsidiary ever changes the market. */
   rngState: number
+  /** What the owner paid for each dollar of yearly profit. Missing if there was none. */
+  paidMultiple?: number
 }
 
 export interface GroupIncome {

@@ -728,7 +728,7 @@ function hydrateFreight(raw: unknown): FreightContract[] {
 
 /** Without a sound CEO there is no team. */
 function hydrateManagement(raw: unknown): ManagementState | null {
-  const { ceo: savedCeo, team, reviewTick, rngState } = toRecord(raw)
+  const { ceo: savedCeo, team, reviewTick, rngState, paidMultiple } = toRecord(raw)
   const ceo = hydrateKeyPerson(savedCeo, CEO_ROLE)
   if (!ceo) return null
   return {
@@ -736,6 +736,7 @@ function hydrateManagement(raw: unknown): ManagementState | null {
     team: hydrateKeyPeople(team, MANAGEMENT_POSTS),
     reviewTick: toNumber(reviewTick, 0, 0),
     rngState: toNumber(rngState, 1, 0) >>> 0,
+    ...(toNumber(paidMultiple, 0, 0) > 0 && { paidMultiple: Number(paidMultiple) }),
   }
 }
 
