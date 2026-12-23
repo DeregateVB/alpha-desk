@@ -1,4 +1,6 @@
 import {
+  LEADER_LINE_STEPS,
+  LEADER_LINE_YEARS,
   LEADER_REVIEW_DAYS,
   MANAGER_HIRE_COST,
   OFFICER_CASH_SHARE,
@@ -12,22 +14,32 @@ import { WORKER_TIERS } from '../data/workers'
 import type {
   CompanyState,
   FactoryManager,
+  FactorySite,
   FactoryState,
   GameModifiers,
   GameState,
   KeyPerson,
+  Mind,
   RegionDefinition,
 } from '../types/game'
 import { getAccount } from './accounts'
-import { hireKeyPerson, hireManager, setKeySkillPlan } from './actions'
+import { buyLines, hireKeyPerson, hireManager, setKeySkillPlan } from './actions'
 import { getKeyCandidates, getLeaderLeanings } from './candidates'
 import { getResults } from './company'
 import { getQuitRate } from './conditions'
-import { addLeanings, decide, readCurve, type Leanings, type Option } from './decision'
-import { getMainCompany } from './factory'
+import { decide, readCurve, type Leanings, type Option, type Reason } from './decision'
+import {
+  countAllLines,
+  getIndustry,
+  getMainCompany,
+  getNearbyReach,
+  getSiteSlots,
+  type MainCompany,
+} from './factory'
 import { getHandledGrowth } from './growth'
 import { record } from './journal'
 import { createKeyPerson, getKeyPersonIn, MANAGER_SLOT, setKeyPerson } from './keyPeople'
+import { createMind, explain, followTrust, getLeanings } from './minds'
 import { getDutySkill, getMainSite, getPlantName } from './plants'
 import { getRegionSites, getRegionState, LED_REGIONS } from './regions'
 import { getSkillTree } from './skillTree'
@@ -35,9 +47,9 @@ import { countWorkers, getPeopleNeeded } from './workforce'
 
 /**
  * What the leader of a region does on their own: fills the jobs that nobody has in the
- * plants there, and plans what those people learn. They never let anyone go and never touch
- * the main plant, so the player's own choices stand. To let them do more, such as buying
- * lines, add a step to `reviewRegion`.
+ * plants there, plans what those people learn, and buys lines. They never let anyone go and never touch
+ * the main plant, so the player's own choices stand. To let them do more, such as building
+ * plants, add a step to `reviewRegion`.
  */
 
 /** Jobs that every plant has. The manager comes first, because the others work for them. */
@@ -46,11 +58,13 @@ const SLOTS: readonly string[] = [
   ...KEY_POSTS.filter(({ scope }) => scope === 'plant').map(({ id }) => id),
 ]
 
-/**
- * What a leader is drawn to. This is where leaders have a mind of their own: a wish of the
- * player, a friendship or a quarrel would each be one more source.
- */
-const getLeanings = (leader: KeyPerson): Leanings => addLeanings(getLeaderLeanings(leader))
+const getMind = ({ mind }: KeyPerson): Mind => mind ?? createMind()
+
+/** What pulls at a leader besides the facts. See `minds.ts`. */
+const getPulls = (leader: KeyPerson): Leanings => getLeanings(getLeaderLeanings(leader), getMind(leader))
+
+const say = (leader: KeyPerson, reason: Reason): string =>
+  explain(reason, getLeaderLeanings(leader), getMind(leader))
 
 /** As if hiring keeps up, or a better boss would only make people stand around. */
 function withEnoughWorkers(company: CompanyState): CompanyState {
@@ -131,15 +145,16 @@ function fillSeat(
       leans: { generous: highest > 0 ? (2 * salaryAnnual) / highest - 1 : 0 },
     }
   })
-  const decision = decide(rngState, options, leader.skill, getLeanings(leader))
-  const chosen = decision.picked?.choice
+  const decision = decide(rngState, options, leader.skill, getPulls(leader))
+  const { picked } = decision
+  const chosen = picked?.choice
   if (!chosen) return { state, rngState: decision.rngState }
   const hired =
     slot === MANAGER_SLOT
       ? hireManager(state, chosen.id, siteId)
       : hireKeyPerson(state, slot, chosen.id, siteId)
   if (!hired.ok) return { state, rngState: decision.rngState }
-  const label = `${leader.name} hired ${chosen.name} for ${getPlantName(site)}`
+  const label = `${leader.name} hired ${chosen.name} for ${getPlantName(site)}: "${say(leader, picked.reason)}."`
   const next = record(hired.state, { kind: 'leaderHired', subjectId: region.id, label, targetId: chosen.id })
   return planSkills(next, { slot, siteId }, leader, decision.rngState)
 }
@@ -173,6 +188,74 @@ function planSkills(
   return { state: planned.ok ? planned.state : state, rngState: decision.rngState }
 }
 
+/**
+ * What `count` more lines bring in the years until they should have paid off, without their
+ * price. Lines already ordered count too, or leaders would all buy for the same customers.
+ */
+function getLineGain({ company, factory }: MainCompany, count: number): number {
+  const { line } = getIndustry(factory)
+  const each = line.revenueAnnual
+  const made = factory.sites.reduce((sum, site) => sum + countAllLines(site), 0) * each
+  const orders = company.demandAnnual * (1 + getHandledGrowth(company))
+  const waiting = Math.max(0, orders - made)
+  const sold = Math.min(count * each, waiting + count * each * getNearbyReach(factory, company.demandAnnual))
+  return (sold * company.netMargin - count * line.upkeepAnnual) * LEADER_LINE_YEARS
+}
+
+/** Buys lines for one of the plants, with the part of the cash that the player allows. */
+function expand(
+  state: GameState,
+  region: RegionDefinition,
+  leader: KeyPerson,
+  spending: number,
+  rngState: number,
+): { state: GameState; rngState: number } {
+  const main = getMainCompany(state)
+  if (!main || spending <= 0) return { state, rngState }
+  const { cost } = getIndustry(main.factory).line
+  const affordable = Math.floor(((getAccount(state, main.id)?.cash ?? 0) * spending) / cost)
+  const most = LEADER_LINE_STEPS.at(-1) ?? 1
+  const mainId = getMainSite(main.factory)?.id
+  const options = getRegionSites(main.factory, region)
+    .filter(({ id, status }) => status === 'open' && id !== mainId)
+    .flatMap((site) => {
+      const room = Math.min(affordable, getSiteSlots(main.factory, site) - countAllLines(site))
+      return LEADER_LINE_STEPS.filter((count) => count <= room).map(
+        (count): Option<{ site: FactorySite; count: number }> => ({
+          choice: { site, count },
+          value: getLineGain(main, count) - count * cost,
+          scale: count * cost,
+          leans: { growth: (1 + count / most) / 2 },
+        }),
+      )
+    })
+  const decision = decide(rngState, options, leader.skill, getPulls(leader))
+  const { picked } = decision
+  if (!picked) return { state, rngState: decision.rngState }
+  const { site, count } = picked.choice
+  const bought = buyLines(state, site.id, count)
+  if (!bought.ok) return { state, rngState: decision.rngState }
+  const label = `${leader.name} ordered ${count} ${count === 1 ? 'line' : 'lines'} for ${getPlantName(site)}: "${say(leader, picked.reason)}."`
+  const entry = { kind: 'leaderBuilt', subjectId: region.id, label, targetId: String(site.id) } as const
+  return { state: record(bought.state, entry), rngState: decision.rngState }
+}
+
+/** Trust in the player changes a little each day. */
+function followLeaders(state: GameState): GameState {
+  const main = getMainCompany(state)
+  if (!main) return state
+  const regions = Object.fromEntries(
+    Object.entries(main.factory.regions).map(([id, region]) => {
+      const { leader } = region
+      if (!leader) return [id, region]
+      const mind = followTrust(getLeaderLeanings(leader), getMind(leader))
+      return [id, { ...region, leader: { ...leader, mind } }]
+    }),
+  )
+  const company = { ...main.company, factory: { ...main.factory, regions } }
+  return { ...state, companies: { ...state.companies, [main.id]: company } }
+}
+
 function reviewRegion(state: GameState, region: RegionDefinition): GameState {
   const main = getMainCompany(state)
   const before = main && getRegionState(main.factory, region)
@@ -191,10 +274,13 @@ function reviewRegion(state: GameState, region: RegionDefinition): GameState {
       rngState = filled.rngState
     }
   }
+  const built = expand(state, region, leader, before.spending, rngState)
+  state = built.state
+  rngState = built.rngState
   const after = getMainCompany(state)
   if (!after) return state
   const reviewTick = state.tick + LEADER_REVIEW_DAYS * TICKS_PER_DAY
-  const regions = { ...after.factory.regions, [region.id]: { leader, reviewTick, rngState } }
+  const regions = { ...after.factory.regions, [region.id]: { ...before, reviewTick, rngState } }
   const company = { ...after.company, factory: { ...after.factory, regions } }
   return { ...state, companies: { ...state.companies, [after.id]: company } }
 }
@@ -202,5 +288,5 @@ function reviewRegion(state: GameState, region: RegionDefinition): GameState {
 /** Once per market day: leaders whose turn it is look at the teams in their region. */
 export function runRegions(state: GameState, _dt: number, _mods: GameModifiers): GameState {
   if (state.tick % TICKS_PER_DAY !== 0 || !getMainCompany(state)) return state
-  return LED_REGIONS.reduce(reviewRegion, state)
+  return LED_REGIONS.reduce(reviewRegion, followLeaders(state))
 }

@@ -492,6 +492,12 @@ export const LEADER_REACH = 0.85
 export const LEADER_STRETCH = 0.85
 /** How often the leader of a region looks for people to hire. */
 export const LEADER_REVIEW_DAYS = 30
+/** Lines that a leader thinks about buying at once, and the years in which they should pay off. */
+export const LEADER_LINE_STEPS: readonly number[] = [1, 2, 5, 10, 20]
+export const LEADER_LINE_YEARS = 4
+/** Most of the company's cash that a leader may spend on lines at once. The player picks one. */
+export const LEADER_SPENDING: readonly number[] = [0, 0.1, 0.25, 0.5]
+export const USUAL_LEADER_SPENDING = 0.25
 /** How far the skill of someone else of the same grade can be off, and what one point does to the wage. */
 export const STAND_IN_SKILL_SPREAD = 4
 export const STAND_IN_WAGE_PER_SKILL = 0.04
@@ -624,7 +630,16 @@ export const SCOUT_HYPE_SCALE = 3
 
 // Decisions. How they are made is in `decision.ts`.
 /** What a full leaning adds to an option that goes fully its way, as a share of what is at stake. */
-export const LEANING_STRENGTH = 0.3
+export const LEANING_STRENGTH = 0.4
+/** Trust in the player from 0 to 1. It is also how much of a wish counts. */
+export const START_TRUST = 0.5
+/** What a free hand adds, and a wish that is just what someone wants. The opposite costs the same. */
+export const FREE_HAND_TRUST = 0.25
+export const TRUST_FIT = 0.4
+/** Share of the way to the trust that the player deserves, per year. */
+export const TRUST_IN_PLAYER_SPEED = 1.5
+/** Lost at once with each new wish. */
+export const WISH_CHANGE_TRUST = 0.06
 
 // Bonuses. How they stack is in `stacking.ts`.
 /** Bonuses never raise a chance or a share of people above this. */

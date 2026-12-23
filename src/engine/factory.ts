@@ -3,6 +3,7 @@ import {
   DAYS_PER_YEAR,
   LISTING_PROFIT_OF_LOAN,
   LOAN_INTEREST_ANNUAL,
+  NEARBY_LINES,
   NORMAL_MOOD,
   PACE_WEAR,
   TICKS_PER_DAY,
@@ -95,6 +96,13 @@ export const getSiteOutput = (factory: FactoryState, site: FactorySite): number 
 export const getLineOutput = (factory: FactoryState): number =>
   factory.sites.reduce((sum, site) => sum + getSiteOutput(factory, site), 0)
 
+/** How much of what a new line can make goes to customers close by. Fewer are left with each one. */
+export function getNearbyReach(factory: FactoryState, demandAnnual: number): number {
+  const { line, marketAnnual } = getIndustry(factory)
+  const nearby = NEARBY_LINES * line.revenueAnnual
+  return Math.max(0, 1 - demandAnnual / marketAnnual) * (nearby / (nearby + demandAnnual))
+}
+
 export const getLineUpkeep = (factory: FactoryState): number =>
   getIndustry(factory).line.upkeepAnnual *
   factory.pace ** PACE_WEAR *
@@ -176,7 +184,7 @@ export const daysUntil = (state: Pick<GameState, 'tick'>, tick: number): number 
 
 export const perDay = (annual: number): number => annual / DAYS_PER_YEAR
 
-interface MainCompany {
+export interface MainCompany {
   id: CompanyId
   company: CompanyState
   factory: FactoryState

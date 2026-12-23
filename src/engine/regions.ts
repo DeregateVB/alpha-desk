@@ -1,3 +1,4 @@
+import { USUAL_LEADER_SPENDING } from '../data/config'
 import { REGIONS, REGIONS_BY_ID } from '../data/regions'
 import type { FactorySite, FactoryState, KeyPerson, RegionDefinition, RegionState } from '../types/game'
 
@@ -40,13 +41,20 @@ export const getSiteLeader = (factory: FactoryState, site: FactorySite): KeyPers
 export const getRegionSites = ({ sites }: FactoryState, { id }: RegionDefinition): FactorySite[] =>
   sites.filter((site) => getRegion(site).id === id)
 
+export const createRegionState = (): RegionState => ({
+  leader: null,
+  reviewTick: 0,
+  rngState: null,
+  spending: USUAL_LEADER_SPENDING,
+})
+
 /** A new leader looks at the teams at once. Without one, the region waits. */
 export function setLeader(
   factory: FactoryState,
   region: RegionDefinition,
   leader: KeyPerson | null,
 ): FactoryState {
-  const before = getRegionState(factory, region) ?? { leader: null, reviewTick: 0, rngState: null }
+  const before = getRegionState(factory, region) ?? createRegionState()
   const reviewTick = before.leader?.id === leader?.id ? before.reviewTick : 0
   return { ...factory, regions: { ...factory.regions, [region.id]: { ...before, leader, reviewTick } } }
 }

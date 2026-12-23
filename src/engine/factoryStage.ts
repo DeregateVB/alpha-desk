@@ -1,7 +1,6 @@
 import {
   DAYS_PER_YEAR,
   MIN_DELIVERY,
-  NEARBY_LINES,
   NEW_LINE_ORDERS,
   TICKS_PER_DAY,
   WORD_OF_MOUTH,
@@ -18,7 +17,7 @@ import { getWordSpeed } from './brand'
 import { updateConditions } from './conditions'
 import { getResults } from './company'
 import { getCompanyEffects } from './companyEffects'
-import { countLines, getIndustry, getSiteTier, perDay } from './factory'
+import { countLines, getIndustry, getNearbyReach, getSiteTier, perDay } from './factory'
 import { endFreightContracts, wearFleet } from './freight'
 import { record } from './journal'
 import { gainExperience, getFactoryModifiers } from './keyPeople'
@@ -84,9 +83,8 @@ function finishWork(before: GameState, id: CompanyId, company: CompanyState): Ga
   const changed = { ...factory, sites }
   // A new line reaches customers close by. The more a company has of them, the fewer are
   // left, and `growth.ts` decides how many are won.
-  const { line, marketAnnual } = getIndustry(factory)
-  const nearby = NEARBY_LINES * line.revenueAnnual
-  const reach = getRoom(company, marketAnnual) * (nearby / (nearby + company.demandAnnual))
+  const { line } = getIndustry(factory)
+  const reach = getNearbyReach(factory, company.demandAnnual)
   const gained = (countLines(changed) - countLines(factory)) * line.revenueAnnual * reach
   let next = setCompany(state, id, {
     ...company,
