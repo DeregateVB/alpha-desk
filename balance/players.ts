@@ -17,6 +17,7 @@ import {
   setTraderBudget,
   sellAsset,
   sellEquipment,
+  takeRescueLoan,
   upgradeOffice,
   type ActionResult,
 } from '../src/engine/actions'
@@ -113,6 +114,9 @@ export const buyGear =
     }).sort((a, b) => a.cost - b.cost)
     return offers[0] ? attempt(state, buyEquipment(state, offers[0].id)) : state
   }
+
+/** Takes the rescue loan as soon as the bank offers it. */
+export const askForLoan: Player = (state) => attempt(state, takeRescueLoan(state))
 
 /**
  * Cuts one cost per day while there is debt, the least painful first: own shares,

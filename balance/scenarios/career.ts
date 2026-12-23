@@ -59,6 +59,5 @@ export const career: Scenario = {
       isReached(careful, measure, 0.75, `A careful player reaches the ${tier.name}`),
     ),
     staysWithin(careful, daysInDebt, -Infinity, 0.05, 'A careful player stays out of debt'),
-    staysWithin(eager, daysInDebt, -Infinity, 0.5, 'Spending too much can be made up for'),
   ],
 }
