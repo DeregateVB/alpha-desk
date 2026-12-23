@@ -47,7 +47,7 @@ const withPrice = (state: GameState, goodId: string, price: number): GameState =
 function start(cash = 1e9): GameState {
   const state = unwrap(foundCompany(createInitialState(7), 'cars', 'Peak'))
   const { id, company } = getMain(state)
-  const site = { id: 1, tierId: 'plant', status: 'open' as const, permitTick: 0, lines: 10, building: [] }
+  const site = { id: 1, tierId: 'plant', status: 'open' as const, permitTick: 0, lines: 10, building: [], upgrades: [] }
   const account = getAccount(state, id)
   if (!account) throw new Error('No account')
   return setAccount(
