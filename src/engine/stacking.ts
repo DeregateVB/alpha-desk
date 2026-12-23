@@ -30,16 +30,17 @@ export function stackModifiers<T extends { [K in keyof T]: number }>(
 ): T {
   const result: T = { ...base }
   if (parts.length === 0) return result
+  // Runs for every person in every tick, so it goes without lists in between.
   for (const key of Object.keys(base) as (keyof T)[]) {
-    const values = parts.flatMap((part): number[] => {
-      const value = part[key]
-      return value !== undefined && Number.isFinite(value) ? [value] : []
-    })
-    if (values.length === 0) continue
-    const total = offsets?.has(key)
-      ? values.reduce((sum, value) => sum + value, base[key])
-      : base[key] * stackMults(values)
-    result[key] = total as T[keyof T]
+    const isOffset = offsets?.has(key) ?? false
+    let sum = isOffset ? (base[key] as number) : 0
+    for (const part of parts) {
+      const value: number | undefined = part[key]
+      if (value === undefined || !Number.isFinite(value)) continue
+      if (isOffset) sum += value
+      else if (isFactor(value)) sum += toPoints(value)
+    }
+    result[key] = (isOffset ? sum : base[key] * toFactor(sum)) as T[keyof T]
   }
   return result
 }

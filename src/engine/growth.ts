@@ -25,6 +25,7 @@ import {
   TRUST_SPEED,
   TRUST_STRENGTH,
 } from '../data/config'
+import { GOODS_BY_ID } from '../data/goods'
 import { HANDLED_GROWTH } from '../data/skillCurves'
 import type {
   CompanyId,
@@ -33,14 +34,17 @@ import type {
   FactoryState,
   GameModifiers,
   GameState,
+  ProductLine,
+  StrengthId,
 } from '../types/game'
 import { getBrandStrength } from './brand'
 import { readCurve } from './decision'
-import { getMainGood, getSector } from './goods'
+import { getLineDemand, shiftSales } from './products'
 import { record } from './journal'
 import { getPlantModifiers } from './keyPeople'
 import { getMarket } from './listings'
 import { getRegime } from './macro'
+import { getShortageOrders } from './productMarkets'
 import { getDutySkill, getManagementModifiers } from './management'
 import { getControl } from './ownership'
 import { averageOverPlants, getPlantLead } from './plants'
@@ -56,10 +60,16 @@ import { getHeldShare } from './supply'
  */
 
 /**
- * What makes customers prefer a company, as a log: 0.1 = about 10% more sales. To let
- * prices win customers, add a source.
+ * What makes customers prefer one product of a company, as a log: 0.1 = about 10% more sales.
+ * To let prices win customers, add a source. How much each counts depends on the buyers of
+ * the good (`ProductMarket`).
  */
-type StrengthSource = (company: CompanyState, id: CompanyId, state: GameState) => number
+type StrengthSource = (
+  company: CompanyState,
+  id: CompanyId,
+  state: GameState,
+  line: ProductLine,
+) => number
 
 const AVERAGE_SKILL = (MIN_SKILL + MAX_SKILL) / 2
 
@@ -82,47 +92,70 @@ const stockStrength: StrengthSource = (_company, id, state) => {
 }
 
 /** Compared with others who make the same, so industries with several goods stay fair. */
-const qualityStrength: StrengthSource = ({ lines }, _id, { goods }) =>
-  lines.reduce((sum, line) => sum + line.share * getQualityStrength(goods, line), 0)
+const qualityStrength: StrengthSource = (_company, _id, { goods }, line) =>
+  getQualityStrength(goods, line)
 
-const STRENGTH_SOURCES: readonly StrengthSource[] = [
-  qualityStrength,
-  leaderStrength,
-  salesStrength,
-  trustStrength,
-  getBrandStrength,
-  stockStrength,
-]
+const STRENGTH_SOURCES: Readonly<Record<StrengthId, StrengthSource>> = {
+  quality: qualityStrength,
+  leader: leaderStrength,
+  sales: salesStrength,
+  trust: trustStrength,
+  brand: getBrandStrength,
+  stock: stockStrength,
+}
 
-const getStrength: StrengthSource = (company, id, state) =>
-  STRENGTH_SOURCES.reduce((sum, source) => sum + source(company, id, state), 0)
+const SOURCES = Object.entries(STRENGTH_SOURCES) as [StrengthId, StrengthSource][]
 
-/** Companies in the same industry compete. */
-const getIndustry = (company: CompanyState): string => getSector(company) ?? getMainGood(company) ?? ''
+const getStrength: StrengthSource = (company, id, state, line) => {
+  const wins = GOODS_BY_ID.get(line.goodId)?.market?.wins
+  return SOURCES.reduce(
+    (sum, [strength, source]) => sum + (wins?.[strength] ?? 1) * source(company, id, state, line),
+    0,
+  )
+}
+
+/** Who competes: the makers of a good with a market of its own, or else everyone in the sector. */
+function getRivalry({ goodId }: ProductLine): string {
+  const good = GOODS_BY_ID.get(goodId)
+  return good?.market ? goodId : (good?.sector ?? goodId)
+}
+
+type ReadLines = (company: CompanyState, id: CompanyId) => number[]
 
 /**
- * What each company could sell per year right now. Looks at all companies once, then
- * answers for each. What one wins by being strong, its rivals lose.
+ * What each company could sell of each of its products per year right now. Looks at all
+ * companies once, then answers for each. What one wins by being strong, its rivals lose.
  */
-export function getDemand(state: GameState): (company: CompanyState, id: CompanyId) => number {
+export function getProductDemand(state: GameState): ReadLines {
   // Small companies hardly bother the large ones, however many there are.
-  const getWeight = ({ revenueAnnual }: CompanyState) => Math.min(1, revenueAnnual / AGILE_BELOW)
+  const getWeight = ({ revenueAnnual }: CompanyState, { share }: ProductLine) =>
+    Math.min(1, (revenueAnnual * share) / AGILE_BELOW)
   const industries = new Map<string, { sum: number; count: number }>()
   for (const [id, company] of Object.entries(state.companies)) {
-    const industry = getIndustry(company)
-    const { sum, count } = industries.get(industry) ?? { sum: 0, count: OUTSIDE_RIVALS }
-    const weight = getWeight(company)
-    industries.set(industry, {
-      sum: sum + weight * getStrength(company, id, state),
-      count: count + weight,
-    })
+    for (const line of company.lines) {
+      const industry = getRivalry(line)
+      const { sum, count } = industries.get(industry) ?? { sum: 0, count: OUTSIDE_RIVALS }
+      const weight = getWeight(company, line)
+      industries.set(industry, {
+        sum: sum + weight * getStrength(company, id, state, line),
+        count: count + weight,
+      })
+    }
   }
   const { demandMult } = getRegime(state)
-  return (company, id) => {
-    const rivals = industries.get(getIndustry(company))
-    const lead = getStrength(company, id, state) - (rivals ? rivals.sum / rivals.count : 0)
-    return company.demandAnnual * demandMult * Math.exp(lead)
-  }
+  return (company, id) =>
+    company.lines.map((line) => {
+      const rivals = industries.get(getRivalry(line))
+      const lead = getStrength(company, id, state, line) - (rivals ? rivals.sum / rivals.count : 0)
+      const orders = lead + getShortageOrders(state.goods, line.goodId)
+      return getLineDemand(company, line) * demandMult * Math.exp(orders)
+    })
+}
+
+/** What each company could sell per year right now, all products together. */
+export function getDemand(state: GameState): (company: CompanyState, id: CompanyId) => number {
+  const readLines = getProductDemand(state)
+  return (company, id) => readLines(company, id).reduce((sum, demand) => sum + demand, 0)
 }
 
 /** Small teams change faster. 1 from `AGILE_BELOW` on. */
@@ -203,13 +236,15 @@ export function findLeader(rngState: number): { rngState: number; leader: Compan
  */
 export function growCompanies(state: GameState, _dt: number, _mods: GameModifiers): GameState {
   if (state.tick % TICKS_PER_DAY !== 0) return state
-  const readDemand = getDemand(state)
+  const readLines = getProductDemand(state)
   const companies: Record<CompanyId, CompanyState> = {}
   const replaced: CompanyId[] = []
   const fork = forkRng(state.rngState)
   let chance = fork.own
   for (const [id, before] of Object.entries(state.companies)) {
-    let company = growCompany(before, readDemand(before, id))
+    const demands = readLines(before, id)
+    const demand = demands.reduce((sum, value) => sum + value, 0)
+    let company = shiftSales(growCompany(before, demand), demands, GROWTH_SPEED / DAYS_PER_YEAR)
     if (getControl(state.companies, id) === 'other') {
       const roll = nextUniform(chance)
       chance = roll.rngState

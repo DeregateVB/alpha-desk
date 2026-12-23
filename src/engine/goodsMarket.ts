@@ -3,6 +3,7 @@ import { GOODS } from '../data/goods'
 import type { GameModifiers, GameState, GoodId, GoodsState } from '../types/game'
 import { getEventGoodPushes } from './events'
 import { clampGoodPrice, getGoodPrice } from './goods'
+import { getShortagePushes } from './productMarkets'
 import { nextGaussian } from './rng'
 
 /**
@@ -12,7 +13,7 @@ import { nextGaussian } from './rng'
  */
 export type GoodPushSource = (state: GameState) => Readonly<Record<GoodId, number>>
 
-const PUSH_SOURCES: readonly GoodPushSource[] = [getEventGoodPushes]
+const PUSH_SOURCES: readonly GoodPushSource[] = [getEventGoodPushes, getShortagePushes]
 
 /**
  * Once per market day each price moves a part of the way to where its costs and

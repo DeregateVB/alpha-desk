@@ -25,8 +25,8 @@ const withFactory = (state: GameState, change: Partial<FactoryState>): GameState
 const cashOf = (state: GameState) => getAccount(state, main(state).id)?.cash ?? 0
 
 /** A food company with $20M that may ship everything with own trucks. */
-function start(lines: number, trucks = 0): GameState {
-  const state = createTestFactory(5, {
+function start(lines: number, trucks = 0, seed = 5): GameState {
+  const state = createTestFactory(seed, {
     industryId: 'food',
     lines,
     tierId: 'plant',
@@ -74,10 +74,14 @@ test('trucks pay off for a large company and not for a small one', () => {
 test('the officer buys only what the owner allows and the company can pay', () => {
   const none = unwrap(setFleetLimit(start(120), 0))
   expect(freightOf(runDays(none, 60)).own).toBe(0)
-  const some = runDays(unwrap(setFleetLimit(start(120), 0.5)), 60)
-  const { own, needed } = freightOf(some)
-  expect(own).toBeGreaterThan(5)
-  expect(own).toBeLessThanOrEqual(needed * 0.55)
+  // An officer may also sign a contract for everything first, so one game alone proves nothing.
+  const games = [1, 2, 3].map((seed) => runDays(unwrap(setFleetLimit(start(120, 0, seed), 0.5)), 60))
+  for (const game of games) {
+    const { own, needed } = freightOf(game)
+    expect(own).toBeLessThanOrEqual(needed * 0.55)
+  }
+  const some = games.find((game) => freightOf(game).own > 5)
+  if (!some) throw new Error('Nobody bought a truck')
   expect(cashOf(some)).toBeLessThan(cashOf(runDays(none, 60)))
   const account = getAccount(some, main(some).id)
   if (!account) throw new Error('No account')

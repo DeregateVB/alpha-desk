@@ -3,6 +3,7 @@ import { resetGame, setGameSpeed, startAfk } from '../engine/actions'
 import { getOfferedSpeeds } from '../engine/devMode'
 import { getHudView } from '../engine/selectors'
 import { gameStore, type GameSnapshot } from '../engine/store'
+import { BuildLabel } from './BuildLabel'
 import { formatMinuteRate, formatMoney, formatPercent, PER } from './format'
 import { SaveFileButtons } from './SaveFileButtons'
 
@@ -15,7 +16,10 @@ export function TopHud({ snapshot }: { snapshot: GameSnapshot }) {
   return (
     <header className="sticky top-0 z-10 border-b border-line bg-panel">
       <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-8 gap-y-3 px-4 py-3">
-        <h1 className="text-base font-bold text-amber">Alpha Desk</h1>
+        <div>
+          <h1 className="text-base font-bold text-amber">Alpha Desk</h1>
+          <BuildLabel />
+        </div>
 
         <dl className="grid grow grid-cols-2 gap-x-8 gap-y-2 sm:flex sm:flex-wrap">
           <Stat label="Net worth" value={formatMoney(hud.netWorth)} />

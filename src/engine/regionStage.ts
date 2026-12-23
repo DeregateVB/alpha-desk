@@ -20,6 +20,7 @@ import type {
   GameState,
   KeyPerson,
   Mind,
+  ProductBranch,
   RegionDefinition,
 } from '../types/game'
 import { getAccount } from './accounts'
@@ -30,9 +31,10 @@ import { getQuitRate } from './conditions'
 import { decide, readCurve, type Leanings, type Option, type Reason } from './decision'
 import {
   countAllLines,
-  getIndustry,
   getMainCompany,
   getNearbyReach,
+  getRoom,
+  getSiteBranch,
   getSiteSlots,
   type MainCompany,
 } from './factory'
@@ -41,6 +43,7 @@ import { record } from './journal'
 import { createKeyPerson, getKeyPersonIn, MANAGER_SLOT, setKeyPerson } from './keyPeople'
 import { createMind, explain, followTrust, getLeanings } from './minds'
 import { getDutySkill, getMainSite, getPlantName } from './plants'
+import { findLine, getLineDemand } from './products'
 import { getRegionSites, getRegionState, LED_REGIONS } from './regions'
 import { getSkillTree } from './skillTree'
 import { countWorkers, getPeopleNeeded } from './workforce'
@@ -189,17 +192,28 @@ function planSkills(
 }
 
 /**
- * What `count` more lines bring in the years until they should have paid off, without their
- * price. Lines already ordered count too, or leaders would all buy for the same customers.
+ * What `count` more lines for a product bring in the years until they should have paid off,
+ * without their price. Lines already ordered count too, or leaders would all buy for the
+ * same customers.
  */
-function getLineGain({ company, factory }: MainCompany, count: number): number {
-  const { line } = getIndustry(factory)
-  const each = line.revenueAnnual
-  const made = factory.sites.reduce((sum, site) => sum + countAllLines(site), 0) * each
-  const orders = company.demandAnnual * (1 + getHandledGrowth(company))
-  const waiting = Math.max(0, orders - made)
-  const sold = Math.min(count * each, waiting + count * each * getNearbyReach(factory, company.demandAnnual))
-  return (sold * company.netMargin - count * line.upkeepAnnual) * LEADER_LINE_YEARS
+function getLineGain({ company, factory }: MainCompany, branch: ProductBranch, count: number): number {
+  const { goodId, line } = branch
+  const product = findLine(company, goodId)
+  const demandAnnual = product ? getLineDemand(company, product) : 0
+  const made = factory.sites
+    .filter((site) => getSiteBranch(factory, site).goodId === goodId)
+    .reduce((sum, site) => sum + countAllLines(site) * line.revenueAnnual, 0)
+  const more = count * line.revenueAnnual
+  const close = more * getNearbyReach(branch, demandAnnual)
+  const growth = getHandledGrowth(company) * getRoom(demandAnnual, branch.marketAnnual)
+  let gain = 0
+  // Lines without work today still pay off if customers come soon enough. So there is no
+  // sharp end to what is worth buying, and what leaders like can decide the close cases.
+  for (let year = 0; year < LEADER_LINE_YEARS; year++) {
+    const waiting = Math.max(0, demandAnnual * (1 + growth * year) - made)
+    gain += Math.min(more, waiting + close) * branch.netMargin - count * line.upkeepAnnual
+  }
+  return gain
 }
 
 /** Buys lines for one of the plants, with the part of the cash that the player allows. */
@@ -212,20 +226,20 @@ function expand(
 ): { state: GameState; rngState: number } {
   const main = getMainCompany(state)
   if (!main || spending <= 0) return { state, rngState }
-  const { cost } = getIndustry(main.factory).line
-  const affordable = Math.floor(((getAccount(state, main.id)?.cash ?? 0) * spending) / cost)
-  const most = LEADER_LINE_STEPS.at(-1) ?? 1
+  const money = (getAccount(state, main.id)?.cash ?? 0) * spending
   const mainId = getMainSite(main.factory)?.id
   const options = getRegionSites(main.factory, region)
     .filter(({ id, status }) => status === 'open' && id !== mainId)
     .flatMap((site) => {
-      const room = Math.min(affordable, getSiteSlots(main.factory, site) - countAllLines(site))
+      const branch = getSiteBranch(main.factory, site)
+      const { cost } = branch.line
+      const room = Math.min(Math.floor(money / cost), getSiteSlots(main.factory, site) - countAllLines(site))
       return LEADER_LINE_STEPS.filter((count) => count <= room).map(
         (count): Option<{ site: FactorySite; count: number }> => ({
           choice: { site, count },
-          value: getLineGain(main, count) - count * cost,
+          value: getLineGain(main, branch, count) - count * cost,
           scale: count * cost,
-          leans: { growth: (1 + count / most) / 2 },
+          leans: { growth: 1 },
         }),
       )
     })

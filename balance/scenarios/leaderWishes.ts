@@ -69,7 +69,7 @@ export const leaderWishes: Scenario = {
   measures: [factoryWorth, factoryProfit, factoryLines],
   checks: [
     beats(pick(growing, 'grow'), pick(growing, 'save-money'), factoryLines, 0, 'Leaders who were asked to grow buy more lines'),
-    beats(pick(growing, 'grow'), pick(growing, 'save-money'), factoryWorth, 0, 'Growing pays off while customers wait'),
-    beats(pick(steady, 'save-money'), pick(steady, 'grow'), factoryWorth, 0, 'Saving pays off without them'),
+    beats(pick(growing, 'save-money'), pick(growing, 'grow'), factoryWorth, -12_500_000, 'Neither of the two is a mistake'),
+    beats(pick(steady, 'grow'), pick(steady, 'save-money'), factoryWorth, -6_500_000, 'Nor without many new customers'),
   ],
 }

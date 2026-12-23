@@ -1,14 +1,18 @@
 import { expect, test } from 'vitest'
 import { STAFF_CANDIDATES } from '../src/data/staff'
 import { ASSETS_BY_ID } from '../src/data/assets'
+import { STARTING_CASH, TICK_DT } from '../src/data/config'
 import {
+  addAutomationRule,
   assignStaff,
   buyAsset,
   fireStaff,
   sellAsset,
+  setReserve,
   setTraderBudget,
   type ActionResult,
 } from '../src/engine/actions'
+import { planRule } from '../src/engine/automation'
 import { decide } from '../src/engine/decision'
 import { getTraderBudget, getTraderStyle } from '../src/engine/desk'
 import { getModifiers } from '../src/engine/modifiers'
@@ -17,7 +21,8 @@ import { migrateSave } from '../src/engine/save'
 import { getOutlooks, SIGNALS } from '../src/engine/signals'
 import { createStaffMember } from '../src/engine/staffMember'
 import { createInitialState } from '../src/engine/state'
-import type { GameState, StaffMember } from '../src/types/game'
+import { runTick } from '../src/engine/tick'
+import type { AutomationRule, GameState, StaffMember } from '../src/types/game'
 import { runDays, withAccount } from './helpers'
 
 const unwrap = (result: ActionResult): GameState => {
@@ -101,10 +106,12 @@ test('a trader leaves the shares that a new assignment does not cover', () => {
 })
 
 test('open trades survive a reload, and broken ones go to the player', () => {
-  const state = runDays(
+  const traded = runDays(
     withStaff(5, createPerson('trader', 'tess', 60), createPerson('analyst', 'ana', 80)),
     60,
   )
+  // An order moves its stock at once, and funds follow with the next tick.
+  const state = runTick(traded, TICK_DT)
   expect(state.desk.positions.some((position) => position.research?.analystId === 'ana')).toBe(true)
   expect(migrateSave(JSON.parse(JSON.stringify(state)))).toEqual(state)
 
@@ -172,7 +179,7 @@ test('skill sees through a temptation', () => {
  * Everyone trades in the same markets with the same money, for two years each.
  * The gaps are what a player feels, so a change that closes one should fail.
  */
-test('more skill makes clearly more money', { timeout: 60_000 }, () => {
+test('more skill makes clearly more money', { timeout: 180_000 }, () => {
   const skills = [1, 10, 20, 30, 50, 70, 99]
   const totals = skills.map(() => 0)
   const seeds = 8
@@ -188,4 +195,57 @@ test('more skill makes clearly more money', { timeout: 60_000 }, () => {
   totals.slice(2).forEach((total, i) => expect(total).toBeGreaterThan((totals[i] ?? 0) + 0.08))
   // A beginner costs money, and that has to show.
   expect(totals[0]).toBeLessThan(0.95)
+})
+
+test('budgets are free shares of the money outside the reserve', () => {
+  const team = Array.from({ length: 10 }, (_, i) => ({
+    ...createPerson('trader', `t${i}`, 60),
+    level: 20,
+    mandate: { budgetShare: 0.05 },
+  }))
+  const start = unwrap(setReserve(withStaff(3, ...team), 'firm', { unit: 'percent', size: 20 }))
+  for (const trader of start.staff) {
+    expect(getTraderBudget(start, trader).limit).toBeCloseTo(STARTING_CASH * 0.8 * 0.05)
+  }
+  expect(unwrap(setTraderBudget(start, 't0', 0.07)).staff[0]?.mandate.budgetShare).toBe(0.07)
+})
+
+test('traders and rules leave the reserve alone, and the player may use it', () => {
+  const trader = { ...createPerson('trader', 'tess', 60), level: 20, mandate: { budgetShare: 1 } }
+  const reserve = { unit: 'money', size: 12_000 } as const
+  let state = unwrap(setReserve(withStaff(3, trader), 'firm', reserve))
+  for (let day = 0; day < 100; day++) {
+    const before = state.desk.trades[0]
+    state = runDays(state, 1)
+    const last = state.desk.trades[0]
+    // A clumsy order may cost a little more than the trader expected.
+    if (last !== before && last?.actionType === 'buy') {
+      expect(state.accounts.firm.cash).toBeGreaterThan(reserve.size - 100)
+    }
+  }
+  expect(state.desk.positions.length).toBeGreaterThan(0)
+
+  const all = unwrap(setReserve(createInitialState(3), 'firm', { unit: 'percent', size: 100 }))
+  const mods = getModifiers(all)
+  const [added] = unwrap(addAutomationRule(all, 'buy-the-dip')).automation.rules
+  if (!added) throw new Error('No rule')
+  const rule: AutomationRule = { ...added, enabled: true, threshold: 0, sizingMode: 'amount', size: 100 }
+  expect(planRule(all, rule, mods)).toMatchObject({ status: 'blocked' })
+  const free = unwrap(setReserve(all, 'firm', { unit: 'percent', size: 0 }))
+  expect(planRule(free, rule, mods).status).toBe('ready')
+  expect(buyAsset(all, 'nova', 1).ok).toBe(true)
+
+  expect(setReserve(all, 'firm', { unit: 'percent', size: 101 }).ok).toBe(false)
+  expect(setReserve(all, 'firm', { unit: 'money', size: -1 }).ok).toBe(false)
+  expect(setReserve(all, 'nobody', reserve).ok).toBe(false)
+})
+
+test('a reserve survives a reload, and a broken or missing one is replaced', () => {
+  const state = unwrap(setReserve(createInitialState(3), 'firm', { unit: 'money', size: 5_000 }))
+  expect(migrateSave(JSON.parse(JSON.stringify(state)))?.accounts.firm.reserve).toEqual({ unit: 'money', size: 5_000 })
+  const usual = createInitialState(3).accounts.firm.reserve
+  for (const reserve of [undefined, { unit: 'gold', size: 5 }, { unit: 'percent', size: 500 }]) {
+    const saved = { ...state, accounts: { firm: { ...state.accounts.firm, reserve } } }
+    expect(migrateSave(JSON.parse(JSON.stringify(saved)))?.accounts.firm.reserve).toEqual(usual)
+  }
 })

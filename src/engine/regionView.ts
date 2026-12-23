@@ -2,9 +2,10 @@ import { REGIONS } from '../data/regions'
 import { SITE_TIERS } from '../data/sites'
 import { LEADER_SPENDING } from '../data/config'
 import { WISHES } from '../data/wishes'
-import type { FactoryState, GameState, JournalKind, RegionDefinition, SiteTier, WishDefinition } from '../types/game'
+import type { FactoryState, GameState, JournalKind, ProductBranch, RegionDefinition, SiteTier, WishDefinition } from '../types/game'
 import { getLeaderLeanings } from './candidates'
-import { getLineSlots, getPermitDays, getSiteCost } from './factory'
+import { getBranch, getLineSlots, getMainCompany, getPermitDays, getSiteCost } from './factory'
+import { getMainGood } from './goods'
 import { createMind, describeCharacter, getDeservedTrust, getTrustReasons, getWish } from './minds'
 import { viewSeat, type SeatView } from './plantView'
 import { getLeaderSlot, getRegionSites, getRegionState, HOME_REGION } from './regions'
@@ -62,9 +63,15 @@ const LEADER_KINDS: ReadonlySet<JournalKind> = new Set(['leaderHired', 'leaderBu
 const viewChange = (label: string, factor: number): BonusView[] =>
   factor === 1 ? [] : [{ label, change: factor - 1, seconds: null, dormant: false }]
 
-const getPermits = (factory: FactoryState, region: RegionDefinition, cash: number): PermitView[] =>
+/** `product` is what the new site makes at first. */
+const getPermits = (
+  factory: FactoryState,
+  product: ProductBranch,
+  region: RegionDefinition,
+  cash: number,
+): PermitView[] =>
   SITE_TIERS.map((tier) => {
-    const slots = getLineSlots(factory, tier)
+    const slots = getLineSlots(product, tier)
     return {
       tier,
       days: getPermitDays(factory, tier, region),
@@ -117,8 +124,10 @@ function getMindView(factory: FactoryState, region: RegionDefinition): MindView 
   }
 }
 
-export const getRegionViews = (state: GameState, factory: FactoryState, cash: number): RegionView[] =>
-  REGIONS.map((region) => {
+export const getRegionViews = (state: GameState, factory: FactoryState, cash: number): RegionView[] => {
+  const main = getMainCompany(state)
+  const product = getBranch(factory, main ? getMainGood(main.company) : undefined)
+  return REGIONS.map((region) => {
     const { id, name, description } = region
     const isHome = id === HOME_REGION.id
     const open = getRegionSites(factory, region).filter(({ status }) => status === 'open')
@@ -134,7 +143,7 @@ export const getRegionViews = (state: GameState, factory: FactoryState, cash: nu
       ],
       plantCount: open.length,
       lines: open.reduce((sum, { lines }) => sum + lines, 0),
-      permits: getPermits(factory, region, cash),
+      permits: getPermits(factory, product, region, cash),
       leaderSeat: !isHome && open.length > 0 ? getLeaderSeat(state, factory, region, cash) : null,
       mind: isHome ? null : getMindView(factory, region),
       decided: state.journal
@@ -143,3 +152,4 @@ export const getRegionViews = (state: GameState, factory: FactoryState, cash: nu
         .map(({ tick, label, targetId }, i) => ({ key: `${tick}-${targetId}-${i}`, tick, text: label })),
     }
   })
+}

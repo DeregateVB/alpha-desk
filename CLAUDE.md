@@ -63,6 +63,7 @@ Engine functions are pure: they return a new state and never mutate the one they
 | `src/engine/staffMember.ts` | Facts about one person, shared by stages, actions and UI |
 | `src/engine/office.ts` | Facts about the office and gear: seats, slots, levels, resale |
 | `src/engine/accounts.ts` | Separate pots of money |
+| `src/engine/reserve.ts` | Cash that traders and rules leave alone |
 | `src/engine/worth.ts` | What an account has, stakes included |
 | `src/engine/scouting.ts`, `scoutingView.ts` | Hidden gems: how analysts find unknown companies, and derived values |
 | `src/engine/stakes.ts` | Parts of companies without a stock |
@@ -97,6 +98,8 @@ Engine functions are pure: they return a new state and never mutate the one they
 | `src/engine/qualityMarket.ts` | What every line makes, and which levels buyers want |
 | `src/engine/research.ts` | What a level of technology costs, and how much companies spend on it |
 | `src/engine/brand.ts`, `brandStage.ts`, `brandView.ts` | Brands and reputations: what they bring, what makes them rise and fall, and derived values |
+| `src/engine/products.ts` | A company with several products: sales, customers and margin of each |
+| `src/engine/productMarkets.ts`, `productsView.ts` | Goods with buyers and rivals of their own, and derived values for the player's products |
 | `src/engine/goods.ts`, `goodsMarket.ts` | Goods, their recipes and prices |
 | `src/engine/forces.ts` | Combines everything that pushes a stock |
 | `src/engine/events.ts`, `journal.ts` | Things that happen, and the record of notable moments |
@@ -107,6 +110,7 @@ Engine functions are pure: they return a new state and never mutate the one they
 | `src/engine/tips.ts` | Analysts who follow the news: early tips, opinions and rumours |
 | `src/engine/companyPage.ts` | What the player can look up about a company |
 | `src/engine/decision.ts` | How skill turns options into a choice |
+| `src/engine/minds.ts` | People with minds of their own: what the player asks them for, and how far they trust the player |
 | `src/engine/person.ts` | Bonuses of one person |
 | `src/engine/potential.ts` | How far a person can grow, and what others may guess of it |
 | `src/engine/recruits.ts` | Who can be hired now, and the recruits who come and go |
@@ -134,34 +138,35 @@ Engine functions are pure: they return a new state and never mutate the one they
 1. `updateMacro`: starts the next market regime when the current one is over
 2. `processEvents`: ends and starts events that are due, and draws new ones once per market day
 3. `followNews`: analysts hear of news and rumours, and old tips turn out true or false, once per market day
-4. `updateGoods`: prices of goods, once per market day
-5. `growCompanies`: companies win and lose customers, and boards pick leaders, once per market day
-6. `planResearch`: companies decide how much research they want, every few weeks
-7. `runDepartments`: officers of companies decide, once per market day
-8. `updateQuality`: what every line makes and who wants it, once per market day
-9. `updateBrands`: levels move toward what companies deserve, and leaders decide about marketing, once per market day
-10. `runMaterials`: permits for mines arrive, contracts end, and mines get emptier, once per market day
-11. `runSubsidiaries`: CEOs run their companies, and owners hear what they earn, once per market day
-12. `runFactories`: customers come, permits arrive, lines get finished, and companies with an account are paid their result, once per market day
-13. `runRegions`: leaders of regions hire for vacant jobs, now and then
-14. `processBankruptcies`: closes companies that lost money for too long, once per market day
-15. `processFoundings`: new companies start, and good ones go public, once per market day
-16. `updateStakes`: stakes follow companies that went public or closed, once per market day
-17. `runScouting`: analysts bring companies that nobody knows, once per market day
-18. `publishReports`: companies whose turn it is report to investors, once per market day
-19. `updateMarket`: stock prices, then ETF prices from their constituents
-20. `processDividends`: builds up dividends, then pays cash or reinvests (DRIP)
-21. `runHousekeeping`: cleaners come and go, and the office gets cleaner or dirtier, once per market day
-22. `processStaff`: XP, levels, skill plans, burnout and morale, then risk officers and at most one trade per trader per market day
-23. `awardItems`: counts what people went through, and hands out personal items, once per market day
-24. `updateRecruits`: recruits leave and arrive, once per market day
-25. `runAutomation`: checks the rules by priority and places their orders
-26. `processUpkeep`: each account pays its salaries, rent, cleaners and gear upkeep from built-up dividends, then cash, then `upkeep.unpaid`
-27. `runFund`: the hedge fund pays fees and investors who leave, once per market day, and reports each quarter
-28. `runClients`: jobs for clients end, and clients come and go, once per market day
-29. `followPath`: notes which milestones and stages the firm has reached, once per market day
-30. `repayRescue`: a recovered firm pays back its rescue loan, once per market day
-31. `trackPace`: remembers what each person earns lately, for AFK mode, once per market day
+4. `updateProductMarkets`: how many buyers there are for goods with a market of their own, once per market day
+5. `updateGoods`: prices of goods, once per market day
+6. `growCompanies`: companies win and lose customers, and boards pick leaders, once per market day
+7. `planResearch`: companies decide how much research they want, every few weeks
+8. `runDepartments`: officers of companies decide, once per market day
+9. `updateQuality`: what every line makes and who wants it, once per market day
+10. `updateBrands`: levels move toward what companies deserve, and leaders decide about marketing, once per market day
+11. `runMaterials`: permits for mines arrive, contracts end, and mines get emptier, once per market day
+12. `runSubsidiaries`: CEOs run their companies, and owners hear what they earn, once per market day
+13. `runFactories`: customers come, permits arrive, lines get finished, and companies with an account are paid their result, once per market day
+14. `runRegions`: leaders of regions trust the player more or less, once per market day, and now and then hire for vacant jobs and buy lines
+15. `processBankruptcies`: closes companies that lost money for too long, once per market day
+16. `processFoundings`: new companies start, and good ones go public, once per market day
+17. `updateStakes`: stakes follow companies that went public or closed, once per market day
+18. `runScouting`: analysts bring companies that nobody knows, once per market day
+19. `publishReports`: companies whose turn it is report to investors, once per market day
+20. `updateMarket`: stock prices, then ETF prices from their constituents
+21. `processDividends`: builds up dividends, then pays cash or reinvests (DRIP)
+22. `runHousekeeping`: cleaners come and go, and the office gets cleaner or dirtier, once per market day
+23. `processStaff`: XP, levels, skill plans, burnout and morale, then risk officers and at most one trade per trader per market day
+24. `awardItems`: counts what people went through, and hands out personal items, once per market day
+25. `updateRecruits`: recruits leave and arrive, once per market day
+26. `runAutomation`: checks the rules by priority and places their orders
+27. `processUpkeep`: each account pays its salaries, rent, cleaners and gear upkeep from built-up dividends, then cash, then `upkeep.unpaid`
+28. `runFund`: the hedge fund pays fees and investors who leave, once per market day, and reports each quarter
+29. `runClients`: jobs for clients end, and clients come and go, once per market day
+30. `followPath`: notes which milestones and stages the firm has reached, once per market day
+31. `repayRescue`: a recovered firm pays back its rescue loan, once per market day
+32. `trackPace`: remembers what each person earns lately, for AFK mode, once per market day
 
 In AFK mode `runAfkTick` runs instead of all of these.
 
@@ -188,6 +193,7 @@ In AFK mode `runAfkTick` runs instead of all of these.
 - An account has its own cash, holdings, dividends, DRIP choices, debt and totals. Staff and automation rules name theirs in `accountId`.
 - `buyAsset`, `sellAsset` and `toggleDrip` take an account id and use the firm by default. The office, its gear and hiring belong to the firm.
 - `sellAsset` sells only what no trader looks after. Read the player's own part with `getFreeHolding`, never from `holdings`.
+- `reserve` is cash that nothing invests by itself. Whatever buys on its own reads `getInvestable(...).cash` in `reserve.ts`, never `account.cash`. Costs and the player's own purchases may use it. A reserve of 0 changes nothing. Not built yet: saving for one chosen upgrade (a third `unit` of `CashReserve`), and a reserve for the hedge fund in the UI (the engine has it for every account).
 - `getAccount` returns undefined for an unknown id. Never fall back to the firm, or money lands in the wrong pot.
 
 ## Market model
@@ -246,6 +252,17 @@ Every company runs on the same model: the player's own, a subsidiary, a supplier
 - Not built yet for suppliers: large customers with contracts of their own (a list on the company, read by `winCustomers`), and taking over a customer (a third `Relation` in `subsidiaries.ts`).
 - The `factory` scenario checks that every industry can live from its loan, and `key-people` that everyone is worth the wage in a large factory but not in a small one.
 
+**Products and branches.** An industry can have `branches`: products that the company adds or drops at any time, such as five kinds of computers. All others have one product, and the same code runs for them.
+
+- Each site makes one product (`productId`). `getSiteBranch` gives its line, price and margin, so never read `getIndustry(factory).line` for a site. `setSiteProduct` changes it: free without lines, otherwise for `RETOOL_COST`, and the lines stand still while they are rebuilt.
+- The first finished line of a product adds it to the company. A product that no site makes is given up, with its customers. Lines cannot help out with another product (`getLineCapacity`).
+- `revenueAnnual`, `demandAnnual` and `netMargin` stay totals of the company. `products.ts` is the only place that splits and changes them by product, and the margin follows the mix.
+- What a company knows is a head start for its next product (`BRANCH_HEAD_START`), but never a condition.
+- A good with a `market` has buyers and rivals of its own. `wins` says how much each entry of `STRENGTH_SOURCES` counts there. That is what makes gaming computers different from servers.
+- `updateProductMarkets` compares buyers with all sales. A shortage brings every maker orders and a better price, so makers grow and founders join until it is crowded. So the best product changes, and always for a reason. Events move the buyers with `goodBuyers`, and must cancel out.
+- The `branches` scenario checks that each product earns money and that looking for buyers pays off.
+- Not built yet: several products on one site (a list instead of `productId`), a brand per product, parts such as memory and screens as goods of their own (append to `GOODS` and the recipes), stock that loses value, and rivals that add products (`addSales` works for every company).
+
 **Plant teams.** Every site is a plant with its own `team`: a manager and the `KEY_POSTS` with the scope `plant`. Jobs with the scope `company`, such as logistics, exist once, in `factory.keyPeople`.
 
 - `plants.ts` is the only place that knows who does a duty. `DUTY_SOURCES` lists who could, and the first one who is there does it: the person with the job, the plant's manager on the side, then someone from outside. That is the leader of the region or the people of the main plant, whoever does it better, and less well the more plants they look after. So a plant never stops because nobody was hired.
@@ -263,10 +280,12 @@ Every company runs on the same model: the player's own, a subsidiary, a supplier
 - A leader is a key person with the slot `leader:<region>` (`getLeaderSlot`). So hiring, learning, letting go and candidates use the normal actions. `factory.regions` holds the leader, the next review and their own luck.
 - A leader counts in three ways: their skill in all plants there (`REGION_LEADERSHIP`), their skill tree for the same plants, and their choices.
 - What they choose is in `regionStage.ts`. Every `LEADER_REVIEW_DAYS` they fill vacant jobs with `decide`, valued by `getYearlyWorth` with the normal rules, and plan what those people learn. They never let anyone go and never touch the main plant.
-- `getLeanings` in `regionStage.ts` is where leaders differ besides skill. It adds up what they are drawn to, now only their character (`leanings` in `LEADER_CANDIDATES`). A wish of the player, a friendship or a quarrel is one more source for `addLeanings`.
+- They also buy lines (`expand`), with at most `spending` of the company's cash at once, which the player sets. `getLineGain` counts the customers of the next years, so there is no sharp end to what is worth buying. Then what a leader likes can decide the close cases.
+- Besides skill, leaders differ in their character (`leanings` in `LEADER_CANDIDATES`) and in what the player asks them for (`mind`, see "Minds and wishes"). Every hire and order is in the journal with the leader's own reason.
 - The `region-leaders` scenario checks that large plants need a leader, that a better one is worth more there, and that the best one is too expensive for small plants.
 - To remove leaders, delete `regionStage.ts`, their part of `regionView.ts`, `fromLeader`, `LEADER_CANDIDATES`, the tree and the scenario. Regions go on without them.
-- Not built yet: leaders who buy lines or build plants with a budget (a step in `reviewRegion`), who replace or promote people, wishes that the player can give them, customers and workers per region (`finishWork` and the hiring department), and more regions.
+- The `leader-wishes` scenario checks that wishes change what a leader does, and that none is a mistake.
+- Not built yet: leaders who build plants (a step in `reviewRegion`), who replace or promote people, customers and workers per region (`finishWork` and the hiring department), and more regions.
 
 **Working conditions.** `conditions.ts` holds the mood of the workers, cleanliness and what site upgrades do.
 
@@ -440,8 +459,18 @@ Where the next parts go:
 - `skill` on an option replaces the person's own, for example where an analyst helps.
 - `Leanings` are what a person is drawn to, whatever it is worth. An option says in `leans` which way it goes, and `decide` takes the leanings of the person. Character and what the player asks for are both leanings, joined by `addLeanings`. So the player nudges people and never forces them.
 - `picked.reason` says what spoke for a choice most, so that people can tell why they did it.
-- Only leaders of regions have leanings so far (`getLeaderLeanings`). More belong in one list of sources in a file of their own (character, and what the player asks for), so that no stage knows where a leaning comes from. A new direction is one word in `LeaningId`.
+- Only leaders of regions have leanings so far. `getLeanings` in `minds.ts` is the only place that adds them up, so that no stage knows where a leaning comes from. A new direction is one word in `LeaningId` and its words in `LEANING_WORDS`.
 - Everyone who decides uses this: traders, risk officers, office managers, analysts, officers of companies and CEOs. A new kind of leader does too.
+
+## Minds and wishes
+
+- `minds.ts` knows no job. A person has a character, which never changes, and a `Mind`: the wish of the player and trust in the player.
+- A wish from `WISHES` is a leaning like any other, times trust. So it nudges, counts more with someone who trusts the player, and never forces.
+- Trust moves slowly to what `TRUST_SOURCES` add up to: a free hand raises it, and so does a wish that suits the person. One against their nature lowers it. Each new wish costs a little, or the player would change it all the time. A new reason is one entry, and the UI shows it by itself.
+- `explain` turns the reason of a decision into words, and says so when it was the idea of the player.
+- To give wishes to someone else, such as a trader or a CEO: put `mind` on the person, pass `getLeanings(character, mind)` to `decide`, let the options say what they lean to, call `followTrust` once per market day, and use `askFor` in an action.
+- To remove wishes, delete `minds.ts`, `src/data/wishes.ts`, `mind` on `KeyPerson`, the action, `MindView` and the scenario, and pass the character alone.
+- Not built yet: goals in life, friends and rivals (more parts of `getLeanings`), rewards and talks (more `TRUST_SOURCES`), and overruling a decision for trust.
 
 ## Modifier pipeline
 
@@ -527,7 +556,7 @@ A bonus for a system that is not in the game yet is marked `dormant` in `BONUS_I
 - Signals say what is true, `ORDER_SOURCES` lists what a trader could do, `decide` picks, and `placeOrder` carries it out with `buyAsset` and `sellLot`.
 - Signals are forces seen from the other side. A force moves the price, and a signal says how far it still has to go. Traders ignore a force that has no signal.
 - `state.desk.positions` only says who looks after which shares. The shares are normal holdings, so dividends and net worth need not know. When a trader leaves, they become the player's.
-- A budget is a share of cash plus the trader's own positions, capped by `bookLimit` times level.
+- A budget is any share of the free cash plus the trader's own positions, capped by `bookLimit` times level. So traders share what is there, and none of them can use up the last dollar.
 - A clumsy order costs extra, by `execution` (`ORDER_SLIP`, paid in `paySlip`). Luck cannot hide it, so it is what makes low levels felt. To remove it, delete both.
 - `TRADER_STYLES` puts the skill curves into words for the trader card. Keep them true when a curve changes.
 - The skill curves and `DESK_...` constants were tuned together. `tests/desk.test.ts` checks that more skill makes clearly more money.
@@ -603,6 +632,7 @@ A bonus for a system that is not in the game yet is marked `dormant` in `BONUS_I
 - The page therefore never counts as hidden in the app, so `visibilitychange` does not tell when the player looks away. AFK mode does not need it.
 - A save in the app is a file in `%APPDATA%/Alpha Desk/saves`. The one from before the last start is next to it, as `.previous`.
 - `Export` and `Import` move a game between the two. They are separate copies after that.
+- The version in the header and its time come from git (`buildInfo.js`): every merge to `main` raises the number by one, so never raise it by hand. That needs the whole history, which `VERCEL_DEEP_CLONE` on Vercel and `fetch-depth: 0` in the workflow bring. Without it only the time shows.
 - To release an app, raise `version` in `desktop/package.json`. The workflow `desktop.yml` builds and checks it on Windows, and puts the installer on the releases page once it is on `main`.
 - The app loads nothing from the internet (`CONTENT_POLICY`). A font or a service from outside would need an entry there.
 - To remove the app, delete `desktop/`, the workflow and two scripts in `package.json`, and use `localStorage` in `save.ts` again.
@@ -637,7 +667,11 @@ A bonus for a system that is not in the game yet is marked `dormant` in `BONUS_I
 
 **Industry, site or factory manager.** Append to `INDUSTRIES`, `SITE_TIERS` or `MANAGER_CANDIDATES` in `src/data/`. The good of an industry must exist. If it is no `endProduct`, the industry is a supplier start by itself, with a reputation instead of a brand. Never rename or delete a shipped industry or site. Managers can go.
 
+**Branch of an industry.** Append to its list in `src/data/industries.ts`, such as `COMPUTERS`. The good needs a `market` in `GOODS`, and events with `goodBuyers` in pairs. To give another industry branches, set `branches` with its present product first. Never rename or delete a shipped one.
+
 **Region or leader.** Append to `REGIONS` or `LEADER_CANDIDATES` in `src/data/regions.ts`. Never rename or delete a shipped region. Leaders can go at any time.
+
+**Wish.** Append to `WISHES` in `src/data/wishes.ts`. One can be deleted at any time.
 
 **Mine, farm or other source of a raw material.** Append to `MINES` in `src/data/mines.ts`. The good must be `raw`. One can be deleted at any time.
 
