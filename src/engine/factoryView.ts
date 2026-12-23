@@ -3,10 +3,12 @@ import {
   MANAGER_HIRE_COST,
   MAX_STAFF_LEVEL,
   MIN_LISTING_PROFIT,
+  SPOT_FREIGHT_PRICE,
   RESEARCH_EFFORTS,
   STOCK_FAME_STRENGTH,
+  TRUCK_COST_ANNUAL,
 } from '../data/config'
-import { GOODS_BY_ID } from '../data/goods'
+import { GOODS_BY_ID, TRANSPORT_ID } from '../data/goods'
 import { INDUSTRIES } from '../data/industries'
 import { KEY_CANDIDATES, KEY_POSTS } from '../data/keyPeople'
 import { MANAGER_CANDIDATES } from '../data/managers'
@@ -44,6 +46,7 @@ import {
   getPermitDays,
   getSiteTier,
 } from './factory'
+import { getFreight } from './freight'
 import { getGoodPrice } from './goods'
 import { getKeyResetCost, getKeySalary, MANAGER_SLOT } from './keyPeople'
 import { getMarket } from './listings'
@@ -92,6 +95,7 @@ export interface FactoryView {
   lineCount: number
   linesShare: number
   sites: SiteView[]
+  freight: FreightView
   permits: PermitView[]
   manager: KeyPersonView | null
   candidates: ManagerView[]
@@ -123,6 +127,20 @@ export interface ListingOffer {
   minProfit: number
   /** Empty while the company does not earn enough. */
   options: { share: number; proceeds: number }[]
+}
+
+/** How the goods get to the customers. */
+export interface FreightView {
+  /** Price of transport today. 1 = normal. */
+  price: number
+  /** Trucks, as whole numbers. */
+  needed: number
+  booked: number
+  spot: number
+  /** For all trucks, with and without a contract. */
+  costAnnual: number
+  /** Running contracts, the next one to end first. */
+  contracts: { trucks: number; rate: number; daysLeft: number }[]
 }
 
 export interface SiteView {
@@ -215,6 +233,7 @@ export function getFactoryView(state: GameState): FactoryView | null {
   const industry = getIndustry(factory)
   const productPrice = getGoodPrice(state, industry.goodId)
   const costs = getFactoryCosts(factory)
+  const freight = getFreight(company, factory, getCompanyEffects(company).capacity)
   return {
     name: company.name,
     industry,
@@ -240,6 +259,7 @@ export function getFactoryView(state: GameState): FactoryView | null {
       { label: 'Manager', annual: costs.manager },
       { label: 'Other key people', annual: costs.keyPeople },
       { label: 'Interest', annual: costs.interest },
+      { label: 'Shipping contracts', annual: freight.contractsAnnual },
       { label: 'Extra research', annual: getExtraResearch(company) },
       ...DEPARTMENTS.map(({ id: departmentId, name }) => ({
         label: `${name} budget`,
@@ -261,6 +281,7 @@ export function getFactoryView(state: GameState): FactoryView | null {
     lineCount: countLines(factory),
     linesShare: company.revenueAnnual > 0 ? getLineOutput(factory) / company.revenueAnnual : 1,
     sites: factory.sites.map((site) => getSiteView(state, factory, site, cash)),
+    freight: getFreightView(state, company, factory),
     permits: SITE_TIERS.map((tier) => {
       const slots = getLineSlots(factory, tier)
       const days = getPermitDays(factory, tier)
@@ -301,6 +322,22 @@ export function getFactoryView(state: GameState): FactoryView | null {
           : null,
       }
     }),
+  }
+}
+
+function getFreightView(state: GameState, company: CompanyState, factory: FactoryState): FreightView {
+  const price = getGoodPrice(state, TRANSPORT_ID)
+  const freight = getFreight(company, factory, getCompanyEffects(company).capacity)
+  return {
+    price,
+    needed: Math.ceil(freight.needed),
+    booked: freight.booked,
+    spot: Math.ceil(freight.spot),
+    costAnnual:
+      freight.contractsAnnual + freight.spot * SPOT_FREIGHT_PRICE * price * TRUCK_COST_ANNUAL,
+    contracts: [...factory.freight]
+      .sort((a, b) => a.endTick - b.endTick)
+      .map(({ trucks, rate, endTick }) => ({ trucks, rate, daysLeft: daysUntil(state, endTick) })),
   }
 }
 

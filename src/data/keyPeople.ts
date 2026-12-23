@@ -29,6 +29,12 @@ export const KEY_POSTS: readonly KeyPost[] = [
     duties: ['training'],
   },
   {
+    id: 'logistics',
+    name: 'Logistics officer',
+    description: 'Books trucks with a shipping partner. A good one needs fewer trucks for the same goods, and signs the right contracts at the right time.',
+    duties: ['logistics'],
+  },
+  {
     id: 'technology',
     name: 'Chief technology officer',
     description: 'Leads the research. A good one reaches the next quality level with less money.',
@@ -54,6 +60,12 @@ export const KEY_CANDIDATES: Readonly<Record<string, readonly FactoryManager[]>>
     { id: 'training-elena', name: 'Elena Marin', skill: 48, salaryAnnual: 35_000 },
     { id: 'training-hugo', name: 'Hugo Lindberg', skill: 70, salaryAnnual: 65_000 },
     { id: 'training-asha', name: 'Asha Raman', skill: 93, salaryAnnual: 120_000 },
+  ],
+  logistics: [
+    { id: 'logistics-ed', name: 'Ed Marlow', skill: 23, salaryAnnual: 20_000 },
+    { id: 'logistics-yuna', name: 'Yuna Seo', skill: 44, salaryAnnual: 40_000 },
+    { id: 'logistics-carlos', name: 'Carlos Vega', skill: 67, salaryAnnual: 90_000 },
+    { id: 'logistics-freya', name: 'Freya Holm', skill: 92, salaryAnnual: 220_000 },
   ],
   technology: [
     { id: 'technology-lena', name: 'Lena Brandt', skill: 28, salaryAnnual: 30_000 },

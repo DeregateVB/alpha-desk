@@ -354,7 +354,7 @@ const TALENT_SCOUT: SkillBranch = {
       name: 'Knows everyone',
       description: 'Hardly needs to advertise a job.',
       modifiers: {},
-      factoryModifiers: { trainedHiresMult: 1.4, hireCostMult: 0.6 },
+      factoryModifiers: { trainedHiresMult: 1.5, hireCostMult: 0.4 },
     }),
     step(3, {
       id: 'hiring-head-hunter',
@@ -377,21 +377,21 @@ const LOYAL_CREW: SkillBranch = {
       name: 'Long contracts',
       description: 'A safe job is worth something.',
       modifiers: {},
-      factoryModifiers: { workerWageMult: 0.99, hireCostMult: 1.6 },
+      factoryModifiers: { workerWageMult: 0.99, hireCostMult: 1.8 },
     }),
     step(2, {
       id: 'hiring-canteen',
       name: 'Good canteen',
       description: 'Costs less than a raise.',
       modifiers: {},
-      factoryModifiers: { workerWageMult: 0.985, hireCostMult: 1.6 },
+      factoryModifiers: { workerWageMult: 0.985, hireCostMult: 1.8 },
     }),
     step(3, {
       id: 'hiring-family',
       name: 'Like a family',
       description: 'Nobody wants to leave, and nobody new gets in easily.',
       modifiers: {},
-      factoryModifiers: { workerWageMult: 0.975, hireCostMult: 2, trainedHiresMult: 0.4 },
+      factoryModifiers: { workerWageMult: 0.975, hireCostMult: 2.5, trainedHiresMult: 0.3 },
     }),
   ],
 }
@@ -407,7 +407,7 @@ const GROUP_COURSES: SkillBranch = {
       name: 'Full class',
       description: 'No seat stays empty.',
       modifiers: {},
-      factoryModifiers: { coursePriceMult: 0.8 },
+      factoryModifiers: { coursePriceMult: 0.75 },
     }),
     step(2, {
       id: 'training-own-teachers',
@@ -421,7 +421,7 @@ const GROUP_COURSES: SkillBranch = {
       name: 'Night school',
       description: 'Twice as many courses, by a very busy officer.',
       modifiers: { salaryMult: 1.2 },
-      factoryModifiers: { coursePriceMult: 0.6 },
+      factoryModifiers: { coursePriceMult: 0.5 },
     }),
   ],
 }
@@ -452,6 +452,66 @@ const CRAFT_SCHOOL: SkillBranch = {
       description: 'The trained ones set the pace for all.',
       modifiers: {},
       factoryModifiers: { trainedOutputMult: 1.035, coursePriceMult: 1.25 },
+    }),
+  ],
+}
+
+/** Pays off where goods are heavy, and once there is little left to win. */
+const FULL_TRUCKS: SkillBranch = {
+  id: 'logistics-full-trucks',
+  name: 'Full trucks',
+  description: 'The same goods need fewer trucks. Best for heavy goods, such as food, or in a market that is almost full.',
+  steps: [
+    step(1, {
+      id: 'logistics-tight-packing',
+      name: 'Tight packing',
+      description: 'No truck leaves with air in it.',
+      modifiers: {},
+      factoryModifiers: { freightNeedMult: 0.95 },
+    }),
+    step(2, {
+      id: 'logistics-round-trips',
+      name: 'Round trips',
+      description: 'Trucks bring something on the way back.',
+      modifiers: {},
+      factoryModifiers: { freightNeedMult: 0.92 },
+    }),
+    step(3, {
+      id: 'logistics-fixed-days',
+      name: 'Fixed days',
+      description: 'Ships twice a week, and customers have to wait.',
+      modifiers: {},
+      factoryModifiers: { freightNeedMult: 0.88, wordOfMouthMult: 0.9 },
+    }),
+  ],
+}
+
+/** Pays off while there are many customers to win. */
+const FAST_DELIVERY: SkillBranch = {
+  id: 'logistics-fast-delivery',
+  name: 'Fast delivery',
+  description: 'Customers like it and tell others, but it takes more trucks. Best for light goods, and while the market is wide open.',
+  steps: [
+    step(1, {
+      id: 'logistics-on-time',
+      name: 'Always on time',
+      description: 'A promise is a promise.',
+      modifiers: {},
+      factoryModifiers: { wordOfMouthMult: 1.1 },
+    }),
+    step(2, {
+      id: 'logistics-next-day',
+      name: 'Next day',
+      description: 'Ordered today, there tomorrow.',
+      modifiers: {},
+      factoryModifiers: { wordOfMouthMult: 1.2, freightNeedMult: 1.05 },
+    }),
+    step(3, {
+      id: 'logistics-any-hour',
+      name: 'At any hour',
+      description: 'A truck leaves for every single order.',
+      modifiers: {},
+      factoryModifiers: { wordOfMouthMult: 1.3, freightNeedMult: 1.1 },
     }),
   ],
 }
@@ -749,6 +809,7 @@ export const SKILL_TREES: Readonly<Record<string, SkillTree>> = {
   floor: { branches: [STRONG_TEAM, MACHINES] },
   hiring: { branches: [TALENT_SCOUT, LOYAL_CREW] },
   training: { branches: [GROUP_COURSES, CRAFT_SCHOOL] },
+  logistics: { branches: [FULL_TRUCKS, FAST_DELIVERY] },
   technology: { branches: [OWN_LAB, FAST_FOLLOWER] },
   ceo: { branches: [TALENT_MAGNET, COST_CUTTER, GROUP_PLAYER] },
   'group-operations': { branches: [LEAN_PRODUCTION, FLEXIBLE_LINES] },

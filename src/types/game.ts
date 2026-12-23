@@ -200,7 +200,7 @@ export interface WorkerTier {
 /** Head count per tier. */
 export type Workforce = Record<WorkerTier['id'], number>
 
-export type DepartmentId = 'hiring' | 'training' | 'production' | 'research'
+export type DepartmentId = 'hiring' | 'training' | 'production' | 'logistics' | 'research'
 
 /** The owner sets the budget, an officer decides, and a resource does the work. */
 export interface DepartmentState {
@@ -398,6 +398,24 @@ export interface KeyPost {
   duties: readonly FactoryDuty[]
 }
 
+/** Static registry entry: a kind of contract with the shipping partner. */
+export interface FreightOffer {
+  id: string
+  name: string
+  /** Market days until it ends. */
+  days: number
+  /** Share of the price of transport on the day it is signed. */
+  price: number
+}
+
+/** Trucks that are paid until the end, whether they are needed or not. */
+export interface FreightContract {
+  trucks: number
+  /** Price per truck. 1 = the normal price of transport. */
+  rate: number
+  endTick: number
+}
+
 export interface FactoryState {
   industryId: IndustryDefinition['id']
   sites: FactorySite[]
@@ -407,6 +425,8 @@ export interface FactoryState {
   keyPeople: Record<KeyPost['id'], KeyPerson>
   /** Owed to the bank. */
   loan: number
+  /** Running contracts with the shipping partner. */
+  freight: FreightContract[]
   /** How fast the lines run. 1 = normal. Whoever runs production sets it. */
   pace: number
 }
@@ -821,6 +841,8 @@ export interface FactoryModifiers {
   coursePriceMult: number
   /** What everyone above the lowest tier gets done. */
   trainedOutputMult: number
+  /** Trucks it takes for the same goods. */
+  freightNeedMult: number
   /** What a new level of technology costs. */
   researchPriceMult: number
   /** The same on top, for levels that most others know already. */

@@ -50,6 +50,7 @@ import type {
   KeyPerson,
   ManagementState,
   FactorySite,
+  FreightContract,
   Find,
   FactoryState,
   GameSpeed,
@@ -674,7 +675,7 @@ function hydrateCompanies(raw: unknown, { stocks }: Market): Record<CompanyId, C
       trust: Math.min(1, toNumber(trust, 1, 0)),
       lines: hydrateLines(lines, listed?.lines ?? []),
       workers: isRecord(workers) ? hydrateWorkers(workers) : null,
-      departments: hydrateDepartments(departments),
+      departments: hydrateDepartments(departments, isRecord(factory) && isRecord(factory.manager)),
       lossDays: Math.floor(toNumber(lossDays, 0, 0)),
       ...(toNumber(fixedCostsAnnual, 0, 0) > 0 && { fixedCostsAnnual: Number(fixedCostsAnnual) }),
       ...(isRecord(factory) && { factory: hydrateFactory(factory) }),
@@ -711,8 +712,18 @@ function hydrateFactory(saved: RawRecord): FactoryState {
     manager: hydrateKeyPerson(saved.manager, MANAGER_SLOT),
     keyPeople: hydrateKeyPeople(saved.keyPeople, KEY_POSTS),
     loan: toNumber(saved.loan, fresh.loan, 0),
+    freight: hydrateFreight(saved.freight),
     pace: toNumber(saved.pace, fresh.pace, 0),
   }
+}
+
+function hydrateFreight(raw: unknown): FreightContract[] {
+  return (Array.isArray(raw) ? raw : []).flatMap((entry): FreightContract[] => {
+    const { trucks, rate, endTick } = toRecord(entry)
+    const count = Math.floor(toNumber(trucks, 0, 0))
+    if (count === 0) return []
+    return [{ trucks: count, rate: toNumber(rate, 1, 0), endTick: toNumber(endTick, 0, 0) }]
+  })
 }
 
 /** Without a sound CEO there is no team. */
@@ -792,12 +803,13 @@ function hydrateWorkers(saved: RawRecord): Workforce {
   return workers
 }
 
-function hydrateDepartments(raw: unknown): CompanyState['departments'] {
+/** A factory with a manager has every department, also those added after the save. */
+function hydrateDepartments(raw: unknown, isComplete: boolean): CompanyState['departments'] {
   const saved = toRecord(raw)
   const departments: CompanyState['departments'] = {}
   for (const { id } of DEPARTMENTS) {
-    if (!isRecord(saved[id])) continue
-    const { skill, budgetAnnual, fund, effort } = saved[id]
+    if (!isRecord(saved[id]) && !isComplete) continue
+    const { skill, budgetAnnual, fund, effort } = toRecord(saved[id])
     departments[id] = {
       skill: Math.min(MAX_SKILL, toNumber(skill, MIN_SKILL, MIN_SKILL)),
       budgetAnnual: toNumber(budgetAnnual, 0, 0),

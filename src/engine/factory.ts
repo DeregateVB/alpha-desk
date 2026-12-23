@@ -38,6 +38,7 @@ export const createFactory = ({ id, foundingLoan }: IndustryDefinition): Factory
   manager: null,
   keyPeople: {},
   loan: foundingLoan,
+  freight: [],
   pace: 1,
 })
 

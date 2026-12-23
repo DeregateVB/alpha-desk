@@ -62,6 +62,7 @@ Engine functions are pure: they return a new state and never mutate the one they
 | `src/engine/companyEffects.ts` | Combines everything that makes a company run better or worse |
 | `src/engine/factory.ts`, `factoryStage.ts` | Sites, lines, managers and loans, and what happens to them each day |
 | `src/engine/keyPeople.ts` | The people who run a factory: how they learn, and what their skill trees do for it |
+| `src/engine/freight.ts` | How a factory ships its goods: trucks, contracts and what they cost |
 | `src/engine/factoryView.ts` | Derived values for the player's own company |
 | `src/engine/subsidiaries.ts`, `subsidiaryView.ts` | Takeovers, what subsidiaries bring their owner, and derived values |
 | `src/engine/management.ts` | The CEO and the team of a subsidiary: what they do, and whom the CEO picks |
@@ -193,6 +194,14 @@ Every company runs on the same model: the player's own, a subsidiary, a supplier
 - The skill of the manager sets how fast the company can grow. `LEADERSHIP` turns the skill into what workers get done.
 - The `factory` scenario checks that every industry can live from its loan, and `key-people` that everyone is worth the wage in a large factory but not in a small one.
 
+**Logistics.** A partner ships the goods of a factory (`freight.ts`). Trucks are only a number, worked out from the `transport` part of the recipes.
+
+- The officer books trucks by contract, from `FREIGHT_OFFERS`. The price is fixed on the day it is signed, and booked trucks are paid even if they stand still. What contracts do not cover ships at `SPOT_FREIGHT_PRICE` times the price of the day.
+- The price is the one of the good `transport`, so it follows oil, wages and machines, and events reach it by themselves.
+- Skill counts twice: `FREIGHT_NEED` sets how many trucks the goods take, and `decide` how well contracts are chosen. Unskilled officers book too many or too few.
+- `OUTPUT_EFFECT_SOURCES` in `companyEffects.ts` is for effects that depend on how much is made in the end, such as this one. They cannot limit the output. A company without a factory ships at normal cost.
+- An own fleet is one more part of the need that `getFreight` covers before the trucks of the day. An own logistics firm would be a company that makes `transport`, with contracts that name it.
+
 **Subsidiaries.** The player's company can take over small companies without a stock that make one of its inputs, or the same product. They run on the same model as before.
 
 - `takeOverCompany` is paid from the company's own account, never by the firm. `TAKEOVER_PREMIUM` keeps buying and selling again, or buying before going public, from being free money.
@@ -242,7 +251,8 @@ Where the next parts go:
 
 | Part | Place |
 |---|---|
-| Logistics, repairs | A department each, and an effect source if it changes the results |
+| Own fleet, own logistics firm | `getFreight`, see "Logistics" |
+| Repairs | A department, and an effect source if it changes the results |
 | Upgrades of a site | `getLineSlots` for room, or an effect source |
 | More customers for a full company | Whatever raises `marketAnnual`, such as regions or a brand |
 | Brand | A field on the company, a source in `STRENGTH_SOURCES`, and an effect that raises prices. Add that key to `CompanyEffects` |
@@ -430,6 +440,8 @@ A bonus for a system that is not in the game yet is marked `dormant` in `BONUS_I
 **Name of a new company.** Append to `NAME_STARTS` or `NAME_ENDS` in `src/data/companyNames.ts`.
 
 **Department.** Add its id to `DepartmentId` and an entry to `DEPARTMENTS` in `src/engine/departments.ts`. To remove one, delete both.
+
+**Shipping contract.** Append to `FREIGHT_OFFERS` in `src/data/freight.ts`. One can be deleted at any time.
 
 **Worker tier.** Append to `WORKER_TIERS` in `src/data/workers.ts`. A save turns workers of a deleted tier into newly hired ones.
 

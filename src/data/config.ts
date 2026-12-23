@@ -319,6 +319,17 @@ export const ON_SITE_HANDLING = 1.5
 export const LOAN_INTEREST_ANNUAL = 0.06
 /** Paces that a manager can run the lines at. */
 export const LINE_PACES: readonly number[] = [0.25, 0.5, 0.75, 1, 1.25, 1.5]
+/** What one truck costs per year at the normal price of transport. */
+export const TRUCK_COST_ANNUAL = 100_000
+/** Price of a truck without a contract. 1 = the normal price of transport. */
+export const SPOT_FREIGHT_PRICE = 1.15
+export const LOGISTICS_INTERVAL_DAYS = 5
+/** Sizes of the contracts that an officer considers, as shares of all trucks needed. */
+export const FREIGHT_BOOKING_STEPS: readonly number[] = [0.1, 0.25, 0.5, 1]
+/** How long an unusual price of transport usually lasts. */
+export const FREIGHT_PRICE_MEMORY_DAYS = 90
+/** How easy a contract is to misjudge, as a share of what it costs. */
+export const FREIGHT_RISK = 0.4
 /** Upkeep of a line rises with its pace to this power, because it wears out faster. */
 export const PACE_WEAR = 3
 export const PRODUCTION_INTERVAL_DAYS = 5

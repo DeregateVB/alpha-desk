@@ -362,3 +362,6 @@ export const GOODS_BY_ID: ReadonlyMap<GoodId, GoodDefinition> = new Map(
 
 /** What workers are paid from. The workforce of a company replaces this input. */
 export const LABOR_ID: GoodId = 'labor'
+
+/** What shipping is paid from. The contracts of a factory replace this input. */
+export const TRANSPORT_ID: GoodId = 'transport'
