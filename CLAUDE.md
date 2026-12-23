@@ -204,6 +204,8 @@ In AFK mode `runAfkTick` runs instead of all of these.
 - What belongs to nobody, such as news and the companies to look up, has `EVERYWHERE` as its worlds.
 - `openTab` of `Navigation` also changes the world if it has to, so anything can send the player to any tab.
 - The header shows the numbers of the open world, from `STATS` in `TopHud.tsx`. Never show money of one world in the other.
+- A tab of every world gets `world` and shows only what belongs to it, such as the news without the firm's analysts.
+- The briefing speaks about the open world: `world` on `FIGURES` and `HIGHLIGHT_KINDS`, and the tab of a decision. It only counts what waits in the other one.
 - A third world is one entry in `WORLDS` and one in `STATS`.
 
 ## Accounts

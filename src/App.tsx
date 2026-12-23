@@ -70,7 +70,7 @@ export function App() {
             <FirstHire snapshot={snapshot} />
           </>
         )}
-        <Briefing snapshot={snapshot} onOpenTab={openTab} />
+        <Briefing snapshot={snapshot} world={world} onOpenTab={openTab} onOpenWorld={setWorld} />
         <nav aria-label="Sections" className="mb-5 flex overflow-x-auto border-b border-line">
           {tabs.map(({ id, label }) => (
             <button
@@ -89,7 +89,7 @@ export function App() {
           ))}
         </nav>
         <main>
-          {active && SCREENS[active.id](snapshot, { companyId, openCompany, topicId, openTopic, openTab })}
+          {active && SCREENS[active.id](snapshot, { world, companyId, openCompany, topicId, openTopic, openTab })}
         </main>
         {isDevMode() && <DevSwitches />}
       </div>
