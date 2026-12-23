@@ -1,5 +1,6 @@
 import {
   FUND_BENCHMARK_ID,
+  FUND_BOOK_MULT,
   FUND_EXPECTED_RETURN,
   FUND_FIRST_MONEY,
   FUND_LICENCE_COST,
@@ -76,6 +77,10 @@ export function getOwed(state: GameState, accountId: AccountId): number {
   if (accountId !== FUND_ID || !state.fund) return 0
   return state.fund.feesOwed + state.fund.unitsLeaving * getUnitPrice(state)
 }
+
+/** How much more than for the firm a trader may invest for this account. */
+export const getBookMult = (accountId: AccountId): number =>
+  accountId === FUND_ID ? FUND_BOOK_MULT : 1
 
 // Fees ------------------------------------------------------------------------
 

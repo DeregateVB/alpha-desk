@@ -162,6 +162,11 @@ export const FUND_MANAGEMENT_FEE = 0.02
 /** Share of the gains above the best value so far. */
 export const FUND_PERFORMANCE_FEE = 0.2
 export const FUND_QUARTER_DAYS = 63
+/**
+ * How much more money a trader may handle in the fund. The firm limits what one person can
+ * lose of its own money, but investors carry the loss themselves.
+ */
+export const FUND_BOOK_MULT = 10
 /** After fees. Investors who get less look for something better. */
 export const FUND_EXPECTED_RETURN = 0.06
 /** How much beating the index fund counts, compared with the return itself. */
@@ -360,7 +365,7 @@ export const FLOAT_OPTIONS: readonly number[] = [0.1, 0.25, 0.45]
 /** What the banks keep of the money from investors. */
 export const LISTING_FEE = 0.07
 /** Smaller companies are not worth the effort to investors. */
-export const MIN_LISTING_PROFIT = 750_000
+export const MIN_LISTING_PROFIT = 2_000_000
 
 // Joining and leaving the stock market.
 /** First price of one share. The number of shares follows from the company's size. */

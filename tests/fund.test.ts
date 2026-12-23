@@ -1,9 +1,10 @@
 import { expect, test } from 'vitest'
-import { FUND_QUARTER_DAYS } from '../src/data/config'
+import { FUND_BOOK_MULT, FUND_QUARTER_DAYS } from '../src/data/config'
 import { STAFF_CANDIDATES } from '../src/data/staff'
 import { FIRM_ID, FUND_ID, setAccount } from '../src/engine/accounts'
 import { closeFund, fireStaff, hireStaff, moveStaff, openFund } from '../src/engine/actions'
 import type { ActionResult } from '../src/engine/actions'
+import { getDeskCapacity, getTraderBudget } from '../src/engine/desk'
 import { getFlowShare, getFundOffer, getFundWorth, getOwed, getUnitPrice } from '../src/engine/fund'
 import { getFundView } from '../src/engine/fundView'
 import { countSeatedStaff } from '../src/engine/office'
@@ -92,11 +93,28 @@ test('investors join after good results, leave after bad ones, and never change 
   // Losing less than everyone else counts for something.
   expect(getFlowShare([report(-0.05, -0.1)])).toBeGreaterThan(getFlowShare([report(-0.05)]))
 
-  const good = { ...open() }
+  const good = withTrader(open())
   const fund = { ...getFund(good), reports: Array.from({ length: 8 }, () => report(0.1)) }
   const state = runDays({ ...good, fund }, FUND_QUARTER_DAYS)
   expect(getFund(state).reports[0]?.joined).toBeGreaterThan(0)
   expect(getUnitPrice(state)).toBeCloseTo(getFund(state).quarter.unitPrice)
+})
+
+test('a trader handles more money for investors, who bring no more than that', () => {
+  const state = withTrader(open(1_000_000))
+  const inFund = state.staff[0]
+  if (!inFund) throw new Error('Nobody')
+  const forFirm = getTraderBudget(state, { ...inFund, accountId: FIRM_ID }).bookLimit
+  const capacity = getDeskCapacity(state, FUND_ID)
+  expect(capacity).toBeCloseTo(forFirm * FUND_BOOK_MULT)
+
+  const joinedWith = (level: number) => {
+    const fund = { ...getFund(state), reports: Array.from({ length: 8 }, () => report(0.1)) }
+    const team = state.staff.map((member) => ({ ...member, level }))
+    return getFund(runDays({ ...state, staff: team, fund }, FUND_QUARTER_DAYS)).reports[0]?.joined
+  }
+  expect(joinedWith(1)).toBe(0)
+  expect(joinedWith(50)).toBeGreaterThan(0)
 })
 
 test('traders sell when investors want more than the cash, even at rest', () => {

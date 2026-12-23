@@ -74,6 +74,7 @@ function createScenario(id: string, name: string, cash: number, years: number): 
     measures: [worth, worstFall, daysInDebt, teamSize, fundFees, stakesBought, factoryProfit],
     checks: [
       beats(team, index, worth, 0, 'A team beats the index fund'),
+      beats(fund, team, worth, 0, 'Opening a hedge fund pays off'),
       ...[index, team, fund, gems, own].map((single) =>
         beats(all, single, worth, 0, `Using everything beats "${single.label}"`),
       ),
