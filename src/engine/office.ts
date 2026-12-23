@@ -2,13 +2,14 @@ import { EQUIPMENT_RESALE_SHARE, OFFICE_REFUND_SHARE } from '../data/config'
 import { EQUIPMENT_BY_ID } from '../data/equipment'
 import { OFFICE_TIERS } from '../data/offices'
 import type {
+  AccountId,
   EquipmentItem,
   EquipmentLevel,
   GameState,
   OfficeTier,
   SlotUsage,
 } from '../types/game'
-import { FIRM_ID } from './accounts'
+import { FIRM_ID, FUND_ID } from './accounts'
 
 /** Facts about the office and its gear, shared by stages, actions, modifiers and UI. */
 
@@ -32,11 +33,14 @@ export const getOfficeRefund = (state: GameState): number =>
 
 /** People who must go before the team fits into an office. */
 export const countTooMany = (state: GameState, tier: OfficeTier): number =>
-  Math.max(0, countFirmStaff(state) - tier.staffSlots)
+  Math.max(0, countSeatedStaff(state) - tier.staffSlots)
 
-/** People who need a seat. Other accounts, such as a factory, seat their own. */
-export const countFirmStaff = (state: GameState): number =>
-  state.staff.filter((member) => member.accountId === FIRM_ID).length
+/** Whose people work in the office. Other accounts, such as a factory, seat their own. */
+export const OFFICE_ACCOUNTS: readonly AccountId[] = [FIRM_ID, FUND_ID]
+
+/** People who need a seat. */
+export const countSeatedStaff = (state: GameState): number =>
+  state.staff.filter(({ accountId }) => OFFICE_ACCOUNTS.includes(accountId)).length
 
 /** How many people the office seats. */
 export const getStaffSlots = (state: GameState): number => getOfficeTier(state).staffSlots

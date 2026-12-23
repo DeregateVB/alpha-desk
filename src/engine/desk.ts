@@ -25,6 +25,7 @@ import type {
 import { getAccount } from './accounts'
 import { buyAsset, sellLot } from './actions'
 import { decide, readCurve, type Option } from './decision'
+import { getOwed } from './fund'
 import { getMarket, type Market } from './listings'
 import { getModifiers } from './modifiers'
 import { getPersonModifiers } from './person'
@@ -80,6 +81,7 @@ const HUNCH = 'hunch'
 const HYPE = 'hype'
 const REASSIGNED = 'reassigned'
 const DELISTED = 'delisted'
+const PAYOUT = 'payout'
 
 const HURDLE = (DESK_HURDLE_ANNUAL * DESK_HORIZON_DAYS) / DAYS_PER_YEAR
 
@@ -111,8 +113,8 @@ export function getTraderBudget(state: GameState, trader: StaffMember): TraderBu
 /** Opens a position in anything the trader covers and does not hold yet. */
 const findPurchases: OrderSource = (view) => {
   const { state, mods, trader, account, positions, budget } = view
-  // Wages come before new shares.
-  if (account.upkeep.unpaid > 0) return []
+  // Wages and investors who leave come before new shares.
+  if (account.upkeep.unpaid > 0 || getOwed(state, account.id) > 0) return []
   const covered = getMarket(state).assets.filter((def) => covers(trader.assignment, def))
   const personal = getPersonModifiers(trader)
   const riskControl = (trader.skills.riskControl ?? MIN_SKILL) * getOutput(trader)
@@ -180,6 +182,7 @@ export function getReasonLabel({ reason, actionType }: DeskTrade): string {
   if (reason === HYPE) return actionType === 'buy' ? 'Chasing a rise' : 'Panic after a fall'
   if (reason === REASSIGNED) return 'No longer covers it'
   if (reason === DELISTED) return 'Left the stock market'
+  if (reason === PAYOUT) return 'Investors want their money'
   const signal = SIGNALS.find(({ id }) => id === reason)
   return (actionType === 'buy' ? signal?.buyReason : signal?.sellReason) ?? ''
 }
@@ -195,6 +198,23 @@ function findReassigned(
     return def && !covers(trader.assignment, def)
   })
   return position ? { order: { kind: 'sell', position }, reason: REASSIGNED } : null
+}
+
+/** The account owes more than its cash, so something has to go. The trader picks what. */
+const mustRaiseCash = (state: GameState, account: AccountState): boolean =>
+  getOwed(state, account.id) > account.cash
+
+function findPayoutSales(view: TraderView): Option<OrderPlan>[] {
+  // The same for all of them, so that keeping everything is never the best choice.
+  const pressure = view.positions.reduce(
+    (sum, { assetId, shares }) => sum + shares * priceOf(view.state, assetId),
+    0,
+  )
+  return findSales(view).map(({ choice, value, ...rest }) => ({
+    ...rest,
+    choice: { ...choice, reason: PAYOUT },
+    value: value + pressure,
+  }))
 }
 
 const getResearchStrength = (analyst: StaffMember): number =>
@@ -221,7 +241,11 @@ function getInsightReader(state: GameState, trader: StaffMember): TraderView['ge
 /** Trades once per market day. Other ticks change nothing. */
 export function runDesk(state: GameState): GameState {
   if (state.tick % TICKS_PER_DAY !== 0) return state
-  const traders = state.staff.filter((m) => m.role === 'trader' && isWorking(m))
+  // Even someone at rest answers when investors want their money back.
+  const traders = state.staff.filter((m) => {
+    const account = getAccount(state, m.accountId)
+    return m.role === 'trader' && (isWorking(m) || (account && mustRaiseCash(state, account)))
+  })
   if (traders.length === 0) return state
   // The actions price orders with fresh modifiers, so the plans do too.
   const mods = getModifiers(state)
@@ -238,6 +262,9 @@ function runTrader(
   const account = getAccount(state, trader.accountId)
   if (!account) return state
   const positions = getPositions(state, trader.id)
+  const mustSell = mustRaiseCash(state, account)
+  // A colleague may have raised enough by now.
+  if (!mustSell && !isWorking(trader)) return state
   const reassigned = findReassigned(trader, positions, getMarket(state))
   if (reassigned) return placeOrder(state, trader, reassigned)
 
@@ -251,7 +278,9 @@ function runTrader(
     getOutlook,
     getInsight: getInsightReader(state, trader),
   }
-  const options = ORDER_SOURCES.flatMap((source) => source(view))
+  const options = mustSell
+    ? findPayoutSales(view)
+    : ORDER_SOURCES.flatMap((source) => source(view))
   const { rngState, picked } = decide(state.rngState, options, getEffectiveness(trader) * MAX_SKILL)
   const next = { ...state, rngState }
   return picked ? placeOrder(next, trader, picked.choice) : next
