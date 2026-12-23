@@ -92,6 +92,19 @@ function CurrentOffice({ view }: { view: OfficeTabView }) {
             </p>
           )}
         </div>
+        <div>
+          <Meter
+            label="Cleanliness"
+            share={view.cleanliness}
+            tone={view.cleanliness < 0.5 ? 'down' : 'up'}
+          />
+          <p className="mt-1 text-xs text-muted">
+            {view.hasOfficeManager
+              ? `Your office manager employs ${view.cleaners} ${view.cleaners === 1 ? 'cleaner' : 'cleaners'}.`
+              : 'People tidy up themselves, which works in a small team. An office manager hires cleaners.'}{' '}
+            In a clean office people burn out more slowly and are happier.
+          </p>
+        </div>
         <SlotBar slots={slots} installed={installed} />
         {downgrade && <Downgrade downgrade={downgrade} />}
       </div>
@@ -184,6 +197,7 @@ function CostTable({ view }: { view: OfficeTabView }) {
           <CostRow label="Salaries" value={formatMoney(upkeep.salaries)} />
           <CostRow label="Rent" value={formatMoney(upkeep.rent)} />
           <CostRow label="Gear upkeep" value={formatMoney(upkeep.equipment)} />
+          <CostRow label="Cleaners" value={formatMoney(upkeep.cleaning)} />
           <CostRow label="Total" value={formatMoney(upkeep.total)} strong />
           <CostRow label="Dividends" value={formatMoney(view.dividendsPerMinute)} />
           <CostRow

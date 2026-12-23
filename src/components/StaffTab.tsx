@@ -34,7 +34,8 @@ export function StaffTab({ snapshot }: { snapshot: GameSnapshot }) {
         ) : (
           <p className="max-w-prose text-sm text-muted">
             Nobody works here yet. Traders pick, buy and sell on their own with part of your cash.
-            Analysts make the traders who cover the same assets better.
+            Analysts make the traders who cover the same assets better. A risk officer and an office
+            manager help once the team has grown.
           </p>
         )}
       </section>

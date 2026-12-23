@@ -19,6 +19,7 @@ import { KEY_CANDIDATES, KEY_POSTS_BY_ID } from '../data/keyPeople'
 import { CEO_CANDIDATES } from '../data/management'
 import { MINES_BY_ID } from '../data/mines'
 import { MANAGER_CANDIDATES } from '../data/managers'
+import { ROLES } from '../data/roles'
 import { SITE_TIERS_BY_ID } from '../data/sites'
 import { SITE_UPGRADES_BY_ID } from '../data/siteUpgrades'
 import type {
@@ -301,6 +302,8 @@ export function assignStaff(
   assignment: StaffAssignment,
 ): ActionResult {
   if (!isValidAssignment(assignment, getMarket(state))) return fail('Unknown assignment.')
+  const role = state.staff.find(({ id }) => id === staffId)?.role
+  if (role && ROLES[role].isPost) return fail('This job always covers everything.')
   return updateStaff(state, staffId, (member) => ({ ...member, assignment }))
 }
 

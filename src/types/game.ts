@@ -606,6 +606,7 @@ export interface GameState {
   scouting: ScoutingState
   /** Parts of companies without a stock. */
   stakes: Stake[]
+  risk: RiskState
   office: OfficeState
   macro: MacroState
   events: EventsState
@@ -625,6 +626,8 @@ export interface GameModifiers {
   traderXpMult: number
   analystXpMult: number
   burnoutRateMult: number
+  /** Added to the morale that people at work settle at. */
+  moraleOffset: number
   macroLeadTimeTicks: number
   automationTickSpeedMult: number
 }
@@ -799,7 +802,7 @@ export interface JournalEntry {
 // Staff
 // ---------------------------------------------------------------------------
 
-export type StaffRole = 'trader' | 'analyst'
+export type StaffRole = 'trader' | 'analyst' | 'riskOfficer' | 'officeManager'
 export type StaffSkill =
   | 'execution'
   | 'macroSense'
@@ -809,6 +812,10 @@ export type StaffSkill =
   | 'macroModeling'
   | 'valuation'
   | 'quantResearch'
+  | 'riskAnalysis'
+  | 'composure'
+  | 'organization'
+  | 'empathy'
 
 /** Exactly the skills that the role lists, from `MIN_SKILL` to `MAX_SKILL`. */
 export type StaffSkills = Partial<Record<StaffSkill, number>>
@@ -821,8 +828,10 @@ export interface RoleDefinition {
   skills: readonly StaffSkill[]
   /** Which skills decide the result on each scope. Weights sum to 1. */
   scopeWeights: Readonly<Record<AssignmentScope, StaffSkills>>
-  /** The global bonus that speeds up this role's XP. */
-  xpModifier: 'traderXpMult' | 'analystXpMult'
+  /** The global bonus that speeds up this role's XP. Null if none does. */
+  xpModifier: 'traderXpMult' | 'analystXpMult' | null
+  /** Works on everything at once: has no assignment, and a second one adds next to nothing. */
+  isPost?: boolean
 }
 
 /** What a person covers. `macro` is the whole portfolio. */
@@ -894,6 +903,12 @@ export interface PersonModifiers {
   temptationMult: number
   /** How much an analyst helps the traders who cover the same assets. */
   researchMult: number
+  /** How much a risk officer worries about large and wild positions. */
+  cautionMult: number
+  /** How long nobody may buy again what a risk officer closed. */
+  stopDaysMult: number
+  /** What each cleaner gets done under an office manager. */
+  cleaningMult: number
   /** Results on each scope. */
   macroFocusMult: number
   sectorFocusMult: number
@@ -996,7 +1011,10 @@ export interface StaffRecord {
   grossAlpha: number
   /** Trading fees and slippage. Always 0 for analysts. */
   tradingCosts: number
-  /** Traders only: closed trades, and how many of them made money. */
+  /**
+   * For a trader, closed trades and how many of them made money. For a risk officer,
+   * trades they stopped, and after how many of them the price was lower.
+   */
   closedTrades: number
   goodTrades: number
   salary: number
@@ -1032,6 +1050,24 @@ export interface StaffMember {
   assignment: StaffAssignment
   mandate: StaffMandate
   record: StaffRecord
+}
+
+// ---------------------------------------------------------------------------
+// Risk
+// ---------------------------------------------------------------------------
+
+/** An asset that a risk officer closed. Traders of the account may not buy it for a while. */
+export interface TradeStop {
+  accountId: AccountId
+  assetId: AssetId
+  officerId: string
+  /** When it was closed, to see later whether that was right. */
+  price: number
+  endsTick: number
+}
+
+export interface RiskState {
+  stops: TradeStop[]
 }
 
 // ---------------------------------------------------------------------------
@@ -1229,6 +1265,17 @@ export interface OfficeState {
   owned: OwnedEquipment[]
   /** Owned items in use. The others are in storage: no bonus, upkeep or slot. */
   installedIds: string[]
+  housekeeping: HousekeepingState
+}
+
+/** Belongs to `housekeeping.ts`. */
+export interface HousekeepingState {
+  /** 0 = filthy, 1 = spotless. */
+  cleanliness: number
+  /** Workers as a number. Only an office manager hires them. */
+  cleaners: number
+  /** Own random numbers, so that cleaners never change the market. */
+  rngState: number
 }
 
 /** Derived from `OfficeState`, never saved. */

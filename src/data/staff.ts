@@ -6,16 +6,18 @@ import type {
   StaffSkill,
 } from '../types/game'
 import { ANALYST_ARCHETYPES, ANALYST_CANDIDATES } from './analysts'
+import { OFFICER_ARCHETYPES, OFFICER_CANDIDATES } from './officers'
 import { TRADER_ARCHETYPES, TRADER_CANDIDATES } from './traders'
 
 /**
- * Data shared by all roles. Roles are in `roles.ts`, people in `traders.ts` and
- * `analysts.ts`.
+ * Data shared by all roles. Roles are in `roles.ts`, people in `traders.ts`,
+ * `analysts.ts` and `officers.ts`.
  */
 
 export const STAFF_CANDIDATES: readonly StaffCandidate[] = [
   ...TRADER_CANDIDATES,
   ...ANALYST_CANDIDATES,
+  ...OFFICER_CANDIDATES,
 ]
 
 export const CANDIDATES_BY_ID: ReadonlyMap<string, StaffCandidate> = new Map(
@@ -23,7 +25,10 @@ export const CANDIDATES_BY_ID: ReadonlyMap<string, StaffCandidate> = new Map(
 )
 
 export const ARCHETYPES_BY_ID: ReadonlyMap<string, StaffArchetype> = new Map(
-  [...TRADER_ARCHETYPES, ...ANALYST_ARCHETYPES].map((archetype) => [archetype.id, archetype]),
+  [...TRADER_ARCHETYPES, ...ANALYST_ARCHETYPES, ...OFFICER_ARCHETYPES].map((archetype) => [
+    archetype.id,
+    archetype,
+  ]),
 )
 
 export const SKILL_LABELS: Readonly<Record<StaffSkill, string>> = {
@@ -35,6 +40,10 @@ export const SKILL_LABELS: Readonly<Record<StaffSkill, string>> = {
   macroModeling: 'Macro modeling',
   valuation: 'Valuation',
   quantResearch: 'Quant research',
+  riskAnalysis: 'Risk analysis',
+  composure: 'Composure',
+  organization: 'Organization',
+  empathy: 'Empathy',
 }
 
 /**
@@ -50,6 +59,11 @@ export const SKILL_BUFFS: Readonly<Record<StaffSkill, Partial<GameModifiers>>> =
   macroModeling: { macroLeadTimeTicks: 100 },
   valuation: { feeMult: -0.1 },
   quantResearch: { automationTickSpeedMult: 0.2 },
+  // These two count in what a risk officer decides, and organization in how clean the office is.
+  riskAnalysis: {},
+  composure: {},
+  organization: {},
+  empathy: { burnoutRateMult: -0.1 },
 }
 
 /** A narrow assignment covers less of the portfolio, but works it better. */

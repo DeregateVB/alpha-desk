@@ -1,5 +1,6 @@
 import type { AccountId, AccountState, GameModifiers, GameState } from '../types/game'
 import { FIRM_ID } from './accounts'
+import { getCleaningCosts } from './housekeeping'
 import { getInstalledLevels, getOfficeTier } from './office'
 import { getSalary } from './person'
 
@@ -9,6 +10,7 @@ export interface UpkeepBreakdown {
   rent: number
   /** Installed equipment only. */
   equipment: number
+  cleaning: number
   total: number
 }
 
@@ -26,7 +28,8 @@ export function getUpkeepBreakdown(
   const equipment = isFirm
     ? getInstalledLevels(state).reduce((sum, level) => sum + level.upkeepPerMinute, 0)
     : 0
-  return { salaries, rent, equipment, total: salaries + rent + equipment }
+  const cleaning = isFirm ? getCleaningCosts(state) : 0
+  return { salaries, rent, equipment, cleaning, total: salaries + rent + equipment + cleaning }
 }
 
 /** Every account pays its own running costs, every tick. */

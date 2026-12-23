@@ -31,7 +31,7 @@ export function processStaff(state: GameState, dt: number, mods: GameModifiers):
   if (state.staff.length === 0) return state
   const staff = state.staff.map((member) => {
     const unpaid = (getAccount(state, member.accountId)?.upkeep.unpaid ?? 0) > 0
-    return stepMorale(stepBurnout(followPlan(stepXp(member, dt, mods)), dt, mods), dt, unpaid)
+    return stepMorale(stepBurnout(followPlan(stepXp(member, dt, mods)), dt, mods), dt, mods, unpaid)
   })
   return runDesk(recordProgress({ ...state, staff }, state.staff))
 }
@@ -51,7 +51,8 @@ function recordProgress(state: GameState, before: readonly StaffMember[]): GameS
 
 function stepXp(member: StaffMember, dt: number, mods: GameModifiers): StaffMember {
   if (!isWorking(member) || member.level >= MAX_STAFF_LEVEL) return member
-  const mult = mods[ROLES[member.role].xpModifier] * getPersonModifiers(member).xpMult
+  const { xpModifier } = ROLES[member.role]
+  const mult = (xpModifier ? mods[xpModifier] : 1) * getPersonModifiers(member).xpMult
   let next: StaffMember = { ...member, xp: member.xp + STAFF_XP_PER_SECOND * mult * dt }
   while (next.level < MAX_STAFF_LEVEL && next.xp >= getXpToNextLevel(next.level)) {
     next = levelUp({ ...next, xp: next.xp - getXpToNextLevel(next.level) })
@@ -85,9 +86,10 @@ function stepBurnout(member: StaffMember, dt: number, mods: GameModifiers): Staf
   return { ...member, burnout, burnedOut: burnout >= 1 }
 }
 
-/** Morale drifts toward a target set by pay, rest and burnout. */
-function stepMorale(member: StaffMember, dt: number, unpaid: boolean): StaffMember {
-  let target = MORALE_TARGET_WORKING - MORALE_BURNOUT_PENALTY * member.burnout
+/** Morale drifts toward a target set by pay, rest, burnout and how nice the office is. */
+function stepMorale(member: StaffMember, dt: number, mods: GameModifiers, unpaid: boolean): StaffMember {
+  let target = MORALE_TARGET_WORKING - MORALE_BURNOUT_PENALTY * member.burnout + mods.moraleOffset
+  target = Math.min(1, Math.max(0, target))
   if (!isWorking(member)) target = MORALE_TARGET_RESTING
   if (unpaid) target = MORALE_TARGET_UNPAID
   return { ...member, morale: member.morale + (target - member.morale) * MORALE_DRIFT_RATE * dt }

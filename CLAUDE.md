@@ -46,6 +46,8 @@ Engine functions are pure: they return a new state and never mutate the one they
 | `src/engine/desk.ts` | Trades that traders make on their own, called by `processStaff` |
 | `src/engine/signals.ts` | What there is to know about an asset before trading it |
 | `src/engine/positions.ts` | Which shares a trader looks after, and which are the player's |
+| `src/engine/riskOffice.ts` | The risk officer: which trades to close, and what may not be bought again for a while |
+| `src/engine/housekeeping.ts` | How clean the office is, and how many cleaners the office manager hires |
 | `src/engine/staffMember.ts` | Facts about one person, shared by stages, actions and UI |
 | `src/engine/office.ts` | Facts about the office and gear: seats, slots, levels, resale |
 | `src/engine/accounts.ts` | Separate pots of money |
@@ -120,12 +122,13 @@ Engine functions are pure: they return a new state and never mutate the one they
 16. `publishReports`: companies whose turn it is report to investors, once per market day
 17. `updateMarket`: stock prices, then ETF prices from their constituents
 18. `processDividends`: builds up dividends, then pays cash or reinvests (DRIP)
-19. `processStaff`: XP, levels, skill plans, burnout and morale, then at most one trade per trader per market day
-20. `updateRecruits`: recruits leave and arrive, once per market day
-21. `runAutomation`: checks the rules by priority and places their orders
-22. `processUpkeep`: each account pays its salaries, rent and gear upkeep from built-up dividends, then cash, then `upkeep.unpaid`
-23. `runFund`: the hedge fund pays fees and investors who leave, once per market day, and reports each quarter
-24. `repayRescue`: a recovered firm pays back its rescue loan, once per market day
+19. `runHousekeeping`: cleaners come and go, and the office gets cleaner or dirtier, once per market day
+20. `processStaff`: XP, levels, skill plans, burnout and morale, then risk officers and at most one trade per trader per market day
+21. `updateRecruits`: recruits leave and arrive, once per market day
+22. `runAutomation`: checks the rules by priority and places their orders
+23. `processUpkeep`: each account pays its salaries, rent, cleaners and gear upkeep from built-up dividends, then cash, then `upkeep.unpaid`
+24. `runFund`: the hedge fund pays fees and investors who leave, once per market day, and reports each quarter
+25. `repayRescue`: a recovered firm pays back its rescue loan, once per market day
 
 - Each stage is `(state, dt, mods) => GameState`.
 - `dt` is always `TICK_DT` (1/20 s). Game speed runs more ticks and never changes `dt`.
@@ -363,6 +366,17 @@ A bonus for a system that is not in the game yet is marked `dormant` in `BONUS_I
 - Salaries take accrued dividends before DRIP does. Unpaid costs are a debt that lowers morale, and are settled first.
 - The office's `staffSlots` caps hiring. A team can be larger than that only in a save from before offices. Nobody is fired, but hiring waits for room.
 
+## Posts in the office
+
+- A role with `isPost` in `ROLES` works on everything at once. It has no assignment, and only the best person at work counts (`findPostHolder`). Another post, such as a personnel manager, is a role with `isPost`, people in `officers.ts`, a tree, and a line in `POST_REPORTS`.
+- The risk officer of an account limits how much goes into one asset (`RISK_LIMIT`). Every `RISK_REVIEW_DAYS` they may also close one trade with `decide`, if it is bad enough to be worth the costs (`RISK_STOP_BAR`). More often would eat up the money in fees. Large and wild positions count as more dangerous (`RISK_CAUTION`). A bad officer panics after a fall. Nobody may buy the asset again for `RISK_STOP_DAYS`.
+- `record` counts the stops that are over, and after how many the price was lower.
+- The office manager picks the number of cleaners every `HOUSEKEEPING_REVIEW_DAYS`. Cleanliness changes burnout and morale through the modifier pipeline, as part of the office.
+- `USUAL_CLEANLINESS` changes nothing. A team up to `SELF_CLEANING_TEAM` keeps it without cleaners, and a larger one gets dirtier.
+- To remove one of them, delete its file, slice, role and people. For the risk officer, also the calls in `desk.ts`. For cleanliness, also the stage, the cost and the modifiers.
+- The `risk-officer` and `office-manager` scenarios check this: the first helps weak traders and costs strong ones some of their return, the second is worth the seat only in a large office.
+- Not built yet: rules of the player for the risk officer (a `mandate`), and investors who like small losses (`MOOD_SOURCES`).
+
 ## Potential and recruits
 
 - `potential.limit` is the most that any skill of a person can reach. It is fixed when the person is created, never by dice later. `null` means no limit, as for people from old saves.
@@ -379,7 +393,7 @@ A bonus for a system that is not in the game yet is marked `dormant` in `BONUS_I
 - A step is a perk with a `cost`. `modifiers` change the person, `firmModifiers` count for the whole firm while they are at work, and `factoryModifiers` for the factory they work in.
 - `skillTree.ts` works for any `Learner`, and `SkillTree.tsx` for any tree view. Each kind of person only needs its own actions, reset price and place to keep the state.
 - Points are never saved. They follow from the level, less the learned steps, so a deleted step gives its points back.
-- No branch may be the best everywhere. Give each a situation in its `description`, and a downside to its strongest steps. The `skill-trees` scenario checks this for traders, and `factory-trees` for a factory. Analysts have no such check yet.
+- No branch may be the best everywhere. Give each a situation in its `description`, and a downside to its strongest steps. The `skill-trees` scenario checks this for traders, and `factory-trees` for a factory. Analysts, risk officers and office managers have no such check yet.
 - A `skillPlan` lists branches, and `followPlan` spends points in that order. `state.skillPlans` holds the plan that new people of a role start with. A person that the player may not control, such as the staff of a subsidiary, only needs a plan that someone else picks.
 - `resetSkillBranch` is expensive on purpose, and switches the plan off.
 
@@ -475,7 +489,7 @@ A bonus for a system that is not in the game yet is marked `dormant` in `BONUS_I
 
 **Worker tier.** Append to `WORKER_TIERS` in `src/data/workers.ts`. A save turns workers of a deleted tier into newly hired ones.
 
-**Staff.** Append people, with their `potential`, to `TRADER_CANDIDATES` or `ANALYST_CANDIDATES` and job types to the archetype arrays beside them. Skill bonuses are in `SKILL_BUFFS` and scope weights beside it, in `src/data/staff.ts`. Never rename or delete a shipped id. For a new role, add its id to `StaffRole`, its skills to `StaffSkill`, an entry to `ROLES`, and labels and buffs in `src/data/staff.ts`. Then write what it does in a stage.
+**Staff.** Append people, with their `potential`, to `TRADER_CANDIDATES`, `ANALYST_CANDIDATES` or `OFFICER_CANDIDATES` and job types to the archetype arrays beside them. Skill bonuses are in `SKILL_BUFFS` and scope weights beside it, in `src/data/staff.ts`. Never rename or delete a shipped id. For a new role, add its id to `StaffRole`, its skills to `StaffSkill`, an entry to `ROLES`, and labels and buffs in `src/data/staff.ts`. Then write what it does in a stage.
 
 **Something traders react to.** Append to `SIGNALS` in `src/engine/signals.ts`. For something new they can do, such as selling short, add an `OrderSource` to `ORDER_SOURCES` in `src/engine/desk.ts` and carry it out in `placeOrder`. Both can be deleted again without touching anything else.
 

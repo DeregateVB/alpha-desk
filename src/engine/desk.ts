@@ -1,7 +1,5 @@
 import {
-  DAYS_PER_YEAR,
-  DESK_HORIZON_DAYS,
-  DESK_HURDLE_ANNUAL,
+  DESK_HURDLE,
   DESK_HYPE_SCALE,
   DESK_JUDGMENT_SCALE,
   DESK_LOG_LENGTH,
@@ -32,6 +30,7 @@ import { getMarket, type Market } from './listings'
 import { getModifiers } from './modifiers'
 import { getPersonModifiers } from './person'
 import { getPositions } from './positions'
+import { findStop, getRoomReader, isStopped, reviewStops } from './riskOffice'
 import { getHype, getOutlooks, getRumour, SIGNALS, type Outlook } from './signals'
 import { covers, getEffectiveness, getOutput, isWorking } from './staffMember'
 import { getAvailableShares, getFloat } from './supply'
@@ -94,8 +93,7 @@ const SPENT = 'spent'
 const REASSIGNED = 'reassigned'
 const DELISTED = 'delisted'
 const PAYOUT = 'payout'
-
-const HURDLE = (DESK_HURDLE_ANNUAL * DESK_HORIZON_DAYS) / DAYS_PER_YEAR
+const STOPPED = 'stopped'
 
 const priceOf = (state: GameState, assetId: string): number => state.assets[assetId]?.price ?? 0
 
@@ -147,12 +145,16 @@ const findPurchases: OrderSource = (view) => {
   )
   const money = Math.min(budget.limit * positionShare, budget.limit - budget.invested, account.cash)
   if (money < MIN_DESK_ORDER) return []
+  const getRoom = getRoomReader(state, account.id)
 
   return covered.flatMap((def) => {
     if (positions.some((position) => position.assetId === def.id)) return []
+    if (isStopped(state, account.id, def.id)) return []
     const price = priceOf(state, def.id)
+    const allowed = Math.min(money, getRoom(def))
+    if (allowed < MIN_DESK_ORDER) return []
     const shares = Math.floor(
-      Math.min(getAvailableShares(state, def), getSharesFor(price, money, mods, getFloat(def))),
+      Math.min(getAvailableShares(state, def), getSharesFor(price, allowed, mods, getFloat(def))),
     )
     if (!Number.isFinite(shares) || shares < 1) return []
     const amount = shares * price
@@ -164,9 +166,9 @@ const findPurchases: OrderSource = (view) => {
       choice: {
         order: { kind: 'buy', def, shares, research },
         // Nothing speaks for it, so they were wrong about something.
-        reason: expected > HURDLE && best ? best : trap.move > 0 ? trap.reason : HUNCH,
+        reason: expected > DESK_HURDLE && best ? best : trap.move > 0 ? trap.reason : HUNCH,
       },
-      value: amount * (expected - HURDLE) - fee - slippage,
+      value: amount * (expected - DESK_HURDLE) - fee - slippage,
       temptation: amount * trap.move * personal.temptationMult,
       scale: amount * DESK_JUDGMENT_SCALE,
       skill,
@@ -195,9 +197,9 @@ const findSales: OrderSource = ({
     return {
       choice: {
         order: { kind: 'sell', position },
-        reason: expected < HURDLE ? (worst ?? SPENT) : trap.move < 0 ? trap.reason : HUNCH,
+        reason: expected < DESK_HURDLE ? (worst ?? SPENT) : trap.move < 0 ? trap.reason : HUNCH,
       },
-      value: amount * (HURDLE - expected) - costs,
+      value: amount * (DESK_HURDLE - expected) - costs,
       temptation: -amount * trap.move * getPersonModifiers(trader).temptationMult,
       scale: amount * DESK_JUDGMENT_SCALE,
       skill: getInsight(def).skill,
@@ -215,6 +217,7 @@ export function getReasonLabel({ reason, actionType }: DeskTrade): string {
   if (reason === REASSIGNED) return 'No longer covers it'
   if (reason === DELISTED) return 'Left the stock market'
   if (reason === PAYOUT) return 'Investors want their money'
+  if (reason === STOPPED) return 'Stopped by the risk officer'
   const signal = SIGNALS.find(({ id }) => id === reason)
   return (actionType === 'buy' ? signal?.buyReason : signal?.sellReason) ?? ''
 }
@@ -286,6 +289,7 @@ function getTrapReader(state: GameState, accountId: AccountId): TraderView['getT
 /** Trades once per market day. Other ticks change nothing. */
 export function runDesk(state: GameState): GameState {
   if (state.tick % TICKS_PER_DAY !== 0) return state
+  state = reviewStops(state)
   // Even someone at rest answers when investors want their money back.
   const traders = state.staff.filter((m) => {
     const account = getAccount(state, m.accountId)
@@ -301,10 +305,24 @@ export function runDesk(state: GameState): GameState {
       getOutlooks(state, mods, SIGNALS, accountId),
     ]),
   )
+  // Risk officers go first, so that a trader cannot sell and buy around them.
+  for (const [accountId, getOutlook] of outlooks) state = runRiskOfficer(state, accountId, mods, getOutlook)
   return traders.reduce((next, trader) => {
     const getOutlook = outlooks.get(trader.accountId)
     return getOutlook ? runTrader(next, trader, mods, getOutlook) : next
   }, state)
+}
+
+/** The risk officer of an account may close one position at a time, whoever looks after it. */
+function runRiskOfficer(
+  state: GameState,
+  accountId: AccountId,
+  mods: GameModifiers,
+  getOutlook: TraderView['getOutlook'],
+): GameState {
+  const { state: next, position } = findStop(state, accountId, mods, getOutlook)
+  const trader = next.staff.find(({ id }) => id === position?.traderId)
+  return position && trader ? closePosition(next, trader, position, STOPPED) : next
 }
 
 function runTrader(

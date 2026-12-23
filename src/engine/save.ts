@@ -76,11 +76,13 @@ import type {
   RecruitsState,
   RuleSettings,
   ScoutingState,
+  RiskState,
   StaffCandidate,
   StaffMember,
   StaffPotential,
   StaffRole,
   StaffSkills,
+  TradeStop,
   Stake,
   StockListing,
   Workforce,
@@ -356,8 +358,10 @@ function hydrateDesk(
 }
 
 /** Drops unknown items and repeats. Installed items that do not fit go to storage. */
-function hydrateOffice(raw: unknown): OfficeState {
+function hydrateOffice(raw: unknown, defaults: OfficeState): OfficeState {
   const saved = toRecord(raw)
+  const housekeeping = toRecord(saved.housekeeping)
+  const usual = defaults.housekeeping
   const tier = OFFICE_TIERS.find((t) => t.id === saved.tierId) ?? OFFICE_TIERS[0]
 
   const owned = new Map<string, OwnedEquipment>()
@@ -380,7 +384,38 @@ function hydrateOffice(raw: unknown): OfficeState {
     installed.add(item.id)
     used += item.slots
   }
-  return { tierId: tier.id, owned: [...owned.values()], installedIds: [...installed] }
+  return {
+    tierId: tier.id,
+    owned: [...owned.values()],
+    installedIds: [...installed],
+    housekeeping: {
+      cleanliness: toShare(housekeeping.cleanliness, usual.cleanliness),
+      cleaners: Math.floor(toNumber(housekeeping.cleaners, 0, 0)),
+      rngState: toNumber(housekeeping.rngState, usual.rngState) >>> 0,
+    },
+  }
+}
+
+/** Stops of unknown accounts, assets or people are dropped. */
+function hydrateRisk(
+  raw: unknown,
+  staff: readonly StaffMember[],
+  accounts: Accounts,
+  { byId }: Market,
+): RiskState {
+  const { stops } = toRecord(raw)
+  return {
+    stops: (Array.isArray(stops) ? stops : []).flatMap((entry): TradeStop[] => {
+      const { accountId, assetId, officerId, price, endsTick } = toRecord(entry)
+      if (typeof accountId !== 'string' || !accounts[accountId]) return []
+      if (typeof assetId !== 'string' || !byId.has(assetId)) return []
+      const officer = staff.find(({ id }) => id === officerId)
+      if (!officer) return []
+      return [
+        { accountId, assetId, officerId: officer.id, price: toNumber(price, 0, 0), endsTick: toNumber(endsTick, 0, 0) },
+      ]
+    }),
+  }
 }
 
 /** A save without a usable market cycle starts one at its current tick. */
@@ -1111,7 +1146,8 @@ function hydrate(save: RawRecord): GameState {
     desk: hydrateDesk(save.desk, tick, staff, accounts, listings),
     scouting: hydrateScouting(save.scouting, tick, defaults.scouting, companies),
     stakes,
-    office: hydrateOffice(save.office),
+    risk: hydrateRisk(save.risk, staff, accounts, market),
+    office: hydrateOffice(save.office, defaults.office),
     macro: hydrateMacro(save.macro, tick),
     events: hydrateEvents(save.events, tick, market),
     tips: hydrateTips(save.tips, tick, defaults.tips, staff, market),

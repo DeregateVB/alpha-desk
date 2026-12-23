@@ -1,0 +1,90 @@
+import type { StaffArchetype, StaffCandidate } from '../types/game'
+
+/**
+ * People with a post of their own in the office: they look after the whole firm and
+ * have no assignment. Never rename or remove an id that has shipped.
+ */
+export const OFFICER_ARCHETYPES: readonly StaffArchetype[] = [
+  {
+    id: 'risk-officer',
+    role: 'riskOfficer',
+    name: 'Risk Officer',
+    description:
+      'Closes trades that look too dangerous. Losses stay smaller, but some big wins never happen. One is enough.',
+    spriteId: 'staff-risk-officer',
+    primarySkill: 'riskAnalysis',
+  },
+  {
+    id: 'office-manager',
+    role: 'officeManager',
+    name: 'Office Manager',
+    description:
+      'Hires cleaners and looks after the team, so people last longer. Takes a seat and pays off in a large office. One is enough.',
+    spriteId: 'staff-office-manager',
+    primarySkill: 'organization',
+  },
+]
+
+/** People who can be hired, cheapest first in each job. */
+export const OFFICER_CANDIDATES: readonly StaffCandidate[] = [
+  {
+    id: 'risk-piet-vermeer',
+    role: 'riskOfficer',
+    archetypeId: 'risk-officer',
+    name: 'Piet Vermeer',
+    skills: { riskAnalysis: 32, composure: 24 },
+    hireCost: 1_800,
+    salaryPerMinute: 14,
+    potential: { limit: 70, guessAt: 0.6 },
+  },
+  {
+    id: 'risk-amara-osei',
+    role: 'riskOfficer',
+    archetypeId: 'risk-officer',
+    name: 'Amara Osei',
+    skills: { riskAnalysis: 54, composure: 48 },
+    hireCost: 5_500,
+    salaryPerMinute: 34,
+    potential: { limit: 84, guessAt: 0.3 },
+  },
+  {
+    id: 'risk-katrin-sommer',
+    role: 'riskOfficer',
+    archetypeId: 'risk-officer',
+    name: 'Katrin Sommer',
+    skills: { riskAnalysis: 78, composure: 70 },
+    hireCost: 14_000,
+    salaryPerMinute: 72,
+    potential: { limit: 93, guessAt: 0.5 },
+  },
+  {
+    id: 'office-benno-krall',
+    role: 'officeManager',
+    archetypeId: 'office-manager',
+    name: 'Benno Krall',
+    skills: { organization: 30, empathy: 34 },
+    hireCost: 1_200,
+    salaryPerMinute: 10,
+    potential: { limit: 66, guessAt: 0.4 },
+  },
+  {
+    id: 'office-ines-duarte',
+    role: 'officeManager',
+    archetypeId: 'office-manager',
+    name: 'Ines Duarte',
+    skills: { organization: 52, empathy: 58 },
+    hireCost: 3_800,
+    salaryPerMinute: 24,
+    potential: { limit: 80, guessAt: 0.7 },
+  },
+  {
+    id: 'office-walter-ng',
+    role: 'officeManager',
+    archetypeId: 'office-manager',
+    name: 'Walter Ng',
+    skills: { organization: 80, empathy: 62 },
+    hireCost: 9_500,
+    salaryPerMinute: 48,
+    potential: { limit: 92, guessAt: 0.5 },
+  },
+]

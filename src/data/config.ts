@@ -112,6 +112,8 @@ export const BURNOUT_OUTPUT_LOSS = 0.5
 export const DESK_HORIZON_DAYS = 60
 /** Yearly return that idle money is worth. Below it, they would rather sell. */
 export const DESK_HURDLE_ANNUAL = 0.1
+/** The same over the time that traders look ahead. */
+export const DESK_HURDLE = (DESK_HURDLE_ANNUAL * DESK_HORIZON_DAYS) / DAYS_PER_YEAR
 /** A guess of an expected move is off by a share of this, set by skill. */
 export const DESK_JUDGMENT_SCALE = 0.6
 /** How tempting a recent rise is. 1 = a 10% rise looks like 10% more to come. */
@@ -123,6 +125,38 @@ export const MIN_DESK_ORDER = 100
 export const DESK_LOG_LENGTH = 40
 /** Share of the gap to top skill that a top analyst closes for a trader. */
 export const RESEARCH_MAX_BOOST = 0.5
+
+// Risk officer.
+/** Loss of worth that a position seems to have because it could go wrong, per unit of variance. */
+export const RISK_CAUTION = 1.5
+/** A position with this share of the account counts as normal. Larger ones worry more. */
+export const RISK_NORMAL_SHARE = 0.1
+/** Days in which no trader of the account may buy again what was closed. */
+export const RISK_STOP_DAYS = 30
+/** Days between two looks at the open trades. Closing trades all the time costs more than it saves. */
+export const RISK_REVIEW_DAYS = 10
+/** A trade has to be worse than idle money by this return before it is closed. */
+export const RISK_STOP_BAR = 0.05
+/** How far off an officer can be, compared with a trader's 0.6. They only look for danger. */
+export const RISK_JUDGMENT_SCALE = 0.2
+/** Yearly swings for which `RISK_LIMIT` holds as it is. Wilder assets get a lower limit. */
+export const RISK_NORMAL_VOLATILITY = 0.3
+
+// Cleanliness of the office.
+/** What people manage on their own. Neither helps nor hurts. */
+export const USUAL_CLEANLINESS = 0.6
+/** A team up to this size keeps the office in the usual state without cleaners. */
+export const SELF_CLEANING_TEAM = 8
+export const PEOPLE_PER_CLEANER = 3
+export const CLEANER_WAGE_PER_MINUTE = 6
+/** Part of the gap to where the cleaners bring it that closes per market day. */
+export const CLEANLINESS_PER_DAY = 0.05
+/** Slower burnout in a spotless office compared with a filthy one, and better morale. */
+export const CLEANLINESS_BURNOUT = 0.3
+export const CLEANLINESS_MORALE = 0.15
+/** What a spotless office is worth per person, in dollars per minute. Only guides the office manager. */
+export const CLEAN_OFFICE_VALUE = 10
+export const HOUSEKEEPING_REVIEW_DAYS = 10
 
 // Automation.
 /** Ticks between two checks of the rules at normal automation speed. */

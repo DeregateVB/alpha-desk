@@ -65,19 +65,37 @@ const canSpend = (state: GameState, cost: number, share: number): boolean =>
   cost <= state.accounts.firm.cash * share
 
 /**
- * Hires the best person that costs at most this share of the cash. Everyone else
- * only helps traders, so there are never more of them than there are traders.
+ * Hires the best person that costs at most this share of the cash. Analysts
+ * only help traders, so there are never more of them than there are traders.
  */
 export const hirePeople =
   (share: number): Player =>
   (state) => {
-    const traders = state.staff.filter(({ role }) => role === 'trader').length
-    const needsTrader = traders <= state.staff.length - traders
+    const team = state.staff.filter(({ role }) => !ROLES[role].isPost)
+    const traders = team.filter(({ role }) => role === 'trader').length
+    const needsTrader = traders <= team.length - traders
     const person = getJobSeekers(state)
       .map((seeker) => seeker.person)
       .filter(
         ({ role, hireCost }) =>
-          (role === 'trader' || !needsTrader) && canSpend(state, hireCost, share),
+          !ROLES[role].isPost && (role === 'trader' || !needsTrader) && canSpend(state, hireCost, share),
+      )
+      .sort((a, b) => b.hireCost - a.hireCost)[0]
+    return person ? attempt(state, hireStaff(state, person.id)) : state
+  }
+
+/** Fills each post of its own once the team has this size, with the best person it can pay for. */
+export const fillPosts =
+  (teamSize: number, share: number): Player =>
+  (state) => {
+    if (state.staff.length < teamSize) return state
+    const person = getJobSeekers(state)
+      .map((seeker) => seeker.person)
+      .filter(
+        ({ role, hireCost }) =>
+          ROLES[role].isPost &&
+          canSpend(state, hireCost, share) &&
+          !state.staff.some((member) => member.role === role),
       )
       .sort((a, b) => b.hireCost - a.hireCost)[0]
     return person ? attempt(state, hireStaff(state, person.id)) : state

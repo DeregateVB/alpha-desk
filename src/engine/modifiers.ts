@@ -1,5 +1,6 @@
 import { SKILL_BUFFS } from '../data/staff'
 import type { GameModifiers, GameState } from '../types/game'
+import { getCleanlinessModifiers } from './housekeeping'
 import { getInstalledLevels, getOfficeTier } from './office'
 import { getFirmContributions } from './person'
 import { getOutput, getSkillEntries, isWorking } from './staffMember'
@@ -11,12 +12,13 @@ export const BASE_MODIFIERS: Readonly<GameModifiers> = {
   traderXpMult: 1,
   analystXpMult: 1,
   burnoutRateMult: 1,
+  moraleOffset: 0,
   macroLeadTimeTicks: 0,
   automationTickSpeedMult: 1,
 }
 
 /** Offsets add up across sources. Every other key multiplies. */
-const OFFSET_KEYS: ReadonlySet<keyof GameModifiers> = new Set(['macroLeadTimeTicks'])
+const OFFSET_KEYS: ReadonlySet<keyof GameModifiers> = new Set(['macroLeadTimeTicks', 'moraleOffset'])
 const MODIFIER_KEYS = Object.keys(BASE_MODIFIERS) as (keyof GameModifiers)[]
 
 /** Reads state and returns one contribution per bonus-giving item. */
@@ -41,7 +43,7 @@ const staffModifiers: ModifierSource = (state) =>
 
 const officeModifiers: ModifierSource = (state) => {
   const { modifiers } = getOfficeTier(state)
-  return modifiers ? [modifiers] : []
+  return [...(modifiers ? [modifiers] : []), getCleanlinessModifiers(state)]
 }
 
 const equipmentModifiers: ModifierSource = (state) =>

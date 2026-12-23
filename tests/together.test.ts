@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   buyGear,
+  fillPosts,
   fillKeyPosts,
   growFactory,
   hireFactoryManager,
@@ -31,6 +32,7 @@ import saveV4 from './save-v4.json'
 
 const useEverything = withHabits(
   planSkills,
+  fillPosts(3, 0.25),
   hirePeople(0.25),
   saveForOffice(0.3),
   buyGear(0.1),

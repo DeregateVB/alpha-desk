@@ -10,8 +10,10 @@ import { keyPeople } from './keyPeople'
 import { minesScenario } from './mines'
 import { newsTips } from './newsTips'
 import { officeTiers } from './offices'
+import { officeManager } from './officeManager'
 import { ownStock } from './ownStock'
 import { recovery } from './recovery'
+import { riskOfficer } from './riskOfficer'
 import { skill } from './skill'
 import { skillTrees } from './skillTrees'
 import { richStrategies, strategies } from './strategies'
@@ -26,6 +28,8 @@ export const SCENARIOS: readonly Scenario[] = [
   wages,
   events,
   officeTiers,
+  riskOfficer,
+  officeManager,
   career,
   recovery,
   factory,

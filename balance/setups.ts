@@ -1,4 +1,5 @@
 import { createEventsState } from '../src/engine/events'
+import { ROLES } from '../src/data/roles'
 import { STAFF_CANDIDATES } from '../src/data/staff'
 import { setAccount } from '../src/engine/accounts'
 import {
@@ -45,9 +46,11 @@ export const withStaff = (state: GameState, ...people: StaffMember[]): GameState
   staff: [...state.staff, ...people],
 })
 
-/** The best people on the job market, one role after the other, so teams are mixed. */
+/** The best traders and analysts on the job market, one role after the other, so teams are mixed. */
 export function pickTeam(state: GameState, size: number): StaffCandidate[] {
-  const people = getJobSeekers(state).map(({ person }) => person)
+  const people = getJobSeekers(state)
+    .map(({ person }) => person)
+    .filter(({ role }) => !ROLES[role].isPost)
   const byRole = new Map<StaffRole, StaffCandidate[]>()
   for (const person of people.sort((a, b) => b.hireCost - a.hireCost)) {
     byRole.set(person.role, [...(byRole.get(person.role) ?? []), person])
