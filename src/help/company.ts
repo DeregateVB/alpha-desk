@@ -199,7 +199,7 @@ export const COMPANY = {
       'The money is what the work brings before the wage. Growth that is possible now counts too.',
       'Research and courses pay off later. Until then you only see what they change.',
     ],
-    tab: 'factory',
+    tab: 'team',
     related: ['plantTeam', 'skillTree', 'teamwork'],
   },
   workers: {
