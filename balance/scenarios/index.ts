@@ -2,6 +2,7 @@ import type { Scenario } from '../types'
 import { career } from './career'
 import { events } from './events'
 import { factory } from './factory'
+import { factoryTrees } from './factoryTrees'
 import { hedgeFund } from './hedgeFund'
 import { hiddenGems } from './hiddenGems'
 import { keyPeople } from './keyPeople'
@@ -24,6 +25,7 @@ export const SCENARIOS: readonly Scenario[] = [
   recovery,
   factory,
   keyPeople,
+  factoryTrees,
   ownStock,
   hedgeFund,
   hiddenGems,

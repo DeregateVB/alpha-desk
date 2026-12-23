@@ -1,6 +1,7 @@
 import {
   DAYS_PER_YEAR,
   LOAN_INTEREST_ANNUAL,
+  MAX_SKILL,
   MIN_SKILL,
   PACE_WEAR,
   SIDE_JOB_SKILL,
@@ -14,7 +15,7 @@ import type {
   CompanyId,
   CompanyState,
   FactoryDuty,
-  FactoryManager,
+  KeyPerson,
   FactorySite,
   FactoryState,
   GameState,
@@ -23,6 +24,7 @@ import type {
 } from '../types/game'
 import type { CompanyEffects } from './companyEffects'
 import { readCurve } from './decision'
+import { getFactoryModifiers, getKeySalary } from './keyPeople'
 import { getControl } from './ownership'
 
 /**
@@ -60,21 +62,32 @@ export const getPermitDays = (factory: FactoryState, tier: SiteTier): number =>
 
 /** What the lines can make in a year at the current pace, at normal prices. */
 export const getLineOutput = (factory: FactoryState): number =>
-  countLines(factory) * getIndustry(factory).line.revenueAnnual * factory.pace
+  countLines(factory) *
+  getIndustry(factory).line.revenueAnnual *
+  factory.pace *
+  getFactoryModifiers(factory).lineOutputMult
 
 export const getLineUpkeep = (factory: FactoryState): number =>
-  countLines(factory) * getIndustry(factory).line.upkeepAnnual * factory.pace ** PACE_WEAR
+  countLines(factory) *
+  getIndustry(factory).line.upkeepAnnual *
+  factory.pace ** PACE_WEAR *
+  getFactoryModifiers(factory).lineUpkeepMult
 
 /** What a factory costs per year besides its products. */
 export function getFactoryCosts(factory: FactoryState) {
+  const { siteUpkeepMult, keySalaryMult } = getFactoryModifiers(factory)
+  const pay = (people: KeyPerson[]) =>
+    people.reduce((sum, person) => sum + getKeySalary(person), 0) * keySalaryMult
   return {
-    sites: factory.sites.reduce(
-      (sum, site) => sum + (site.status === 'open' ? getSiteTier(site).upkeepAnnual : 0),
-      0,
-    ),
+    sites:
+      siteUpkeepMult *
+      factory.sites.reduce(
+        (sum, site) => sum + (site.status === 'open' ? getSiteTier(site).upkeepAnnual : 0),
+        0,
+      ),
     lines: getLineUpkeep(factory),
-    manager: factory.manager?.salaryAnnual ?? 0,
-    keyPeople: Object.values(factory.keyPeople).reduce((sum, { salaryAnnual }) => sum + salaryAnnual, 0),
+    manager: pay(factory.manager ? [factory.manager] : []),
+    keyPeople: pay(Object.values(factory.keyPeople)),
     interest: factory.loan * LOAN_INTEREST_ANNUAL,
   }
 }
@@ -92,7 +105,7 @@ export function getFactoryEffects({
 }
 
 /** Who has the job that a duty belongs to. Undefined: nobody, so the manager helps out. */
-const getKeyPerson = ({ keyPeople }: FactoryState, duty: FactoryDuty): FactoryManager | undefined => {
+const getKeyPerson = ({ keyPeople }: FactoryState, duty: FactoryDuty): KeyPerson | undefined => {
   const post = KEY_POSTS.find(({ id, duties }) => duties.includes(duty) && keyPeople[id])
   return post && keyPeople[post.id]
 }
@@ -101,13 +114,15 @@ const getKeyPerson = ({ keyPeople }: FactoryState, duty: FactoryDuty): FactoryMa
 export function getDutySkill(factory: FactoryState, duty: FactoryDuty): number | null {
   const person = getKeyPerson(factory, duty)
   if (person) return person.skill
-  return factory.manager && Math.max(MIN_SKILL, factory.manager.skill * SIDE_JOB_SKILL)
+  if (!factory.manager) return null
+  const skill = factory.manager.skill * SIDE_JOB_SKILL * getFactoryModifiers(factory).sideJobMult
+  return Math.min(MAX_SKILL, Math.max(MIN_SKILL, skill))
 }
 
 /** How much ordinary workers get done, compared with normal. */
 export function getLeadership({ factory }: CompanyState): number {
   const skill = factory ? getDutySkill(factory, 'leadership') : null
-  return skill === null ? 1 : readCurve(LEADERSHIP, skill)
+  return (skill === null ? 1 : readCurve(LEADERSHIP, skill)) * getFactoryModifiers(factory).workMult
 }
 
 export const daysUntil = (state: Pick<GameState, 'tick'>, tick: number): number =>

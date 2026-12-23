@@ -52,6 +52,13 @@ import {
 } from './factory'
 import { createFund, getFundOffer, payFees } from './fund'
 import { record } from './journal'
+import {
+  changeKeyPerson,
+  createKeyPerson,
+  getKeyPersonIn,
+  getKeyResetCost,
+  MANAGER_SLOT,
+} from './keyPeople'
 import { getMarket } from './listings'
 import { clampPrice } from './market'
 import { getModifiers } from './modifiers'
@@ -742,7 +749,7 @@ export function hireManager(state: GameState, managerId: string): ActionResult {
   if (main?.factory.manager?.id === managerId) return fail(`${manager.name} already works here.`)
   const hired = changeFactory(state, manager.salaryAnnual * MANAGER_HIRE_COST, (factory) => ({
     ...factory,
-    manager: { ...manager },
+    manager: createKeyPerson(manager, MANAGER_SLOT),
   }))
   if (!hired.ok || !main) return hired
   const departments = { ...main.company.departments }
@@ -761,7 +768,7 @@ export function hireKeyPerson(state: GameState, postId: string, personId: string
   return changeFactory(state, person.salaryAnnual * MANAGER_HIRE_COST, (factory) => {
     if (!factory.manager) return 'Hire a factory manager first.'
     if (factory.keyPeople[postId]?.id === personId) return `${person.name} already works here.`
-    return { ...factory, keyPeople: { ...factory.keyPeople, [postId]: { ...person } } }
+    return { ...factory, keyPeople: { ...factory.keyPeople, [postId]: createKeyPerson(person, postId) } }
   })
 }
 
@@ -772,6 +779,41 @@ export function dismissKeyPerson(state: GameState, postId: string): ActionResult
     const { [postId]: _gone, ...keyPeople } = factory.keyPeople
     return { ...factory, keyPeople }
   })
+}
+
+/** Learns the next step of a branch. `slot` is a job, or `MANAGER_SLOT`. */
+export function learnKeySkill(state: GameState, slot: string, branchId: string): ActionResult {
+  return changeFactory(state, 0, (factory) => {
+    const person = getKeyPersonIn(factory, slot)
+    const branch = person && findBranch(person.role, branchId)
+    if (!person || !branch) return 'Unknown person or branch.'
+    if (!getNextStep(person, branch)) return `${person.name} has learned all of ${branch.name}.`
+    const learned = learnNext(person, branch)
+    return learned
+      ? changeKeyPerson(factory, slot, () => learned)
+      : `${person.name} needs more skill points.`
+  })
+}
+
+/** Gives the points of a branch back, paid by the company. Switches the plan off, as for staff. */
+export function resetKeySkillBranch(state: GameState, slot: string, branchId: string): ActionResult {
+  const main = getMainCompany(state)
+  const person = main && getKeyPersonIn(main.factory, slot)
+  const branch = person && findBranch(person.role, branchId)
+  if (!person || !branch) return fail('Unknown person or branch.')
+  if (getPointsIn(person, branch) === 0) return fail(`${person.name} has not learned any of ${branch.name}.`)
+  return changeFactory(state, getKeyResetCost(person, branch), (factory) =>
+    changeKeyPerson(factory, slot, (who) => ({ ...forgetBranch(who, branch), skillPlan: [] })),
+  )
+}
+
+/** Lets a key person spend skill points on their own. An empty plan stops it. */
+export function setKeySkillPlan(state: GameState, slot: string, plan: SkillPlan): ActionResult {
+  return changeFactory(state, 0, (factory) =>
+    changeKeyPerson(factory, slot, (person) =>
+      followPlan({ ...person, skillPlan: cleanPlan(plan, person.role) }),
+    ),
+  )
 }
 
 export function setDepartmentBudget(

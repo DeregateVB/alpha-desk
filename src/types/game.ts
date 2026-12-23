@@ -305,6 +305,11 @@ export interface FactoryManager {
   salaryAnnual: number
 }
 
+/** Someone who runs a factory or has a job in it, with what they learned there. */
+export interface KeyPerson extends FactoryManager, Learner {
+  xp: number
+}
+
 /** Work in a factory that takes skill: leading the workers, or a department. */
 export type FactoryDuty = 'leadership' | DepartmentId
 
@@ -320,9 +325,9 @@ export interface FactoryState {
   industryId: IndustryDefinition['id']
   sites: FactorySite[]
   /** Null: nobody hires workers or decides anything. */
-  manager: FactoryManager | null
+  manager: KeyPerson | null
   /** Who has which job, by the id of the job. The manager does the rest on the side. */
-  keyPeople: Record<KeyPost['id'], FactoryManager>
+  keyPeople: Record<KeyPost['id'], KeyPerson>
   /** Owed to the bank. */
   loan: number
   /** How fast the lines run. 1 = normal. Whoever runs production sets it. */
@@ -713,6 +718,31 @@ export interface PersonModifiers {
  * Static registry entry: anything that changes how one person works. A step in
  * a skill tree, a personal item and a trait are all perks.
  */
+/** Bonuses for a factory, from the skill trees of the people who run it. All multiply. */
+export interface FactoryModifiers {
+  /** What each worker gets done. */
+  workMult: number
+  /** What each line can make. */
+  lineOutputMult: number
+  lineUpkeepMult: number
+  siteUpkeepMult: number
+  /** How much growth the factory can take. */
+  growthMult: number
+  wordOfMouthMult: number
+  /** Skill of the manager in jobs that nobody has. */
+  sideJobMult: number
+  /** Wages of the manager and all key people. */
+  keySalaryMult: number
+  workerWageMult: number
+  /** One-time costs of hiring and firing workers. */
+  hireCostMult: number
+  /** Share of new workers who are trained already. */
+  trainedHiresMult: number
+  coursePriceMult: number
+  /** What everyone above the lowest tier gets done. */
+  trainedOutputMult: number
+}
+
 export interface Perk {
   id: string
   kind: 'skill' | 'item' | 'trait'
@@ -721,6 +751,8 @@ export interface Perk {
   modifiers: Partial<PersonModifiers>
   /** What it does for the whole firm while the person is at work. */
   firmModifiers?: Partial<GameModifiers>
+  /** What it does for the factory that the person works in. */
+  factoryModifiers?: Partial<FactoryModifiers>
 }
 
 /** One step of a skill tree. */
@@ -747,6 +779,16 @@ export interface SkillTree {
 
 /** Ids of branches, in the order they are learned. Empty: the player decides. */
 export type SkillPlan = string[]
+
+/** Anyone who can learn from a skill tree. */
+export interface Learner {
+  /** Names the tree in `SKILL_TREES`: a staff role, or a job in a factory. */
+  role: string
+  level: number
+  /** Ids of what they learned, and of whatever else they have. */
+  perks: string[]
+  skillPlan: SkillPlan
+}
 
 /** What the player lets a person do. A future limit, such as on risk, goes here. */
 export interface StaffMandate {

@@ -1,4 +1,5 @@
 import { expect, test } from 'vitest'
+import { KEY_POSTS } from '../src/data/keyPeople'
 import { OFFICE_TIERS } from '../src/data/offices'
 import { ROLES } from '../src/data/roles'
 import { SKILL_STEPS } from '../src/data/skillTrees'
@@ -10,6 +11,7 @@ import {
   setSkillPlan,
   type ActionResult,
 } from '../src/engine/actions'
+import { MANAGER_SLOT } from '../src/engine/keyPeople'
 import { getModifiers } from '../src/engine/modifiers'
 import { getSalary } from '../src/engine/person'
 import { migrateSave } from '../src/engine/save'
@@ -37,14 +39,17 @@ const [one, two] = getSkillTree('trader').branches
 if (!one || !two) throw new Error('The trader tree needs two branches')
 
 test('every role has a sound tree', () => {
-  for (const role of Object.values(ROLES)) {
-    const { branches } = getSkillTree(role.id)
+  const jobs = [MANAGER_SLOT, ...KEY_POSTS.map(({ id }) => id)]
+  for (const role of [...Object.keys(ROLES), ...jobs]) {
+    const { branches } = getSkillTree(role)
+    expect(branches.length, role).toBeGreaterThan(1)
     expect(new Set(branches.map(({ id }) => id)).size).toBe(branches.length)
     for (const { steps } of branches) expect(steps.length).toBeGreaterThan(0)
   }
-  for (const { cost, modifiers, firmModifiers = {} } of SKILL_STEPS) {
+  for (const { id, cost, modifiers, firmModifiers, factoryModifiers } of SKILL_STEPS) {
     expect(cost).toBeGreaterThan(0)
-    expect(Object.keys(modifiers).length + Object.keys(firmModifiers).length).toBeGreaterThan(0)
+    const effects = { ...modifiers, ...firmModifiers, ...factoryModifiers }
+    expect(Object.keys(effects).length, id).toBeGreaterThan(0)
   }
 })
 

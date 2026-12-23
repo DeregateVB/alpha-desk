@@ -286,6 +286,11 @@ export const PACE_WEAR = 3
 export const PRODUCTION_INTERVAL_DAYS = 5
 /** Skill of a manager in a job on the side, as a share of their own. A person for it does better. */
 export const SIDE_JOB_SKILL = 0.9
+/** Experience of the people who run a factory, once it has a line. They need as much as staff. */
+export const KEY_XP_PER_DAY = 2
+export const KEY_SKILL_GAIN_PER_LEVEL = 1.5
+/** Price for each point of a branch that is reset, in yearly wages. */
+export const KEY_RESET_COST_YEARS = 1
 /** Paid once to hire a manager or another key person, as a share of the yearly wage. */
 export const MANAGER_HIRE_COST = 0.1
 export const MAX_COMPANY_NAME_LENGTH = 24

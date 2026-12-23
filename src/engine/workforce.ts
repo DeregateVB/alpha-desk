@@ -5,6 +5,7 @@ import type { CompanyState, Workforce } from '../types/game'
 import type { CompanyEffects } from './companyEffects'
 import { getLeadership } from './factory'
 import { getRecipe } from './goods'
+import { getFactoryModifiers } from './keyPeople'
 
 /** Facts about ordinary workers, who are only a number per tier. */
 
@@ -29,11 +30,11 @@ export function getWorkersNeeded({ lines, revenueAnnual, netMargin }: CompanySta
 }
 
 /** What the workers can do and cost, in newly hired people. */
-export function getWorkerTotals(workers: Workforce): { output: number; wages: number } {
+export function getWorkerTotals(workers: Workforce, trainedOutputMult = 1): { output: number; wages: number } {
   const totals = { output: 0, wages: 0 }
   for (const { id, output, wage } of WORKER_TIERS) {
     const count = workers[id] ?? 0
-    totals.output += count * output
+    totals.output += count * output * (id === WORKER_TIERS[0].id ? 1 : trainedOutputMult)
     totals.wages += count * wage
   }
   return totals
@@ -43,9 +44,10 @@ export function getWorkerUse(company: CompanyState): Partial<CompanyEffects> {
   if (!company.workers) return {}
   const needed = getWorkersNeeded(company)
   if (needed <= 0) return {}
-  const { output, wages } = getWorkerTotals(company.workers)
+  const { trainedOutputMult, workerWageMult } = getFactoryModifiers(company.factory)
+  const { output, wages } = getWorkerTotals(company.workers, trainedOutputMult)
   const done = output * getLeadership(company)
-  return { capacity: done / needed, inputUse: { [LABOR_ID]: wages / needed } }
+  return { capacity: done / needed, inputUse: { [LABOR_ID]: (wages * workerWageMult) / needed } }
 }
 
 /** Hires helpers, and a share of people who are trained already. The lowest tier goes first. */
@@ -69,7 +71,10 @@ export function changeWorkers(workers: Workforce, change: number, trainedShare =
 
 /** People it takes with the training and the leadership that a company has today. */
 export function getPeopleNeeded(company: CompanyState): number {
-  const count = company.workers ? countWorkers(company.workers) : 0
-  const average = company.workers && count > 0 ? getWorkerTotals(company.workers).output / count : 1
+  const { workers, factory } = company
+  const count = workers ? countWorkers(workers) : 0
+  const { trainedOutputMult } = getFactoryModifiers(factory)
+  const average =
+    workers && count > 0 ? getWorkerTotals(workers, trainedOutputMult).output / count : 1
   return getWorkersNeeded(company) / (average * getLeadership(company))
 }

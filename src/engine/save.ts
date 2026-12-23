@@ -46,7 +46,7 @@ import type {
   FundReport,
   FundState,
   EventsState,
-  FactoryManager,
+  KeyPerson,
   FactorySite,
   Find,
   FactoryState,
@@ -83,6 +83,7 @@ import { createCompanies } from './company'
 import { DEPARTMENTS } from './departments'
 import { getEventDefinition, isValidTarget } from './events'
 import { createFactory } from './factory'
+import { MANAGER_SLOT } from './keyPeople'
 import { createFund } from './fund'
 import { clampGoodPrice, createGoods } from './goods'
 import { getMarket, isKnownAsset, type Market } from './listings'
@@ -246,13 +247,12 @@ function hydrateStaff(raw: unknown, accounts: Accounts, market: Market): StaffMe
     const fresh = createStaffMember(candidate)
     const record = toRecord(saved.record)
     const mandate = toRecord(saved.mandate)
-    const perks = Array.isArray(saved.perks) ? saved.perks : []
     staff.set(fresh.id, {
       ...fresh,
       accountId: toAccountId(saved.accountId, accounts),
       skills: hydrateSkills(saved.skills, fresh.role, fresh.skills),
       potential: hydratePotential(saved.potential),
-      perks: [...new Set(perks)].filter((id): id is string => PERKS_BY_ID.has(id as string)),
+      perks: hydratePerks(saved.perks),
       skillPlan: cleanPlan(saved.skillPlan, fresh.role),
       level: Math.min(MAX_STAFF_LEVEL, Math.floor(toNumber(saved.level, 1, 1))),
       xp: toNumber(saved.xp, 0, 0),
@@ -274,6 +274,11 @@ function hydrateStaff(raw: unknown, accounts: Accounts, market: Market): StaffMe
   }
   return [...staff.values()]
 }
+
+const hydratePerks = (raw: unknown): string[] =>
+  [...new Set(Array.isArray(raw) ? raw : [])].filter(
+    (id): id is string => typeof id === 'string' && PERKS_BY_ID.has(id),
+  )
 
 function hydrateSkillPlans(raw: unknown): GameState['skillPlans'] {
   const saved = toRecord(raw)
@@ -679,7 +684,7 @@ function hydrateFactory(saved: RawRecord): FactoryState {
   return {
     ...fresh,
     sites,
-    manager: hydrateManager(saved.manager),
+    manager: hydrateKeyPerson(saved.manager, MANAGER_SLOT),
     keyPeople: hydrateKeyPeople(saved.keyPeople),
     loan: toNumber(saved.loan, fresh.loan, 0),
     pace: toNumber(saved.pace, fresh.pace, 0),
@@ -691,20 +696,26 @@ function hydrateKeyPeople(raw: unknown): FactoryState['keyPeople'] {
   const saved = toRecord(raw)
   const keyPeople: FactoryState['keyPeople'] = {}
   for (const { id } of KEY_POSTS) {
-    const person = Object.hasOwn(saved, id) ? hydrateManager(saved[id]) : null
+    const person = Object.hasOwn(saved, id) ? hydrateKeyPerson(saved[id], id) : null
     if (person) keyPeople[id] = person
   }
   return keyPeople
 }
 
-function hydrateManager(raw: unknown): FactoryManager | null {
-  const { id, name, skill, salaryAnnual } = toRecord(raw)
+/** People from before skill trees start at level 1. */
+function hydrateKeyPerson(raw: unknown, role: string): KeyPerson | null {
+  const { id, name, skill, salaryAnnual, level, xp, perks, skillPlan } = toRecord(raw)
   if (typeof id !== 'string' || typeof name !== 'string') return null
   return {
     id,
     name,
     skill: Math.min(MAX_SKILL, toNumber(skill, MIN_SKILL, MIN_SKILL)),
     salaryAnnual: toNumber(salaryAnnual, 0, 0),
+    role,
+    level: Math.min(MAX_STAFF_LEVEL, Math.floor(toNumber(level, 1, 1))),
+    xp: toNumber(xp, 0, 0),
+    perks: hydratePerks(perks),
+    skillPlan: cleanPlan(skillPlan, role),
   }
 }
 
