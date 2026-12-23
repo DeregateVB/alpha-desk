@@ -53,6 +53,7 @@ import {
   PER_LONG,
 } from './format'
 import { Meter } from './Meter'
+import { Products, SiteProduct } from './Products'
 import { SkillTree } from './SkillTree'
 
 const BUTTON = 'rounded border border-line px-3 py-1.5 text-xs tabular-nums hover:bg-raised'
@@ -152,21 +153,41 @@ function Industries({ title, hint, industries, name }: {
 }
 
 function IndustryCard({ industry, name }: { industry: IndustryView; name: string }) {
-  const { line } = industry
+  const id = useId()
+  const [picked, setPicked] = useState(0)
+  const product = industry.products[picked]
+  if (!product) return null
+  const { line } = product
   return (
     <li className="flex flex-col gap-3 rounded border border-line bg-panel p-4 text-sm">
       <h4 className="font-semibold">{industry.name}</h4>
       <p className="text-xs text-muted">{industry.description}</p>
+      {industry.products.length > 1 && (
+        <div className="text-xs">
+          <label htmlFor={id} className="mb-1 block text-muted">Start with</label>
+          <select
+            id={id}
+            value={picked}
+            onChange={(event) => setPicked(Number(event.target.value))}
+            className="w-full rounded border border-line bg-raised px-2 py-1.5"
+          >
+            {industry.products.map(({ goodId, name: label }, index) => (
+              <option key={goodId} value={index}>{label}</option>
+            ))}
+          </select>
+          <p className="mt-2 text-muted">{product.description}</p>
+        </div>
+      )}
       <dl className="grid grid-cols-2 gap-3 tabular-nums">
         <Fact label="Founding loan">{formatWholeMoney(industry.foundingLoan)}</Fact>
-        <Fact label="Margin before fixed costs">{formatPercent(industry.netMargin, 0)}</Fact>
+        <Fact label="Margin before fixed costs">{formatPercent(product.netMargin, 0)}</Fact>
         <Fact label="Price of one line">{formatWholeMoney(line.cost)}</Fact>
         <Fact label="Space for one line">{formatArea(line.area)}</Fact>
-        <Fact label={`Customers in reach ${PER}`}>{formatRate(industry.marketAnnual)}</Fact>
+        <Fact label={`Customers in reach ${PER}`}>{formatRate(product.marketAnnual)}</Fact>
       </dl>
       <p className="text-xs text-muted">
         Spends most on{' '}
-        {industry.inputs
+        {product.inputs
           .slice(0, 3)
           .map((input) => `${input.name.toLowerCase()} (${formatPercent(input.share, 0)})`)
           .join(', ')}
@@ -175,7 +196,7 @@ function IndustryCard({ industry, name }: { industry: IndustryView; name: string
       <button
         type="button"
         aria-label={`Found a company: ${industry.name}`}
-        onClick={() => gameStore.dispatch((s) => foundCompany(s, industry.id, name))}
+        onClick={() => gameStore.dispatch((s) => foundCompany(s, industry.id, name, product.goodId))}
         className={`${MAIN_BUTTON} mt-auto self-start`}
       >
         Found a company
@@ -201,6 +222,11 @@ function Company({ view, error, onOpenCompany }: CompanyProps) {
       <Section title="Sites and lines">
         <Sites view={view} />
       </Section>
+      {view.branches.length > 0 && (
+        <Section title="Products">
+          <Products branches={view.branches} onOpenCompany={onOpenCompany} />
+        </Section>
+      )}
       <Section title="Working conditions">
         <Conditions conditions={view.conditions} />
       </Section>
@@ -316,7 +342,7 @@ function Sites({ view }: { view: FactoryView }) {
       {view.sites.length > 0 && (
         <ul className="mb-4 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
           {view.sites.map((site) => (
-            <SiteCard key={site.id} site={site} line={view.industry.line} />
+            <SiteCard key={site.id} site={site} />
           ))}
         </ul>
       )}
@@ -358,13 +384,15 @@ function Sites({ view }: { view: FactoryView }) {
   )
 }
 
-function SiteCard({ site, line }: { site: SiteView; line: FactoryView['industry']['line'] }) {
+function SiteCard({ site }: { site: SiteView }) {
+  const { line } = site.product
   return (
     <li className="flex flex-col gap-3 rounded border border-line bg-panel p-4 text-sm">
       <div>
         <h3 className="font-semibold">{site.name}</h3>
         <div className="text-xs text-muted">{formatArea(site.area)}</div>
       </div>
+      <SiteProduct site={site} />
       {site.status === 'applied' && (
         <p className="text-xs">Permit arrives in {formatDays(site.daysLeft)}.</p>
       )}

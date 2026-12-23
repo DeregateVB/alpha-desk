@@ -7,6 +7,7 @@ import {
   MIN_SKILL,
   NORMAL_MOOD,
   PACE_WEAR,
+  RETOOL_COST,
   SIDE_JOB_SKILL,
   TICKS_PER_DAY,
 } from '../data/config'
@@ -22,7 +23,10 @@ import type {
   FactorySite,
   FactoryState,
   GameState,
+  GoodId,
   IndustryDefinition,
+  ProductBranch,
+  ProductLine,
   SiteTier,
   SiteUpgrade,
 } from '../types/game'
@@ -31,6 +35,7 @@ import { getDirtOutput, getMoodWork, getSiteUpgrades, getWear } from './conditio
 import { readCurve } from './decision'
 import { getFactoryModifiers, getKeySalary } from './keyPeople'
 import { getControl } from './ownership'
+import { getLineSales } from './products'
 
 /**
  * Facts about sites, production lines and the people who run them. Any company can
@@ -55,6 +60,21 @@ export const createFactory = ({ id, foundingLoan }: IndustryDefinition): Factory
 export const getIndustry = ({ industryId }: FactoryState): IndustryDefinition =>
   INDUSTRIES_BY_ID.get(industryId) ?? INDUSTRIES[0]
 
+/** What an industry can make. Most only make one thing. */
+export const getBranches = (
+  industry: IndustryDefinition,
+): readonly [ProductBranch, ...ProductBranch[]] => industry.branches ?? [industry]
+
+/** The first one for a product that the industry does not make, or not any more. */
+export function getBranch(factory: FactoryState, goodId?: GoodId): ProductBranch {
+  const branches = getBranches(getIndustry(factory))
+  return branches.find((branch) => branch.goodId === goodId) ?? branches[0]
+}
+
+/** What the lines of a site make. */
+export const getSiteBranch = (factory: FactoryState, { productId }: FactorySite): ProductBranch =>
+  getBranch(factory, productId)
+
 /** The yearly profit from which on investors want a part of the company. */
 export const getListingProfit = (factory: FactoryState): number =>
   getIndustry(factory).foundingLoan * LISTING_PROFIT_OF_LOAN
@@ -63,14 +83,14 @@ export const getSiteTier = ({ tierId }: FactorySite): SiteTier =>
   SITE_TIERS_BY_ID.get(tierId) ?? SITE_TIERS[0]
 
 /** How many lines fit on an empty site. */
-export const getLineSlots = (factory: FactoryState, tier: SiteTier): number =>
-  Math.floor(tier.area / getIndustry(factory).line.area)
+export const getLineSlots = ({ line }: ProductBranch, tier: Pick<SiteTier, 'area'>): number =>
+  Math.floor(tier.area / line.area)
 
 /** How many lines fit in total. Upgrades take space, or make some. */
 export function getSiteSlots(factory: FactoryState, site: FactorySite): number {
   const tier = getSiteTier(site)
   const taken = getSiteUpgrades(site).reduce((sum, { areaShare }) => sum + areaShare, 0)
-  return getLineSlots(factory, { ...tier, area: tier.area * (1 - taken) })
+  return getLineSlots(getSiteBranch(factory, site), { area: tier.area * (1 - taken) })
 }
 
 /** Finished lines and those being built. */
@@ -82,20 +102,33 @@ export const countLines = ({ sites }: FactoryState): number =>
 export const getPermitDays = (factory: FactoryState, tier: SiteTier): number =>
   Math.round(tier.permitDays * getIndustry(factory).permitTimeMult)
 
-/** What the lines can make in a year at the current pace and in today's dirt, at normal prices. */
-export const getLineOutput = (factory: FactoryState): number =>
-  countLines(factory) *
-  getIndustry(factory).line.revenueAnnual *
+/**
+ * What the lines can make in a year at the current pace and in today's dirt, at normal
+ * prices. Of one product, or of everything.
+ */
+export const getLineOutput = (factory: FactoryState, goodId?: GoodId): number =>
+  factory.sites.reduce((sum, site) => {
+    const branch = getSiteBranch(factory, site)
+    return goodId === undefined || branch.goodId === goodId
+      ? sum + site.lines * branch.line.revenueAnnual
+      : sum
+  }, 0) *
   factory.pace *
   getDirtOutput(factory) *
   getFactoryModifiers(factory).lineOutputMult
 
 export const getLineUpkeep = (factory: FactoryState): number =>
-  countLines(factory) *
-  getIndustry(factory).line.upkeepAnnual *
+  factory.sites.reduce(
+    (sum, site) => sum + site.lines * getSiteBranch(factory, site).line.upkeepAnnual,
+    0,
+  ) *
   factory.pace ** PACE_WEAR *
   getWear(factory) *
   getFactoryModifiers(factory).lineUpkeepMult
+
+/** What it takes to let a site make something else. Its lines are rebuilt. */
+export const getRetoolCost = (site: FactorySite, { line }: ProductBranch): number =>
+  countAllLines(site) * line.cost * RETOOL_COST
 
 export const getUpgradeCost = (site: FactorySite, { costShare }: SiteUpgrade): number =>
   getSiteTier(site).cost * costShare
@@ -124,14 +157,29 @@ export function getFactoryCosts(factory: FactoryState) {
   }
 }
 
+/** Share of the orders for one product that its lines can fill. Can be above 1. */
+export function getLinesShare(company: CompanyState, factory: FactoryState, line: ProductLine): number {
+  const sales = getLineSales(company, line)
+  return sales > 0 ? getLineOutput(factory, line.goodId) / sales : 1
+}
+
+/** Share of all orders that the lines can fill. A line cannot help out with another product. */
+export function getLineCapacity(company: CompanyState, factory: FactoryState): number {
+  if (company.lines.length === 1) {
+    return company.revenueAnnual > 0 ? getLineOutput(factory) / company.revenueAnnual : 1
+  }
+  return company.lines.reduce(
+    (sum, line) => sum + line.share * Math.min(1, getLinesShare(company, factory, line)),
+    0,
+  )
+}
+
 /** The effect source of factories. See `companyEffects.ts`. */
-export function getFactoryEffects({
-  factory,
-  revenueAnnual,
-}: CompanyState): Partial<CompanyEffects> {
+export function getFactoryEffects(company: CompanyState): Partial<CompanyEffects> {
+  const { factory } = company
   if (!factory) return {}
   return {
-    capacity: revenueAnnual > 0 ? getLineOutput(factory) / revenueAnnual : 1,
+    capacity: getLineCapacity(company, factory),
     overheadAnnual: Object.values(getFactoryCosts(factory)).reduce((sum, cost) => sum + cost, 0),
   }
 }

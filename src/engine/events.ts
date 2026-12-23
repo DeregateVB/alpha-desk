@@ -17,6 +17,7 @@ import type {
   GameEventDefinition,
   GameModifiers,
   GameState,
+  GoodsState,
   StockDefinition,
   UpcomingEvent,
 } from '../types/game'
@@ -146,7 +147,22 @@ function changeCompanies(
       }
     }
   }
-  return { ...state, companies }
+  return { ...state, companies, goods: changeBuyers(state.goods, definition, event.strength) }
+}
+
+/** Buyers come or go at once. Prices, orders and new makers follow by themselves. */
+function changeBuyers(
+  before: GoodsState,
+  { effects }: GameEventDefinition,
+  strength: number,
+): GoodsState {
+  const goods = { ...before }
+  for (const [goodId, mult] of effects.flatMap(({ goodBuyers = {} }) => Object.entries(goodBuyers))) {
+    const good = goods[goodId]
+    if (!good?.buyers) continue
+    goods[goodId] = { ...good, buyers: { ...good.buyers, annual: good.buyers.annual * mult ** strength } }
+  }
+  return goods
 }
 
 /**

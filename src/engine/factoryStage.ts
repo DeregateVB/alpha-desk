@@ -12,16 +12,27 @@ import type {
   FactorySite,
   GameModifiers,
   GameState,
+  ProductBranch,
 } from '../types/game'
 import { getAccount, setAccount } from './accounts'
 import { getWordSpeed } from './brand'
 import { updateConditions } from './conditions'
 import { getResults } from './company'
 import { getCompanyEffects } from './companyEffects'
-import { countLines, getIndustry, getSiteTier, perDay } from './factory'
+import {
+  countLines,
+  getBranch,
+  getLineCapacity,
+  getLinesShare,
+  getSiteBranch,
+  getSiteTier,
+  perDay,
+} from './factory'
 import { endFreightContracts, wearFleet } from './freight'
 import { record } from './journal'
 import { gainExperience, getFactoryModifiers } from './keyPeople'
+import { addSales, createLine, findLine, getLineDemand, multiplyDemand } from './products'
+import { getBranchLevel } from './research'
 
 /**
  * Once per market day: customers come, permits arrive, lines get finished, and each
@@ -57,7 +68,7 @@ const teachPeople = (company: CompanyState): CompanyState =>
     : company
 
 /** How much of the market is still open. 0 = everyone buys here already. */
-const getRoom = ({ demandAnnual }: CompanyState, marketAnnual: number): number =>
+const getRoom = (demandAnnual: number, marketAnnual: number): number =>
   Math.max(0, 1 - demandAnnual / marketAnnual)
 
 /**
@@ -66,13 +77,19 @@ const getRoom = ({ demandAnnual }: CompanyState, marketAnnual: number): number =
  */
 function winCustomers(company: CompanyState): CompanyState {
   if (!company.factory) return company
+  const { factory } = company
   const { capacity } = getCompanyEffects(company)
-  const delivery = Math.max(0, (capacity - MIN_DELIVERY) / (1 - MIN_DELIVERY))
-  const { wordOfMouthMult } = getFactoryModifiers(company.factory)
-  const growth =
-    WORD_OF_MOUTH * getWordSpeed(company) * wordOfMouthMult * delivery * getRoom(company, getIndustry(company.factory).marketAnnual)
-  if (growth === 0) return company
-  return { ...company, demandAnnual: company.demandAnnual * Math.exp(growth / DAYS_PER_YEAR) }
+  // Below 1 when something else than the lines holds it back. That hits every product alike.
+  const others = capacity / Math.max(capacity, Math.min(1, getLineCapacity(company, factory)))
+  const speed =
+    WORD_OF_MOUTH * getWordSpeed(company) * getFactoryModifiers(factory).wordOfMouthMult
+  if (!(capacity > 0) || speed === 0) return company
+  return multiplyDemand(company, (line) => {
+    const filled = others * Math.min(1, getLinesShare(company, factory, line))
+    const delivery = Math.max(0, (filled - MIN_DELIVERY) / (1 - MIN_DELIVERY))
+    const room = getRoom(getLineDemand(company, line), getBranch(factory, line.goodId).marketAnnual)
+    return Math.exp((speed * delivery * room) / DAYS_PER_YEAR)
+  })
 }
 
 function finishWork(before: GameState, id: CompanyId, company: CompanyState): GameState {
@@ -84,16 +101,12 @@ function finishWork(before: GameState, id: CompanyId, company: CompanyState): Ga
   const changed = { ...factory, sites }
   // A new line reaches customers close by. The more a company has of them, the fewer are
   // left, and `growth.ts` decides how many are won.
-  const { line, marketAnnual } = getIndustry(factory)
-  const nearby = NEARBY_LINES * line.revenueAnnual
-  const reach = getRoom(company, marketAnnual) * (nearby / (nearby + company.demandAnnual))
-  const gained = (countLines(changed) - countLines(factory)) * line.revenueAnnual * reach
-  let next = setCompany(state, id, {
-    ...company,
-    revenueAnnual: company.revenueAnnual + gained * NEW_LINE_ORDERS,
-    demandAnnual: company.demandAnnual + gained,
-    factory: changed,
-  })
+  let grown: CompanyState = { ...company, factory: changed }
+  for (const [index, site] of sites.entries()) {
+    const finished = site.lines - (factory.sites[index]?.lines ?? 0)
+    if (finished > 0) grown = addCustomers(state, grown, getSiteBranch(changed, site), finished)
+  }
+  let next = setCompany(state, id, grown)
   for (const [index, site] of sites.entries()) {
     if (site.status === 'permitted' && factory.sites[index]?.status === 'applied') {
       const label = `Permit granted: ${getSiteTier(site).name}`
@@ -101,6 +114,22 @@ function finishWork(before: GameState, id: CompanyId, company: CompanyState): Ga
     }
   }
   return next
+}
+
+/** Customers who come with new lines. The first line of a product starts it. */
+function addCustomers(
+  { goods }: GameState,
+  company: CompanyState,
+  { goodId, line, marketAnnual, netMargin }: ProductBranch,
+  count: number,
+): CompanyState {
+  const product = findLine(company, goodId)
+  const demandAnnual = product ? getLineDemand(company, product) : 0
+  const nearby = NEARBY_LINES * line.revenueAnnual
+  const reach = getRoom(demandAnnual, marketAnnual) * (nearby / (nearby + demandAnnual))
+  const gained = count * line.revenueAnnual * reach
+  const added = product ?? createLine(company, goodId, netMargin, getBranchLevel(goods, company, goodId))
+  return addSales(company, added, gained * NEW_LINE_ORDERS, gained)
 }
 
 /** The same object when nothing is due. */

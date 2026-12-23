@@ -91,6 +91,8 @@ Engine functions are pure: they return a new state and never mutate the one they
 | `src/engine/qualityMarket.ts` | What every line makes, and which levels buyers want |
 | `src/engine/research.ts` | What a level of technology costs, and how much companies spend on it |
 | `src/engine/brand.ts`, `brandStage.ts`, `brandView.ts` | Brands and reputations: what they bring, what makes them rise and fall, and derived values |
+| `src/engine/products.ts` | A company with several products: sales, customers and margin of each |
+| `src/engine/productMarkets.ts`, `productsView.ts` | Goods with buyers and rivals of their own, and derived values for the player's products |
 | `src/engine/goods.ts`, `goodsMarket.ts` | Goods, their recipes and prices |
 | `src/engine/forces.ts` | Combines everything that pushes a stock |
 | `src/engine/events.ts`, `journal.ts` | Things that happen, and the record of notable moments |
@@ -124,30 +126,31 @@ Engine functions are pure: they return a new state and never mutate the one they
 1. `updateMacro`: starts the next market regime when the current one is over
 2. `processEvents`: ends and starts events that are due, and draws new ones once per market day
 3. `followNews`: analysts hear of news and rumours, and old tips turn out true or false, once per market day
-4. `updateGoods`: prices of goods, once per market day
-5. `growCompanies`: companies win and lose customers, and boards pick leaders, once per market day
-6. `planResearch`: companies decide how much research they want, every few weeks
-7. `runDepartments`: officers of companies decide, once per market day
-8. `updateQuality`: what every line makes and who wants it, once per market day
-9. `updateBrands`: levels move toward what companies deserve, and leaders decide about marketing, once per market day
-10. `runMaterials`: permits for mines arrive, contracts end, and mines get emptier, once per market day
-11. `runSubsidiaries`: CEOs run their companies, and owners hear what they earn, once per market day
-12. `runFactories`: customers come, permits arrive, lines get finished, and companies with an account are paid their result, once per market day
-13. `processBankruptcies`: closes companies that lost money for too long, once per market day
-14. `processFoundings`: new companies start, and good ones go public, once per market day
-15. `updateStakes`: stakes follow companies that went public or closed, once per market day
-16. `runScouting`: analysts bring companies that nobody knows, once per market day
-17. `publishReports`: companies whose turn it is report to investors, once per market day
-18. `updateMarket`: stock prices, then ETF prices from their constituents
-19. `processDividends`: builds up dividends, then pays cash or reinvests (DRIP)
-20. `runHousekeeping`: cleaners come and go, and the office gets cleaner or dirtier, once per market day
-21. `processStaff`: XP, levels, skill plans, burnout and morale, then risk officers and at most one trade per trader per market day
-22. `awardItems`: counts what people went through, and hands out personal items, once per market day
-23. `updateRecruits`: recruits leave and arrive, once per market day
-24. `runAutomation`: checks the rules by priority and places their orders
-25. `processUpkeep`: each account pays its salaries, rent, cleaners and gear upkeep from built-up dividends, then cash, then `upkeep.unpaid`
-26. `runFund`: the hedge fund pays fees and investors who leave, once per market day, and reports each quarter
-27. `repayRescue`: a recovered firm pays back its rescue loan, once per market day
+4. `updateProductMarkets`: how many buyers there are for goods with a market of their own, once per market day
+5. `updateGoods`: prices of goods, once per market day
+6. `growCompanies`: companies win and lose customers, and boards pick leaders, once per market day
+7. `planResearch`: companies decide how much research they want, every few weeks
+8. `runDepartments`: officers of companies decide, once per market day
+9. `updateQuality`: what every line makes and who wants it, once per market day
+10. `updateBrands`: levels move toward what companies deserve, and leaders decide about marketing, once per market day
+11. `runMaterials`: permits for mines arrive, contracts end, and mines get emptier, once per market day
+12. `runSubsidiaries`: CEOs run their companies, and owners hear what they earn, once per market day
+13. `runFactories`: customers come, permits arrive, lines get finished, and companies with an account are paid their result, once per market day
+14. `processBankruptcies`: closes companies that lost money for too long, once per market day
+15. `processFoundings`: new companies start, and good ones go public, once per market day
+16. `updateStakes`: stakes follow companies that went public or closed, once per market day
+17. `runScouting`: analysts bring companies that nobody knows, once per market day
+18. `publishReports`: companies whose turn it is report to investors, once per market day
+19. `updateMarket`: stock prices, then ETF prices from their constituents
+20. `processDividends`: builds up dividends, then pays cash or reinvests (DRIP)
+21. `runHousekeeping`: cleaners come and go, and the office gets cleaner or dirtier, once per market day
+22. `processStaff`: XP, levels, skill plans, burnout and morale, then risk officers and at most one trade per trader per market day
+23. `awardItems`: counts what people went through, and hands out personal items, once per market day
+24. `updateRecruits`: recruits leave and arrive, once per market day
+25. `runAutomation`: checks the rules by priority and places their orders
+26. `processUpkeep`: each account pays its salaries, rent, cleaners and gear upkeep from built-up dividends, then cash, then `upkeep.unpaid`
+27. `runFund`: the hedge fund pays fees and investors who leave, once per market day, and reports each quarter
+28. `repayRescue`: a recovered firm pays back its rescue loan, once per market day
 
 - Each stage is `(state, dt, mods) => GameState`.
 - `dt` is always `TICK_DT` (1/20 s). Game speed runs more ticks and never changes `dt`.
@@ -229,6 +232,17 @@ Every company runs on the same model: the player's own, a subsidiary, a supplier
 - The skill of the manager sets how fast the company can grow. `LEADERSHIP` turns the skill into what workers get done.
 - Not built yet for suppliers: large customers with contracts of their own (a list on the company, read by `winCustomers`), and taking over a customer (a third `Relation` in `subsidiaries.ts`).
 - The `factory` scenario checks that every industry can live from its loan, and `key-people` that everyone is worth the wage in a large factory but not in a small one.
+
+**Products and branches.** An industry can have `branches`: products that the company adds or drops at any time, such as five kinds of computers. All others have one product, and the same code runs for them.
+
+- Each site makes one product (`productId`). `getSiteBranch` gives its line, price and margin, so never read `getIndustry(factory).line` for a site. `setSiteProduct` changes it: free without lines, otherwise for `RETOOL_COST`, and the lines stand still while they are rebuilt.
+- The first finished line of a product adds it to the company. A product that no site makes is given up, with its customers. Lines cannot help out with another product (`getLineCapacity`).
+- `revenueAnnual`, `demandAnnual` and `netMargin` stay totals of the company. `products.ts` is the only place that splits and changes them by product, and the margin follows the mix.
+- What a company knows is a head start for its next product (`BRANCH_HEAD_START`), but never a condition.
+- A good with a `market` has buyers and rivals of its own. `wins` says how much each entry of `STRENGTH_SOURCES` counts there. That is what makes gaming computers different from servers.
+- `updateProductMarkets` compares buyers with all sales. A shortage brings every maker orders and a better price, so makers grow and founders join until it is crowded. So the best product changes, and always for a reason. Events move the buyers with `goodBuyers`, and must cancel out.
+- The `branches` scenario checks that each product earns money and that looking for buyers pays off.
+- Not built yet: several products on one site (a list instead of `productId`), a brand per product, parts such as memory and screens as goods of their own (append to `GOODS` and the recipes), stock that loses value, and rivals that add products (`addSales` works for every company).
 
 **Working conditions.** `conditions.ts` holds the mood of the workers, cleanliness and what site upgrades do.
 
@@ -543,6 +557,8 @@ A bonus for a system that is not in the game yet is marked `dormant` in `BONUS_I
 **Good.** Append to `GOODS` in `src/data/goods.ts` with its recipe, and `endProduct` if people buy it, then use it in other recipes or as `product` of a stock. To remove one, take it out of all three.
 
 **Industry, site or factory manager.** Append to `INDUSTRIES`, `SITE_TIERS` or `MANAGER_CANDIDATES` in `src/data/`. The good of an industry must exist. If it is no `endProduct`, the industry is a supplier start by itself, with a reputation instead of a brand. Never rename or delete a shipped industry or site. Managers can go.
+
+**Branch of an industry.** Append to its list in `src/data/industries.ts`, such as `COMPUTERS`. The good needs a `market` in `GOODS`, and events with `goodBuyers` in pairs. To give another industry branches, set `branches` with its present product first. Never rename or delete a shipped one.
 
 **Mine, farm or other source of a raw material.** Append to `MINES` in `src/data/mines.ts`. The good must be `raw`. One can be deleted at any time.
 

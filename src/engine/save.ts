@@ -656,9 +656,12 @@ function hydrateGoods(raw: unknown): GoodsState {
   const saved = toRecord(raw)
   const goods = createGoods()
   for (const [id, good] of Object.entries(goods)) {
-    const { price, quality } = toRecord(saved[id])
+    const { price, quality, buyers } = toRecord(saved[id])
     good.price = clampGoodPrice(toNumber(price, good.price))
     if (isRecord(quality)) good.quality = hydrateQuality(quality)
+    if (isRecord(buyers) && toNumber(buyers.annual, 0, 0) > 0) {
+      good.buyers = { annual: toNumber(buyers.annual, 0, 0), shortage: toNumber(buyers.shortage, 0) }
+    }
   }
   return goods
 }
@@ -679,7 +682,7 @@ function hydrateLines(raw: unknown, fallback: ProductLine[]): ProductLine[] {
   const toLevel = (value: unknown, or: number) =>
     Math.min(MAX_QUALITY, Math.floor(toNumber(value, or, 1)))
   const lines = (Array.isArray(raw) ? raw : []).flatMap((entry): ProductLine[] => {
-    const { goodId, share, quality, aim, technology, suppliers } = toRecord(entry)
+    const { goodId, share, quality, aim, technology, suppliers, demandShare, netMargin } = toRecord(entry)
     if (typeof goodId !== 'string' || !GOODS_BY_ID.has(goodId)) return []
     return [
       {
@@ -688,6 +691,8 @@ function hydrateLines(raw: unknown, fallback: ProductLine[]): ProductLine[] {
         quality: toLevel(quality, 1),
         ...(Number.isFinite(aim) && { aim: toLevel(aim, 1) }),
         technology: toLevel(technology, 1),
+        ...(Number.isFinite(demandShare) && { demandShare: toNumber(demandShare, 0, 0) }),
+        ...(Number.isFinite(netMargin) && { netMargin: Number(netMargin) }),
         suppliers: Object.fromEntries(
           Object.entries(toRecord(suppliers)).filter(
             (link): link is [string, string] => typeof link[1] === 'string',
@@ -758,13 +763,14 @@ function hydrateCompanies(raw: unknown, { stocks }: Market): Record<CompanyId, C
 function hydrateFactory(saved: RawRecord): FactoryState {
   const fresh = createFactory(INDUSTRIES_BY_ID.get(String(saved.industryId)) ?? INDUSTRIES[0])
   const sites = (Array.isArray(saved.sites) ? saved.sites : []).flatMap((entry): FactorySite[] => {
-    const { id, tierId, status, permitTick, lines, building, upgrades } = toRecord(entry)
+    const { id, tierId, productId, status, permitTick, lines, building, upgrades } = toRecord(entry)
     if (typeof id !== 'number' || typeof tierId !== 'string' || !SITE_TIERS_BY_ID.has(tierId)) return []
     if (status !== 'applied' && status !== 'permitted' && status !== 'open') return []
     return [
       {
         id,
         tierId,
+        ...(typeof productId === 'string' && { productId }),
         status,
         permitTick: toNumber(permitTick, 0, 0),
         lines: Math.floor(toNumber(lines, 0, 0)),

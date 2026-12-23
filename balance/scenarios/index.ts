@@ -1,4 +1,5 @@
 import type { Scenario } from '../types'
+import { branches } from './branches'
 import { brands } from './brands'
 import { career } from './career'
 import { events } from './events'
@@ -46,6 +47,7 @@ export const SCENARIOS: readonly Scenario[] = [
   siteUpgrades,
   logistics,
   brands,
+  branches,
   subsidiaries,
   extraMoney,
   takeovers,

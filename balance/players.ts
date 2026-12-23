@@ -39,10 +39,10 @@ import {
 import { FIRM_ID, FUND_ID, getAccount } from '../src/engine/accounts'
 import { getGroupView } from '../src/engine/subsidiaryView'
 import { getMainCompany } from '../src/engine/factory'
-import { getFactoryView } from '../src/engine/factoryView'
+import { getFactoryView, type FactoryView } from '../src/engine/factoryView'
 import { getMaterialsView } from '../src/engine/materialsView'
 import { getNextOfficeTier, getOwnedLevel, getSlotUsage } from '../src/engine/office'
-import type { GameState } from '../src/types/game'
+import type { GameState, GoodId } from '../src/types/game'
 import { getSalary } from '../src/engine/person'
 import { getJobSeekers } from '../src/engine/recruits'
 import { getStakeOptions } from '../src/engine/scouting'
@@ -210,7 +210,20 @@ const FACTORY_RESERVE = 0.12
  * Grows the player's own company: the smallest site first, then lines while there are
  * customers for them, and the largest site it can pay for once there is no room.
  */
-export const growFactory: Player = (state) => {
+export const growFactory: Player = (state) => growWith(state, () => undefined)
+
+/**
+ * The same for a company that can make several things. `pick` says what the next site makes.
+ * Undefined: what the company makes most.
+ */
+export const growProducts =
+  (pick: PickProduct): Player =>
+  (state) =>
+    growWith(state, pick)
+
+type PickProduct = (view: FactoryView) => GoodId | undefined
+
+function growWith(state: GameState, pick: PickProduct): GameState {
   let view = getFactoryView(state)
   if (!view) return state
   const isFull = view.sites.every(
@@ -219,15 +232,19 @@ export const growFactory: Player = (state) => {
   if (isFull) {
     const affordable = view.permits.filter(({ slots, tier }) => slots > 0 && tier.cost < (view?.cash ?? 0))
     const permit = view.sites.length === 0 ? affordable[0] : affordable.at(-1)
-    if (permit) state = attempt(state, applyForPermit(state, permit.tier.id))
+    if (permit) state = attempt(state, applyForPermit(state, permit.tier.id, pick(view)))
   }
   for (const { id, canOpen } of view.sites) if (canOpen) state = attempt(state, openSite(state, id))
 
   view = getFactoryView(state)
-  if (!view || view.linesShare > 1.3) return state
-  const { industry, cash, sites } = view
-  const canPay = cash - industry.line.cost > industry.foundingLoan * FACTORY_RESERVE
-  const site = canPay && sites.find(({ maxBuy }) => maxBuy > 0)
+  if (!view) return state
+  const { industry, cash, sites, branches, linesShare } = view
+  const site = sites.find(({ maxBuy, product }) => {
+    const own = branches.find((branch) => branch.product.goodId === product.goodId)
+    // The first line of a product brings its first customers.
+    const share = own ? (own.own?.linesShare ?? (own.building > 0 ? Infinity : 0)) : linesShare
+    return maxBuy > 0 && share <= 1.3 && cash - product.line.cost > industry.foundingLoan * FACTORY_RESERVE
+  })
   return site ? attempt(state, buyLines(state, site.id, 1)) : state
 }
 

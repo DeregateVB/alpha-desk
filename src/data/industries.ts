@@ -1,4 +1,48 @@
-import type { IndustryDefinition } from '../types/game'
+import type { IndustryDefinition, ProductBranch } from '../types/game'
+
+/** What a maker of computers can build. Append to add a branch. Its good needs a `market`. */
+const COMPUTERS: readonly [ProductBranch, ...ProductBranch[]] = [
+  {
+    goodId: 'office-pcs',
+    name: 'Office computers',
+    description: 'Large orders and calm prices. Little profit on each one, so it takes many.',
+    netMargin: 0.19,
+    marketAnnual: 900_000_000,
+    line: { name: 'Office line', cost: 480_000, revenueAnnual: 2_000_000, area: 180, upkeepAnnual: 30_000, buildDays: 10 },
+  },
+  {
+    goodId: 'gaming-pcs',
+    name: 'Gaming computers',
+    description: 'Players want the newest and pay for it. Demand jumps up and down with the games.',
+    netMargin: 0.25,
+    marketAnnual: 350_000_000,
+    line: { name: 'Gaming line', cost: 620_000, revenueAnnual: 1_700_000, area: 180, upkeepAnnual: 45_000, buildDays: 12 },
+  },
+  {
+    goodId: 'laptops',
+    name: 'Laptops',
+    description: 'The largest group of buyers. Difficult to build, so the lines are expensive.',
+    netMargin: 0.23,
+    marketAnnual: 1_200_000_000,
+    line: { name: 'Laptop line', cost: 950_000, revenueAnnual: 2_400_000, area: 160, upkeepAnnual: 80_000, buildDays: 16 },
+  },
+  {
+    goodId: 'workstations',
+    name: 'Workstations',
+    description: 'The best margins, but there are few buyers, and they know exactly what is good.',
+    netMargin: 0.3,
+    marketAnnual: 60_000_000,
+    line: { name: 'Workstation line', cost: 560_000, revenueAnnual: 1_300_000, area: 180, upkeepAnnual: 45_000, buildDays: 12 },
+  },
+  {
+    goodId: 'servers',
+    name: 'Servers',
+    description: 'Data centers order a lot and never forget a failure. Expensive lines that need space.',
+    netMargin: 0.26,
+    marketAnnual: 1_500_000_000,
+    line: { name: 'Server line', cost: 1_500_000, revenueAnnual: 4_000_000, area: 320, upkeepAnnual: 130_000, buildDays: 20 },
+  },
+]
 
 /**
  * What the player's own company can make. The industries are different on purpose,
@@ -81,6 +125,16 @@ export const INDUSTRIES: readonly [IndustryDefinition, ...IndustryDefinition[]] 
     dirtLoss: 0.2,
     permitTimeMult: 1,
     line: { name: 'Assembly line', cost: 700_000, revenueAnnual: 2_000_000, area: 180, upkeepAnnual: 45_000, buildDays: 12 },
+  },
+  {
+    ...COMPUTERS[0],
+    id: 'computers',
+    name: 'Computers',
+    description: 'Needs many inputs, and has the most ways to go. Start with one kind of computer and add others whenever you see a chance.',
+    branches: COMPUTERS,
+    foundingLoan: 3_000_000,
+    dirtLoss: 0.15,
+    permitTimeMult: 1,
   },
   {
     id: 'medicine',
