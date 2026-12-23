@@ -1,0 +1,287 @@
+import { formatBonus, formatDays, formatPercent, formatWholeMoney } from '../components/format'
+import {
+  BURNOUT_OUTPUT_LOSS,
+  MIN_MORALE_OUTPUT,
+  PEOPLE_PER_CLEANER,
+  RESEARCH_MAX_BOOST,
+  RISK_REVIEW_DAYS,
+  RISK_STOP_DAYS,
+  SCOUT_INTERVAL_DAYS,
+  SCOUT_SAMPLE,
+  SELF_CLEANING_TEAM,
+  STAFF_XP_PER_SECOND,
+  EARLY_POINT_LEVELS,
+  LATE_POINT_INTERVAL,
+} from '../data/config'
+import { LEVEL_REWARDS, MOMENT_CHANCE } from '../data/experience'
+import { PERSONAL_ITEMS } from '../data/items'
+import { ROLES } from '../data/roles'
+import { JUDGMENT_ERROR, NOTICE_CHANCE, RISK_LIMIT, TEMPTATION } from '../data/skillCurves'
+import { LINE_LEVELS } from '../data/skillLines'
+import { SKILL_LABELS, SKILL_NOTES } from '../data/staff'
+import { TRAIT_RARITIES, TRAITS } from '../data/traits'
+import { getRewards } from '../engine/experience'
+import { getModifiers } from '../engine/modifiers'
+import { getBonusViews } from '../engine/selectors'
+import { onlyOn } from '../engine/switches'
+import type { StaffRole, StaffSkill } from '../types/game'
+import { atSkills, percent } from './text'
+import type { Topic } from './types'
+
+const RARITY_WEIGHTS = Object.values(TRAIT_RARITIES).reduce((sum, { weight }) => sum + weight, 0)
+
+const getSkills = (role: StaffRole) => ({
+  title: 'Skills that count',
+  entries: () =>
+    ROLES[role].skills.map((skill) => ({ name: SKILL_LABELS[skill], text: SKILL_NOTES[skill] })),
+})
+
+/** What only this role can do once they have the level for it. */
+const getSpecials = (role: StaffRole) =>
+  getRewards(role)
+    .filter(({ moment, roles }) => roles && moment?.chance === 1)
+    .map(({ level, name, description }) => `${name}, from level ${level}: ${description}`)
+
+/** The people who work for the player, and how they tick. */
+export const PEOPLE = {
+  skill: {
+    title: 'Skill',
+    short: 'How good someone is, from 1 to 99. More skill makes a good choice more likely, but never certain.',
+    more: ['The bright bar grows fastest. On each assignment other skills count.'],
+    list: {
+      title: 'All skills in the office',
+      entries: () =>
+        (Object.keys(SKILL_LABELS) as StaffSkill[]).map((id) => ({
+          name: SKILL_LABELS[id],
+          text: SKILL_NOTES[id],
+        })),
+    },
+    related: ['decisions', 'level', 'assignment'],
+  },
+  decisions: {
+    title: 'How people decide',
+    short: 'Everyone does what they believe is best. Skill decides how much they see and how well they judge it.',
+    sums: [
+      `First, what they notice. The chance to see each option: ${atSkills(NOTICE_CHANCE)}.`,
+      `Then, what they think it is worth. A guess is usually off by ${atSkills(JUDGMENT_ERROR)}.`,
+      `Then, what tempts them, such as a stock that everyone talks about. They fall for ${atSkills(TEMPTATION)}.`,
+      'Some people also lean in a direction, for example toward spending less. A much better option still wins.',
+      'They pick what looks best. If nothing looks better than doing nothing, they do nothing.',
+    ],
+    related: ['skill', 'desk'],
+  },
+  trader: {
+    title: 'Trader',
+    needs: 'role:trader',
+    short: 'Buys and sells stocks for you. Nobody else in the office can.',
+    more: ['Beginners often lose money. They get better with every level.'],
+    sums: getSpecials('trader'),
+    list: getSkills('trader'),
+    tab: 'staff',
+    related: ['desk', 'style', 'budget', 'assignment'],
+  },
+  analyst: {
+    title: 'Analyst',
+    needs: 'role:analyst',
+    short: 'Never trades, but makes traders better. Also hears news early and finds unknown companies.',
+    sums: [
+      `On stocks that both cover, a trader comes up to ${percent(RESEARCH_MAX_BOOST)} closer to top skill. Only the best analyst counts for each stock.`,
+      `Someone who covers a sector or everything looks at ${SCOUT_SAMPLE} small companies in ${formatDays(SCOUT_INTERVAL_DAYS)}, and brings you the best one if it is good enough.`,
+      ...getSpecials('analyst'),
+    ],
+    list: getSkills('analyst'),
+    tab: 'staff',
+    related: ['news', 'assignment'],
+  },
+  riskOfficer: {
+    title: 'Risk officer',
+    needs: 'role:riskOfficer',
+    short: 'The only one who can stop your traders. Closes dangerous trades, so losses stay smaller. One is enough.',
+    sums: [
+      `Limits how much of the money goes into one stock: ${atSkills(RISK_LIMIT)}.`,
+      `Looks at all open trades every ${formatDays(RISK_REVIEW_DAYS)} and may close one. Nobody may buy it back for ${formatDays(RISK_STOP_DAYS)}.`,
+      'Large trades and wild stocks count as more dangerous. A weak officer panics after a fall.',
+      'Helps weak traders most. Strong ones lose some big wins.',
+      ...getSpecials('riskOfficer'),
+    ],
+    list: getSkills('riskOfficer'),
+    tab: 'staff',
+    related: ['desk'],
+  },
+  officeManager: {
+    title: 'Office manager',
+    needs: 'role:officeManager',
+    short: 'The only one who hires cleaners. Keeps everyone fresh, which pays off in a large office. One is enough.',
+    sums: [
+      `One cleaner is enough for ${PEOPLE_PER_CLEANER} people. A good manager hires no more than it takes.`,
+      ...getSpecials('officeManager'),
+    ],
+    list: getSkills('officeManager'),
+    tab: 'staff',
+    related: ['cleanliness', 'burnout'],
+  },
+  recruits: {
+    title: 'People who look for a job',
+    short: 'Some wait for you as long as it takes. Others find another job after a while, and new ones come.',
+    more: ['The price follows from what everyone can see. So someone cheap can still have a lot of potential.'],
+    needs: 'feature:recruits',
+    tab: 'staff',
+    related: ['potential', 'perks'],
+  },
+  teamwork: {
+    title: 'Who helped whom',
+    short: 'Shows what a colleague changed: a trade that the trader would have missed, or did not dare to make.',
+    sums: [
+      'For each choice, the game also works out what the person would have done alone, with the same luck. The difference is what the help did.',
+    ],
+    tab: 'staff',
+    related: ['analyst', 'decisions'],
+  },
+  assignment: {
+    title: 'Assignment',
+    short: 'What someone works on: the whole portfolio, one sector or a single stock.',
+    more: ['The narrower it is, the better they do it, but the fewer chances they have. Other skills count on each.'],
+    tab: 'staff',
+    related: ['skill', 'desk'],
+  },
+  level: {
+    title: 'Level and XP',
+    short: 'People get better by working. Levels bring skill, points for the skill tree and a higher salary.',
+    sums: [
+      `Work brings ${STAFF_XP_PER_SECOND} XP each second, changed by bonuses. People who rest learn nothing.`,
+      'What happens to them brings more. Hard times and bad losses teach the most.',
+      'Each level takes more XP than the one before, and brings a little less skill. No skill can pass the potential.',
+    ],
+    tab: 'staff',
+    related: ['skillTree', 'levelRewards', 'potential'],
+  },
+  levelRewards: {
+    title: 'What levels open',
+    short: 'Some levels open something extra. How often it works still depends on skill.',
+    sums: [`Chance of a special moment, whenever there is an occasion: ${atSkills(MOMENT_CHANCE)}.`],
+    list: {
+      title: 'All of them',
+      entries: () =>
+        LEVEL_REWARDS.map(({ level, name, description, roles }) => ({
+          name: `Level ${level}: ${name}`,
+          text: roles ? `${roles.map((role) => ROLES[role].plural).join(', ')}. ${description}` : description,
+        })),
+    },
+    tab: 'staff',
+    related: ['level', 'items'],
+  },
+  perks: {
+    title: 'Perks',
+    needs: 'feature:traits',
+    short: 'What someone is born with. Perks never change, and good ones are rare.',
+    more: ['People with rare perks cost more to hire, but look for a job longer.'],
+    sums: [
+      `Out of 100 perks: ${Object.values(TRAIT_RARITIES).map(({ name, weight }) => `${name.toLowerCase()} ${formatPercent(weight / RARITY_WEIGHTS, 0).replace('%', '')}`).join(', ')}.`,
+    ],
+    list: {
+      title: 'All perks',
+      entries: () =>
+        onlyOn('perk', TRAITS).map(({ name, rarity, description }) => ({
+          name,
+          text: `${TRAIT_RARITIES[rarity].name}. ${description}`,
+        })),
+    },
+    related: ['skillTree', 'items'],
+  },
+  potential: {
+    title: 'Potential',
+    short: 'The most that any skill of this person can reach. The guess gets better with each level.',
+    tab: 'staff',
+    related: ['level', 'skill'],
+  },
+  skillTree: {
+    title: 'Skill tree',
+    needs: 'feature:skillTrees',
+    short: 'Decides how someone works. Levels bring points, and each branch is best in another situation.',
+    more: [
+      'A plan spends new points by itself, in the order that you pick.',
+      'At some steps a person can only take one of two ways. A plan lets them choose, or you teach them the one you want.',
+      'You can reset a branch to get its points back, but that is expensive.',
+    ],
+    tab: 'staff',
+    sums: [
+      `Each level up to ${EARLY_POINT_LEVELS} brings a point, and then every ${LATE_POINT_INTERVAL} levels.`,
+      'Nobody ever gets enough points for the whole tree, so everyone turns out different.',
+    ],
+    related: ['level', 'skillLine', 'stacking'],
+  },
+  skillLine: {
+    title: 'Skill line',
+    needs: 'feature:skillLines',
+    short: 'A branch of their own that people find in themselves at work. Nobody knows it when you hire them.',
+    more: [
+      'It is an extra way to spend the same points, so it never makes anyone worse.',
+      'Someone who becomes a CEO finds another one, because a new job brings out another side.',
+    ],
+    sums: [`It shows somewhere between level ${LINE_LEVELS.min} and ${LINE_LEVELS.max}. Rare lines are as seldom as rare perks.`],
+    tab: 'staff',
+    related: ['skillTree', 'perks', 'level'],
+  },
+  morale: {
+    title: 'Morale',
+    short: 'How happy someone is at work. Happy people get more done and tire more slowly.',
+    sums: [
+      `At full morale people do all they can, and at none ${percent(MIN_MORALE_OUTPUT)} of it.`,
+      'It moves slowly. Burnout and unpaid costs pull it down, and rest lifts it.',
+    ],
+    tab: 'staff',
+    related: ['burnout', 'unpaid', 'cleanliness'],
+  },
+  burnout: {
+    title: 'Burnout',
+    short: 'How tired someone is. It grows with work and goes away with rest.',
+    sums: [
+      `At full burnout only ${percent(1 - BURNOUT_OUTPUT_LOSS)} of the work gets done, and the person has to rest until they are better.`,
+      'It grows faster with bad morale, and slowly while the team is small.',
+    ],
+    tab: 'staff',
+    related: ['morale'],
+  },
+  items: {
+    title: 'Personal items',
+    needs: 'feature:items',
+    short: 'People earn them by what happens to them at work. Each has a good and a bad side.',
+    more: ['You decide which ones are in use. They belong to the person and leave with them.'],
+    list: {
+      title: 'All items',
+      entries: () => onlyOn('perk', PERSONAL_ITEMS).map(({ name, description }) => ({ name, text: description })),
+    },
+    tab: 'staff',
+    related: ['stacking'],
+  },
+  cleanliness: {
+    title: 'Clean office',
+    needs: 'feature:cleanliness',
+    short: 'In a clean office people tire more slowly and are happier.',
+    sums: [
+      `Up to ${SELF_CLEANING_TEAM} people keep it in order by themselves. A larger team needs cleaners, or it gets dirtier.`,
+    ],
+    tab: 'office',
+    related: ['officeManager', 'morale', 'burnout'],
+  },
+  bonuses: {
+    title: 'Bonuses of the firm',
+    short: 'What your people, your office and your gear do for everyone.',
+    now: (state) =>
+      getBonusViews(getModifiers(state)).map((bonus) => ({
+        label: bonus.label,
+        value: formatBonus(bonus),
+      })),
+    tab: 'office',
+    related: ['stacking'],
+  },
+  stacking: {
+    title: 'How bonuses add up',
+    short: 'Bonuses of one kind are added together. Cuts get weaker the more you have, so nothing ever becomes free.',
+    sums: [
+      'Twice +10% is +20%.',
+      `Twice −50% leaves a third, not nothing: ${formatWholeMoney(300)} become ${formatWholeMoney(100)}.`,
+    ],
+    related: ['bonuses', 'skillTree', 'items'],
+  },
+} satisfies Record<string, Topic>

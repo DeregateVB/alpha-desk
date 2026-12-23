@@ -5,6 +5,7 @@ import { formatMinuteRate, formatWholeMoney, PER } from './format'
 import { Potential } from './Potential'
 import { SkillBars } from './SkillBars'
 import { Sprite } from './Sprite'
+import { Traits } from './Traits'
 
 /** On every tab while nobody works for the firm, because then nothing happens at all. */
 export function FirstHire({ snapshot }: { snapshot: GameSnapshot }) {
@@ -37,6 +38,7 @@ export function FirstHire({ snapshot }: { snapshot: GameSnapshot }) {
             </div>
             <p className="mt-3 grow text-xs">{intern.story}</p>
             <SkillBars skills={intern.skills} />
+            <Traits traits={intern.traits} />
             <Potential guess={intern.potential} />
             <button
               type="button"

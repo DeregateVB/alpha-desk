@@ -172,6 +172,8 @@ export const DEFAULT_BUDGET_SHARE = 0.5
 /** Smallest purchase, in dollars. */
 export const MIN_DESK_ORDER = 100
 export const DESK_LOG_LENGTH = 40
+/** Market days for which the line about what just happened shows the same thing. */
+export const HAPPENING_DAYS = 6
 /** Share of the gap to top skill that a top analyst closes for a trader. */
 export const RESEARCH_MAX_BOOST = 0.5
 
@@ -284,6 +286,8 @@ export const SHORTAGE_PRICE = 0.15
 /** How fast buyers get used to what is on sale, per year. So no shortage lasts forever. */
 export const BUYER_PATIENCE = 0.4
 export const MAX_SHORTAGE = 0.7
+/** How much of a shortage of a product reaches the makers of its parts. */
+export const PARTS_PULL = 0.4
 /** Sales per year of makers in the rest of the world, in dollars. */
 export const OUTSIDE_SALES = 2_000_000_000
 /** A product is at most this much better than its worst key input. 0 = both need the same level. */
@@ -530,11 +534,28 @@ export const LEADER_REACH = 0.85
 export const LEADER_STRETCH = 0.85
 /** How often the leader of a region looks for people to hire. */
 export const LEADER_REVIEW_DAYS = 30
+/** Lines that a leader thinks about buying at once, and the years in which they should pay off. */
+export const LEADER_LINE_STEPS: readonly number[] = [1, 2, 5, 10, 20]
+export const LEADER_LINE_YEARS = 4
+/** Most of the company's cash that a leader may spend on lines at once. The player picks one. */
+export const LEADER_SPENDING: readonly number[] = [0, 0.1, 0.25, 0.5]
+export const USUAL_LEADER_SPENDING = 0.25
 /** How far the skill of someone else of the same grade can be off, and what one point does to the wage. */
 export const STAND_IN_SKILL_SPREAD = 4
 export const STAND_IN_WAGE_PER_SKILL = 0.04
 /** How long someone who is only passing through looks for a job in a factory. */
 export const VISITOR_STAY_DAYS = 480
+/** Days of working together until nothing about someone is hidden any more. */
+export const INSIGHT_FULL_DAYS = 900
+/** The first day on which a hidden perk can show. */
+export const HIDDEN_TRAIT_MIN_DAYS = 60
+/** How often someone who knows people talks to one of them. */
+export const INTERVIEW_INTERVAL_DAYS = 10
+/** One talk is worth this many days of working together, plus more for skill. */
+export const INTERVIEW_DAYS = 60
+export const INTERVIEW_SKILL_DAYS = 240
+/** How far off zero an opinion must be before it is more than "nothing special". */
+export const CLEAR_OPINION = 0.4
 /** Experience of the people who run a factory, once it has a line. They need as much as staff. */
 export const KEY_XP_PER_DAY = 2
 export const KEY_SKILL_GAIN_PER_LEVEL = 2
@@ -664,7 +685,16 @@ export const SCOUT_HYPE_SCALE = 3
 
 // Decisions. How they are made is in `decision.ts`.
 /** What a full leaning adds to an option that goes fully its way, as a share of what is at stake. */
-export const LEANING_STRENGTH = 0.3
+export const LEANING_STRENGTH = 0.4
+/** Trust in the player from 0 to 1. It is also how much of a wish counts. */
+export const START_TRUST = 0.5
+/** What a free hand adds, and a wish that is just what someone wants. The opposite costs the same. */
+export const FREE_HAND_TRUST = 0.25
+export const TRUST_FIT = 0.4
+/** Share of the way to the trust that the player deserves, per year. */
+export const TRUST_IN_PLAYER_SPEED = 1.5
+/** Lost at once with each new wish. */
+export const WISH_CHANGE_TRUST = 0.06
 
 // Bonuses. How they stack is in `stacking.ts`.
 /** Bonuses never raise a chance or a share of people above this. */

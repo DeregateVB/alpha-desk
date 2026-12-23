@@ -1,9 +1,12 @@
 import { REGIONS } from '../data/regions'
 import { SITE_TIERS } from '../data/sites'
-import type { FactoryState, GameState, ProductBranch, RegionDefinition, SiteTier } from '../types/game'
+import { LEADER_SPENDING } from '../data/config'
+import { WISHES } from '../data/wishes'
+import type { FactoryState, GameState, JournalKind, ProductBranch, RegionDefinition, SiteTier, WishDefinition } from '../types/game'
 import { getLeaderLeanings } from './candidates'
 import { getBranch, getLineSlots, getMainCompany, getPermitDays, getSiteCost } from './factory'
 import { getMainGood } from './goods'
+import { createMind, describeCharacter, getDeservedTrust, getTrustReasons, getWish } from './minds'
 import { viewSeat, type SeatView } from './plantView'
 import { getLeaderSlot, getRegionSites, getRegionState, HOME_REGION } from './regions'
 import { getFactoryBonuses, type BonusView } from './selectors'
@@ -23,8 +26,24 @@ export interface RegionView {
   permits: PermitView[]
   /** Null at home, or while no plant stands there. */
   leaderSeat: SeatView | null
-  /** Whom the leader hired lately, the newest first. */
-  hired: { key: string; tick: number; text: string }[]
+  /** Null without a leader. */
+  mind: MindView | null
+  /** What the leader decided lately and why, the newest first. */
+  decided: { key: string; tick: number; text: string }[]
+}
+
+/** What the player asks a leader for, and how far they listen. */
+export interface MindView {
+  character: string
+  wishId: string | null
+  wishes: readonly WishDefinition[]
+  trust: number
+  /** Where trust is going. */
+  deserved: number
+  reasons: { label: string; change: number }[]
+  /** Of the company's cash, for lines at once. */
+  spending: number
+  spendingOptions: readonly number[]
 }
 
 /** A site that the player can apply for. */
@@ -38,17 +57,11 @@ export interface PermitView {
   canApply: boolean
 }
 
-const HIRED_SHOWN = 3
+const DECIDED_SHOWN = 5
+const LEADER_KINDS: ReadonlySet<JournalKind> = new Set(['leaderHired', 'leaderBuilt'])
 
 const viewChange = (label: string, factor: number): BonusView[] =>
   factor === 1 ? [] : [{ label, change: factor - 1, seconds: null, dormant: false }]
-
-/** What a leader is like to work for, from their character. */
-export function describeCharacter(id: string): string | null {
-  const { generous = 0 } = getLeaderLeanings({ id })
-  if (generous === 0) return null
-  return generous > 0 ? 'Likes to hire expensive people' : 'Hates to pay high wages'
-}
 
 /** `product` is what the new site makes at first. */
 const getPermits = (
@@ -84,13 +97,30 @@ function getLeaderSeat(
       id: getLeaderSlot(region),
       name: `Leader of the ${region.name}`,
       description:
-        'Hires a team for each plant here when it is worth the wages, and looks after plants without a manager. A better one chooses better, and people everywhere here get more done. What the leader learns counts for all plants here.',
+        'Hires a team for each plant here when it is worth the wages, buys lines, and looks after plants without a manager. A better one chooses better, and people everywhere here get more done. What the leader learns counts for all plants here.',
     },
     leader && { person: leader, skill: leader.skill, how: 'job' },
   )
   return {
     ...seat,
-    candidates: seat.candidates.map((candidate) => ({ ...candidate, note: describeCharacter(candidate.manager.id) })),
+    candidates: seat.candidates.map((candidate) => ({ ...candidate, note: describeCharacter(getLeaderLeanings(candidate.manager)) || null })),
+  }
+}
+
+function getMindView(factory: FactoryState, region: RegionDefinition): MindView | null {
+  const now = getRegionState(factory, region)
+  if (!now?.leader) return null
+  const character = getLeaderLeanings(now.leader)
+  const mind = now.leader.mind ?? createMind()
+  return {
+    character: describeCharacter(character),
+    wishId: getWish(mind)?.id ?? null,
+    wishes: WISHES,
+    trust: mind.trust,
+    deserved: getDeservedTrust(character, mind),
+    reasons: getTrustReasons(character, mind),
+    spending: now.spending,
+    spendingOptions: LEADER_SPENDING,
   }
 }
 
@@ -115,11 +145,11 @@ export const getRegionViews = (state: GameState, factory: FactoryState, cash: nu
       lines: open.reduce((sum, { lines }) => sum + lines, 0),
       permits: getPermits(factory, product, region, cash),
       leaderSeat: !isHome && open.length > 0 ? getLeaderSeat(state, factory, region, cash) : null,
-      hired: state.journal
-        .filter(({ kind, subjectId }) => kind === 'leaderHired' && subjectId === id)
-        .slice(-HIRED_SHOWN)
-        .reverse()
-        .map(({ tick, label, targetId }) => ({ key: `${tick}-${targetId}`, tick, text: label })),
+      mind: isHome ? null : getMindView(factory, region),
+      decided: state.journal
+        .filter(({ kind, subjectId }) => LEADER_KINDS.has(kind) && subjectId === id)
+        .slice(0, DECIDED_SHOWN)
+        .map(({ tick, label, targetId }, i) => ({ key: `${tick}-${targetId}-${i}`, tick, text: label })),
     }
   })
 }

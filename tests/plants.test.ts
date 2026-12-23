@@ -91,7 +91,7 @@ test('what a team learned counts for its own plant', () => {
   if (!branch) throw new Error('No branch')
   const hired = unwrap(hireKeyPerson(start(), 'floor', 'floor-mei', 2))
   const ready = withFactory(hired, (factory) =>
-    changeKeyPerson(factory, 'floor', (person) => ({ ...person, level: 5 }), 2),
+    changeKeyPerson(factory, 'floor', (person) => ({ ...person, level: 5, traits: [] }), 2),
   )
   expect(learnKeySkill(ready, 'floor', branch.id).ok).toBe(false)
   const { factory } = main(unwrap(learnKeySkill(ready, 'floor', branch.id, 2)))

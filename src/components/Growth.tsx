@@ -1,6 +1,7 @@
 import { useId } from 'react'
 import type { GrowthView } from '../engine/selectors'
 import { formatPercent } from './format'
+import { topicHint } from './hints'
 
 interface GrowthProps {
   /** Whose level it is. */
@@ -26,7 +27,7 @@ export function Growth({ name, view, onTeach }: GrowthProps) {
       {teaching && <TeachingSelect name={name} teaching={teaching} onTeach={onTeach} />}
       {opened.length > 0 && (
         <details>
-          <summary className="cursor-pointer rounded py-1 hover:bg-raised">
+          <summary className="cursor-pointer rounded py-1 hover:bg-raised" {...topicHint('levelRewards')}>
             <span className="font-semibold">Opened by level</span>{' '}
             <span className="text-muted">
               {opened.length}

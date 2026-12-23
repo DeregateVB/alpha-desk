@@ -1,3 +1,4 @@
+import type { FeatureId } from '../data/features'
 import type { GameModifiers, GameState } from '../types/game'
 import { runAfkTick, trackPace } from './afk'
 import { runAutomation } from './automation'
@@ -22,6 +23,7 @@ import { getModifiers } from './modifiers'
 import { updateProductMarkets } from './productMarkets'
 import { updateQuality } from './qualityMarket'
 import { updateRecruits } from './recruits'
+import { updateInsight } from './insight'
 import { runRegions } from './regionStage'
 import { repayRescue } from './rescue'
 import { planResearch } from './research'
@@ -30,44 +32,49 @@ import { runSubsidiaries } from './subsidiaries'
 import { processStaff } from './staff'
 import { updateStakes } from './stakes'
 import { processBankruptcies } from './stockMarket'
+import { whenOn } from './switches'
 import { followNews } from './tips'
 import { processUpkeep } from './upkeep'
 
 export type TickStage = (state: GameState, dt: number, mods: GameModifiers) => GameState
 
+/** A stage that runs only while its feature is on. */
+const partOf = (id: FeatureId, stage: TickStage): TickStage => whenOn(id, stage, (state) => state)
+
 /** Order matters. Each stage sees the result of the stages before it. */
 const STAGES: readonly TickStage[] = [
   updateMacro,
-  processEvents,
-  followNews,
+  partOf('events', processEvents),
+  partOf('newsAnalysts', followNews),
   updateProductMarkets,
   updateGoods,
   growCompanies,
   planResearch,
   runDepartments,
   updateQuality,
-  updateBrands,
-  runMaterials,
+  partOf('brands', updateBrands),
+  partOf('materials', runMaterials),
   runSubsidiaries,
-  runFactories,
+  partOf('ownCompany', runFactories),
   runRegions,
   processBankruptcies,
-  processFoundings,
+  partOf('founding', processFoundings),
   updateStakes,
-  runScouting,
+  partOf('hiddenGems', runScouting),
   publishReports,
   updateMarket,
   processDividends,
-  runHousekeeping,
+  partOf('cleanliness', runHousekeeping),
   processStaff,
-  awardItems,
-  updateRecruits,
-  runAutomation,
+  partOf('items', awardItems),
+  partOf('recruits', updateRecruits),
+  partOf('hiddenSides', updateInsight),
+  partOf('automation', runAutomation),
   processUpkeep,
-  runFund,
-  runClients,
+  partOf('hedgeFund', runFund),
+  partOf('clients', runClients),
   followPath,
-  repayRescue,
+  partOf('rescueLoan', repayRescue),
   trackPace,
 ]
 

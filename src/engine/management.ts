@@ -37,6 +37,7 @@ import { getResearchCost, getUsualResearch } from './research'
 import { nextGaussian, nextUniform } from './rng'
 import { getOwnPath, getSkillTree } from './skillTree'
 import { stackModifiers } from './stacking'
+import { onlyOn } from './switches'
 
 /**
  * The people who run a subsidiary. The CEO is the only one that the owner picks. They
@@ -82,7 +83,7 @@ export function getManagementModifiers({ management }: CompanyState): Readonly<C
 /** How well a job is done, by whoever has it or by the CEO on the side. Null: no such team. */
 export function getDutySkill({ management }: CompanyState, duty: ManagementDuty): number | null {
   if (!management) return null
-  const post = MANAGEMENT_POSTS.find((entry) => entry.duty === duty)
+  const post = onlyOn('job', MANAGEMENT_POSTS).find((entry) => entry.duty === duty)
   const person = post && management.team[post.id]
   return person?.skill ?? Math.max(MIN_SKILL, management.ceo.skill * SIDE_JOB_SKILL)
 }
@@ -261,7 +262,7 @@ export function runManagement(state: GameState, company: CompanyState): CompanyS
   let { management } = learnInTeam(company)
   if (!management) return company
   if (state.tick >= management.reviewTick) {
-    for (const post of MANAGEMENT_POSTS) {
+    for (const post of onlyOn('job', MANAGEMENT_POSTS)) {
       management = reviewPost(state, company, management, post, String(state.tick))
     }
     management = { ...management, reviewTick: state.tick + TEAM_REVIEW_DAYS * TICKS_PER_DAY }

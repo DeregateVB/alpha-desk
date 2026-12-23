@@ -8,6 +8,8 @@ import {
   hireKeyPerson,
   learnKeySkill,
   openSite,
+  setLeaderSpending,
+  setLeaderWish,
   type ActionResult,
 } from '../src/engine/actions'
 import { getFactoryCosts, getMainCompany, getPlantLeadership } from '../src/engine/factory'
@@ -169,11 +171,44 @@ describe('leaders', () => {
     expect(getKeyPersonIn(main(without).factory, SLOT)).toBeUndefined()
   })
 
-  test('are shown with whom they hired', () => {
+  test('buy lines with the share of the cash that they may spend', () => {
+    const hungry = (state: GameState) => {
+      const { id, company } = main(state)
+      return { ...state, companies: { ...state.companies, [id]: { ...company, demandAnnual: company.demandAnnual * 3 } } }
+    }
+    const roomy = withFactory(start(2), (factory) => ({
+      ...factory,
+      sites: factory.sites.map((site) => ({ ...site, tierId: 'plant' })),
+    }))
+    const led = hungry(withLeader(roomy))
+    const count = (state: GameState) =>
+      main(state).factory.sites.reduce((sum, { lines, building }) => sum + lines + building.length, 0)
+    const grown = runDays(led, 2)
+    expect(count(grown)).toBeGreaterThan(count(led))
+    expect(grown.journal.find(({ kind }) => kind === 'leaderBuilt')?.label).toContain('"')
+    expect(siteOf(grown, 1).building).toHaveLength(0)
+    const stopped = unwrap(setLeaderSpending(led, REGION.id, 0))
+    expect(count(runDays(stopped, 2))).toBe(count(led))
+    expect(setLeaderSpending(led, REGION.id, 0.33).ok).toBe(false)
+  })
+
+  test('hear what the player asks for, and remember it in a save', () => {
+    const led = withLeader(start(2))
+    expect(setLeaderWish(start(2), REGION.id, 'grow').ok).toBe(false)
+    expect(setLeaderWish(led, HOME_REGION.id, 'grow').ok).toBe(false)
+    expect(setLeaderWish(led, REGION.id, 'fly').ok).toBe(false)
+    const asked = runDays(unwrap(setLeaderWish(led, REGION.id, 'grow')), 2)
+    const { mind } = getKeyPersonIn(main(asked).factory, SLOT) ?? {}
+    expect(mind?.wishId).toBe('grow')
+    const loaded = migrateSave(JSON.parse(JSON.stringify(asked)))
+    expect(loaded && getKeyPersonIn(main(loaded).factory, SLOT)?.mind).toEqual(mind)
+  })
+
+  test('are shown with what they decided', () => {
     const view = getFactoryView(runDays(withLeader(start(2), GOOD.id), 65))
     const region = view?.regions.find(({ id }) => id === REGION.id)
     expect(region?.leaderSeat?.person?.id).toBe(GOOD.id)
-    expect(region?.hired.length).toBeGreaterThan(0)
+    expect(region?.decided.length).toBeGreaterThan(0)
     expect(view?.regions[0]?.leaderSeat).toBeNull()
   })
 })

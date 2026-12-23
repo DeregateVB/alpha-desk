@@ -17,6 +17,7 @@ import { createMacroState } from './macro'
 import { clampPrice, computeEtfPrice } from './market'
 import { createRecruits } from './recruits'
 import { createRiskState } from './riskOffice'
+import { createInsight } from './insight'
 import { createScouting } from './scouting'
 import { createMoments } from './moments'
 import { createTips } from './tips'
@@ -50,9 +51,11 @@ export function createInitialState(seed: number = Date.now()): GameState {
     rescue: null,
     fund: null,
     desk: createDeskState(),
+    influence: [],
     firmPath: createFirmPath(),
     clients: createClients(seed),
     scouting: createScouting(seed),
+    insight: createInsight(seed),
     stakes: [],
     office: { tierId: OFFICE_TIERS[0].id, owned: [], installedIds: [], housekeeping: createHousekeeping(seed) },
     risk: createRiskState(),

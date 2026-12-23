@@ -21,6 +21,7 @@ import type {
 import { FIRM_ID } from './accounts'
 import type { Market } from './listings'
 import { getPersonModifiers } from './person'
+import { isOn } from './switches'
 
 /** Facts about one person, shared by the stages, actions, modifiers and UI. */
 
@@ -52,7 +53,8 @@ export function createStaffMember(
   return { ...person, ...fresh, skills: { ...person.skills } }
 }
 
-export const isWorking = (member: StaffMember): boolean => !member.resting && !member.burnedOut
+export const isWorking = (member: StaffMember): boolean =>
+  !member.resting && !member.burnedOut && isOn('role', member.role)
 
 /** Output compared with a fresh, delighted person without perks. */
 export function getOutput(member: StaffMember): number {

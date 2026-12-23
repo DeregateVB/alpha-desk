@@ -1,0 +1,43 @@
+/**
+ * Every feature that can be switched off as a whole, and what happens without it.
+ * `switches.ts` reads this list. A new feature is one entry here, and then its stage,
+ * its sources and the actions that start it ask for it.
+ */
+export interface FeatureDefinition {
+  name: string
+  /** What the game does while it is off, for whoever tests the balance. */
+  whenOff: string
+}
+
+export const FEATURES = {
+  events: { name: 'Events', whenOff: 'Nothing happens in the world. Running events pause.' },
+  newsAnalysts: { name: 'Early news and rumours', whenOff: 'Analysts hear nothing early, and nobody acts on old tips.' },
+  hiddenGems: { name: 'Hidden gems', whenOff: 'Analysts find no unknown companies.' },
+  recruits: { name: 'Recruits', whenOff: 'Only the people from the fixed list look for a job.' },
+  items: { name: 'Personal items', whenOff: 'Nobody earns items, and those in use do nothing.' },
+  traits: { name: 'Born perks', whenOff: 'What people were born with does nothing.' },
+  hiddenSides: { name: 'Hidden perks and HR', whenOff: 'Nobody has secrets, and HR managers have nothing to do.' },
+  wishes: { name: 'Wishes', whenOff: 'Nobody follows what the player asks for.' },
+  skillTrees: { name: 'Skill trees', whenOff: 'Learned steps do nothing.' },
+  skillLines: { name: 'Skill lines', whenOff: 'Nobody finds a new side at work, and what was learned in one does nothing.' },
+  equipment: { name: 'Office gear', whenOff: 'Gear gives no bonus and costs nothing.' },
+  cleanliness: { name: 'Clean office', whenOff: 'The office stays as clean as usual, without cleaners.' },
+  automation: { name: 'Automation', whenOff: 'Rules place no orders.' },
+  rescueLoan: { name: 'Rescue loan', whenOff: 'A broke firm gets no loan.' },
+  hedgeFund: { name: 'Hedge fund', whenOff: 'No fund can be opened. An open one pays no fees and nobody joins or leaves.' },
+  clients: { name: 'Clients', whenOff: 'No new clients ask for a trader, and running jobs pause.' },
+  ownCompany: { name: 'My company', whenOff: 'No company can be founded, and an own one stands still.' },
+  subsidiaries: { name: 'Subsidiaries', whenOff: 'Nobody can be taken over. Subsidiaries bring their owner nothing.' },
+  materials: { name: 'Contracts and mines', whenOff: 'Nothing can be signed or dug. Contracts bring nothing.' },
+  brands: { name: 'Brands', whenOff: 'Names change neither prices nor customers, and marketing costs nothing extra.' },
+  founding: { name: 'New companies', whenOff: 'Nobody founds a company, and none goes public by itself.' },
+} as const satisfies Record<string, FeatureDefinition>
+
+export type FeatureId = keyof typeof FEATURES
+
+/**
+ * What is off for everyone, such as a feature that is not good enough yet. Write
+ * `feature:clients`, or `perk:old-umbrella` for a single entry. The kinds are in
+ * `SwitchKind`. What players own of it stays in their save and works again later.
+ */
+export const SWITCHED_OFF: readonly string[] = []

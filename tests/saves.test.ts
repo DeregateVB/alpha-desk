@@ -1,3 +1,4 @@
+import { CONTRIBUTIONS } from '../src/data/contributions'
 import { describe, expect, it, test } from 'vitest'
 import { ASSETS } from '../src/data/assets'
 import { SIZING_MODES, TRIGGERS } from '../src/data/automation'
@@ -21,6 +22,7 @@ import { SITE_UPGRADES } from '../src/data/siteUpgrades'
 import { SKILL_LINES } from '../src/data/skillLines'
 import { SKILL_TREES } from '../src/data/skillTrees'
 import { ARCHETYPES_BY_ID, STAFF_CANDIDATES } from '../src/data/staff'
+import { WISHES } from '../src/data/wishes'
 import { WORKER_TIERS } from '../src/data/workers'
 import { getBriefingView } from '../src/engine/briefingView'
 import { getCompanyPage } from '../src/engine/companyPage'
@@ -110,6 +112,7 @@ const REGISTRIES: Record<string, readonly string[]> = {
   regimes: getIds(REGIMES),
   events: getIds(EVENTS),
   roles: Object.keys(ROLES),
+  contributions: Object.keys(CONTRIBUTIONS),
   archetypes: [...ARCHETYPES_BY_ID.keys()],
   'staff candidates': getIds(STAFF_CANDIDATES),
   perks: getIds(PERKS),
@@ -121,6 +124,7 @@ const REGISTRIES: Record<string, readonly string[]> = {
   industries: getIds(INDUSTRIES),
   'site tiers': getIds(SITE_TIERS),
   regions: getIds(REGIONS),
+  wishes: getIds(WISHES),
   'site upgrades': getIds(SITE_UPGRADES),
   'worker tiers': getIds(WORKER_TIERS),
   departments: getIds(DEPARTMENTS),

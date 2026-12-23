@@ -2,6 +2,7 @@ import { LINE_LEVELS, SKILL_LINES } from '../data/skillLines'
 import { TRAIT_RARITIES } from '../data/traits'
 import type { Learner, SkillLine } from '../types/game'
 import { hashText, nextUniform } from './rng'
+import { isFeatureOn } from './switches'
 import { pickBy } from './traits'
 
 /**
@@ -35,11 +36,12 @@ const getLineLevel = ({ id }: Person): number =>
 
 /** There is a line that this person has not found yet. */
 export const canFindLine = (person: Learner): boolean =>
-  !findLine(person) && SKILL_LINES.some(({ roles }) => roles.includes(person.role))
+  isFeatureOn('skillLines') && !findLine(person) && SKILL_LINES.some(({ roles }) => roles.includes(person.role))
 
 /** Shows the line of whoever has worked for long enough. A plan learns it after everything else. */
 export function findOutLine<T extends Learner>(person: T): T {
-  if (person.level < LINE_LEVELS.min || findLine(person) || person.level < getLineLevel(person)) return person
+  if (!isFeatureOn('skillLines') || person.level < LINE_LEVELS.min) return person
+  if (findLine(person) || person.level < getLineLevel(person)) return person
   const line = drawLine(person)
   if (!line) return person
   const { skillPlan } = person

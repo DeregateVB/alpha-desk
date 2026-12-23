@@ -3,6 +3,8 @@ import type { SkillBranchView, SkillStepView, SkillTreeView } from '../engine/se
 import { BonusList } from './BonusList'
 import { ConfirmButton } from './ConfirmButton'
 import { formatMoney } from './format'
+import { hint, topicHint } from './hints'
+import { Term } from './Term'
 
 /** How many branches a plan can name here. Nobody gets points for more. */
 const PLAN_SLOTS = ['Learns on their own', 'Then', 'Then'] as const
@@ -25,7 +27,7 @@ export function SkillTree(props: SkillTreeProps) {
   if (branches.length === 0) return null
   return (
     <details className="text-xs">
-      <summary className="cursor-pointer rounded py-1 hover:bg-raised">
+      <summary className="cursor-pointer rounded py-1 hover:bg-raised" {...topicHint('skillTree')}>
         <span className="font-semibold">Skill tree</span>{' '}
         <span className={pointsFree > 0 ? 'text-amber' : 'text-muted'}>
           {pointsTotal > 0 &&
@@ -43,7 +45,7 @@ export function SkillTree(props: SkillTreeProps) {
         ))}
         {hasHiddenLine && (
           <p className="rounded border border-dashed border-line p-3 text-muted">
-            There is more in {props.name} than anyone knows yet. It shows after some time at work.
+            <Term id="skillLine">Skill line</Term>: there is more in {props.name} than anyone knows yet. It shows after some time at work.
           </p>
         )}
       </div>
@@ -62,7 +64,7 @@ function PlanSelect({ tree, onPlan, forAll }: SkillTreeProps) {
   return (
     <div
       className="flex flex-wrap items-center gap-x-3 gap-y-2"
-      title="Where they can learn only one of several steps, they choose for themselves"
+      {...hint('Where they can learn only one of several steps, they choose for themselves')}
     >
       {PLAN_SLOTS.map((label, slot) => {
         if (slot > plan.length) return null
@@ -88,7 +90,7 @@ function PlanSelect({ tree, onPlan, forAll }: SkillTreeProps) {
       {forAll && (
         <button
           type="button"
-          title="Also for everyone you hire later"
+          {...hint('Also for everyone you hire later')}
           onClick={() => forAll.onPlan(plan)}
           className={BUTTON}
         >
@@ -127,7 +129,7 @@ function Branch({ name, branch, onLearn, onReset }: BranchProps) {
               Reset {formatMoney(branch.resetCost)}
             </ConfirmButton>
           ) : (
-            <button type="button" disabled title="Not enough cash" className={`${BUTTON} shrink-0`}>
+            <button type="button" disabled {...hint('Not enough cash')} className={`${BUTTON} shrink-0`}>
               Reset {formatMoney(branch.resetCost)}
             </button>
           ))}

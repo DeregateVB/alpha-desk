@@ -12,7 +12,7 @@ import { TRAITS } from './traits'
  */
 export const PERKS: readonly Perk[] = [
   ...SKILL_STEPS,
-  ...SKILL_LINES.flatMap(({ steps }) => steps),
+  ...SKILL_LINES.flatMap(({ steps }) => steps.map((step): Perk => ({ ...step, kind: 'line' }))),
   ...PERSONAL_ITEMS,
   ...TRAITS,
 ]

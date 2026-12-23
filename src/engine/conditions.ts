@@ -20,6 +20,7 @@ import { getIndustry, getSiteBranch } from './factory'
 import { getDutySkill } from './plants'
 import { stackModifiers } from './stacking'
 import { countWorkers, getPeopleNeeded, loseWorkers } from './workforce'
+import { onlyOn } from './switches'
 
 /**
  * What it is like to work in a factory. Lines make dirt, cleaners remove it, and the
@@ -44,7 +45,7 @@ function getUpgradeEffects({ sites }: FactoryState): UpgradeEffects {
   for (const site of sites) {
     const { mood, dirtMult, lineUpkeepMult } = stackModifiers(
       NO_EFFECTS,
-      getSiteUpgrades(site).map(({ effects }) => effects),
+      onlyOn('siteUpgrade', getSiteUpgrades(site)).map(({ effects }) => effects),
       new Set(['mood'] as const),
     )
     const share = site.lines / lines
@@ -84,25 +85,31 @@ export const getWear = (factory: FactoryState): number =>
 /** What makes people like their work. A higher wage or safety would be one more entry. */
 const MOOD_SOURCES: readonly {
   label: string
+  /** For the wiki. */
+  note: string
   getMood: (company: CompanyState, factory: FactoryState) => number
 }[] = [
-  { label: 'Site upgrades', getMood: (_company, factory) => getUpgradeEffects(factory).mood },
+  { label: 'Site upgrades', note: 'A canteen or daylight lifts it.', getMood: (_company, factory) => getUpgradeEffects(factory).mood },
   {
     label: 'Cleanliness',
+    note: 'A clean place lifts it, and dirt spoils it.',
     getMood: (_company, { cleanliness }) =>
       MOOD_FROM_CLEANLINESS * (cleanliness - MOOD_CLEAN_ENOUGH),
   },
   {
     label: 'Whoever leads them',
+    note: 'A good boss lifts it, and a weak one spoils it.',
     getMood: (_company, factory) =>
       MOOD_FROM_LEADER * (((getDutySkill(factory, 'leadership') ?? 50) - 50) / 50),
   },
   {
     label: 'Fast lines',
+    note: 'Faster than normal spoils it.',
     getMood: (_company, { pace }) => -MOOD_FROM_OVERTIME * Math.max(0, pace - 1),
   },
   {
     label: 'Too few people',
+    note: 'The rest have to do more, which spoils it.',
     getMood: (company) => {
       const needed = getPeopleNeeded(company)
       if (!company.workers || needed <= 0) return 0
@@ -110,6 +117,9 @@ const MOOD_SOURCES: readonly {
     },
   },
 ]
+
+/** What can move the mood, for the wiki. */
+export const getMoodNotes = () => MOOD_SOURCES.map(({ label, note }) => ({ name: label, text: note }))
 
 /** Every reason for the mood, as a change from normal. */
 export const getMoodReasons = (company: CompanyState, factory: FactoryState) =>

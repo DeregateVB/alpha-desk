@@ -10,7 +10,7 @@ import { fork, mastery, step } from './skillTrees'
  * line behind. It is an extra way to spend the same points.
  */
 
-const OFFICE = ['trader', 'analyst', 'riskOfficer', 'officeManager'] as const
+const OFFICE = ['trader', 'analyst', 'riskOfficer', 'officeManager', 'hrManager'] as const
 /** Their steps work in the plants of the player's company. */
 const FACTORY = ['manager', 'leader', 'floor', 'hiring', 'training', 'logistics', 'technology'] as const
 /** Their steps work in a subsidiary. */

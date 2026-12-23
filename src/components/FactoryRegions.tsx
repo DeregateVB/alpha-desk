@@ -1,10 +1,12 @@
 import { useState } from 'react'
-import { applyForPermit } from '../engine/actions'
-import type { RegionView } from '../engine/regionView'
+import { applyForPermit, setLeaderSpending, setLeaderWish } from '../engine/actions'
+import type { MindView, RegionView } from '../engine/regionView'
 import { gameStore } from '../engine/store'
 import { BonusList } from './BonusList'
 import { Seat } from './FactoryPeople'
-import { formatArea, formatDays, formatRate, formatWholeMoney, PER } from './format'
+import { formatArea, formatDays, formatPercent, formatRate, formatWholeMoney, PER } from './format'
+import { Meter } from './Meter'
+import { Term } from './Term'
 
 const TAB =
   'rounded border border-line px-3 py-1.5 text-xs hover:bg-raised aria-pressed:border-amber aria-pressed:text-amber'
@@ -39,7 +41,7 @@ export function FactoryRegions({ regions }: { regions: RegionView[] }) {
 }
 
 function Region({ region }: { region: RegionView }) {
-  const { name, description, isHome, bonuses, permits, leaderSeat, hired } = region
+  const { name, description, isHome, bonuses, permits, leaderSeat, mind, decided } = region
   return (
     <div className="grid items-start gap-4 lg:grid-cols-2">
       <div className="flex min-w-0 flex-col gap-3 rounded border border-line bg-panel p-4 text-xs">
@@ -51,11 +53,12 @@ function Region({ region }: { region: RegionView }) {
       {leaderSeat ? (
         <ul className="flex min-w-0 flex-col gap-4">
           <Seat key={leaderSeat.slot} seat={leaderSeat} />
-          {hired.length > 0 && (
+          {mind && <Wishes regionId={region.id} mind={mind} />}
+          {decided.length > 0 && (
             <li className="rounded border border-line bg-panel p-4 text-xs">
-              <h4 className="mb-1 font-semibold">Hired lately</h4>
-              <ul className="text-muted">
-                {hired.map(({ key, text }) => <li key={key}>{text}</li>)}
+              <h4 className="mb-1 font-semibold">Decided lately</h4>
+              <ul className="flex flex-col gap-1 text-muted">
+                {decided.map(({ key, text }) => <li key={key}>{text}</li>)}
               </ul>
             </li>
           )}
@@ -64,10 +67,62 @@ function Region({ region }: { region: RegionView }) {
         <p className="max-w-prose rounded border border-line bg-panel p-4 text-xs text-muted">
           {isHome
             ? 'You run this region yourself, and your main plant stands here. You pick every manager.'
-            : 'Build a plant here, then pick a leader for the region. The leader hires the teams of all plants here, so you do not have to.'}
+            : 'Build a plant here, then pick a leader for the region. The leader hires the teams and buys lines for all plants here, so you do not have to.'}
         </p>
       )}
     </div>
+  )
+}
+
+/** The player asks, and the leader listens as far as they trust the player. */
+function Wishes({ regionId, mind }: { regionId: string; mind: MindView }) {
+  const { character, wishId, wishes, trust, deserved, reasons, spending, spendingOptions } = mind
+  const current = wishes.find(({ id }) => id === wishId)
+  const trend = Math.abs(deserved - trust) < 0.02 ? '' : deserved > trust ? ', rising' : ', falling'
+  return (
+    <li className="flex flex-col gap-3 rounded border border-line bg-panel p-4 text-xs">
+      <h4 className="text-sm font-semibold"><Term id="wishes">What you ask for</Term></h4>
+      {character && <p className="text-muted">{character}.</p>}
+      <div className="flex flex-wrap gap-2">
+        {[{ id: null, name: 'Decide yourself' }, ...wishes].map(({ id, name }) => (
+          <button
+            key={name}
+            type="button"
+            aria-pressed={id === wishId}
+            onClick={() => gameStore.dispatch((s) => setLeaderWish(s, regionId, id))}
+            className={TAB}
+          >
+            {name}
+          </button>
+        ))}
+      </div>
+      <p className="text-muted">
+        {current?.description ?? 'A free hand builds trust.'} Each new wish costs a little trust.
+      </p>
+      <Meter label="Trusts you" help="wishes" share={trust} text={`${formatPercent(trust, 0)}${trend}`} tone="up" />
+      {reasons.length > 0 && (
+        <ul className="flex flex-wrap gap-x-4 gap-y-1">
+          {reasons.map(({ label, change }) => (
+            <li key={label} className={change > 0 ? 'text-up' : 'text-down'}>{label}</li>
+          ))}
+        </ul>
+      )}
+      <label className="flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3">
+        Cash of the company they may spend on lines at once
+        <select
+          value={spending}
+          onChange={(event) => {
+            const share = Number(event.target.value)
+            gameStore.dispatch((s) => setLeaderSpending(s, regionId, share))
+          }}
+          className="rounded border border-line bg-raised px-2 py-1.5"
+        >
+          {spendingOptions.map((share) => (
+            <option key={share} value={share}>{share === 0 ? 'Nothing' : formatPercent(share, 0)}</option>
+          ))}
+        </select>
+      </label>
+    </li>
   )
 }
 

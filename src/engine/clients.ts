@@ -21,6 +21,7 @@ import { getReputation, hasStage } from './firmPath'
 import { getBenchmarkPrice } from './fund'
 import { nextUniform } from './rng'
 import { getAccountWorth } from './worth'
+import { onlyOn } from './switches'
 
 /**
  * Clients who give the firm money for a while. One trader is lent to each: they work with
@@ -65,7 +66,7 @@ export function addOffer(state: GameState): ClientsState {
   const reputation = getReputation(state)
   // Never the same kind twice at once, so there is always a choice.
   const type = pick(
-    CLIENT_TYPES.filter(
+    onlyOn('client', CLIENT_TYPES).filter(
       ({ id, minReputation }) =>
         minReputation <= reputation && !clients.offers.some(({ typeId }) => typeId === id),
     ),

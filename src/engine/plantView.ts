@@ -13,8 +13,9 @@ import {
   type DutyHolder,
 } from './plants'
 import { getRegion, getSlotRole } from './regions'
-import { getSkillTreeView, getTraitViews, type SkillTreeView, type TraitView } from './selectors'
+import { getSkillTreeView, getTraitsView, type SkillTreeView, type TraitsView } from './selectors'
 import { canLearn } from './skillTree'
+import { onlyOn } from './switches'
 import { getXpToNextLevel } from './experience'
 import { getBornTraits } from './traits'
 
@@ -63,7 +64,7 @@ export interface SeatView {
 
 export interface ManagerView {
   manager: FactoryManager
-  traits: TraitView[]
+  traits: TraitsView
   /** Market days until they are gone. Null if they wait. */
   leavesInDays: number | null
   hireCost: number
@@ -80,7 +81,7 @@ export interface KeyPersonView {
   level: number
   /** Share of the way to the next level. 1 at the highest. */
   progress: number
-  traits: TraitView[]
+  traits: TraitsView
   skillTree: SkillTreeView
 }
 
@@ -109,7 +110,7 @@ export function getPlantViews(state: GameState, factory: FactoryState, cash: num
       learners: seats.filter(({ siteId, person }) => siteId === site.id && canLearn(person)).length,
       seats: [
         viewSeat(state, factory, cash, MANAGER_POST, getPlantLead(factory, site), site),
-        ...KEY_POSTS.filter(({ scope }) => scope === 'plant').map((post) => {
+        ...onlyOn('job', KEY_POSTS).filter(({ scope }) => scope === 'plant').map((post) => {
           const [duty] = post.duties
           return viewSeat(state, factory, cash, post, duty ? getDutyHolder(factory, site, duty) : null, site)
         }),
@@ -119,7 +120,7 @@ export function getPlantViews(state: GameState, factory: FactoryState, cash: num
 
 /** Jobs that one person does for all plants. */
 export const getCompanySeats = (state: GameState, factory: FactoryState, cash: number): SeatView[] =>
-  KEY_POSTS.filter(({ scope }) => scope === 'company').map((post) => {
+  onlyOn('job', KEY_POSTS).filter(({ scope }) => scope === 'company').map((post) => {
     const [duty] = post.duties
     return viewSeat(state, factory, cash, post, duty ? getCompanyDutyHolder(factory, duty) : null)
   })
@@ -140,13 +141,13 @@ export function viewSeat(
     siteId: site?.id,
     name,
     description,
-    person: person && viewKeyPerson(person, cash),
+    person: person && viewKeyPerson(state, person, cash),
     holder: viewHolder(holder),
     candidates: [
       ...getKeyCandidates(state, slot, site?.id).map((candidate) =>
-        viewCandidate(candidate, getSlotRole(slot), person, cash),
+        viewCandidate(state, candidate, getSlotRole(slot), person, cash),
       ),
-      ...(visitor ? [viewCandidate(visitor.person, getSlotRole(slot), person, cash, visitor.leavesInDays)] : []),
+      ...(visitor ? [viewCandidate(state, visitor.person, getSlotRole(slot), person, cash, visitor.leavesInDays)] : []),
     ],
     moves:
       site && person
@@ -162,18 +163,19 @@ export function viewSeat(
 const viewHolder = (holder: DutyHolder | null): HolderView | null =>
   holder && { name: holder.person.name, skill: holder.skill, how: holder.how }
 
-const viewKeyPerson = (person: KeyPerson, cash: number): KeyPersonView => ({
+const viewKeyPerson = (state: GameState, person: KeyPerson, cash: number): KeyPersonView => ({
   id: person.id,
   name: person.name,
   skill: person.skill,
   level: person.level,
   progress: person.level < MAX_STAFF_LEVEL ? person.xp / getXpToNextLevel(person.level) : 1,
-  traits: getTraitViews(person),
+  traits: getTraitsView(state, person),
   skillTree: getSkillTreeView(person, cash, (branch) => getKeyResetCost(person, branch)),
 })
 
 /** A candidate, or how they are by now if they were hired. */
 function viewCandidate(
+  state: GameState,
   profile: FactoryManager,
   role: string,
   current: KeyPerson | null,
@@ -181,7 +183,7 @@ function viewCandidate(
   leavesInDays: number | null = null,
 ): ManagerView {
   const hireCost = getKeyHireCost(profile, role)
-  const traits = getTraitViews({ role, traits: getBornTraits({ ...profile, role }) })
+  const traits = getTraitsView(state, { id: profile.id, role, traits: getBornTraits({ ...profile, role }) })
   const isHired = current?.id === profile.id
   return {
     manager: isHired

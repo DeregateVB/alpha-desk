@@ -139,12 +139,15 @@ const HIGHLIGHT_KINDS: readonly {
     read: ({ subjectId, label }, { recruits }) =>
       recruits.pool.some(({ person }) => person.id === subjectId) ? { text: label, tone: 'up' } : null,
   },
+  { kind: 'talentShown', read: ({ label }) => ({ text: `You found out about ${label}`, tone: 'up' }) },
+  { kind: 'flawShown', read: ({ label }) => ({ text: `You found out about ${label}`, tone: 'down' }) },
   { kind: 'stageReached', read: ({ label }) => ({ text: `Your firm is now a ${label.toLowerCase()}`, tone: 'up' }) },
   { kind: 'clientLeft', read: ({ label }) => ({ text: `A client was not happy: ${label}`, tone: 'down' }) },
   { kind: 'clientPaid', read: ({ label }) => ({ text: `A client paid: ${label}`, tone: 'up' }) },
   { kind: 'milestone', read: ({ label }) => ({ text: `Milestone: ${label}`, tone: 'up' }) },
   { kind: 'permitGranted', read: ({ label }) => ({ text: label, tone: 'up' }) },
   { kind: 'leaderHired', read: ({ label }) => ({ text: label, tone: 'up' }) },
+  { kind: 'leaderBuilt', read: ({ label }) => ({ text: label, tone: 'up' }) },
   { kind: 'burnedOut', read: ({ label }) => ({ text: `${label} burned out`, tone: 'down' }) },
   {
     kind: 'eventStarted',

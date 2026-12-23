@@ -1,6 +1,6 @@
 import type { Scenario } from '../types'
+import { branches, partBranches } from './branches'
 import { bornTraits } from './bornTraits'
-import { branches } from './branches'
 import { afk } from './afk'
 import { brands } from './brands'
 import { career } from './career'
@@ -27,6 +27,7 @@ import { officeTrees } from './officeTrees'
 import { officeManager } from './officeManager'
 import { ownStock } from './ownStock'
 import { personalItems } from './personalItems'
+import { leaderWishes } from './leaderWishes'
 import { plantTeams } from './plantTeams'
 import { regionLeaders } from './regionLeaders'
 import { recovery } from './recovery'
@@ -37,6 +38,7 @@ import { richStrategies, strategies } from './strategies'
 import { subsidiaries } from './subsidiaries'
 import { takeovers } from './takeovers'
 import { wages } from './wages'
+import { without } from './without'
 
 /** Every question the tool can answer. Nothing else names a scenario. */
 export const SCENARIOS: readonly Scenario[] = [
@@ -59,12 +61,14 @@ export const SCENARIOS: readonly Scenario[] = [
   keyPeople,
   plantTeams,
   regionLeaders,
+  leaderWishes,
   factoryTrees,
   factoryTraits,
   siteUpgrades,
   logistics,
   brands,
   branches,
+  partBranches,
   subsidiaries,
   extraMoney,
   takeovers,
@@ -79,4 +83,5 @@ export const SCENARIOS: readonly Scenario[] = [
   richStrategies,
   afk,
   longGame,
+  without,
 ]

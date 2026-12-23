@@ -4,6 +4,7 @@ import { gameStore } from '../engine/store'
 import type { CashReserve as Reserve } from '../types/game'
 import { formatMoney } from './format'
 import { NumberField } from './NumberField'
+import { Term } from './Term'
 
 const UNITS: readonly { unit: Reserve['unit']; label: string }[] = [
   { unit: 'percent', label: '% of cash and trades' },
@@ -32,7 +33,7 @@ export function CashReserve({ view }: { view: ReserveView }) {
           ))}
         </select>
         <p className="text-xs leading-8 tabular-nums">
-          {formatMoney(kept)} of {formatMoney(target)} kept, {formatMoney(investable)} free to invest
+          {formatMoney(kept)} of {formatMoney(target)} kept, {formatMoney(investable)} <Term id="reserve">free to invest</Term>
         </p>
       </div>
       <p className="mt-2 max-w-prose text-xs text-muted">

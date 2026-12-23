@@ -17,6 +17,7 @@ import { ARCHETYPES_BY_ID, STAFF_CANDIDATES } from '../data/staff'
 import type { GameState, Recruit, RecruitsState, StaffCandidate, StaffSkills } from '../types/game'
 import { record } from './journal'
 import { nextUniform } from './rng'
+import { isFeatureOn, isOn } from './switches'
 import { drawTraits, findStarTrait, getTraitPriceMult, getTraitStayMult } from './traits'
 
 /**
@@ -52,13 +53,14 @@ function createRecruit(rngState: number, number: number, tick: number) {
   const born = drawTraits(rngState, archetype.role)
   rngState = born.rngState
 
+  const id = `recruit-${number}`
   const person: StaffCandidate = {
-    id: `recruit-${number}`,
+    id,
     role: archetype.role,
     archetypeId: archetype.id,
     name: `${pick(FIRST_NAMES)} ${pick(LAST_NAMES)}`,
     skills,
-    hireCost: Math.round((priceAt(RECRUIT_HIRE_COST) * getTraitPriceMult(born)) / 50) * 50,
+    hireCost: Math.round((priceAt(RECRUIT_HIRE_COST) * getTraitPriceMult({ id, traits: born.traits })) / 50) * 50,
     salaryPerMinute: Math.round(priceAt(RECRUIT_SALARY)),
     potential: {
       limit: Math.min(MAX_SKILL, primary + between(RECRUIT_GROWTH, roll() ** RECRUIT_GROWTH_RARITY)),
@@ -123,8 +125,8 @@ export function getJobSeekers(state: GameState): JobSeeker[] {
   const hired = new Set(state.staff.map(({ id }) => id))
   return [
     ...STAFF_CANDIDATES.map((person) => ({ person, leavesTick: null })),
-    ...state.recruits.pool,
-  ].filter(({ person }) => !hired.has(person.id))
+    ...(isFeatureOn('recruits') ? state.recruits.pool : []),
+  ].filter(({ person }) => !hired.has(person.id) && isOn('role', person.role))
 }
 
 /** Takes someone who was hired out of the pool. Their place is filled later. */

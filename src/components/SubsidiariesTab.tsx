@@ -1,4 +1,4 @@
-import { Fragment, useId, type ReactNode } from 'react'
+import { Fragment } from 'react'
 import {
   hireCeo,
   learnCeoSkill,
@@ -34,8 +34,11 @@ import {
   PER,
   PER_LONG,
 } from './format'
+import { hint } from './hints'
 import { Meter } from './Meter'
+import { Section } from './Section'
 import { SkillTree, STATUS_LABELS } from './SkillTree'
+import { Term } from './Term'
 import { Traits } from './Traits'
 
 const BUTTON = 'rounded border border-line px-3 py-1.5 text-xs tabular-nums hover:bg-raised'
@@ -72,16 +75,6 @@ export function SubsidiariesTab({ snapshot }: { snapshot: GameSnapshot }) {
   )
 }
 
-function Section({ title, children }: { title: string; children: ReactNode }) {
-  const id = useId()
-  return (
-    <section aria-labelledby={id}>
-      <h2 id={id} className="mb-2 text-sm font-semibold">{title}</h2>
-      {children}
-    </section>
-  )
-}
-
 /** Money per period of time, from a yearly amount. */
 function Rate({ annual }: { annual: number }) {
   const { text, className } = formatSigned(annual, formatRate)
@@ -90,7 +83,7 @@ function Rate({ annual }: { annual: number }) {
 
 function Overview({ view, error }: { view: GroupView; error: string | null }) {
   return (
-    <Section title="Your group">
+    <Section title="Your group" help="subsidiaries">
       <div className="flex flex-col gap-3 rounded border border-line bg-panel p-4 text-sm">
         <p className="max-w-prose text-xs text-muted">
           Your company pays for a takeover and gets what the other one earns. If it has a stock,
@@ -101,7 +94,7 @@ function Overview({ view, error }: { view: GroupView; error: string | null }) {
           <Fact label="Company cash">{formatWholeMoney(view.cash)}</Fact>
           <Fact label="Subsidiaries">{view.companies.length}</Fact>
           <Fact label={`They earn ${PER}`}><Rate annual={view.profitAnnual} /></Fact>
-          <Fact label={`Saved on supplies ${PER}`}><Rate annual={view.savedAnnual} /></Fact>
+          <Fact label={`Saved on supplies ${PER}`} help="supplier"><Rate annual={view.savedAnnual} /></Fact>
         </dl>
       </div>
       <p role="alert" className="mt-2 min-h-5 text-sm text-down">{error}</p>
@@ -139,7 +132,7 @@ function Subsidiary({ company }: { company: SubsidiaryView }) {
           </ConfirmButton>
         </div>
         <div className="min-w-0 rounded border border-line bg-panel p-4">
-          <h3 className="mb-2 text-sm font-semibold">CEO: {ceo.name}</h3>
+          <h3 className="mb-2 text-sm font-semibold"><Term id="ceo">CEO</Term>: {ceo.name}</h3>
           <Person person={ceo} note={company.style} />
           <div className="mt-2">
             <SkillTree
@@ -218,7 +211,7 @@ function Learned({ person }: { person: ManagerView }) {
             {branch.stages.flat().map((step) => (
               <li
                 key={step.id}
-                title={step.description}
+                {...hint(step.description)}
                 className={`flex justify-between gap-3 py-0.5 ${step.status === 'learned' ? 'text-amber' : 'text-muted'}`}
               >
                 {step.name}
@@ -290,7 +283,7 @@ function ExtraMoney({ company }: { company: SubsidiaryView }) {
       </div>
       {(share > 0 || fund > 0 || lastUse) && (
         <dl className="grid grid-cols-2 gap-3 text-sm tabular-nums sm:grid-cols-3">
-          <Fact label="Not spent yet">{formatWholeMoney(fund)}</Fact>
+          <Fact label="Not spent yet" help="extraMoney">{formatWholeMoney(fund)}</Fact>
           <Fact label={`Courses save ${PER}`}>{formatRate(saved)}</Fact>
           <Fact label="Last used for">
             {lastUse ? `${lastUse.label}, ${formatWholeMoney(lastUse.amount)}` : 'Nothing yet'}
@@ -340,11 +333,9 @@ function Successors({ company }: { company: SubsidiaryView }) {
                   )}
                 </td>
               </tr>
-              {person.traits.length > 0 && (
-                <tr>
-                  <td colSpan={5} className="pb-3"><Traits traits={person.traits} /></td>
-                </tr>
-              )}
+              <tr>
+                <td colSpan={5} className="pb-3"><Traits traits={person.traits} /></td>
+              </tr>
               </Fragment>
             ))}
           </tbody>
@@ -413,7 +404,7 @@ function Offers({ entries }: { entries: readonly OfferView[] }) {
                     Buy for {formatWholeMoney(offer.price)}
                   </ConfirmButton>
                 ) : (
-                  <button type="button" disabled title="Not enough cash" className={MAIN_BUTTON}>
+                  <button type="button" disabled {...hint('Not enough cash')} className={MAIN_BUTTON}>
                     Buy for {formatWholeMoney(offer.price)}
                   </button>
                 )}

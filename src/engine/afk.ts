@@ -23,6 +23,7 @@ import { getResults } from './company'
 import { getNetYield } from './dividends'
 import { countLines, perDay } from './factory'
 import { getAverageFees } from './fund'
+import { workTogether } from './insight'
 import { record } from './journal'
 import { gainExperience } from './keyPeople'
 import { getMarket } from './listings'
@@ -32,6 +33,7 @@ import { getSalary } from './person'
 import { learnAtWork } from './staff'
 import { isWorking } from './staffMember'
 import { getUpkeepBreakdown } from './upkeep'
+import { whenOn } from './switches'
 
 /**
  * AFK mode: the player is away while the game stays open. `state.tick` stands still, and
@@ -115,8 +117,8 @@ const fromCosts: AfkSource = (state) => ({
 const AFK_SOURCES: readonly AfkSource[] = [
   fromPeople,
   fromDividends,
-  fromFund,
-  fromCompanies,
+  whenOn('hedgeFund', fromFund, () => ({})),
+  whenOn('ownCompany', fromCompanies, () => ({})),
   fromCosts,
 ]
 
@@ -205,7 +207,7 @@ const build: AfkStep = (state) => {
 }
 
 /** Everything else stands still. */
-const AFK_STEPS: readonly AfkStep[] = [earn, learnStaff, learnInCompanies, build]
+const AFK_STEPS: readonly AfkStep[] = [earn, learnStaff, learnInCompanies, workTogether, build]
 
 /** Takes the place of all normal stages while the player is away. */
 export function runAfkTick(state: GameState, run: AfkRun, dt: number): GameState {

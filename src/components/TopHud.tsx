@@ -3,13 +3,22 @@ import { resetGame, setGameSpeed, startAfk } from '../engine/actions'
 import { getOfferedSpeeds } from '../engine/devMode'
 import { getHudView } from '../engine/selectors'
 import { gameStore, type GameSnapshot } from '../engine/store'
+import type { TopicId } from '../help'
 import { BuildLabel } from './BuildLabel'
 import { formatMinuteRate, formatMoney, formatPercent, PER } from './format'
+import { hint, topicHint } from './hints'
 import { SaveFileButtons } from './SaveFileButtons'
+import { Term } from './Term'
 
 const BUTTON = 'rounded border border-line px-3 py-1.5 text-sm hover:bg-raised'
 
-export function TopHud({ snapshot }: { snapshot: GameSnapshot }) {
+interface TopHudProps {
+  snapshot: GameSnapshot
+  /** Missing where the wiki cannot be opened. */
+  onOpenWiki?: () => void
+}
+
+export function TopHud({ snapshot, onOpenWiki }: TopHudProps) {
   const { state, saveStatus, lastSavedAt } = snapshot
   const hud = getHudView(state)
 
@@ -22,28 +31,24 @@ export function TopHud({ snapshot }: { snapshot: GameSnapshot }) {
         </div>
 
         <dl className="grid grow grid-cols-2 gap-x-8 gap-y-2 sm:flex sm:flex-wrap">
-          <Stat label="Net worth" value={formatMoney(hud.netWorth)} />
-          <Stat label="Cash" value={formatMoney(hud.cash)} />
+          <Stat label="Net worth" help="netWorth" value={formatMoney(hud.netWorth)} />
+          <Stat label="Cash" help="cash" value={formatMoney(hud.cash)} />
           <Stat
             label={`Dividends ${PER}`}
             value={formatMinuteRate(hud.dividendsPerMinute)}
-            title="Average income"
+            help="dividends"
           />
           <Stat
             label="Overhead coverage"
             value={formatPercent(hud.overheadCoverage, 0)}
-            title={
-              hud.upkeepPerMinute > 0
-                ? `Dividends pay ${formatPercent(hud.overheadCoverage, 0)} of ${formatMinuteRate(hud.upkeepPerMinute)} ${PER} running costs. Cash pays the rest.`
-                : 'Dividends compared with running costs. You have no running costs.'
-            }
+            help="coverage"
             warn={hud.overheadCoverage < 1}
           />
           {hud.unpaid > 0 && (
             <Stat
               label="Unpaid costs"
               value={formatMoney(hud.unpaid)}
-              title="Dividends and cash could not cover these. Staff morale falls until they are paid."
+              help="unpaid"
               warn
             />
           )}
@@ -51,7 +56,7 @@ export function TopHud({ snapshot }: { snapshot: GameSnapshot }) {
             <Stat
               label="Loan left"
               value={formatMoney(hud.loan)}
-              title="Your rescue loan. It is paid back by itself once your firm has recovered."
+              help="rescue"
             />
           )}
         </dl>
@@ -77,7 +82,7 @@ export function TopHud({ snapshot }: { snapshot: GameSnapshot }) {
               type="button"
               onClick={() => gameStore.dispatch((s) => startAfk(s))}
               className={BUTTON}
-              title="For when you leave. You earn less, but nothing bad can happen."
+              {...topicHint('afk')}
             >
               AFK
             </button>
@@ -86,10 +91,15 @@ export function TopHud({ snapshot }: { snapshot: GameSnapshot }) {
             type="button"
             onClick={gameStore.save}
             className={BUTTON}
-            title={lastSavedAt ? `Last saved ${new Date(lastSavedAt).toLocaleTimeString()}` : 'Saves every 10 seconds'}
+            {...hint(lastSavedAt ? `Last saved ${new Date(lastSavedAt).toLocaleTimeString()}` : 'Saves every 10 seconds')}
           >
             Save
           </button>
+          {onOpenWiki && (
+            <button type="button" onClick={onOpenWiki} className={BUTTON} {...hint('Explains everything in the game')}>
+              Wiki
+            </button>
+          )}
           <SaveFileButtons state={state} className={BUTTON} />
           <ResetButton />
           <span role="status" className="w-24 text-xs text-muted">
@@ -105,14 +115,16 @@ export function TopHud({ snapshot }: { snapshot: GameSnapshot }) {
 interface StatProps {
   label: string
   value: string
-  title?: string
+  help: TopicId
   warn?: boolean
 }
 
-function Stat({ label, value, title, warn = false }: StatProps) {
+function Stat({ label, value, help, warn = false }: StatProps) {
   return (
-    <div title={title} className="sm:min-w-28">
-      <dt className="text-xs text-muted">{label}</dt>
+    <div className="sm:min-w-28">
+      <dt className="text-xs text-muted">
+        <Term id={help}>{label}</Term>
+      </dt>
       <dd className={`text-lg font-semibold tabular-nums ${warn ? 'text-down' : ''}`}>{value}</dd>
     </div>
   )

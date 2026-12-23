@@ -37,6 +37,7 @@ import { rollMoment } from './moments'
 import { getMarket } from './listings'
 import { nextUniform } from './rng'
 import { getOutput, isWorking } from './staffMember'
+import { onlyOn } from './switches'
 
 /**
  * Analysts who follow the news. The world decides an event some days before it
@@ -220,7 +221,7 @@ function spreadRumour(
   }
   const tips = [...state.tips.tips]
   if (draw() < RUMOURS_PER_YEAR / DAYS_PER_YEAR) {
-    const kinds = EVENTS.filter((event) => event.timesPerYear > 0)
+    const kinds = onlyOn('event', EVENTS).filter((event) => event.timesPerYear > 0)
     const definition = kinds[Math.floor(draw() * kinds.length)]
     const targets = definition ? getPossibleTargets(definition, getMarket(state).stocks) : []
     const target = targets[Math.floor(draw() * targets.length)]
