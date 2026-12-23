@@ -6,6 +6,7 @@ import {
   TICKS_PER_DAY,
 } from '../data/config'
 import type {
+  AccountState,
   AssetDefinition,
   AssetId,
   AutomationLogEntry,
@@ -13,6 +14,7 @@ import type {
   GameModifiers,
   GameState,
 } from '../types/game'
+import { getAccount, setAccount } from './accounts'
 import { buyAsset, sellAsset } from './actions'
 import { getRegime, getRegimeForecast } from './macro'
 import { getModifiers } from './modifiers'
@@ -67,6 +69,8 @@ export function planRule(
   if (!rule.enabled) return { status: 'off' }
   const ticksLeft = getCooldownLeft(rule, state.tick)
   if (ticksLeft > 0) return { status: 'cooldown', ticksLeft }
+  const account = getAccount(state, rule.accountId)
+  if (!account) return { status: 'blocked', reason: 'Unknown account' }
 
   const covered = ASSETS.filter((def) => covers(rule.target, def))
   let candidates = covered
@@ -81,7 +85,7 @@ export function planRule(
   } else {
     // In a sector, the asset with the strongest reading goes first.
     const readings = covered
-      .map((def) => ({ def, reading: readTrigger(state, rule, def, mods) ?? -Infinity }))
+      .map((def) => ({ def, reading: readTrigger(state, account, rule, def, mods) ?? -Infinity }))
       .sort((a, b) => b.reading - a.reading)
     candidates = readings.filter((r) => r.reading >= rule.threshold).map((r) => r.def)
     if (candidates.length === 0) {
@@ -93,7 +97,7 @@ export function planRule(
   let reason: string | null = null
   for (const def of candidates) {
     if (claimed.has(def.id)) continue
-    const order = sizeOrder(state, rule, def, mods)
+    const order = sizeOrder(state, account, rule, def, mods)
     if (typeof order === 'number') {
       return { status: 'ready', assetId: def.id, shares: order, early, regimeTick }
     }
@@ -125,6 +129,7 @@ function getRegimeSignal(
 /** What the trigger measures, in the unit of its threshold. Null if it cannot. */
 function readTrigger(
   state: GameState,
+  account: AccountState,
   rule: AutomationRule,
   def: AssetDefinition,
   mods: GameModifiers,
@@ -138,26 +143,27 @@ function readTrigger(
     case 'loss': {
       // Measured on what a sale would bring in now, so costs cannot turn a
       // profit into a loss.
-      const held = state.holdings[def.id]
+      const held = account.holdings[def.id]
       if (!held || held.costBasis <= 0) return null
       const gain = (quoteSell(asset.price, held.shares, mods).total / held.costBasis - 1) * 100
       return rule.triggerType === 'profit' ? gain : -gain
     }
     case 'dividends':
-      return getSweepableCash(state)
+      return getSweepableCash(account)
     case 'regime':
       return null
   }
 }
 
 /** Dividend cash can be spent on other things before a sweep gets to it. */
-function getSweepableCash(state: GameState): number {
-  return Math.max(0, Math.min(state.automation.dividendCash, state.cash))
+function getSweepableCash(account: AccountState): number {
+  return Math.max(0, Math.min(account.sweepableDividends, account.cash))
 }
 
 /** Shares to trade, or the reason why no order can be placed. */
 function sizeOrder(
   state: GameState,
+  account: AccountState,
   rule: AutomationRule,
   def: AssetDefinition,
   mods: GameModifiers,
@@ -165,24 +171,24 @@ function sizeOrder(
   const price = state.assets[def.id]?.price ?? 0
   if (price <= 0) return `${def.ticker} has no price`
   return rule.actionType === 'buy'
-    ? sizeBuy(state, rule, def, quoteBuy(price, 1, mods).total)
-    : sizeSell(state, rule, def, quoteSell(price, 1, mods).total)
+    ? sizeBuy(account, rule, def, quoteBuy(price, 1, mods).total)
+    : sizeSell(account, rule, def, quoteSell(price, 1, mods).total)
 }
 
 /** `unitCost` is the price of one share with fee and slippage. */
 function sizeBuy(
-  state: GameState,
+  account: AccountState,
   rule: AutomationRule,
   def: AssetDefinition,
   unitCost: number,
 ): number | string {
   if (rule.sizingMode === 'shares') {
-    return unitCost * rule.size <= state.cash ? rule.size : `Not enough cash for ${def.ticker}`
+    return unitCost * rule.size <= account.cash ? rule.size : `Not enough cash for ${def.ticker}`
   }
   let budget = rule.size
-  if (rule.sizingMode === 'percent') budget = (state.cash * rule.size) / 100
-  if (rule.sizingMode === 'dividends') budget = getSweepableCash(state)
-  if (budget > state.cash) return `Not enough cash for ${def.ticker}`
+  if (rule.sizingMode === 'percent') budget = (account.cash * rule.size) / 100
+  if (rule.sizingMode === 'dividends') budget = getSweepableCash(account)
+  if (budget > account.cash) return `Not enough cash for ${def.ticker}`
   if (budget < MIN_RULE_ORDER) return `Orders start at $${MIN_RULE_ORDER}`
   // Rounded down, so the total can never pass the budget.
   return Math.floor((budget / unitCost) * 1_000) / 1_000 || `Too little cash for ${def.ticker}`
@@ -190,12 +196,12 @@ function sizeBuy(
 
 /** `unitProceeds` is what one share brings in after fee and slippage. */
 function sizeSell(
-  state: GameState,
+  account: AccountState,
   rule: AutomationRule,
   def: AssetDefinition,
   unitProceeds: number,
 ): number | string {
-  const held = state.holdings[def.id]?.shares ?? 0
+  const held = account.holdings[def.id]?.shares ?? 0
   if (held <= 0) return `You hold no ${def.ticker}`
   let shares = rule.size
   if (rule.sizingMode === 'percent') shares = (held * rule.size) / 100
@@ -245,11 +251,13 @@ function runRule(
 
   const { assetId, shares, early, regimeTick } = plan
   const trade = rule.actionType === 'buy' ? buyAsset : sellAsset
-  const result = trade(state, assetId, shares)
-  if (!result.ok) return state
+  const before = getAccount(state, rule.accountId)
+  const result = trade(state, assetId, shares, rule.accountId)
+  const after = result.ok && getAccount(result.state, rule.accountId)
+  if (!result.ok || !before || !after) return state
   claimed.add(assetId)
 
-  const total = Math.abs(result.state.cash - state.cash)
+  const total = Math.abs(after.cash - before.cash)
   const marketValue = shares * (state.assets[assetId]?.price ?? 0)
   const entry: AutomationLogEntry = {
     tick: state.tick,
@@ -264,11 +272,14 @@ function runRule(
   }
   const { automation } = result.state
   const swept = rule.sizingMode === 'dividends' ? total : 0
+  const next = setAccount(result.state, {
+    ...after,
+    sweepableDividends: Math.max(0, after.sweepableDividends - swept),
+  })
   return {
-    ...result.state,
+    ...next,
     automation: {
       ...automation,
-      dividendCash: Math.max(0, automation.dividendCash - swept),
       log: [entry, ...automation.log].slice(0, AUTOMATION_LOG_LENGTH),
       rules: automation.rules.map((r) =>
         r.id === ruleId
@@ -282,16 +293,4 @@ function runRule(
       ),
     },
   }
-}
-
-/**
- * Sets aside dividends paid out as cash for the sweep rules. Without an active
- * one nothing is saved up, so a new rule does not spend old income at once.
- */
-export function collectDividendCash(state: GameState, paid: number): GameState {
-  const { automation } = state
-  const sweeping = automation.rules.some((r) => r.enabled && r.triggerType === 'dividends')
-  const dividendCash = sweeping ? automation.dividendCash + paid : 0
-  if (dividendCash === automation.dividendCash) return state
-  return { ...state, automation: { ...automation, dividendCash } }
 }

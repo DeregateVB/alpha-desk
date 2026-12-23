@@ -7,20 +7,29 @@ import {
   XP_BASE,
   XP_LEVEL_EXPONENT,
 } from '../data/config'
-import { ANALYST_SCOPE_WEIGHTS, SCOPE_FOCUS, TRADER_SCOPE_WEIGHTS } from '../data/staff'
+import { ROLES } from '../data/roles'
+import { SCOPE_FOCUS } from '../data/staff'
 import type {
+  AccountId,
   AssetDefinition,
   StaffAssignment,
   StaffCandidate,
   StaffMember,
   StaffSkill,
 } from '../types/game'
+import { FIRM_ID } from './accounts'
+import { getPersonModifiers } from './person'
 
 /** Facts about one person, shared by the stages, actions, modifiers and UI. */
 
-export function createStaffMember(candidate: StaffCandidate): StaffMember {
+export function createStaffMember(
+  candidate: StaffCandidate,
+  accountId: AccountId = FIRM_ID,
+): StaffMember {
   const { hireCost: _hireCost, ...person } = candidate
   const fresh = {
+    accountId,
+    perks: [],
     level: 1,
     xp: 0,
     morale: STARTING_MORALE,
@@ -30,9 +39,7 @@ export function createStaffMember(candidate: StaffCandidate): StaffMember {
     assignment: { scope: 'macro' as const },
     record: { grossAlpha: 0, tradingCosts: 0, salary: 0 },
   }
-  return person.role === 'trader'
-    ? { ...person, ...fresh, skills: { ...person.skills } }
-    : { ...person, ...fresh, skills: { ...person.skills } }
+  return { ...person, ...fresh, skills: { ...person.skills } }
 }
 
 export const isWorking = (member: StaffMember): boolean => !member.resting && !member.burnedOut
@@ -40,10 +47,12 @@ export const isWorking = (member: StaffMember): boolean => !member.resting && !m
 /** XP needed to leave `level`. */
 export const getXpToNextLevel = (level: number): number => XP_BASE * level ** XP_LEVEL_EXPONENT
 
-/** Share of full output that morale and burnout leave, from 0 to 1. */
+/** Output compared with a fresh, delighted person without perks. */
 export function getOutput(member: StaffMember): number {
   const morale = MIN_MORALE_OUTPUT + (1 - MIN_MORALE_OUTPUT) * member.morale
-  return morale * (1 - BURNOUT_OUTPUT_LOSS * member.burnout)
+  return (
+    morale * (1 - BURNOUT_OUTPUT_LOSS * member.burnout) * getPersonModifiers(member).outputMult
+  )
 }
 
 /** Skills as shares: 0 to 1. */
@@ -54,11 +63,10 @@ export function getSkillEntries(member: StaffMember): [StaffSkill, number][] {
   ])
 }
 
-/** How well someone does on their current assignment. About 0 to 1.2. */
+/** How well someone does on their current assignment. About 0 to 1.2, without perks. */
 export function getEffectiveness(member: StaffMember): number {
   const { scope } = member.assignment
-  const weights: Partial<Record<StaffSkill, number>> =
-    member.role === 'trader' ? TRADER_SCOPE_WEIGHTS[scope] : ANALYST_SCOPE_WEIGHTS[scope]
+  const weights = ROLES[member.role].scopeWeights[scope]
   let skill = 0
   for (const [key, value] of getSkillEntries(member)) skill += value * (weights[key] ?? 0)
   return skill * SCOPE_FOCUS[scope] * getOutput(member)

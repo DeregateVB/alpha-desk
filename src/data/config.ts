@@ -25,13 +25,22 @@ export const BASE_SLIPPAGE_RATE = 0.0005
 // Market.
 /** Pull toward basePrice per year. Higher = shorter swings. */
 export const MEAN_REVERSION_PER_YEAR = 2
+/** Annualised volatility of the moves that all stocks share, at beta 1. */
+export const MARKET_VOLATILITY = 0.12
 export const PRICE_FLOOR_MULT = 0.05
 export const PRICE_CEILING_MULT = 20
 export const HISTORY_INTERVAL_TICKS = TICKS_PER_DAY
 export const HISTORY_LENGTH = 60
 
+// Events and journal.
+/** Each event draws its strength evenly between the two. */
+export const EVENT_MIN_STRENGTH = 0.5
+export const EVENT_MAX_STRENGTH = 1.5
+export const JOURNAL_LENGTH = 200
+
 // Staff.
-export const MAX_SKILL = 100
+export const MIN_SKILL = 1
+export const MAX_SKILL = 99
 export const MAX_STAFF_LEVEL = 10
 export const STAFF_XP_PER_SECOND = 1
 /** XP from level n to n + 1 is this times n ^ XP_LEVEL_EXPONENT. */
@@ -65,13 +74,13 @@ export const BURNOUT_OUTPUT_LOSS = 0.5
 // Trading desk. Each trader makes one round trip per market day.
 /** Share of a trader's book that is traded each day. */
 export const DESK_DAILY_TURNOVER = 0.02
-/** Profit per round trip, before costs, at skill 100. */
+/** Profit per round trip, before costs, at top skill. */
 export const DESK_MAX_EDGE = 0.04
 /** Standard deviation of one round trip without risk control. */
 export const DESK_TRADE_VOLATILITY = 0.04
-/** Share of that swing removed at risk control 100. */
+/** Share of that swing removed at top risk control. */
 export const RISK_CONTROL_EFFECT = 0.7
-/** Extra edge from an analyst at skill 100, as a share of the trader's own. */
+/** Extra edge from an analyst at top skill, as a share of the trader's own. */
 export const RESEARCH_MAX_BOOST = 1.5
 
 // Automation.

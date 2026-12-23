@@ -1,10 +1,10 @@
-import type { TraderArchetype, TraderCandidate } from '../types/game'
+import type { StaffArchetype, StaffCandidate } from '../types/game'
 
 /**
  * Append to add content. Never rename or remove an id that has shipped:
  * saves refer to people and archetypes by id.
  */
-export const TRADER_ARCHETYPES: readonly TraderArchetype[] = [
+export const TRADER_ARCHETYPES: readonly StaffArchetype[] = [
   {
     id: 'junior-trader',
     role: 'trader',
@@ -35,7 +35,7 @@ export const TRADER_ARCHETYPES: readonly TraderArchetype[] = [
 ]
 
 /** People who can be hired, cheapest first. */
-export const TRADER_CANDIDATES: readonly TraderCandidate[] = [
+export const TRADER_CANDIDATES: readonly StaffCandidate[] = [
   {
     id: 'trader-mina-park',
     role: 'trader',

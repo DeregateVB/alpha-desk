@@ -10,39 +10,73 @@ export interface Constituent {
   weight: number
 }
 
-/** Static registry entry. Runtime values live in `AssetState`. */
-export interface AssetDefinition {
+interface AssetBase {
   id: AssetId
   ticker: string
   name: string
-  kind: AssetKind
   sector: string
   spriteId: string
-  /** Starting price of a new game. ETFs ignore it: their price is computed. */
-  price: number
-  /** Long-run anchor that prices revert toward. For an ETF, its index base. */
+  /**
+   * The long-run price of a stock while its business is as in the registry, and
+   * the starting level of an ETF. Price limits are relative to it.
+   */
   basePrice: number
-  /** Annualised volatility, e.g. 0.3 = 30%. ETFs inherit theirs, so use 0. */
-  volatility: number
-  /** ETFs only. */
-  constituents?: readonly Constituent[]
-  /** ETFs only. The price moves against the constituents. */
-  inverse?: boolean
   /** Annual fund fee, taken out of the dividend yield. 0 for stocks. */
   expenseRatioAnnual: number
   dividendYieldAnnual: number
   payoutIntervalTicks: number
-  /** Initial DRIP setting. The player's choice lives in `AssetState`. */
+  /** Initial DRIP setting. The player's choice lives in `AccountState`. */
   dripEnabled: boolean
+}
+
+/** The business behind a stock on day one. */
+export interface CompanyProfile {
+  sharesOutstanding: number
+  revenueAnnual: number
+  /** Profit as a share of revenue. Must be above 0 here, but can fall below later. */
+  netMargin: number
+}
+
+/** Static registry entry. Runtime values live in `AssetState` and `CompanyState`. */
+export interface StockDefinition extends AssetBase {
+  kind: 'stock'
+  /** Starting price of a new game. */
+  price: number
+  /** Total annualised volatility, e.g. 0.3 = 30%, including market and sector. */
+  volatility: number
+  /** How strongly it moves with the whole market. 1 = just like it. */
+  beta: number
+  company: CompanyProfile
+}
+
+/** Static registry entry. Its price and swings come from its constituents. */
+export interface EtfDefinition extends AssetBase {
+  kind: 'etf'
+  constituents: readonly Constituent[]
+  /** The price moves against the constituents. */
+  inverse?: boolean
+}
+
+export type AssetDefinition = StockDefinition | EtfDefinition
+
+/** Static registry entry: stocks of one sector move together. */
+export interface SectorDefinition {
+  /** Also the name on screen, and what `sector` of a stock refers to. */
+  id: string
+  /** Annualised volatility of the moves that all its stocks share. */
+  volatility: number
+}
+
+/** The business behind a stock now. Its figures are in `engine/company.ts`. */
+export interface CompanyState {
+  revenueAnnual: number
+  netMargin: number
 }
 
 export interface AssetState {
   price: number
   /** Sampled prices, oldest first, for sparkline and % change. */
   history: number[]
-  dripEnabled: boolean
-  /** Dividends earned since the last payout. */
-  accruedDividend: number
 }
 
 export interface Holding {
@@ -52,10 +86,39 @@ export interface Holding {
   costBasis: number
 }
 
-export interface GameStats {
+/** Lifetime totals of one account. */
+export interface AccountStats {
   totalDividends: number
   totalFees: number
   realizedPnl: number
+}
+
+export type AccountId = string
+
+/**
+ * A separate pot of money: the trading firm now, and later a hedge fund or the
+ * factory company. Each has its own cash, shares, dividends and debts, and
+ * nothing in the engine moves money from one to another.
+ */
+export interface AccountState {
+  id: AccountId
+  name: string
+  cash: number
+  holdings: Record<AssetId, Holding>
+  /** Dividends earned per asset since its last payout. */
+  accruedDividends: Record<AssetId, number>
+  /** The player's DRIP choices. Assets not listed use their default. */
+  drip: Record<AssetId, boolean>
+  /** Dividends paid out as cash that no sweep rule has invested yet. */
+  sweepableDividends: number
+  upkeep: UpkeepState
+  stats: AccountStats
+}
+
+/** The trading firm always exists. */
+export interface Accounts {
+  firm: AccountState
+  [id: AccountId]: AccountState
 }
 
 /**
@@ -67,14 +130,14 @@ export interface GameState {
   tick: number
   rngState: number
   speed: GameSpeed
-  cash: number
   assets: Record<AssetId, AssetState>
-  holdings: Record<AssetId, Holding>
-  stats: GameStats
+  companies: Record<AssetId, CompanyState>
+  accounts: Accounts
   staff: StaffMember[]
-  upkeep: UpkeepState
   office: OfficeState
   macro: MacroState
+  events: EventsState
+  journal: JournalEntry[]
   automation: AutomationState
 
   // Future slices. Nothing reads or writes these yet.
@@ -122,17 +185,106 @@ export interface MacroState {
 }
 
 // ---------------------------------------------------------------------------
+// Events and journal
+// ---------------------------------------------------------------------------
+
+/** What an event hits. */
+export type EventTarget =
+  | { reach: 'market' }
+  | { reach: 'sector'; sector: string }
+  | { reach: 'company'; assetId: AssetId }
+
+/** Every number is at strength 1. */
+export interface EventEffect {
+  /** Defaults to what the event itself hits. */
+  on?: EventTarget
+  /** Total push on the price over the whole event. -0.2 = about 20% down. */
+  priceMove?: number
+  volatilityMult?: number
+  /** Changes the business for good, and with it the fair value of the stock. */
+  revenueMult?: number
+  marginMult?: number
+}
+
+/** Static registry entry: something that can happen. */
+export interface GameEventDefinition {
+  id: string
+  name: string
+  description: string
+  /** The sector or company is drawn at random. */
+  reach: EventTarget['reach']
+  /** How often it happens on average. 0 = only when something starts it. */
+  timesPerYear: number
+  durationDays: number
+  effects: readonly EventEffect[]
+}
+
+export interface ActiveEvent {
+  /** Counts up over the whole game. */
+  id: number
+  eventId: string
+  target: EventTarget
+  strength: number
+  startedTick: number
+  endTick: number
+}
+
+export interface EventsState {
+  active: ActiveEvent[]
+  nextId: number
+}
+
+export type JournalKind =
+  | 'regimeStarted'
+  | 'eventStarted'
+  | 'eventEnded'
+  | 'hired'
+  | 'left'
+  | 'levelUp'
+  | 'burnedOut'
+  | 'officeMoved'
+
+/** One notable moment. News, missions and diaries can all read these. */
+export interface JournalEntry {
+  tick: number
+  kind: JournalKind
+  /** Registry or person id of what it is about. */
+  subjectId: string
+  /** Its name at that time, because people leave. */
+  label: string
+  /** The sector or asset an event hit. Null for the whole market and the rest. */
+  targetId: string | null
+}
+
+// ---------------------------------------------------------------------------
 // Staff
 // ---------------------------------------------------------------------------
 
 export type StaffRole = 'trader' | 'analyst'
-export type TraderSkill = 'execution' | 'macroSense' | 'riskControl' | 'quant'
-export type AnalystSkill = 'research' | 'macroModeling' | 'valuation' | 'quantResearch'
-export type StaffSkill = TraderSkill | AnalystSkill
+export type StaffSkill =
+  | 'execution'
+  | 'macroSense'
+  | 'riskControl'
+  | 'quant'
+  | 'research'
+  | 'macroModeling'
+  | 'valuation'
+  | 'quantResearch'
 
-/** Every skill runs from 0 to 100. */
-export type TraderSkills = Record<TraderSkill, number>
-export type AnalystSkills = Record<AnalystSkill, number>
+/** Exactly the skills that the role lists, from `MIN_SKILL` to `MAX_SKILL`. */
+export type StaffSkills = Partial<Record<StaffSkill, number>>
+
+/** Static registry entry: a kind of job. */
+export interface RoleDefinition {
+  id: StaffRole
+  /** Heading of the group on the staff tab. */
+  plural: string
+  skills: readonly StaffSkill[]
+  /** Which skills decide the result on each scope. Weights sum to 1. */
+  scopeWeights: Readonly<Record<AssignmentScope, StaffSkills>>
+  /** The global bonus that speeds up this role's XP. */
+  xpModifier: 'traderXpMult' | 'analystXpMult'
+}
 
 /** What a person covers. `macro` is the whole portfolio. */
 export type StaffAssignment =
@@ -141,48 +293,50 @@ export type StaffAssignment =
   | { scope: 'ticker'; assetId: AssetId }
 export type AssignmentScope = StaffAssignment['scope']
 
-interface StaffArchetypeBase {
+/** Static registry entry: a type of person within a role. */
+export interface StaffArchetype {
   id: string
+  role: StaffRole
   name: string
   description: string
   spriteId: string
+  /** Grows fastest on a level up. */
+  primarySkill: StaffSkill
+  /** Traders only: portfolio value they can work at level 1. Grows with level. */
+  bookLimit?: number
 }
 
-export interface TraderArchetype extends StaffArchetypeBase {
-  role: 'trader'
-  /** Grows fastest when the trader levels up. */
-  primarySkill: TraderSkill
-  /** Portfolio value that a level 1 trader can work. Grows with level. */
-  bookLimit: number
-}
-
-export interface AnalystArchetype extends StaffArchetypeBase {
-  role: 'analyst'
-  primarySkill: AnalystSkill
-}
-
-export type StaffArchetype = TraderArchetype | AnalystArchetype
-
-interface StaffCandidateBase {
+export interface StaffCandidate {
   /** Also the id of the person once hired. */
   id: string
+  role: StaffRole
   archetypeId: string
   name: string
+  skills: StaffSkills
   hireCost: number
   salaryPerMinute: number
 }
 
-export interface TraderCandidate extends StaffCandidateBase {
-  role: 'trader'
-  skills: TraderSkills
+/** Bonuses for one person only, produced by `getPersonModifiers(member)`. */
+export interface PersonModifiers {
+  outputMult: number
+  xpMult: number
+  burnoutRateMult: number
+  salaryMult: number
+  bookLimitMult: number
 }
 
-export interface AnalystCandidate extends StaffCandidateBase {
-  role: 'analyst'
-  skills: AnalystSkills
+/**
+ * Static registry entry: anything that changes how one person works. A step in
+ * a skill tree, a personal item and a trait are all perks.
+ */
+export interface Perk {
+  id: string
+  kind: 'skill' | 'item' | 'trait'
+  name: string
+  description: string
+  modifiers: Partial<PersonModifiers>
 }
-
-export type StaffCandidate = TraderCandidate | AnalystCandidate
 
 /** Lifetime totals of one person. */
 export interface StaffRecord {
@@ -193,12 +347,20 @@ export interface StaffRecord {
   salary: number
 }
 
-interface StaffMemberBase {
+/** A hired person. */
+export interface StaffMember {
   id: string
+  role: StaffRole
+  /** Who employs them: pays the salary and gets what they earn. */
+  accountId: AccountId
   archetypeId: string
   name: string
+  skills: StaffSkills
+  /** Ids of the perks they have. */
+  perks: string[]
   level: number
   xp: number
+  /** Before their personal bonuses. `getSalary` has the wage they are paid. */
   salaryPerMinute: number
   /** 0 = miserable, 1 = delighted. */
   morale: number
@@ -211,19 +373,6 @@ interface StaffMemberBase {
   assignment: StaffAssignment
   record: StaffRecord
 }
-
-export interface TraderMember extends StaffMemberBase {
-  role: 'trader'
-  skills: TraderSkills
-}
-
-export interface AnalystMember extends StaffMemberBase {
-  role: 'analyst'
-  skills: AnalystSkills
-}
-
-/** A hired person. */
-export type StaffMember = TraderMember | AnalystMember
 
 export interface UpkeepState {
   /** Costs that neither dividends nor cash could cover. Settled first. */
@@ -320,6 +469,8 @@ export interface RuleSettings {
 
 export interface AutomationRule extends RuleSettings {
   id: string
+  /** Whose cash and shares the rule trades with. */
+  accountId: AccountId
   enabled: boolean
   /** 1 runs first. Always the position in the list, plus 1. */
   priority: number
@@ -352,8 +503,6 @@ export interface AutomationState {
   log: AutomationLogEntry[]
   /** Counts up to the next check of all rules. */
   checkProgress: number
-  /** Dividends paid out as cash that no sweep rule has invested yet. */
-  dividendCash: number
 }
 
 // ---------------------------------------------------------------------------
