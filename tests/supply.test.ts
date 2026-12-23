@@ -48,7 +48,7 @@ function withCompany(revenueAnnual = 20_000_000): GameState {
   const factory = {
     ...main.factory,
     sites: [
-      { id: 1, tierId: 'hall', status: 'open' as const, permitTick: 0, lines: 50, building: [] },
+      { id: 1, tierId: 'hall', status: 'open' as const, permitTick: 0, lines: 50, building: [], upgrades: [] },
     ],
   }
   return { ...state, companies: { ...state.companies, [ID]: { ...company, factory } } }

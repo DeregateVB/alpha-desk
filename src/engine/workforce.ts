@@ -69,6 +69,17 @@ export function changeWorkers(workers: Workforce, change: number, trainedShare =
   return next
 }
 
+/** People who quit, each from the tier that has the most. So training can be lost. */
+export function loseWorkers(workers: Workforce, count: number): Workforce {
+  const next = { ...workers }
+  for (let gone = 0; gone < count; gone++) {
+    const [largest] = Object.entries(next).sort(([, a], [, b]) => b - a)
+    if (!largest || largest[1] <= 0) break
+    next[largest[0]] = Math.max(0, largest[1] - 1)
+  }
+  return next
+}
+
 /** People it takes with the training and the leadership that a company has today. */
 export function getPeopleNeeded(company: CompanyState): number {
   const { workers, factory } = company

@@ -14,6 +14,7 @@ import type {
   GameState,
 } from '../types/game'
 import { getAccount, setAccount } from './accounts'
+import { updateConditions } from './conditions'
 import { getResults } from './company'
 import { getCompanyEffects } from './companyEffects'
 import { countLines, getIndustry, getSiteTier, perDay } from './factory'
@@ -29,7 +30,7 @@ import { gainExperience, getFactoryModifiers } from './keyPeople'
 export function runFactories(state: GameState, _dt: number, _mods: GameModifiers): GameState {
   if (state.tick % TICKS_PER_DAY !== 0) return state
   for (const [id, company] of Object.entries(state.companies)) {
-    if (company.factory) state = finishWork(state, id, winCustomers(teachPeople(endContracts(company, state.tick))))
+    if (company.factory) state = finishWork(state, id, winCustomers(teachPeople(updateConditions(endContracts(company, state.tick)))))
     if (Object.hasOwn(state.accounts, id)) state = payResult(state, id)
   }
   return state

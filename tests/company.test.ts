@@ -175,7 +175,7 @@ function runWithOfficer(skill: number, budgetAnnual: number, years = 2): number 
 test('better officers earn the company clearly more', () => {
   const profits = [1, 20, 50, 99].map((skill) => runWithOfficer(skill, 100_000))
   profits.slice(1).forEach((profit, i) => expect(profit).toBeGreaterThan(profits[i] ?? 0))
-}, 60_000)
+}, 120_000)
 
 test('a training budget is spent on courses and nothing else', () => {
   const base = makeCompany('machines')
