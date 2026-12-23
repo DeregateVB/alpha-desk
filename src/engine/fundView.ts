@@ -138,7 +138,7 @@ const getPersonView = (state: GameState, member: StaffMember): FundPersonView =>
   title: ARCHETYPES_BY_ID.get(member.archetypeId)?.name ?? '',
   isTrader: member.role === 'trader',
   isWorking: isWorking(member),
-  invested: getPositions(state, member.id).reduce(
+  invested: getPositions(state, member).reduce(
     (sum, { assetId, shares }) => sum + shares * (state.assets[assetId]?.price ?? 0),
     0,
   ),

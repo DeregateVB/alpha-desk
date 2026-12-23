@@ -489,3 +489,27 @@ export const shippingResult: Measure = {
     }
   },
 }
+
+export const clientsServed: Measure = {
+  id: 'clientsServed',
+  label: 'Happy clients',
+  format: count,
+  start: () => ({ read: ({ clients }) => clients.served }),
+}
+
+export const clientsHappy: Measure = {
+  id: 'clientsHappy',
+  label: 'Clients who paid',
+  format: percent,
+  start: () => ({
+    read: ({ clients: { served, disappointed } }) =>
+      served + disappointed > 0 ? served / (served + disappointed) : null,
+  }),
+}
+
+export const clientsEarned: Measure = {
+  id: 'clientsEarned',
+  label: 'Paid by clients',
+  format: dollars,
+  start: () => ({ read: ({ clients }) => clients.earned }),
+}

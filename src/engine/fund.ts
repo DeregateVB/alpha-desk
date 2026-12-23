@@ -16,7 +16,7 @@ import {
   DAYS_PER_YEAR,
 } from '../data/config'
 import type { AccountId, FundReport, FundState, GameState } from '../types/game'
-import { FUND_ID, getAccount, setAccount } from './accounts'
+import { FUND_ID, getAccount, isMoneyOfOthers, setAccount } from './accounts'
 import { getRescueDebt } from './rescue'
 import { getAccountWorth } from './worth'
 
@@ -80,7 +80,7 @@ export function getOwed(state: GameState, accountId: AccountId): number {
 
 /** How much more than for the firm a trader may invest for this account. */
 export const getBookMult = (accountId: AccountId): number =>
-  accountId === FUND_ID ? FUND_BOOK_MULT : 1
+  isMoneyOfOthers(accountId) ? FUND_BOOK_MULT : 1
 
 // Fees ------------------------------------------------------------------------
 

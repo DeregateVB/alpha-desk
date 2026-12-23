@@ -484,6 +484,14 @@ export const SIDE_JOB_SKILL = 0.9
 export const AWAY_SKILL = 0.8
 /** The same again for each further plant they look after, because they have less time for each. */
 export const AWAY_STRETCH = 0.9
+/** The same again if the plant is in another region. */
+export const FAR_AWAY_SKILL = 0.8
+/** Skill of the leader of a region in a plant there without a manager, as a share of their own. */
+export const LEADER_REACH = 0.85
+/** The same again for each further plant there that they look after. */
+export const LEADER_STRETCH = 0.85
+/** How often the leader of a region looks for people to hire. */
+export const LEADER_REVIEW_DAYS = 30
 /** How far the skill of someone else of the same grade can be off, and what one point does to the wage. */
 export const STAND_IN_SKILL_SPREAD = 4
 export const STAND_IN_WAGE_PER_SKILL = 0.04
@@ -621,3 +629,17 @@ export const LEANING_STRENGTH = 0.3
 // Bonuses. How they stack is in `stacking.ts`.
 /** Bonuses never raise a chance or a share of people above this. */
 export const MAX_CHANCE = 0.9
+
+// Clients of the trading firm.
+/** How many offers wait at the same time, and how long until the next one comes. */
+export const CLIENT_OFFERS = 3
+export const CLIENT_ARRIVAL_DAYS = 70
+/** How long one waits for an answer. */
+export const CLIENT_STAY_DAYS = 240
+/** A disappointed client talks, so the next one takes this much longer. */
+export const CLIENT_DISAPPOINTED_DAYS = 120
+/** Each point of reputation brings clients with this much more money. 0.05 = 5%. */
+export const CLIENT_MONEY_PER_REPUTATION = 0.05
+/** How far the money of one client is above or below what is usual for the kind. */
+export const CLIENT_MONEY_SPREAD = 0.3
+export const CLIENT_RESULTS_KEPT = 12

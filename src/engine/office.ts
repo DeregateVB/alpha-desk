@@ -9,7 +9,7 @@ import type {
   OfficeTier,
   SlotUsage,
 } from '../types/game'
-import { FIRM_ID, FUND_ID } from './accounts'
+import { FIRM_ID, FUND_ID, getEmployer } from './accounts'
 
 /** Facts about the office and its gear, shared by stages, actions, modifiers and UI. */
 
@@ -40,7 +40,7 @@ export const OFFICE_ACCOUNTS: readonly AccountId[] = [FIRM_ID, FUND_ID]
 
 /** People who need a seat. */
 export const countSeatedStaff = (state: GameState): number =>
-  state.staff.filter(({ accountId }) => OFFICE_ACCOUNTS.includes(accountId)).length
+  state.staff.filter(({ accountId }) => OFFICE_ACCOUNTS.includes(getEmployer(accountId))).length
 
 /** How many people the office seats. */
 export const getStaffSlots = (state: GameState): number => getOfficeTier(state).staffSlots
