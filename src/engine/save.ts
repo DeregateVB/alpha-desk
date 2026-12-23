@@ -54,6 +54,7 @@ import type {
   ClientOffer,
   ClientResult,
   ClientsState,
+  FocusState,
   FirmPathState,
   CompanyId,
   CompanyLeader,
@@ -1306,6 +1307,23 @@ function hydrateScouting(
   }
 }
 
+function hydrateFocus(raw: unknown, tick: number, fresh: FocusState, staff: StaffMember[], market: Market): FocusState {
+  const saved = toRecord(raw)
+  const known = new Set(staff.map(({ id }) => id))
+  const plans: FocusState['plans'] = {}
+  for (const [id, entry] of Object.entries(toRecord(saved.plans))) {
+    if (!known.has(id)) continue
+    const { wish, sinceTick, nextTick, reason } = toRecord(entry)
+    plans[id] = {
+      wish: isValidAssignment(wish, market) ? wish : null,
+      sinceTick: Math.min(tick, toNumber(sinceTick, tick, 0)),
+      nextTick: toNumber(nextTick, tick, 0),
+      reason: typeof reason === 'string' ? reason : null,
+    }
+  }
+  return { rngState: toNumber(saved.rngState, fresh.rngState) >>> 0, plans }
+}
+
 /** Keeps a stake in a company that is gone, because the next day settles it. */
 function hydrateStakes(
   raw: unknown,
@@ -1555,6 +1573,7 @@ function hydrate(save: RawRecord): GameState {
     rescue: isRecord(save.rescue) ? { owed: toNumber(save.rescue.owed, 0, 0) } : null,
     fund: hydrateFund(save.fund, { tick, accounts, assets, companies, goods, listings, stakes }),
     desk: hydrateDesk(save.desk, tick, staff, accounts, listings),
+    focus: hydrateFocus(save.focus, tick, defaults.focus, staff, market),
     influence: hydrateInfluence(save.influence, staff),
     scouting: hydrateScouting(save.scouting, tick, defaults.scouting, companies),
     insight: hydrateInsight(save.insight, defaults.insight),

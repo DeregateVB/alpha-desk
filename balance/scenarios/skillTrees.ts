@@ -1,7 +1,8 @@
 import { STOCKS } from '../../src/data/assets'
+import { assignStaff } from '../../src/engine/actions'
 import type { StaffAssignment } from '../../src/types/game'
 import { returnPerYear, worstFall } from '../measures'
-import { BRANCH_LEVEL, getWaysToLearn, createGame, createTestPerson, withStaff } from '../setups'
+import { BRANCH_LEVEL, createGame, createTestPerson, getWaysToLearn, unwrap, withStaff } from '../setups'
 import { isNumber, mean } from '../statistics'
 import type { Check, Scenario, Variant } from '../types'
 
@@ -31,13 +32,15 @@ const groups = SITUATIONS.map((situation) => ({
   variants: CHOICES.map((choice): Variant => ({
     id: `${situation.id}-${choice.id}`,
     label: `${choice.name}: ${situation.label}`,
-    create: (seed) =>
-      withStaff(createGame(seed, situation.cash), {
+    create: (seed) => {
+      const person = {
         ...createTestPerson('trader', situation.skill),
         level: BRANCH_LEVEL,
-        assignment: situation.assignment,
         perks: choice.perks,
-      }),
+      }
+      const state = withStaff(createGame(seed, situation.cash), person)
+      return unwrap(assignStaff(state, person.id, situation.assignment))
+    },
   })),
 }))
 

@@ -1,4 +1,3 @@
-import { ASSET_SECTORS } from '../data/assets'
 import {
   RULE_TEMPLATES,
   SIZING_MODES,
@@ -91,6 +90,8 @@ import {
   getStaffSlots,
   isInstalled,
 } from './office'
+import { findJobOf } from './clients'
+import { getAssignments, getFocusReason, hasFocus } from './focus'
 import { getSalary } from './person'
 import { getFreeHolding, getPositions } from './positions'
 import { getHrManager, getInsight, getInsightShare } from './insight'
@@ -314,7 +315,7 @@ export interface StaffView {
   burnout: number
   burnoutWarning: boolean
   /** Null for a job that covers everything. */
-  assignmentKey: string | null
+  focus: FocusView | null
   /** For such a job: what they do now, one line each. */
   postReport: string[]
   skillTree: SkillTreeView
@@ -464,6 +465,32 @@ export interface StaffTabView {
 
 export const ROLE_OPTIONS = Object.values(ROLES).map(({ id, plural }) => ({ id, plural }))
 
+/** What someone works on now. They choose it themselves. */
+export interface FocusView {
+  label: string
+  /** Null if they never picked anything themselves. */
+  reason: string | null
+  /** For how many days they have been working on it. Null together with `reason`. */
+  days: number | null
+  /** Key of what the player asked for. Null without a wish. */
+  wishKey: string | null
+  /** On loan, the client says what they work on. */
+  isOnLoan: boolean
+}
+
+function getFocusView(state: GameState, member: StaffMember): FocusView | null {
+  if (!hasFocus(member)) return null
+  const plan = state.focus.plans[member.id]
+  const reason = plan ? getFocusReason(plan) : null
+  return {
+    label: getAssignmentLabel(state, member.assignment),
+    reason,
+    days: plan && reason ? (state.tick - plan.sinceTick) / TICKS_PER_DAY : null,
+    wishKey: plan?.wish ? getAssignmentKey(plan.wish) : null,
+    isOnLoan: findJobOf(state, member.id) !== undefined,
+  }
+}
+
 export interface AssignmentOption {
   key: string
   label: string
@@ -472,12 +499,7 @@ export interface AssignmentOption {
 
 /** Everything a person can be assigned to. The key identifies it in a form. */
 function getAssignmentOptions(state: GameState): AssignmentOption[] {
-  const assignments: StaffAssignment[] = [
-    { scope: 'macro' },
-    ...ASSET_SECTORS.map((sector) => ({ scope: 'sector' as const, sector })),
-    ...getMarket(state).assets.map((def) => ({ scope: 'ticker' as const, assetId: def.id })),
-  ]
-  return assignments.map((assignment) => ({
+  return getAssignments(state).map((assignment) => ({
     key: getAssignmentKey(assignment),
     label: getAssignmentLabel(state, assignment),
     assignment,
@@ -855,7 +877,7 @@ function getStaffView(state: GameState, member: StaffMember): StaffView {
     morale: member.morale,
     burnout: member.burnout,
     burnoutWarning,
-    assignmentKey: ROLES[member.role].isPost ? null : getAssignmentKey(member.assignment),
+    focus: getFocusView(state, member),
     postReport: POST_REPORTS[member.role]?.(state, member) ?? [],
     skillTree: getSkillTreeView(
       member,

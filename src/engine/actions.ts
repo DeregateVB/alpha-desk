@@ -89,6 +89,7 @@ import {
   getUpgradeCost,
 } from './factory'
 import { canServe, findJobOf, getClientAssignment, getPay, getStanding, isOver } from './clients'
+import { hasFocus, holdFocus, withWish } from './focus'
 import { createFund, getBenchmarkPrice, getFundOffer, payFees } from './fund'
 import { getReserveError } from './reserve'
 import { forgetInfluence } from './influence'
@@ -361,6 +362,10 @@ export function fireStaff(state: GameState, staffId: string): ActionResult {
   return ok(record(forgetInfluence(next, staffId), { kind: 'left', subjectId: member.id, label: member.name }))
 }
 
+/**
+ * Puts someone on one thing for good. In the game people choose for themselves, so this is
+ * only for tests and the balance tool. See `suggestFocus` for what the player can do.
+ */
 export function assignStaff(
   state: GameState,
   staffId: string,
@@ -370,7 +375,7 @@ export function assignStaff(
   const role = state.staff.find(({ id }) => id === staffId)?.role
   if (role && ROLES[role].isPost) return fail('This job always covers everything.')
   if (findJobOf(state, staffId)) return fail(ON_LOAN)
-  return updateStaff(state, staffId, (member) => ({ ...member, assignment }))
+  return updateStaff(holdFocus(state, staffId), staffId, (member) => ({ ...member, assignment }))
 }
 
 /**
@@ -390,6 +395,20 @@ export function moveStaff(state: GameState, staffId: string, accountId: AccountI
 }
 
 /** Share of the cash outside the reserve, plus their own trades, that a trader may invest. 0 = no new purchases. */
+/** Asks someone to work on something. They still choose for themselves. Null takes the wish back. */
+export function suggestFocus(
+  state: GameState,
+  staffId: string,
+  wish: StaffAssignment | null,
+): ActionResult {
+  if (!isFeatureOn('ownFocus')) return fail(OFF)
+  const member = state.staff.find(({ id }) => id === staffId)
+  if (!member) return fail('Nobody by that name works here.')
+  if (!hasFocus(member)) return fail(`${member.name} works on everything at once.`)
+  if (wish && !isValidAssignment(wish, getMarket(state))) return fail('Unknown assignment.')
+  return ok(withWish(state, staffId, wish))
+}
+
 export function setTraderBudget(state: GameState, staffId: string, share: number): ActionResult {
   if (!Number.isFinite(share) || share < 0 || share > 1) return fail('Pick between 0% and 100%.')
   if (findJobOf(state, staffId)) return fail(ON_LOAN)

@@ -696,6 +696,24 @@ export const TRUST_IN_PLAYER_SPEED = 1.5
 /** Lost at once with each new wish. */
 export const WISH_CHANGE_TRUST = 0.06
 
+// What traders and analysts work on
+/** Days until someone thinks about their focus again, give or take a quarter. */
+export const FOCUS_DAYS = 90
+/** How much people mind a risk: what they would give up for less variance per year. */
+export const FOCUS_RISK = 1
+/** What someone at top skill finds until then in a field without end, as a share of their budget. */
+export const FOCUS_FRESH_CHANCES = 0.15
+/** How far off people judge a field, as a share of their budget. */
+export const FOCUS_JUDGMENT_SCALE = 0.06
+/** What it is worth that an analyst can also find hidden gems, as a share of the traders' budgets. */
+export const FOCUS_SCOUTING = 0.05
+/** How much a wish of the player weighs next to other leanings. */
+export const FOCUS_WISH = 3
+/** Days until someone who did something else thinks about the wish again. */
+export const FOCUS_WISH_DAYS = 20
+/** How well one stock answers a wish for its whole industry. */
+export const FOCUS_INSIDE_WISH = 0.5
+
 // Bonuses. How they stack is in `stacking.ts`.
 /** Bonuses never raise a chance or a share of people above this. */
 export const MAX_CHANCE = 0.9
