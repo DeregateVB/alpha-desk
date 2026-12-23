@@ -11,7 +11,6 @@ import {
   MORALE_TARGET_UNPAID,
   MORALE_TARGET_WORKING,
   PRIMARY_SKILL_GAIN_PER_LEVEL,
-  SALARY_RAISE_PER_LEVEL,
   SKILL_GAIN_PER_LEVEL,
   STAFF_XP_PER_SECOND,
 } from '../data/config'
@@ -20,21 +19,35 @@ import { ARCHETYPES_BY_ID } from '../data/staff'
 import type { GameModifiers, GameState, StaffMember } from '../types/game'
 import { getAccount, getEmployer } from './accounts'
 import { runDesk } from './desk'
+import { canTeach, endLessons, getRaise, getSkillGain, getTeaching, getXpToNextLevel } from './experience'
 import { record } from './journal'
+import { haveGoodDay } from './moments'
 import { getPersonModifiers } from './person'
 import { growSkill } from './potential'
 import { followPlan } from './skillTree'
-import { getXpToNextLevel, isWorking } from './staffMember'
+import { isWorking } from './staffMember'
 
 /** XP, levels, skill plans, burnout and morale for everyone, then the day's trading. */
 export function processStaff(state: GameState, dt: number, mods: GameModifiers): GameState {
   if (state.staff.length === 0) return state
+  const lessons = getLessons(state)
   const staff = state.staff.map((member) => {
     const unpaid = (getAccount(state, getEmployer(member.accountId))?.upkeep.unpaid ?? 0) > 0
-    return stepMorale(stepBurnout(followPlan(stepXp(member, dt, mods)), dt, mods), dt, mods, unpaid)
+    const learned = followPlan(stepXp(member, dt, mods, lessons.get(member.id) ?? 1))
+    return stepMorale(stepBurnout(learned, dt, mods), dt, mods, unpaid)
   })
-  return runDesk(recordProgress({ ...state, staff }, state.staff))
+  return runDesk(haveGoodDay(endLessons(recordProgress({ ...state, staff }, state.staff))))
 }
+
+/** What the XP of each student is multiplied by. Both have to be at work. */
+const getLessons = ({ staff }: GameState): Map<string, number> =>
+  new Map(
+    staff.flatMap((teacher): [string, number][] => {
+      const student = teacher.studentId && staff.find(({ id }) => id === teacher.studentId)
+      if (!student || !isWorking(teacher) || !canTeach(teacher, student)) return []
+      return [[student.id, getTeaching(teacher)]]
+    }),
+  )
 
 /** XP, levels and skill plans, and rest for those who need it. For AFK mode, where nobody tires. */
 export function learnAtWork(
@@ -43,9 +56,10 @@ export function learnAtWork(
   restSeconds: number,
   mods: GameModifiers,
 ): GameState {
+  const lessons = getLessons(state)
   const staff = state.staff.map((member) =>
     isWorking(member)
-      ? followPlan(stepXp(member, workSeconds, mods))
+      ? followPlan(stepXp(member, workSeconds, mods, lessons.get(member.id) ?? 1))
       : stepBurnout(member, restSeconds, mods),
   )
   return recordProgress({ ...state, staff }, state.staff)
@@ -64,10 +78,10 @@ function recordProgress(state: GameState, before: readonly StaffMember[]): GameS
   return next
 }
 
-function stepXp(member: StaffMember, dt: number, mods: GameModifiers): StaffMember {
+function stepXp(member: StaffMember, dt: number, mods: GameModifiers, lesson: number): StaffMember {
   if (!isWorking(member) || member.level >= MAX_STAFF_LEVEL) return member
   const { xpModifier } = ROLES[member.role]
-  const mult = (xpModifier ? mods[xpModifier] : 1) * getPersonModifiers(member).xpMult
+  const mult = (xpModifier ? mods[xpModifier] : 1) * getPersonModifiers(member).xpMult * lesson
   let next: StaffMember = { ...member, xp: member.xp + STAFF_XP_PER_SECOND * mult * dt }
   while (next.level < MAX_STAFF_LEVEL && next.xp >= getXpToNextLevel(next.level)) {
     next = levelUp({ ...next, xp: next.xp - getXpToNextLevel(next.level) })
@@ -79,14 +93,14 @@ function levelUp(member: StaffMember): StaffMember {
   const primary = ARCHETYPES_BY_ID.get(member.archetypeId)?.primarySkill
   const skills = { ...member.skills }
   for (const skill of ROLES[member.role].skills) {
-    const gain = skill === primary ? PRIMARY_SKILL_GAIN_PER_LEVEL : SKILL_GAIN_PER_LEVEL
-    skills[skill] = growSkill(member, skills[skill] ?? MIN_SKILL, gain)
+    const first = skill === primary ? PRIMARY_SKILL_GAIN_PER_LEVEL : SKILL_GAIN_PER_LEVEL
+    skills[skill] = growSkill(member, skills[skill] ?? MIN_SKILL, getSkillGain(first, member.level))
   }
   return {
     ...member,
     skills,
     level: member.level + 1,
-    salaryPerMinute: member.salaryPerMinute * (1 + SALARY_RAISE_PER_LEVEL),
+    salaryPerMinute: member.salaryPerMinute * getRaise(member.level),
   }
 }
 

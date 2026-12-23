@@ -14,7 +14,7 @@ import { getMarket } from './listings'
 import { CEO_ROLE, getDutySkill, getManagementModifiers, getManagementWages, getReviewDays } from './management'
 import { getSlotRegion } from './regions'
 import { getSkillTreeView, getTraitViews, type SkillTreeView, type TraitView } from './selectors'
-import { getXpToNextLevel } from './staffMember'
+import { getXpToNextLevel } from './experience'
 import {
   buysFrom,
   getRelation,

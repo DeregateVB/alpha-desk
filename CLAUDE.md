@@ -115,6 +115,7 @@ Engine functions are pure: they return a new state and never mutate the one they
 | `src/engine/potential.ts` | How far a person can grow, and what others may guess of it |
 | `src/engine/recruits.ts` | Who can be hired now, and the recruits who come and go |
 | `src/engine/items.ts` | Personal items: what is counted for each person, and which items they have and use |
+| `src/engine/experience.ts`, `moments.ts` | What a level needs and brings, teaching, and rare special moments at work |
 | `src/engine/skillTree.ts` | Skill points, learning, resets and plans |
 | `src/engine/macro.ts` | Market regimes and the forecast of the next shift |
 | `src/engine/automation.ts` | The rule engine: cadence, triggers, sizing, orders, log |
@@ -157,7 +158,7 @@ Engine functions are pure: they return a new state and never mutate the one they
 20. `updateMarket`: stock prices, then ETF prices from their constituents
 21. `processDividends`: builds up dividends, then pays cash or reinvests (DRIP)
 22. `runHousekeeping`: cleaners come and go, and the office gets cleaner or dirtier, once per market day
-23. `processStaff`: XP, levels, skill plans, burnout and morale, then risk officers and at most one trade per trader per market day
+23. `processStaff`: XP, levels, skill plans, burnout and morale, lessons and good days, then risk officers and at most one trade per trader per market day
 24. `awardItems`: counts what people went through, and hands out personal items, once per market day
 25. `updateRecruits`: recruits leave and arrive, once per market day
 26. `runAutomation`: checks the rules by priority and places their orders
@@ -499,6 +500,21 @@ A bonus for a system that is not in the game yet is marked `dormant` in `BONUS_I
 - Salaries take accrued dividends before DRIP does. Unpaid costs are a debt that lowers morale, and are settled first.
 - The office's `staffSlots` caps hiring. A team can be larger than that only in a save from before offices. Nobody is fired, but hiring waits for room.
 
+## Levels
+
+Levels run to 99 for everyone who learns: the staff, key people in a factory and CEOs. They are the main long-term progress of a person, counted in hours of play: about 2 for level 10, 30 for level 30, 100 for level 50 and 500 for level 99.
+
+- A level is experience, and a skill is how well someone works. No level may switch ordinary work on or off. What opens at a level (`LEVEL_REWARDS` in `src/data/experience.ts`) is something extra on top, and skill only makes it likelier.
+- Everything a level does is worked out from the level (`experience.ts`), so all numbers can change without touching a save. The test wants a next reward at every level.
+- Skills grow less with each level (`SKILL_GAIN_FADE`), and still stop at the potential. The wage rises by the same sum each time.
+- Points: one per level to `EARLY_POINT_LEVELS`, then one every `LATE_POINT_INTERVAL`. They never pay for a whole tree of three branches, so a person stays a choice. A larger tree needs only new steps, and maybe a smaller interval.
+- XP comes from time at work and from what happened (`FEAT_XP`): hard days and bad losses teach the most.
+- A `studentId` is a lesson. The student learns faster, and the teacher works a little less. It ends by itself once the student has caught up.
+- Special moments (`moments.ts`) have their own random numbers. A new one is an id in `MomentId`, an entry in `LEVEL_REWARDS` and a call of `rollMoment` where the work is done.
+- The `levels` scenario checks that a higher level is worth more at the same skill. `BRANCH_LEVEL` in the balance tool is the level that can pay for a whole branch.
+- To remove moments, delete `moments.ts`, its slice, the rewards and the calls. To remove teaching, delete `studentId` and what the compiler then finds.
+- Not built yet: rewards for key people and CEOs (`getRewards` takes a staff role), new kinds of trades or a second field of work by level, hard moments in which experience counts more than skill, a teacher who passes on a skill step, and news about a level (`LEVEL_REWARDS` and the journal's `levelUp`).
+
 ## Posts in the office
 
 - A role with `isPost` in `ROLES` works on everything at once. It has no assignment, and only the best person at work counts (`findPostHolder`). Another post, such as a personnel manager, is a role with `isPost`, people in `officers.ts`, a tree, and a line in `POST_REPORTS`.
@@ -525,7 +541,8 @@ A bonus for a system that is not in the game yet is marked `dormant` in `BONUS_I
 - The skill level says how well someone works, and the tree decides how they work. `SKILL_TREES` in `src/data/skillTrees.ts` has one tree per role of the staff and per job in a factory, made of branches with steps that are learned in order.
 - A step is a perk with a `cost`. `modifiers` change the person, `firmModifiers` count for the whole firm while they are at work, and `factoryModifiers` for the factory they work in.
 - `skillTree.ts` works for any `Learner`, and `SkillTree.tsx` for any tree view. Each kind of person only needs its own actions, reset price and place to keep the state.
-- Points are never saved. They follow from the level, less the learned steps, so a deleted step gives its points back.
+- The last step of a branch is a `mastery`. A plan learns it only after the ordinary steps of all its branches.
+- Points are never saved. They follow from the level (`getPointsAt`), less the learned steps, so a deleted step gives its points back.
 - No branch may be the best everywhere. Give each a situation in its `description`, and a downside to its strongest steps. The `skill-trees` scenario checks this for traders, and `factory-trees` for a factory. `office-trees` does it for the others in the office.
 - A `skillPlan` lists branches, and `followPlan` spends points in that order. `state.skillPlans` holds the plan that new people of a role start with. A person that the player may not control, such as the staff of a subsidiary, only needs a plan that someone else picks.
 - `resetSkillBranch` is expensive on purpose, and switches the plan off.
@@ -550,10 +567,10 @@ The player calls them perks. In the code, a perk is anything that changes how a 
 
 - People earn items by what happens to them at work, never by chance and never for money. `PERSONAL_ITEMS` in `src/data/items.ts` names a feat and a goal, and `FEATS` in `items.ts` counts the feats once per market day.
 - An item in use is a perk, so it needs no code where it counts. `items` lists what a person owns, and `perks` also has those in use.
-- `ITEM_SLOT_LEVELS` limits how many are in use. A new item fills a free place by itself, and `toggleItem` lets the player change that.
+- `itemSlots` in `LEVEL_REWARDS` limits how many are in use. A new item fills a free place by itself, and `toggleItem` lets the player change that.
 - Items belong to the person and leave with them. Nobody can pass them on, or hiring and firing would collect them.
 - Every item has a downside, and its effect stays small. The `personal-items` scenario checks this for traders. The items of the other roles have no such check yet.
-- To remove them, delete `src/data/items.ts`, `items.ts`, `PersonalItems.tsx`, the stage, the action, the scenario, `ItemsView`, `ITEM_SLOT_LEVELS`, `BIG_WIN`, `BIG_LOSS`, and the two fields on `StaffMember`.
+- To remove them, delete `src/data/items.ts`, `items.ts`, `PersonalItems.tsx`, the stage, the action, the scenario, `ItemsView`, the `itemSlots` in `LEVEL_REWARDS`, `BIG_WIN`, `BIG_LOSS`, and the two fields on `StaffMember`.
 - Not built yet: items for key people in the factory and CEOs (they are learners with `perks` too), a sprite per item, a `JournalKind` for news about a new item, and swapping by a plan.
 
 ## Trading desk
@@ -704,6 +721,8 @@ The player calls them perks. In the code, a perk is anything that changes how a 
 **Something traders react to.** Append to `SIGNALS` in `src/engine/signals.ts`. For something new they can do, such as selling short, add an `OrderSource` to `ORDER_SOURCES` in `src/engine/desk.ts` and carry it out in `placeOrder`. Both can be deleted again without touching anything else.
 
 **Skill step or branch.** Append to a tree in `src/data/skillTrees.ts`. Both can be deleted at any time. For a new kind of effect, add a key to `PersonModifiers`, `BASE_PERSON_MODIFIERS` and `PERSON_BONUS_LABELS`, then use it where it counts. For a factory, that is `FactoryModifiers`, `BASE_FACTORY_MODIFIERS` and `FACTORY_BONUS_LABELS`. A new role or job gets its tree in `SKILL_TREES`, and a job also its situations in the `factory-trees` scenario.
+
+**Something that opens at a level.** Append to `LEVEL_REWARDS` in `src/data/experience.ts`. For a new kind of reward, add a field to `LevelReward` and read it in `experience.ts`. An entry can be deleted at any time.
 
 **Personal item.** Append to `PERSONAL_ITEMS` in `src/data/items.ts`, with a downside. For something new to count, add an id to `FeatId` and an entry to `FEATS`. An item can be deleted at any time.
 

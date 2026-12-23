@@ -5,8 +5,6 @@ import {
   MAX_SKILL,
   MIN_MORALE_OUTPUT,
   STARTING_MORALE,
-  XP_BASE,
-  XP_LEVEL_EXPONENT,
 } from '../data/config'
 import { ROLES } from '../data/roles'
 import { SCOPE_FOCUS } from '../data/staff'
@@ -41,6 +39,7 @@ export function createStaffMember(
     skillPlan: [],
     level: 1,
     xp: 0,
+    studentId: null,
     morale: STARTING_MORALE,
     burnout: 0,
     resting: false,
@@ -53,9 +52,6 @@ export function createStaffMember(
 }
 
 export const isWorking = (member: StaffMember): boolean => !member.resting && !member.burnedOut
-
-/** XP needed to leave `level`. */
-export const getXpToNextLevel = (level: number): number => XP_BASE * level ** XP_LEVEL_EXPONENT
 
 /** Output compared with a fresh, delighted person without perks. */
 export function getOutput(member: StaffMember): number {

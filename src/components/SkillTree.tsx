@@ -21,16 +21,19 @@ export interface SkillTreeProps {
 }
 
 export function SkillTree(props: SkillTreeProps) {
-  const { branches, pointsFree, pointsTotal } = props.tree
+  const { branches, pointsFree, pointsTotal, nextPointLevel } = props.tree
   if (branches.length === 0) return null
   return (
     <details className="text-xs">
       <summary className="cursor-pointer rounded py-1 hover:bg-raised">
         <span className="font-semibold">Skill tree</span>{' '}
         <span className={pointsFree > 0 ? 'text-amber' : 'text-muted'}>
-          {pointsTotal === 0
-            ? 'First point at level 2'
-            : `${pointsFree} of ${pointsTotal} ${pointsTotal === 1 ? 'point' : 'points'} free`}
+          {pointsTotal > 0 &&
+            `${pointsFree} of ${pointsTotal} ${pointsTotal === 1 ? 'point' : 'points'} free`}
+        </span>
+        <span className="text-muted">
+          {nextPointLevel !== null &&
+            `${pointsTotal > 0 ? ', next' : 'First'} point at level ${nextPointLevel}`}
         </span>
       </summary>
       <div className="mt-2 flex flex-col gap-3">
