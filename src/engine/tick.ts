@@ -22,6 +22,7 @@ import { getModifiers } from './modifiers'
 import { updateProductMarkets } from './productMarkets'
 import { updateQuality } from './qualityMarket'
 import { updateRecruits } from './recruits'
+import { updateInsight } from './insight'
 import { runRegions } from './regionStage'
 import { repayRescue } from './rescue'
 import { planResearch } from './research'
@@ -62,6 +63,7 @@ const STAGES: readonly TickStage[] = [
   processStaff,
   awardItems,
   updateRecruits,
+  updateInsight,
   runAutomation,
   processUpkeep,
   runFund,

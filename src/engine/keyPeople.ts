@@ -214,7 +214,7 @@ export const getStartingSalary = (profile: FactoryManager, role: string): number
 
 /** What it costs to hire someone for a job in a factory or a subsidiary. */
 export const getKeyHireCost = (profile: FactoryManager, role: string): number =>
-  profile.salaryAnnual * MANAGER_HIRE_COST * getTraitPriceMult({ traits: getBornTraits({ ...profile, role }) })
+  profile.salaryAnnual * MANAGER_HIRE_COST * getTraitPriceMult({ id: profile.id, traits: getBornTraits({ ...profile, role }) })
 
 // Learning --------------------------------------------------------------------
 

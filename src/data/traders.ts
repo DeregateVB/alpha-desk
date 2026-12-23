@@ -59,6 +59,7 @@ export const INTERNS: readonly (StaffCandidate & { story: string })[] = [
     hireCost: 0,
     salaryPerMinute: 4,
     potential: { limit: 74, guessAt: 0.5 },
+    traits: ['steady'],
   },
   {
     id: 'intern-milan-kovar',
@@ -70,6 +71,7 @@ export const INTERNS: readonly (StaffCandidate & { story: string })[] = [
     hireCost: 0,
     salaryPerMinute: 4,
     potential: { limit: 80, guessAt: 0.5 },
+    traits: ['quick-learner'],
   },
   {
     id: 'intern-noor-haddad',
@@ -81,6 +83,7 @@ export const INTERNS: readonly (StaffCandidate & { story: string })[] = [
     hireCost: 0,
     salaryPerMinute: 5,
     potential: { limit: 77, guessAt: 0.5 },
+    traits: ['diligent'],
   },
 ]
 

@@ -520,6 +520,17 @@ export const STAND_IN_SKILL_SPREAD = 4
 export const STAND_IN_WAGE_PER_SKILL = 0.04
 /** How long someone who is only passing through looks for a job in a factory. */
 export const VISITOR_STAY_DAYS = 480
+/** Days of working together until nothing about someone is hidden any more. */
+export const INSIGHT_FULL_DAYS = 900
+/** The first day on which a hidden perk can show. */
+export const HIDDEN_TRAIT_MIN_DAYS = 60
+/** How often someone who knows people talks to one of them. */
+export const INTERVIEW_INTERVAL_DAYS = 10
+/** One talk is worth this many days of working together, plus more for skill. */
+export const INTERVIEW_DAYS = 60
+export const INTERVIEW_SKILL_DAYS = 240
+/** How far off zero an opinion must be before it is more than "nothing special". */
+export const CLEAR_OPINION = 0.4
 /** Experience of the people who run a factory, once it has a line. They need as much as staff. */
 export const KEY_XP_PER_DAY = 2
 export const KEY_SKILL_GAIN_PER_LEVEL = 1.5

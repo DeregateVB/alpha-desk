@@ -18,7 +18,8 @@ export const STAFF_CANDIDATES: readonly StaffCandidate[] = [
   ...TRADER_CANDIDATES,
   ...ANALYST_CANDIDATES,
   ...OFFICER_CANDIDATES,
-  ...INTERNS,
+  // Their story is only for the first day, so it is not part of the person.
+  ...INTERNS.map(({ story: _story, ...person }) => person),
 ]
 
 export const CANDIDATES_BY_ID: ReadonlyMap<string, StaffCandidate> = new Map(
@@ -45,6 +46,7 @@ export const SKILL_LABELS: Readonly<Record<StaffSkill, string>> = {
   composure: 'Composure',
   organization: 'Organization',
   empathy: 'Empathy',
+  judgment: 'Judge of people',
 }
 
 /**
@@ -65,6 +67,8 @@ export const SKILL_BUFFS: Readonly<Record<StaffSkill, Partial<GameModifiers>>> =
   composure: {},
   organization: {},
   empathy: { burnoutRateMult: -0.1 },
+  // Counts in how much an HR manager finds out about people.
+  judgment: {},
 }
 
 /** A narrow assignment covers less of the portfolio, but works it better. */

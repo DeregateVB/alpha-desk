@@ -8,6 +8,7 @@ import {
 import { RECRUIT_GROWTH, RECRUIT_POOL_SIZE, RECRUIT_STAY_DAYS } from '../src/data/recruits'
 import { STAFF_CANDIDATES } from '../src/data/staff'
 import { hireStaff } from '../src/engine/actions'
+import { getKnownTraits } from '../src/engine/traits'
 import { getPotentialGuess, growSkill } from '../src/engine/potential'
 import { createRecruits, getJobSeekers, updateRecruits } from '../src/engine/recruits'
 import { migrateSave } from '../src/engine/save'
@@ -59,7 +60,7 @@ test('the guess always holds the truth and only gets narrower', () => {
 test('the price follows only from what everyone can see', () => {
   const prices = new Map<string, number>()
   for (const person of people) {
-    const seen = `${getBest(person)} ${[...(person.traits ?? [])].sort()}`
+    const seen = `${getBest(person)} ${getKnownTraits(person).map(({ id }) => id).sort()}`
     expect(person.hireCost).toBe(prices.get(seen) ?? person.hireCost)
     prices.set(seen, person.hireCost)
   }

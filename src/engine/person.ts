@@ -16,6 +16,7 @@ export const BASE_PERSON_MODIFIERS: Readonly<PersonModifiers> = {
   cautionMult: 1,
   stopDaysMult: 1,
   cleaningMult: 1,
+  insightMult: 1,
   macroFocusMult: 1,
   sectorFocusMult: 1,
   tickerFocusMult: 1,

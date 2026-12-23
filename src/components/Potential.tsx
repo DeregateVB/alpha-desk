@@ -5,7 +5,7 @@ export function Potential({ guess }: { guess: PotentialGuess | null }) {
   if (!guess) return null
   const { low, high, reached } = guess
   let value = `${low} to ${high}`
-  let note = 'A guess. It gets clearer with every level.'
+  let note = 'A guess. It gets clearer the better you know them.'
   if (reached) {
     value = 'Reached'
     note = 'The best skill will not grow any more.'

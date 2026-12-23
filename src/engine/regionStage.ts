@@ -24,8 +24,10 @@ import { getResults } from './company'
 import { getQuitRate } from './conditions'
 import { addLeanings, decide, readCurve, type Leanings, type Option } from './decision'
 import { getMainCompany } from './factory'
+import { getBornTraits, getKnownTraits } from './traits'
 import { getHandledGrowth } from './growth'
 import { record } from './journal'
+import { getInsight } from './insight'
 import { createKeyPerson, getKeyHireCost, getKeyPersonIn, MANAGER_SLOT, setKeyPerson } from './keyPeople'
 import { getDutySkill, getMainSite, getPlantName } from './plants'
 import { getRegionSites, getRegionState, LED_REGIONS } from './regions'
@@ -118,7 +120,10 @@ function fillSeat(
   )
   const highest = Math.max(0, ...candidates.map(({ salaryAnnual }) => salaryAnnual))
   const options = candidates.map((candidate): Option<FactoryManager> => {
-    const person = createKeyPerson(candidate, slot)
+    // Nobody can count on what a candidate does not say.
+    const born = { id: candidate.id, traits: getBornTraits({ ...candidate, role: slot }) }
+    const traits = getKnownTraits(born, getInsight(state, candidate.id)).map(({ id }) => id)
+    const person = createKeyPerson({ ...candidate, traits }, slot)
     const { salaryAnnual } = candidate
     const gain = getYearlyWorth(state, withPerson(company, factory, slot, siteId, person)) - today
     return {
