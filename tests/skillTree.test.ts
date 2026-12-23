@@ -12,6 +12,7 @@ import {
   setSkillPlan,
   type ActionResult,
 } from '../src/engine/actions'
+import { getXpToNextLevel } from '../src/engine/experience'
 import { CEO_ROLE } from '../src/engine/management'
 import { MANAGER_SLOT } from '../src/engine/keyPeople'
 import { getModifiers } from '../src/engine/modifiers'
@@ -71,12 +72,14 @@ test('steps cost points and are learned in order', () => {
 test('a plan spends points when they come, one branch after the other', () => {
   const planned = unwrap(setSkillPlan(start(1), MINA, [two.id, one.id]))
   // Enough experience for level 2 at once.
-  const state = runDays({ ...planned, staff: [{ ...first(planned), xp: 89 }] }, 2)
+  const state = runDays({ ...planned, staff: [{ ...first(planned), xp: getXpToNextLevel(1) - 0.5 }] }, 2)
   expect(first(state).level).toBe(2)
   expect(first(state).perks).toEqual([two.steps[0]?.id])
 
   const veteran = first(unwrap(setSkillPlan(start(10), MINA, [two.id, one.id])))
-  expect(veteran.perks.slice(0, two.steps.length)).toEqual(two.steps.map(({ id }) => id))
+  const ordinary = two.steps.filter(({ isMastery }) => !isMastery).map(({ id }) => id)
+  // The mastery waits until both branches have all their ordinary steps.
+  expect(veteran.perks.slice(0, ordinary.length)).toEqual(ordinary)
   expect(getPointsIn(veteran, one)).toBeGreaterThan(0)
 })
 

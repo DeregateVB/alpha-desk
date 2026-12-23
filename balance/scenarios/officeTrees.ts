@@ -1,11 +1,10 @@
-import { MAX_STAFF_LEVEL } from '../../src/data/config'
 import { OFFICE_TIERS } from '../../src/data/offices'
 import { ROLES } from '../../src/data/roles'
 import { createStaffMember } from '../../src/engine/staffMember'
 import { getSkillTree } from '../../src/engine/skillTree'
 import type { StaffRole } from '../../src/types/game'
 import { burnoutsPerYear, returnPerYear, worstFall } from '../measures'
-import { createGame, createTestPerson, pickTeam, withStaff } from '../setups'
+import { BRANCH_LEVEL, createGame, createTestPerson, pickTeam, withStaff } from '../setups'
 import { isNumber, mean } from '../statistics'
 import type { Check, Scenario, Variant } from '../types'
 
@@ -58,7 +57,7 @@ function createVariant(
         : pickTeam(game, seats - 1).map((person) => createStaffMember(person))
       const person = {
         ...createTestPerson(role, skill),
-        level: MAX_STAFF_LEVEL,
+        level: BRANCH_LEVEL,
         perks: steps.map((step) => step.id),
       }
       return withStaff({ ...game, office: { ...game.office, tierId: officeId } }, ...team, person)
@@ -86,7 +85,7 @@ export const officeTrees: Scenario = {
   id: 'office-trees',
   question: 'Is each branch of the analysts, risk officers and office managers the best one somewhere?',
   setup:
-    'One person at the top level without a base wage, with one full branch each. The largest offices are full.',
+    'One person with enough experience for one branch, without a base wage and with one full branch each. The largest offices are full.',
   years: 2,
   games: 60,
   variants: groups.flatMap(({ choices }) => choices.map(({ variant }) => variant)),

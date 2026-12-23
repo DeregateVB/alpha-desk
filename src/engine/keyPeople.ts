@@ -5,7 +5,6 @@ import {
   MANAGER_HIRE_COST,
   MAX_SKILL,
   MAX_STAFF_LEVEL,
-  SALARY_RAISE_PER_LEVEL,
 } from '../data/config'
 import { KEY_POSTS_BY_ID } from '../data/keyPeople'
 import { REGION_LEADERSHIP } from '../data/skillCurves'
@@ -24,7 +23,7 @@ import { averageOverPlants, getMainSite } from './plants'
 import { getRegion, getRegionState, getSiteLeader, getSlotRegion, getLeaderSlot, setLeader } from './regions'
 import { followPlan, getPointsIn } from './skillTree'
 import { stackModifiers, stackMults } from './stacking'
-import { getXpToNextLevel } from './staffMember'
+import { getRaise, getSkillGain, getXpToNextLevel } from './experience'
 import { getBornTraits, getTraitPriceMult } from './traits'
 
 /** The people who run a factory: how they learn, and what their skill trees do for it. */
@@ -228,8 +227,8 @@ export function learnForADay(person: KeyPerson, share = 1): KeyPerson {
     ...person,
     xp: xp - needed,
     level: person.level + 1,
-    skill: Math.min(MAX_SKILL, person.skill + KEY_SKILL_GAIN_PER_LEVEL),
-    salaryAnnual: person.salaryAnnual * (1 + SALARY_RAISE_PER_LEVEL),
+    skill: Math.min(MAX_SKILL, person.skill + getSkillGain(KEY_SKILL_GAIN_PER_LEVEL, person.level)),
+    salaryAnnual: person.salaryAnnual * getRaise(person.level),
   })
 }
 

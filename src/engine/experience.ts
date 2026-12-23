@@ -1,0 +1,115 @@
+import {
+  EARLY_POINT_LEVELS,
+  LATE_POINT_INTERVAL,
+  MAX_STAFF_LEVEL,
+  SALARY_RAISE_PER_LEVEL,
+  SKILL_GAIN_FADE,
+  TICKS_PER_DAY,
+  XP_BASE,
+  XP_LEVEL_EXPONENT,
+} from '../data/config'
+import { FEAT_XP, LEVEL_REWARDS, type LevelReward, type MomentId } from '../data/experience'
+import type { FeatId, GameState, StaffMember, StaffRole } from '../types/game'
+
+/**
+ * Levels, for everyone in the game who has one: what the next one needs, what it brings,
+ * and what opens on the way. What a level does is worked out here from the level alone,
+ * so the numbers can change at any time without touching a save.
+ */
+
+/** XP needed to leave `level`. */
+export const getXpToNextLevel = (level: number): number => XP_BASE * level ** XP_LEVEL_EXPONENT
+
+/**
+ * How much a skill grows when someone leaves `level`. `first` is the gain of the first
+ * step. Later ones bring less and less, so a high skill stays something special.
+ */
+export const getSkillGain = (first: number, level: number): number =>
+  first * level ** -SKILL_GAIN_FADE
+
+/** What the wage is multiplied by when someone leaves `level`. Every raise is the same sum. */
+export const getRaise = (level: number): number =>
+  (1 + SALARY_RAISE_PER_LEVEL * level) / (1 + SALARY_RAISE_PER_LEVEL * (level - 1))
+
+/** Skill points that someone has got by `level`: one per level at first, then one now and then. */
+export const getPointsAt = (level: number): number =>
+  Math.min(level, EARLY_POINT_LEVELS) -
+  1 +
+  Math.max(0, Math.floor((level - EARLY_POINT_LEVELS) / LATE_POINT_INTERVAL))
+
+/** The level that brings the next point. Null at the top. */
+export function getNextPointLevel(level: number): number | null {
+  for (let next = level + 1; next <= MAX_STAFF_LEVEL; next++) {
+    if (getPointsAt(next) > getPointsAt(level)) return next
+  }
+  return null
+}
+
+// What opens -------------------------------------------------------------------
+
+export const getRewards = (role: StaffRole): LevelReward[] =>
+  LEVEL_REWARDS.filter(({ roles }) => !roles || roles.includes(role)).sort((a, b) => a.level - b.level)
+
+const getOpen = (role: StaffRole, level: number): LevelReward[] =>
+  getRewards(role).filter((reward) => reward.level <= level)
+
+export const getItemSlots = (role: StaffRole, level: number): number =>
+  getOpen(role, level).reduce((sum, { itemSlots = 0 }) => sum + itemSlots, 0)
+
+/** The level that brings another place for an item. Null when there is none. */
+export const getNextSlotLevel = (role: StaffRole, level: number): number | null =>
+  getRewards(role).find((reward) => reward.level > level && reward.itemSlots)?.level ?? null
+
+/** How often a special moment happens next to its usual chance. 0 = not open yet. */
+export const getMomentFactor = ({ role, level }: StaffMember, id: MomentId): number =>
+  Math.max(0, ...getOpen(role, level).map(({ moment }) => (moment?.id === id ? moment.chance : 0)))
+
+// XP from what happens ----------------------------------------------------------
+
+export const getXpFeats = (role: StaffRole): FeatId[] =>
+  FEAT_XP.flatMap(({ feat, roles }) => (!roles || roles.includes(role) ? feat : []))
+
+/** What the day taught, from the counts before and after. A count that is new only starts. */
+export function getFeatXp(
+  role: StaffRole,
+  before: StaffMember['feats'],
+  after: StaffMember['feats'],
+): number {
+  return FEAT_XP.reduce((sum, { feat, xp, roles }) => {
+    const old = before[feat]
+    if (old === undefined || (roles && !roles.includes(role))) return sum
+    return sum + xp * Math.max(0, (after[feat] ?? 0) - old)
+  }, 0)
+}
+
+// Teaching ----------------------------------------------------------------------
+
+/** What this person's student's XP is multiplied by. 0 = cannot teach yet. */
+export const getTeaching = ({ role, level }: StaffMember): number =>
+  Math.max(0, ...getOpen(role, level).map(({ teaching = 0 }) => teaching))
+
+export const canTeach = (teacher: StaffMember, student: StaffMember): boolean =>
+  teacher.id !== student.id &&
+  teacher.role === student.role &&
+  teacher.level > student.level &&
+  getTeaching(teacher) > 0
+
+/** Lessons end by themselves once the student has caught up or one of them is gone. */
+export function endLessons(state: GameState): GameState {
+  if (state.tick % TICKS_PER_DAY !== 0 || !state.staff.some((m) => m.studentId)) return state
+  return { ...state, staff: cleanLessons(state.staff) }
+}
+
+/** Also for saves: every lesson that is not possible is dropped, and a student has one teacher. */
+export function cleanLessons(staff: readonly StaffMember[]): StaffMember[] {
+  const taught = new Set<string>()
+  return staff.map((teacher) => {
+    if (!teacher.studentId) return teacher
+    const student = staff.find(({ id }) => id === teacher.studentId)
+    if (student && canTeach(teacher, student) && !taught.has(student.id)) {
+      taught.add(student.id)
+      return teacher
+    }
+    return { ...teacher, studentId: null }
+  })
+}
