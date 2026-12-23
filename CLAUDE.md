@@ -22,6 +22,15 @@ No mechanic is ever finished in one go. Before anything else, build it so that a
 - Unknown ids in a save are dropped or shown as they are. They never break a load.
 - Leave out what nobody needs yet, but say in this file where it would go.
 
+## Second goal: a game for months
+
+Peter's rule: this is a long-term idle game, like NGU Idle, Trimps or Evolve Idle, that people can play for months. Keep that in mind for every feature and every balance decision.
+
+- A new system should still give the player something to reach long after the first hours. Say where its next steps would go.
+- Prefer a next goal that is always in sight to a number that only gets larger, and a new decision to a longer wait.
+- Nothing may run out for good or reach a limit without something that follows it.
+- How the long-term progression works is still being planned. Until then, do not stretch numbers only to make things last longer.
+
 ## Architectural laws
 
 1. **No game math, timers or business logic in React components.** The UI reads snapshots with `useGame()`, takes derived values from `src/engine/selectors.ts`, and changes the game with `gameStore.dispatch((s) => someAction(s, ...))`. View-only state, such as the open tab, may stay in React.
