@@ -13,6 +13,7 @@ import { INDUSTRIES } from '../data/industries'
 import { KEY_CANDIDATES, KEY_POSTS } from '../data/keyPeople'
 import { MANAGER_CANDIDATES } from '../data/managers'
 import { SITE_TIERS } from '../data/sites'
+import { SITE_UPGRADES } from '../data/siteUpgrades'
 import { WORKER_TIERS } from '../data/workers'
 import type {
   CompanyState,
@@ -25,12 +26,14 @@ import type {
   KeyPerson,
   KeyPost,
   SiteTier,
+  SiteUpgrade,
 } from '../types/game'
 import { getAccount } from './accounts'
-import { listOwnCompany } from './actions'
+import { buySiteUpgrade, listOwnCompany, removeSiteUpgrade } from './actions'
 import { getLastingProfit, getResults } from './company'
 import { getBottleneck, getCompanyEffects, type CompanyEffectSourceId } from './companyEffects'
 import { viewProduct, type QualityView } from './companyPage'
+import { getMoodReasons, getQuitRate } from './conditions'
 import { DEPARTMENTS } from './departments'
 import {
   countAllLines,
@@ -44,7 +47,9 @@ import {
   getLineSlots,
   getMainCompany,
   getPermitDays,
+  getSiteSlots,
   getSiteTier,
+  getUpgradeCost,
 } from './factory'
 import { getFreight } from './freight'
 import { getGoodPrice } from './goods'
@@ -95,6 +100,7 @@ export interface FactoryView {
   lineCount: number
   linesShare: number
   sites: SiteView[]
+  conditions: ConditionsView
   freight: FreightView
   permits: PermitView[]
   manager: KeyPersonView | null
@@ -129,6 +135,29 @@ export interface ListingOffer {
   options: { share: number; proceeds: number }[]
 }
 
+/** What it is like to work there. */
+export interface ConditionsView {
+  /** Both from 0 to 1. */
+  mood: number
+  cleanliness: number
+  cleaners: number
+  /** Workers who quit per year at today's mood, as a share of all. */
+  quitRate: number
+  /** What lifts or spoils the mood, the strongest first. Changes from normal. */
+  reasons: { label: string; change: number }[]
+}
+
+export interface SiteUpgradeView {
+  upgrade: SiteUpgrade
+  cost: number
+  upkeepAnnual: number
+  /** Lines that fit less because of it. Below 0: more. */
+  lines: number
+  isOwned: boolean
+  /** Why it cannot be bought or removed now. Null if it can. */
+  problem: string | null
+}
+
 /** How the goods get to the customers. */
 export interface FreightView {
   /** Price of transport today. 1 = normal. */
@@ -159,6 +188,8 @@ export interface SiteView {
   slots: number
   /** Lines that fit and can be paid now. */
   maxBuy: number
+  /** Empty until the site is open. */
+  upgrades: SiteUpgradeView[]
 }
 
 export interface PermitView {
@@ -256,6 +287,7 @@ export function getFactoryView(state: GameState): FactoryView | null {
     costs: [
       { label: 'Sites', annual: costs.sites },
       { label: 'Upkeep of the lines', annual: costs.lines },
+      { label: 'Cleaners', annual: costs.cleaners },
       { label: 'Manager', annual: costs.manager },
       { label: 'Other key people', annual: costs.keyPeople },
       { label: 'Interest', annual: costs.interest },
@@ -281,6 +313,15 @@ export function getFactoryView(state: GameState): FactoryView | null {
     lineCount: countLines(factory),
     linesShare: company.revenueAnnual > 0 ? getLineOutput(factory) / company.revenueAnnual : 1,
     sites: factory.sites.map((site) => getSiteView(state, factory, site, cash)),
+    conditions: {
+      mood: factory.mood,
+      cleanliness: factory.cleanliness,
+      cleaners: factory.cleaners,
+      quitRate: getQuitRate(factory),
+      reasons: getMoodReasons(company, factory)
+        .filter(({ change }) => Math.abs(change) >= 0.005)
+        .sort((a, b) => Math.abs(b.change) - Math.abs(a.change)),
+    },
     freight: getFreightView(state, company, factory),
     permits: SITE_TIERS.map((tier) => {
       const slots = getLineSlots(factory, tier)
@@ -403,7 +444,7 @@ function getSiteView(
   cash: number,
 ): SiteView {
   const tier = getSiteTier(site)
-  const slots = getLineSlots(factory, tier)
+  const slots = getSiteSlots(factory, site)
   const { line } = getIndustry(factory)
   const nextTick = Math.min(...site.building)
   return {
@@ -422,7 +463,31 @@ function getSiteView(
       site.status === 'open'
         ? Math.max(0, Math.min(slots - countAllLines(site), Math.floor(cash / line.cost)))
         : 0,
+    upgrades: site.status === 'open' ? getSiteUpgradeViews(state, factory, site) : [],
   }
+}
+
+function getSiteUpgradeViews(
+  state: GameState,
+  factory: FactoryState,
+  site: FactorySite,
+): SiteUpgradeView[] {
+  const tier = getSiteTier(site)
+  return SITE_UPGRADES.map((upgrade) => {
+    const isOwned = site.upgrades.includes(upgrade.id)
+    const change = isOwned ? removeSiteUpgrade : buySiteUpgrade
+    const result = change(state, site.id, upgrade.id)
+    const upgrades = site.upgrades.filter((id) => id !== upgrade.id)
+    const without = getSiteSlots(factory, { ...site, upgrades })
+    return {
+      upgrade,
+      cost: getUpgradeCost(site, upgrade),
+      upkeepAnnual: tier.upkeepAnnual * upgrade.upkeepShare,
+      lines: without - getSiteSlots(factory, { ...site, upgrades: [...upgrades, upgrade.id] }),
+      isOwned,
+      problem: result.ok ? null : result.error,
+    }
+  })
 }
 
 /** From here on, lines wait for customers. */

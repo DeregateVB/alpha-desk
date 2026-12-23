@@ -59,7 +59,7 @@ function start(cash = 1e9, skill = 60): GameState {
   let state = unwrap(foundCompany(createInitialState(7), 'cars', 'Peak'))
   state = unwrap(hireManager(state, 'manager-raul'))
   const main = getMain(state)
-  const site = { id: 1, tierId: 'plant', status: 'open' as const, permitTick: 0, lines: 10, building: [] }
+  const site = { id: 1, tierId: 'plant', status: 'open' as const, permitTick: 0, lines: 10, building: [], upgrades: [] }
   const factory = { ...main.factory, sites: [site] }
   state = change(state, main.id, { revenueAnnual: 1e8, demandAnnual: 1e8, workers: null, factory })
   const account = getAccount(state, main.id)

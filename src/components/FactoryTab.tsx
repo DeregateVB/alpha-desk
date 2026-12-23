@@ -2,6 +2,7 @@ import { useId, useState, type ReactNode } from 'react'
 import {
   applyForPermit,
   buyLines,
+  buySiteUpgrade,
   closeOwnCompany,
   foundCompany,
   dismissKeyPerson,
@@ -10,6 +11,7 @@ import {
   learnKeySkill,
   listOwnCompany,
   openSite,
+  removeSiteUpgrade,
   repayLoan,
   resetKeySkillBranch,
   setDepartmentBudget,
@@ -19,6 +21,7 @@ import {
 import {
   getFactoryView,
   getIndustryViews,
+  type ConditionsView,
   type DepartmentView,
   type FactoryView,
   type FreightView,
@@ -26,6 +29,7 @@ import {
   type KeyPersonView,
   type KeyPostView,
   type ManagerView,
+  type SiteUpgradeView,
   type SiteView,
   type StockView,
 } from '../engine/factoryView'
@@ -155,6 +159,9 @@ function Company({ view, error, onOpenCompany }: CompanyProps) {
       </Section>
       <Section title="Sites and lines">
         <Sites view={view} />
+      </Section>
+      <Section title="Working conditions">
+        <Conditions conditions={view.conditions} />
       </Section>
       <Section title="Shipping">
         <Freight freight={view.freight} />
@@ -355,9 +362,100 @@ function SiteCard({ site, line }: { site: SiteView; line: FactoryView['industry'
               </button>
             ))}
           </div>
+          <details className="text-xs">
+            <summary className="cursor-pointer">
+              Upgrades{' '}
+              <span className="text-muted">
+                {site.upgrades.filter(({ isOwned }) => isOwned).length} of {site.upgrades.length}
+              </span>
+            </summary>
+            <ul className="mt-2 flex flex-col gap-3">
+              {site.upgrades.map((entry) => (
+                <Upgrade key={entry.upgrade.id} siteId={site.id} entry={entry} />
+              ))}
+            </ul>
+          </details>
         </>
       )}
     </li>
+  )
+}
+
+function Upgrade({ siteId, entry }: { siteId: number; entry: SiteUpgradeView }) {
+  const { upgrade, cost, upkeepAnnual, lines, isOwned, problem } = entry
+  const { id, name, description } = upgrade
+  const count = `${Math.abs(lines)} ${Math.abs(lines) === 1 ? 'line' : 'lines'}`
+  return (
+    <li className="flex flex-col items-start gap-1 border-t border-line pt-3">
+      <span className={isOwned ? 'text-amber' : ''}>{name}</span>
+      <span className="text-muted">{description}</span>
+      <span className="tabular-nums">
+        {formatWholeMoney(upkeepAnnual)} per year
+        {lines > 0 && `, takes the space of ${count}`}
+        {lines < 0 && `, room for ${count} more`}
+      </span>
+      {isOwned ? (
+        <ConfirmButton
+          label={`Remove ${name}`}
+          onConfirm={() => gameStore.dispatch((s) => removeSiteUpgrade(s, siteId, id))}
+          className={BUTTON}
+        >
+          Remove
+        </ConfirmButton>
+      ) : (
+        <button
+          type="button"
+          aria-label={`Add ${name}`}
+          disabled={problem !== null}
+          onClick={() => gameStore.dispatch((s) => buySiteUpgrade(s, siteId, id))}
+          className={MAIN_BUTTON}
+        >
+          Add for {formatWholeMoney(cost)}
+        </button>
+      )}
+      {problem && <span className="text-muted">{problem}</span>}
+    </li>
+  )
+}
+
+function Conditions({ conditions }: { conditions: ConditionsView }) {
+  const { mood, cleanliness, cleaners, quitRate, reasons } = conditions
+  return (
+    <div className="grid rounded border border-line bg-panel text-sm lg:grid-cols-2">
+      <div className="flex flex-col gap-4 p-4">
+        <p className="max-w-prose text-xs text-muted">
+          People in a good mood get more done and stay longer. Whoever quits takes their training
+          along. Dirt costs output, wears out the lines and spoils the mood, so your hiring manager
+          takes on cleaners.
+        </p>
+        <div className="flex flex-col gap-1.5">
+          <Meter label="Mood" share={mood} tone={mood < 0.4 ? 'amber' : 'up'} />
+          <Meter label="Cleanliness" share={cleanliness} tone={cleanliness < 0.6 ? 'amber' : 'up'} />
+        </div>
+        <dl className="grid grid-cols-2 gap-x-6 gap-y-3 tabular-nums">
+          <Fact label="Cleaners">{cleaners.toLocaleString('en-US')}</Fact>
+          <Fact label="Workers who quit / year">{formatPercent(quitRate, 0)}</Fact>
+        </dl>
+      </div>
+      <div className="border-t border-line p-4 text-xs lg:border-t-0 lg:border-l">
+        <h3 className="mb-1 text-muted">What moves the mood</h3>
+        {reasons.length > 0 ? (
+          <ul className="tabular-nums">
+            {reasons.map(({ label, change }) => {
+              const { text, className } = formatSigned(change, (value) => formatPercent(value, 0))
+              return (
+                <li key={label} className="flex justify-between border-t border-line py-1.5">
+                  {label}
+                  <span className={className}>{text}</span>
+                </li>
+              )
+            })}
+          </ul>
+        ) : (
+          <p>Nothing special.</p>
+        )}
+      </div>
+    </div>
   )
 }
 

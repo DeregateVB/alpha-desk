@@ -1,4 +1,7 @@
 import {
+  CLEANER_WAGE_ANNUAL,
+  CLEANING_INTERVAL_DAYS,
+  CLEANING_STEPS,
   COURSE_APPEAL,
   DAYS_PER_YEAR,
   HIRE_COST,
@@ -26,6 +29,7 @@ import type {
   GameState,
 } from '../types/game'
 import { getResults } from './company'
+import { getCleanersNeeded, settleConditions } from './conditions'
 import { getCompanyEffects } from './companyEffects'
 import { getFactoryModifiers } from './keyPeople'
 import { decide, readCurve, type Option } from './decision'
@@ -161,11 +165,11 @@ const production: Department = {
     if (!factory) return []
     // As if hiring keeps up. Otherwise both would wait for the other one to go first.
     const staffed = { ...company, workers: null }
-    const { profitAnnual } = getResults(state, staffed)
+    const { profitAnnual } = getResults(state, settleConditions(staffed))
     const scale = getLineUpkeep({ ...factory, pace: 1 }) * HIRING_HORIZON_YEARS
     return LINE_PACES.filter((pace) => pace !== factory.pace).map((pace) => {
       const change = { factory: { ...factory, pace } }
-      const gain = getResults(state, { ...staffed, ...change }).profitAnnual - profitAnnual
+      const gain = getResults(state, settleConditions({ ...staffed, ...change })).profitAnnual - profitAnnual
       return {
         choice: { company: change, spend: 0 },
         value: gain * HIRING_HORIZON_YEARS,
@@ -174,6 +178,36 @@ const production: Department = {
         temptation: pace > factory.pace ? scale : 0,
       }
     })
+  },
+}
+
+/** Hires cleaners as the lines make dirt. Nobody has to ask for them. */
+const cleaning: Department = {
+  id: 'cleaning',
+  name: 'Cleaning',
+  description: 'Keeps the halls clean.',
+  everyDays: CLEANING_INTERVAL_DAYS,
+  getOptions: (state, company) => {
+    const { factory } = company
+    if (!factory) return []
+    const getProfit = (cleaners: number) =>
+      getResults(state, settleConditions({ ...company, factory: { ...factory, cleaners } }))
+        .profitAnnual
+    const profitAnnual = getProfit(factory.cleaners)
+    const needed = getCleanersNeeded(factory)
+    const steps = CLEANING_STEPS.map((step) => Math.max(1, Math.round(needed * step)))
+    return [...new Set(steps)].flatMap((step) =>
+      [step, -Math.min(step, factory.cleaners)]
+        .filter((change) => change !== 0)
+        .map((change) => {
+          const cleaners = factory.cleaners + change
+          return {
+            choice: { company: { factory: { ...factory, cleaners } }, spend: 0 },
+            value: (getProfit(cleaners) - profitAnnual) * HIRING_HORIZON_YEARS,
+            scale: Math.abs(change) * CLEANER_WAGE_ANNUAL * HIRING_HORIZON_YEARS,
+          }
+        }),
+    )
   },
 }
 
@@ -213,7 +247,7 @@ const research: Department = {
   },
 }
 
-export const DEPARTMENTS: readonly Department[] = [hiring, training, production, logistics, research]
+export const DEPARTMENTS: readonly Department[] = [hiring, training, production, cleaning, logistics, research]
 
 /**
  * How well a department is led. In a factory that follows from who has the job, and

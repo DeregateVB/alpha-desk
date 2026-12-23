@@ -19,8 +19,8 @@ export const KEY_POSTS: readonly KeyPost[] = [
   {
     id: 'hiring',
     name: 'Hiring manager',
-    description: 'Hires and fires workers as orders change. A good one finds people who are trained already.',
-    duties: ['hiring'],
+    description: 'Hires and fires workers as orders change. A good one finds people who are trained already. Takes care of the cleaners too.',
+    duties: ['hiring', 'cleaning'],
   },
   {
     id: 'training',

@@ -62,6 +62,7 @@ Engine functions are pure: they return a new state and never mutate the one they
 | `src/engine/companyEffects.ts` | Combines everything that makes a company run better or worse |
 | `src/engine/factory.ts`, `factoryStage.ts` | Sites, lines, managers and loans, and what happens to them each day |
 | `src/engine/keyPeople.ts` | The people who run a factory: how they learn, and what their skill trees do for it |
+| `src/engine/conditions.ts` | What it is like to work in a factory: mood, dirt, cleaners and what site upgrades do |
 | `src/engine/freight.ts` | How a factory ships its goods: trucks, contracts and what they cost |
 | `src/engine/factoryView.ts` | Derived values for the player's own company |
 | `src/engine/subsidiaries.ts`, `subsidiaryView.ts` | Takeovers, what subsidiaries bring their owner, and derived values |
@@ -197,6 +198,14 @@ Every company runs on the same model: the player's own, a subsidiary, a supplier
 - The skill of the manager sets how fast the company can grow. `LEADERSHIP` turns the skill into what workers get done.
 - The `factory` scenario checks that every industry can live from its loan, and `key-people` that everyone is worth the wage in a large factory but not in a small one.
 
+**Working conditions.** `conditions.ts` holds the mood of the workers, cleanliness and what site upgrades do.
+
+- Mood runs from 0 to 1 and is normal at `NORMAL_MOOD`. `getMoodWork` is what it does to the work of each person, and `getQuitRate` says how many quit. They take their training along, and hiring has to replace them.
+- A reason for a better or worse mood is one entry in `MOOD_SOURCES`. The UI lists them all. A higher wage, safety or a union would go there.
+- Lines make dirt, by space and pace. Dirt costs output (`dirtLoss` of the industry), upkeep and mood. The department `cleaning` hires cleaners by itself, and the hiring manager does that duty.
+- Mood and cleanliness move slowly. `settleConditions` shows a company once they have arrived, so an officer can compare options.
+- `SITE_UPGRADES` serve the lines on their own site, and `getSiteSlots` counts the space they take. The `site-upgrades` scenario checks that each is worth it in some factories, but not in all.
+
 **Logistics.** A partner ships the goods of a factory (`freight.ts`). Trucks are only a number, worked out from the `transport` part of the recipes.
 
 - The officer books trucks by contract, from `FREIGHT_OFFERS`. The price is fixed on the day it is signed, and booked trucks are paid even if they stand still. What contracts do not cover ships at `SPOT_FREIGHT_PRICE` times the price of the day.
@@ -270,7 +279,7 @@ Where the next parts go:
 |---|---|
 | Own fleet, own logistics firm | `getFreight`, see "Logistics" |
 | Repairs | A department, and an effect source if it changes the results |
-| Upgrades of a site | `getLineSlots` for room, or an effect source |
+| New effect of a site upgrade | `effects` of `SiteUpgrade`, added up in `getUpgradeEffects` |
 | More customers for a full company | Whatever raises `marketAnnual`, such as regions or a brand |
 | Brand | A field on the company, a source in `STRENGTH_SOURCES`, and an effect that raises prices. Add that key to `CompanyEffects` |
 | Buying only parts of a company, or a board that fights back | `getTender` and `getTakeoverOffer` |
@@ -457,6 +466,8 @@ A bonus for a system that is not in the game yet is marked `dormant` in `BONUS_I
 **Key person or job in a factory.** Append people to `KEY_CANDIDATES` or a job to `KEY_POSTS` in `src/data/keyPeople.ts`, with a duty that no other job has, and give the job a tree in `SKILL_TREES`. For a new kind of duty, extend `FactoryDuty` and read it with `getDutySkill`. A job can be deleted at any time.
 
 **Name of a new company.** Append to `NAME_STARTS` or `NAME_ENDS` in `src/data/companyNames.ts`.
+
+**Site upgrade.** Append to `SITE_UPGRADES` in `src/data/siteUpgrades.ts`, with a downside. One can be deleted at any time.
 
 **Department.** Add its id to `DepartmentId` and an entry to `DEPARTMENTS` in `src/engine/departments.ts`. To remove one, delete both.
 
