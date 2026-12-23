@@ -1,9 +1,9 @@
 import { SIZING_MODES, TRIGGERS } from '../data/automation'
 import { MAX_RULE_COOLDOWN_TICKS } from '../data/config'
 import { REGIMES_BY_ID } from '../data/regimes'
-import type { AccountId, AutomationRule, AutomationState, GameState, RuleSettings, RuleTarget, RuleTriggerType } from '../types/game'
+import type { AccountId, AssetDefinition, AutomationRule, AutomationState, GameState, RuleSettings, RuleTarget, RuleTriggerType } from '../types/game'
 import type { Market } from './listings'
-import { isValidAssignment } from './staffMember'
+import { covers, isValidAssignment } from './staffMember'
 
 /** Facts about one rule, shared by the actions, saves and the UI. */
 
@@ -16,6 +16,13 @@ export const isSweeping = (state: GameState, accountId: AccountId): boolean =>
   state.automation.rules.some(
     (rule) => rule.enabled && rule.triggerType === 'dividends' && rule.accountId === accountId,
   )
+
+/** Whether an active rule of this account trades an asset. */
+export const isTradedBy = (
+  rule: AutomationRule,
+  accountId: AccountId,
+  def: AssetDefinition,
+): boolean => rule.enabled && rule.accountId === accountId && covers(rule.target, def)
 
 export function getRuleName({
   triggerType,

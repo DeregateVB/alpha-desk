@@ -3,6 +3,8 @@ import type { GameState, JournalKind, OfficeTier } from '../src/types/game'
 import { getPlainProfit } from '../src/engine/company'
 import { getMainCompany } from '../src/engine/factory'
 import { getFactoryView } from '../src/engine/factoryView'
+import { FIRM_STAGES } from '../src/data/firmStages'
+import { hasStage } from '../src/engine/firmPath'
 import { getFundWorth, getUnitPrice } from '../src/engine/fund'
 import { getMarket } from '../src/engine/listings'
 import { getOfficeTier } from '../src/engine/office'
@@ -265,20 +267,28 @@ export const biggestMove: Measure = {
 }
 
 /** When the firm moved into an office. */
-export const reachOffice = (tier: OfficeTier): Measure => ({
-  id: `reach-${tier.id}`,
-  label: tier.name,
+const reach = (id: string, label: string, isThere: (state: GameState) => boolean): Measure => ({
+  id: `reach-${id}`,
+  label,
   format: years,
   start: (start) => {
     let reached: number | null = null
     return {
       watch: (state) => {
-        if (reached === null && getOfficeTier(state).id === tier.id) reached = yearsSince(start, state)
+        if (reached === null && isThere(state)) reached = yearsSince(start, state)
       },
       read: () => reached,
     }
   },
 })
+
+export const reachOffice = (tier: OfficeTier): Measure =>
+  reach(tier.id, tier.name, (state) => getOfficeTier(state).id === tier.id)
+
+export const reachStage = (stageId: string): Measure =>
+  reach(stageId, FIRM_STAGES.find(({ id }) => id === stageId)?.name ?? stageId, (state) =>
+    hasStage(state, stageId),
+  )
 
 export const factoryProfit: Measure = {
   id: 'factoryProfit',

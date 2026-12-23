@@ -93,7 +93,8 @@ describe.each([
     expect(end.fund).toBeTruthy()
     expect(end.staff.length).toBeGreaterThan(2)
     expect(end.clients.jobs.length + end.clients.results.length).toBeGreaterThan(0)
-    expect(end.stakes.length).toBeGreaterThan(0)
+    // A stake may be sold again by now.
+    expect(end.journal.some(({ kind }) => kind === 'gemFound')).toBe(true)
     expect(end.desk.positions.length).toBeGreaterThan(0)
   })
 

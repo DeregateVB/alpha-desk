@@ -6,6 +6,16 @@ import type { StaffArchetype, StaffCandidate } from '../types/game'
  */
 export const TRADER_ARCHETYPES: readonly StaffArchetype[] = [
   {
+    id: 'intern',
+    role: 'trader',
+    name: 'Intern',
+    description: 'Asks for almost nothing, knows almost nothing, and wants to learn.',
+    spriteId: 'staff-junior-trader',
+    primarySkill: 'execution',
+    isFirstJob: true,
+    bookLimit: 12_000,
+  },
+  {
     id: 'junior-trader',
     role: 'trader',
     name: 'Junior Trader',
@@ -31,6 +41,46 @@ export const TRADER_ARCHETYPES: readonly StaffArchetype[] = [
     spriteId: 'staff-quant-trader',
     primarySkill: 'quant',
     bookLimit: 40_000,
+  },
+]
+
+/**
+ * The first person of a new firm is one of these. They cost nothing to hire and wait
+ * forever, so a firm without money can always find somebody. Each starts with another talent.
+ */
+export const INTERNS: readonly (StaffCandidate & { story: string })[] = [
+  {
+    id: 'intern-lotte-behrens',
+    role: 'trader',
+    archetypeId: 'intern',
+    name: 'Lotte Behrens',
+    story: 'Counted the till in the family bakery. Careful with the money of others.',
+    skills: { execution: 18, macroSense: 14, riskControl: 34, quant: 20 },
+    hireCost: 0,
+    salaryPerMinute: 4,
+    potential: { limit: 74, guessAt: 0.5 },
+  },
+  {
+    id: 'intern-milan-kovar',
+    role: 'trader',
+    archetypeId: 'intern',
+    name: 'Milan Kovar',
+    story: 'Reads every paper on the train. Has an opinion on everything, and some of them are right.',
+    skills: { execution: 12, macroSense: 32, riskControl: 12, quant: 20 },
+    hireCost: 0,
+    salaryPerMinute: 4,
+    potential: { limit: 80, guessAt: 0.5 },
+  },
+  {
+    id: 'intern-noor-haddad',
+    role: 'trader',
+    archetypeId: 'intern',
+    name: 'Noor Haddad',
+    story: 'Wrote a price tracker for used bikes at school. Trusts numbers more than people.',
+    skills: { execution: 16, macroSense: 12, riskControl: 18, quant: 34 },
+    hireCost: 0,
+    salaryPerMinute: 5,
+    potential: { limit: 77, guessAt: 0.5 },
   },
 ]
 

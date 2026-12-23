@@ -1038,6 +1038,8 @@ export interface StaffArchetype {
   spriteId: string
   /** Grows fastest on a level up. */
   primarySkill: StaffSkill
+  /** Only for people in the registry. Recruits have worked somewhere before. */
+  isFirstJob?: true
   /** Traders only: money they can work with at level 1. Grows with level. */
   bookLimit?: number
 }
@@ -1275,6 +1277,7 @@ export interface StaffMember {
 export type GoalId =
   | 'worth'
   | 'team'
+  | 'goodTrades'
   | 'office'
   | 'reputation'
   | 'clientsServed'

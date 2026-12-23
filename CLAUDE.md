@@ -471,6 +471,7 @@ const MODIFIER_SOURCES = {
   staff: staffModifiers,
   office: officeModifiers,
   equipment: equipmentModifiers,
+  closeTeam: closeTeamModifiers,
 } satisfies Record<string, ModifierSource>
 ```
 
@@ -492,6 +493,7 @@ A bonus for a system that is not in the game yet is marked `dormant` in `BONUS_I
 - A person who is not in the candidate list is valid as long as the archetype exists, so generated people can be saved.
 - An analyst raises the skill of traders on the assets both cover. Each asset uses only its best analyst. They get that part of the result when the trade is closed.
 - `mandate` holds the limits that the player sets for a person. New limits go there.
+- A small team burns out slowly (`closeTeamModifiers`), from `ALONE_BURNOUT` for one person to the normal speed at `CLOSE_TEAM_SIZE`.
 - At full burnout a person rests by force and returns alone. `resting` is the player's own switch.
 - Salaries take accrued dividends before DRIP does. Unpaid costs are a debt that lowers morale, and are settled first.
 - The office's `staffSlots` caps hiring. A team can be larger than that only in a save from before offices. Nobody is fired, but hiring waits for room.
@@ -539,6 +541,10 @@ A bonus for a system that is not in the game yet is marked `dormant` in `BONUS_I
 
 ## Trading desk
 
+- Peter's rule: the player never buys or sells. People do, and automation rules for now. The buttons in the market tab appear only in dev mode, and `buyAsset` and `sellAsset` stay, because people, rules and the balance tool use them.
+- A new game starts without anybody. `FirstHire` offers the `INTERNS` until someone works for the firm. They cost nothing and wait forever, so no firm gets stuck. Recruits never have an archetype with `isFirstJob`.
+- `findLeftovers` lets traders of the firm sell shares that nobody looks after, such as those from an older save. An active rule keeps what it trades.
+- The `interns` scenario checks that a firm can grow from each of them.
 - Once per market day `runDesk` lets every trader do the one thing they believe is best, or nothing. Traders buy with the account's cash.
 - Signals say what is true, `ORDER_SOURCES` lists what a trader could do, `decide` picks, and `placeOrder` carries it out with `buyAsset` and `sellLot`.
 - Signals are forces seen from the other side. A force moves the price, and a signal says how far it still has to go. Traders ignore a force that has no signal.
@@ -676,7 +682,7 @@ A bonus for a system that is not in the game yet is marked `dormant` in `BONUS_I
 
 **Worker tier.** Append to `WORKER_TIERS` in `src/data/workers.ts`. A save turns workers of a deleted tier into newly hired ones.
 
-**Staff.** Append people, with their `potential`, to `TRADER_CANDIDATES`, `ANALYST_CANDIDATES` or `OFFICER_CANDIDATES` and job types to the archetype arrays beside them. Skill bonuses are in `SKILL_BUFFS` and scope weights beside it, in `src/data/staff.ts`. Never rename or delete a shipped id. For a new role, add its id to `StaffRole`, its skills to `StaffSkill`, an entry to `ROLES`, and labels and buffs in `src/data/staff.ts`. Then write what it does in a stage.
+**Staff.** Append people, with their `potential`, to `INTERNS`, `TRADER_CANDIDATES`, `ANALYST_CANDIDATES` or `OFFICER_CANDIDATES` and job types to the archetype arrays beside them. Skill bonuses are in `SKILL_BUFFS` and scope weights beside it, in `src/data/staff.ts`. Never rename or delete a shipped id. For a new role, add its id to `StaffRole`, its skills to `StaffSkill`, an entry to `ROLES`, and labels and buffs in `src/data/staff.ts`. Then write what it does in a stage.
 
 **Something traders react to.** Append to `SIGNALS` in `src/engine/signals.ts`. For something new they can do, such as selling short, add an `OrderSource` to `ORDER_SOURCES` in `src/engine/desk.ts` and carry it out in `placeOrder`. Both can be deleted again without touching anything else.
 
