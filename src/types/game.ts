@@ -668,9 +668,6 @@ export interface GameState {
   briefing: BriefingState
   /** What goes on while the player is away. */
   afk: AfkState
-
-  // Future slices. Nothing reads or writes these yet.
-  prestige?: PrestigeState
 }
 
 /** A section of the game, for whatever sends the player there. */
@@ -1477,13 +1474,4 @@ export interface AutomationState {
   log: AutomationLogEntry[]
   /** Counts up to the next check of all rules. */
   checkProgress: number
-}
-
-// ---------------------------------------------------------------------------
-// Stubs for future systems
-// ---------------------------------------------------------------------------
-
-export interface PrestigeState {
-  points: number
-  resets: number
 }
