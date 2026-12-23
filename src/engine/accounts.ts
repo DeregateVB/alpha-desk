@@ -20,6 +20,7 @@ export function createAccount(id: AccountId, name: string, cash: number): Accoun
     id,
     name,
     cash,
+    reserve: { unit: 'percent', size: 0 },
     holdings: {},
     accruedDividends: {},
     drip: {},

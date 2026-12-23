@@ -7,6 +7,7 @@ import {
 } from '../engine/selectors'
 import { gameStore, type GameSnapshot } from '../engine/store'
 import type { StaffRole } from '../types/game'
+import { CashReserve } from './CashReserve'
 import { DeskTrades } from './DeskTrades'
 import { Fact } from './Fact'
 import { formatBonus, formatDays, formatMinuteRate, formatMoney, formatSigned, PER } from './format'
@@ -24,6 +25,7 @@ export function StaffTab({ snapshot }: { snapshot: GameSnapshot }) {
           Your team ({view.members.length} of {view.slots} seats)
         </h2>
         <TeamSummary view={view} />
+        <div className="mt-3"><CashReserve view={view.reserve} /></div>
         <p role="alert" className="my-2 min-h-5 text-sm text-down">{snapshot.error}</p>
         {view.members.length > 0 ? (
           <ul className="grid gap-4 lg:grid-cols-2">

@@ -39,7 +39,7 @@ export function NumberField({ field, onCommit }: NumberFieldProps) {
             if (event.key === 'Enter') commit()
             if (event.key === 'Escape') setDraft(null)
           }}
-          className="h-8 w-16 rounded border border-line bg-raised px-2 tabular-nums"
+          className={`h-8 rounded border border-line bg-raised px-2 tabular-nums ${field.unit === 'money' ? 'w-28' : 'w-16'}`}
         />
         <span className="text-muted">{SUFFIX[field.unit]}</span>
       </div>
