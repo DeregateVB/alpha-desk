@@ -15,11 +15,13 @@ import {
   SKILL_GAIN_PER_LEVEL,
   STAFF_XP_PER_SECOND,
 } from '../data/config'
+import { ROLES } from '../data/roles'
 import { ARCHETYPES_BY_ID } from '../data/staff'
 import type { GameModifiers, GameState, StaffMember } from '../types/game'
 import { getAccount } from './accounts'
 import { runDesk } from './desk'
 import { record } from './journal'
+import { getPersonModifiers } from './person'
 import { getXpToNextLevel, isWorking } from './staffMember'
 
 /** XP, levels, burnout and morale for everyone, then the day's trading. */
@@ -47,7 +49,7 @@ function recordProgress(state: GameState, before: readonly StaffMember[]): GameS
 
 function stepXp(member: StaffMember, dt: number, mods: GameModifiers): StaffMember {
   if (!isWorking(member) || member.level >= MAX_STAFF_LEVEL) return member
-  const mult = member.role === 'trader' ? mods.traderXpMult : mods.analystXpMult
+  const mult = mods[ROLES[member.role].xpModifier] * getPersonModifiers(member).xpMult
   let next: StaffMember = { ...member, xp: member.xp + STAFF_XP_PER_SECOND * mult * dt }
   while (next.level < MAX_STAFF_LEVEL && next.xp >= getXpToNextLevel(next.level)) {
     next = levelUp({ ...next, xp: next.xp - getXpToNextLevel(next.level) })
@@ -57,25 +59,17 @@ function stepXp(member: StaffMember, dt: number, mods: GameModifiers): StaffMemb
 
 function levelUp(member: StaffMember): StaffMember {
   const primary = ARCHETYPES_BY_ID.get(member.archetypeId)?.primarySkill
-  const raised = {
+  const skills = { ...member.skills }
+  for (const skill of ROLES[member.role].skills) {
+    const gain = skill === primary ? PRIMARY_SKILL_GAIN_PER_LEVEL : SKILL_GAIN_PER_LEVEL
+    skills[skill] = Math.min(MAX_SKILL, (skills[skill] ?? 0) + gain)
+  }
+  return {
+    ...member,
+    skills,
     level: member.level + 1,
     salaryPerMinute: member.salaryPerMinute * (1 + SALARY_RAISE_PER_LEVEL),
   }
-  return member.role === 'trader'
-    ? { ...member, ...raised, skills: growSkills(member.skills, primary) }
-    : { ...member, ...raised, skills: growSkills(member.skills, primary) }
-}
-
-function growSkills<K extends string>(
-  skills: Record<K, number>,
-  primary: string | undefined,
-): Record<K, number> {
-  const next = { ...skills }
-  for (const key of Object.keys(skills) as K[]) {
-    const gain = key === primary ? PRIMARY_SKILL_GAIN_PER_LEVEL : SKILL_GAIN_PER_LEVEL
-    next[key] = Math.min(MAX_SKILL, skills[key] + gain)
-  }
-  return next
 }
 
 function stepBurnout(member: StaffMember, dt: number, mods: GameModifiers): StaffMember {
@@ -84,7 +78,7 @@ function stepBurnout(member: StaffMember, dt: number, mods: GameModifiers): Staf
     return { ...member, burnout, burnedOut: member.burnedOut && burnout > BURNOUT_RETURN_LEVEL }
   }
   const moraleFactor = 1 + LOW_MORALE_BURNOUT * (1 - member.morale)
-  const rate = BURNOUT_RATE * moraleFactor * mods.burnoutRateMult
+  const rate = BURNOUT_RATE * moraleFactor * mods.burnoutRateMult * getPersonModifiers(member).burnoutRateMult
   const burnout = Math.min(1, member.burnout + rate * dt)
   return { ...member, burnout, burnedOut: burnout >= 1 }
 }

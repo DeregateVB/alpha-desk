@@ -20,6 +20,7 @@ import { getSettingsError, renumber } from './automationRule'
 import { record } from './journal'
 import { getModifiers } from './modifiers'
 import {
+  countFirmStaff,
   getNextOfficeTier,
   getOwnedLevel,
   getResaleValue,
@@ -140,7 +141,7 @@ export function hireStaff(state: GameState, candidateId: string): ActionResult {
   if (state.staff.some((member) => member.id === candidateId)) {
     return fail(`${candidate.name} already works here.`)
   }
-  if (state.staff.length >= getStaffSlots(state)) {
+  if (countFirmStaff(state) >= getStaffSlots(state)) {
     return fail('Every seat is taken. A bigger office has room for more people.')
   }
   const paid = payFromFirm(state, candidate.hireCost, `Not enough cash to hire ${candidate.name}.`)

@@ -1,6 +1,7 @@
 import { hireStaff } from '../engine/actions'
 import {
   getStaffTabView,
+  ROLE_OPTIONS,
   type CandidateView,
   type StaffTabView,
 } from '../engine/selectors'
@@ -39,8 +40,9 @@ export function StaffTab({ snapshot }: { snapshot: GameSnapshot }) {
       <section aria-labelledby="hire-heading">
         <h2 id="hire-heading" className="mb-2 text-sm font-semibold">Candidates</h2>
         <div className="grid items-start gap-4 lg:grid-cols-2">
-          <CandidateList title="Traders" role="trader" candidates={view.candidates} />
-          <CandidateList title="Analysts" role="analyst" candidates={view.candidates} />
+          {ROLE_OPTIONS.map(({ id, plural }) => (
+            <CandidateList key={id} title={plural} role={id} candidates={view.candidates} />
+          ))}
         </div>
       </section>
     </div>

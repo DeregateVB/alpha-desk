@@ -19,6 +19,7 @@ import {
 import { EQUIPMENT } from '../data/equipment'
 import { OFFICE_TIERS } from '../data/offices'
 import { REGIMES } from '../data/regimes'
+import { ROLES } from '../data/roles'
 import { ARCHETYPES_BY_ID, SKILL_LABELS, STAFF_CANDIDATES } from '../data/staff'
 import type {
   AssetDefinition,
@@ -45,6 +46,7 @@ import { getNetYield } from './dividends'
 import { getRegime, getRegimeForecast } from './macro'
 import { getModifiers, getSourceModifiers } from './modifiers'
 import {
+  countFirmStaff,
   getNextOfficeTier,
   getOfficeTier,
   getOwnedLevel,
@@ -53,6 +55,7 @@ import {
   getStaffSlots,
   isInstalled,
 } from './office'
+import { getSalary } from './person'
 import { getXpToNextLevel, isWorking } from './staffMember'
 import { maxAffordableShares } from './trading'
 import { getUpkeepBreakdown, type UpkeepBreakdown } from './upkeep'
@@ -235,6 +238,8 @@ export interface StaffTabView {
   paidFromCash: number
 }
 
+export const ROLE_OPTIONS = Object.values(ROLES).map(({ id, plural }) => ({ id, plural }))
+
 export interface AssignmentOption {
   key: string
   label: string
@@ -302,7 +307,7 @@ export function getStaffTabView(state: GameState): StaffTabView {
   return {
     members,
     candidates: STAFF_CANDIDATES.filter((candidate) => !hired.has(candidate.id)).map((candidate) =>
-      getCandidateView(candidate, state.accounts.firm.cash, state.staff.length < slots),
+      getCandidateView(candidate, state.accounts.firm.cash, countFirmStaff(state) < slots),
     ),
     slots,
     salariesPerMinute: members.reduce((sum, member) => sum + member.salaryPerMinute, 0),
@@ -370,7 +375,7 @@ function getStaffView(member: StaffMember, alphaPerMinute: number, book: number)
     burnout: member.burnout,
     burnoutWarning,
     assignmentKey: getAssignmentKey(member.assignment),
-    salaryPerMinute: member.salaryPerMinute,
+    salaryPerMinute: getSalary(member),
     book: member.role === 'trader' ? { value: book, limit: getBookLimit(member) } : null,
     alphaPerMinute,
     netAlpha,
@@ -492,7 +497,7 @@ export function getOfficeTabView(state: GameState): OfficeTabView {
     current: getTierView(getOfficeTier(state), 0),
     tiers,
     upgrade: getUpgradeView(state),
-    seats: { used: state.staff.length, total: getStaffSlots(state) },
+    seats: { used: countFirmStaff(state), total: getStaffSlots(state) },
     slots,
     installed: equipment.filter((item) => item.installed),
     equipment,

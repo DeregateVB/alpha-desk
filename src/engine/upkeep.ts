@@ -1,6 +1,7 @@
 import type { AccountId, AccountState, GameModifiers, GameState } from '../types/game'
 import { FIRM_ID } from './accounts'
 import { getInstalledLevels, getOfficeTier } from './office'
+import { getSalary } from './person'
 
 /** Running costs per minute at 1x. */
 export interface UpkeepBreakdown {
@@ -18,7 +19,7 @@ export function getUpkeepBreakdown(
 ): UpkeepBreakdown {
   const isFirm = accountId === FIRM_ID
   const salaries = state.staff.reduce(
-    (sum, member) => sum + (member.accountId === accountId ? member.salaryPerMinute : 0),
+    (sum, member) => sum + (member.accountId === accountId ? getSalary(member) : 0),
     0,
   )
   const rent = isFirm ? getOfficeTier(state).rentPerMinute : 0
@@ -42,7 +43,7 @@ export function processUpkeep(state: GameState, dt: number, _mods: GameModifiers
       ...member,
       record: {
         ...member.record,
-        salary: member.record.salary + member.salaryPerMinute * minutes,
+        salary: member.record.salary + getSalary(member) * minutes,
       },
     })),
   }

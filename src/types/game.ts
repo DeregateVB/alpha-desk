@@ -261,13 +261,30 @@ export interface JournalEntry {
 // ---------------------------------------------------------------------------
 
 export type StaffRole = 'trader' | 'analyst'
-export type TraderSkill = 'execution' | 'macroSense' | 'riskControl' | 'quant'
-export type AnalystSkill = 'research' | 'macroModeling' | 'valuation' | 'quantResearch'
-export type StaffSkill = TraderSkill | AnalystSkill
+export type StaffSkill =
+  | 'execution'
+  | 'macroSense'
+  | 'riskControl'
+  | 'quant'
+  | 'research'
+  | 'macroModeling'
+  | 'valuation'
+  | 'quantResearch'
 
-/** Every skill runs from 0 to 100. */
-export type TraderSkills = Record<TraderSkill, number>
-export type AnalystSkills = Record<AnalystSkill, number>
+/** Exactly the skills that the role lists, each up to `MAX_SKILL`. */
+export type StaffSkills = Partial<Record<StaffSkill, number>>
+
+/** Static registry entry: a kind of job. */
+export interface RoleDefinition {
+  id: StaffRole
+  /** Heading of the group on the staff tab. */
+  plural: string
+  skills: readonly StaffSkill[]
+  /** Which skills decide the result on each scope. Weights sum to 1. */
+  scopeWeights: Readonly<Record<AssignmentScope, StaffSkills>>
+  /** The global bonus that speeds up this role's XP. */
+  xpModifier: 'traderXpMult' | 'analystXpMult'
+}
 
 /** What a person covers. `macro` is the whole portfolio. */
 export type StaffAssignment =
@@ -276,48 +293,50 @@ export type StaffAssignment =
   | { scope: 'ticker'; assetId: AssetId }
 export type AssignmentScope = StaffAssignment['scope']
 
-interface StaffArchetypeBase {
+/** Static registry entry: a type of person within a role. */
+export interface StaffArchetype {
   id: string
+  role: StaffRole
   name: string
   description: string
   spriteId: string
+  /** Grows fastest on a level up. */
+  primarySkill: StaffSkill
+  /** Traders only: portfolio value they can work at level 1. Grows with level. */
+  bookLimit?: number
 }
 
-export interface TraderArchetype extends StaffArchetypeBase {
-  role: 'trader'
-  /** Grows fastest when the trader levels up. */
-  primarySkill: TraderSkill
-  /** Portfolio value that a level 1 trader can work. Grows with level. */
-  bookLimit: number
-}
-
-export interface AnalystArchetype extends StaffArchetypeBase {
-  role: 'analyst'
-  primarySkill: AnalystSkill
-}
-
-export type StaffArchetype = TraderArchetype | AnalystArchetype
-
-interface StaffCandidateBase {
+export interface StaffCandidate {
   /** Also the id of the person once hired. */
   id: string
+  role: StaffRole
   archetypeId: string
   name: string
+  skills: StaffSkills
   hireCost: number
   salaryPerMinute: number
 }
 
-export interface TraderCandidate extends StaffCandidateBase {
-  role: 'trader'
-  skills: TraderSkills
+/** Bonuses for one person only, produced by `getPersonModifiers(member)`. */
+export interface PersonModifiers {
+  outputMult: number
+  xpMult: number
+  burnoutRateMult: number
+  salaryMult: number
+  bookLimitMult: number
 }
 
-export interface AnalystCandidate extends StaffCandidateBase {
-  role: 'analyst'
-  skills: AnalystSkills
+/**
+ * Static registry entry: anything that changes how one person works. A step in
+ * a skill tree, a personal item and a trait are all perks.
+ */
+export interface Perk {
+  id: string
+  kind: 'skill' | 'item' | 'trait'
+  name: string
+  description: string
+  modifiers: Partial<PersonModifiers>
 }
-
-export type StaffCandidate = TraderCandidate | AnalystCandidate
 
 /** Lifetime totals of one person. */
 export interface StaffRecord {
@@ -328,14 +347,20 @@ export interface StaffRecord {
   salary: number
 }
 
-interface StaffMemberBase {
+/** A hired person. */
+export interface StaffMember {
   id: string
+  role: StaffRole
   /** Who employs them: pays the salary and gets what they earn. */
   accountId: AccountId
   archetypeId: string
   name: string
+  skills: StaffSkills
+  /** Ids of the perks they have. */
+  perks: string[]
   level: number
   xp: number
+  /** Before their personal bonuses. `getSalary` has the wage they are paid. */
   salaryPerMinute: number
   /** 0 = miserable, 1 = delighted. */
   morale: number
@@ -348,19 +373,6 @@ interface StaffMemberBase {
   assignment: StaffAssignment
   record: StaffRecord
 }
-
-export interface TraderMember extends StaffMemberBase {
-  role: 'trader'
-  skills: TraderSkills
-}
-
-export interface AnalystMember extends StaffMemberBase {
-  role: 'analyst'
-  skills: AnalystSkills
-}
-
-/** A hired person. */
-export type StaffMember = TraderMember | AnalystMember
 
 export interface UpkeepState {
   /** Costs that neither dividends nor cash could cover. Settled first. */

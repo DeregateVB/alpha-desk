@@ -8,6 +8,7 @@ import type {
   OfficeTier,
   SlotUsage,
 } from '../types/game'
+import { FIRM_ID } from './accounts'
 
 /** Facts about the office and its gear, shared by stages, actions, modifiers and UI. */
 
@@ -19,6 +20,10 @@ export function getOfficeTier(state: GameState): OfficeTier {
 export function getNextOfficeTier(state: GameState): OfficeTier | null {
   return OFFICE_TIERS[OFFICE_TIERS.indexOf(getOfficeTier(state)) + 1] ?? null
 }
+
+/** People who need a seat. Other accounts, such as a factory, seat their own. */
+export const countFirmStaff = (state: GameState): number =>
+  state.staff.filter((member) => member.accountId === FIRM_ID).length
 
 /** How many people the office seats. */
 export const getStaffSlots = (state: GameState): number => getOfficeTier(state).staffSlots

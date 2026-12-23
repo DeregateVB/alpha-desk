@@ -12,15 +12,15 @@ import { ARCHETYPES_BY_ID } from '../data/staff'
 import type {
   AccountId,
   AccountState,
-  AnalystMember,
   AssetId,
   AssignmentScope,
   GameModifiers,
   GameState,
+  StaffMember,
   StaffRecord,
-  TraderMember,
 } from '../types/game'
 import { getAccount, setAccount } from './accounts'
+import { getPersonModifiers } from './person'
 import { nextGaussian } from './rng'
 import { covers, getEffectiveness, isWorking } from './staffMember'
 import { getRoundTripCosts, type TradingCosts } from './trading'
@@ -52,9 +52,9 @@ export interface DeskTrade {
 /** Specialists choose their share of the portfolio before generalists. */
 const SCOPE_ORDER: Readonly<Record<AssignmentScope, number>> = { ticker: 0, sector: 1, macro: 2 }
 
-export function getBookLimit(trader: TraderMember): number {
-  const archetype = ARCHETYPES_BY_ID.get(trader.archetypeId)
-  return archetype?.role === 'trader' ? archetype.bookLimit * trader.level : 0
+export function getBookLimit(trader: StaffMember): number {
+  const base = ARCHETYPES_BY_ID.get(trader.archetypeId)?.bookLimit ?? 0
+  return base * trader.level * getPersonModifiers(trader).bookLimitMult
 }
 
 /**
@@ -64,12 +64,12 @@ export function getBookLimit(trader: TraderMember): number {
 export function planDesk(state: GameState, mods: GameModifiers): DeskTrade[] {
   const working = state.staff.filter(isWorking)
   const traders = working
-    .filter((m): m is TraderMember => m.role === 'trader')
+    .filter((m) => m.role === 'trader')
     .sort((a, b) => SCOPE_ORDER[a.assignment.scope] - SCOPE_ORDER[b.assignment.scope])
   if (traders.length === 0) return []
 
   const analysts = working
-    .filter((m): m is AnalystMember => m.role === 'analyst')
+    .filter((m) => m.role === 'analyst')
     .map((member) => ({ member, strength: getEffectiveness(member) }))
     .sort((a, b) => b.strength - a.strength)
 
@@ -105,7 +105,7 @@ export function planDesk(state: GameState, mods: GameModifiers): DeskTrade[] {
     }
 
     const notional = book * DESK_DAILY_TURNOVER
-    const calm = 1 - RISK_CONTROL_EFFECT * (trader.skills.riskControl / MAX_SKILL)
+    const calm = 1 - RISK_CONTROL_EFFECT * ((trader.skills.riskControl ?? 0) / MAX_SKILL)
     return {
       traderId: trader.id,
       accountId: trader.accountId,

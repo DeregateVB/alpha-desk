@@ -1,16 +1,17 @@
 import type {
-  AnalystSkill,
   AssignmentScope,
   GameModifiers,
   StaffArchetype,
   StaffCandidate,
   StaffSkill,
-  TraderSkill,
 } from '../types/game'
 import { ANALYST_ARCHETYPES, ANALYST_CANDIDATES } from './analysts'
 import { TRADER_ARCHETYPES, TRADER_CANDIDATES } from './traders'
 
-/** Data shared by all roles. People are in `traders.ts` and `analysts.ts`. */
+/**
+ * Data shared by all roles. Roles are in `roles.ts`, people in `traders.ts` and
+ * `analysts.ts`.
+ */
 
 export const STAFF_CANDIDATES: readonly StaffCandidate[] = [
   ...TRADER_CANDIDATES,
@@ -49,23 +50,6 @@ export const SKILL_BUFFS: Readonly<Record<StaffSkill, Partial<GameModifiers>>> =
   macroModeling: { macroLeadTimeTicks: 100 },
   valuation: { feeMult: -0.1 },
   quantResearch: { automationTickSpeedMult: 0.2 },
-}
-
-/** Which skills decide the result on each scope. Weights sum to 1. */
-export const TRADER_SCOPE_WEIGHTS: Readonly<
-  Record<AssignmentScope, Partial<Record<TraderSkill, number>>>
-> = {
-  macro: { macroSense: 0.6, quant: 0.4 },
-  sector: { macroSense: 0.3, quant: 0.4, execution: 0.3 },
-  ticker: { execution: 0.6, quant: 0.4 },
-}
-
-export const ANALYST_SCOPE_WEIGHTS: Readonly<
-  Record<AssignmentScope, Partial<Record<AnalystSkill, number>>>
-> = {
-  macro: { macroModeling: 0.7, quantResearch: 0.3 },
-  sector: { research: 0.5, valuation: 0.3, quantResearch: 0.2 },
-  ticker: { valuation: 0.6, research: 0.4 },
 }
 
 /** A narrow assignment covers less of the portfolio, but works it better. */

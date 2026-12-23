@@ -11,8 +11,10 @@ import {
 } from '../data/config'
 import { EQUIPMENT_BY_ID } from '../data/equipment'
 import { OFFICE_TIERS } from '../data/offices'
+import { PERKS_BY_ID } from '../data/perks'
 import { REGIMES_BY_ID } from '../data/regimes'
-import { CANDIDATES_BY_ID } from '../data/staff'
+import { ROLES } from '../data/roles'
+import { ARCHETYPES_BY_ID, CANDIDATES_BY_ID } from '../data/staff'
 import type {
   ActiveEvent,
   AccountId,
@@ -34,7 +36,10 @@ import type {
   OfficeState,
   OwnedEquipment,
   RuleSettings,
+  StaffCandidate,
   StaffMember,
+  StaffRole,
+  StaffSkills,
 } from '../types/game'
 import { createAccount, createFirmAccount, FIRM_ID } from './accounts'
 import { getSettingsError, isTriggerType, pickSettings, renumber } from './automationRule'
@@ -119,26 +124,46 @@ const toNumber = (value: unknown, fallback: number, min = -Infinity): number =>
 
 const toShare = (value: unknown, fallback: number) => Math.min(1, toNumber(value, fallback, 0))
 
-function hydrateSkills<K extends string>(raw: unknown, defaults: Record<K, number>): Record<K, number> {
+/** The skills of the role, and no others. */
+function hydrateSkills(raw: unknown, role: StaffRole, defaults: StaffSkills): StaffSkills {
   const saved = toRecord(raw)
-  const skills = { ...defaults }
-  for (const key of Object.keys(defaults) as K[]) {
-    skills[key] = Math.min(MAX_SKILL, toNumber(saved[key], defaults[key], 0))
+  const skills: StaffSkills = {}
+  for (const skill of ROLES[role].skills) {
+    skills[skill] = Math.min(MAX_SKILL, toNumber(saved[skill], defaults[skill] ?? 0, 0))
   }
   return skills
 }
 
-/** Drops entries that name no known candidate, and repeats of the same person. */
+/**
+ * The person as they were when hired. People who are not in the registry, such
+ * as generated ones, are described by the save alone.
+ */
+function getCandidate(saved: RawRecord): StaffCandidate | null {
+  const { id, name, archetypeId } = saved
+  if (typeof id !== 'string') return null
+  const known = CANDIDATES_BY_ID.get(id)
+  if (known) return known
+  const archetype = ARCHETYPES_BY_ID.get(String(archetypeId))
+  if (!archetype || typeof name !== 'string') return null
+  const { role } = archetype
+  return { id, name, role, archetypeId: archetype.id, skills: {}, hireCost: 0, salaryPerMinute: 0 }
+}
+
+/** Drops entries that describe nobody, and repeats of the same person. */
 function hydrateStaff(raw: unknown, accounts: Accounts): StaffMember[] {
   const staff = new Map<string, StaffMember>()
   for (const entry of Array.isArray(raw) ? raw : []) {
     const saved = toRecord(entry)
-    const candidate = CANDIDATES_BY_ID.get(String(saved.id))
+    const candidate = getCandidate(saved)
     if (!candidate || staff.has(candidate.id)) continue
     const fresh = createStaffMember(candidate)
     const record = toRecord(saved.record)
-    const common = {
+    const perks = Array.isArray(saved.perks) ? saved.perks : []
+    staff.set(fresh.id, {
+      ...fresh,
       accountId: toAccountId(saved.accountId, accounts),
+      skills: hydrateSkills(saved.skills, fresh.role, fresh.skills),
+      perks: [...new Set(perks)].filter((id): id is string => PERKS_BY_ID.has(id as string)),
       level: Math.min(MAX_STAFF_LEVEL, Math.floor(toNumber(saved.level, 1, 1))),
       xp: toNumber(saved.xp, 0, 0),
       salaryPerMinute: toNumber(saved.salaryPerMinute, fresh.salaryPerMinute, 0),
@@ -152,13 +177,7 @@ function hydrateStaff(raw: unknown, accounts: Accounts): StaffMember[] {
         tradingCosts: toNumber(record.tradingCosts, 0, 0),
         salary: toNumber(record.salary, 0, 0),
       },
-    }
-    staff.set(
-      fresh.id,
-      fresh.role === 'trader'
-        ? { ...fresh, ...common, skills: hydrateSkills(saved.skills, fresh.skills) }
-        : { ...fresh, ...common, skills: hydrateSkills(saved.skills, fresh.skills) },
-    )
+    })
   }
   return [...staff.values()]
 }
