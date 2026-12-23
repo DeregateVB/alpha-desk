@@ -2,13 +2,16 @@ import { expect, test } from 'vitest'
 import { TICK_DT, TICKS_PER_DAY } from '../src/data/config'
 import { GOODS_BY_ID } from '../src/data/goods'
 import { INDUSTRIES } from '../src/data/industries'
+import { KEY_CANDIDATES, KEY_POSTS } from '../src/data/keyPeople'
 import { MANAGER_CANDIDATES } from '../src/data/managers'
 import { SITE_TIERS } from '../src/data/sites'
 import {
   applyForPermit,
   buyLines,
   closeOwnCompany,
+  dismissKeyPerson,
   foundCompany,
+  hireKeyPerson,
   hireManager,
   openSite,
   repayLoan,
@@ -17,15 +20,15 @@ import {
 } from '../src/engine/actions'
 import { getResults } from '../src/engine/company'
 import { getBottleneck } from '../src/engine/companyEffects'
-import { runDepartments } from '../src/engine/departments'
+import { DEPARTMENTS, runDepartments } from '../src/engine/departments'
 import { runFactories } from '../src/engine/factoryStage'
 import { getFactoryView } from '../src/engine/factoryView'
-import { getMainCompany } from '../src/engine/factory'
+import { getDutySkill, getFactoryCosts, getLeadership, getMainCompany } from '../src/engine/factory'
 import { getHandledGrowth } from '../src/engine/growth'
 import { getModifiers } from '../src/engine/modifiers'
 import { migrateSave } from '../src/engine/save'
 import { createInitialState } from '../src/engine/state'
-import { countWorkers } from '../src/engine/workforce'
+import { changeWorkers, countWorkers, createWorkers } from '../src/engine/workforce'
 import type { CompanyState, GameState } from '../src/types/game'
 import { runDays } from './helpers'
 
@@ -147,6 +150,51 @@ test('a better manager earns more in a large factory, and less than a cheap one 
   expect(profitWith('manager-viktor', 90)).toBeGreaterThan(profitWith('manager-omar', 90))
 })
 
+test('every job has its own duties and people', () => {
+  const duties = KEY_POSTS.flatMap((post) => post.duties)
+  expect(new Set(duties).size).toBe(duties.length)
+  const known = ['leadership', ...DEPARTMENTS.map(({ id }) => id)]
+  for (const duty of duties) expect(known).toContain(duty)
+  const people = [...MANAGER_CANDIDATES, ...Object.values(KEY_CANDIDATES).flat()]
+  expect(new Set(people.map(({ id }) => id)).size).toBe(people.length)
+  for (const { id } of KEY_POSTS) expect(KEY_CANDIDATES[id]?.length, id).toBeGreaterThan(0)
+  for (const id of Object.keys(KEY_CANDIDATES)) expect(KEY_POSTS.some((post) => post.id === id)).toBe(true)
+})
+
+test('a key person takes over from the manager, costs a wage, and can go again', () => {
+  expect(hireKeyPerson(build(), 'floor', 'floor-mei')).toMatchObject({ ok: false })
+  const alone = unwrap(hireManager(build(), 'manager-omar'))
+  const helped = unwrap(hireKeyPerson(alone, 'floor', 'floor-mei'))
+  const skillOf = (state: GameState, duty: 'leadership' | 'hiring') =>
+    getDutySkill(main(state).factory, duty) ?? NaN
+  // Jobs on the side are done worse than the manager's own.
+  expect(skillOf(alone, 'leadership')).toBeLessThan(18)
+  expect(skillOf(helped, 'leadership')).toBe(90)
+  expect(skillOf(helped, 'hiring')).toBe(skillOf(alone, 'hiring'))
+  expect(getLeadership(main(helped).company)).toBeGreaterThan(getLeadership(main(alone).company))
+  expect(getFactoryCosts(main(helped).factory).keyPeople).toBe(550_000)
+  expect(cashOf(helped)).toBe(cashOf(alone) - 55_000)
+
+  expect(hireKeyPerson(helped, 'floor', 'floor-mei').ok).toBe(false)
+  expect(hireKeyPerson(helped, 'floor', 'hiring-pia').ok).toBe(false)
+  expect(main(unwrap(dismissKeyPerson(helped, 'floor'))).factory).toEqual(main(alone).factory)
+  expect(dismissKeyPerson(alone, 'floor').ok).toBe(false)
+})
+
+test('a good hiring manager finds trained people, and a good training officer trains more', () => {
+  expect(changeWorkers(createWorkers(10), 10, 0.5)).toMatchObject({ helper: 15, trained: 5 })
+  const training = DEPARTMENTS.find(({ id }) => id === 'training')
+  if (!training) throw new Error('No department')
+  const state = unwrap(hireManager(build(), 'manager-omar'))
+  const company = { ...main(state).company, workers: createWorkers(100) }
+  const trainedBy = (skill: number) => {
+    const department = { skill, budgetAnnual: 0, fund: 30_000 }
+    const [option] = training.getOptions(state, company, department, skill)
+    return option?.choice.company.workers?.trained ?? 0
+  }
+  expect(trainedBy(90)).toBeGreaterThan(trainedBy(20) * 1.5)
+})
+
 /** One more day of the factory stage alone, with the company changed first. */
 function nextDay(state: GameState, change: Partial<CompanyState>): CompanyState {
   const { id, company } = main(state)
@@ -209,16 +257,19 @@ test('the loan can be paid back, a budget set, and the company closed', () => {
 })
 
 test('a factory survives a save, without what no longer exists', () => {
-  const state = unwrap(buyLines(unwrap(hireManager(build(), 'manager-omar')), 1, 1))
+  const managed = unwrap(hireManager(build(), 'manager-omar'))
+  const state = unwrap(buyLines(unwrap(hireKeyPerson(managed, 'hiring', 'hiring-pia')), 1, 1))
   const copy = JSON.parse(JSON.stringify(state))
   expect(migrateSave(copy)).toEqual(state)
 
   const { sites } = copy.companies[main(state).id].factory
   sites.push({ id: 2, tierId: 'moon-base', status: 'open', lines: 9 })
   copy.companies[main(state).id].factory.manager.id = 'manager-gone'
+  copy.companies[main(state).id].factory.keyPeople.juggler = { id: 'a', name: 'A', skill: 5, salaryAnnual: 1 }
   const loaded = migrateSave(copy)
   if (!loaded) throw new Error('No save')
   expect(main(loaded).factory.sites).toHaveLength(1)
   expect(main(loaded).factory.manager?.id).toBe('manager-gone')
+  expect(Object.keys(main(loaded).factory.keyPeople)).toEqual(['hiring'])
   expect(getFactoryView(runDays(loaded, 5))?.lineCount).toBe(3)
 })

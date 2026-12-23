@@ -278,7 +278,9 @@ export const LINE_PACES: readonly number[] = [0.25, 0.5, 0.75, 1, 1.25, 1.5]
 /** Upkeep of a line rises with its pace to this power, because it wears out faster. */
 export const PACE_WEAR = 3
 export const PRODUCTION_INTERVAL_DAYS = 5
-/** Paid once to hire a manager, as a share of the yearly wage. */
+/** Skill of a manager in a job on the side, as a share of their own. A person for it does better. */
+export const SIDE_JOB_SKILL = 0.9
+/** Paid once to hire a manager or another key person, as a share of the yearly wage. */
 export const MANAGER_HIRE_COST = 0.1
 export const MAX_COMPANY_NAME_LENGTH = 24
 

@@ -13,6 +13,7 @@ import {
   TRAINING_INTERVAL_DAYS,
   WORKER_WAGE_ANNUAL,
 } from '../data/config'
+import { COURSE_PRICE, TRAINED_HIRES } from '../data/skillCurves'
 import { WORKER_TIERS } from '../data/workers'
 import type {
   CompanyState,
@@ -22,8 +23,8 @@ import type {
   GameState,
 } from '../types/game'
 import { getResults } from './company'
-import { decide, type Option } from './decision'
-import { getLineUpkeep } from './factory'
+import { decide, readCurve, type Option } from './decision'
+import { getDutySkill, getLineUpkeep } from './factory'
 import { changeWorkers, countWorkers, getWorkersNeeded } from './workforce'
 
 /**
@@ -47,6 +48,8 @@ export interface Department {
     state: GameState,
     company: CompanyState,
     department: DepartmentState,
+    /** Of the officer, for what skill does besides judging the options. */
+    skill: number,
   ) => Option<DepartmentPlan>[]
 }
 
@@ -68,17 +71,18 @@ const hiring: Department = {
   name: 'Hiring',
   description: 'Keeps the number of workers in line with demand.',
   everyDays: HIRING_INTERVAL_DAYS,
-  getOptions: (state, company) => {
+  getOptions: (state, company, _department, skill) => {
     const { workers } = company
     if (!workers) return []
     const count = countWorkers(workers)
     // A new factory has nobody yet, so steps also follow the people it needs.
     const size = Math.max(count, getWorkersNeeded(company))
     const { profitAnnual } = getResults(state, company)
+    const trainedShare = readCurve(TRAINED_HIRES, skill)
     return HIRING_STEPS.flatMap((step) => {
       const people = Math.max(1, Math.round(size * step))
       return [people, -Math.min(people, count)].map((change) => {
-        const next = changeWorkers(workers, change)
+        const next = changeWorkers(workers, change, trainedShare)
         const gain = getResults(state, { ...company, workers: next }).profitAnnual - profitAnnual
         const wages = Math.abs(change) * WORKER_WAGE_ANNUAL
         const oneTime = wages * (change > 0 ? HIRE_COST : SEVERANCE_COST)
@@ -98,14 +102,16 @@ const training: Department = {
   name: 'Training',
   description: 'Spends the training budget on courses for workers.',
   everyDays: TRAINING_INTERVAL_DAYS,
-  getOptions: (_state, { workers }, { fund }) => {
+  getOptions: (_state, { workers }, { fund }, skill) => {
     if (!workers) return []
+    const priceLevel = readCurve(COURSE_PRICE, skill)
     return WORKER_TIERS.slice(1).flatMap((tier, index) => {
       const from = WORKER_TIERS[index]
       if (!from) return []
-      const people = Math.min(workers[from.id] ?? 0, Math.floor(fund / tier.courseCost))
+      const price = tier.courseCost * priceLevel
+      const people = Math.min(workers[from.id] ?? 0, Math.floor(fund / price))
       if (people <= 0) return []
-      const cost = people * tier.courseCost
+      const cost = people * price
       // Whoever gets more done saves the wages of the people who would do it otherwise.
       const savedWages = tier.output - from.output - (tier.wage - from.wage)
       const gain = people * savedWages * WORKER_WAGE_ANNUAL * TRAINING_HORIZON_YEARS
@@ -159,9 +165,12 @@ const production: Department = {
 
 export const DEPARTMENTS: readonly Department[] = [hiring, training, production]
 
-/** Who leads a department: the factory manager if there is one. */
-export const getOfficerSkill = (company: CompanyState, { skill }: DepartmentState): number =>
-  company.factory?.manager?.skill ?? skill
+/** How well a department is led. In a factory that follows from who has the job. */
+export const getOfficerSkill = (
+  { factory }: CompanyState,
+  id: DepartmentId,
+  { skill }: DepartmentState,
+): number => (factory && getDutySkill(factory, id)) ?? skill
 
 /**
  * Once per market day: budgets come in, and officers who have a decision due make it.
@@ -181,8 +190,9 @@ export function runDepartments(state: GameState, _dt: number, _mods: GameModifie
       if (!current) continue
       const department = { ...current, fund: current.fund + current.budgetAnnual / DAYS_PER_YEAR }
       if ((day + index) % everyDays === 0) {
-        const options = getOptions(state, company, department)
-        const decision = decide(rngState, options, getOfficerSkill(company, department))
+        const skill = getOfficerSkill(company, departmentId, department)
+        const options = getOptions(state, company, department, skill)
+        const decision = decide(rngState, options, skill)
         rngState = decision.rngState
         if (decision.picked) {
           const { choice } = decision.picked

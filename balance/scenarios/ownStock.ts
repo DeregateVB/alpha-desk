@@ -6,6 +6,7 @@ import { factoryProfit, returnPerYear, worth, yearsToListing } from '../measures
 import {
   buyAndHold,
   buyOwnStock,
+  fillKeyPosts,
   growFactory,
   hireFactoryManager,
   listCompany,
@@ -17,7 +18,7 @@ import type { Player, Scenario, Variant } from '../types'
 const FLOAT_SHARE = 0.25
 const RICH_CASH = 5_000_000
 
-const runCompany = withHabits(growFactory, hireFactoryManager(0.03), listCompany(FLOAT_SHARE))
+const runCompany = withHabits(growFactory, hireFactoryManager(0.03), fillKeyPosts(0.006), listCompany(FLOAT_SHARE))
 
 const createVariant = (id: string, label: string, cash: number, invest: Player): Variant => ({
   id,

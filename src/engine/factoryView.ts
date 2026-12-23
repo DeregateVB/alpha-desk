@@ -6,8 +6,10 @@ import {
 } from '../data/config'
 import { GOODS_BY_ID } from '../data/goods'
 import { INDUSTRIES } from '../data/industries'
+import { KEY_CANDIDATES, KEY_POSTS } from '../data/keyPeople'
 import { MANAGER_CANDIDATES } from '../data/managers'
 import { SITE_TIERS } from '../data/sites'
+import { WORKER_TIERS } from '../data/workers'
 import type {
   CompanyState,
   DepartmentId,
@@ -16,6 +18,7 @@ import type {
   FactoryState,
   GameState,
   IndustryDefinition,
+  KeyPost,
   SiteTier,
 } from '../types/game'
 import { getAccount } from './accounts'
@@ -27,9 +30,11 @@ import {
   countAllLines,
   countLines,
   daysUntil,
+  getDutySkill,
   getFactoryCosts,
   getIndustry,
   getLineOutput,
+  getLeadership,
   getLineSlots,
   getMainCompany,
   getPermitDays,
@@ -38,7 +43,7 @@ import {
 import { getGoodPrice } from './goods'
 import { getMarket } from './listings'
 import { getFloat, getHeldShare, getScarcity } from './supply'
-import { countWorkers, getWorkersNeeded } from './workforce'
+import { countWorkers, getPeopleNeeded } from './workforce'
 
 /** Derived values for the player's own company. Only reads. */
 
@@ -62,7 +67,14 @@ export interface FactoryView {
   advice: string
   /** Yearly costs besides the products, largest first. */
   costs: { label: string; annual: number }[]
-  workers: { count: number; needed: number }
+  workers: {
+    count: number
+    needed: number
+    /** What they get done, compared with normal, thanks to whoever leads them. */
+    leadership: number
+    /** Only tiers that somebody has. */
+    tiers: { name: string; count: number }[]
+  }
   /** Share of its normal pace that the lines run at, and how much of the orders they could make. */
   pace: number
   lineCount: number
@@ -71,6 +83,7 @@ export interface FactoryView {
   permits: PermitView[]
   manager: FactoryManager | null
   candidates: ManagerView[]
+  keyPosts: KeyPostView[]
   departments: DepartmentView[]
   stock: StockView
 }
@@ -131,6 +144,14 @@ export interface ManagerView {
   status: 'hired' | 'available' | 'tooExpensive'
 }
 
+export interface KeyPostView {
+  post: KeyPost
+  person: FactoryManager | null
+  /** Skill that the work is done with now, by whoever does it. Null if nobody does. */
+  skill: number | null
+  candidates: ManagerView[]
+}
+
 export interface DepartmentView {
   id: DepartmentId
   name: string
@@ -183,6 +204,7 @@ export function getFactoryView(state: GameState): FactoryView | null {
       { label: 'Sites', annual: costs.sites },
       { label: 'Upkeep of the lines', annual: costs.lines },
       { label: 'Manager', annual: costs.manager },
+      { label: 'Other key people', annual: costs.keyPeople },
       { label: 'Interest', annual: costs.interest },
       ...DEPARTMENTS.map(({ id: departmentId, name }) => ({
         label: `${name} budget`,
@@ -193,7 +215,12 @@ export function getFactoryView(state: GameState): FactoryView | null {
       .sort((a, b) => b.annual - a.annual),
     workers: {
       count: company.workers ? countWorkers(company.workers) : 0,
-      needed: Math.ceil(getWorkersNeeded(company)),
+      needed: Math.ceil(getPeopleNeeded(company)),
+      leadership: getLeadership(company),
+      tiers: WORKER_TIERS.map(({ id: tierId, name }) => ({
+        name,
+        count: company.workers?.[tierId] ?? 0,
+      })).filter(({ count }) => count > 0),
     },
     pace: factory.pace,
     lineCount: countLines(factory),
@@ -206,11 +233,18 @@ export function getFactoryView(state: GameState): FactoryView | null {
     }),
     manager: factory.manager,
     stock: getStockView(state, id, company, cash),
-    candidates: MANAGER_CANDIDATES.map((manager) => {
-      const hireCost = manager.salaryAnnual * MANAGER_HIRE_COST
-      const isHired = manager.id === factory.manager?.id
-      const status = isHired ? 'hired' : cash >= hireCost ? 'available' : 'tooExpensive'
-      return { manager, hireCost, status }
+    candidates: MANAGER_CANDIDATES.map((manager) => getManagerView(manager, factory.manager, cash)),
+    keyPosts: KEY_POSTS.map((post) => {
+      const person = factory.keyPeople[post.id] ?? null
+      const [duty] = post.duties
+      return {
+        post,
+        person,
+        skill: duty ? getDutySkill(factory, duty) : null,
+        candidates: (KEY_CANDIDATES[post.id] ?? []).map((candidate) =>
+          getManagerView(candidate, person, cash),
+        ),
+      }
     }),
     departments: DEPARTMENTS.flatMap(({ id: departmentId, name, description }) => {
       const department = company.departments[departmentId]
@@ -224,6 +258,17 @@ export function getFactoryView(state: GameState): FactoryView | null {
       }
     }),
   }
+}
+
+function getManagerView(
+  manager: FactoryManager,
+  current: FactoryManager | null,
+  cash: number,
+): ManagerView {
+  const hireCost = manager.salaryAnnual * MANAGER_HIRE_COST
+  const isHired = manager.id === current?.id
+  const status = isHired ? 'hired' : cash >= hireCost ? 'available' : 'tooExpensive'
+  return { manager, hireCost, status }
 }
 
 function getStockView(state: GameState, id: string, company: CompanyState, cash: number): StockView {
@@ -292,7 +337,7 @@ const FULL_MARKET = 0.8
 
 /** What to do about each thing that can hold a company back. */
 const BOTTLENECK_ADVICE: Readonly<Partial<Record<CompanyEffectSourceId, string>>> = {
-  workers: 'There are not enough workers to fill all orders. The manager hires more over time.',
+  workers: 'There are not enough workers to fill all orders. More are hired over time.',
   factory: 'The lines cannot make everything that is ordered. Buy more of them.',
 }
 
