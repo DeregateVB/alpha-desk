@@ -18,7 +18,12 @@ const index = createVariant('index', 'Buys the index fund', buyAndHold('adx'))
 const careful = createVariant(
   'careful',
   'Builds carefully',
-  withHabits(hirePeople(0.25), saveForOffice(0.6), buyGear(0.1)),
+  withHabits(hirePeople(0.25), saveForOffice(0.3), buyGear(0.1)),
+)
+const small = createVariant(
+  'small',
+  'Hires but never moves',
+  withHabits(hirePeople(0.25), buyGear(0.1)),
 )
 const eager = createVariant(
   'eager',
@@ -35,9 +40,11 @@ export const career: Scenario = {
     'A new game, played by simple stand-ins for a player. Offices show the year in which they were reached.',
   years: 12,
   games: 24,
-  variants: [idle, index, careful, eager],
+  variants: [idle, index, small, careful, eager],
   measures: [worth, teamSize, daysInDebt, ...milestones.map(({ measure }) => measure)],
   checks: [
+    beats(small, index, worth, 0, 'Hiring beats an index fund'),
+    beats(careful, small, worth, 0, 'Moving to a bigger office helps a firm grow'),
     beats(careful, index, worth, STARTING_CASH, 'Building a firm beats an index fund'),
     beats(careful, eager, worth, 0, 'Patience beats spending all at once'),
     ...milestones.map(({ tier, measure }) =>
