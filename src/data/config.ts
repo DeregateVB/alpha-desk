@@ -570,7 +570,7 @@ export const FOUNDER_TALENT = 0.5
 // New companies.
 /** Founded per year in an empty world. It falls to 0 at `COMPANY_ROOM`. */
 export const FOUNDING_RATE = 60
-export const COMPANY_ROOM = 300
+export const COMPANY_ROOM = 420
 /** Yearly sales of a new company, drawn evenly between the two. */
 export const FOUNDING_REVENUE: readonly [number, number] = [2_000_000, 6_000_000]
 /** Fixed costs, as shares of the profit that the first sales would bring. Above 1 = a loss. */
@@ -589,7 +589,7 @@ export const LISTING_MIN_REVENUE = 250_000_000
 export const LISTING_MIN_TRUST = 0.85
 /** How many go public per year when there are enough good ones. It falls to 0 at `LISTING_ROOM`. */
 export const LISTING_RATE = 3
-export const LISTING_ROOM = 80
+export const LISTING_ROOM = 240
 
 // Taking the player's company public.
 /** Parts of the company that the player can sell. Above half, it would no longer be theirs. */
