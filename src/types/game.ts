@@ -144,6 +144,8 @@ export interface GoodDefinition {
   delayDays: number
   /** Annualised volatility of its own moves. 0 = moves only for a reason. */
   volatility: number
+  /** Comes from the ground, so everything in its chain counts as a buyer. */
+  raw?: true
 }
 
 /** The market of one good. */
@@ -262,6 +264,53 @@ export interface CompanyState {
   management?: ManagementState
   /** What it gets from the companies it owns, per year. Worked out once a day. */
   groupIncome?: GroupIncome
+  /** Missing: not a mine. */
+  mine?: MineState
+  /** Permits for mines that are not open yet. */
+  claims?: MineClaim[]
+  /** Raw materials at a fixed price. */
+  contracts?: SupplyContract[]
+}
+
+// ---------------------------------------------------------------------------
+// Raw materials
+// ---------------------------------------------------------------------------
+
+/** Static registry entry: a place that a raw material comes from. */
+export interface MineType {
+  id: string
+  name: string
+  description: string
+  goodId: GoodId
+  permitFee: number
+  permitDays: number
+  cost: number
+  revenueAnnual: number
+  netMargin: number
+  /** Until it is empty. Null: never. */
+  years: number | null
+}
+
+export interface MineState {
+  typeId: MineType['id']
+  /** What can still be sold, in dollars at normal prices. Null: it never runs out. */
+  left: number | null
+}
+
+export interface MineClaim {
+  id: number
+  typeId: MineType['id']
+  permitTick: number
+}
+
+export interface SupplyContract {
+  goodId: GoodId
+  supplierId: CompanyId
+  /** Per year, in dollars at the normal price. It has to be taken, needed or not. */
+  volumeAnnual: number
+  /** 1 = the normal price of the good. */
+  price: number
+  endTick: number
 }
 
 // ---------------------------------------------------------------------------
@@ -293,13 +342,20 @@ export interface ManagementState {
   reviewTick: number
   /** Their own random numbers, so that no subsidiary ever changes the market. */
   rngState: number
+  /** What the owner paid for each dollar of yearly profit. Missing if there was none. */
+  paidMultiple?: number
 }
 
+/** At normal prices, apart from `swing`. */
 export interface GroupIncome {
   /** Profits of the subsidiaries, less their losses. */
   profit: number
   /** What is saved by buying from them. Below 0 when they deliver badly. */
   supply: number
+  /** What contracts for raw materials save. Below 0, because safety has a price. */
+  contracts: number
+  /** What today's prices of goods add to all of it. */
+  swing: number
 }
 
 /** Bonuses for a subsidiary, from the skill trees of the people who run it. All multiply. */

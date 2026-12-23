@@ -10,6 +10,8 @@ import { getRescueDebt } from '../src/engine/rescue'
 import { count, dollars, percent, years } from './format'
 import { mean } from './statistics'
 import type { Measure } from './types'
+import { getAccount } from '../src/engine/accounts'
+import { getSaleValue, getSubsidiaries } from '../src/engine/subsidiaries'
 import { getAccountWorth } from '../src/engine/worth'
 
 /** What can be measured. Add one here, then list it in a scenario. */
@@ -356,4 +358,73 @@ export const groupProfit: Measure = {
   label: 'Profit and savings per year at the end',
   format: dollars,
   start: () => ({ read: getGroupIncome }),
+}
+
+/** Adds up what the own company pays for new subsidiaries. */
+function watchSpending(first: GameState) {
+  let spent = 0
+  let before = first
+  const getCash = (state: GameState) =>
+    getAccount(state, getMainCompany(state)?.id ?? '')?.cash ?? 0
+  return {
+    watch: (state: GameState) => {
+      if (getSubsidiaries(state).length > getSubsidiaries(before).length) {
+        spent += getCash(before) - getCash(state)
+      }
+      before = state
+    },
+    read: () => spent,
+  }
+}
+
+/** What subsidiaries bring per year for each dollar that was paid for them. */
+export const takeoverReturn: Measure = {
+  id: 'takeoverReturn',
+  label: 'Per year for each dollar paid',
+  format: percent,
+  start: (first) => {
+    const spending = watchSpending(first)
+    return {
+      watch: spending.watch,
+      read: (state) => (spending.read() > 0 ? getGroupIncome(state) / spending.read() : null),
+    }
+  },
+}
+
+/** Subsidiaries and contracts together, at today's prices. */
+const getFullIncome = (state: GameState): number =>
+  Object.values(getMainCompany(state)?.company.groupIncome ?? {}).reduce((sum, part) => sum + part, 0)
+
+export const materialsResult: Measure = {
+  id: 'materialsResult',
+  label: 'Gain, with a sale at the end and less what was paid',
+  format: dollars,
+  start: (first) => {
+    const spending = watchSpending(first)
+    let brought = 0
+    return {
+      watch: (state) => {
+        spending.watch(state)
+        brought += getFullIncome(state) / DAYS_PER_YEAR
+      },
+      read: (state) =>
+        getSubsidiaries(state).reduce((sum, { company }) => sum + getSaleValue(state, company), brought) -
+        spending.read(),
+    }
+  },
+}
+
+export const materialsLow: Measure = {
+  id: 'materialsLow',
+  label: 'Worst day, per year',
+  format: dollars,
+  start: () => {
+    let low = Infinity
+    return {
+      watch: (state) => {
+        if (getMainCompany(state)?.company.groupIncome) low = Math.min(low, getFullIncome(state))
+      },
+      read: () => (Number.isFinite(low) ? low : null),
+    }
+  },
 }

@@ -7,6 +7,7 @@ import {
 } from '../data/config'
 import { GOODS_BY_ID } from '../data/goods'
 import type {
+  AccountId,
   AccountState,
   AssetId,
   CompanyId,
@@ -112,19 +113,21 @@ interface Leaving {
   assetId: AssetId
   sector: string
   payout: number
+  /** For an account that gets something else than everyone. */
+  getPayout: (accountId: AccountId) => number
 }
 
 type LeavingStep = (state: GameState, leaving: Leaving) => GameState
 
 /** Traders close their positions, so the result counts for them. */
-const settleDesk: LeavingStep = (state, { assetId, payout }) =>
-  settlePositions(state, assetId, payout)
+const settleDesk: LeavingStep = (state, { assetId, getPayout }) =>
+  settlePositions(state, assetId, getPayout)
 
 /** Every account gets the payout for all its shares, and dividends earned so far. */
-const settleAccounts: LeavingStep = (state, { assetId, payout }) => {
+const settleAccounts: LeavingStep = (state, { assetId, getPayout }) => {
   const accounts = { ...state.accounts }
   for (const account of Object.values(state.accounts)) {
-    accounts[account.id] = settleAccount(account, assetId, payout)
+    accounts[account.id] = settleAccount(account, assetId, getPayout(account.id))
   }
   return { ...state, accounts }
 }
@@ -273,23 +276,36 @@ const LEAVING_STEPS: readonly LeavingStep[] = [
 ]
 
 /** Settles everything about a stock and removes it. Does nothing for other ids. */
-function leaveMarket(state: GameState, assetId: AssetId, payout: number): GameState {
+function leaveMarket(
+  state: GameState,
+  assetId: AssetId,
+  payout: number,
+  exceptions: Readonly<Record<AccountId, number>> = {},
+): GameState {
   const def = getMarket(state).byId.get(assetId)
   if (def?.kind !== 'stock') return state
-  const leaving = {
+  const clean = (value: number) => (Number.isFinite(value) ? Math.max(0, value) : 0)
+  const leaving: Leaving = {
     assetId,
     sector: def.sector,
-    payout: Number.isFinite(payout) ? Math.max(0, payout) : 0,
+    payout: clean(payout),
+    getPayout: (accountId) => clean(exceptions[accountId] ?? payout),
   }
   return LEAVING_STEPS.reduce((current, step) => step(current, leaving), state)
 }
 
 /**
  * Takes a stock off the market. The company goes on without it, as after a full
- * takeover. Every share pays `payout`, without fees.
+ * takeover. Every share pays `payout`, without fees. `exceptions` holds the payout of
+ * accounts that get something else.
  */
-export function delist(state: GameState, assetId: AssetId, payout: number): GameState {
-  const next = leaveMarket(state, assetId, payout)
+export function delist(
+  state: GameState,
+  assetId: AssetId,
+  payout: number,
+  exceptions?: Readonly<Record<AccountId, number>>,
+): GameState {
+  const next = leaveMarket(state, assetId, payout, exceptions)
   if (next === state) return state
   return record(next, {
     kind: 'delisted',
@@ -300,7 +316,7 @@ export function delist(state: GameState, assetId: AssetId, payout: number): Game
 }
 
 /** The end of a company. Its shares are worth nothing, and what it owned is on its own. */
-export function closeCompany(state: GameState, companyId: CompanyId): GameState {
+export function closeCompany(state: GameState, companyId: CompanyId, reason?: string): GameState {
   const company = Object.hasOwn(state.companies, companyId) ? state.companies[companyId] : undefined
   if (!company) return state
   const wasListed = getMarket(state).byId.has(companyId)
@@ -317,7 +333,7 @@ export function closeCompany(state: GameState, companyId: CompanyId): GameState 
       ? record(closed, {
           kind: 'subsidiaryClosed',
           subjectId: companyId,
-          label: `${company.name} went bankrupt`,
+          label: reason ?? `${company.name} went bankrupt`,
         })
       : closed
   }
@@ -371,5 +387,5 @@ export function processBankruptcies(
   }
   if (Object.keys(changed).length === 0) return state
   const next = { ...state, companies: { ...state.companies, ...changed } }
-  return closing.reduce(closeCompany, next)
+  return closing.reduce((current, id) => closeCompany(current, id), next)
 }

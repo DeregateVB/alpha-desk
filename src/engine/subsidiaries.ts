@@ -1,25 +1,30 @@
-import { TAKEOVER_CHOICES, TAKEOVER_PREMIUM, TICKS_PER_DAY } from '../data/config'
+import { STAKE_SALE_COST, TAKEOVER_CHOICES, TAKEOVER_PREMIUM, TICKS_PER_DAY } from '../data/config'
 import { SUPPLY_SAVING } from '../data/skillCurves'
 import type {
+  AccountId,
   CompanyId,
   CompanyState,
   GameModifiers,
   GameState,
   GoodId,
   GroupIncome,
+  StockDefinition,
 } from '../types/game'
-import { getAccount } from './accounts'
-import { getLastingProfit } from './company'
-import { getCompanyEffects } from './companyEffects'
+import { FIRM_ID, getAccount } from './accounts'
+import { getLastingProfit, getPlainProfit, getResults } from './company'
 import { readCurve } from './decision'
 import { getMainCompany } from './factory'
-import { getRecipe } from './goods'
+import { getNeed } from './goods'
 import { getDemand, getPace } from './growth'
+import { getCompanyFigures } from './investors'
 import { getMarket } from './listings'
 import { createManagement, getManagementModifiers, runManagement } from './management'
+import { getContractIncome, getNeededAnnual, getYearsLeft } from './materials'
 import { getControl } from './ownership'
 import { getLineQuality } from './quality'
-import { getAskedPrice } from './stakes'
+import { getAskedPrice, getPrivateWorth } from './stakes'
+import { getAvailableShares, getFloat } from './supply'
+import { getAverageImpact } from './trading'
 
 /**
  * Companies that belong to the player's company. They run like all others, and their
@@ -42,8 +47,8 @@ export type Relation = 'supplier' | 'rival'
 export function getRelation(owner: CompanyState, company: CompanyState): Relation | null {
   const makes = new Set(company.lines.map(({ goodId }) => goodId))
   if (owner.lines.some(({ goodId }) => makes.has(goodId))) return 'rival'
-  const needs = owner.lines.flatMap(({ goodId }) => getRecipe(goodId))
-  return needs.some(({ goodId }) => makes.has(goodId)) ? 'supplier' : null
+  const isNeeded = [...makes].some((made) => owner.lines.some(({ goodId }) => getNeed(goodId, made) > 0))
+  return isNeeded ? 'supplier' : null
 }
 
 export interface TakeoverOffer {
@@ -51,15 +56,48 @@ export interface TakeoverOffer {
   company: CompanyState
   relation: Relation
   price: number
-  /** How fast its sales grow per year, as a log. */
+  /** What everyone can see: its last report if it has a stock. */
+  revenueAnnual: number
+  profitAnnual: number
+  /** Change of its sales per year. 0.05 = +5%. */
   growth: number
+  /** What the shareholders get. Null for a company without a stock. */
+  tender: Tender | null
+}
+
+/** An offer to everyone who holds shares of a company. */
+export interface Tender {
+  /** What each share costs. */
+  payout: number
+  /** What each share of these accounts costs instead. */
+  exceptions: Record<AccountId, number>
+  /** For all shares together. */
+  cost: number
+}
+
+/**
+ * Everyone gets the same: the average price of buying all shares that are left, one by
+ * one. Only the trading firm gets what selling its shares would bring, because it knows
+ * of the plan. Otherwise it could buy first and take the premium out of the company.
+ */
+export function getTender(state: GameState, def: StockDefinition): Tender {
+  const price = state.assets[def.id]?.price ?? def.basePrice
+  const float = getFloat(def)
+  const own = getAccount(state, FIRM_ID)?.holdings[def.id]?.shares ?? 0
+  const payout = price * getAverageImpact(getAvailableShares(state, def), float)
+  const ownPayout = price * getAverageImpact(-own, float)
+  return {
+    payout,
+    exceptions: { [FIRM_ID]: ownPayout },
+    cost: (def.company.sharesOutstanding - own) * payout + own * ownPayout,
+  }
 }
 
 type ReadDemand = ReturnType<typeof getDemand>
 
 /**
- * Null for a company that is not for sale. Only small ones without a stock are. To buy
- * listed ones too, make an offer to everyone who holds shares, and then `delist` it.
+ * Null for a company that is not for sale. The owners of one without a stock name a price,
+ * and shareholders sell to whoever offers enough.
  */
 export function getTakeoverOffer(
   state: GameState,
@@ -68,18 +106,30 @@ export function getTakeoverOffer(
 ): TakeoverOffer | null {
   const main = getMainCompany(state)
   const company = Object.hasOwn(state.companies, id) ? state.companies[id] : undefined
-  if (!main || !company || company.ownerId !== null || getMarket(state).byId.has(id)) return null
+  if (!main || !company || company.ownerId !== null) return null
   // Nobody can buy all of a company while a part of it belongs to someone else.
   if (state.stakes.some(({ companyId }) => companyId === id)) return null
   const relation = getRelation(main.company, company)
   if (!relation) return null
+  const offer = { id, company, relation }
+  const def = getMarket(state).byId.get(id)
+  if (def?.kind === 'stock') {
+    const { revenueAnnual, profitAnnual, growthAnnual } = getCompanyFigures(state, def)
+    const tender = getTender(state, def)
+    return { ...offer, price: tender.cost, revenueAnnual, profitAnnual, growth: growthAnnual, tender }
+  }
   const { pace } = getPace(company, readDemand(company, id))
   // What everyone can see. A price that knew more would give away how good the company is.
   const price = getAskedPrice(state, company, pace) * TAKEOVER_PREMIUM
-  return price > 0 ? { id, company, relation, price, growth: pace } : null
+  if (price <= 0) return null
+  const { revenueAnnual, profitAnnual } = getResults(state, company)
+  return { ...offer, price, revenueAnnual, profitAnnual, growth: Math.expm1(pace), tender: null }
 }
 
-/** The largest ones that the company can pay for, and the next one to save for. */
+/**
+ * The largest ones that the company can pay for, and the next one to save for. The
+ * cheapest one with a stock is always there, as a goal for later.
+ */
 export function getTakeoverOffers(state: GameState, relation: Relation): TakeoverOffer[] {
   const main = getMainCompany(state)
   if (!main) return []
@@ -91,7 +141,24 @@ export function getTakeoverOffers(state: GameState, relation: Relation): Takeove
     .sort((a, b) => a.price - b.price)
   const affordable = offers.filter(({ price }) => price <= cash).length
   const start = Math.min(affordable + 1 - TAKEOVER_CHOICES, offers.length - TAKEOVER_CHOICES)
-  return offers.slice(Math.max(0, start)).slice(0, TAKEOVER_CHOICES)
+  const listed = offers.find(({ tender }) => tender)
+  const choices = offers.slice(Math.max(0, start)).slice(0, TAKEOVER_CHOICES)
+  return !listed || choices.some(({ tender }) => tender) ? choices : [...choices, listed]
+}
+
+/**
+ * What selling a subsidiary brings now. Buyers pay no more for its profit than the owner
+ * did, or it would be free money to buy a stock that is cheap for its sector.
+ */
+export function getSaleValue(state: GameState, company: CompanyState): number {
+  const profit = getLastingProfit(state, company)
+  // A mine only earns until it is empty.
+  const multiple = Math.min(
+    company.management?.paidMultiple ?? Infinity,
+    getYearsLeft(company) ?? Infinity,
+  )
+  const limit = profit > 0 ? profit * multiple : 0
+  return Math.max(0, Math.min(getPrivateWorth(state, company), limit)) * (1 - STAKE_SALE_COST)
 }
 
 // Buying from them ------------------------------------------------------------------------
@@ -104,7 +171,7 @@ export const withSupplier = (
 ): CompanyState => ({
   ...owner,
   lines: owner.lines.map((line) => {
-    if (!getRecipe(line.goodId).some((input) => input.goodId === goodId)) return line
+    if (getNeed(line.goodId, goodId) <= 0) return line
     const { [goodId]: _before, ...suppliers } = line.suppliers
     return {
       ...line,
@@ -138,18 +205,12 @@ export interface Supply {
 
 /** Goods that the owner needs and the company makes, whether it buys them there or not. */
 export function getSupplies(owner: CompanyState, company: CompanyState): Supply[] {
-  const { capacity } = getCompanyEffects(owner)
-  const costs = owner.revenueAnnual * (1 - owner.netMargin) * capacity
   const saving = readCurve(SUPPLY_SAVING, company.leader?.skill ?? 0)
   const { supplyMult } = getManagementModifiers(company)
   return company.lines.flatMap(({ goodId, share }) => {
-    const part = owner.lines.reduce((sum, line) => {
-      const input = getRecipe(line.goodId).find((entry) => entry.goodId === goodId)
-      return sum + line.share * (input?.share ?? 0)
-    }, 0)
-    if (part <= 0) return []
+    if (!owner.lines.some((line) => getNeed(line.goodId, goodId) > 0)) return []
     // Nothing yet for a factory that is still being built.
-    const neededAnnual = part * costs
+    const neededAnnual = getNeededAnnual(owner, goodId)
     const deliveredAnnual = Math.min(neededAnnual, company.revenueAnnual * share)
     // Working closely together also makes bad deliveries less bad.
     const rate = saving > 0 ? saving * supplyMult : saving / supplyMult
@@ -166,13 +227,15 @@ export const getGroupIncome = (
   owner: CompanyState,
   id: CompanyId,
   company: CompanyState,
-): GroupIncome => ({
-  // Without what is unusual about today's prices, so that the stock price can count it.
-  profit: getLastingProfit(state, company),
+): Omit<GroupIncome, 'contracts'> => ({
+  profit: getPlainProfit(state, company),
+  swing: getResults(state, company).profitAnnual - getPlainProfit(state, company),
   supply: getSupplies(owner, company)
     .filter(({ goodId }) => buysFrom(owner, goodId, id))
     .reduce((sum, { savedAnnual }) => sum + savedAnnual, 0),
 })
+
+const NO_INCOME: GroupIncome = { profit: 0, supply: 0, contracts: 0, swing: 0 }
 
 // Every day -------------------------------------------------------------------------------
 
@@ -199,9 +262,20 @@ export function runSubsidiaries(state: GameState, _dt: number, _mods: GameModifi
     changed[id] = company
     const owner = before.ownerId === null ? undefined : state.companies[before.ownerId]
     if (!owner || before.ownerId === null) continue
-    const { profit, supply } = getGroupIncome(state, owner, id, company)
-    const sum = incomes.get(before.ownerId) ?? { profit: 0, supply: 0 }
-    incomes.set(before.ownerId, { profit: sum.profit + profit, supply: sum.supply + supply })
+    const { profit, supply, swing } = getGroupIncome(state, owner, id, company)
+    const sum = incomes.get(before.ownerId) ?? NO_INCOME
+    incomes.set(before.ownerId, {
+      ...sum,
+      profit: sum.profit + profit,
+      supply: sum.supply + supply,
+      swing: sum.swing + swing,
+    })
+  }
+  for (const [id, company] of Object.entries(state.companies)) {
+    if (!company.contracts) continue
+    const { contracts, swing } = getContractIncome(state, company)
+    const sum = incomes.get(id) ?? NO_INCOME
+    incomes.set(id, { ...sum, contracts, swing: sum.swing + swing })
   }
   for (const [id, before] of Object.entries(state.companies)) {
     const groupIncome = incomes.get(id)

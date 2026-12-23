@@ -3,6 +3,7 @@ import { EQUIPMENT } from '../src/data/equipment'
 import { ROLES } from '../src/data/roles'
 import { MANAGER_CANDIDATES } from '../src/data/managers'
 import {
+  applyForMine,
   applyForPermit,
   buyAsset,
   buyEquipment,
@@ -16,25 +17,31 @@ import {
   hireStaff,
   moveStaff,
   openFund,
+  openMine,
   listOwnCompany,
   openSite,
   setRoleSkillPlan,
+  signContract,
   setTraderBudget,
   sellAsset,
   sellEquipment,
   sellStake,
+  takeOverCompany,
   takeRescueLoan,
   upgradeOffice,
   type ActionResult,
 } from '../src/engine/actions'
-import { FIRM_ID, FUND_ID } from '../src/engine/accounts'
+import { FIRM_ID, FUND_ID, getAccount } from '../src/engine/accounts'
+import { getMainCompany } from '../src/engine/factory'
 import { getFactoryView } from '../src/engine/factoryView'
+import { getMaterialsView } from '../src/engine/materialsView'
 import { getNextOfficeTier, getOwnedLevel, getSlotUsage } from '../src/engine/office'
 import type { GameState } from '../src/types/game'
 import { getSalary } from '../src/engine/person'
 import { getJobSeekers } from '../src/engine/recruits'
 import { getStakeOptions } from '../src/engine/scouting'
 import { getSkillTree } from '../src/engine/skillTree'
+import { getTakeoverOffers } from '../src/engine/subsidiaries'
 import { getWorth } from './measures'
 import type { Player } from './types'
 
@@ -253,6 +260,34 @@ export const listCompany =
     getFactoryView(state)?.stock.isListed === false
       ? attempt(state, listOwnCompany(state, share))
       : state
+
+/** Buys the largest supplier or rival that the own company can pay for, one per day. */
+export const takeOver =
+  (isListed: boolean): Player =>
+  (state) => {
+    const main = getMainCompany(state)
+    const cash = main ? (getAccount(state, main.id)?.cash ?? 0) : 0
+    const offer = [...getTakeoverOffers(state, 'supplier'), ...getTakeoverOffers(state, 'rival')]
+      .filter(({ tender, price }) => (tender !== null) === isListed && price <= cash)
+      .sort((a, b) => b.price - a.price)[0]
+    return offer ? attempt(state, takeOverCompany(state, offer.id)) : state
+  }
+
+/** Gets a permit for one mine of a kind, builds it and keeps it. */
+export const ownMine =
+  (typeId: string): Player =>
+  (state) => {
+    const isDone = Object.values(state.companies).some(({ mine }) => mine?.typeId === typeId)
+    const entry = getMaterialsView(state)?.types.find(({ type }) => type.id === typeId)
+    if (isDone || !entry) return state
+    if (entry.canOpen && entry.claimId !== null) return attempt(state, openMine(state, entry.claimId))
+    return entry.canApply ? attempt(state, applyForMine(state, typeId)) : state
+  }
+
+/** Always buys raw materials at a fixed price, from whoever asks for the least. */
+export const signContracts: Player = (state) =>
+  (getMaterialsView(state)?.materials ?? []).reduce((next, { id, offers: [cheapest] }) =>
+    cheapest ? attempt(next, signContract(next, id, cheapest.supplierId)) : next, state)
 
 /** Puts all cash of the trading firm into the player's own company and keeps it. */
 export const buyOwnStock: Player = (state) => {

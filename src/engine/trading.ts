@@ -23,7 +23,7 @@ export const getOrderImpact = (shares: number, float: number): number =>
   Math.exp((SCARCITY * shares) / float)
 
 /** The same on average while the order is filled. */
-function getAverageImpact(shares: number, float: number): number {
+export function getAverageImpact(shares: number, float: number): number {
   const move = (SCARCITY * shares) / float
   return move === 0 ? 1 : Math.expm1(move) / move
 }

@@ -7,6 +7,7 @@ import { siteUpgrades } from './siteUpgrades'
 import { hedgeFund } from './hedgeFund'
 import { hiddenGems } from './hiddenGems'
 import { keyPeople } from './keyPeople'
+import { minesScenario } from './mines'
 import { newsTips } from './newsTips'
 import { officeTiers } from './offices'
 import { ownStock } from './ownStock'
@@ -15,6 +16,7 @@ import { skill } from './skill'
 import { skillTrees } from './skillTrees'
 import { richStrategies, strategies } from './strategies'
 import { subsidiaries } from './subsidiaries'
+import { takeovers } from './takeovers'
 import { wages } from './wages'
 
 /** Every question the tool can answer. Nothing else names a scenario. */
@@ -31,6 +33,8 @@ export const SCENARIOS: readonly Scenario[] = [
   factoryTrees,
   siteUpgrades,
   subsidiaries,
+  takeovers,
+  minesScenario,
   ownStock,
   hedgeFund,
   hiddenGems,

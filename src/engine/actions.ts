@@ -10,7 +10,6 @@ import {
   MIN_STAKE,
   STARTING_ORDERS,
   FOUNDER_TALENT,
-  STAKE_SALE_COST,
   RESEARCH_EFFORTS,
   TICKS_PER_DAY,
 } from '../data/config'
@@ -18,6 +17,7 @@ import { EQUIPMENT_BY_ID } from '../data/equipment'
 import { INDUSTRIES_BY_ID } from '../data/industries'
 import { KEY_CANDIDATES, KEY_POSTS_BY_ID } from '../data/keyPeople'
 import { CEO_CANDIDATES } from '../data/management'
+import { MINES_BY_ID } from '../data/mines'
 import { MANAGER_CANDIDATES } from '../data/managers'
 import { SITE_TIERS_BY_ID } from '../data/sites'
 import { SITE_UPGRADES_BY_ID } from '../data/siteUpgrades'
@@ -93,14 +93,16 @@ import { cleanPlan, findBranch, followPlan, forgetBranch, getNextStep, getPoints
 import { applyRescue, getRescueOffer } from './rescue'
 import { getMaxStake } from './scouting'
 import { forkRng } from './rng'
-import { findStake, getPrivateWorth, getStakeSaleValue } from './stakes'
+import { findStake, getStakeSaleValue } from './stakes'
 import { createStaffMember, isValidAssignment } from './staffMember'
 import { createInitialState } from './state'
-import { closeCompany, goPublic } from './stockMarket'
+import { createContract, createMine, getContractOffers, getMineCost } from './materials'
+import { closeCompany, delist, goPublic } from './stockMarket'
 import {
   buysFrom,
   getSubsidiaries,
   getSupplies,
+  getSaleValue,
   getTakeoverOffer,
   lowersQuality,
   withSupplier,
@@ -954,7 +956,8 @@ function changeMain(state: GameState, change: (company: CompanyState) => Company
 // Subsidiaries ----------------------------------------------------------------
 
 /**
- * Buys all of a small company with the money of the player's own. Whoever ran it stays
+ * Buys all of a company with the money of the player's own. If it has a stock, everyone
+ * who holds shares gets paid, and the stock leaves the market. Whoever ran it stays
  * as CEO. The owner buys from it at once, unless its own products would get worse.
  */
 export function takeOverCompany(state: GameState, id: CompanyId): ActionResult {
@@ -964,10 +967,18 @@ export function takeOverCompany(state: GameState, id: CompanyId): ActionResult {
   if (!offer) return fail('This company is not for sale.')
   const paid = pay(state, main.id, offer.price, 'Your company does not have enough cash.')
   if (!paid.ok) return paid
-  const owned = changeOwner(paid.state.companies, id, main.id)
+  const { tender } = offer
+  const settled = tender
+    ? delist(paid.state, id, tender.payout, tender.exceptions)
+    : paid.state
+  const owned = changeOwner(settled.companies, id, main.id)
   if (!owned) return fail('This company is not for sale.')
   const seed = forkRng((state.rngState ^ state.tick) >>> 0).own
-  const management = createManagement(id, offer.company.leader, state.tick, seed)
+  const profit = getLastingProfit(state, offer.company)
+  const management = {
+    ...createManagement(id, offer.company.leader, state.tick, seed),
+    ...(profit > 0 && { paidMultiple: offer.price / profit }),
+  }
   const companies = { ...owned, [id]: { ...offer.company, ownerId: main.id, management } }
   const linked = getSupplies(main.company, offer.company).reduce(
     (owner, { goodId }) =>
@@ -977,7 +988,7 @@ export function takeOverCompany(state: GameState, id: CompanyId): ActionResult {
         : withSupplier(owner, goodId, id),
     main.company,
   )
-  const next = { ...paid.state, companies: { ...companies, [main.id]: linked } }
+  const next = { ...settled, companies: { ...companies, [main.id]: linked } }
   return ok(record(next, { kind: 'takenOver', subjectId: id, label: offer.company.name }))
 }
 
@@ -991,7 +1002,7 @@ export function sellSubsidiary(state: GameState, id: CompanyId): ActionResult {
   const owner = getSupplies(main.company, company)
     .filter(({ goodId }) => buysFrom(main.company, goodId, id))
     .reduce((next, { goodId }) => withSupplier(next, goodId, null), main.company)
-  const cash = account.cash + getPrivateWorth(state, company) * (1 - STAKE_SALE_COST)
+  const cash = account.cash + getSaleValue(state, company)
   const companies = { ...state.companies, [id]: { ...free, ownerId: null }, [main.id]: owner }
   return ok(setAccount({ ...state, companies }, { ...account, cash }))
 }
@@ -1157,4 +1168,64 @@ export function setGameSpeed(state: GameState, speed: GameSpeed): ActionResult {
 
 export function resetGame(_state: GameState): ActionResult {
   return ok(createInitialState())
+}
+
+// Raw materials ---------------------------------------------------------------
+
+/** Buys a raw material at a fixed price for a while, from a company that offers it. */
+export function signContract(state: GameState, goodId: GoodId, supplierId: CompanyId): ActionResult {
+  const main = getMainCompany(state)
+  if (!main) return fail(NO_COMPANY)
+  const offer = getContractOffers(state, main.company, goodId).find(
+    (entry) => entry.supplierId === supplierId,
+  )
+  if (!offer) return fail('This company makes no offer right now.')
+  const contracts = [...(main.company.contracts ?? []), createContract(offer, state.tick)]
+  return changeMain(state, (company) => ({ ...company, contracts }))
+}
+
+export function applyForMine(state: GameState, typeId: string): ActionResult {
+  const main = getMainCompany(state)
+  const type = MINES_BY_ID.get(typeId)
+  if (!main) return fail(NO_COMPANY)
+  if (!type) return fail('Unknown kind of mine.')
+  const claims = main.company.claims ?? []
+  if (claims.some((claim) => claim.typeId === typeId)) return fail('You already have a permit for one.')
+  const paid = pay(state, main.id, type.permitFee, 'Your company does not have enough cash.')
+  if (!paid.ok) return paid
+  // At the start of a day, when permits arrive.
+  const permitTick = (Math.ceil(state.tick / TICKS_PER_DAY) + type.permitDays) * TICKS_PER_DAY
+  const id = Math.max(0, ...claims.map((claim) => claim.id)) + 1
+  return changeMain(paid.state, (company) => ({
+    ...company,
+    claims: [...claims, { id, typeId, permitTick }],
+  }))
+}
+
+/** Builds what a permit allows. It is a subsidiary from the first day, with a CEO of its own. */
+export function openMine(state: GameState, claimId: number): ActionResult {
+  const main = getMainCompany(state)
+  if (!main) return fail(NO_COMPANY)
+  const { claims: before = [] } = main.company
+  const claim = before.find(({ id }) => id === claimId)
+  const type = claim && MINES_BY_ID.get(claim.typeId)
+  if (!claim || !type) return fail('Unknown permit.')
+  if (claim.permitTick > state.tick) return fail('The permit has not arrived yet.')
+  const paid = pay(state, main.id, getMineCost(state, type), 'Your company does not have enough cash.')
+  if (!paid.ok) return paid
+  const id = `mine-${state.tick}-${claimId}`
+  const mine = createMine(state, type, id, getMineCost(state, type))
+  const claims = before.filter((entry) => entry !== claim)
+  const { claims: _before, ...rest } = main.company
+  const linked = getSupplies(rest, mine).reduce(
+    (owner, { goodId }) =>
+      owner.lines.some(({ suppliers }) => Object.hasOwn(suppliers, goodId)) ||
+      owner.contracts?.some((contract) => contract.goodId === goodId)
+        ? owner
+        : withSupplier(owner, goodId, id),
+    rest as CompanyState,
+  )
+  const owner = claims.length > 0 ? { ...linked, claims } : linked
+  const companies = { ...paid.state.companies, [id]: { ...mine, ownerId: main.id } }
+  return changeMain({ ...paid.state, companies }, () => owner)
 }

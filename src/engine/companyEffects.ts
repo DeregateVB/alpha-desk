@@ -61,7 +61,7 @@ const managementEffects: CompanyEffectSource = (company) => ({
 
 /** Money that comes in counts as costs below zero, so results and stock prices include it. */
 const groupEffects: CompanyEffectSource = ({ groupIncome }) => ({
-  overheadAnnual: groupIncome ? -groupIncome.profit - groupIncome.supply : 0,
+  overheadAnnual: groupIncome ? -groupIncome.profit - groupIncome.supply - groupIncome.contracts : 0,
 })
 
 /** Plug a brand and integration after a takeover in here. */
