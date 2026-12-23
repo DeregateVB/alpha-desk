@@ -18,7 +18,7 @@ export const AUTOSAVE_INTERVAL_MS = 10_000
 export const MAX_CATCH_UP_SECONDS = 120
 
 // Economy.
-export const STARTING_CASH = 10_000
+export const STARTING_CASH = 20_000
 export const BASE_FEE_RATE = 0.001
 export const BASE_SLIPPAGE_RATE = 0.0005
 
