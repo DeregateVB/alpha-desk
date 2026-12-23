@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest'
 import { STAFF_CANDIDATES } from '../src/data/staff'
 import { ASSETS_BY_ID } from '../src/data/assets'
-import { STARTING_CASH, TICK_DT } from '../src/data/config'
+import { MAX_STAFF_LEVEL, STARTING_CASH, TICK_DT } from '../src/data/config'
 import {
   addAutomationRule,
   assignStaff,
@@ -10,6 +10,7 @@ import {
   sellAsset,
   setReserve,
   setTraderBudget,
+  setTraderStretch,
   type ActionResult,
 } from '../src/engine/actions'
 import { planRule } from '../src/engine/automation'
@@ -178,13 +179,14 @@ test('skill sees through a temptation', () => {
 /**
  * Everyone trades in the same markets with the same money, for two years each.
  * The gaps are what a player feels, so a change that closes one should fail.
+ * At the top level, where nobody handles too little money to compare them.
  */
 test('more skill makes clearly more money', { timeout: 180_000 }, () => {
   const skills = [1, 10, 20, 30, 50, 70, 99]
   const totals = skills.map(() => 0)
   const seeds = 8
   for (let seed = 1; seed <= seeds; seed++) {
-    let state = withStaff(seed * 101, ...skills.map((s) => createPerson('trader', `t${s}`, s, `a${s}`)))
+    let state = withStaff(seed * 101, ...skills.map((s) => ({ ...createPerson('trader', `t${s}`, s, `a${s}`), level: MAX_STAFF_LEVEL })))
     for (const s of skills) state = withAccount(state, `a${s}`, 15_000)
     state = runDays(state, 504)
     skills.forEach((s, i) => (totals[i] = (totals[i] ?? 0) + getWorth(state, `a${s}`) / 15_000 / seeds))
@@ -248,4 +250,26 @@ test('a reserve survives a reload, and a broken or missing one is replaced', () 
     const saved = { ...state, accounts: { firm: { ...state.accounts.firm, reserve } } }
     expect(migrateSave(JSON.parse(JSON.stringify(saved)))?.accounts.firm.reserve).toEqual(usual)
   }
+})
+
+test('a trader stops at the money they handle, or gets worse with more', () => {
+  const trader = { ...createPerson('trader', 'tess', 30), mandate: { budgetShare: 1 } }
+  const start = withStaff(3, trader)
+  const { handles, limit, focus } = getTraderBudget(start, trader)
+  expect(limit).toBe(handles)
+  expect(handles).toBeLessThan(STARTING_CASH / 2)
+  expect(focus).toBeCloseTo(handles / STARTING_CASH)
+  const handledBy = (change: Partial<StaffMember>) => getTraderBudget(start, { ...trader, ...change }).handles
+  expect(handledBy({ level: 3 })).toBeGreaterThan(handles)
+  expect(handledBy({ skills: { ...trader.skills, quant: 90 } })).toBeGreaterThan(handles)
+
+  const stretched = unwrap(setTraderStretch(start, 'tess', true))
+  expect(migrateSave(JSON.parse(JSON.stringify(stretched)))?.staff[0]?.mandate).toEqual({ budgetShare: 1, stretch: true })
+  const [usual, more] = [start, stretched].map((state) => runDays(state, 30))
+  const getCosts = (state?: GameState) => {
+    const traded = state?.desk.trades.reduce((sum, { total }) => sum + total, 0) ?? 0
+    return (state?.staff[0]?.record.tradingCosts ?? 0) / traded
+  }
+  expect(more?.desk.positions.length).toBeGreaterThan(0)
+  expect(getCosts(more)).toBeGreaterThan(getCosts(usual))
 })

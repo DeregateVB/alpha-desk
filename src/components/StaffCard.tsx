@@ -8,6 +8,7 @@ import {
   setSkillPlan,
   setStudent,
   setTraderBudget,
+  setTraderStretch,
   toggleItem,
   toggleStaffRest,
 } from '../engine/actions'
@@ -21,8 +22,8 @@ import { gameStore } from '../engine/store'
 import { getTopic } from '../help'
 import type { AssignmentScope } from '../types/game'
 import { ConfirmButton } from './ConfirmButton'
+import { formatMinuteRate, formatMoney, formatPercent, formatSigned } from './format'
 import { Teamwork } from './Contributions'
-import { formatMinuteRate, formatMoney, formatSigned } from './format'
 import { hint } from './hints'
 import { Growth } from './Growth'
 import { Meter } from './Meter'
@@ -208,8 +209,28 @@ function TraderDesk({ member, desk }: { member: StaffView; desk: TraderDeskView 
         />
         <span className="leading-8 text-muted tabular-nums">
           of <Term id="budget">free cash</Term>, {formatMoney(desk.invested)} of {formatMoney(desk.limit)} invested
-          {desk.atBookLimit && ' (more with higher level)'}
         </span>
+      </div>
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 tabular-nums">
+        <span>
+          <Term id="handles">Handles</Term> {formatMoney(desk.handles)} well{' '}
+          <span className="text-muted">(more with skill and level)</span>
+        </span>
+        {(desk.choosesLimit || desk.stretch) && (
+          <label className="flex items-center gap-1.5">
+            <input
+              type="checkbox"
+              checked={desk.stretch}
+              onChange={(event) => {
+                const stretch = event.target.checked
+                gameStore.dispatch((s) => setTraderStretch(s, member.id, stretch))
+              }}
+              className="accent-amber"
+            />
+            Invest more anyway
+            {desk.choosesLimit && `, at ${formatPercent(desk.focus, 0)} of their skill`}
+          </label>
+        )}
       </div>
       {desk.positions.length > 0 ? (
         <ul className="flex flex-wrap gap-2 tabular-nums">

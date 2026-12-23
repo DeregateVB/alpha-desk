@@ -399,6 +399,15 @@ export function setTraderBudget(state: GameState, staffId: string, share: number
   }))
 }
 
+/** Lets a trader invest more than they handle well. Their trades get worse with it. */
+export function setTraderStretch(state: GameState, staffId: string, stretch: boolean): ActionResult {
+  if (findJobOf(state, staffId)) return fail(ON_LOAN)
+  return updateStaff(state, staffId, (member) => ({
+    ...member,
+    mandate: { ...member.mandate, stretch },
+  }))
+}
+
 /** Cash of an account that traders and rules leave alone. */
 export function setReserve(state: GameState, accountId: AccountId, reserve: CashReserve): ActionResult {
   const account = getAccount(state, accountId)
@@ -1511,7 +1520,7 @@ export function acceptClient(state: GameState, offerId: number, staffId: string)
     ...m,
     accountId,
     assignment: getClientAssignment(offer),
-    mandate: { ...m.mandate, budgetShare: 1 },
+    mandate: { budgetShare: 1 },
   }))
 }
 

@@ -1,4 +1,5 @@
 import {
+  BOOK_PER_LEVEL,
   DESK_HURDLE,
   DESK_HYPE_SCALE,
   DESK_JUDGMENT_SCALE,
@@ -9,7 +10,7 @@ import {
   RESEARCH_MAX_BOOST,
   TICKS_PER_DAY,
 } from '../data/config'
-import { ORDER_SLIP, POSITION_SHARE } from '../data/skillCurves'
+import { BOOK_BY_SKILL, ORDER_SLIP, POSITION_SHARE } from '../data/skillCurves'
 import { ARCHETYPES_BY_ID } from '../data/staff'
 import { TRADER_STYLES, type TraderStyle } from '../data/traderStyles'
 import type {
@@ -111,17 +112,29 @@ export interface TraderBudget {
   invested: number
   /** Most they may have invested now. */
   limit: number
-  /** What experience allows, however large the account is. */
-  bookLimit: number
+  /** Most that they handle well, however large the account is. */
+  handles: number
+  /** What the player lets them invest. They stop at `handles`, unless they may stretch. */
+  allowed: number
+  /** How much of their skill is left if they invest all that is allowed. Below 1 if it is too much. */
+  focus: number
+}
+
+/** What somebody with this job, level and skill handles well, for one account. */
+function getHandledMoney(trader: StaffMember): number {
+  const skills = Object.values(trader.skills)
+  const average = skills.reduce((sum, skill) => sum + skill, 0) / Math.max(1, skills.length)
+  return (
+    (ARCHETYPES_BY_ID.get(trader.archetypeId)?.bookLimit ?? 0) *
+    readCurve(BOOK_BY_SKILL, average) *
+    (1 + BOOK_PER_LEVEL * (trader.level - 1)) *
+    getPersonModifiers(trader).bookLimitMult *
+    getBookMult(trader.accountId)
+  )
 }
 
 export function getTraderBudget(state: GameState, trader: StaffMember): TraderBudget {
-  const base = ARCHETYPES_BY_ID.get(trader.archetypeId)?.bookLimit ?? 0
-  const bookLimit = 
-    base *
-    trader.level *
-    getPersonModifiers(trader).bookLimitMult *
-    getBookMult(trader.accountId)
+  const handles = getHandledMoney(trader)
   const invested = getPositions(state, trader).reduce(
     (sum, { assetId, shares }) => sum + shares * priceOf(state, assetId),
     0,
@@ -130,15 +143,28 @@ export function getTraderBudget(state: GameState, trader: StaffMember): TraderBu
   // and none of them can use up the last dollar.
   const account = getAccount(state, trader.accountId)
   const cash = account ? getInvestable(state, account).cash : 0
-  const limit = Math.min(bookLimit, trader.mandate.budgetShare * (cash + invested))
-  return { invested, limit, bookLimit }
+  const allowed = trader.mandate.budgetShare * (cash + invested)
+  return {
+    invested,
+    limit: trader.mandate.stretch ? allowed : Math.min(handles, allowed),
+    handles,
+    allowed,
+    focus: allowed > handles ? handles / allowed : 1,
+  }
 }
 
-/** How much money of an account its traders could invest at most. */
+/** Someone with more money than they handle well does everything worse, buying and selling. */
+function strain(trader: StaffMember, { focus }: TraderBudget): StaffMember {
+  if (!trader.mandate.stretch || focus >= 1) return trader
+  const skills = Object.entries(trader.skills).map(([id, skill]) => [id, Math.max(MIN_SKILL, skill * focus)])
+  return { ...trader, skills: Object.fromEntries(skills) }
+}
+
+/** How much money of an account its traders can handle well. */
 export const getDeskCapacity = (state: GameState, accountId: AccountId): number =>
   state.staff
     .filter((member) => member.role === 'trader' && member.accountId === accountId)
-    .reduce((sum, trader) => sum + getTraderBudget(state, trader).bookLimit, 0)
+    .reduce((sum, trader) => sum + getHandledMoney(trader), 0)
 
 /** Opens a position in anything the trader covers and does not hold yet. */
 const findPurchases: OrderSource = (view) => {
@@ -390,6 +416,8 @@ function runTrader(
   if (!mustSell && !isWorking(trader)) return state
   const reassigned = findReassigned(trader, positions, getMarket(state))
   if (reassigned) return placeOrder(state, trader, reassigned)
+  const budget = getTraderBudget(state, trader)
+  trader = strain(trader, budget)
 
   const view: TraderView = {
     trader,
@@ -397,7 +425,7 @@ function runTrader(
     state,
     mods,
     positions,
-    budget: getTraderBudget(state, trader),
+    budget,
     getOutlook,
     getTrap: getTrapReader(state, trader.accountId),
     getInsight: getInsightReader(state, trader),

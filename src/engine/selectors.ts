@@ -399,8 +399,13 @@ export interface TraderDeskView {
   invested: number
   /** Most they may have invested now. */
   limit: number
-  /** Their experience holds them back, not the budget. */
-  atBookLimit: boolean
+  /** Most that they handle well. */
+  handles: number
+  /** The budget is more than that, so the player decides what happens with the rest. */
+  choosesLimit: boolean
+  stretch: boolean
+  /** How much of their skill is left with the whole budget. */
+  focus: number
   positions: PositionView[]
   /** Result of the open positions if they were valued now. */
   openResult: number
@@ -635,7 +640,7 @@ export function getReserveView(state: GameState, account: AccountState): Reserve
 }
 
 function getTraderDeskView(state: GameState, trader: StaffMember): TraderDeskView {
-  const { invested, limit, bookLimit } = getTraderBudget(state, trader)
+  const { invested, limit, handles, allowed, focus } = getTraderBudget(state, trader)
   const positions = getPositions(state, trader).map(({ assetId, shares, costBasis }) => {
     const value = shares * (state.assets[assetId]?.price ?? 0)
     return { assetId, ticker: getAssetLabel(state, assetId).ticker, value, result: value - costBasis }
@@ -652,7 +657,10 @@ function getTraderDeskView(state: GameState, trader: StaffMember): TraderDeskVie
     },
     invested,
     limit,
-    atBookLimit: limit >= bookLimit,
+    handles,
+    choosesLimit: allowed > handles,
+    stretch: trader.mandate.stretch === true,
+    focus,
     positions,
     openResult: positions.reduce((sum, { result }) => sum + result, 0),
   }
@@ -916,7 +924,7 @@ const BONUS_INFO: readonly {
 /** Bonuses for one person, in the order the UI shows them. */
 const PERSON_BONUS_LABELS: Readonly<Record<keyof PersonModifiers, string>> = {
   outputMult: 'Output',
-  bookLimitMult: 'Money limit',
+  bookLimitMult: 'Money handled well',
   positionShareMult: 'Size per idea',
   temptationMult: 'Falls for hype',
   researchMult: 'Help for traders',

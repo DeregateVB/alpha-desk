@@ -20,6 +20,7 @@ import { logistics } from './logistics'
 import { levels } from './levels'
 import { longGame } from './longGame'
 import { minesScenario } from './mines'
+import { moneyHandled } from './moneyHandled'
 import { newsTips } from './newsTips'
 import { officeTiers } from './offices'
 import { officeTrees } from './officeTrees'
@@ -42,6 +43,7 @@ import { without } from './without'
 /** Every question the tool can answer. Nothing else names a scenario. */
 export const SCENARIOS: readonly Scenario[] = [
   skill,
+  moneyHandled,
   skillTrees,
   bornTraits,
   personalItems,

@@ -1078,7 +1078,7 @@ export interface StaffArchetype {
   primarySkill: StaffSkill
   /** Only for people in the registry. Recruits have worked somewhere before. */
   isFirstJob?: true
-  /** Traders only: money they can work with at level 1. Grows with level. */
+  /** Traders only: money that a good one handles well at level 1. Skill and level count on top. */
   bookLimit?: number
 }
 
@@ -1278,6 +1278,8 @@ export interface Learner {
 export interface StaffMandate {
   /** Traders only: share of the cash outside the reserve, plus their own trades, that they may invest. 0 to 1. */
   budgetShare: number
+  /** Traders only: also invests more than they handle well, and gets worse at it. */
+  stretch?: boolean
 }
 
 /** Lifetime totals of one person. */

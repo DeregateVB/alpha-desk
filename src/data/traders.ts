@@ -31,7 +31,7 @@ export const TRADER_ARCHETYPES: readonly StaffArchetype[] = [
     description: 'Reads the big picture. Best on the whole portfolio.',
     spriteId: 'staff-macro-trader',
     primarySkill: 'macroSense',
-    bookLimit: 30_000,
+    bookLimit: 20_000,
   },
   {
     id: 'quant-trader',
@@ -40,7 +40,7 @@ export const TRADER_ARCHETYPES: readonly StaffArchetype[] = [
     description: 'Trades by model. Solid on any assignment.',
     spriteId: 'staff-quant-trader',
     primarySkill: 'quant',
-    bookLimit: 40_000,
+    bookLimit: 24_000,
   },
 ]
 
