@@ -10,11 +10,13 @@ import {
   getMineCost,
   getNeededAnnual,
   getYearsLeft,
-  RAW_GOODS,
+  SUPPLY_GOODS,
 } from './materials'
+import { getShortage } from './productMarkets'
+import { getBuyers, type Buyers } from './productsView'
 import { getSubsidiaries, getSupplies } from './subsidiaries'
 
-/** Derived values for raw materials, contracts and mines. Only reads. */
+/** Derived values for materials, parts, contracts and mines. Only reads. */
 
 export interface MaterialsView {
   cash: number
@@ -31,6 +33,11 @@ export interface MaterialView {
   /** 1 = normal. */
   price: number
   neededAnnual: number
+  isRaw: boolean
+  /** What today's price costs more than the normal one. Below 0 when it is cheap. */
+  extraAnnual: number
+  /** Whether there is enough of a part. Null for a raw material. */
+  demand: Buyers | null
   /** Null while there is none. */
   contract: {
     supplierName: string
@@ -87,7 +94,7 @@ export function getMaterialsView(state: GameState): MaterialsView | null {
   const cash = getAccount(state, main.id)?.cash ?? 0
   const claims = company.claims ?? []
 
-  const materials = RAW_GOODS.flatMap(({ id, name }): MaterialView[] => {
+  const materials = SUPPLY_GOODS.flatMap(({ id, name, raw }): MaterialView[] => {
     const neededAnnual = getNeededAnnual(company, id)
     const contract = company.contracts?.find(({ goodId }) => goodId === id)
     if (neededAnnual <= 0 && !contract) return []
@@ -99,6 +106,9 @@ export function getMaterialsView(state: GameState): MaterialsView | null {
         name,
         price,
         neededAnnual,
+        isRaw: raw ?? false,
+        extraAnnual: neededAnnual * (price - 1),
+        demand: raw ? null : getBuyers(getShortage(state.goods, id)),
         contract: contract
           ? {
               supplierName: state.companies[contract.supplierId]?.name ?? '',

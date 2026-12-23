@@ -27,12 +27,13 @@ import { createSubsidiary } from './newSubsidiary'
 import { closeCompany } from './stockMarket'
 
 /**
- * Raw materials: contracts with companies that make them, and mines of one's own. A
+ * Raw materials and parts: contracts with companies that make them, and mines of one's own. A
  * mine is a normal subsidiary that may run empty, so who runs it, what it earns and how
  * it supplies its owner is all in `subsidiaries.ts`.
  */
 
-export const RAW_GOODS = GOODS.filter(({ raw }) => raw)
+/** What a company can sign a contract for: what comes from the ground, and parts. */
+export const SUPPLY_GOODS = GOODS.filter(({ raw, market, endProduct }) => raw || (market && !endProduct))
 
 /** Spent on a good per year at normal prices, also by those who make its inputs. */
 export function getNeededAnnual(company: CompanyState, goodId: GoodId): number {
@@ -75,7 +76,7 @@ const getMargin = (revenueAnnual: number): number => {
 }
 
 /**
- * Who would deliver a raw material at a fixed price. They expect that a part of an unusual
+ * Who would deliver a material or part at a fixed price. They expect that a part of an unusual
  * price is gone soon. None while a contract for it runs, or if nobody makes enough.
  */
 export function getContractOffers(state: GameState, owner: CompanyState, goodId: GoodId): ContractOffer[] {

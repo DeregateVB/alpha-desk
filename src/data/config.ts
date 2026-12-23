@@ -284,6 +284,8 @@ export const SHORTAGE_PRICE = 0.15
 /** How fast buyers get used to what is on sale, per year. So no shortage lasts forever. */
 export const BUYER_PATIENCE = 0.4
 export const MAX_SHORTAGE = 0.7
+/** How much of a shortage of a product reaches the makers of its parts. */
+export const PARTS_PULL = 0.4
 /** Sales per year of makers in the rest of the world, in dollars. */
 export const OUTSIDE_SALES = 2_000_000_000
 /** A product is at most this much better than its worst key input. 0 = both need the same level. */
