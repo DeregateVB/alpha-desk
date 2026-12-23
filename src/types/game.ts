@@ -65,6 +65,9 @@ export interface SectorDefinition {
   id: string
   /** Annualised volatility of the moves that all its stocks share. */
   volatility: number
+  /** Logo of its stocks while they have no image. See `SpriteFallback`. */
+  color: string
+  iconPath: string
 }
 
 /** The business behind a stock now. Its figures are in `engine/company.ts`. */

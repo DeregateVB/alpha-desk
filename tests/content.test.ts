@@ -16,6 +16,7 @@ test('ids are unique', () => {
     const ids = list.map((entry) => entry.id)
     expect(new Set(ids).size).toBe(ids.length)
   }
+  expect(new Set(ASSETS.map((def) => def.ticker)).size).toBe(ASSETS.length)
 })
 
 test.each(STOCKS.map((def) => [def.ticker, def] as const))('%s is a sound stock', (_, def) => {
@@ -23,6 +24,11 @@ test.each(STOCKS.map((def) => [def.ticker, def] as const))('%s is a sound stock'
   expect(sector).toBeDefined()
   expect(def.company.revenueAnnual * def.company.netMargin).toBeGreaterThan(0)
   expect(def.company.sharesOutstanding).toBeGreaterThan(0)
+  const priceEarnings =
+    (def.basePrice * def.company.sharesOutstanding) /
+    (def.company.revenueAnnual * def.company.netMargin)
+  expect(priceEarnings).toBeGreaterThan(4)
+  expect(priceEarnings).toBeLessThan(100)
   // The moves it shares with others must fit into its total volatility.
   const shared = Math.hypot(def.beta * MARKET_VOLATILITY, sector?.volatility ?? 0)
   expect(shared).toBeLessThanOrEqual(def.volatility)
