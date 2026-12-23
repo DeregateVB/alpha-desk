@@ -352,7 +352,7 @@ function People({ view }: { view: FactoryView }) {
   return (
     <div className="flex flex-col gap-4">
       <div className="grid items-start gap-4 lg:grid-cols-2">
-        <div className="rounded border border-line bg-panel p-4">
+        <div className="min-w-0 rounded border border-line bg-panel p-4">
           <h3 className="text-sm font-semibold">Factory manager</h3>
           <p className="mt-1 mb-2 text-xs text-muted">
             Decides how fast the company can grow, and does every job below that nobody has. Jobs
@@ -398,7 +398,7 @@ function People({ view }: { view: FactoryView }) {
 function KeyPost({ entry, managerName }: { entry: KeyPostView; managerName: string }) {
   const { post, person, skill, candidates } = entry
   return (
-    <li className="rounded border border-line bg-panel p-4">
+    <li className="min-w-0 rounded border border-line bg-panel p-4">
       <h3 className="text-sm font-semibold">{post.name}</h3>
       <p className="mt-1 text-xs text-muted">{post.description}</p>
       <div className="my-2 flex min-h-8 flex-wrap items-center justify-between gap-2 text-xs">
@@ -437,8 +437,8 @@ function Candidates({ candidates, hiredLabel, onHire }: CandidatesProps) {
       <table className="w-full text-xs tabular-nums">
         <thead className="text-muted">
           <tr>
-            {['Candidate', 'Skill', 'Wage / year', ''].map((label) => (
-              <th key={label} scope="col" className="py-1.5 pr-3 text-left font-normal">{label}</th>
+            {['Name', 'Skill', 'Wage / year', ''].map((label) => (
+              <th key={label} scope="col" className="py-1.5 pr-3 text-left font-normal whitespace-nowrap">{label}</th>
             ))}
           </tr>
         </thead>
@@ -457,7 +457,7 @@ function Candidates({ candidates, hiredLabel, onHire }: CandidatesProps) {
                     aria-label={`Hire ${manager.name}`}
                     disabled={status === 'tooExpensive'}
                     onClick={() => onHire(manager.id)}
-                    className={MAIN_BUTTON}
+                    className={`${MAIN_BUTTON} whitespace-nowrap`}
                   >
                     Hire for {formatWholeMoney(hireCost)}
                   </button>

@@ -41,13 +41,13 @@ export const KEY_CANDIDATES: Readonly<Record<string, readonly FactoryManager[]>>
     { id: 'hiring-pia', name: 'Pia Lorenz', skill: 24, salaryAnnual: 20_000 },
     { id: 'hiring-samuel', name: 'Samuel Adeyemi', skill: 45, salaryAnnual: 35_000 },
     { id: 'hiring-clara', name: 'Clara Whitmore', skill: 68, salaryAnnual: 75_000 },
-    { id: 'hiring-idris', name: 'Idris Falk', skill: 91, salaryAnnual: 170_000 },
+    { id: 'hiring-idris', name: 'Idris Falk', skill: 91, salaryAnnual: 180_000 },
   ],
   training: [
     { id: 'training-tom', name: 'Tom Beck', skill: 26, salaryAnnual: 20_000 },
     { id: 'training-elena', name: 'Elena Marin', skill: 48, salaryAnnual: 35_000 },
     { id: 'training-hugo', name: 'Hugo Lindberg', skill: 70, salaryAnnual: 65_000 },
-    { id: 'training-asha', name: 'Asha Raman', skill: 93, salaryAnnual: 140_000 },
+    { id: 'training-asha', name: 'Asha Raman', skill: 93, salaryAnnual: 120_000 },
   ],
 }
 

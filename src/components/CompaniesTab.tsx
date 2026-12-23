@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { getCompanyDirectory, getCompanyPage } from '../engine/companyPage'
+import { countHiddenCompanies, getCompanyDirectory, getCompanyPage } from '../engine/companyPage'
 import { getAssetLabel } from '../engine/listings'
 import type { GameSnapshot } from '../engine/store'
 import { CompanyLink } from './CompanyLink'
@@ -56,6 +56,10 @@ function Directory({ snapshot, onOpen }: Pick<CompaniesTabProps, 'snapshot' | 'o
         />
         <span className="tabular-nums">{found.length} companies</span>
       </label>
+      <p className="mb-5 max-w-prose text-sm text-muted">
+        Another {countHiddenCompanies(snapshot.state)} small companies work in the background. The best
+        of them go public one day, and then they show up here.
+      </p>
       {found.length === 0 && <p className="text-sm text-muted">No company matches.</p>}
       <div className="grid gap-x-8 gap-y-6 md:grid-cols-2 xl:grid-cols-3">
         {sectors.map((sector) => (

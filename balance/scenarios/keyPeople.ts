@@ -10,7 +10,7 @@ import { createInitialState } from '../../src/engine/state'
 import type { GameState } from '../../src/types/game'
 import { beats } from '../checks'
 import { factoryCash, factoryProfit } from '../measures'
-import { unwrap } from '../setups'
+import { unwrap, withoutEvents } from '../setups'
 import type { Scenario, Variant } from '../types'
 
 const LARGE = { name: 'Large', lines: 60, budget: 250_000, managerId: 'manager-raul', tierId: 'plant' }
@@ -41,6 +41,7 @@ const createVariants = (size: Size) => {
     id,
     label: `${size.name}, manager alone`,
     create: (seed) => createFactory(seed, size),
+    world: withoutEvents,
   }
   const helped = KEY_POSTS.flatMap((post): Variant[] => {
     const best = KEY_CANDIDATES[post.id]?.at(-1)
@@ -50,6 +51,7 @@ const createVariants = (size: Size) => {
         id: `${id}-${post.id}`,
         label: `${size.name}, best ${post.name.toLowerCase()}`,
         create: (seed) => unwrap(hireKeyPerson(createFactory(seed, size), post.id, best.id)),
+        world: withoutEvents,
       },
     ]
   })
@@ -62,9 +64,9 @@ const small = createVariants(SMALL)
 export const keyPeople: Scenario = {
   id: 'key-people',
   question: 'Is each key person worth the wage in a large factory, and too expensive in a small one?',
-  setup: `Car parts with a training budget and a manager who fits the size. ${LARGE.lines} or ${SMALL.lines} lines.`,
+  setup: `Car parts with a training budget and a manager who fits the size. ${LARGE.lines} or ${SMALL.lines} lines. No events, so only the people differ.`,
   years: 3,
-  games: 8,
+  games: 24,
   variants: [large.alone, ...large.helped, small.alone, ...small.helped],
   measures: [factoryProfit, factoryCash],
   checks: [

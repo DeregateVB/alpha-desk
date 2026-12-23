@@ -232,6 +232,8 @@ export interface CompanyState {
   departments: Partial<Record<DepartmentId, DepartmentState>>
   /** Market days with a loss. A good day takes one back. */
   lossDays: number
+  /** Costs per year that do not depend on sales. Missing: they are part of the margin. */
+  fixedCostsAnnual?: number
   /** Sites and lines in detail. Missing: it always has enough of them. */
   factory?: FactoryState
 }

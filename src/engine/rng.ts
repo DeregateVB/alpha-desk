@@ -21,3 +21,12 @@ export function nextGaussian(rngState: number): RngResult {
   const radius = Math.sqrt(-2 * Math.log(1 - a.value))
   return { value: radius * Math.cos(2 * Math.PI * b.value), rngState: b.rngState }
 }
+
+/**
+ * A second stream for work that needs more numbers in one game than in another, such
+ * as one per company. The main stream moves on by one, so everything else keeps its luck.
+ */
+export function forkRng(rngState: number): { own: number; rngState: number } {
+  const next = nextUniform(rngState)
+  return { own: Math.floor(next.value * 4294967296) >>> 0, rngState: next.rngState }
+}

@@ -78,16 +78,16 @@ export const LEADERSHIP: SkillCurve = [
 export const TRAINED_HIRES: SkillCurve = [
   [1, 0],
   [20, 0.05],
-  [50, 0.25],
-  [70, 0.45],
-  [99, 0.7],
+  [50, 0.2],
+  [70, 0.5],
+  [99, 0.9],
 ]
 
 /** What a course costs per person under a training officer. 1 = the normal price. */
 export const COURSE_PRICE: SkillCurve = [
-  [1, 1.5],
-  [20, 1.25],
+  [1, 1.6],
+  [20, 1.3],
   [50, 1],
-  [70, 0.8],
-  [99, 0.55],
+  [70, 0.7],
+  [99, 0.4],
 ]
