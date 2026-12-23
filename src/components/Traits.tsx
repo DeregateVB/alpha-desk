@@ -18,7 +18,7 @@ export function Traits({ traits: { traits, known, opinion } }: { traits: TraitsV
       {traits.length > 0 && <TraitList traits={traits} />}
       {known < 1 && (
         <p className="text-muted">
-          <Term id="knowing">You know them</Term> {Math.floor(known * 100)}%. {opinion ?? 'There may be more than they say.'}
+          <Term id="hiddenSides">You know them</Term> {Math.floor(known * 100)}%. {opinion ?? 'There may be more than they say.'}
         </p>
       )}
     </div>

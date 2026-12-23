@@ -14,7 +14,7 @@ import { nextGaussian, nextUniform } from './rng'
  */
 
 /** Directions that a choice can go in. A new one is one more word here. */
-export type LeaningId = 'bold' | 'generous' | 'growth'
+export type LeaningId = 'bold' | 'generous' | 'growth' | 'asked'
 
 /**
  * What someone is drawn to, from -1 to 1, whatever it is worth. Character and what the

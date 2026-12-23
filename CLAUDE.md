@@ -56,6 +56,7 @@ Engine functions are pure: they return a new state and never mutate the one they
 | `src/engine/market.ts`, `dividends.ts`, `staff.ts`, `upkeep.ts` | Working stages |
 | `src/engine/realTime.ts` | Turns market time into the real time that the player sees |
 | `src/engine/desk.ts` | Trades that traders make on their own, called by `processStaff` |
+| `src/engine/focus.ts` | What traders and analysts work on, which they choose themselves |
 | `src/engine/signals.ts` | What there is to know about an asset before trading it |
 | `src/engine/positions.ts` | Which shares a trader looks after, and which are the player's |
 | `src/engine/riskOffice.ts` | The risk officer: which trades to close, and what may not be bought again for a while |
@@ -164,17 +165,18 @@ Engine functions are pure: they return a new state and never mutate the one they
 20. `updateMarket`: stock prices, then ETF prices from their constituents
 21. `processDividends`: builds up dividends, then pays cash or reinvests (DRIP)
 22. `runHousekeeping`: cleaners come and go, and the office gets cleaner or dirtier, once per market day
-23. `processStaff`: XP, levels, skill plans, burnout and morale, lessons and good days, then risk officers and at most one trade per trader per market day
-24. `awardItems`: counts what people went through, and hands out personal items, once per market day
-25. `updateRecruits`: recruits leave and arrive, once per market day
-26. `updateInsight`: people at work show more of themselves, and HR talks to someone, once per market day
-27. `runAutomation`: checks the rules by priority and places their orders
-28. `processUpkeep`: each account pays its salaries, rent, cleaners and gear upkeep from built-up dividends, then cash, then `upkeep.unpaid`
-29. `runFund`: the hedge fund pays fees and investors who leave, once per market day, and reports each quarter
-30. `runClients`: jobs for clients end, and clients come and go, once per market day
-31. `followPath`: notes which milestones and stages the firm has reached, once per market day
-32. `repayRescue`: a recovered firm pays back its rescue loan, once per market day
-33. `trackPace`: remembers what each person earns lately, for AFK mode, once per market day
+23. `chooseFocus`: traders and analysts pick what they work on, once per market day
+24. `processStaff`: XP, levels, skill plans, burnout and morale, lessons and good days, then risk officers and at most one trade per trader per market day
+25. `awardItems`: counts what people went through, and hands out personal items, once per market day
+26. `updateRecruits`: recruits leave and arrive, once per market day
+27. `updateInsight`: people at work show more of themselves, and HR talks to someone, once per market day
+28. `runAutomation`: checks the rules by priority and places their orders
+29. `processUpkeep`: each account pays its salaries, rent, cleaners and gear upkeep from built-up dividends, then cash, then `upkeep.unpaid`
+30. `runFund`: the hedge fund pays fees and investors who leave, once per market day, and reports each quarter
+31. `runClients`: jobs for clients end, and clients come and go, once per market day
+32. `followPath`: notes which milestones and stages the firm has reached, once per market day
+33. `repayRescue`: a recovered firm pays back its rescue loan, once per market day
+34. `trackPace`: remembers what each person earns lately, for AFK mode, once per market day
 
 In AFK mode `runAfkTick` runs instead of all of these.
 
@@ -557,6 +559,18 @@ Levels run to 99 for everyone who learns: the staff, key people in a factory and
 - To remove one of them, delete its file, slice, role and people. For the risk officer, also the calls in `desk.ts`. For cleanliness, also the stage, the cost and the modifiers.
 - The `risk-officer` and `office-manager` scenarios check this: the first helps weak traders and costs strong ones some of their return, the second is worth the seat only in a large office.
 - Not built yet: rules of the player for the risk officer (a `mandate`), and investors who like small losses (`MOOD_SOURCES`).
+
+## Focus
+
+- Peter's rule: people choose themselves whether they work on one stock, an industry or the whole market, and better people choose better. The player only says what they would like (`suggestFocus`), which is the leaning `asked`.
+- `chooseFocus` lets each person look at it again after about `FOCUS_DAYS`. `JUDGES` says for each role what an assignment is worth. A role without an entry has no focus.
+- For a trader that is today's best chances, new ones that only a wide field brings (`FOCUS_FRESH_CHANCES`), their skill there, the risk of having few shares, and what it costs to move. For an analyst it is what traders learn from them where nobody helps yet, and the chance to find hidden gems.
+- `state.focus` holds the wish, the reason and the date. The assignment itself is on the person, so everything goes on without this file.
+- Focus has its own random numbers. On loan, the client decides.
+- `assignStaff` holds someone on one thing for good. Only tests and the balance tool use it.
+- The `focus` scenario compares the choice with staying on one thing. Good traders choose about as well as the best of these, and beginners often get lost in single stocks.
+- To remove it, delete `focus.ts`, its slice, stage, action and scenario, `asked`, and the box on the card.
+- Not built yet: character that pulls at the choice, and a desk leader who divides the market between people.
 
 ## Potential and recruits
 
