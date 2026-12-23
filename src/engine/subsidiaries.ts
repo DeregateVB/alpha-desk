@@ -1,4 +1,5 @@
 import { STAKE_SALE_COST, TAKEOVER_CHOICES, TAKEOVER_PREMIUM, TICKS_PER_DAY } from '../data/config'
+import { TRANSPORT_ID } from '../data/goods'
 import { SUPPLY_SAVING } from '../data/skillCurves'
 import type {
   AccountId,
@@ -12,8 +13,10 @@ import type {
 } from '../types/game'
 import { FIRM_ID, getAccount } from './accounts'
 import { getLastingProfit, getPlainProfit, getResults } from './company'
+import { getCompanyEffects } from './companyEffects'
 import { readCurve } from './decision'
 import { getMainCompany } from './factory'
+import { getOwnFreightAnnual } from './freight'
 import { getNeed } from './goods'
 import { getDemand, getPace } from './growth'
 import { getCompanyFigures } from './investors'
@@ -210,7 +213,11 @@ export function getSupplies(owner: CompanyState, company: CompanyState): Supply[
   return company.lines.flatMap(({ goodId, share }) => {
     if (!owner.lines.some((line) => getNeed(line.goodId, goodId) > 0)) return []
     // Nothing yet for a factory that is still being built.
-    const neededAnnual = getNeededAnnual(owner, goodId)
+    const neededAnnual = Math.max(
+      0,
+      getNeededAnnual(owner, goodId) -
+        (goodId === TRANSPORT_ID ? getOwnFreightAnnual(owner, getCompanyEffects(owner).capacity) : 0),
+    )
     const deliveredAnnual = Math.min(neededAnnual, company.revenueAnnual * share)
     // Working closely together also makes bad deliveries less bad.
     const rate = saving > 0 ? saving * supplyMult : saving / supplyMult

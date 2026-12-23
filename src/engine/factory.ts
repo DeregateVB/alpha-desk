@@ -47,6 +47,7 @@ export const createFactory = ({ id, foundingLoan }: IndustryDefinition): Factory
   cleaners: 0,
   leaving: 0,
   freight: [],
+  fleet: { trucks: 0, limit: 0 },
   pace: 1,
 })
 

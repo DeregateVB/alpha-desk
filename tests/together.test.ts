@@ -9,6 +9,7 @@ import {
   investInFinds,
   listCompany,
   openHedgeFund,
+  ownLogistics,
   ownMine,
   planSkills,
   saveForOffice,
@@ -47,6 +48,7 @@ const useEverything = withHabits(
   spendOnName(1.5, 1),
   signContracts,
   ownMine('farm'),
+  ownLogistics,
   takeOver(false),
 )
 

@@ -18,7 +18,7 @@ import { updateConditions } from './conditions'
 import { getResults } from './company'
 import { getCompanyEffects } from './companyEffects'
 import { countLines, getIndustry, getSiteTier, perDay } from './factory'
-import { endFreightContracts } from './freight'
+import { endFreightContracts, wearFleet } from './freight'
 import { record } from './journal'
 import { gainExperience, getFactoryModifiers } from './keyPeople'
 
@@ -30,7 +30,7 @@ import { gainExperience, getFactoryModifiers } from './keyPeople'
 export function runFactories(state: GameState, _dt: number, _mods: GameModifiers): GameState {
   if (state.tick % TICKS_PER_DAY !== 0) return state
   for (const [id, company] of Object.entries(state.companies)) {
-    if (company.factory) state = finishWork(state, id, winCustomers(teachPeople(updateConditions(endContracts(company, state.tick)))))
+    if (company.factory) state = finishWork(state, id, winCustomers(teachPeople(updateConditions(updateFreight(company, state.tick)))))
     if (Object.hasOwn(state.accounts, id)) state = payResult(state, id)
   }
   return state
@@ -41,8 +41,13 @@ const setCompany = (state: GameState, id: CompanyId, company: CompanyState): Gam
   companies: { ...state.companies, [id]: company },
 })
 
-const endContracts = (company: CompanyState, tick: number): CompanyState =>
-  company.factory ? { ...company, factory: endFreightContracts(company.factory, tick) } : company
+/** Contracts end, and trucks that nobody needs wear out. */
+function updateFreight(company: CompanyState, tick: number): CompanyState {
+  if (!company.factory) return company
+  const factory = endFreightContracts(company.factory, tick)
+  if (factory.fleet.trucks <= 0) return { ...company, factory }
+  return { ...company, factory: wearFleet(company, factory, getCompanyEffects(company).capacity) }
+}
 
 /** People learn by running a factory, so there has to be a line. */
 const teachPeople = (company: CompanyState): CompanyState =>

@@ -10,6 +10,7 @@ import {
   HIRING_STEPS,
   LINE_PACES,
   LOGISTICS_INTERVAL_DAYS,
+  OFFICER_CASH_SHARE,
   PRODUCTION_INTERVAL_DAYS,
   RESEARCH_HORIZON_YEARS,
   RESEARCH_INTERVAL_DAYS,
@@ -34,7 +35,7 @@ import { getCompanyEffects } from './companyEffects'
 import { getFactoryModifiers } from './keyPeople'
 import { decide, readCurve, type Option } from './decision'
 import { getDutySkill, getLineUpkeep } from './factory'
-import { getFreightOptions } from './freight'
+import { getFleetOptions, getFreightOptions } from './freight'
 import { getDutySkill as getManagerSkill } from './management'
 import { getLineQuality, getQualityStrength } from './quality'
 import { getResearchCost, getUsualResearch } from './research'
@@ -76,6 +77,8 @@ export interface DepartmentPlan {
   spend: number
   /** Paid by the company at once, if it has an account. */
   oneTimeCost?: number
+  /** Only possible if the company can easily pay the one-time cost. */
+  isOptional?: boolean
 }
 
 const HIRING_HORIZON_YEARS = HIRING_HORIZON_DAYS / DAYS_PER_YEAR
@@ -211,17 +214,25 @@ const cleaning: Department = {
   },
 }
 
-/** Books trucks with the shipping partner. Contracts are paid as they run, so it needs no budget. */
+/** Books trucks with the shipping partner, and buys own ones as far as the owner allows. */
 const logistics: Department = {
   id: 'logistics',
   name: 'Logistics',
-  description: 'Ships the goods, with trucks of a partner.',
+  description: 'Ships the goods. Books trucks of a partner and buys own ones.',
   everyDays: LOGISTICS_INTERVAL_DAYS,
-  getOptions: (state, company) =>
-    getFreightOptions(state, company, getCompanyEffects(company).capacity).map((option) => ({
-      ...option,
-      choice: { company: { factory: option.choice }, spend: 0 },
-    })),
+  getOptions: (state, company) => {
+    const { capacity } = getCompanyEffects(company)
+    return [
+      ...getFreightOptions(state, company, capacity).map((option) => ({
+        ...option,
+        choice: { company: { factory: option.choice }, spend: 0 },
+      })),
+      ...getFleetOptions(state, company, capacity).map(({ cost, ...option }) => ({
+        ...option,
+        choice: { company: { factory: option.choice }, spend: 0, oneTimeCost: cost, isOptional: true },
+      })),
+    ]
+  },
 }
 
 /** Saves up for the next level of technology, and decides which product gets it. */
@@ -286,7 +297,11 @@ export function runDepartments(state: GameState, _dt: number, _mods: GameModifie
       const department = { ...current, fund: current.fund + budgetAnnual / DAYS_PER_YEAR }
       if ((day + index) % everyDays === 0) {
         const skill = getOfficerSkill(company, departmentId, department)
-        const options = getOptions(state, company, department, skill)
+        const cash = Object.hasOwn(accounts, id) ? (accounts[id]?.cash ?? 0) : Infinity
+        const options = getOptions(state, company, department, skill).filter(
+          ({ choice }) =>
+            !choice.isOptional || (choice.oneTimeCost ?? 0) <= cash * OFFICER_CASH_SHARE,
+        )
         const decision = decide(chance, options, skill)
         chance = decision.rngState
         if (decision.picked) {

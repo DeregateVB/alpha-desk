@@ -65,7 +65,8 @@ Engine functions are pure: they return a new state and never mutate the one they
 | `src/engine/factory.ts`, `factoryStage.ts` | Sites, lines, managers and loans, and what happens to them each day |
 | `src/engine/keyPeople.ts` | The people who run a factory: how they learn, and what their skill trees do for it |
 | `src/engine/conditions.ts` | What it is like to work in a factory: mood, dirt, cleaners and what site upgrades do |
-| `src/engine/freight.ts` | How a factory ships its goods: trucks, contracts and what they cost |
+| `src/engine/freight.ts` | How a factory ships its goods: own trucks, contracts and what they cost |
+| `src/engine/logisticsFirm.ts`, `newSubsidiary.ts` | Turning own trucks into a logistics firm, and how the player's company builds a subsidiary |
 | `src/engine/factoryView.ts` | Derived values for the player's own company |
 | `src/engine/subsidiaries.ts`, `subsidiaryView.ts` | Takeovers, what subsidiaries bring their owner, and derived values |
 | `src/engine/materials.ts`, `materialsView.ts` | Raw materials: contracts with suppliers, permits and own mines, and derived values |
@@ -217,7 +218,13 @@ Every company runs on the same model: the player's own, a subsidiary, a supplier
 - The price is the one of the good `transport`, so it follows oil, wages and machines, and events reach it by themselves.
 - Skill counts twice: `FREIGHT_NEED` sets how many trucks the goods take, and `decide` how well contracts are chosen. Unskilled officers book too many or too few.
 - `OUTPUT_EFFECT_SOURCES` in `companyEffects.ts` is for effects that depend on how much is made in the end, such as this one. They cannot limit the output. A company without a factory ships at normal cost.
-- An own fleet is one more part of the need that `getFreight` covers before the trucks of the day. An own logistics firm would be a company that makes `transport`, with contracts that name it.
+- Own trucks (`factory.fleet`) cover the need first. The player only sets `limit`, the share of the need that they may cover, and the officer buys them when they beat the best contract over `FLEET_HORIZON_YEARS`. Unskilled officers buy too early, because trucks look great (`FLEET_APPEAL`).
+- They are cheaper per year than contracts, but cost `TRUCK_PRICE` first, drivers are paid even without work, and `TRUCK_YARD_ANNUAL` is too much for a small company. Trucks that are needed are replaced as a yearly cost, so the profit is honest. Those above the limit or the need wear out. Nobody sells one.
+- `foundLogisticsFirm` turns all own trucks into a subsidiary that makes `transport` (`logisticsFirm.ts`). It is a normal subsidiary after that, so the CEO, the savings and customers from outside need no code of their own. What own trucks ship is not bought from it (`getOwnFreightAnnual`).
+- `isOptional` on a department's plan keeps an officer from spending more than `OFFICER_CASH_SHARE` of the cash at once.
+- The `logistics` scenario checks that a few trucks lose money, that many pay off, and that a firm is only better with a good CEO.
+- To remove the firm, delete `logisticsFirm.ts`, its action, its part of `FreightView` and the box in the tab. Firms in a save go on as subsidiaries.
+- Not built yet: trucks for an existing logistics firm, selling trucks, and kinds of trucks (a registry that `getFleetOptions` reads).
 
 **Subsidiaries.** The player's company can take over companies that make one of its inputs, or the same product. They run on the same model as before.
 
@@ -292,7 +299,6 @@ Where the next parts go:
 
 | Part | Place |
 |---|---|
-| Own fleet, own logistics firm | `getFreight`, see "Logistics" |
 | Repairs | A department, and an effect source if it changes the results |
 | New effect of a site upgrade | `effects` of `SiteUpgrade`, added up in `getUpgradeEffects` |
 | More customers for a full company | Whatever raises `marketAnnual`, such as regions |
@@ -302,6 +308,7 @@ Where the next parts go:
 | Limited workers per region | A limit in the options of the hiring department |
 | Demand of companies for goods | A push source in `goodsMarket.ts` |
 | Contracts for parts | `getContractOffers`, and `suppliers` of a product line for the quality |
+| Another firm that the player's company builds itself | `createSubsidiary` in `newSubsidiary.ts` |
 
 ## Hidden gems and stakes
 

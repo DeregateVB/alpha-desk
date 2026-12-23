@@ -14,8 +14,10 @@ import {
   removeSiteUpgrade,
   repayLoan,
   resetKeySkillBranch,
+  foundLogisticsFirm,
   setDepartmentBudget,
   setDepartmentEffort,
+  setFleetLimit,
   setKeySkillPlan,
 } from '../engine/actions'
 import {
@@ -464,30 +466,84 @@ function Conditions({ conditions }: { conditions: ConditionsView }) {
 }
 
 function Freight({ freight }: { freight: FreightView }) {
-  const { price, needed, booked, spot, costAnnual, contracts } = freight
+  const { price, needed, own, booked, spot, costAnnual, contracts, fleet, firm } = freight
+  const covered = own + booked
   return (
     <div className="grid rounded border border-line bg-panel text-sm lg:grid-cols-2">
       <div className="flex flex-col gap-4 p-4">
         <p className="max-w-prose text-xs text-muted">
-          A partner ships your goods. Dearer oil makes trucks dearer. Booked trucks keep their
-          price and are paid even if they stand still. Trucks booked on the day cost more. Whoever
-          runs your logistics decides.
+          A partner ships what your own trucks do not. Dearer oil makes trucks dearer. Booked
+          trucks keep their price and are paid even if they stand still. Trucks booked on the day
+          cost more. Whoever runs your logistics decides.
         </p>
         <dl className="grid grid-cols-2 gap-x-6 gap-y-3 tabular-nums">
           <Fact label="Price of transport">{formatPercent(price, 0)} of normal</Fact>
           <Fact label="Shipping / year">{formatWholeMoney(costAnnual)}</Fact>
         </dl>
         <Meter
-          label="Booked trucks"
-          share={needed > 0 ? booked / needed : 0}
-          text={`${booked} / ${needed}`}
-          tone={booked > needed ? 'amber' : 'up'}
+          label="Trucks"
+          share={needed > 0 ? covered / needed : 0}
+          text={`${covered} / ${needed}`}
+          tone={covered > needed ? 'amber' : 'up'}
         />
         <p className="min-h-4 text-xs text-muted">
-          {booked > needed
-            ? `${booked - needed} more than needed.`
-            : spot > 0 && `${spot} booked on the day.`}
+          {own} own, {booked} booked by contract
+          {covered > needed
+            ? `. ${covered - needed} more than needed.`
+            : spot > 0 && `, ${spot} booked on the day.`}
         </p>
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-3 text-xs">
+          <div className="max-w-prose">
+            <div className="font-semibold">Own trucks</div>
+            <p className="text-muted">
+              {formatWholeMoney(fleet.truckPrice)} each. Cheaper to run than booked ones, but
+              drivers are always paid, and the yard costs {formatWholeMoney(fleet.yardAnnual)} per
+              year. That is too much for a few trucks. If you allow fewer, the others wear out in
+              about {fleet.lifeYears} years.
+            </p>
+          </div>
+          <select
+            aria-label="Own trucks allowed"
+            value={fleet.limit}
+            onChange={(event) => {
+              const limit = Number(event.target.value)
+              gameStore.dispatch((s) => setFleetLimit(s, limit))
+            }}
+            className="rounded border border-line bg-raised px-2 py-1.5"
+          >
+            {fleet.limits.map((limit) => (
+              <option key={limit} value={limit}>
+                {limit === 0 ? 'Buy none' : `Up to ${formatPercent(limit, 0)} of the need`}
+              </option>
+            ))}
+          </select>
+        </div>
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-3 text-xs">
+          <div className="max-w-prose">
+            <div className="font-semibold">Own logistics firm</div>
+            <p className="text-muted">
+              All your trucks go to a new subsidiary with a CEO. It ships for others too and can
+              grow, but you pay it like any other partner, and a bad CEO makes that dear.
+            </p>
+            {firm.problem ? (
+              <p className="mt-1">{firm.problem}</p>
+            ) : (
+              <p className="mt-1 tabular-nums">
+                Starts with sales of {formatWholeMoney(firm.salesAnnual)} per year. Customers want{' '}
+                {formatPercent(firm.demand, 0)} of that.
+              </p>
+            )}
+          </div>
+          {!firm.problem && (
+            <ConfirmButton
+              label="Found a logistics firm"
+              onConfirm={() => gameStore.dispatch(foundLogisticsFirm)}
+              className="rounded border border-line px-3 py-1.5 tabular-nums hover:bg-raised"
+            >
+              Found for {formatWholeMoney(firm.fee)}
+            </ConfirmButton>
+          )}
+        </div>
       </div>
       <div className="border-t border-line p-4 lg:border-t-0 lg:border-l">
         {contracts.length > 0 ? (

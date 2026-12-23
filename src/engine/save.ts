@@ -55,6 +55,7 @@ import type {
   MineClaim,
   SupplyContract,
   FactorySite,
+  Fleet,
   FreightContract,
   Find,
   FactoryState,
@@ -773,8 +774,14 @@ function hydrateFactory(saved: RawRecord): FactoryState {
     cleaners: Math.floor(toNumber(saved.cleaners, 0, 0)),
     leaving: toNumber(saved.leaving, 0, 0),
     freight: hydrateFreight(saved.freight),
+    fleet: hydrateFleet(saved.fleet),
     pace: toNumber(saved.pace, fresh.pace, 0),
   }
+}
+
+function hydrateFleet(raw: unknown): Fleet {
+  const { trucks, limit } = toRecord(raw)
+  return { trucks: toNumber(trucks, 0, 0), limit: Math.min(1, toNumber(limit, 0, 0)) }
 }
 
 function hydrateFreight(raw: unknown): FreightContract[] {

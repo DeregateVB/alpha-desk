@@ -393,6 +393,33 @@ export const FREIGHT_BOOKING_STEPS: readonly number[] = [0.1, 0.25, 0.5, 1]
 export const FREIGHT_PRICE_MEMORY_DAYS = 90
 /** How easy a contract is to misjudge, as a share of what it costs. */
 export const FREIGHT_RISK = 0.4
+/** What an own truck costs once. */
+export const TRUCK_PRICE = 100_000
+/** How long an own truck lasts on average. Needed ones are replaced, as a cost of each year. */
+export const TRUCK_LIFE_YEARS = 5
+/** How far ahead an officer looks before buying one. */
+export const FLEET_HORIZON_YEARS = 10
+/** Costs per year of a truck that drives, as a share of `TRUCK_COST_ANNUAL`. They follow the price of transport. */
+export const TRUCK_FUEL = 0.2
+/** The driver is paid whether the truck is needed or not. Same unit. */
+export const TRUCK_DRIVER = 0.3
+/** Yard and mechanics per year, however few trucks there are. This is what makes them too dear for a small company. */
+export const TRUCK_YARD_ANNUAL = 120_000
+/** Shares of the need that the owner can allow own trucks for. */
+export const FLEET_LIMITS: readonly number[] = [0, 0.25, 0.5, 0.75, 1]
+/** Sizes of the orders that an officer considers, as shares of the trucks still allowed. */
+export const FLEET_ORDER_STEPS: readonly number[] = [0.25, 0.5, 1]
+/** How impressive trucks with the own name look, as a share of their price. */
+export const FLEET_APPEAL = 0.6
+/** Most of the company's cash that an officer spends at once on something it could do without. */
+export const OFFICER_CASH_SHARE = 0.5
+/** Own trucks that it takes to found a logistics firm with them. */
+export const LOGISTICS_FIRM_TRUCKS = 25
+export const LOGISTICS_FIRM_FEE = 2_000_000
+/** Net margin of an own logistics firm before the wages of its managers. */
+export const LOGISTICS_FIRM_MARGIN = 0.07
+/** What customers want from it once it ships for others too, compared with what its trucks can do. */
+export const LOGISTICS_FIRM_DEMAND = 1.2
 /** Mood of the workers when nothing is special. They then get a normal amount done. */
 export const NORMAL_MOOD = 0.5
 /** What people get done more in the best mood than in the worst. */

@@ -1,4 +1,4 @@
-import { DAYS_PER_YEAR, TICKS_PER_YEAR } from '../src/data/config'
+import { DAYS_PER_YEAR, LOGISTICS_FIRM_FEE, TICKS_PER_YEAR, TRUCK_PRICE } from '../src/data/config'
 import type { GameState, JournalKind, OfficeTier } from '../src/types/game'
 import { getPlainProfit } from '../src/engine/company'
 import { getMainCompany } from '../src/engine/factory'
@@ -432,6 +432,33 @@ export const materialsLow: Measure = {
         if (getMainCompany(state)?.company.groupIncome) low = Math.min(low, getFullIncome(state))
       },
       read: () => (Number.isFinite(low) ? low : null),
+    }
+  },
+}
+
+/**
+ * Everything that has to do with shipping, over the whole game: what it costs, trucks and
+ * the fee for a firm of its own, and what such a firm brings, with a sale at the end.
+ */
+export const shippingResult: Measure = {
+  id: 'shippingResult',
+  label: 'Shipping in total',
+  format: dollars,
+  start: (first) => {
+    const getTrucks = (state: GameState) => getMainCompany(state)?.factory.fleet.trucks ?? 0
+    let trucks = 0
+    let firms = getSubsidiaries(first).length
+    let total = 0
+    return {
+      watch: (state) => {
+        total += (getFullIncome(state) - (getFactoryView(state)?.freight.costAnnual ?? 0)) / DAYS_PER_YEAR
+        total -= Math.max(0, getTrucks(state) - trucks) * TRUCK_PRICE
+        trucks = getTrucks(state)
+        if (getSubsidiaries(state).length > firms) total -= LOGISTICS_FIRM_FEE
+        firms = getSubsidiaries(state).length
+      },
+      read: (state) =>
+        getSubsidiaries(state).reduce((sum, { company }) => sum + getSaleValue(state, company), total),
     }
   },
 }

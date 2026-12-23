@@ -13,6 +13,7 @@ import {
   investInFinds,
   listCompany,
   openHedgeFund,
+  ownLogistics,
   planSkills,
   saveForOffice,
   staffFund,
@@ -30,6 +31,7 @@ const runCompany = withHabits(
   hireFactoryManager(0.03),
   fillKeyPosts(0.006),
   listCompany(0.25),
+  ownLogistics,
 )
 
 /** The same strategies from a different start, since what is best may change with the money. */
