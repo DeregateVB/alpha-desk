@@ -2,6 +2,7 @@ import {
   KEY_RESET_COST_YEARS,
   KEY_SKILL_GAIN_PER_LEVEL,
   KEY_XP_PER_DAY,
+  MANAGER_HIRE_COST,
   MAX_SKILL,
   MAX_STAFF_LEVEL,
   SALARY_RAISE_PER_LEVEL,
@@ -17,13 +18,14 @@ import type {
   PlantTeam,
   SkillBranch,
 } from '../types/game'
-import { getPerks } from './person'
+import { getPerks, getPersonModifiers } from './person'
 import { readCurve } from './decision'
 import { averageOverPlants, getMainSite } from './plants'
 import { getRegion, getRegionState, getSiteLeader, getSlotRegion, getLeaderSlot, setLeader } from './regions'
 import { followPlan, getPointsIn } from './skillTree'
 import { stackModifiers, stackMults } from './stacking'
 import { getXpToNextLevel } from './staffMember'
+import { getBornTraits, getTraitPriceMult } from './traits'
 
 /** The people who run a factory: how they learn, and what their skill trees do for it. */
 
@@ -37,6 +39,7 @@ export const createKeyPerson = (profile: FactoryManager, role: string): KeyPerso
   skill: profile.skill,
   salaryAnnual: profile.salaryAnnual,
   role,
+  traits: getBornTraits({ ...profile, role }),
   level: 1,
   xp: 0,
   perks: [],
@@ -205,12 +208,20 @@ export function getFactoryModifiers(factory: FactoryState | undefined): Readonly
 export const getKeySalary = (person: KeyPerson): number =>
   person.salaryAnnual * stackMults(getPerks(person).map(({ modifiers }) => modifiers.salaryMult ?? 1))
 
+/** The wage of someone who may be hired, with what they were born with. */
+export const getStartingSalary = (profile: FactoryManager, role: string): number =>
+  getKeySalary(createKeyPerson(profile, role))
+
+/** What it costs to hire someone for a job in a factory or a subsidiary. */
+export const getKeyHireCost = (profile: FactoryManager, role: string): number =>
+  profile.salaryAnnual * MANAGER_HIRE_COST * getTraitPriceMult({ traits: getBornTraits({ ...profile, role }) })
+
 // Learning --------------------------------------------------------------------
 
 /** One day at work, or a share of it. A level brings skill, a point for the tree and a higher wage. */
 export function learnForADay(person: KeyPerson, share = 1): KeyPerson {
   if (person.level >= MAX_STAFF_LEVEL) return followPlan(person)
-  const xp = person.xp + KEY_XP_PER_DAY * share
+  const xp = person.xp + KEY_XP_PER_DAY * share * getPersonModifiers(person).xpMult
   const needed = getXpToNextLevel(person.level)
   if (xp < needed) return followPlan({ ...person, xp })
   return followPlan({

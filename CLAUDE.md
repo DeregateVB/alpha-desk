@@ -253,7 +253,7 @@ Every company runs on the same model: the player's own, a subsidiary, a supplier
 - The main plant is the largest one with a manager, at home if there is one (`getMainSite`).
 - `getDutySkill`, `getFactoryModifiers`, `getLeadership` and `getHandledGrowth` give an average over the plants, where each line counts the same. Use `getDutyHolder` and `getPlantModifiers` for a single plant, and `averageOverPlants` for anything new.
 - A plant without lines teaches nobody. `moveKeyPerson` swaps two people between plants, and they keep all they have learned.
-- `getKeyCandidates` offers one person per grade. Once someone works for the player, it makes up another one of the same grade from a number, so nothing is saved and nobody runs out. Traits for new people would be drawn there.
+- `getKeyCandidates` offers one person per grade. Once someone works for the player, it makes up another one of the same grade from a number, so nothing is saved and nobody runs out. `getVisitor` adds one person per job who moves on after `VISITOR_STAY_DAYS`, also from a number. `getApplicants` is everyone who can be hired.
 - The `plant-teams` scenario checks that large plants need their own team, and that small ones do better with a shared manager.
 - Not built yet: a main plant that the player picks (`getMainSite`), workers, mood, dirt and pace per plant (they are on the factory now, so an officer decides for all plants with the average skill), and promoting someone to another job.
 
@@ -521,10 +521,12 @@ The player calls them perks. In the code, a perk is anything that changes how a 
 - `TRAIT_RARITIES` says how often each rarity is drawn, what it does to the price of hiring, and how long such a person looks for a job. Building a team of people with rare traits is a goal for months, so keep `legendary` rare instead of making it weaker.
 - Two traits with the same `theme` never come together.
 - `getKnownTraits` is what the player may see. The UI, news and prices use only that.
-- Not every trait has a downside, because its price and rarity are the downside. The `born-traits` scenario checks how much each one is worth for traders. The other roles have no such check yet.
+- Recruits draw theirs with `drawTraits`. Everyone who is made up from an id, in a factory or as a CEO, gets them from it by `getBornTraits`, so old saves agree with new ones. Only the team that a CEO picks has none.
+- `roles` of a trait says who can have it. A trait that does nothing in the present job, such as after `sendAsCeo`, stays and is shown as idle.
+- Not every trait has a downside, because its price and rarity are the downside. The `born-traits` scenario checks how much each one is worth for traders, and `factory-traits` for the jobs in a factory. The other roles have no such check yet.
 - People from before traits existed draw them from their id, so nobody is left without.
-- To remove them, delete `src/data/traits.ts`, `traits.ts`, `Traits.tsx`, the scenario, the `traits` fields and the `starRecruit` journal kind.
-- Not built yet: traits of factory people and CEOs (`Learner` has the field, and the pipelines read it already, so they only need to be drawn, saved and shown), traits that stay hidden until someone has worked (leave them out in `getKnownTraits`), and personnel staff who see them earlier.
+- To remove them, delete `src/data/traits.ts`, `traits.ts`, `Traits.tsx`, both scenarios, the `traits` fields and the `starRecruit` journal kind.
+- Not built yet: traits that stay hidden until someone has worked (leave them out in `getKnownTraits`), and personnel staff who see them earlier.
 
 ## Personal items
 

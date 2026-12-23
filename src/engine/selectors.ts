@@ -509,7 +509,7 @@ function getCandidateView(
     traits: getTraitViews(candidate),
     potential: getPotentialGuess(candidate),
     hireCost: candidate.hireCost,
-    salaryPerMinute: getSalary({ traits: [], ...candidate, perks: [] }),
+    salaryPerMinute: getSalary({ ...candidate, perks: [] }),
     canHire: blockedReason === null,
     blockedReason,
   }
@@ -575,16 +575,19 @@ export interface TraitView {
   description: string
   rarity: TraitRarity
   rarityName: string
+  /** It is made for another job, and does nothing in this one. */
+  isIdle: boolean
   bonuses: BonusView[]
 }
 
-const getTraitViews = (person: { traits?: readonly string[] }): TraitView[] =>
+export const getTraitViews = (person: { role: string; traits?: readonly string[] }): TraitView[] =>
   getKnownTraits(person).map((trait) => ({
     id: trait.id,
     name: trait.name,
     description: trait.description,
     rarity: trait.rarity,
     rarityName: TRAIT_RARITIES[trait.rarity].name,
+    isIdle: trait.roles !== undefined && !trait.roles.includes(person.role),
     bonuses: getPerkBonuses(trait),
   }))
 

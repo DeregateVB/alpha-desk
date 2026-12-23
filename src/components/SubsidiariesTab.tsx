@@ -1,4 +1,4 @@
-import { useId, type ReactNode } from 'react'
+import { Fragment, useId, type ReactNode } from 'react'
 import {
   hireCeo,
   learnCeoSkill,
@@ -36,6 +36,7 @@ import {
 } from './format'
 import { Meter } from './Meter'
 import { SkillTree } from './SkillTree'
+import { Traits } from './Traits'
 
 const BUTTON = 'rounded border border-line px-3 py-1.5 text-xs tabular-nums hover:bg-raised'
 const MAIN_BUTTON =
@@ -188,6 +189,7 @@ function Person({ person, note }: { person: ManagerView; note?: string }) {
         <Fact label={`Wage ${PER}`}>{formatRate(wageAnnual)}</Fact>
         {note && <Fact label="Style">{note}</Fact>}
       </dl>
+      <Traits traits={person.traits} />
       <Meter
         label={`Level ${level}`}
         share={progress}
@@ -316,7 +318,8 @@ function Successors({ company }: { company: SubsidiaryView }) {
           </thead>
           <tbody>
             {company.candidates.map((person) => (
-              <tr key={person.id} className="border-t border-line">
+              <Fragment key={person.id}>
+              <tr className="border-t border-line">
                 <th scope="row" className="py-2 pr-3 text-left">{person.name}</th>
                 <td className="py-2 pr-3">{Math.round(person.skill)}</td>
                 <td className="py-2 pr-3">{person.style}</td>
@@ -337,6 +340,12 @@ function Successors({ company }: { company: SubsidiaryView }) {
                   )}
                 </td>
               </tr>
+              {person.traits.length > 0 && (
+                <tr>
+                  <td colSpan={5} className="pb-3"><Traits traits={person.traits} /></td>
+                </tr>
+              )}
+              </Fragment>
             ))}
           </tbody>
         </table>

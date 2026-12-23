@@ -529,6 +529,8 @@ export interface FactoryManager {
   /** From `MIN_SKILL` to `MAX_SKILL`. */
   skill: number
   salaryAnnual: number
+  /** Ids of what they were born with. Missing: it follows from their id. */
+  traits?: readonly string[]
 }
 
 /** Someone who runs a factory or has a job in it, with what they learned there. */

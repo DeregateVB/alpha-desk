@@ -31,7 +31,7 @@ export const getPerks = ({ traits = [], perks }: Pick<Learner, 'traits' | 'perks
 
 /** The only place where personal bonuses are combined. */
 export function getPersonModifiers(
-  member: Pick<StaffMember, 'traits' | 'perks'>,
+  member: Pick<Learner, 'traits' | 'perks'>,
 ): Readonly<PersonModifiers> {
   const perks = getPerks(member)
   if (perks.length === 0) return BASE_PERSON_MODIFIERS
@@ -43,6 +43,6 @@ export const getFirmContributions = (member: StaffMember): Partial<GameModifiers
   getPerks(member).flatMap(({ firmModifiers }) => firmModifiers ?? [])
 
 export const getSalary = (
-  member: Pick<StaffMember, 'traits' | 'perks' | 'salaryPerMinute'>,
+  member: Pick<Learner, 'traits' | 'perks'> & Pick<StaffMember, 'salaryPerMinute'>,
 ): number =>
   member.salaryPerMinute * getPersonModifiers(member).salaryMult
