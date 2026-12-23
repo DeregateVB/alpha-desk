@@ -40,13 +40,20 @@ const attempt = (state: GameState, result: ActionResult): GameState =>
 const canSpend = (state: GameState, cost: number, share: number): boolean =>
   cost <= state.accounts.firm.cash * share
 
-/** Hires the best person that costs at most this share of the cash. */
+/**
+ * Hires the best person that costs at most this share of the cash. Everyone else
+ * only helps traders, so there are never more of them than there are traders.
+ */
 export const hirePeople =
   (share: number): Player =>
   (state) => {
+    const traders = state.staff.filter(({ role }) => role === 'trader').length
+    const needsTrader = traders <= state.staff.length - traders
     const person = STAFF_CANDIDATES.filter(
-      ({ id, hireCost }) =>
-        canSpend(state, hireCost, share) && !state.staff.some((member) => member.id === id),
+      ({ id, role, hireCost }) =>
+        (role === 'trader' || !needsTrader) &&
+        canSpend(state, hireCost, share) &&
+        !state.staff.some((member) => member.id === id),
     ).sort((a, b) => b.hireCost - a.hireCost)[0]
     return person ? attempt(state, hireStaff(state, person.id)) : state
   }
