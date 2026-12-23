@@ -36,7 +36,16 @@ export const HISTORY_LENGTH = 60
 /** Each event draws its strength evenly between the two. */
 export const EVENT_MIN_STRENGTH = 0.5
 export const EVENT_MAX_STRENGTH = 1.5
+/**
+ * How much of an event's price move comes early. 0 = evenly over its length. At 3,
+ * a third of it is done after a tenth of the time, and the rest still trickles in.
+ */
+export const EVENT_FRONT_LOAD = 3
+/** Events cannot push revenue or margin past this many times its start, or below 1 / this. */
+export const EVENT_COMPANY_RANGE = 2
 export const JOURNAL_LENGTH = 200
+/** Older stories that the news page lists. */
+export const NEWS_LENGTH = 30
 
 // Staff.
 export const MIN_SKILL = 1

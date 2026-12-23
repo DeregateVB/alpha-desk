@@ -1,0 +1,139 @@
+import { ASSETS_BY_ID, STOCKS } from '../data/assets'
+import { NEWS_LENGTH, TICKS_PER_DAY } from '../data/config'
+import { REGIMES_BY_ID } from '../data/regimes'
+import type {
+  EventEffect,
+  EventTarget,
+  GameEventDefinition,
+  GameState,
+  JournalEntry,
+  JournalKind,
+} from '../types/game'
+import { getEventDefinition, isHit } from './events'
+
+/**
+ * What the player gets to see of events. It shows who is hit and which way, but
+ * never how strong an event is or how much of it is still to come: that is for
+ * people to judge.
+ */
+
+export type NewsTone = 'up' | 'down' | 'mixed'
+
+export interface NewsImpact {
+  targetName: string
+  tone: NewsTone
+  swingsMore: boolean
+  /** It changes the business itself, and not only the mood. */
+  changesBusiness: boolean
+}
+
+export interface ActiveNews {
+  id: number
+  title: string
+  description: string
+  targetName: string
+  tone: NewsTone
+  impacts: NewsImpact[]
+  daysLeft: number
+  /** Stocks the firm holds that this hits. */
+  held: { ticker: string; value: number }[]
+}
+
+export interface PastNews {
+  key: string
+  title: string
+  /** Null for news that has no target, such as a new regime. */
+  targetName: string | null
+  tone: NewsTone
+  daysAgo: number
+}
+
+const MARKET_NAME = 'Whole market'
+
+/** A target id of the journal: null, a sector or an asset. */
+const getNameOfId = (id: string | null): string =>
+  id === null ? MARKET_NAME : (ASSETS_BY_ID.get(id)?.name ?? id)
+
+function getTargetName(target: EventTarget): string {
+  switch (target.reach) {
+    case 'market':
+      return MARKET_NAME
+    case 'sector':
+      return target.sector
+    case 'company':
+      return getNameOfId(target.assetId)
+  }
+}
+
+function getTone({ priceMove = 0, revenueMult = 1, marginMult = 1 }: EventEffect): NewsTone {
+  const push = priceMove + Math.log(revenueMult * marginMult)
+  if (push === 0) return 'mixed'
+  return push > 0 ? 'up' : 'down'
+}
+
+/** The first effect sets the tone of the whole story. */
+const getStoryTone = (definition: GameEventDefinition | undefined): NewsTone =>
+  definition?.effects[0] ? getTone(definition.effects[0]) : 'mixed'
+
+/** Events that run now, newest first. */
+export function getActiveNews(state: GameState): ActiveNews[] {
+  const { holdings } = state.accounts.firm
+  return state.events.active.toReversed().flatMap((event) => {
+    const definition = getEventDefinition(event.eventId)
+    if (!definition) return []
+    const targets = definition.effects.map((effect) => effect.on ?? event.target)
+    return {
+      id: event.id,
+      title: definition.name,
+      description: definition.description,
+      targetName: getTargetName(event.target),
+      tone: getStoryTone(definition),
+      impacts: definition.effects.map((effect) => ({
+        targetName: getTargetName(effect.on ?? event.target),
+        tone: getTone(effect),
+        swingsMore: (effect.volatilityMult ?? 1) > 1,
+        changesBusiness: (effect.revenueMult ?? 1) !== 1 || (effect.marginMult ?? 1) !== 1,
+      })),
+      daysLeft: Math.ceil((event.endTick - state.tick) / TICKS_PER_DAY),
+      held: STOCKS.flatMap((def) => {
+        const shares = holdings[def.id]?.shares ?? 0
+        if (shares <= 0 || !targets.some((target) => isHit(target, def))) return []
+        return { ticker: def.ticker, value: shares * (state.assets[def.id]?.price ?? 0) }
+      }),
+    }
+  })
+}
+
+/** Which journal entries are news, and how each reads. Add a kind to report it. */
+const NEWS_KINDS: Partial<
+  Record<JournalKind, (entry: JournalEntry) => Pick<PastNews, 'targetName' | 'tone'>>
+> = {
+  eventStarted: ({ subjectId, targetId }) => ({
+    targetName: getNameOfId(targetId),
+    tone: getStoryTone(getEventDefinition(subjectId)),
+  }),
+  regimeStarted: ({ subjectId }) => ({
+    targetName: null,
+    tone: REGIMES_BY_ID.get(subjectId)?.tone ?? 'mixed',
+  }),
+}
+
+/** Older news from the journal, newest first, without the events that still run. */
+export function getPastNews(state: GameState): PastNews[] {
+  const running = new Set(state.events.active.map((e) => `${e.eventId}@${e.startedTick}`))
+  return state.journal
+    .flatMap((entry): PastNews[] => {
+      const { kind, subjectId, label, targetId, tick } = entry
+      const read = NEWS_KINDS[kind]
+      if (!read || (kind === 'eventStarted' && running.has(`${subjectId}@${tick}`))) return []
+      return [
+        {
+          key: `${kind}-${subjectId}-${targetId}-${tick}`,
+          title: label,
+          ...read(entry),
+          daysAgo: Math.floor((state.tick - tick) / TICKS_PER_DAY),
+        },
+      ]
+    })
+    .slice(0, NEWS_LENGTH)
+}
