@@ -199,7 +199,9 @@ test('a company closes after a long time of losses, and the player\'s own never 
 test('the game goes on when many stocks are gone, and even without any', () => {
   let state = withTrader(createInitialState(4))
   for (const { id } of STOCKS.slice(0, 40)) state = runDays(closeCompany(state, id), 1)
-  expect(getMarket(state).stocks).toHaveLength(STOCKS.length - 40)
+  // Companies that went public meanwhile come on top.
+  const left = getMarket(state).stocks.filter((def) => STOCKS.some(({ id }) => id === def.id))
+  expect(left).toHaveLength(STOCKS.length - 40)
   expect(reload(state)).toEqual(state)
   for (const { id } of STOCKS) state = closeCompany(state, id)
   state = runDays(state, 30)

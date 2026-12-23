@@ -42,11 +42,17 @@ const troubleEffects: CompanyEffectSource = ({ trust, revenueAnnual, netMargin }
     (TROUBLE_PROFIT_COST * Math.max(0, netMargin) + TROUBLE_REVENUE_COST),
 })
 
+/** Weighs on small companies. Whoever grows hardly notices it any more. */
+const fixedCostEffects: CompanyEffectSource = ({ fixedCostsAnnual = 0 }) => ({
+  overheadAnnual: fixedCostsAnnual,
+})
+
 /** Plug brand, the CEO and integration after a takeover in here. */
 const EFFECT_SOURCES = {
   workers: workerEffects,
   budgets: budgetEffects,
   trouble: troubleEffects,
+  fixedCosts: fixedCostEffects,
   factory: getFactoryEffects,
 } satisfies Record<string, CompanyEffectSource>
 

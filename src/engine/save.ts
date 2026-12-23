@@ -623,7 +623,7 @@ function hydrateCompanies(raw: unknown, { stocks }: Market): Record<CompanyId, C
   const companies = createCompanies(stocks)
   for (const [id, entry] of Object.entries(saved)) {
     const { name, ownerId, revenueAnnual, netMargin, demandAnnual, leader, strain, trust } = toRecord(entry)
-    const { lines, workers, departments, lossDays, factory } = toRecord(entry)
+    const { lines, workers, departments, lossDays, fixedCostsAnnual, factory } = toRecord(entry)
     const listed = Object.hasOwn(companies, id) ? companies[id] : undefined
     if (!listed && typeof name !== 'string') continue
     const revenue = toNumber(revenueAnnual, listed?.revenueAnnual ?? 0, 0)
@@ -640,6 +640,7 @@ function hydrateCompanies(raw: unknown, { stocks }: Market): Record<CompanyId, C
       workers: isRecord(workers) ? hydrateWorkers(workers) : null,
       departments: hydrateDepartments(departments),
       lossDays: Math.floor(toNumber(lossDays, 0, 0)),
+      ...(toNumber(fixedCostsAnnual, 0, 0) > 0 && { fixedCostsAnnual: Number(fixedCostsAnnual) }),
       ...(isRecord(factory) && { factory: hydrateFactory(factory) }),
     }
   }

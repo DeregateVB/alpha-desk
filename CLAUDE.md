@@ -54,6 +54,7 @@ Engine functions are pure: they return a new state and never mutate the one they
 | `src/engine/rescue.ts` | The one-time loan for a broke firm |
 | `src/engine/company.ts` | The one model of every company: results and fair value |
 | `src/engine/growth.ts` | Why companies grow and shrink: demand, rivals, leaders and strain |
+| `src/engine/founding.ts` | Companies that the game founds, and when they go public |
 | `src/engine/investors.ts` | Reports, public figures and what investors expect |
 | `src/engine/companyEffects.ts` | Combines everything that makes a company run better or worse |
 | `src/engine/factory.ts`, `factoryStage.ts` | Sites, lines, managers and loans, and what happens to them each day |
@@ -95,15 +96,16 @@ Engine functions are pure: they return a new state and never mutate the one they
 5. `runDepartments`: officers of companies decide, once per market day
 6. `runFactories`: customers come, permits arrive, lines get finished, and companies with an account are paid their result, once per market day
 7. `processBankruptcies`: closes companies that lost money for too long, once per market day
-8. `publishReports`: companies whose turn it is report to investors, once per market day
-9. `updateMarket`: stock prices, then ETF prices from their constituents
-10. `processDividends`: builds up dividends, then pays cash or reinvests (DRIP)
-11. `processStaff`: XP, levels, skill plans, burnout and morale, then at most one trade per trader per market day
-12. `updateRecruits`: recruits leave and arrive, once per market day
-13. `runAutomation`: checks the rules by priority and places their orders
-14. `processUpkeep`: each account pays its salaries, rent and gear upkeep from built-up dividends, then cash, then `upkeep.unpaid`
-15. `runFund`: the hedge fund pays fees and investors who leave, once per market day, and reports each quarter
-16. `repayRescue`: a recovered firm pays back its rescue loan, once per market day
+8. `processFoundings`: new companies start, and good ones go public, once per market day
+9. `publishReports`: companies whose turn it is report to investors, once per market day
+10. `updateMarket`: stock prices, then ETF prices from their constituents
+11. `processDividends`: builds up dividends, then pays cash or reinvests (DRIP)
+12. `processStaff`: XP, levels, skill plans, burnout and morale, then at most one trade per trader per market day
+13. `updateRecruits`: recruits leave and arrive, once per market day
+14. `runAutomation`: checks the rules by priority and places their orders
+15. `processUpkeep`: each account pays its salaries, rent and gear upkeep from built-up dividends, then cash, then `upkeep.unpaid`
+16. `runFund`: the hedge fund pays fees and investors who leave, once per market day, and reports each quarter
+17. `repayRescue`: a recovered firm pays back its rescue loan, once per market day
 
 - Each stage is `(state, dt, mods) => GameState`.
 - `dt` is always `TICK_DT` (1/20 s). Game speed runs more ticks and never changes `dt`.
@@ -151,7 +153,15 @@ Every company runs on the same model: the player's own, a subsidiary, a supplier
 - A team can handle only so much change per year (`HANDLED_GROWTH`, by skill). Anything above adds `strain`, and `trust` follows it with a delay. Lost trust costs money and customers. So fast growth looks great at first, then takes itself back.
 - `leader` is only a skill and a boldness for now. A board replaces its leader now and then, and much sooner when there is trouble. Later this is where the CEO goes. With `null` a company is average and never overdoes it. In a factory the manager's skill counts instead (`getHandledGrowth`).
 - The leader of a company that belongs to the player is never replaced by itself.
-- Nothing founds companies yet, so failures are tuned to be rare: about one listed company in 150 market years. Make them more common once new ones appear.
+- Small companies handle more change (`SMALL_AGILITY`, not for factories, which have `ON_SITE_HANDLING`), and hardly count as rivals of large ones (`AGILE_BELOW`).
+
+**New companies.** `processFoundings` founds small companies in the background and lets the best go public.
+
+- Founders pick goods with good prices and few makers. They draw a hidden idea (`demandAnnual`), which is how far the company can get, and `fixedCostsAnnual`, which it can only carry if it grows. So weak ones fail by themselves, through `processBankruptcies`.
+- The world has room for `COMPANY_ROOM` companies and `LISTING_ROOM` stocks. The fuller it is, the rarer new ones get. More rooms, such as one per industry, would replace these two numbers.
+- A new game starts with `STARTING_COMPANIES` of all sizes. An older save fills up over the first years.
+- Measured over 60 years: about 200 companies in the background, 10 to 15 new ones a year, about as many failures, a new stock every 3 years, and a listed company that fails every 10 to 20 years.
+- Events hit only listed companies so far. The money from going public is not modelled for them yet.
 
 **Factories.** `factory` on a company holds its sites, lines, manager, loan and pace. Without it a company always has enough of them, so a subsidiary or a rival can get one at any time.
 
@@ -177,7 +187,7 @@ Every company runs on the same model: the player's own, a subsidiary, a supplier
 - A system that holds or watches a stock needs one entry in `LEAVING_STEPS`. Nothing else knows about it.
 - A fund loses what its shares lost, then buys the next largest stock, from the same sector if it can. Its price does not jump from the swap.
 - `goPublic` moves no money. The caller does, as `listOwnCompany` shows. `floatShare` is the part of the shares that can be traded, and all of them if it is missing.
-- Nothing founds companies yet, so only the player's company calls `goPublic` in the game. The stage for new companies goes next to `processBankruptcies`.
+- `processFoundings` calls `goPublic` for a background company that is large and sound.
 - The player's main company never closes by itself.
 
 **Many companies.** Plan for a thousand and more. Look at all of them once and remember the result, as `getBestOffers` does, and never loop over all companies for each company. Measured on 2026-12-23: 1,000 companies with officers and workers take 4.5 ms per market day and 0.5 MB in the save, 5,000 take 25 ms and 2 MB. Browsers allow about 5 MB.
@@ -338,6 +348,8 @@ A bonus for a system that is not in the game yet is marked `dormant` in `BONUS_I
 **Good.** Append to `GOODS` in `src/data/goods.ts` with its recipe, then use it in other recipes or as `product` of a stock. To remove one, take it out of all three.
 
 **Industry, site or factory manager.** Append to `INDUSTRIES`, `SITE_TIERS` or `MANAGER_CANDIDATES` in `src/data/`. The good of an industry must exist. Never rename or delete a shipped industry or site. Managers can go.
+
+**Name of a new company.** Append to `NAME_STARTS` or `NAME_ENDS` in `src/data/companyNames.ts`.
 
 **Department.** Add its id to `DepartmentId` and an entry to `DEPARTMENTS` in `src/engine/departments.ts`. To remove one, delete both.
 

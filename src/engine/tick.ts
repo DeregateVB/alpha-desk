@@ -4,6 +4,7 @@ import { runDepartments } from './departments'
 import { processDividends } from './dividends'
 import { processEvents } from './events'
 import { runFactories } from './factoryStage'
+import { processFoundings } from './founding'
 import { runFund } from './fundStage'
 import { growCompanies } from './growth'
 import { updateGoods } from './goodsMarket'
@@ -28,6 +29,7 @@ const STAGES: readonly TickStage[] = [
   runDepartments,
   runFactories,
   processBankruptcies,
+  processFoundings,
   publishReports,
   updateMarket,
   processDividends,
