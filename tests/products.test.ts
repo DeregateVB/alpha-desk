@@ -52,7 +52,7 @@ function build(): GameState {
 
 /** With a second workshop for gaming computers. */
 function buildSecond(): GameState {
-  const state = runDays(unwrap(applyForPermit(build(), 'workshop', 'gaming-pcs')), 15)
+  const state = runDays(unwrap(applyForPermit(build(), 'workshop', undefined, 'gaming-pcs')), 15)
   return unwrap(openSite(state, 2))
 }
 
@@ -86,7 +86,7 @@ test('the player picks the first product, and only one that the industry makes',
   expect(goodsOf(found())).toEqual(['office-pcs'])
   expect(goodsOf(found('servers'))).toEqual(['servers'])
   expect(foundCompany(createInitialState(3), 'computers', 'B', 'cars').ok).toBe(false)
-  expect(applyForPermit(found(), 'workshop', 'cars').ok).toBe(false)
+  expect(applyForPermit(found(), 'workshop', undefined, 'cars').ok).toBe(false)
 })
 
 test('a site for another product adds it with its first line', () => {

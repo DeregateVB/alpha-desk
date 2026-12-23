@@ -6,15 +6,20 @@ import {
 } from '../data/config'
 import { KEY_CANDIDATES } from '../data/keyPeople'
 import { MANAGER_CANDIDATES } from '../data/managers'
+import { LEADER_CANDIDATES } from '../data/regions'
 import { FIRST_NAMES, LAST_NAMES } from '../data/recruits'
 import type { FactoryManager, GameState } from '../types/game'
+import type { Leanings } from './decision'
 import { getMainCompany } from './factory'
 import { getKeyPeople, getKeyPersonIn, MANAGER_SLOT } from './keyPeople'
+import { getSlotRegion } from './regions'
 import { getSubsidiaries } from './subsidiaries'
 
 /** Who can be hired for the jobs in a factory. There is always someone free of each grade. */
 
 const NUMBER_SIGN = '~'
+
+const getModelId = (id: string): string => id.split(NUMBER_SIGN)[0] ?? id
 
 /** FNV-1a: the same number for the same text, always. */
 const hashText = (text: string): number =>
@@ -44,6 +49,15 @@ function getEmployedIds(state: GameState): ReadonlySet<string> {
   ])
 }
 
+function getModels(slot: string): readonly FactoryManager[] {
+  if (slot === MANAGER_SLOT) return MANAGER_CANDIDATES
+  return getSlotRegion(slot) ? LEADER_CANDIDATES : (KEY_CANDIDATES[slot] ?? [])
+}
+
+/** The character of a leader. See `LEADER_CANDIDATES`. */
+export const getLeaderLeanings = ({ id }: Pick<FactoryManager, 'id'>): Leanings =>
+  LEADER_CANDIDATES.find((model) => model.id === getModelId(id))?.leanings ?? {}
+
 /**
  * One person per grade, the lowest first. Whoever has the job now stands in for their
  * grade. `siteId` is the plant, for a job that every plant has.
@@ -52,9 +66,9 @@ export function getKeyCandidates(state: GameState, slot: string, siteId?: number
   const factory = getMainCompany(state)?.factory
   const current = factory && getKeyPersonIn(factory, slot, siteId)
   const employed = getEmployedIds(state)
-  const models = slot === MANAGER_SLOT ? MANAGER_CANDIDATES : (KEY_CANDIDATES[slot] ?? [])
+  const models = getModels(slot)
   return models.map((model) => {
-    if (current?.id.split(NUMBER_SIGN)[0] === model.id) return current
+    if (current && getModelId(current.id) === model.id) return current
     let candidate = model
     for (let number = 2; employed.has(candidate.id); number++) candidate = createStandIn(model, number)
     return candidate

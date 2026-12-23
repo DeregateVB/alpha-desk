@@ -14,7 +14,6 @@ import {
 } from '../data/config'
 import { GOODS_BY_ID, TRANSPORT_ID } from '../data/goods'
 import { INDUSTRIES } from '../data/industries'
-import { SITE_TIERS } from '../data/sites'
 import { SITE_UPGRADES } from '../data/siteUpgrades'
 import { WORKER_TIERS } from '../data/workers'
 import type {
@@ -25,7 +24,6 @@ import type {
   GameState,
   IndustryDefinition,
   ProductBranch,
-  SiteTier,
   SiteUpgrade,
 } from '../types/game'
 import { getBrandView, type BrandView } from './brandView'
@@ -54,10 +52,9 @@ import {
   getRetoolCost,
   getSiteBranch,
   getLeadership,
-  getLineSlots,
   getListingProfit,
   getMainCompany,
-  getPermitDays,
+  getSiteCost,
   getSiteSlots,
   getSiteTier,
   getUpgradeCost,
@@ -70,6 +67,8 @@ import { getCompanySeats, getPlantViews, type PlantView, type SeatView } from '.
 import { getLineDemand } from './products'
 import { getBranchViews, type BranchView } from './productsView'
 import { getExtraResearch } from './research'
+import { getRegionViews, type RegionView } from './regionView'
+import { getRegion } from './regions'
 import { getFloat, getHeldShare, getScarcity } from './supply'
 import { countWorkers, getPeopleNeeded } from './workforce'
 
@@ -116,7 +115,8 @@ export interface FactoryView {
   sites: SiteView[]
   conditions: ConditionsView
   freight: FreightView
-  permits: PermitView[]
+  /** Where plants are and could be, home first. */
+  regions: RegionView[]
   hasManager: boolean
   /** Every plant that is built, with its team. */
   plants: PlantView[]
@@ -204,6 +204,7 @@ export interface SiteView {
   id: number
   name: string
   siteName: string
+  regionName: string
   area: number
   status: FactorySite['status']
   /** Until the permit arrives. */
@@ -223,13 +224,6 @@ export interface SiteView {
   maxBuy: number
   /** Empty until the site is open. */
   upgrades: SiteUpgradeView[]
-}
-
-export interface PermitView {
-  tier: SiteTier
-  days: number
-  slots: number
-  canApply: boolean
 }
 
 export interface DepartmentView {
@@ -312,6 +306,7 @@ export function getFactoryView(state: GameState): FactoryView | null {
       { label: 'Cleaners', annual: costs.cleaners },
       { label: 'Plant managers', annual: costs.managers },
       { label: 'Other key people', annual: costs.keyPeople },
+      { label: 'Leaders of regions', annual: costs.leaders },
       { label: 'Interest', annual: costs.interest },
       { label: 'Shipping contracts', annual: freight.contractsAnnual },
       { label: 'Own trucks', annual: freight.fleetAnnual },
@@ -346,11 +341,7 @@ export function getFactoryView(state: GameState): FactoryView | null {
         .sort((a, b) => Math.abs(b.change) - Math.abs(a.change)),
     },
     freight: getFreightView(state, company, factory),
-    permits: SITE_TIERS.map((tier) => {
-      const slots = getLineSlots(getBranch(factory, mainGood), tier)
-      const days = getPermitDays(factory, tier)
-      return { tier, days, slots, canApply: slots > 0 && cash >= tier.permitFee }
-    }),
+    regions: getRegionViews(state, factory, cash),
     hasManager: hasManager(factory),
     plants: getPlantViews(state, factory, cash),
     companySeats: getCompanySeats(state, factory, cash),
@@ -460,6 +451,7 @@ function getSiteView(
   cash: number,
 ): SiteView {
   const tier = getSiteTier(site)
+  const cost = getSiteCost(tier, getRegion(site))
   const slots = getSiteSlots(factory, site)
   const product = getSiteBranch(factory, site)
   const { line } = product
@@ -468,11 +460,12 @@ function getSiteView(
     id: site.id,
     name: getPlantName(site),
     siteName: tier.name,
+    regionName: getRegion(site).name,
     area: tier.area,
     status: site.status,
     daysLeft: daysUntil(state, site.permitTick),
-    cost: tier.cost,
-    canOpen: site.status === 'permitted' && cash >= tier.cost,
+    cost,
+    canOpen: site.status === 'permitted' && cash >= cost,
     product,
     otherProducts: getBranches(getIndustry(factory))
       .filter(({ goodId }) => goodId !== product.goodId)

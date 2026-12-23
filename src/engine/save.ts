@@ -29,6 +29,7 @@ import { SECTORS } from '../data/sectors'
 import { KEY_POSTS } from '../data/keyPeople'
 import { MANAGEMENT_POSTS } from '../data/management'
 import { MINES_BY_ID } from '../data/mines'
+import { REGIONS_BY_ID } from '../data/regions'
 import { SITE_TIERS_BY_ID } from '../data/sites'
 import { SITE_UPGRADES_BY_ID } from '../data/siteUpgrades'
 import { ARCHETYPES_BY_ID, CANDIDATES_BY_ID } from '../data/staff'
@@ -66,6 +67,7 @@ import type {
   MineClaim,
   SupplyContract,
   FactorySite,
+  RegionState,
   Fleet,
   FreightContract,
   Find,
@@ -132,6 +134,7 @@ import { clampPrice, computeEtfPrice } from './market'
 import { dropBrokenOwners } from './ownership'
 import { getFreeHolding, SHARE_ROUNDING } from './positions'
 import { createRecruits } from './recruits'
+import { LEADER_ROLE, LED_REGIONS } from './regions'
 import { saveStorage } from './saveStorage'
 import { cleanPlan } from './skillTree'
 import { createStaffMember, isValidAssignment } from './staffMember'
@@ -833,13 +836,15 @@ function hydrateCompanies(raw: unknown, { stocks }: Market): Record<CompanyId, C
 function hydrateFactory(saved: RawRecord): FactoryState {
   const fresh = createFactory(INDUSTRIES_BY_ID.get(String(saved.industryId)) ?? INDUSTRIES[0])
   const sites = (Array.isArray(saved.sites) ? saved.sites : []).flatMap((entry): FactorySite[] => {
-    const { id, tierId, productId, status, permitTick, lines, building, upgrades, team } = toRecord(entry)
+    const { id, tierId, regionId, productId, status, permitTick, lines, building, upgrades, team } =
+      toRecord(entry)
     if (typeof id !== 'number' || typeof tierId !== 'string' || !SITE_TIERS_BY_ID.has(tierId)) return []
     if (status !== 'applied' && status !== 'permitted' && status !== 'open') return []
     return [
       {
         id,
         tierId,
+        ...(typeof regionId === 'string' && REGIONS_BY_ID.has(regionId) && { regionId }),
         ...(typeof productId === 'string' && { productId }),
         status,
         permitTick: toNumber(permitTick, 0, 0),
@@ -856,6 +861,7 @@ function hydrateFactory(saved: RawRecord): FactoryState {
     industryId: fresh.industryId,
     sites,
     keyPeople: hydrateKeyPeople(saved.keyPeople, KEY_POSTS.filter(({ scope }) => scope === 'company')),
+    regions: hydrateRegions(saved.regions),
     loan: toNumber(saved.loan, fresh.loan, 0),
     mood: Math.min(1, toNumber(saved.mood, fresh.mood, 0)),
     cleanliness: Math.min(1, toNumber(saved.cleanliness, fresh.cleanliness, 0)),
@@ -865,6 +871,23 @@ function hydrateFactory(saved: RawRecord): FactoryState {
     fleet: hydrateFleet(saved.fleet),
     pace: toNumber(saved.pace, fresh.pace, 0),
   })
+}
+
+function hydrateRegions(raw: unknown): FactoryState['regions'] {
+  const saved = toRecord(raw)
+  return Object.fromEntries(
+    LED_REGIONS.filter(({ id }) => Object.hasOwn(saved, id)).map(({ id }): [string, RegionState] => {
+      const { leader, reviewTick, rngState } = toRecord(saved[id])
+      return [
+        id,
+        complete<RegionState>({
+          leader: hydrateKeyPerson(leader, LEADER_ROLE),
+          reviewTick: toNumber(reviewTick, 0, 0),
+          rngState: typeof rngState === 'number' ? toNumber(rngState, 1, 0) >>> 0 : null,
+        }),
+      ]
+    }),
+  )
 }
 
 function hydrateTeam(raw: unknown): PlantTeam {

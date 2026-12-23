@@ -1,4 +1,13 @@
-import { AWAY_SKILL, AWAY_STRETCH, MAX_SKILL, MIN_SKILL, SIDE_JOB_SKILL } from '../data/config'
+import {
+  AWAY_SKILL,
+  AWAY_STRETCH,
+  FAR_AWAY_SKILL,
+  LEADER_REACH,
+  LEADER_STRETCH,
+  MAX_SKILL,
+  MIN_SKILL,
+  SIDE_JOB_SKILL,
+} from '../data/config'
 import { KEY_POSTS } from '../data/keyPeople'
 import type {
   FactoryDuty,
@@ -9,6 +18,7 @@ import type {
   PlantTeam,
 } from '../types/game'
 import { getPlantModifiers } from './keyPeople'
+import { getRegion, getRegionSites, getSiteLeader, HOME_REGION } from './regions'
 
 /**
  * Every site is a plant with a team of its own, and some jobs serve the whole company.
@@ -25,14 +35,15 @@ export const hasManager = ({ sites }: FactoryState): boolean =>
   sites.some(({ team }) => team.manager !== null)
 
 /**
- * The largest plant with a manager. Its people help out where nobody else is. If the
+ * The largest plant with a manager, at home if there is one. Its people help out where nobody else is. If the
  * player ever picks it, their choice goes here. Undefined without any site.
  */
 export function getMainSite({ sites }: FactoryState): FactorySite | undefined {
-  const rank = ({ team, status, lines }: FactorySite): number[] => [
-    team.manager ? 1 : 0,
-    status === 'open' ? 1 : 0,
-    lines,
+  const rank = (site: FactorySite): number[] => [
+    site.team.manager ? 1 : 0,
+    site.status === 'open' ? 1 : 0,
+    getRegion(site) === HOME_REGION ? 1 : 0,
+    site.lines,
   ]
   return sites.reduce<FactorySite | undefined>((best, site) => {
     if (!best) return site
@@ -67,24 +78,47 @@ export function averageOverPlants(
 export interface DutyHolder {
   person: KeyPerson
   skill: number
-  /** `job`: it is their job. `side`: they do it beside their own. `away`: from the main plant. */
-  how: 'job' | 'side' | 'away'
+  /**
+   * `job`: it is their job. `side`: they do it beside their own. `region`: they lead the
+   * region. `away`: from the main plant.
+   */
+  how: 'job' | 'side' | 'region' | 'away'
 }
 
 const clampSkill = (skill: number): number => Math.min(MAX_SKILL, Math.max(MIN_SKILL, skill))
 
-const fromAway = (factory: FactoryState, { person, skill }: DutyHolder): DutyHolder => {
-  const plants = factory.sites.filter(({ lines, team }) => lines > 0 && !team.manager).length
-  const share = AWAY_SKILL * AWAY_STRETCH ** Math.max(0, plants - 1)
+/** Plants that someone has to look after on top of their own work. */
+const countUnled = (sites: readonly FactorySite[]): number =>
+  sites.filter(({ lines, team }) => lines > 0 && !team.manager).length
+
+/** Leaders take work off the main plant, so theirs do not count here. */
+const fromAway = (factory: FactoryState, site: FactorySite, { person, skill }: DutyHolder): DutyHolder => {
+  const plants = countUnled(factory.sites.filter((other) => !getSiteLeader(factory, other)))
+  const main = getMainSite(factory)
+  const distance = main && getRegion(main) !== getRegion(site) ? FAR_AWAY_SKILL : 1
+  const share = AWAY_SKILL * distance * AWAY_STRETCH ** Math.max(0, plants - 1)
   return { person, skill: clampSkill(skill * share), how: 'away' }
 }
+
+const fromLeader = (factory: FactoryState, site: FactorySite): DutyHolder | null => {
+  const person = getSiteLeader(factory, site)
+  if (!person) return null
+  const plants = countUnled(getRegionSites(factory, getRegion(site)))
+  const share = LEADER_REACH * LEADER_STRETCH ** Math.max(0, plants - 1)
+  return { person, skill: clampSkill(person.skill * share), how: 'region' }
+}
+
+/** The better one of two who could look after a plant. */
+const pickBetter = (a: DutyHolder | null, b: DutyHolder | null): DutyHolder | null =>
+  a && b ? (b.skill > a.skill ? b : a) : (a ?? b)
 
 /** Who runs a plant. Null if no plant has a manager. */
 export function getPlantLead(factory: FactoryState, site: FactorySite): DutyHolder | null {
   const { manager } = site.team
   if (manager) return { person: manager, skill: manager.skill, how: 'job' }
   const main = getMainSite(factory)?.team.manager
-  return main ? fromAway(factory, { person: main, skill: main.skill, how: 'job' }) : null
+  const away = main ? fromAway(factory, site, { person: main, skill: main.skill, how: 'job' }) : null
+  return pickBetter(fromLeader(factory, site), away)
 }
 
 const findPost = (duty: FactoryDuty): KeyPost | undefined =>
@@ -109,11 +143,19 @@ const fromMainPlant: DutySource = (factory, site, duty) => {
   const main = getMainSite(factory)
   if (!main || main.id === site.id) return null
   const holder = fromJob(factory, main, duty) ?? fromManager(factory, main, duty)
-  return holder && fromAway(factory, holder)
+  return holder && fromAway(factory, site, holder)
 }
 
-/** The first one that has somebody counts. A regional leader would be one more entry. */
-const DUTY_SOURCES: readonly DutySource[] = [fromJob, fromManager, fromMainPlant]
+/** The leader of the region or the main plant, whoever does it better. */
+const fromOutside: DutySource = (factory, site, duty) => {
+  const leader = fromLeader(factory, site)
+  const { sideJobMult } = getPlantModifiers(factory, site)
+  const skill = leader && clampSkill(leader.skill * sideJobMult)
+  return pickBetter(leader && skill !== null ? { ...leader, skill } : null, fromMainPlant(factory, site, duty))
+}
+
+/** The first one that has somebody counts. */
+const DUTY_SOURCES: readonly DutySource[] = [fromJob, fromManager, fromOutside]
 
 /** Who does a duty at a plant. Null if nobody does. */
 export function getDutyHolder(
