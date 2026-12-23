@@ -6,14 +6,18 @@ import {
   MAX_STAFF_LEVEL,
   SALARY_RAISE_PER_LEVEL,
 } from '../data/config'
+import { KEY_POSTS_BY_ID } from '../data/keyPeople'
 import type {
   FactoryManager,
   FactoryModifiers,
+  FactorySite,
   FactoryState,
   KeyPerson,
+  PlantTeam,
   SkillBranch,
 } from '../types/game'
 import { getPerks } from './person'
+import { averageOverPlants, getMainSite } from './plants'
 import { followPlan, getPointsIn } from './skillTree'
 import { stackModifiers, stackMults } from './stacking'
 import { getXpToNextLevel } from './staffMember'
@@ -36,27 +40,78 @@ export const createKeyPerson = (profile: FactoryManager, role: string): KeyPerso
   skillPlan: [],
 })
 
-export const getKeyPeople = ({ manager, keyPeople }: FactoryState): KeyPerson[] =>
+/** One job that somebody has. `siteId` is null for a job that serves the whole company. */
+export interface Seat {
+  slot: string
+  siteId: number | null
+  person: KeyPerson
+}
+
+const getTeamPeople = ({ manager, keyPeople }: PlantTeam): KeyPerson[] =>
   manager ? [manager, ...Object.values(keyPeople)] : Object.values(keyPeople)
 
-export const getKeyPersonIn = (factory: FactoryState, slot: string): KeyPerson | undefined =>
-  slot === MANAGER_SLOT
-    ? (factory.manager ?? undefined)
-    : Object.hasOwn(factory.keyPeople, slot)
-      ? factory.keyPeople[slot]
-      : undefined
+/** Everyone with a job, plant by plant, then those who serve the whole company. */
+export const getSeats = ({ sites, keyPeople }: FactoryState): Seat[] => [
+  ...sites.flatMap(({ id: siteId, team }): Seat[] => [
+    ...(team.manager ? [{ slot: MANAGER_SLOT, siteId, person: team.manager }] : []),
+    ...Object.entries(team.keyPeople).map(([slot, person]) => ({ slot, siteId, person })),
+  ]),
+  ...Object.entries(keyPeople).map(([slot, person]) => ({ slot, siteId: null, person })),
+]
+
+export const getKeyPeople = (factory: FactoryState): KeyPerson[] =>
+  getSeats(factory).map(({ person }) => person)
+
+export const isPlantSlot = (slot: string): boolean =>
+  slot === MANAGER_SLOT || KEY_POSTS_BY_ID.get(slot)?.scope === 'plant'
+
+/** The plant that a job is at: the main one if none is named. Undefined if there is no such plant. */
+export const findSeatSite = (factory: FactoryState, siteId?: number): FactorySite | undefined =>
+  siteId === undefined ? getMainSite(factory) : factory.sites.find(({ id }) => id === siteId)
+
+/** Who has a job. `siteId` only matters for jobs at a plant. */
+export function getKeyPersonIn(
+  factory: FactoryState,
+  slot: string,
+  siteId?: number,
+): KeyPerson | undefined {
+  const team = isPlantSlot(slot) ? findSeatSite(factory, siteId)?.team : { ...factory, manager: null }
+  if (slot === MANAGER_SLOT) return team?.manager ?? undefined
+  return team && Object.hasOwn(team.keyPeople, slot) ? team.keyPeople[slot] : undefined
+}
+
+/** Gives a job to someone, or to nobody. The same factory if there is no such plant. */
+export function setKeyPerson(
+  factory: FactoryState,
+  slot: string,
+  siteId: number | undefined,
+  person: KeyPerson | null,
+): FactoryState {
+  const fill = (people: PlantTeam['keyPeople']): PlantTeam['keyPeople'] => {
+    const { [slot]: _before, ...others } = people
+    return person ? { ...people, [slot]: person } : others
+  }
+  if (!isPlantSlot(slot)) return { ...factory, keyPeople: fill(factory.keyPeople) }
+  const site = findSeatSite(factory, siteId)
+  if (!site) return factory
+  const { team } = site
+  const changed =
+    slot === MANAGER_SLOT ? { ...team, manager: person } : { ...team, keyPeople: fill(team.keyPeople) }
+  return {
+    ...factory,
+    sites: factory.sites.map((other) => (other === site ? { ...site, team: changed } : other)),
+  }
+}
 
 /** Changes whoever has a job. The same factory if nobody has it. */
 export function changeKeyPerson(
   factory: FactoryState,
   slot: string,
   change: (person: KeyPerson) => KeyPerson,
+  siteId?: number,
 ): FactoryState {
-  const person = getKeyPersonIn(factory, slot)
-  if (!person) return factory
-  return slot === MANAGER_SLOT
-    ? { ...factory, manager: change(person) }
-    : { ...factory, keyPeople: { ...factory.keyPeople, [slot]: change(person) } }
+  const person = getKeyPersonIn(factory, slot, siteId)
+  return person ? setKeyPerson(factory, slot, siteId, change(person)) : factory
 }
 
 // Bonuses ---------------------------------------------------------------------
@@ -80,19 +135,53 @@ const BASE_FACTORY_MODIFIERS: Readonly<FactoryModifiers> = {
   catchUpPriceMult: 1,
 }
 
-/** Asked many times a day, and a factory is replaced when it changes, never edited. */
-const known = new WeakMap<FactoryState, Readonly<FactoryModifiers>>()
-
-/** The only place where the bonuses of a factory are combined. No factory, no bonuses. */
-export function getFactoryModifiers(factory: FactoryState | undefined): Readonly<FactoryModifiers> {
-  if (!factory) return BASE_FACTORY_MODIFIERS
-  const before = known.get(factory)
-  if (before) return before
-  const parts = getKeyPeople(factory).flatMap((person) =>
+const getParts = (people: readonly KeyPerson[]): Partial<FactoryModifiers>[] =>
+  people.flatMap((person) =>
     getPerks(person).flatMap(({ factoryModifiers }) => factoryModifiers ?? []),
   )
-  const result = stackModifiers(BASE_FACTORY_MODIFIERS, parts)
-  known.set(factory, result)
+
+const KEYS = Object.keys(BASE_FACTORY_MODIFIERS) as (keyof FactoryModifiers)[]
+
+type Known = { total?: Readonly<FactoryModifiers>; plants: Map<number, Readonly<FactoryModifiers>> }
+
+/** Asked many times a day, and a factory is replaced when it changes, never edited. */
+const known = new WeakMap<FactoryState, Known>()
+
+function remember(factory: FactoryState): Known {
+  const before = known.get(factory)
+  if (before) return before
+  const fresh: Known = { plants: new Map() }
+  known.set(factory, fresh)
+  return fresh
+}
+
+/** What a plant gets from its own team and from the people who serve the whole company. */
+export function getPlantModifiers(
+  factory: FactoryState,
+  site: FactorySite,
+): Readonly<FactoryModifiers> {
+  const { plants } = remember(factory)
+  const before = plants.get(site.id)
+  if (before) return before
+  const people = [...Object.values(factory.keyPeople), ...getTeamPeople(site.team)]
+  const result = stackModifiers(BASE_FACTORY_MODIFIERS, getParts(people))
+  plants.set(site.id, result)
+  return result
+}
+
+/**
+ * The only place where the bonuses of a factory are combined. What a team has learned
+ * counts for its own plant, so this is an average over all lines. No factory, no bonuses.
+ */
+export function getFactoryModifiers(factory: FactoryState | undefined): Readonly<FactoryModifiers> {
+  if (!factory) return BASE_FACTORY_MODIFIERS
+  const memory = remember(factory)
+  if (memory.total) return memory.total
+  const result = { ...stackModifiers(BASE_FACTORY_MODIFIERS, getParts(Object.values(factory.keyPeople))) }
+  for (const key of KEYS) {
+    result[key] = averageOverPlants(factory, (site) => getPlantModifiers(factory, site)[key]) ?? result[key]
+  }
+  memory.total = result
   return result
 }
 
@@ -117,12 +206,18 @@ export function learnForADay(person: KeyPerson, share = 1): KeyPerson {
   })
 }
 
+const teach = (people: PlantTeam['keyPeople'], share: number): PlantTeam['keyPeople'] =>
+  Object.fromEntries(Object.entries(people).map(([slot, person]) => [slot, learnForADay(person, share)]))
+
+/** People at a plant without lines have nothing to learn from. */
 export const gainExperience = (factory: FactoryState, share = 1): FactoryState => ({
   ...factory,
-  manager: factory.manager && learnForADay(factory.manager, share),
-  keyPeople: Object.fromEntries(
-    Object.entries(factory.keyPeople).map(([slot, person]) => [slot, learnForADay(person, share)]),
-  ),
+  keyPeople: teach(factory.keyPeople, share),
+  sites: factory.sites.map((site) => {
+    if (site.lines === 0) return site
+    const { manager, keyPeople } = site.team
+    return { ...site, team: { manager: manager && learnForADay(manager, share), keyPeople: teach(keyPeople, share) } }
+  }),
 })
 
 /** Expensive on purpose. Counts the plain wage, so that no perk makes it cheaper. */

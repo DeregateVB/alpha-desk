@@ -15,6 +15,7 @@ import { getEntryLevel, getExtraResearch, getResearchCost } from '../src/engine/
 import { migrateSave } from '../src/engine/save'
 import { getSkillTree } from '../src/engine/skillTree'
 import { createInitialState } from '../src/engine/state'
+import { createTeam } from '../src/engine/plants'
 import type { CompanyState, GameState, GoodsState, SkillBranch } from '../src/types/game'
 import { runDays } from './helpers'
 
@@ -141,7 +142,12 @@ test('the player picks an effort, and a broken save keeps nothing impossible', (
   const founded = foundCompany(createInitialState(1), 'clothing', 'Mine')
   if (!founded.ok) throw new Error(founded.error)
   expect(setDepartmentEffort(founded.state, 'research', 2).ok).toBe(false)
-  const hired = hireManager(founded.state, MANAGER_CANDIDATES[0]?.id ?? '')
+  const company = getMainCompany(founded.state)
+  if (!company) throw new Error('No company')
+  const site = { id: 1, tierId: 'workshop', status: 'open' as const, permitTick: 0, lines: 0, building: [], upgrades: [], team: createTeam() }
+  const open = { ...company.company, factory: { ...company.factory, sites: [site] } }
+  const built = { ...founded.state, companies: { ...founded.state.companies, [company.id]: open } }
+  const hired = hireManager(built, MANAGER_CANDIDATES[0]?.id ?? '')
   if (!hired.ok) throw new Error(hired.error)
   const { state } = hired
   const set = setDepartmentEffort(state, 'research', 2)

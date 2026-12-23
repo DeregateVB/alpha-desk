@@ -60,6 +60,7 @@ import type {
   FreightContract,
   Find,
   FactoryState,
+  PlantTeam,
   GameSpeed,
   GameState,
   GoodQuality,
@@ -103,6 +104,7 @@ import { createFactory } from './factory'
 import { CEO_ROLE } from './management'
 import { cleanItems, FEAT_IDS } from './items'
 import { MANAGER_SLOT } from './keyPeople'
+import { hasManager } from './plants'
 import { createFund } from './fund'
 import { clampGoodPrice, createGoods } from './goods'
 import { getMarket, isKnownAsset, type Market } from './listings'
@@ -111,6 +113,7 @@ import { clampPrice, computeEtfPrice } from './market'
 import { dropBrokenOwners } from './ownership'
 import { getFreeHolding, SHARE_ROUNDING } from './positions'
 import { createRecruits } from './recruits'
+import { saveStorage } from './saveStorage'
 import { cleanPlan } from './skillTree'
 import { createStaffMember, isValidAssignment } from './staffMember'
 import { createInitialState, SAVE_VERSION } from './state'
@@ -180,6 +183,31 @@ const MIGRATIONS: Readonly<Record<number, (save: RawRecord) => RawRecord>> = {
     }
     return { ...rest, saveVersion: 5, assets, automation, accounts: { firm } }
   },
+  // Version 6 gives every plant its own team. The one team of a factory moves to the
+  // plant with the most lines, except for those who serve the whole company.
+  5: (save) => {
+    const companies: RawRecord = {}
+    for (const [id, value] of Object.entries(toRecord(save.companies))) {
+      const company = toRecord(value)
+      companies[id] = isRecord(company.factory)
+        ? { ...company, factory: moveTeamToPlant(company.factory) }
+        : value
+    }
+    return { ...save, saveVersion: 6, companies }
+  },
+}
+
+function moveTeamToPlant({ manager, keyPeople, ...factory }: RawRecord): RawRecord {
+  const { floor, hiring, ...others } = toRecord(keyPeople)
+  const sites = (Array.isArray(factory.sites) ? factory.sites : []).map(toRecord)
+  const most = Math.max(...sites.map(({ lines }) => toNumber(lines, 0)))
+  const main = sites.find(({ lines }) => toNumber(lines, 0) === most)
+  const team = { manager, keyPeople: { floor, hiring } }
+  return {
+    ...factory,
+    keyPeople: others,
+    sites: sites.map((site) => (site === main ? { ...site, team } : site)),
+  }
 }
 
 const isRecord = (value: unknown): value is RawRecord =>
@@ -733,7 +761,7 @@ function hydrateCompanies(raw: unknown, { stocks }: Market): Record<CompanyId, C
       trust: Math.min(1, toNumber(trust, 1, 0)),
       lines: hydrateLines(lines, listed?.lines ?? []),
       workers: isRecord(workers) ? hydrateWorkers(workers) : null,
-      departments: hydrateDepartments(departments, isRecord(factory) && isRecord(factory.manager)),
+      departments: hydrateDepartments(departments, isRecord(factory) && hasManager(hydrateFactory(factory))),
       lossDays: Math.floor(toNumber(lossDays, 0, 0)),
       ...(toNumber(fixedCostsAnnual, 0, 0) > 0 && { fixedCostsAnnual: Number(fixedCostsAnnual) }),
       ...(isRecord(factory) && { factory: hydrateFactory(factory) }),
@@ -762,7 +790,7 @@ function hydrateCompanies(raw: unknown, { stocks }: Market): Record<CompanyId, C
 function hydrateFactory(saved: RawRecord): FactoryState {
   const fresh = createFactory(INDUSTRIES_BY_ID.get(String(saved.industryId)) ?? INDUSTRIES[0])
   const sites = (Array.isArray(saved.sites) ? saved.sites : []).flatMap((entry): FactorySite[] => {
-    const { id, tierId, status, permitTick, lines, building, upgrades } = toRecord(entry)
+    const { id, tierId, status, permitTick, lines, building, upgrades, team } = toRecord(entry)
     if (typeof id !== 'number' || typeof tierId !== 'string' || !SITE_TIERS_BY_ID.has(tierId)) return []
     if (status !== 'applied' && status !== 'permitted' && status !== 'open') return []
     return [
@@ -776,14 +804,14 @@ function hydrateFactory(saved: RawRecord): FactoryState {
         upgrades: [...new Set(Array.isArray(upgrades) ? upgrades : [])].filter(
           (upgrade): upgrade is string => SITE_UPGRADES_BY_ID.has(upgrade as string),
         ),
+        team: hydrateTeam(team),
       },
     ]
   })
   return {
     ...fresh,
     sites,
-    manager: hydrateKeyPerson(saved.manager, MANAGER_SLOT),
-    keyPeople: hydrateKeyPeople(saved.keyPeople, KEY_POSTS),
+    keyPeople: hydrateKeyPeople(saved.keyPeople, KEY_POSTS.filter(({ scope }) => scope === 'company')),
     loan: toNumber(saved.loan, fresh.loan, 0),
     mood: Math.min(1, toNumber(saved.mood, fresh.mood, 0)),
     cleanliness: Math.min(1, toNumber(saved.cleanliness, fresh.cleanliness, 0)),
@@ -792,6 +820,14 @@ function hydrateFactory(saved: RawRecord): FactoryState {
     freight: hydrateFreight(saved.freight),
     fleet: hydrateFleet(saved.fleet),
     pace: toNumber(saved.pace, fresh.pace, 0),
+  }
+}
+
+function hydrateTeam(raw: unknown): PlantTeam {
+  const { manager, keyPeople } = toRecord(raw)
+  return {
+    manager: hydrateKeyPerson(manager, MANAGER_SLOT),
+    keyPeople: hydrateKeyPeople(keyPeople, KEY_POSTS.filter(({ scope }) => scope === 'plant')),
   }
 }
 
@@ -1268,10 +1304,20 @@ export function migrateSave(raw: unknown): GameState | null {
   return hydrate(save)
 }
 
+/** Reads the text of a save. Returns null when there is nothing usable in it. */
+export function parseSave(text: string): GameState | null {
+  try {
+    return migrateSave(JSON.parse(text))
+  } catch {
+    // Not JSON, or a migration failed.
+    return null
+  }
+}
+
 /** Returns false when storage is full or blocked. */
 export function saveGame(state: GameState): boolean {
   try {
-    localStorage.setItem(SAVE_KEY, JSON.stringify(state))
+    saveStorage.write(SAVE_KEY, JSON.stringify(state))
     return true
   } catch {
     return false
@@ -1282,20 +1328,16 @@ export function saveGame(state: GameState): boolean {
 export function loadGame(): GameState | null {
   let text: string | null
   try {
-    text = localStorage.getItem(SAVE_KEY)
+    text = saveStorage.read(SAVE_KEY)
   } catch {
     return null
   }
   if (text === null) return null
 
+  const state = parseSave(text)
+  if (state) return state
   try {
-    const state = migrateSave(JSON.parse(text))
-    if (state) return state
-  } catch {
-    // Not JSON, or a migration failed. Back it up below.
-  }
-  try {
-    localStorage.setItem(BACKUP_KEY, text)
+    saveStorage.write(BACKUP_KEY, text)
   } catch {
     // Storage is full. Nothing more can be done.
   }

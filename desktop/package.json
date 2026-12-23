@@ -1,0 +1,52 @@
+{
+  "name": "alpha-desk-desktop",
+  "productName": "Alpha Desk",
+  "description": "Alpha Desk as a desktop app",
+  "author": "Alpha Desk",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "main": "main.js",
+  "scripts": {
+    "game": "npm --prefix .. run build",
+    "start": "npm run game && electron .",
+    "package": "npm run game && electron-builder --win --publish never"
+  },
+  "build": {
+    "appId": "com.alphadesk.game",
+    "files": [
+      "main.js",
+      "preload.cjs",
+      {
+        "from": "../dist",
+        "to": "game"
+      }
+    ],
+    "icon": "icon.png",
+    "electronLanguages": [
+      "en-US"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "nsis": {
+      "artifactName": "Alpha-Desk-Setup-${version}.${ext}",
+      "deleteAppDataOnUninstall": false
+    },
+    "directories": {
+      "output": "out"
+    }
+  },
+  "devDependencies": {
+    "electron": "45.8.2",
+    "electron-builder": "26.18.0",
+    "playwright-core": "1.66.1"
+  }
+}

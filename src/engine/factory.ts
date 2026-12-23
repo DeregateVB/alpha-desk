@@ -3,21 +3,16 @@ import {
   DAYS_PER_YEAR,
   LISTING_PROFIT_OF_LOAN,
   LOAN_INTEREST_ANNUAL,
-  MAX_SKILL,
-  MIN_SKILL,
   NORMAL_MOOD,
   PACE_WEAR,
-  SIDE_JOB_SKILL,
   TICKS_PER_DAY,
 } from '../data/config'
 import { INDUSTRIES, INDUSTRIES_BY_ID } from '../data/industries'
-import { KEY_POSTS } from '../data/keyPeople'
 import { SITE_TIERS, SITE_TIERS_BY_ID } from '../data/sites'
 import { LEADERSHIP } from '../data/skillCurves'
 import type {
   CompanyId,
   CompanyState,
-  FactoryDuty,
   KeyPerson,
   FactorySite,
   FactoryState,
@@ -29,18 +24,18 @@ import type {
 import type { CompanyEffects } from './companyEffects'
 import { getDirtOutput, getMoodWork, getSiteUpgrades, getWear } from './conditions'
 import { readCurve } from './decision'
-import { getFactoryModifiers, getKeySalary } from './keyPeople'
+import { getKeySalary, getPlantModifiers } from './keyPeople'
 import { getControl } from './ownership'
+import { averageOverPlants, getDutyHolder, getMainSite } from './plants'
 
 /**
- * Facts about sites, production lines and the people who run them. Any company can
- * have a factory. What happens over time is in `factoryStage.ts`.
+ * Facts about sites, production lines and what they cost. Any company can have a
+ * factory. Who does what in it is in `plants.ts`. What happens over time is in `factoryStage.ts`.
  */
 
 export const createFactory = ({ id, foundingLoan }: IndustryDefinition): FactoryState => ({
   industryId: id,
   sites: [],
-  manager: null,
   keyPeople: {},
   loan: foundingLoan,
   mood: NORMAL_MOOD,
@@ -82,20 +77,25 @@ export const countLines = ({ sites }: FactoryState): number =>
 export const getPermitDays = (factory: FactoryState, tier: SiteTier): number =>
   Math.round(tier.permitDays * getIndustry(factory).permitTimeMult)
 
-/** What the lines can make in a year at the current pace and in today's dirt, at normal prices. */
-export const getLineOutput = (factory: FactoryState): number =>
-  countLines(factory) *
+/** What the lines of a plant can make in a year at the current pace and in today's dirt, at normal prices. */
+export const getSiteOutput = (factory: FactoryState, site: FactorySite): number =>
+  site.lines *
   getIndustry(factory).line.revenueAnnual *
   factory.pace *
   getDirtOutput(factory) *
-  getFactoryModifiers(factory).lineOutputMult
+  getPlantModifiers(factory, site).lineOutputMult
+
+export const getLineOutput = (factory: FactoryState): number =>
+  factory.sites.reduce((sum, site) => sum + getSiteOutput(factory, site), 0)
 
 export const getLineUpkeep = (factory: FactoryState): number =>
-  countLines(factory) *
   getIndustry(factory).line.upkeepAnnual *
   factory.pace ** PACE_WEAR *
   getWear(factory) *
-  getFactoryModifiers(factory).lineUpkeepMult
+  factory.sites.reduce(
+    (sum, site) => sum + site.lines * getPlantModifiers(factory, site).lineUpkeepMult,
+    0,
+  )
 
 export const getUpgradeCost = (site: FactorySite, { costShare }: SiteUpgrade): number =>
   getSiteTier(site).cost * costShare
@@ -106,20 +106,25 @@ const getSiteUpkeep = (site: FactorySite): number =>
 
 /** What a factory costs per year besides its products. */
 export function getFactoryCosts(factory: FactoryState) {
-  const { siteUpkeepMult, keySalaryMult } = getFactoryModifiers(factory)
-  const pay = (people: KeyPerson[]) =>
-    people.reduce((sum, person) => sum + getKeySalary(person), 0) * keySalaryMult
+  const pay = (people: (KeyPerson | null)[], site: FactorySite | undefined) =>
+    people.reduce((sum, person) => sum + (person ? getKeySalary(person) : 0), 0) *
+    (site ? getPlantModifiers(factory, site).keySalaryMult : 1)
+  const { sites } = factory
   return {
-    sites:
-      siteUpkeepMult *
-      factory.sites.reduce(
-        (sum, site) => sum + (site.status === 'open' ? getSiteUpkeep(site) : 0),
+    sites: sites
+      .filter(({ status }) => status === 'open')
+      .reduce(
+        (sum, site) => sum + getSiteUpkeep(site) * getPlantModifiers(factory, site).siteUpkeepMult,
         0,
       ),
     lines: getLineUpkeep(factory),
     cleaners: factory.cleaners * CLEANER_WAGE_ANNUAL,
-    manager: pay(factory.manager ? [factory.manager] : []),
-    keyPeople: pay(Object.values(factory.keyPeople)),
+    managers: sites.reduce((sum, site) => sum + pay([site.team.manager], site), 0),
+    // Those who serve the whole company work at the main plant.
+    keyPeople: sites.reduce(
+      (sum, site) => sum + pay(Object.values(site.team.keyPeople), site),
+      pay(Object.values(factory.keyPeople), getMainSite(factory)),
+    ),
     interest: factory.loan * LOAN_INTEREST_ANNUAL,
   }
 }
@@ -136,30 +141,20 @@ export function getFactoryEffects({
   }
 }
 
-/** Who has the job that a duty belongs to. Undefined: nobody, so the manager helps out. */
-const getKeyPerson = ({ keyPeople }: FactoryState, duty: FactoryDuty): KeyPerson | undefined => {
-  const post = KEY_POSTS.find(({ id, duties }) => duties.includes(duty) && keyPeople[id])
-  return post && keyPeople[post.id]
-}
-
-/** How well a duty is done. Null if there is nobody at all. */
-export function getDutySkill(factory: FactoryState, duty: FactoryDuty): number | null {
-  const person = getKeyPerson(factory, duty)
-  if (person) return person.skill
-  if (!factory.manager) return null
-  const skill = factory.manager.skill * SIDE_JOB_SKILL * getFactoryModifiers(factory).sideJobMult
-  return Math.min(MAX_SKILL, Math.max(MIN_SKILL, skill))
-}
-
-/** How much ordinary workers get done with their boss and in their mood. 1 = normal. */
-export function getLeadership({ factory }: CompanyState): number {
-  const skill = factory ? getDutySkill(factory, 'leadership') : null
+/** How much ordinary workers at a plant get done with whoever leads them there. 1 = normal. */
+export function getPlantLeadership(factory: FactoryState, site: FactorySite): number {
+  const leader = getDutyHolder(factory, site, 'leadership')
   return (
-    (skill === null ? 1 : readCurve(LEADERSHIP, skill)) *
-    getFactoryModifiers(factory).workMult *
-    (factory ? getMoodWork(factory) : 1)
+    (leader ? readCurve(LEADERSHIP, leader.skill) : 1) * getPlantModifiers(factory, site).workMult
   )
 }
+
+/** How much ordinary workers get done with their bosses and in their mood. 1 = normal. */
+export const getLeadership = ({ factory }: CompanyState): number =>
+  factory
+    ? (averageOverPlants(factory, (site) => getPlantLeadership(factory, site)) ?? 1) *
+      getMoodWork(factory)
+    : 1
 
 export const daysUntil = (state: Pick<GameState, 'tick'>, tick: number): number =>
   Math.max(0, Math.ceil((tick - state.tick) / TICKS_PER_DAY))

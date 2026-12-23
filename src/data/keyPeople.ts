@@ -5,6 +5,7 @@ import type { FactoryManager, KeyPost } from '../types/game'
  * `duties` with their own skill. Until then the manager does them on the side, and
  * worse. To add a job, append it here and give it a duty that nobody else has. To
  * remove one, delete it: the manager takes over, and saves drop whoever had it.
+ * `scope` says whether each plant can have one, or the company needs only one.
  *
  * Wages rise far slower than what a good person brings to a large factory, but are too
  * much for a small one. People who are gone from a list keep their job in a save.
@@ -13,35 +14,44 @@ export const KEY_POSTS: readonly KeyPost[] = [
   {
     id: 'floor',
     name: 'Floor manager',
-    description: 'Leads the workers, so they get more done, and sets the pace of the lines.',
+    scope: 'plant',
+    description: 'Leads the workers of a plant, so they get more done, and sets the pace of the lines.',
     duties: ['leadership', 'production'],
   },
   {
     id: 'hiring',
     name: 'Hiring manager',
-    description: 'Hires and fires workers as orders change. A good one finds people who are trained already. Takes care of the cleaners too.',
+    scope: 'plant',
+    description: 'Hires and fires workers of a plant as orders change. A good one finds people who are trained already. Takes care of the cleaners too.',
     duties: ['hiring', 'cleaning'],
   },
   {
     id: 'training',
     name: 'Training officer',
+    scope: 'company',
     description: 'Picks the courses for workers. A good one trains more people for the same budget. Has nothing to do without a training budget.',
     duties: ['training'],
   },
   {
     id: 'logistics',
     name: 'Logistics officer',
+    scope: 'company',
     description: 'Books trucks with a shipping partner. A good one needs fewer trucks for the same goods, and signs the right contracts at the right time.',
     duties: ['logistics'],
   },
   {
     id: 'technology',
     name: 'Chief technology officer',
+    scope: 'company',
     description: 'Leads the research. A good one reaches the next quality level with less money.',
     duties: ['research'],
   },
 ]
 
+/**
+ * People for each job, one per grade. Once someone has a job, `candidates.ts` offers
+ * another person of the same grade, so that there are enough for any number of plants.
+ */
 export const KEY_CANDIDATES: Readonly<Record<string, readonly FactoryManager[]>> = {
   floor: [
     { id: 'floor-bruno', name: 'Bruno Saller', skill: 22, salaryAnnual: 30_000 },

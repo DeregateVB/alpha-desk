@@ -4,6 +4,7 @@ import { getOfferedSpeeds } from '../engine/devMode'
 import { getHudView } from '../engine/selectors'
 import { gameStore, type GameSnapshot } from '../engine/store'
 import { formatMinuteRate, formatMoney, formatPercent, PER } from './format'
+import { SaveFileButtons } from './SaveFileButtons'
 
 const BUTTON = 'rounded border border-line px-3 py-1.5 text-sm hover:bg-raised'
 
@@ -85,6 +86,7 @@ export function TopHud({ snapshot }: { snapshot: GameSnapshot }) {
           >
             Save
           </button>
+          <SaveFileButtons state={state} className={BUTTON} />
           <ResetButton />
           <span role="status" className="w-24 text-xs text-muted">
             {saveStatus === 'saved' && 'Saved'}
