@@ -78,6 +78,7 @@ import type {
   Fleet,
   FreightContract,
   Find,
+  InsightState,
   FactoryState,
   PlantTeam,
   GameSpeed,
@@ -153,6 +154,7 @@ import { createStaffMember, isValidAssignment } from './staffMember'
 import { createInitialState, SAVE_VERSION } from './state'
 import { createWorkers } from './workforce'
 import { getAccountWorth } from './worth'
+import { knowEveryone } from './insight'
 import { readTraits } from './traits'
 
 export const SAVE_KEY = 'alpha-desk:save'
@@ -1242,6 +1244,23 @@ function hydrateJournal(raw: unknown): JournalEntry[] {
  * Drops finds about companies that are gone. An argument that no longer exists stays,
  * and is shown without its text.
  */
+/** People who are gone are dropped by the next look at everyone. */
+function hydrateInsight(raw: unknown, fresh: InsightState): InsightState {
+  const { days, opinions, rngState } = toRecord(raw)
+  return {
+    days: Object.fromEntries(
+      Object.entries(toRecord(days)).map(([id, value]) => [id, toNumber(value, 0, 0)]),
+    ),
+    opinions: Object.fromEntries(
+      Object.entries(toRecord(opinions)).flatMap(([id, entry]) => {
+        const { by, worth } = toRecord(entry)
+        return typeof by === 'string' ? [[id, { by, worth: toNumber(worth, 0) }]] : []
+      }),
+    ),
+    rngState: toNumber(rngState, fresh.rngState) >>> 0,
+  }
+}
+
 function hydrateScouting(
   raw: unknown,
   tick: number,
@@ -1535,6 +1554,7 @@ function hydrate(save: RawRecord): GameState {
     desk: hydrateDesk(save.desk, tick, staff, accounts, listings),
     influence: hydrateInfluence(save.influence, staff),
     scouting: hydrateScouting(save.scouting, tick, defaults.scouting, companies),
+    insight: hydrateInsight(save.insight, defaults.insight),
     stakes,
     risk: hydrateRisk(save.risk, accounts, market),
     office: hydrateOffice(save.office, defaults.office),
@@ -1549,7 +1569,8 @@ function hydrate(save: RawRecord): GameState {
     clients: hydrateClients(save.clients, tick, defaults.clients, accounts, staff, market),
   })
   const full = { ...state, briefing: hydrateBriefing(save.briefing, state) }
-  const checked = returnFromClients(full)
+  const settled = returnFromClients(full)
+  const checked = isRecord(save.insight) ? settled : knowEveryone(settled)
   // A firm from before the path gets what it has reached already, without any news of it.
   return isRecord(save.firmPath) ? checked : catchUp(checked)
 }

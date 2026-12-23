@@ -1,3 +1,4 @@
+import { HIDDEN_TRAIT_MIN_DAYS, INSIGHT_FULL_DAYS } from '../data/config'
 import { TRAIT_COUNT_CHANCES, TRAIT_RARITIES, TRAITS, TRAITS_BY_ID } from '../data/traits'
 import type { Trait, TraitRarity } from '../types/game'
 import { hashText, nextUniform } from './rng'
@@ -9,10 +10,11 @@ import { stackMults } from './stacking'
  *   TRAITS            what there is, and how rare
  *   drawTraits        who gets which
  *   getPerks          what they do, through the normal pipelines (`person.ts`)
+ *   getShowDay        when each one shows
  *   getKnownTraits    what the player may see
  */
 
-interface Born {
+export interface Born {
   id: string
   role: string
   traits?: readonly string[]
@@ -50,24 +52,39 @@ export function drawTraits(rngState: number, role: string): { rngState: number; 
 }
 
 /**
- * The traits that the player may see, the best first. Everything outside the pipelines
- * asks this, prices included. Traits that only show at work would be left out here.
+ * Days that someone must be known for until a trait shows. 0 for what they tell when they
+ * apply. It follows from the person, so nothing has to be saved. What changes the wage is
+ * never hidden, because the wage is not.
  */
-export const getKnownTraits = ({ traits = [] }: Pick<Born, 'traits'>): Trait[] =>
-  traits
+export function getShowDay({ id }: Pick<Born, 'id'>, trait: Trait): number {
+  if (trait.modifiers.salaryMult !== undefined) return 0
+  const hides = nextUniform(hashText(`${id}/${trait.id}`))
+  if (!trait.isSecret && hides.value >= TRAIT_RARITIES[trait.rarity].hideChance) return 0
+  const share = nextUniform(hides.rngState).value
+  return Math.ceil(HIDDEN_TRAIT_MIN_DAYS + (INSIGHT_FULL_DAYS - HIDDEN_TRAIT_MIN_DAYS) * share)
+}
+
+/**
+ * The traits that the player may see after `days` with someone, the best first. Everything
+ * outside the pipelines asks this. Without days it is what a person says about themselves,
+ * and prices use only that, or they would give the rest away.
+ */
+export const getKnownTraits = (person: Pick<Born, 'id' | 'traits'>, days = 0): Trait[] =>
+  (person.traits ?? [])
     .flatMap((id) => TRAITS_BY_ID.get(id) ?? [])
+    .filter((trait) => getShowDay(person, trait) <= days)
     .sort((a, b) => RARITIES.indexOf(b.rarity) - RARITIES.indexOf(a.rarity))
 
 /** What traits do to the price of hiring someone. */
-export const getTraitPriceMult = (person: Pick<Born, 'traits'>): number =>
+export const getTraitPriceMult = (person: Pick<Born, 'id' | 'traits'>): number =>
   stackMults(getKnownTraits(person).map(({ rarity }) => TRAIT_RARITIES[rarity].hireCostMult))
 
 /** How much longer someone looks for a job. */
-export const getTraitStayMult = (person: Pick<Born, 'traits'>): number =>
+export const getTraitStayMult = (person: Pick<Born, 'id' | 'traits'>): number =>
   Math.max(1, ...getKnownTraits(person).map(({ rarity }) => TRAIT_RARITIES[rarity].stayMult))
 
 /** The trait that makes someone worth a headline. */
-export const findStarTrait = (person: Pick<Born, 'traits'>): Trait | undefined =>
+export const findStarTrait = (person: Pick<Born, 'id' | 'traits'>): Trait | undefined =>
   getKnownTraits(person).find(({ rarity }) => TRAIT_RARITIES[rarity].isNews)
 
 /**

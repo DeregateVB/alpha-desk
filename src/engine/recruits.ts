@@ -53,13 +53,14 @@ function createRecruit(rngState: number, number: number, tick: number) {
   const born = drawTraits(rngState, archetype.role)
   rngState = born.rngState
 
+  const id = `recruit-${number}`
   const person: StaffCandidate = {
-    id: `recruit-${number}`,
+    id,
     role: archetype.role,
     archetypeId: archetype.id,
     name: `${pick(FIRST_NAMES)} ${pick(LAST_NAMES)}`,
     skills,
-    hireCost: Math.round((priceAt(RECRUIT_HIRE_COST) * getTraitPriceMult(born)) / 50) * 50,
+    hireCost: Math.round((priceAt(RECRUIT_HIRE_COST) * getTraitPriceMult({ id, traits: born.traits })) / 50) * 50,
     salaryPerMinute: Math.round(priceAt(RECRUIT_SALARY)),
     potential: {
       limit: Math.min(MAX_SKILL, primary + between(RECRUIT_GROWTH, roll() ** RECRUIT_GROWTH_RARITY)),

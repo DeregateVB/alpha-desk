@@ -13,7 +13,7 @@ import { getKeyHireCost, getKeyResetCost, getKeySalary, getSeats, getStartingSal
 import { getMarket } from './listings'
 import { CEO_ROLE, getDutySkill, getManagementModifiers, getManagementWages, getReviewDays } from './management'
 import { getSlotRegion } from './regions'
-import { getSkillTreeView, getTraitViews, type SkillTreeView, type TraitView } from './selectors'
+import { getSkillTreeView, getTraitsView, type SkillTreeView, type TraitsView } from './selectors'
 import { getXpToNextLevel } from './experience'
 import {
   buysFrom,
@@ -57,7 +57,7 @@ export interface ManagerView {
   level: number
   /** Share of the way to the next level. 1 at the highest. */
   progress: number
-  traits: TraitView[]
+  traits: TraitsView
   skillTree: SkillTreeView
 }
 
@@ -108,7 +108,7 @@ export interface CeoOption {
   name: string
   skill: number
   style: string
-  traits: TraitView[]
+  traits: TraitsView
   wageAnnual: number
   hireCost: number
   status: 'hired' | 'available' | 'tooExpensive' | 'busy'
@@ -189,7 +189,7 @@ export function getGroupView(state: GameState): GroupView | null {
           lowersQuality: lowersQuality(state, main.company, entry.goodId, id),
         })),
         extraMoney: viewExtraMoney(company),
-        ceo: viewManager(management.ceo, cash, 1),
+        ceo: viewManager(state, management.ceo, cash, 1),
         style: getStyle(company.leader?.boldness ?? 0.5),
         reviewDays: getReviewDays(management, state.tick),
         posts: MANAGEMENT_POSTS.map(({ id: postId, name, description, duty }) => {
@@ -198,12 +198,12 @@ export function getGroupView(state: GameState): GroupView | null {
             id: postId,
             name,
             description,
-            person: person ? viewManager(person, cash, teamWageMult) : null,
+            person: person ? viewManager(state, person, cash, teamWageMult) : null,
             skill: getDutySkill(company, duty) ?? 0,
           }
         }),
         candidates: CEO_CANDIDATES.map((candidate) =>
-          viewCandidate(candidate, management.ceo, busy, cash),
+          viewCandidate(state, candidate, management.ceo, busy, cash),
         ),
         ownPeople: getOwnPeople(main.factory),
       }
@@ -272,18 +272,19 @@ function getStyle(boldness: number): string {
   return boldness > 0.66 ? 'Bold' : 'Balanced'
 }
 
-const viewManager = (person: KeyPerson, cash: number, wageMult: number): ManagerView => ({
+const viewManager = (state: GameState, person: KeyPerson, cash: number, wageMult: number): ManagerView => ({
   id: person.id,
   name: person.name,
   skill: person.skill,
   wageAnnual: getKeySalary(person) * wageMult,
   level: person.level,
   progress: person.level < MAX_STAFF_LEVEL ? person.xp / getXpToNextLevel(person.level) : 1,
-  traits: getTraitViews(person),
+  traits: getTraitsView(state, person),
   skillTree: getSkillTreeView(person, cash, (branch) => getKeyResetCost(person, branch)),
 })
 
 function viewCandidate(
+  state: GameState,
   profile: CeoCandidate,
   ceo: KeyPerson,
   busy: ReadonlySet<string | undefined>,
@@ -299,7 +300,7 @@ function viewCandidate(
     name,
     skill: isHired ? ceo.skill : skill,
     style: getStyle(boldness),
-    traits: getTraitViews({ role: CEO_ROLE, traits: getBornTraits({ ...profile, role: CEO_ROLE }) }),
+    traits: getTraitsView(state, { id, role: CEO_ROLE, traits: getBornTraits({ ...profile, role: CEO_ROLE }) }),
     wageAnnual: isHired ? getKeySalary(ceo) : getStartingSalary(profile, CEO_ROLE),
     hireCost,
     status,

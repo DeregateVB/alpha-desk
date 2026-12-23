@@ -177,6 +177,18 @@ export const SPRITES: readonly SpriteDefinition[] = [
     fallback: { text: 'OM', color: '#c39bff' },
     pixelated: true,
   },
+  {
+    id: 'staff-hr-manager',
+    category: 'staff',
+    alt: 'HR manager with a notebook',
+    states: {
+      idle: { src: 'sprites/staff/hr-manager-idle.png' },
+      active: { src: 'sprites/staff/hr-manager-active.png' },
+      stressed: { src: 'sprites/staff/hr-manager-stressed.png' },
+    },
+    fallback: { text: 'HR', color: '#c39bff' },
+    pixelated: true,
+  },
 
   // Offices
   {

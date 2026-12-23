@@ -31,7 +31,7 @@ export const PERSONAL_ITEMS: readonly PersonalItem[] = [
     kind: 'item',
     name: 'Engraved fountain pen',
     description: 'For a veteran who works like one, and wants to be paid like one.',
-    roles: ['analyst', 'riskOfficer', 'officeManager'],
+    roles: ['analyst', 'riskOfficer', 'officeManager', 'hrManager'],
     feat: 'level',
     goal: 5,
     modifiers: { outputMult: 1.05, salaryMult: 1.25 },
