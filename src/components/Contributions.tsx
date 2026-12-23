@@ -9,7 +9,7 @@ function Money({ value }: { value: number }) {
 /** Who helped with something, what that did, and their part in the result. */
 export function Contributions({ parts }: { parts: readonly ContributionView[] }) {
   return parts.map(({ key, helper, effect, isDecisive, money }) => (
-    <span key={key} className="block truncate">
+    <span key={key} className="block sm:truncate">
       {effect && <span className={isDecisive ? 'text-amber' : ''}>{effect}. </span>}
       {money !== null && <>{helper}&rsquo;s part: <Money value={money} /></>}
     </span>
