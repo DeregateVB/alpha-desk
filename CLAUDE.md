@@ -53,6 +53,8 @@ Engine functions are pure: they return a new state and never mutate the one they
 | `src/engine/growth.ts` | Why companies grow and shrink: demand, rivals, leaders and strain |
 | `src/engine/investors.ts` | Reports, public figures and what investors expect |
 | `src/engine/companyEffects.ts` | Combines everything that makes a company run better or worse |
+| `src/engine/factory.ts`, `factoryStage.ts` | Sites, lines, managers and loans, and what happens to them each day |
+| `src/engine/factoryView.ts` | Derived values for the player's own company |
 | `src/engine/departments.ts`, `workforce.ts` | Officers who use a budget, and workers as numbers |
 | `src/engine/listings.ts`, `stockMarket.ts` | What can be traded now, and how companies join and leave |
 | `src/engine/quality.ts`, `ownership.ts` | Quality levels of products, and who owns a company |
@@ -85,13 +87,14 @@ Engine functions are pure: they return a new state and never mutate the one they
 3. `updateGoods`: prices of goods, once per market day
 4. `growCompanies`: companies win and lose customers, and boards pick leaders, once per market day
 5. `runDepartments`: officers of companies decide, once per market day
-6. `processBankruptcies`: closes companies that lost money for too long, once per market day
-7. `publishReports`: companies whose turn it is report to investors, once per market day
-8. `updateMarket`: stock prices, then ETF prices from their constituents
-9. `processDividends`: builds up dividends, then pays cash or reinvests (DRIP)
-10. `processStaff`: XP, levels, skill plans, burnout and morale, then at most one trade per trader per market day
-11. `runAutomation`: checks the rules by priority and places their orders
-12. `processUpkeep`: each account pays its salaries, rent and gear upkeep from built-up dividends, then cash, then `upkeep.unpaid`
+6. `runFactories`: permits arrive, lines get finished, and companies with an account are paid their result, once per market day
+7. `processBankruptcies`: closes companies that lost money for too long, once per market day
+8. `publishReports`: companies whose turn it is report to investors, once per market day
+9. `updateMarket`: stock prices, then ETF prices from their constituents
+10. `processDividends`: builds up dividends, then pays cash or reinvests (DRIP)
+11. `processStaff`: XP, levels, skill plans, burnout and morale, then at most one trade per trader per market day
+12. `runAutomation`: checks the rules by priority and places their orders
+13. `processUpkeep`: each account pays its salaries, rent and gear upkeep from built-up dividends, then cash, then `upkeep.unpaid`
 
 - Each stage is `(state, dt, mods) => GameState`.
 - `dt` is always `TICK_DT` (1/20 s). Game speed runs more ticks and never changes `dt`.
@@ -129,7 +132,7 @@ Every company runs on the same model: the player's own, a subsidiary, a supplier
 - What a company does not have runs normally. `workers: null` means there are always just enough, and a missing department changes nothing. So the many companies in the background cost almost nothing, and any of them can be given more detail at any time.
 - Whatever makes a company better or worse is a `CompanyEffectSource` in `companyEffects.ts`. The lowest `capacity` sets the output, and `getBottleneck` names it.
 - `ownerId` is the only thing a takeover changes. Use `changeOwner` and `getControl`, and never compare owners by hand.
-- Results do not reach an account yet, because nobody owns a company in the game. The stage that pays them out goes after `runDepartments`, and pays into the company's own account.
+- `runFactories` pays the result of each day into the account that has the same id as the company. A company without an account keeps its result to itself.
 
 **Growth.** Once a day `growCompanies` compares what a company could sell with its revenue, which follows.
 
@@ -140,9 +143,19 @@ Every company runs on the same model: the player's own, a subsidiary, a supplier
 - The leader of a company that belongs to the player is never replaced by itself.
 - Nothing founds companies yet, so failures are tuned to be rare: about one listed company in 150 market years. Make them more common once new ones appear.
 
+**Factories.** `factory` on a company holds its sites, lines, manager, loan and pace. Without it a company always has enough of them, so a subsidiary or a rival can get one at any time.
+
+- The player founds one main company with `foundCompany`. `getMainCompany` finds it. Industries, sites and managers are registries in `src/data/`.
+- Its only money is the founding loan. Nothing goes to or from the trading firm. Losses that cash cannot cover add to the loan, so the player can always go on, or close the company and start again.
+- The player gets permits, builds sites, buys lines, picks the manager and sets budgets. The manager runs every entry of `DEPARTMENTS`, so workers and pace are never the player's choice.
+- A finished line brings `NEW_LINE_ORDERS` at once and raises `demandAnnual`, less and less as the company nears `marketAnnual`. `growth.ts` does the rest.
+- Fixed costs are in `getFactoryCosts`, which the effect source and the UI both read. A new cost is one entry there.
+- The manager is only a skill and a wage. `LEADERSHIP` turns the skill into what workers get done.
+- The `factory` scenario checks that every industry can live from its loan.
+
 **Goods.** The inputs of a good are its recipe. Once a day its price follows its costs (`passOn`, `delayDays`) and the pushes in `goodsMarket.ts`. A stock only counts `GOOD_PRICE_PERSISTENCE` of an unusual price, because most of it passes. Events push goods with `goodPrices`.
 
-**Departments.** The owner sets a budget, an officer decides, a resource does the work. An officer picks from `getOptions` with `decide`. Officers are only a skill for now. When they become people with skill trees, change `getOfficerSkill`.
+**Departments.** The owner sets a budget, an officer decides, a resource does the work. An officer picks from `getOptions` with `decide`. Officers are only a skill for now, and in a factory it is the manager's. When they become people with skill trees, change `getOfficerSkill`. A one-time cost of a choice goes in `oneTimeCost`.
 
 **Quality.** `getLineQuality` is the lowest of the aim, the technology and the worst key input plus `QUALITY_STEP`. `getQualityDemand` says which levels are wanted, and `shareOutSupply` lets better parts fill in for sold-out ones. Levels have no practical top (`MAX_QUALITY` is a safety net), so what keeps them apart is that each costs more research than the last. Nothing in the game sets a level above 1 yet.
 
@@ -165,7 +178,8 @@ Where the next parts go:
 |---|---|
 | Logistics, research, repairs | A department each, and an effect source if it changes the results |
 | Research speed by company size | The value of the options in the research department |
-| Machines, sites, night shifts | An effect source with a `capacity` |
+| Upgrades of a site | `getLineSlots` for room, or an effect source |
+| More customers for a full company | Whatever raises `marketAnnual`, such as regions or a brand |
 | Brand | A field on the company, a source in `STRENGTH_SOURCES`, and an effect that raises prices. Add that key to `CompanyEffects` |
 | CEO and style | `leader` on the company. The CEO's skill picks the officers |
 | Limited workers per region | A limit in the options of the hiring department |
@@ -283,6 +297,8 @@ A bonus for a system that is not in the game yet is marked `dormant` in `BONUS_I
 **Fund.** Append to `ASSETS` in `src/data/assets.ts` and add its sprite. Set `kind: 'etf'` and `constituents` with weights that sum to 1 and refer to stocks only, not other ETFs. `inverse: true` makes it rise when they fall. `dividendYieldAnnual` is before the expense ratio. Existing saves pick the asset up on load. Never rename or delete a shipped id, because players would lose that holding.
 
 **Good.** Append to `GOODS` in `src/data/goods.ts` with its recipe, then use it in other recipes or as `product` of a stock. To remove one, take it out of all three.
+
+**Industry, site or factory manager.** Append to `INDUSTRIES`, `SITE_TIERS` or `MANAGER_CANDIDATES` in `src/data/`. The good of an industry must exist. Never rename or delete a shipped industry or site. Managers can go.
 
 **Department.** Add its id to `DepartmentId` and an entry to `DEPARTMENTS` in `src/engine/departments.ts`. To remove one, delete both.
 

@@ -1,14 +1,20 @@
 import { DEFAULT_BUDGET_SHARE } from '../src/data/config'
 import { EQUIPMENT } from '../src/data/equipment'
+import { MANAGER_CANDIDATES } from '../src/data/managers'
 import { STAFF_CANDIDATES } from '../src/data/staff'
 import {
+  applyForPermit,
   buyAsset,
   buyEquipment,
+  buyLines,
+  hireManager,
   hireStaff,
+  openSite,
   setTraderBudget,
   upgradeOffice,
   type ActionResult,
 } from '../src/engine/actions'
+import { getFactoryView } from '../src/engine/factoryView'
 import { getNextOfficeTier, getOwnedLevel, getSlotUsage } from '../src/engine/office'
 import type { GameState } from '../src/types/game'
 import { getWorth } from './measures'
@@ -88,3 +94,47 @@ export const buyAndHold =
   (assetId: string): Player =>
   (state) =>
     attempt(state, buyAsset(state, assetId, 'max'))
+
+/** Share of the founding loan that is never spent on growth. */
+const FACTORY_RESERVE = 0.12
+
+/**
+ * Grows the player's own company: the smallest site first, then lines while there are
+ * customers for them, and the largest site it can pay for once there is no room.
+ */
+export const growFactory: Player = (state) => {
+  let view = getFactoryView(state)
+  if (!view) return state
+  const isFull = view.sites.every(
+    ({ status, lines, building, slots }) => status === 'open' && lines + building >= slots,
+  )
+  if (isFull) {
+    const affordable = view.permits.filter(({ slots, tier }) => slots > 0 && tier.cost < (view?.cash ?? 0))
+    const permit = view.sites.length === 0 ? affordable[0] : affordable.at(-1)
+    if (permit) state = attempt(state, applyForPermit(state, permit.tier.id))
+  }
+  for (const { id, canOpen } of view.sites) if (canOpen) state = attempt(state, openSite(state, id))
+
+  view = getFactoryView(state)
+  if (!view || view.linesShare > 1.3) return state
+  const { industry, cash, sites } = view
+  const canPay = cash - industry.line.cost > industry.foundingLoan * FACTORY_RESERVE
+  const site = canPay && sites.find(({ maxBuy }) => maxBuy > 0)
+  return site ? attempt(state, buyLines(state, site.id, 1)) : state
+}
+
+/** Employs the best manager whose wage is at most this share of sales, once there is a line. */
+export const hireFactoryManager =
+  (share: number): Player =>
+  (state) => {
+    const view = getFactoryView(state)
+    if (!view || view.lineCount === 0) return state
+    const best =
+      MANAGER_CANDIDATES.findLast(
+        ({ salaryAnnual }) => salaryAnnual <= view.revenueAnnual * share,
+      ) ?? MANAGER_CANDIDATES[0]
+    if (!best || best.id === view.manager?.id) return state
+    // Nobody changes managers because of one weak month.
+    if (view.manager && best.salaryAnnual < view.manager.salaryAnnual) return state
+    return attempt(state, hireManager(state, best.id))
+  }
