@@ -5,6 +5,7 @@ import { applyForMine, applyForPermit, buyAsset, buyLines, endAfk, hireStaff, st
 import { getAfkIncome } from '../src/engine/afk'
 import { getBriefingView } from '../src/engine/briefingView'
 import { getMainCompany } from '../src/engine/factory'
+import { getKeyPersonIn, MANAGER_SLOT } from '../src/engine/keyPeople'
 import { getJobSeekers } from '../src/engine/recruits'
 import { migrateSave } from '../src/engine/save'
 import { createInitialState } from '../src/engine/state'
@@ -51,7 +52,9 @@ describe('what stands still', () => {
 
   it('lets people learn', () => {
     expect(later.staff[0]?.level).toBeGreaterThan(away.staff[0]?.level ?? 0)
-    expect(main(later).factory.manager?.level).toBeGreaterThan(main(away).factory.manager?.level ?? 0)
+    expect(getKeyPersonIn(main(later).factory, MANAGER_SLOT)?.level).toBeGreaterThan(
+      getKeyPersonIn(main(away).factory, MANAGER_SLOT)?.level ?? 0,
+    )
   })
 })
 

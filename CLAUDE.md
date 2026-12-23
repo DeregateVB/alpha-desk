@@ -74,6 +74,8 @@ Engine functions are pure: they return a new state and never mutate the one they
 | `src/engine/investors.ts` | Reports, public figures and what investors expect |
 | `src/engine/companyEffects.ts` | Combines everything that makes a company run better or worse |
 | `src/engine/factory.ts`, `factoryStage.ts` | Sites, lines, managers and loans, and what happens to them each day |
+| `src/engine/plants.ts`, `plantView.ts` | Plants and their teams: who does which duty where, how plants add up, and derived values |
+| `src/engine/candidates.ts` | Who can be hired for the jobs in a factory |
 | `src/engine/keyPeople.ts` | The people who run a factory: how they learn, and what their skill trees do for it |
 | `src/engine/conditions.ts` | What it is like to work in a factory: mood, dirt, cleaners and what site upgrades do |
 | `src/engine/freight.ts` | How a factory ships its goods: own trucks, contracts and what they cost |
@@ -223,14 +225,13 @@ Every company runs on the same model: the player's own, a subsidiary, a supplier
 - Measured over 60 years: about 200 companies in the background, 10 to 15 new ones a year, about as many failures, a new stock every 3 years, and a listed company that fails every 10 to 20 years.
 - Events hit only listed companies so far. The money from going public is not modelled for them yet.
 
-**Factories.** `factory` on a company holds its sites, lines, manager, loan and pace. Without it a company always has enough of them, so a subsidiary or a rival can get one at any time.
+**Factories.** `factory` on a company holds its sites with their teams, lines, loan and pace. Without it a company always has enough of them, so a subsidiary or a rival can get one at any time.
 
 - The player founds one main company with `foundCompany`. `getMainCompany` finds it. Industries, sites and managers are registries in `src/data/`.
 - Its only money is the founding loan. Nothing goes to or from the trading firm. Losses that cash cannot cover add to the loan, so the player can always go on, or close the company and start again.
-- The player gets permits, builds sites, buys lines, picks the manager and sets budgets. Workers and pace are never the player's choice, because the entries of `DEPARTMENTS` decide them.
-- `KEY_POSTS` are jobs beside the manager, such as the floor manager. Each has `duties`, and `getDutySkill` is the only place that knows who does one: the person with the job, or the manager on the side with less skill. Whoever has it is in `keyPeople`.
+- The player gets permits, builds sites, buys lines, picks the teams and sets budgets. Workers and pace are never the player's choice, because the entries of `DEPARTMENTS` decide them.
 - The manager and the key people learn (`keyPeople.ts`). They gain XP each day, and a level brings skill, a higher wage and a point. Their job is the id of their skill tree. Whoever is replaced takes it all along.
-- `factoryModifiers` of a skill step count for the whole factory. `getFactoryModifiers` is the only place that combines them, and nothing else may ask who learned what.
+- `factoryModifiers` of a skill step count for the plant where the person works, or for all plants if their job serves the whole company. `getPlantModifiers` combines them, `getFactoryModifiers` is the average, and nothing else may ask who learned what.
 - Three causes limit how fast it grows, all in `config.ts`. A finished line brings customers from close by, and fewer the more there are already (`NEARBY_LINES`). After that they come by `WORD_OF_MOUTH`, only while orders are filled (`MIN_DELIVERY`) and until `marketAnnual` is reached. And the manager's skill sets how much growth the factory can take (`getHandledGrowth`).
 - Money alone must not buy growth without end. Lines used to bring their own customers, and the own stock then beat every trader by far. The `own-stock` scenario watches it.
 - `listOwnCompany` takes it public once, when its yearly profit is `LISTING_PROFIT_OF_LOAN` founding loans (`getListingProfit`). A fixed sum would be nothing for a maker of cars. The `industries` scenario checks that the own stock is no money machine in any of them. Investors pay into the company's own account, never into the firm's. If more shares are ever sold later, leave the scarcity premium out of their price, or the firm could pay for the factory by bidding it up.
@@ -249,6 +250,16 @@ Every company runs on the same model: the player's own, a subsidiary, a supplier
 - `updateProductMarkets` compares buyers with all sales. A shortage brings every maker orders and a better price, so makers grow and founders join until it is crowded. So the best product changes, and always for a reason. Events move the buyers with `goodBuyers`, and must cancel out.
 - The `branches` scenario checks that each product earns money and that looking for buyers pays off.
 - Not built yet: several products on one site (a list instead of `productId`), a brand per product, parts such as memory and screens as goods of their own (append to `GOODS` and the recipes), stock that loses value, and rivals that add products (`addSales` works for every company).
+
+**Plant teams.** Every site is a plant with its own `team`: a manager and the `KEY_POSTS` with the scope `plant`. Jobs with the scope `company`, such as logistics, exist once, in `factory.keyPeople`.
+
+- `plants.ts` is the only place that knows who does a duty. `DUTY_SOURCES` lists who could, and the first one who is there does it: the person with the job, the plant's manager on the side, then the people of the main plant from far away (`AWAY_SKILL`, and less the more plants they look after). So a plant never stops because nobody was hired.
+- The main plant is the largest one with a manager (`getMainSite`).
+- `getDutySkill`, `getFactoryModifiers`, `getLeadership` and `getHandledGrowth` give an average over the plants, where each line counts the same. Use `getDutyHolder` and `getPlantModifiers` for a single plant, and `averageOverPlants` for anything new.
+- A plant without lines teaches nobody. `moveKeyPerson` swaps two people between plants, and they keep all they have learned.
+- `getKeyCandidates` offers one person per grade. Once someone works for the player, it makes up another one of the same grade from a number, so nothing is saved and nobody runs out. Traits for new people would be drawn there.
+- The `plant-teams` scenario checks that large plants need their own team, and that small ones do better with a shared manager.
+- Not built yet: regional leaders who fill the seats in their region (one more entry in `DUTY_SOURCES`, and `decide` over `getKeyCandidates`), a main plant that the player picks (`getMainSite`), workers, mood, dirt and pace per plant (they are on the factory now, so an officer decides for all plants with the average skill), and promoting someone to another job.
 
 **Working conditions.** `conditions.ts` holds the mood of the workers, cleanliness and what site upgrades do.
 
@@ -582,7 +593,7 @@ A bonus for a system that is not in the game yet is marked `dormant` in `BONUS_I
 
 **CEO or job in a subsidiary.** Append to `CEO_CANDIDATES` or `MANAGEMENT_POSTS` in `src/data/management.ts`. A job needs a tree in `SKILL_TREES`, and a new duty is read with `getDutySkill`. Both can be deleted at any time. For a new kind of skill effect, add a key to `CompanyModifiers`, `BASE_COMPANY_MODIFIERS` and `COMPANY_BONUS_LABELS`.
 
-**Key person or job in a factory.** Append people to `KEY_CANDIDATES` or a job to `KEY_POSTS` in `src/data/keyPeople.ts`, with a duty that no other job has, and give the job a tree in `SKILL_TREES`. For a new kind of duty, extend `FactoryDuty` and read it with `getDutySkill`. A job can be deleted at any time.
+**Key person or job in a factory.** Append people to `KEY_CANDIDATES` or a job to `KEY_POSTS` in `src/data/keyPeople.ts`, with a `scope` and a duty that no other job has, and give the job a tree in `SKILL_TREES`. For a new kind of duty, extend `FactoryDuty` and read it with `getDutySkill`. A job can be deleted at any time.
 
 **Name of a new company.** Append to `NAME_STARTS` or `NAME_ENDS` in `src/data/companyNames.ts`.
 

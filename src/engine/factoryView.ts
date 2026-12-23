@@ -3,8 +3,6 @@ import {
   FLOAT_OPTIONS,
   LOGISTICS_FIRM_DEMAND,
   LOGISTICS_FIRM_FEE,
-  MANAGER_HIRE_COST,
-  MAX_STAFF_LEVEL,
   SPOT_FREIGHT_PRICE,
   RESEARCH_EFFORTS,
   STOCK_FAME_STRENGTH,
@@ -16,21 +14,16 @@ import {
 } from '../data/config'
 import { GOODS_BY_ID, TRANSPORT_ID } from '../data/goods'
 import { INDUSTRIES } from '../data/industries'
-import { KEY_CANDIDATES, KEY_POSTS } from '../data/keyPeople'
-import { MANAGER_CANDIDATES } from '../data/managers'
 import { SITE_TIERS } from '../data/sites'
 import { SITE_UPGRADES } from '../data/siteUpgrades'
 import { WORKER_TIERS } from '../data/workers'
 import type {
   CompanyState,
   DepartmentId,
-  FactoryManager,
   FactorySite,
   FactoryState,
   GameState,
   IndustryDefinition,
-  KeyPerson,
-  KeyPost,
   ProductBranch,
   SiteTier,
   SiteUpgrade,
@@ -55,7 +48,6 @@ import {
   daysUntil,
   getBranch,
   getBranches,
-  getDutySkill,
   getFactoryCosts,
   getIndustry,
   getLineOutput,
@@ -72,13 +64,12 @@ import {
 } from './factory'
 import { getFreight } from './freight'
 import { getGoodPrice, getMainGood } from './goods'
-import { getKeyResetCost, getKeySalary, MANAGER_SLOT } from './keyPeople'
 import { getMarket } from './listings'
+import { getPlantName, hasManager } from './plants'
+import { getCompanySeats, getPlantViews, type PlantView, type SeatView } from './plantView'
 import { getLineDemand } from './products'
 import { getBranchViews, type BranchView } from './productsView'
 import { getExtraResearch } from './research'
-import { getSkillTreeView, type SkillTreeView } from './selectors'
-import { getXpToNextLevel } from './staffMember'
 import { getFloat, getHeldShare, getScarcity } from './supply'
 import { countWorkers, getPeopleNeeded } from './workforce'
 
@@ -126,9 +117,11 @@ export interface FactoryView {
   conditions: ConditionsView
   freight: FreightView
   permits: PermitView[]
-  manager: KeyPersonView | null
-  candidates: ManagerView[]
-  keyPosts: KeyPostView[]
+  hasManager: boolean
+  /** Every plant that is built, with its team. */
+  plants: PlantView[]
+  /** Jobs that one person does for all plants. */
+  companySeats: SeatView[]
   departments: DepartmentView[]
   stock: StockView
   /** Everything it could make. Empty when there is only one product. */
@@ -210,6 +203,7 @@ export interface FreightView {
 export interface SiteView {
   id: number
   name: string
+  siteName: string
   area: number
   status: FactorySite['status']
   /** Until the permit arrives. */
@@ -236,33 +230,6 @@ export interface PermitView {
   days: number
   slots: number
   canApply: boolean
-}
-
-export interface ManagerView {
-  manager: FactoryManager
-  hireCost: number
-  status: 'hired' | 'available' | 'tooExpensive'
-}
-
-/** Someone who works here, with what they learned. */
-export interface KeyPersonView {
-  /** The job, for the actions. */
-  slot: string
-  id: string
-  name: string
-  skill: number
-  level: number
-  /** Share of the way to the next level. 1 at the highest. */
-  progress: number
-  skillTree: SkillTreeView
-}
-
-export interface KeyPostView {
-  post: KeyPost
-  person: KeyPersonView | null
-  /** Skill that the work is done with now, by whoever does it. Null if nobody does. */
-  skill: number | null
-  candidates: ManagerView[]
 }
 
 export interface DepartmentView {
@@ -343,7 +310,7 @@ export function getFactoryView(state: GameState): FactoryView | null {
       { label: 'Sites', annual: costs.sites },
       { label: 'Upkeep of the lines', annual: costs.lines },
       { label: 'Cleaners', annual: costs.cleaners },
-      { label: 'Manager', annual: costs.manager },
+      { label: 'Plant managers', annual: costs.managers },
       { label: 'Other key people', annual: costs.keyPeople },
       { label: 'Interest', annual: costs.interest },
       { label: 'Shipping contracts', annual: freight.contractsAnnual },
@@ -384,22 +351,11 @@ export function getFactoryView(state: GameState): FactoryView | null {
       const days = getPermitDays(factory, tier)
       return { tier, days, slots, canApply: slots > 0 && cash >= tier.permitFee }
     }),
-    manager: factory.manager && getKeyPersonView(factory.manager, MANAGER_SLOT, cash),
+    hasManager: hasManager(factory),
+    plants: getPlantViews(state, factory, cash),
+    companySeats: getCompanySeats(state, factory, cash),
     stock: getStockView(state, main, cash),
     branches: getBranchViews(state),
-    candidates: MANAGER_CANDIDATES.map((manager) => getManagerView(manager, factory.manager, cash)),
-    keyPosts: KEY_POSTS.map((post) => {
-      const person = factory.keyPeople[post.id] ?? null
-      const [duty] = post.duties
-      return {
-        post,
-        person: person && getKeyPersonView(person, post.id, cash),
-        skill: duty ? getDutySkill(factory, duty) : null,
-        candidates: (KEY_CANDIDATES[post.id] ?? []).map((candidate) =>
-          getManagerView(candidate, person, cash),
-        ),
-      }
-    }),
     departments: DEPARTMENTS.flatMap(({ id: departmentId, name, description, getUsualBudget }) => {
       const department = company.departments[departmentId]
       if (!department) return []
@@ -462,31 +418,6 @@ function getFreightView(state: GameState, company: CompanyState, factory: Factor
   }
 }
 
-function getKeyPersonView(person: KeyPerson, slot: string, cash: number): KeyPersonView {
-  return {
-    slot,
-    id: person.id,
-    name: person.name,
-    skill: person.skill,
-    level: person.level,
-    progress: person.level < MAX_STAFF_LEVEL ? person.xp / getXpToNextLevel(person.level) : 1,
-    skillTree: getSkillTreeView(person, cash, (branch) => getKeyResetCost(person, branch)),
-  }
-}
-
-/** A candidate, or how they are by now if they were hired. */
-function getManagerView(
-  profile: FactoryManager,
-  current: KeyPerson | null,
-  cash: number,
-): ManagerView {
-  const hireCost = profile.salaryAnnual * MANAGER_HIRE_COST
-  if (current?.id === profile.id) {
-    return { manager: { ...current, salaryAnnual: getKeySalary(current) }, hireCost, status: 'hired' }
-  }
-  return { manager: profile, hireCost, status: cash >= hireCost ? 'available' : 'tooExpensive' }
-}
-
 function getStockView(
   state: GameState,
   { id, company, factory }: NonNullable<ReturnType<typeof getMainCompany>>,
@@ -535,7 +466,8 @@ function getSiteView(
   const nextTick = Math.min(...site.building)
   return {
     id: site.id,
-    name: tier.name,
+    name: getPlantName(site),
+    siteName: tier.name,
     area: tier.area,
     status: site.status,
     daysLeft: daysUntil(state, site.permitTick),
@@ -606,7 +538,7 @@ function getAdvice(company: CompanyState, factory: FactoryState): string {
   }
   if (!sites.some(({ status }) => status === 'open')) return 'Your permit is here. Build the site.'
   if (sites.every((site) => countAllLines(site) === 0)) return 'Buy your first production line.'
-  if (!factory.manager) return 'Hire a manager. Without one, nobody hires workers.'
+  if (!hasManager(factory)) return 'Hire a manager. Without one, nobody hires workers.'
   if (countLines(factory) === 0) return 'Your first line is being built.'
   const bottleneck = getBottleneck(company)
   if (bottleneck) return BOTTLENECK_ADVICE[bottleneck] ?? ''

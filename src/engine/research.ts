@@ -24,6 +24,7 @@ import { readCurve } from './decision'
 import { getFactoryModifiers } from './keyPeople'
 import { getManagementModifiers } from './management'
 import { getControl } from './ownership'
+import { hasManager } from './plants'
 import { getUsualLevel } from './quality'
 
 /**
@@ -91,7 +92,7 @@ export function planResearch(state: GameState, _dt: number, _mods: GameModifiers
   const changed: GameState['companies'] = {}
   for (const [index, [id, company]] of Object.entries(state.companies).entries()) {
     if ((day + index) % RESEARCH_PLAN_DAYS !== 0) continue
-    if (company.factory && !company.factory.manager) continue
+    if (company.factory && !hasManager(company.factory)) continue
     const { departments, leader } = company
     const current = departments.research
     const effort =

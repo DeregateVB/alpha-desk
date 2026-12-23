@@ -1,7 +1,7 @@
 import { DEFAULT_BUDGET_SHARE, TICKS_PER_YEAR } from '../src/data/config'
 import { EQUIPMENT } from '../src/data/equipment'
 import { ROLES } from '../src/data/roles'
-import { MANAGER_CANDIDATES } from '../src/data/managers'
+import { KEY_POSTS_BY_ID } from '../src/data/keyPeople'
 import {
   applyForMine,
   applyForPermit,
@@ -40,10 +40,12 @@ import { FIRM_ID, FUND_ID, getAccount } from '../src/engine/accounts'
 import { getGroupView } from '../src/engine/subsidiaryView'
 import { getMainCompany } from '../src/engine/factory'
 import { getFactoryView, type FactoryView } from '../src/engine/factoryView'
+import { MANAGER_SLOT } from '../src/engine/keyPeople'
 import { getMaterialsView } from '../src/engine/materialsView'
 import { getNextOfficeTier, getOwnedLevel, getSlotUsage } from '../src/engine/office'
 import type { GameState, GoodId } from '../src/types/game'
 import { getSalary } from '../src/engine/person'
+import type { SeatView } from '../src/engine/plantView'
 import { getJobSeekers } from '../src/engine/recruits'
 import { getStakeOptions } from '../src/engine/scouting'
 import { getSkillTree } from '../src/engine/skillTree'
@@ -248,49 +250,60 @@ function growWith(state: GameState, pick: PickProduct): GameState {
   return site ? attempt(state, buyLines(state, site.id, 1)) : state
 }
 
-/** Employs the best manager whose wage is at most this share of sales, once there is a line. */
+/** Employs the best manager whose wage is at most this share of sales, once there is a line. Every plant gets its own. */
 export const hireFactoryManager =
   (share: number): Player =>
   (state) => {
     const view = getFactoryView(state)
-    if (!view || view.lineCount === 0) return state
-    const best =
-      MANAGER_CANDIDATES.findLast(
-        ({ salaryAnnual }) => salaryAnnual <= view.revenueAnnual * share,
-      ) ?? MANAGER_CANDIDATES[0]
-    if (!best || best.id === view.manager?.id) return state
-    // Nobody changes managers because of one weak month.
-    if (view.manager && best.skill <= view.manager.skill) return state
-    return attempt(state, hireManager(state, best.id))
+    if (!view) return state
+    return view.plants.reduce((next, { siteId, lines, seats: [seat] }) => {
+      if (!seat || lines === 0) return next
+      const sales = (view.revenueAnnual * lines) / view.lineCount
+      const best =
+        seat.candidates.findLast(({ manager }) => manager.salaryAnnual <= sales * share) ??
+        // Someone has to start. Later plants wait until they can pay for a manager.
+        (view.hasManager ? undefined : seat.candidates[0])
+      // Nobody changes managers because of one weak month.
+      if (!best || (seat.person && best.manager.skill <= seat.person.skill)) return next
+      return attempt(next, hireManager(next, best.manager.id, siteId))
+    }, state)
   }
 
 /**
- * Gives a job to the best person whose wage is at most this share of sales, if they are
- * better than whoever does it now. A job that needs a budget stays empty without one.
+ * Gives a job to the best person whose wage is at most this share of the sales they are
+ * responsible for, if they are better than whoever does it now. A job that needs a budget
+ * stays empty without one.
  */
 export const fillKeyPosts =
   (share: number): Player =>
   (state) => {
     const view = getFactoryView(state)
-    if (!view?.manager) return state
+    if (!view?.hasManager) return state
     const idle = view.departments.filter((d) => d.budgetOptions && d.budgetAnnual === 0)
-    return view.keyPosts.reduce((next, { post, skill, candidates }) => {
-      if (idle.some(({ id }) => post.duties.includes(id))) return next
-      const best = candidates.findLast(
-        ({ manager }) => manager.salaryAnnual <= view.revenueAnnual * share,
-      )?.manager
-      return best && best.skill > (skill ?? 0) ? attempt(next, hireKeyPerson(next, post.id, best.id)) : next
-    }, state)
+    const fill = (next: GameState, { slot, siteId, holder, candidates }: SeatView, sales: number) => {
+      if (idle.some(({ id }) => KEY_POSTS_BY_ID.get(slot)?.duties.includes(id))) return next
+      const best = candidates.findLast(({ manager }) => manager.salaryAnnual <= sales * share)?.manager
+      return best && best.skill > (holder?.skill ?? 0)
+        ? attempt(next, hireKeyPerson(next, slot, best.id, siteId))
+        : next
+    }
+    const staffed = view.companySeats.reduce((next, seat) => fill(next, seat, view.revenueAnnual), state)
+    return view.plants.reduce((next, { lines, seats }) => {
+      const sales = view.lineCount > 0 ? (view.revenueAnnual * lines) / view.lineCount : 0
+      return seats
+        .filter(({ slot }) => slot !== MANAGER_SLOT)
+        .reduce((after, seat) => fill(after, seat, sales), next)
+    }, staffed)
   }
 
 /** Lets the people in the factory spend their points, starting with the first branch. */
 export const planKeyTrees: Player = (state) => {
   const view = getFactoryView(state)
-  const people = view ? [view.manager, ...view.keyPosts.map(({ person }) => person)] : []
-  return people.reduce((next, person) => {
+  const seats = view ? [...view.plants.flatMap((plant) => plant.seats), ...view.companySeats] : []
+  return seats.reduce((next, { slot, siteId, person }) => {
     if (!person || person.skillTree.plan.length > 0) return next
     const plan = person.skillTree.branches.map(({ id }) => id)
-    return attempt(next, setKeySkillPlan(next, person.slot, plan))
+    return attempt(next, setKeySkillPlan(next, slot, plan, siteId))
   }, state)
 }
 
