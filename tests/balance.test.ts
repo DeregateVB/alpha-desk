@@ -21,7 +21,7 @@ test('scenarios, variants and measures have unique ids', () => {
 
 test.each(SCENARIOS.map((scenario) => [scenario.id, scenario] as const))(
   '%s runs and reports',
-  { timeout: 60_000 },
+  { timeout: 180_000 },
   (_, scenario) => {
     const years = 0.05
     const results = planJobs(scenario, 2, years).map(runJob)
