@@ -45,6 +45,7 @@ export const TABS = [
   { id: 'automation', label: 'Automation', worlds: FIRM, feature: 'automation' },
   { id: 'office', label: 'Office & Gear', worlds: FIRM },
   { id: 'factory', label: 'Factory', worlds: COMPANY, feature: 'ownCompany' },
+  { id: 'team', label: 'Staff', worlds: COMPANY, feature: 'ownCompany' },
   { id: 'subsidiaries', label: 'Subsidiaries', worlds: COMPANY, feature: 'subsidiaries' },
   { id: 'materials', label: 'Materials', worlds: COMPANY, feature: 'materials' },
   { id: 'companies', label: 'Companies', worlds: EVERYWHERE },

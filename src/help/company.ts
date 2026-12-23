@@ -187,7 +187,7 @@ export const COMPANY = {
       'Good people cost a lot, so they pay off in large plants.',
     ],
     list: describe('The jobs', KEY_POSTS, 'job'),
-    tab: 'factory',
+    tab: 'team',
     related: ['workers', 'skillTree', 'regions'],
   },
   workers: {
@@ -201,7 +201,7 @@ export const COMPANY = {
           text: `Does ${formatPercent(output, 0)} of the work of a new worker, for ${formatPercent(wage, 0)} of the wage.`,
         })),
     },
-    tab: 'factory',
+    tab: 'team',
     related: ['plantTeam', 'mood'],
   },
   mood: {
