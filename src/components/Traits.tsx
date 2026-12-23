@@ -19,7 +19,7 @@ export function Traits({ traits }: { traits: readonly TraitView[] }) {
           <span className="font-semibold">{trait.name}</span>{' '}
           <span className="text-muted">{trait.rarityName}. {trait.description}</span>
           <div className="text-text">
-            <BonusList bonuses={trait.bonuses} />
+            {trait.isIdle ? 'Does nothing in this job' : <BonusList bonuses={trait.bonuses} />}
           </div>
         </li>
       ))}

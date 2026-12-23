@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { Fragment, useState } from 'react'
 import {
   dismissKeyPerson,
   hireKeyPerson,
@@ -17,9 +17,10 @@ import { gameStore } from '../engine/store'
 import { Quality } from './CompanyPage'
 import { ConfirmButton } from './ConfirmButton'
 import { Fact } from './Fact'
-import { formatPercent, formatRate, formatWholeMoney, PER } from './format'
+import { formatDays, formatPercent, formatRate, formatWholeMoney, PER } from './format'
 import { Meter } from './Meter'
 import { SkillTree } from './SkillTree'
+import { Traits } from './Traits'
 
 const BUTTON = 'rounded border border-line px-3 py-1.5 text-xs tabular-nums hover:bg-raised'
 const MAIN_BUTTON =
@@ -204,9 +205,10 @@ function Moves({ seat: { slot, siteId, person, moves } }: { seat: SeatView }) {
 }
 
 function Learning({ seat: { slot, siteId }, person }: { seat: SeatView; person: NonNullable<SeatView['person']> }) {
-  const { name, level, progress, skillTree } = person
+  const { name, level, progress, traits, skillTree } = person
   return (
     <div className="mt-2 flex flex-col gap-2 border-t border-line pt-3 text-xs">
+      <Traits traits={traits} />
       <Meter label={`Level ${level}`} share={progress} text={progress < 1 ? formatPercent(progress, 0) : 'Highest'} tone="up" />
       <SkillTree
         name={name}
@@ -315,9 +317,15 @@ function Candidates({ candidates, onHire }: CandidatesProps) {
           </tr>
         </thead>
         <tbody>
-          {candidates.map(({ manager, hireCost, status }) => (
-            <tr key={manager.id} className="border-t border-line">
-              <th scope="row" className="py-2 pr-3 text-left">{manager.name}</th>
+          {candidates.map(({ manager, traits, leavesInDays, hireCost, status }) => (
+            <Fragment key={manager.id}>
+            <tr className="border-t border-line">
+              <th scope="row" className="py-2 pr-3 text-left">
+                {manager.name}
+                {leavesInDays !== null && (
+                  <div className="font-normal text-muted">Only here for {formatDays(leavesInDays)}</div>
+                )}
+              </th>
               <td className="py-2 pr-3">{Math.round(manager.skill)}</td>
               <td className="py-2 pr-3">{formatRate(manager.salaryAnnual)}</td>
               <td className="py-2 text-right">
@@ -332,6 +340,12 @@ function Candidates({ candidates, onHire }: CandidatesProps) {
                 </button>
               </td>
             </tr>
+            {traits.length > 0 && (
+              <tr>
+                <td colSpan={4} className="pb-3"><Traits traits={traits} /></td>
+              </tr>
+            )}
+            </Fragment>
           ))}
         </tbody>
       </table>

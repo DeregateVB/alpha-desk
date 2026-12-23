@@ -22,7 +22,7 @@ const SMALL: TestFactory = {
 const LARGE: TestFactory = { ...SMALL, lines: 60, tierId: 'plant', managerId: 'manager-raul' }
 
 /** Situations that a branch can be good or bad for. */
-interface Situation {
+export interface Situation {
   /** Whose tree it is about. */
   slot: string
   label: string
@@ -57,7 +57,7 @@ const withQuality = (level: number) => (company: CompanyState): CompanyState => 
   lines: company.lines.map((line) => ({ ...line, quality: level, technology: level })),
 })
 
-const SITUATIONS: readonly Situation[] = [
+export const SITUATIONS: readonly Situation[] = [
   { slot: MANAGER_SLOT, label: 'small and alone', factory: SMALL },
   { slot: MANAGER_SLOT, label: 'staffed and growing', factory: { ...LARGE, lines: 20, tierId: 'hall' }, isStaffed: true },
   {
@@ -79,7 +79,7 @@ const SITUATIONS: readonly Situation[] = [
   { slot: 'technology', label: 'far behind', factory: LARGE, change: withQuality(4), worldQuality: 12 },
 ]
 
-function createSituation(seed: number, { slot, factory, isStaffed, change, worldQuality }: Situation): GameState {
+export function createSituation(seed: number, { slot, factory, isStaffed, change, worldQuality }: Situation): GameState {
   let state = createTestFactory(seed, factory)
   for (const { id } of KEY_POSTS) {
     const person = KEY_CANDIDATES[id]?.at(-2)

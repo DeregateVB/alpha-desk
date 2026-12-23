@@ -6,6 +6,7 @@ import { career } from './career'
 import { events } from './events'
 import { extraMoney } from './extraMoney'
 import { factory } from './factory'
+import { factoryTraits } from './factoryTraits'
 import { factoryTrees } from './factoryTrees'
 import { siteUpgrades } from './siteUpgrades'
 import { hedgeFund } from './hedgeFund'
@@ -48,6 +49,7 @@ export const SCENARIOS: readonly Scenario[] = [
   keyPeople,
   plantTeams,
   factoryTrees,
+  factoryTraits,
   siteUpgrades,
   logistics,
   brands,

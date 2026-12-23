@@ -487,6 +487,8 @@ export const AWAY_STRETCH = 0.9
 /** How far the skill of someone else of the same grade can be off, and what one point does to the wage. */
 export const STAND_IN_SKILL_SPREAD = 4
 export const STAND_IN_WAGE_PER_SKILL = 0.04
+/** How long someone who is only passing through looks for a job in a factory. */
+export const VISITOR_STAY_DAYS = 480
 /** Experience of the people who run a factory, once it has a line. They need as much as staff. */
 export const KEY_XP_PER_DAY = 2
 export const KEY_SKILL_GAIN_PER_LEVEL = 1.5

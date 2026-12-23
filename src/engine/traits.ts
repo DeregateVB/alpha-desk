@@ -1,6 +1,6 @@
 import { TRAIT_COUNT_CHANCES, TRAIT_RARITIES, TRAITS, TRAITS_BY_ID } from '../data/traits'
 import type { Trait, TraitRarity } from '../types/game'
-import { nextUniform } from './rng'
+import { hashText, nextUniform } from './rng'
 import { stackMults } from './stacking'
 
 /**
@@ -71,17 +71,16 @@ export const findStarTrait = (person: Pick<Born, 'traits'>): Trait | undefined =
   getKnownTraits(person).find(({ rarity }) => TRAIT_RARITIES[rarity].isNews)
 
 /**
- * For saves: drops unknown traits. Someone from before traits existed gets those of the
- * registry, or draws them from their id, so it is the same with every load.
+ * What someone was born with if it is not written down: always the same for the same id.
+ * So nothing has to be saved for people who wait for a job.
  */
-export function readTraits(raw: unknown, person: Born): string[] {
-  if (Array.isArray(raw)) {
-    return [...new Set<unknown>(raw)].filter(
-      (id): id is string => typeof id === 'string' && TRAITS_BY_ID.has(id),
-    )
-  }
-  if (person.traits) return [...person.traits]
-  let seed = 0
-  for (const char of person.id) seed = (Math.imul(seed, 31) + char.charCodeAt(0)) >>> 0
-  return drawTraits(seed, person.role).traits
+export const getBornTraits = ({ id, role, traits }: Born): readonly string[] =>
+  traits ?? drawTraits(hashText(id), role).traits
+
+/** For saves: drops unknown traits. Someone from before traits existed gets those of their id. */
+export function readTraits(raw: unknown, person: Born): readonly string[] {
+  if (!Array.isArray(raw)) return getBornTraits(person)
+  return [...new Set<unknown>(raw)].filter(
+    (id): id is string => typeof id === 'string' && TRAITS_BY_ID.has(id),
+  )
 }

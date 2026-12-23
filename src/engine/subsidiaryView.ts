@@ -1,4 +1,4 @@
-import { EXTRA_MONEY_SHARES, MANAGER_HIRE_COST, MAX_STAFF_LEVEL } from '../data/config'
+import { EXTRA_MONEY_SHARES, MAX_STAFF_LEVEL } from '../data/config'
 import { GOODS_BY_ID } from '../data/goods'
 import { KEY_POSTS_BY_ID } from '../data/keyPeople'
 import { CEO_CANDIDATES, MANAGEMENT_POSTS } from '../data/management'
@@ -9,10 +9,10 @@ import { viewProduct, type QualityView } from './companyPage'
 import { getExposure, type Exposure } from './exposure'
 import { createExtraMoney, getExtraMoney, getKnowHowSaving, getUseLabel } from './extraMoney'
 import { getMainCompany } from './factory'
-import { getKeyResetCost, getKeySalary, getSeats, MANAGER_SLOT } from './keyPeople'
+import { getKeyHireCost, getKeyResetCost, getKeySalary, getSeats, getStartingSalary, MANAGER_SLOT } from './keyPeople'
 import { getMarket } from './listings'
-import { getDutySkill, getManagementModifiers, getManagementWages, getReviewDays } from './management'
-import { getSkillTreeView, type SkillTreeView } from './selectors'
+import { CEO_ROLE, getDutySkill, getManagementModifiers, getManagementWages, getReviewDays } from './management'
+import { getSkillTreeView, getTraitViews, type SkillTreeView, type TraitView } from './selectors'
 import { getXpToNextLevel } from './staffMember'
 import {
   buysFrom,
@@ -24,6 +24,7 @@ import {
   lowersQuality,
   type Relation,
 } from './subsidiaries'
+import { getBornTraits } from './traits'
 
 /** Derived values for the companies that belong to the player's own. Only reads. */
 
@@ -55,6 +56,7 @@ export interface ManagerView {
   level: number
   /** Share of the way to the next level. 1 at the highest. */
   progress: number
+  traits: TraitView[]
   skillTree: SkillTreeView
 }
 
@@ -105,6 +107,7 @@ export interface CeoOption {
   name: string
   skill: number
   style: string
+  traits: TraitView[]
   wageAnnual: number
   hireCost: number
   status: 'hired' | 'available' | 'tooExpensive' | 'busy'
@@ -276,16 +279,18 @@ const viewManager = (person: KeyPerson, cash: number, wageMult: number): Manager
   wageAnnual: getKeySalary(person) * wageMult,
   level: person.level,
   progress: person.level < MAX_STAFF_LEVEL ? person.xp / getXpToNextLevel(person.level) : 1,
+  traits: getTraitViews(person),
   skillTree: getSkillTreeView(person, cash, (branch) => getKeyResetCost(person, branch)),
 })
 
 function viewCandidate(
-  { id, name, skill, salaryAnnual, boldness }: CeoCandidate,
+  profile: CeoCandidate,
   ceo: KeyPerson,
   busy: ReadonlySet<string | undefined>,
   cash: number,
 ): CeoOption {
-  const hireCost = salaryAnnual * MANAGER_HIRE_COST
+  const { id, name, skill, boldness } = profile
+  const hireCost = getKeyHireCost(profile, CEO_ROLE)
   const isHired = ceo.id === id
   let status: CeoOption['status'] = cash >= hireCost ? 'available' : 'tooExpensive'
   if (busy.has(id)) status = isHired ? 'hired' : 'busy'
@@ -294,7 +299,8 @@ function viewCandidate(
     name,
     skill: isHired ? ceo.skill : skill,
     style: getStyle(boldness),
-    wageAnnual: isHired ? getKeySalary(ceo) : salaryAnnual,
+    traits: getTraitViews({ role: CEO_ROLE, traits: getBornTraits({ ...profile, role: CEO_ROLE }) }),
+    wageAnnual: isHired ? getKeySalary(ceo) : getStartingSalary(profile, CEO_ROLE),
     hireCost,
     status,
   }

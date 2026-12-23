@@ -1,16 +1,27 @@
 import { expect, test } from 'vitest'
-import { TICKS_PER_DAY } from '../src/data/config'
+import { TICKS_PER_DAY, VISITOR_STAY_DAYS } from '../src/data/config'
+import { KEY_POSTS } from '../src/data/keyPeople'
+import { MANAGEMENT_POSTS } from '../src/data/management'
 import { ROLES } from '../src/data/roles'
 import { STAFF_CANDIDATES } from '../src/data/staff'
 import { TRAIT_COUNT_CHANCES, TRAIT_RARITIES, TRAITS, TRAITS_BY_ID } from '../src/data/traits'
-import { hireStaff } from '../src/engine/actions'
+import { createTestFactory } from '../balance/setups'
+import { hireKeyPerson, hireStaff } from '../src/engine/actions'
+import { getVisitor } from '../src/engine/candidates'
+import { getMainCompany } from '../src/engine/factory'
+import {
+  changeKeyPerson,
+  getFactoryModifiers,
+  getKeyPersonIn,
+  MANAGER_SLOT,
+} from '../src/engine/keyPeople'
 import { getPersonModifiers, getSalary } from '../src/engine/person'
 import { updateRecruits } from '../src/engine/recruits'
 import { migrateSave } from '../src/engine/save'
 import { getStaffTabView } from '../src/engine/selectors'
 import { forgetBranch, getSkillTree } from '../src/engine/skillTree'
 import { createInitialState } from '../src/engine/state'
-import { drawTraits, findStarTrait, getPossibleTraits, getTraitPriceMult } from '../src/engine/traits'
+import { drawTraits, getBornTraits, findStarTrait, getPossibleTraits, getTraitPriceMult } from '../src/engine/traits'
 import type { GameState, StaffMember, TraitRarity } from '../src/types/game'
 import saveV4 from './save-v4.json'
 
@@ -73,6 +84,67 @@ test('traits never change: not by a reset and not by a reload', () => {
   expect(first(reload(hired(['gone', 'steady', 'steady']))).traits).toEqual(['steady'])
   // Nothing left is a valid result too, and draws nothing new.
   expect(first(reload(hired([]))).traits).toEqual([])
+})
+
+test('every job in a factory has traits of its own, and the CEO too', () => {
+  for (const role of [MANAGER_SLOT, ...KEY_POSTS.map(({ id }) => id), 'ceo']) {
+    const own = getPossibleTraits(role).filter(({ roles }) => roles?.length === 1)
+    expect(new Set(own.map(({ rarity }) => rarity)).size, role).toBe(Object.keys(TRAIT_RARITIES).length)
+    for (const { factoryModifiers, companyModifiers } of own) {
+      expect(role === 'ceo' ? companyModifiers : factoryModifiers).toBeDefined()
+    }
+  }
+  // Whoever a CEO finds is never picked by the player.
+  for (const { id } of MANAGEMENT_POSTS) expect(getPossibleTraits(id)).toEqual([])
+})
+
+test('a visitor stays for a while, then someone else comes', () => {
+  const state = createInitialState(1)
+  const at = (days: number) => getVisitor({ ...state, tick: days * TICKS_PER_DAY }, 'floor')
+  const seen = new Set<string>()
+  for (let day = 0; day < VISITOR_STAY_DAYS * 20; day += 10) {
+    const visitor = at(day)
+    if (!visitor) throw new Error('Nobody here')
+    expect(visitor.leavesInDays).toBeGreaterThan(0)
+    expect(visitor.leavesInDays).toBeLessThanOrEqual(VISITOR_STAY_DAYS)
+    expect(at(day + visitor.leavesInDays - 1)?.person.id).toBe(visitor.person.id)
+    expect(at(day + visitor.leavesInDays)?.person.id).not.toBe(visitor.person.id)
+    seen.add(visitor.person.id)
+  }
+  expect(seen.size).toBeGreaterThanOrEqual(20)
+})
+
+test('a key person keeps what they were born with, and it counts for the factory', () => {
+  const start = createTestFactory(1, {
+    industryId: 'car-parts',
+    lines: 4,
+    tierId: 'workshop',
+    managerId: 'manager-raul',
+    budget: 0,
+  })
+  const rich = (state: GameState): GameState => {
+    const id = getMainCompany(state)?.id ?? ''
+    const account = state.accounts[id]
+    return account ? { ...state, accounts: { ...state.accounts, [id]: { ...account, cash: 1e7 } } } : state
+  }
+  const visitor = getVisitor(start, 'floor')?.person
+  if (!visitor) throw new Error('Nobody here')
+  const hiredState = hireKeyPerson(rich(start), 'floor', visitor.id)
+  if (!hiredState.ok) throw new Error(hiredState.error)
+  const floorOf = (state: GameState | null) => {
+    const main = state && getMainCompany(state)
+    return main && getKeyPersonIn(main.factory, 'floor')
+  }
+  expect(floorOf(hiredState.state)?.traits).toEqual(getBornTraits({ ...visitor, role: 'floor' }))
+  expect(floorOf(reload(hiredState.state))).toEqual(floorOf(hiredState.state))
+  expect(getVisitor(hiredState.state, 'floor')).toBeNull()
+
+  const factory = getMainCompany(start)?.factory
+  if (!factory) throw new Error('No factory')
+  const withTraits = (traits: string[]) =>
+    getFactoryModifiers(changeKeyPerson(factory, MANAGER_SLOT, (person) => ({ ...person, traits })))
+  expect(withTraits([]).growthMult).toBe(1)
+  expect(withTraits(['builder']).growthMult).toBeCloseTo(1.2)
 })
 
 test('people from an old save get traits, the same ones with every load', () => {
