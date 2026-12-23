@@ -12,6 +12,7 @@ import { ownStock } from './ownStock'
 import { recovery } from './recovery'
 import { skill } from './skill'
 import { skillTrees } from './skillTrees'
+import { richStrategies, strategies } from './strategies'
 import { wages } from './wages'
 
 /** Every question the tool can answer. Nothing else names a scenario. */
@@ -30,4 +31,6 @@ export const SCENARIOS: readonly Scenario[] = [
   hedgeFund,
   hiddenGems,
   newsTips,
+  strategies,
+  richStrategies,
 ]

@@ -372,8 +372,9 @@ A bonus for a system that is not in the game yet is marked `dormant` in `BONUS_I
 - A `Scenario` asks one question. It compares `variants`, lists its `measures`, and its `checks` say what good balance looks like. `SCENARIOS` in `balance/scenarios/index.ts` is the only list, so a scenario is one file and one line.
 - A variant is a starting state, plus an optional `player` that acts once per day and a `world` that bends the rules. A player is a list of habits from `players.ts`, which use normal actions.
 - A new number to watch is a `Measure` in `measures.ts`. A new system usually needs one habit and one scenario.
+- `strategies` and `strategies-rich` compare whole ways to play. `tests/together.test.ts` plays with every system at once. Give both the habit of a new system.
 - All variants play the same seeds. `UNCLEAR` means that chance could explain the result, so use more `--games`.
-- Build variants from the registries, such as `STAFF_CANDIDATES`, so that new content is measured without a change here People come from `getJobSeekers`, which includes recruits.
+- Build variants from the registries, such as `STAFF_CANDIDATES`, so that new content is measured without a change here. People come from `getJobSeekers`, which includes recruits.
 - The limits in the checks are opinions about good balance, not rules. A `PROBLEM` never fails `npm test`.
 - `src/` never imports from `balance/`. Only `run.js` knows Node. To compare two saved reports by machine, add an output format next to `formatReport`.
 
