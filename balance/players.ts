@@ -260,27 +260,35 @@ export const buyOwnStock: Player = (state) => {
   return stock?.isListed ? attempt(state, buyAsset(state, stock.id, 'max')) : state
 }
 
-/**
- * Follows every tip of the analysts with as much as the firm can, and sells a stake after
- * this many years. Everything else is in one asset.
- */
+/** Sells every stake after this many years. */
+const sellOldStakes =
+  (years: number): Player =>
+  (state) =>
+    state.stakes
+      .filter(({ boughtTick }) => state.tick - boughtTick >= years * TICKS_PER_YEAR)
+      .reduce((next, { companyId }) => attempt(next, sellStake(next, companyId)), state)
+
+/** Puts as much as the firm can into every company that analysts found. */
+const buyFinds: Player = (state) =>
+  state.scouting.finds.reduce((next, find) => {
+    const best = getStakeOptions(next, find).at(-1)
+    return best ? attempt(next, investInFind(next, find.id, best.amount)) : next
+  }, state)
+
+/** Follows every tip of the analysts with spare cash, and sells a stake after this many years. */
+export const investInFinds = (years: number): Player => withHabits(sellOldStakes(years), buyFinds)
+
+/** Like `investInFinds`, with everything else in one asset. */
 export const followTips =
   (assetId: string, years: number): Player =>
   (state) => {
-    for (const { companyId, boughtTick } of state.stakes) {
-      if (state.tick - boughtTick < years * TICKS_PER_YEAR) continue
-      state = attempt(state, sellStake(state, companyId))
-    }
+    state = sellOldStakes(years)(state)
     // The company of a stake went public.
     for (const id of Object.keys(state.accounts.firm.holdings)) {
       if (id !== assetId) state = attempt(state, sellAsset(state, id, 'max'))
     }
     if (state.scouting.finds.length > 0) {
-      state = attempt(state, sellAsset(state, assetId, 'max'))
-      for (const find of state.scouting.finds) {
-        const best = getStakeOptions(state, find).at(-1)
-        if (best) state = attempt(state, investInFind(state, find.id, best.amount))
-      }
+      state = buyFinds(attempt(state, sellAsset(state, assetId, 'max')))
     }
     return attempt(state, buyAsset(state, assetId, 'max'))
   }
