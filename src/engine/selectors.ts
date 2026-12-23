@@ -80,6 +80,8 @@ import { getNextStep, getPointsIn, getResetCost, getSkillPoints, getSkillTree, h
 import { getXpToNextLevel, isWorking } from './staffMember'
 import { getAvailableShares, getFloat } from './supply'
 import { maxAffordableShares } from './trading'
+import { getOfficeManager } from './housekeeping'
+import { getRiskOfficer } from './riskOffice'
 import { getUpkeepBreakdown, type UpkeepBreakdown } from './upkeep'
 import { getAccountWorth } from './worth'
 
@@ -281,7 +283,10 @@ export interface StaffView {
   morale: number
   burnout: number
   burnoutWarning: boolean
-  assignmentKey: string
+  /** Null for a job that covers everything. */
+  assignmentKey: string | null
+  /** For such a job: what they do now, one line each. */
+  postReport: string[]
   skillTree: SkillTreeView
   /** Everyone of this role, such as "traders". */
   roleName: string
@@ -581,7 +586,8 @@ function getStaffView(state: GameState, member: StaffMember): StaffView {
     morale: member.morale,
     burnout: member.burnout,
     burnoutWarning,
-    assignmentKey: getAssignmentKey(member.assignment),
+    assignmentKey: ROLES[member.role].isPost ? null : getAssignmentKey(member.assignment),
+    postReport: POST_REPORTS[member.role]?.(state, member) ?? [],
     skillTree: getSkillTreeView(
       member,
       getAccount(state, member.accountId)?.cash ?? 0,
@@ -597,11 +603,44 @@ function getStaffView(state: GameState, member: StaffMember): StaffView {
   }
 }
 
+const countOf = (count: number, one: string, many = `${one}s`): string =>
+  `${count} ${count === 1 ? one : many}`
+
+/** What people with a post of their own did lately. A role without an entry shows nothing. */
+const POST_REPORTS: Partial<
+  Record<StaffRole, (state: GameState, member: StaffMember) => string[]>
+> = {
+  riskOfficer: (state, member) => {
+    const stops = state.risk.stops.filter(({ accountId }) => accountId === member.accountId)
+    const tickers = stops.map(({ assetId }) => getAssetLabel(state, assetId).ticker).join(', ')
+    const { closedTrades, goodTrades } = member.record
+    return [
+      ...(getRiskOfficer(state, member.accountId) === member || !isWorking(member)
+        ? []
+        : ['A better colleague does this job already.']),
+      stops.length > 0 ? `Nobody may buy now: ${tickers}.` : 'No trades are stopped now.',
+      closedTrades > 0
+        ? `${countOf(closedTrades, 'earlier stop')}. The price was lower afterwards in ${goodTrades} of them.`
+        : 'No results yet.',
+    ]
+  },
+  officeManager: (state, member) => {
+    const { cleaners, cleanliness } = state.office.housekeeping
+    if (!isWorking(member)) return []
+    if (getOfficeManager(state) !== member) return ['A better colleague does this job already.']
+    return [
+      `The office is ${Math.round(cleanliness * 100)}% clean, with ${countOf(cleaners, 'cleaner')}.`,
+    ]
+  },
+}
+
 /** Every bonus the UI shows, in order. Dormant ones feed systems not in the game yet. */
 const BONUS_INFO: readonly {
   key: keyof GameModifiers
   label: string
   inSeconds?: boolean
+  /** Added instead of multiplied. */
+  isOffset?: boolean
   dormant?: boolean
 }[] = [
   { key: 'slippageMult', label: 'Slippage' },
@@ -609,6 +648,7 @@ const BONUS_INFO: readonly {
   { key: 'traderXpMult', label: 'Trader XP' },
   { key: 'analystXpMult', label: 'Analyst XP' },
   { key: 'burnoutRateMult', label: 'Burnout speed' },
+  { key: 'moraleOffset', label: 'Morale', isOffset: true },
   { key: 'automationTickSpeedMult', label: 'Automation speed' },
   { key: 'macroLeadTimeTicks', label: 'Macro warning', inSeconds: true },
 ]
@@ -620,6 +660,9 @@ const PERSON_BONUS_LABELS: Readonly<Record<keyof PersonModifiers, string>> = {
   positionShareMult: 'Size per idea',
   temptationMult: 'Falls for hype',
   researchMult: 'Help for traders',
+  cautionMult: 'Worry about large trades',
+  stopDaysMult: 'Length of a stop',
+  cleaningMult: 'Work per cleaner',
   macroFocusMult: 'On the whole portfolio',
   sectorFocusMult: 'On a sector',
   tickerFocusMult: 'On one ticker',
@@ -682,12 +725,12 @@ function getPerkBonuses(perk: Perk): BonusView[] {
 
 /** Skips the bonuses that `mods` does not name. */
 function getBonusViews(mods: Partial<GameModifiers>): BonusView[] {
-  return BONUS_INFO.flatMap(({ key, label, inSeconds = false, dormant = false }) => {
+  return BONUS_INFO.flatMap(({ key, label, inSeconds = false, isOffset = false, dormant = false }) => {
     const value = mods[key]
     if (value === undefined) return []
     return {
       label,
-      change: inSeconds ? null : value - 1,
+      change: inSeconds ? null : isOffset ? value : value - 1,
       seconds: inSeconds ? value / TICKS_PER_SECOND : null,
       dormant,
     }
@@ -771,6 +814,11 @@ export interface OfficeTabView {
   downgrade: OfficeDowngradeView | null
   seats: SlotUsage
   slots: SlotUsage
+  /** 0 to 1. */
+  cleanliness: number
+  cleaners: number
+  /** Someone decides about cleaners. */
+  hasOfficeManager: boolean
   installed: { id: string; name: string; slots: number }[]
   equipment: EquipmentView[]
   upkeep: UpkeepBreakdown
@@ -792,6 +840,9 @@ export function getOfficeTabView(state: GameState): OfficeTabView {
     downgrade: getDowngradeView(state),
     seats: { used: countSeatedStaff(state), total: getStaffSlots(state) },
     slots,
+    cleanliness: state.office.housekeeping.cleanliness,
+    cleaners: state.office.housekeeping.cleaners,
+    hasOfficeManager: getOfficeManager(state) !== undefined,
     installed: equipment.filter((item) => item.installed),
     equipment,
     upkeep: getUpkeepBreakdown(state),

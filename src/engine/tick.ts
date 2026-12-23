@@ -8,6 +8,7 @@ import { processFoundings } from './founding'
 import { runFund } from './fundStage'
 import { growCompanies } from './growth'
 import { updateGoods } from './goodsMarket'
+import { runHousekeeping } from './housekeeping'
 import { publishReports } from './investors'
 import { updateMacro } from './macro'
 import { updateMarket } from './market'
@@ -45,6 +46,7 @@ const STAGES: readonly TickStage[] = [
   publishReports,
   updateMarket,
   processDividends,
+  runHousekeeping,
   processStaff,
   updateRecruits,
   runAutomation,

@@ -1,4 +1,7 @@
-import type { RoleDefinition, StaffRole } from '../types/game'
+import type { RoleDefinition, StaffRole, StaffSkills } from '../types/game'
+
+/** For a job without an assignment. */
+const everywhere = (weights: StaffSkills) => ({ macro: weights, sector: weights, ticker: weights })
 
 /**
  * Every job in the game, in the order of the staff tab. A new one needs its id
@@ -27,5 +30,21 @@ export const ROLES: Readonly<Record<StaffRole, RoleDefinition>> = {
       ticker: { valuation: 0.6, research: 0.4 },
     },
     xpModifier: 'analystXpMult',
+  },
+  riskOfficer: {
+    id: 'riskOfficer',
+    plural: 'Risk officers',
+    skills: ['riskAnalysis', 'composure'],
+    scopeWeights: everywhere({ riskAnalysis: 0.7, composure: 0.3 }),
+    xpModifier: null,
+    isPost: true,
+  },
+  officeManager: {
+    id: 'officeManager',
+    plural: 'Office managers',
+    skills: ['organization', 'empathy'],
+    scopeWeights: everywhere({ organization: 1 }),
+    xpModifier: null,
+    isPost: true,
   },
 }

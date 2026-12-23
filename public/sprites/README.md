@@ -5,7 +5,7 @@ Put images here to replace the placeholder badges. The game runs without any.
 | Folder | Subject | Recommended size | Background |
 |---|---|---|---|
 | `assets/` | Company and fund logos | 64 x 64 | Transparent |
-| `staff/` | Traders and analysts | 64 x 64 per frame | Transparent |
+| `staff/` | Everyone in the office | 64 x 64 per frame | Transparent |
 | `equipment/` | Desk gear | 64 x 64 | Transparent |
 | `offices/` | Office scenes | 256 x 256 | Opaque or transparent |
 

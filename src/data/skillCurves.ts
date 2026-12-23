@@ -72,6 +72,17 @@ export const POSITION_SHARE: SkillCurve = [
   [99, 0.15],
 ]
 
+/**
+ * Most of an account that a risk officer lets its traders put into one asset. A weak
+ * officer cannot hold them back.
+ */
+export const RISK_LIMIT: SkillCurve = [
+  [1, 0.6],
+  [20, 0.3],
+  [50, 0.14],
+  [99, 0.09],
+]
+
 /** How much ordinary workers get done under a manager. 1 = normal. */
 export const LEADERSHIP: SkillCurve = [
   [1, 0.8],

@@ -153,6 +153,30 @@ export const SPRITES: readonly SpriteDefinition[] = [
     fallback: { text: 'QR', color: '#7cb7ff' },
     pixelated: true,
   },
+  {
+    id: 'staff-risk-officer',
+    category: 'staff',
+    alt: 'Risk officer with a red pen',
+    states: {
+      idle: { src: 'sprites/staff/risk-officer-idle.png' },
+      active: { src: 'sprites/staff/risk-officer-active.png' },
+      stressed: { src: 'sprites/staff/risk-officer-stressed.png' },
+    },
+    fallback: { text: 'RO', color: '#c39bff' },
+    pixelated: true,
+  },
+  {
+    id: 'staff-office-manager',
+    category: 'staff',
+    alt: 'Office manager with a clipboard',
+    states: {
+      idle: { src: 'sprites/staff/office-manager-idle.png' },
+      active: { src: 'sprites/staff/office-manager-active.png' },
+      stressed: { src: 'sprites/staff/office-manager-stressed.png' },
+    },
+    fallback: { text: 'OM', color: '#c39bff' },
+    pixelated: true,
+  },
 
   // Offices
   {

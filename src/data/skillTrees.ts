@@ -186,6 +186,118 @@ const SYSTEMS: SkillBranch = {
   ],
 }
 
+/** Pays off for beginners at the desk, and for whoever cannot afford a large loss. */
+const SAFETY_NET: SkillBranch = {
+  id: 'risk-safety-net',
+  name: 'Safety net',
+  description: 'Steps in sooner and for longer. Best with weak traders. Good ones lose some of their best trades to it.',
+  steps: [
+    step(1, {
+      id: 'risk-early-exit',
+      name: 'Early exit',
+      description: 'Worries about large positions sooner.',
+      modifiers: { cautionMult: 1.25 },
+    }),
+    step(2, {
+      id: 'risk-long-memory',
+      name: 'Long memory',
+      description: 'What was closed stays closed for longer.',
+      modifiers: { stopDaysMult: 1.5 },
+    }),
+    step(3, {
+      id: 'risk-no-exceptions',
+      name: 'No exceptions',
+      description: 'Nobody gets a large wild position past this desk.',
+      modifiers: { cautionMult: 1.5, burnoutRateMult: 1.1 },
+    }),
+  ],
+}
+
+/** Pays off with good traders, who should be left alone most of the time. */
+const SHARP_EYE: SkillBranch = {
+  id: 'risk-sharp-eye',
+  name: 'Sharp eye',
+  description: 'Steps in only when it really matters. Best with good traders, but losses can get larger.',
+  steps: [
+    step(1, {
+      id: 'risk-light-touch',
+      name: 'Light touch',
+      description: 'Trusts the traders more.',
+      modifiers: { cautionMult: 0.8 },
+    }),
+    step(2, {
+      id: 'risk-second-look',
+      name: 'Second look',
+      description: 'Judges every position better, and lifts a stop sooner.',
+      modifiers: { outputMult: 1.1, stopDaysMult: 0.7 },
+    }),
+    step(3, {
+      id: 'risk-chief',
+      name: 'Chief of risk',
+      description: 'Rarely wrong, and wants to be paid for it.',
+      modifiers: { outputMult: 1.15, salaryMult: 1.3 },
+    }),
+  ],
+}
+
+/** Pays off in a large office. */
+const CLEAN_HOUSE: SkillBranch = {
+  id: 'office-clean-house',
+  name: 'Clean house',
+  description: 'Cleaners get more done, so fewer are needed. Best in a large office with many people.',
+  steps: [
+    step(1, {
+      id: 'office-good-tools',
+      name: 'Good tools',
+      description: 'Buys machines that clean faster.',
+      modifiers: { cleaningMult: 1.2 },
+    }),
+    step(2, {
+      id: 'office-night-shift',
+      name: 'Night shift',
+      description: 'Cleaners work when nobody is in the way. Someone has to let them in.',
+      modifiers: { cleaningMult: 1.3, burnoutRateMult: 1.1 },
+    }),
+    step(3, {
+      id: 'office-facility-pro',
+      name: 'Facility pro',
+      description: 'Runs the building like a clock, at a price.',
+      modifiers: { cleaningMult: 1.3, salaryMult: 1.2 },
+      firmModifiers: { burnoutRateMult: 0.96 },
+    }),
+  ],
+}
+
+/** Pays off where there is little to clean. */
+const GOOD_HOST: SkillBranch = {
+  id: 'office-good-host',
+  name: 'Good host',
+  description: 'Looks after the people instead of the rooms. Best in a team that is small or often burned out.',
+  steps: [
+    step(1, {
+      id: 'office-real-coffee',
+      name: 'Real coffee',
+      description: 'A small thing that everyone notices.',
+      modifiers: {},
+      firmModifiers: { moraleOffset: 0.02 },
+    }),
+    step(2, {
+      id: 'office-quiet-room',
+      name: 'Quiet room',
+      description: 'A place to breathe. The cleaners get less attention.',
+      modifiers: { cleaningMult: 0.9 },
+      firmModifiers: { burnoutRateMult: 0.93 },
+    }),
+    step(3, {
+      id: 'office-heart',
+      name: 'Heart of the firm',
+      description: 'Everyone comes here with their worries, which takes its toll.',
+      modifiers: { salaryMult: 1.2, burnoutRateMult: 1.2 },
+      firmModifiers: { moraleOffset: 0.04, burnoutRateMult: 0.92 },
+    }),
+  ],
+}
+
 /** Pays off while there are customers left to win. */
 const EXPANSION: SkillBranch = {
   id: 'manager-expansion',
@@ -805,6 +917,8 @@ const SIMPLE_DESIGN: SkillBranch = {
 export const SKILL_TREES: Readonly<Record<string, SkillTree>> = {
   trader: { branches: [BIG_BOOK, DISCIPLINE, SPECIALIST] },
   analyst: { branches: [DEEP_RESEARCH, MENTOR, SYSTEMS] },
+  riskOfficer: { branches: [SAFETY_NET, SHARP_EYE] },
+  officeManager: { branches: [CLEAN_HOUSE, GOOD_HOST] },
   manager: { branches: [EXPANSION, ALL_ROUNDER, LEAN_OFFICE] },
   floor: { branches: [STRONG_TEAM, MACHINES] },
   hiring: { branches: [TALENT_SCOUT, LOYAL_CREW] },

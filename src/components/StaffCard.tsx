@@ -66,7 +66,16 @@ export function StaffCard({ member, options }: StaffCardProps) {
         </div>
       </div>
 
-      <AssignmentSelect member={member} options={options} />
+      {member.assignmentKey !== null && (
+        <AssignmentSelect member={member} value={member.assignmentKey} options={options} />
+      )}
+      {member.postReport.length > 0 && (
+        <ul className="flex flex-col gap-1 text-xs">
+          {member.postReport.map((line) => (
+            <li key={line}>{line}</li>
+          ))}
+        </ul>
+      )}
       {member.desk && <TraderDesk member={member} desk={member.desk} />}
       <Results member={member} />
 
@@ -129,7 +138,7 @@ function FireButton({ member }: { member: StaffView }) {
   )
 }
 
-function AssignmentSelect({ member, options }: StaffCardProps) {
+function AssignmentSelect({ member, value, options }: StaffCardProps & { value: string }) {
   const id = useId()
   const assign = (key: string) => {
     const option = options.find((o) => o.key === key)
@@ -140,7 +149,7 @@ function AssignmentSelect({ member, options }: StaffCardProps) {
       <label htmlFor={id} className="w-28 shrink-0 text-muted">Assignment</label>
       <select
         id={id}
-        value={member.assignmentKey}
+        value={value}
         onChange={(event) => assign(event.target.value)}
         className="rounded border border-line bg-raised px-2 py-1.5"
       >
@@ -220,7 +229,7 @@ function Results({ member }: { member: StaffView }) {
         </tr>
       </thead>
       <tbody>
-        <tr className="border-t border-line">
+        {member.assignmentKey !== null && <tr className="border-t border-line">
           <th scope="row" className="py-1 text-left font-normal">
             {member.desk ? 'Closed trades' : 'Part in closed trades'}
             {member.desk && member.desk.closedTrades > 0 && (
@@ -231,7 +240,7 @@ function Results({ member }: { member: StaffView }) {
           </th>
           <td />
           <td className={`py-1 text-right ${netAlpha.className}`}>{netAlpha.text}</td>
-        </tr>
+        </tr>}
         {open && (
           <tr className="border-t border-line">
             <th scope="row" className="py-1 text-left font-normal">Open trades</th>
@@ -251,11 +260,11 @@ function Results({ member }: { member: StaffView }) {
           <td className="py-1 text-right">{formatMoney(member.salaryPerMinute)}</td>
           <td className="py-1 text-right">{formatMoney(member.salaryTotal)}</td>
         </tr>
-        <tr className="border-t border-line font-semibold">
+        {member.assignmentKey !== null && <tr className="border-t border-line font-semibold">
           <th scope="row" className="py-1 text-left">After salary</th>
           <td />
           <td className={`py-1 text-right ${contribution.className}`}>{contribution.text}</td>
-        </tr>
+        </tr>}
       </tbody>
     </table>
   )

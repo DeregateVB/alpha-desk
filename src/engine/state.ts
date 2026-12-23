@@ -7,10 +7,12 @@ import { createDeskState } from './positions'
 import { createEventsState } from './events'
 import { foundStartingCompanies } from './founding'
 import { createGoods } from './goods'
+import { createHousekeeping } from './housekeeping'
 import { createListings, getMarket } from './listings'
 import { createMacroState } from './macro'
 import { clampPrice, computeEtfPrice } from './market'
 import { createRecruits } from './recruits'
+import { createRiskState } from './riskOffice'
 import { createScouting } from './scouting'
 import { createTips } from './tips'
 
@@ -45,7 +47,8 @@ export function createInitialState(seed: number = Date.now()): GameState {
     desk: createDeskState(),
     scouting: createScouting(seed),
     stakes: [],
-    office: { tierId: OFFICE_TIERS[0].id, owned: [], installedIds: [] },
+    office: { tierId: OFFICE_TIERS[0].id, owned: [], installedIds: [], housekeeping: createHousekeeping(seed) },
+    risk: createRiskState(),
     macro: createMacroState(0),
     events: createEventsState(),
     tips: createTips(seed),

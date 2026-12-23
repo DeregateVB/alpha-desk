@@ -13,9 +13,11 @@ import { SCOPE_FOCUS } from '../data/staff'
 import type {
   AccountId,
   AssetDefinition,
+  GameState,
   StaffAssignment,
   StaffCandidate,
   StaffMember,
+  StaffRole,
   StaffSkill,
 } from '../types/game'
 import { FIRM_ID } from './accounts'
@@ -96,4 +98,15 @@ export function isValidAssignment(value: unknown, market: Market): value is Staf
   if (scope === 'macro') return true
   if (scope === 'sector') return ASSET_SECTORS.includes(String(sector))
   return scope === 'ticker' && typeof assetId === 'string' && market.byId.has(assetId)
+}
+
+/** Who does a job that only one person can do: the best one at work for these accounts. */
+export function findPostHolder(
+  { staff }: Pick<GameState, 'staff'>,
+  role: StaffRole,
+  accountIds: readonly AccountId[],
+): StaffMember | undefined {
+  return staff
+    .filter((m) => m.role === role && accountIds.includes(m.accountId) && isWorking(m))
+    .sort((a, b) => getEffectiveness(b) - getEffectiveness(a))[0]
 }

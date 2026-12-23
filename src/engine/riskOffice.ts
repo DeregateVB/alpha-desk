@@ -1,0 +1,170 @@
+import {
+  DAYS_PER_YEAR,
+  DESK_HORIZON_DAYS,
+  DESK_HURDLE,
+  DESK_HYPE_SCALE,
+  MARKET_VOLATILITY,
+  MAX_SKILL,
+  RISK_CAUTION,
+  RISK_JUDGMENT_SCALE,
+  RISK_NORMAL_SHARE,
+  RISK_NORMAL_VOLATILITY,
+  RISK_REVIEW_DAYS,
+  RISK_STOP_BAR,
+  RISK_STOP_DAYS,
+  TICKS_PER_DAY,
+} from '../data/config'
+import { RISK_LIMIT } from '../data/skillCurves'
+import type {
+  AccountId,
+  AssetDefinition,
+  AssetId,
+  DeskPosition,
+  GameModifiers,
+  GameState,
+  RiskState,
+  StaffMember,
+} from '../types/game'
+import { getAccount } from './accounts'
+import { decide, readCurve } from './decision'
+import { getMarket } from './listings'
+import { getPersonModifiers } from './person'
+import { getHype, type Outlook } from './signals'
+import { findPostHolder, getEffectiveness } from './staffMember'
+import { getFloat } from './supply'
+import { quoteSell } from './trading'
+import { getAccountWorth } from './worth'
+
+/**
+ * The risk officer of an account. They limit how much of it goes into one asset, and now
+ * and then close a trade that is not worth its danger, which nobody may buy again for a
+ * while. Skill decides how well traders are held back, and whether the right trade is
+ * closed: a bad officer panics after a fall.
+ *
+ * This file only decides. The desk carries it out, like every other trade.
+ */
+
+export const createRiskState = (): RiskState => ({ stops: [] })
+
+export const isStopped = (state: GameState, accountId: AccountId, assetId: AssetId): boolean =>
+  state.risk.stops.some((stop) => stop.accountId === accountId && stop.assetId === assetId)
+
+export const getRiskOfficer = (state: GameState, accountId: AccountId): StaffMember | undefined =>
+  findPostHolder(state, 'riskOfficer', [accountId])
+
+// A fund holds many stocks, so it swings like the market.
+const getVolatility = (def: AssetDefinition): number =>
+  def.kind === 'stock' ? def.volatility : MARKET_VOLATILITY
+
+/** Money that the traders of an account may still put into one asset. No officer, no limit. */
+export function getRoomReader(
+  state: GameState,
+  accountId: AccountId,
+): (def: AssetDefinition) => number {
+  const account = getAccount(state, accountId)
+  const officer = getRiskOfficer(state, accountId)
+  if (!account || !officer) return () => Infinity
+  const share =
+    readCurve(RISK_LIMIT, getEffectiveness(officer) * MAX_SKILL) /
+    getPersonModifiers(officer).cautionMult
+  const limit = share * getAccountWorth(state, account)
+  return (def) => {
+    const shares = state.desk.positions.reduce(
+      (sum, p) => sum + (p.accountId === accountId && p.assetId === def.id ? p.shares : 0),
+      0,
+    )
+    const allowed = limit * (RISK_NORMAL_VOLATILITY / getVolatility(def))
+    return Math.max(0, allowed - shares * (state.assets[def.id]?.price ?? 0))
+  }
+}
+
+/** What the danger of a position costs, as a return over the horizon. Grows with size and swings. */
+function getDanger(def: AssetDefinition, shareOfAccount: number): number {
+  const variance = getVolatility(def) ** 2 * (DESK_HORIZON_DAYS / DAYS_PER_YEAR)
+  return RISK_CAUTION * variance * (shareOfAccount / RISK_NORMAL_SHARE)
+}
+
+interface StopChoice {
+  state: GameState
+  /** Null if nothing has to go. */
+  position: DeskPosition | null
+}
+
+export function findStop(
+  state: GameState,
+  accountId: AccountId,
+  mods: GameModifiers,
+  getOutlook: (def: AssetDefinition) => Outlook,
+): StopChoice {
+  const account = getAccount(state, accountId)
+  const officer = getRiskOfficer(state, accountId)
+  const isReview = state.tick % (RISK_REVIEW_DAYS * TICKS_PER_DAY) === 0
+  if (!isReview || !account || !officer) return { state, position: null }
+  const worth = Math.max(1, getAccountWorth(state, account))
+  const { cautionMult, stopDaysMult } = getPersonModifiers(officer)
+
+  const priceOf = (assetId: AssetId) => state.assets[assetId]?.price ?? 0
+  const positions = state.desk.positions.filter((position) => position.accountId === accountId)
+  // Several traders can hold the same asset. The danger is that of all of them.
+  const held = new Map<AssetId, number>()
+  for (const { assetId, shares } of positions) {
+    held.set(assetId, (held.get(assetId) ?? 0) + shares * priceOf(assetId))
+  }
+
+  const options = positions.flatMap((position) => {
+    const def = getMarket(state).byId.get(position.assetId)
+    if (!def) return []
+    const price = priceOf(def.id)
+    const amount = position.shares * price
+    const danger = cautionMult * getDanger(def, (held.get(def.id) ?? 0) / worth)
+    const costs = amount - quoteSell(price, position.shares, mods, getFloat(def)).total
+    return {
+      choice: position,
+      value: amount * (DESK_HURDLE - RISK_STOP_BAR + danger - getOutlook(def).expected) - costs,
+      // After a fall everything looks dangerous.
+      temptation: amount * DESK_HYPE_SCALE * Math.max(0, -getHype(state, def)),
+      scale: amount * RISK_JUDGMENT_SCALE,
+    }
+  })
+  const { rngState, picked } = decide(
+    state.rngState,
+    options,
+    getEffectiveness(officer) * MAX_SKILL,
+  )
+  const next = { ...state, rngState }
+  if (!picked) return { state: next, position: null }
+  const { assetId } = picked.choice
+  const stop = {
+    accountId,
+    assetId,
+    officerId: officer.id,
+    price: priceOf(assetId),
+    endsTick: state.tick + Math.round(RISK_STOP_DAYS * stopDaysMult) * TICKS_PER_DAY,
+  }
+  // A colleague's part of the same asset does not start a second stop.
+  const others = state.risk.stops.filter((s) => s.accountId !== accountId || s.assetId !== assetId)
+  return { state: { ...next, risk: { stops: [...others, stop] } }, position: picked.choice }
+}
+
+/** Lifts stops that are over, and notes whether the officer was right. */
+export function reviewStops(state: GameState): GameState {
+  const over = state.risk.stops.filter(({ endsTick }) => endsTick <= state.tick)
+  if (over.length === 0) return state
+  const staff = state.staff.map((member) => {
+    const own = over.filter(({ officerId }) => officerId === member.id)
+    if (own.length === 0) return member
+    // A company that is gone has fallen all the way.
+    const right = own.filter(({ assetId, price }) => (state.assets[assetId]?.price ?? 0) < price)
+    const { record } = member
+    return {
+      ...member,
+      record: {
+        ...record,
+        closedTrades: record.closedTrades + own.length,
+        goodTrades: record.goodTrades + right.length,
+      },
+    }
+  })
+  const stops = state.risk.stops.filter((stop) => !over.includes(stop))
+  return { ...state, staff, risk: { stops } }
+}
