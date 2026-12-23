@@ -18,7 +18,7 @@ import { createRiskState } from './riskOffice'
 import { createScouting } from './scouting'
 import { createTips } from './tips'
 
-export const SAVE_VERSION = 5
+export const SAVE_VERSION = 6
 
 /** A fresh game. Also supplies defaults for anything an older save lacks. */
 export function createInitialState(seed: number = Date.now()): GameState {

@@ -26,10 +26,11 @@ import { getBottleneck } from '../src/engine/companyEffects'
 import { DEPARTMENTS, runDepartments } from '../src/engine/departments'
 import { runFactories } from '../src/engine/factoryStage'
 import { getFactoryView } from '../src/engine/factoryView'
-import { getDutySkill, getFactoryCosts, getLeadership, getMainCompany } from '../src/engine/factory'
+import { getFactoryCosts, getLeadership, getMainCompany } from '../src/engine/factory'
 import { getHandledGrowth } from '../src/engine/growth'
-import { getFactoryModifiers, MANAGER_SLOT } from '../src/engine/keyPeople'
+import { changeKeyPerson, getFactoryModifiers, getKeyPersonIn, MANAGER_SLOT } from '../src/engine/keyPeople'
 import { getModifiers } from '../src/engine/modifiers'
+import { getDutySkill } from '../src/engine/plants'
 import { migrateSave } from '../src/engine/save'
 import { getSkillTree } from '../src/engine/skillTree'
 import { createInitialState } from '../src/engine/state'
@@ -207,17 +208,17 @@ if (!lead || !other) throw new Error('The tree of the floor manager needs two br
 function employ(level: number): GameState {
   const state = unwrap(hireKeyPerson(unwrap(hireManager(build(), 'manager-omar')), 'floor', 'floor-mei'))
   const { id, company, factory } = main(state)
-  const floor = factory.keyPeople.floor
-  if (!floor) throw new Error('Nobody here')
-  const keyPeople = { ...factory.keyPeople, floor: { ...floor, level } }
-  return { ...state, companies: { ...state.companies, [id]: { ...company, factory: { ...factory, keyPeople } } } }
+  const changed = changeKeyPerson(factory, 'floor', (person) => ({ ...person, level }))
+  return { ...state, companies: { ...state.companies, [id]: { ...company, factory: changed } } }
 }
-const floorOf = (state: GameState) => main(state).factory.keyPeople.floor
+const floorOf = (state: GameState) => getKeyPersonIn(main(state).factory, 'floor')
+const managerOf = (state: GameState, siteId?: number) =>
+  getKeyPersonIn(main(state).factory, MANAGER_SLOT, siteId)
 
 test('key people gain levels at work, with more skill and a higher wage', () => {
   const state = unwrap(hireManager(build(), 'manager-omar'))
-  const before = main(state).factory.manager
-  const after = main(runDays(state, 60)).factory.manager
+  const before = managerOf(state)
+  const after = managerOf(runDays(state, 60))
   if (!before || !after) throw new Error('No manager')
   expect(after.level).toBeGreaterThan(before.level)
   expect(after.skill).toBeGreaterThan(before.skill)
@@ -248,7 +249,7 @@ test('a plan spends the points of key people by itself, also later', () => {
   const planned = unwrap(setKeySkillPlan(employ(2), 'floor', [other.id, lead.id]))
   expect(floorOf(planned)?.perks).toEqual([other.steps[0]?.id])
   const state = unwrap(setKeySkillPlan(planned, MANAGER_SLOT, [getSkillTree(MANAGER_SLOT).branches[0]?.id ?? '']))
-  expect(main(runDays(state, 60)).factory.manager?.perks).toHaveLength(1)
+  expect(managerOf(runDays(state, 60))?.perks).toHaveLength(1)
 })
 
 /** One more day of the factory stage alone, with the company changed first. */
@@ -318,19 +319,21 @@ test('a factory survives a save, without what no longer exists', () => {
   const copy = JSON.parse(JSON.stringify(state))
   expect(migrateSave(copy)).toEqual(state)
 
-  const { sites } = copy.companies[main(state).id].factory
+  const { factory } = copy.companies[main(state).id]
+  const { sites } = factory
+  const { team } = sites[0]
   sites.push({ id: 2, tierId: 'moon-base', status: 'open', lines: 9 })
-  copy.companies[main(state).id].factory.manager.id = 'manager-gone'
-  copy.companies[main(state).id].factory.keyPeople.juggler = { id: 'a', name: 'A', skill: 5, salaryAnnual: 1 }
+  team.manager.id = 'manager-gone'
+  team.keyPeople.juggler = { id: 'a', name: 'A', skill: 5, salaryAnnual: 1 }
   // As in a save from before key people could learn, with one perk that is gone.
-  delete copy.companies[main(state).id].factory.manager.level
-  copy.companies[main(state).id].factory.keyPeople.hiring.perks = ['no-such-perk']
+  delete team.manager.level
+  team.keyPeople.hiring.perks = ['no-such-perk']
   const loaded = migrateSave(copy)
   if (!loaded) throw new Error('No save')
-  expect(main(loaded).factory.manager).toMatchObject({ level: 1, role: MANAGER_SLOT })
-  expect(main(loaded).factory.keyPeople.hiring?.perks).toEqual([])
+  const after = main(loaded).factory.sites[0]?.team
+  expect(after?.manager).toMatchObject({ id: 'manager-gone', level: 1, role: MANAGER_SLOT })
+  expect(after?.keyPeople.hiring?.perks).toEqual([])
+  expect(Object.keys(after?.keyPeople ?? {})).toEqual(['hiring'])
   expect(main(loaded).factory.sites).toHaveLength(1)
-  expect(main(loaded).factory.manager?.id).toBe('manager-gone')
-  expect(Object.keys(main(loaded).factory.keyPeople)).toEqual(['hiring'])
   expect(getFactoryView(runDays(loaded, 5))?.lineCount).toBe(3)
 })

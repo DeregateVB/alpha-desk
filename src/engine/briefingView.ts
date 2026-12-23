@@ -6,14 +6,16 @@ import {
   TICKS_PER_DAY,
 } from '../data/config'
 import { REGIMES_BY_ID } from '../data/regimes'
-import type { GameState, JournalEntry, JournalKind, Learner, StaffMember, TabId } from '../types/game'
+import type { GameState, JournalEntry, JournalKind, StaffMember, TabId } from '../types/game'
 import { FIGURES, getEarned, type BriefingFigure } from './briefing'
 import { countLines, getMainCompany } from './factory'
+import { getKeyPeople } from './keyPeople'
+import { hasManager } from './plants'
 import { getReportTone } from './investors'
 import { getAssetLabel, getMarket } from './listings'
 import { getStoryTone, type NewsTone } from './news'
 import { getEventDefinition } from './events'
-import { getSkillTree, learnNext } from './skillTree'
+import { canLearn } from './skillTree'
 import { getAccountWorth } from './worth'
 
 /** What the briefing says. Only reads. */
@@ -177,10 +179,6 @@ function getHighlights(state: GameState): Highlight[] {
 
 // What needs the player -------------------------------------------------------
 
-/** Has points that no plan will spend. */
-const canLearn = (person: Learner): boolean =>
-  getSkillTree(person.role).branches.some((branch) => learnNext(person, branch) !== undefined)
-
 const listNames = (names: readonly string[]): string =>
   names.length > 2 ? `${names.length} people` : names.join(' and ')
 
@@ -224,7 +222,7 @@ const DECISIONS: readonly {
     tab: 'factory',
     read: (state) => {
       const main = getMainCompany(state)
-      return main && !main.factory.manager && countLines(main.factory) > 0
+      return main && !hasManager(main.factory) && countLines(main.factory) > 0
         ? 'Your factory has no manager, so nobody hires workers.'
         : null
     },
@@ -270,11 +268,9 @@ const DECISIONS: readonly {
     read: (state) => {
       const factory = getMainCompany(state)?.factory
       if (!factory) return null
-      const learners = [factory.manager, ...Object.values(factory.keyPeople)].filter(
-        (person) => person != null && canLearn(person),
-      )
+      const learners = getKeyPeople(factory).filter(canLearn)
       return learners.length > 0
-        ? `${listNames(learners.flatMap((person) => person?.name ?? []))} can learn a new skill in your factory.`
+        ? `${listNames(learners.map(({ name }) => name))} can learn a new skill in your factory.`
         : null
     },
   },

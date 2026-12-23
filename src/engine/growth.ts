@@ -31,6 +31,7 @@ import type {
   CompanyId,
   CompanyLeader,
   CompanyState,
+  FactoryState,
   GameModifiers,
   GameState,
 } from '../types/game'
@@ -38,11 +39,12 @@ import { getBrandStrength } from './brand'
 import { readCurve } from './decision'
 import { getMainGood } from './goods'
 import { record } from './journal'
-import { getFactoryModifiers } from './keyPeople'
+import { getPlantModifiers } from './keyPeople'
 import { getMarket } from './listings'
 import { getRegime } from './macro'
 import { getDutySkill, getManagementModifiers } from './management'
 import { getControl } from './ownership'
+import { averageOverPlants, getPlantLead } from './plants'
 import { getQualityStrength } from './quality'
 import { forkRng, nextGaussian, nextUniform } from './rng'
 import { getHeldShare } from './supply'
@@ -132,12 +134,18 @@ export function getDemand(state: GameState): (company: CompanyState, id: Company
 const getAgility = ({ revenueAnnual }: CompanyState): number =>
   1 + SMALL_AGILITY * Math.max(0, Math.log10(AGILE_BELOW / revenueAnnual))
 
-/** The growth per year that a company can take. In a factory it depends on the manager. */
+const getFactoryHandling = (factory: FactoryState): number =>
+  averageOverPlants(
+    factory,
+    (site) =>
+      readCurve(HANDLED_GROWTH, getPlantLead(factory, site)?.skill ?? MIN_SKILL) *
+      getPlantModifiers(factory, site).growthMult,
+  ) ?? readCurve(HANDLED_GROWTH, MIN_SKILL)
+
+/** The growth per year that a company can take. In a factory it depends on who runs each plant. */
 export const getHandledGrowth = (company: CompanyState): number =>
   company.factory
-    ? readCurve(HANDLED_GROWTH, company.factory.manager?.skill ?? MIN_SKILL) *
-      ON_SITE_HANDLING *
-      getFactoryModifiers(company.factory).growthMult
+    ? getFactoryHandling(company.factory) * ON_SITE_HANDLING
     : readCurve(
         HANDLED_GROWTH,
         getDutySkill(company, 'growth') ?? company.leader?.skill ?? AVERAGE_SKILL,

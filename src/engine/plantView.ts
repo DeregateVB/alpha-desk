@@ -1,0 +1,167 @@
+import { MANAGER_HIRE_COST, MAX_STAFF_LEVEL } from '../data/config'
+import { KEY_POSTS } from '../data/keyPeople'
+import type { FactoryManager, FactorySite, FactoryState, GameState, KeyPerson, KeyPost } from '../types/game'
+import { getKeyCandidates } from './candidates'
+import { getPlantLeadership, getSiteTier } from './factory'
+import { getKeyPersonIn, getKeyResetCost, getKeySalary, getSeats, MANAGER_SLOT } from './keyPeople'
+import {
+  getCompanyDutyHolder,
+  getDutyHolder,
+  getMainSite,
+  getPlantLead,
+  getPlantName,
+  type DutyHolder,
+} from './plants'
+import { getSkillTreeView, type SkillTreeView } from './selectors'
+import { canLearn } from './skillTree'
+import { getXpToNextLevel } from './staffMember'
+
+/** Derived values for the people of the player's factory. Only reads. */
+
+/** One plant with its team. */
+export interface PlantView {
+  siteId: number
+  name: string
+  /** What kind of site it is. */
+  siteName: string
+  /** Its people help out in plants without a manager. */
+  isMain: boolean
+  lines: number
+  /** Who runs it. Null if nobody does. */
+  lead: HolderView | null
+  /** What each worker gets done because of the team. 1 = normal. */
+  leadership: number
+  /** People who can learn something now. */
+  learners: number
+  /** The manager first. */
+  seats: SeatView[]
+}
+
+export interface HolderView {
+  name: string
+  skill: number
+  how: DutyHolder['how']
+}
+
+/** A job, with whoever has it and who could. */
+export interface SeatView {
+  /** Both for the actions. No plant: the job serves the whole company. */
+  slot: string
+  siteId: number | undefined
+  name: string
+  description: string
+  person: KeyPersonView | null
+  /** Who does the work now, also if it is not their job. */
+  holder: HolderView | null
+  candidates: ManagerView[]
+  /** Plants that the person could go to, and who would come back from there. */
+  moves: { siteId: number; name: string; exchange: string | null }[]
+}
+
+export interface ManagerView {
+  manager: FactoryManager
+  hireCost: number
+  status: 'hired' | 'available' | 'tooExpensive'
+}
+
+/** Someone who works here, with what they learned. */
+export interface KeyPersonView {
+  id: string
+  name: string
+  skill: number
+  level: number
+  /** Share of the way to the next level. 1 at the highest. */
+  progress: number
+  skillTree: SkillTreeView
+}
+
+const MANAGER_POST = {
+  id: MANAGER_SLOT,
+  name: 'Factory manager',
+  description:
+    'Decides how fast the plant can grow, and does every job below that nobody has. Jobs on the side are done worse. Whoever is replaced takes their experience along.',
+}
+
+/** Plants that are built. */
+export function getPlantViews(state: GameState, factory: FactoryState, cash: number): PlantView[] {
+  const mainId = getMainSite(factory)?.id
+  const seats = getSeats(factory)
+  return factory.sites
+    .filter(({ status }) => status === 'open')
+    .map((site) => ({
+      siteId: site.id,
+      name: getPlantName(site),
+      siteName: getSiteTier(site).name,
+      isMain: site.id === mainId && site.team.manager !== null,
+      lines: site.lines,
+      lead: viewHolder(getPlantLead(factory, site)),
+      leadership: getPlantLeadership(factory, site),
+      learners: seats.filter(({ siteId, person }) => siteId === site.id && canLearn(person)).length,
+      seats: [
+        viewSeat(state, factory, cash, MANAGER_POST, getPlantLead(factory, site), site),
+        ...KEY_POSTS.filter(({ scope }) => scope === 'plant').map((post) => {
+          const [duty] = post.duties
+          return viewSeat(state, factory, cash, post, duty ? getDutyHolder(factory, site, duty) : null, site)
+        }),
+      ],
+    }))
+}
+
+/** Jobs that one person does for all plants. */
+export const getCompanySeats = (state: GameState, factory: FactoryState, cash: number): SeatView[] =>
+  KEY_POSTS.filter(({ scope }) => scope === 'company').map((post) => {
+    const [duty] = post.duties
+    return viewSeat(state, factory, cash, post, duty ? getCompanyDutyHolder(factory, duty) : null)
+  })
+
+function viewSeat(
+  state: GameState,
+  factory: FactoryState,
+  cash: number,
+  { id: slot, name, description }: Pick<KeyPost, 'id' | 'name' | 'description'>,
+  holder: DutyHolder | null,
+  site?: FactorySite,
+): SeatView {
+  const person = getKeyPersonIn(factory, slot, site?.id) ?? null
+  const others = factory.sites.filter(({ id, status }) => status === 'open' && id !== site?.id)
+  return {
+    slot,
+    siteId: site?.id,
+    name,
+    description,
+    person: person && viewKeyPerson(person, cash),
+    holder: viewHolder(holder),
+    candidates: getKeyCandidates(state, slot, site?.id).map((candidate) =>
+      viewCandidate(candidate, person, cash),
+    ),
+    moves:
+      site && person
+        ? others.map((other) => ({
+            siteId: other.id,
+            name: getPlantName(other),
+            exchange: getKeyPersonIn(factory, slot, other.id)?.name ?? null,
+          }))
+        : [],
+  }
+}
+
+const viewHolder = (holder: DutyHolder | null): HolderView | null =>
+  holder && { name: holder.person.name, skill: holder.skill, how: holder.how }
+
+const viewKeyPerson = (person: KeyPerson, cash: number): KeyPersonView => ({
+  id: person.id,
+  name: person.name,
+  skill: person.skill,
+  level: person.level,
+  progress: person.level < MAX_STAFF_LEVEL ? person.xp / getXpToNextLevel(person.level) : 1,
+  skillTree: getSkillTreeView(person, cash, (branch) => getKeyResetCost(person, branch)),
+})
+
+/** A candidate, or how they are by now if they were hired. */
+function viewCandidate(profile: FactoryManager, current: KeyPerson | null, cash: number): ManagerView {
+  const hireCost = profile.salaryAnnual * MANAGER_HIRE_COST
+  if (current?.id === profile.id) {
+    return { manager: { ...current, salaryAnnual: getKeySalary(current) }, hireCost, status: 'hired' }
+  }
+  return { manager: profile, hireCost, status: cash >= hireCost ? 'available' : 'tooExpensive' }
+}
