@@ -1,4 +1,4 @@
-import { MANAGER_HIRE_COST, MAX_STAFF_LEVEL } from '../data/config'
+import { EXTRA_MONEY_SHARES, MANAGER_HIRE_COST, MAX_STAFF_LEVEL } from '../data/config'
 import { GOODS_BY_ID } from '../data/goods'
 import { KEY_POSTS_BY_ID } from '../data/keyPeople'
 import { CEO_CANDIDATES, MANAGEMENT_POSTS } from '../data/management'
@@ -7,6 +7,7 @@ import { getAccount } from './accounts'
 import { getResults } from './company'
 import { viewProduct, type QualityView } from './companyPage'
 import { getExposure, type Exposure } from './exposure'
+import { createExtraMoney, getExtraMoney, getKnowHowSaving, getUseLabel } from './extraMoney'
 import { getMainCompany } from './factory'
 import { getKeyResetCost, getKeySalary, MANAGER_SLOT } from './keyPeople'
 import { getMarket } from './listings'
@@ -68,6 +69,15 @@ export interface SubsidiaryView {
   /** What a sale would bring now. */
   saleValue: number
   supplies: SupplyView[]
+  extraMoney: {
+    share: number
+    /** What each choice costs per year. */
+    options: { share: number; annual: number }[]
+    fund: number
+    /** What trained workers save per year. */
+    saved: number
+    lastUse: { label: string; amount: number } | null
+  }
   ceo: ManagerView
   /** What the CEO is like when customers want more than the team can handle. */
   style: string
@@ -174,6 +184,7 @@ export function getGroupView(state: GameState): GroupView | null {
           isUsed: buysFrom(main.company, entry.goodId, id),
           lowersQuality: lowersQuality(state, main.company, entry.goodId, id),
         })),
+        extraMoney: viewExtraMoney(company),
         ceo: viewManager(management.ceo, cash, 1),
         style: getStyle(company.leader?.boldness ?? 0.5),
         reviewDays: getReviewDays(management, state.tick),
@@ -208,6 +219,20 @@ export function getGroupView(state: GameState): GroupView | null {
       },
     ],
     interests: getInterests(state, main.company),
+  }
+}
+
+function viewExtraMoney(company: CompanyState): SubsidiaryView['extraMoney'] {
+  const { share, fund, lastUse } = getExtraMoney(company) ?? createExtraMoney()
+  return {
+    share,
+    options: EXTRA_MONEY_SHARES.map((option) => ({
+      share: option,
+      annual: option * company.revenueAnnual,
+    })),
+    fund,
+    saved: getKnowHowSaving(company),
+    lastUse: lastUse && { label: getUseLabel(lastUse.useId), amount: lastUse.amount },
   }
 }
 

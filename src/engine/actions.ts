@@ -12,6 +12,7 @@ import {
   MIN_STAKE,
   STARTING_ORDERS,
   FOUNDER_TALENT,
+  EXTRA_MONEY_SHARES,
   MARKETING_EFFORTS,
   NEW_BRAND,
   RESEARCH_EFFORTS,
@@ -103,6 +104,7 @@ import { createStaffMember, isValidAssignment } from './staffMember'
 import { createInitialState } from './state'
 import { createLogisticsFirm, getLogisticsFirmPlan } from './logisticsFirm'
 import { createBrand, getBrandKind } from './brand'
+import { createExtraMoney } from './extraMoney'
 import { createContract, createMine, getContractOffers, getMineCost } from './materials'
 import { closeCompany, delist, goPublic } from './stockMarket'
 import {
@@ -1094,6 +1096,15 @@ export function setCeoSkillPlan(state: GameState, id: CompanyId, plan: SkillPlan
   const ceo = findSubsidiary(state, id)?.management?.ceo
   if (!ceo) return fail(NO_SUBSIDIARY)
   return setCeo(state, id, followPlan({ ...ceo, skillPlan: cleanPlan(plan, ceo.role) }))
+}
+
+/** Money for a subsidiary on top of what it needs, as a share of its sales. */
+export function setExtraMoney(state: GameState, id: CompanyId, share: number): ActionResult {
+  const company = findSubsidiary(state, id)
+  if (!company?.management) return fail(NO_SUBSIDIARY)
+  if (!EXTRA_MONEY_SHARES.includes(share)) return fail('Pick one of the amounts.')
+  const extraMoney = { ...(company.management.extraMoney ?? createExtraMoney()), share }
+  return setCompany(state, id, { ...company, management: { ...company.management, extraMoney } })
 }
 
 /** Where the player's company buys an input: from a subsidiary, or for null from anyone. */

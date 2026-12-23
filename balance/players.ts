@@ -24,6 +24,7 @@ import {
   setRoleSkillPlan,
   setFleetLimit,
   setDepartmentEffort,
+  setExtraMoney,
   setMarketing,
   signContract,
   setTraderBudget,
@@ -36,6 +37,7 @@ import {
   type ActionResult,
 } from '../src/engine/actions'
 import { FIRM_ID, FUND_ID, getAccount } from '../src/engine/accounts'
+import { getGroupView } from '../src/engine/subsidiaryView'
 import { getMainCompany } from '../src/engine/factory'
 import { getFactoryView } from '../src/engine/factoryView'
 import { getMaterialsView } from '../src/engine/materialsView'
@@ -294,6 +296,16 @@ export const takeOver =
       .sort((a, b) => b.price - a.price)[0]
     return offer ? attempt(state, takeOverCompany(state, offer.id)) : state
   }
+
+/** Gives every subsidiary this share of its sales on top. */
+export const giveExtraMoney =
+  (share: number): Player =>
+  (state) =>
+    (getGroupView(state)?.companies ?? []).reduce(
+      (next, { id, extraMoney }) =>
+        extraMoney.share === share ? next : attempt(next, setExtraMoney(next, id, share)),
+      state,
+    )
 
 /** Gets a permit for one mine of a kind, builds it and keeps it. */
 export const ownMine =

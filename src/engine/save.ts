@@ -30,6 +30,7 @@ import { SITE_UPGRADES_BY_ID } from '../data/siteUpgrades'
 import { ARCHETYPES_BY_ID, CANDIDATES_BY_ID } from '../data/staff'
 import { WORKER_TIERS } from '../data/workers'
 import type {
+  ExtraMoneyState,
   BrandState,
   ActiveEvent,
   AccountId,
@@ -820,7 +821,7 @@ function hydrateContracts(raw: unknown[]): SupplyContract[] {
 
 /** Without a sound CEO there is no team. */
 function hydrateManagement(raw: unknown): ManagementState | null {
-  const { ceo: savedCeo, team, reviewTick, rngState, paidMultiple } = toRecord(raw)
+  const { ceo: savedCeo, team, reviewTick, rngState, paidMultiple, extraMoney } = toRecord(raw)
   const ceo = hydrateKeyPerson(savedCeo, CEO_ROLE)
   if (!ceo) return null
   return {
@@ -829,6 +830,17 @@ function hydrateManagement(raw: unknown): ManagementState | null {
     reviewTick: toNumber(reviewTick, 0, 0),
     rngState: toNumber(rngState, 1, 0) >>> 0,
     ...(toNumber(paidMultiple, 0, 0) > 0 && { paidMultiple: Number(paidMultiple) }),
+    ...(isRecord(extraMoney) && { extraMoney: hydrateExtraMoney(extraMoney) }),
+  }
+}
+
+function hydrateExtraMoney({ share, fund, knowHow, lastUse }: RawRecord): ExtraMoneyState {
+  const { useId, amount } = toRecord(lastUse)
+  return {
+    share: Math.min(1, toNumber(share, 0, 0)),
+    fund: toNumber(fund, 0, 0),
+    knowHow: toNumber(knowHow, 0, 0),
+    lastUse: typeof useId === 'string' ? { useId, amount: toNumber(amount, 0, 0) } : null,
   }
 }
 
