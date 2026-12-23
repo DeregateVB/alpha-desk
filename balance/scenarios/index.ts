@@ -8,11 +8,13 @@ import { factoryTrees } from './factoryTrees'
 import { siteUpgrades } from './siteUpgrades'
 import { hedgeFund } from './hedgeFund'
 import { hiddenGems } from './hiddenGems'
+import { industries } from './industries'
 import { keyPeople } from './keyPeople'
 import { logistics } from './logistics'
 import { minesScenario } from './mines'
 import { newsTips } from './newsTips'
 import { officeTiers } from './offices'
+import { officeTrees } from './officeTrees'
 import { officeManager } from './officeManager'
 import { ownStock } from './ownStock'
 import { recovery } from './recovery'
@@ -31,6 +33,7 @@ export const SCENARIOS: readonly Scenario[] = [
   wages,
   events,
   officeTiers,
+  officeTrees,
   riskOfficer,
   officeManager,
   career,
@@ -46,6 +49,7 @@ export const SCENARIOS: readonly Scenario[] = [
   takeovers,
   minesScenario,
   ownStock,
+  industries,
   hedgeFund,
   hiddenGems,
   newsTips,
