@@ -1,4 +1,5 @@
 import {
+  AGILE_BELOW,
   BOLD_STRENGTH,
   DAYS_PER_YEAR,
   FIRST_LEADER_RATE,
@@ -8,12 +9,14 @@ import {
   LEADER_SKILL_MEAN,
   LEADER_SKILL_SPREAD,
   LEADER_STRENGTH,
+  MAX_GROWTH,
   MAX_SKILL,
   MIN_SKILL,
   ON_SITE_HANDLING,
   OUTSIDE_RIVALS,
   SHRINK_EFFORT,
   SHRINK_SPEED,
+  SMALL_AGILITY,
   STOCK_FAME_STRENGTH,
   STRAIN_GAIN,
   STRAIN_RECOVERY,
@@ -36,7 +39,7 @@ import { record } from './journal'
 import { getMarket } from './listings'
 import { getRegime } from './macro'
 import { getControl } from './ownership'
-import { nextGaussian, nextUniform } from './rng'
+import { forkRng, nextGaussian, nextUniform } from './rng'
 import { getHeldShare } from './supply'
 
 /**
@@ -94,11 +97,17 @@ function getIndustry({ lines: [first, ...rest] }: CompanyState): string {
  * answers for each. What one wins by being strong, its rivals lose.
  */
 export function getDemand(state: GameState): (company: CompanyState, id: CompanyId) => number {
+  // Small companies hardly bother the large ones, however many there are.
+  const getWeight = ({ revenueAnnual }: CompanyState) => Math.min(1, revenueAnnual / AGILE_BELOW)
   const industries = new Map<string, { sum: number; count: number }>()
   for (const [id, company] of Object.entries(state.companies)) {
     const industry = getIndustry(company)
     const { sum, count } = industries.get(industry) ?? { sum: 0, count: OUTSIDE_RIVALS }
-    industries.set(industry, { sum: sum + getStrength(company, id, state), count: count + 1 })
+    const weight = getWeight(company)
+    industries.set(industry, {
+      sum: sum + weight * getStrength(company, id, state),
+      count: count + weight,
+    })
   }
   const { demandMult } = getRegime(state)
   return (company, id) => {
@@ -108,11 +117,15 @@ export function getDemand(state: GameState): (company: CompanyState, id: Company
   }
 }
 
+/** Small teams change faster. 1 from `AGILE_BELOW` on. */
+const getAgility = ({ revenueAnnual }: CompanyState): number =>
+  1 + SMALL_AGILITY * Math.max(0, Math.log10(AGILE_BELOW / revenueAnnual))
+
 /** The growth per year that a company can take. In a factory it depends on the manager. */
-export const getHandledGrowth = ({ leader, factory }: CompanyState): number =>
-  factory
-    ? readCurve(HANDLED_GROWTH, factory.manager?.skill ?? MIN_SKILL) * ON_SITE_HANDLING
-    : readCurve(HANDLED_GROWTH, leader?.skill ?? AVERAGE_SKILL)
+export const getHandledGrowth = (company: CompanyState): number =>
+  company.factory
+    ? readCurve(HANDLED_GROWTH, company.factory.manager?.skill ?? MIN_SKILL) * ON_SITE_HANDLING
+    : readCurve(HANDLED_GROWTH, company.leader?.skill ?? AVERAGE_SKILL) * getAgility(company)
 
 /** The change per year that the company goes for, as a log, and what it can handle. */
 export function getPace(company: CompanyState, demand: number): { pace: number; handled: number } {
@@ -121,7 +134,7 @@ export function getPace(company: CompanyState, demand: number): { pace: number; 
   const gap = Math.log(demand / revenueAnnual)
   if (!Number.isFinite(gap)) return { pace: 0, handled }
   if (gap <= 0) return { pace: gap * SHRINK_SPEED, handled }
-  const wanted = gap * GROWTH_SPEED
+  const wanted = Math.min(MAX_GROWTH, gap * GROWTH_SPEED)
   // A careful leader turns orders down, a bold one takes them all.
   const extra = Math.max(0, wanted - handled) * (leader?.boldness ?? 0)
   return { pace: Math.min(wanted, handled) + extra, handled }
@@ -152,7 +165,7 @@ const getLeaderChangeRate = ({ leader, strain, lossDays }: CompanyState): number
     ? FIRST_LEADER_RATE
     : LEADER_CHANGE_RATE + LEADER_FAILURE_RATE * (Math.min(1, strain) + lossDays / DAYS_PER_YEAR)
 
-function findLeader(rngState: number): { rngState: number; leader: CompanyLeader } {
+export function findLeader(rngState: number): { rngState: number; leader: CompanyLeader } {
   const talent = nextGaussian(rngState)
   const nerve = nextUniform(talent.rngState)
   const skill = Math.round(LEADER_SKILL_MEAN + LEADER_SKILL_SPREAD * talent.value)
@@ -171,15 +184,16 @@ export function growCompanies(state: GameState, _dt: number, _mods: GameModifier
   const readDemand = getDemand(state)
   const companies: Record<CompanyId, CompanyState> = {}
   const replaced: CompanyId[] = []
-  let { rngState } = state
+  const fork = forkRng(state.rngState)
+  let chance = fork.own
   for (const [id, before] of Object.entries(state.companies)) {
     let company = growCompany(before, readDemand(before, id))
     if (getControl(state.companies, id) === 'other') {
-      const roll = nextUniform(rngState)
-      rngState = roll.rngState
+      const roll = nextUniform(chance)
+      chance = roll.rngState
       if (roll.value < getLeaderChangeRate(company) / DAYS_PER_YEAR) {
-        const found = findLeader(rngState)
-        rngState = found.rngState
+        const found = findLeader(chance)
+        chance = found.rngState
         if (company.leader) replaced.push(id)
         company = { ...company, leader: found.leader }
       }
@@ -192,6 +206,6 @@ export function growCompanies(state: GameState, _dt: number, _mods: GameModifier
     .reduce<GameState>(
       (next, id) =>
         record(next, { kind: 'leaderChanged', subjectId: id, label: 'New CEO', targetId: id }),
-      { ...state, companies, rngState },
+      { ...state, companies, rngState: fork.rngState },
     )
 }
