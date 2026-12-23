@@ -360,7 +360,7 @@ export const FLOAT_OPTIONS: readonly number[] = [0.1, 0.25, 0.45]
 /** What the banks keep of the money from investors. */
 export const LISTING_FEE = 0.07
 /** Smaller companies are not worth the effort to investors. */
-export const MIN_LISTING_PROFIT = 750_000
+export const MIN_LISTING_PROFIT = 2_000_000
 
 // Joining and leaving the stock market.
 /** First price of one share. The number of shares follows from the company's size. */
