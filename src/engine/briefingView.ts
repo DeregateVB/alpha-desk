@@ -134,6 +134,11 @@ const HIGHLIGHT_KINDS: readonly {
       tone: REGIMES_BY_ID.get(subjectId)?.tone ?? 'mixed',
     }),
   },
+  {
+    kind: 'starRecruit',
+    read: ({ subjectId, label }, { recruits }) =>
+      recruits.pool.some(({ person }) => person.id === subjectId) ? { text: label, tone: 'up' } : null,
+  },
   { kind: 'stageReached', read: ({ label }) => ({ text: `Your firm is now a ${label.toLowerCase()}`, tone: 'up' }) },
   { kind: 'clientLeft', read: ({ label }) => ({ text: `A client was not happy: ${label}`, tone: 'down' }) },
   { kind: 'clientPaid', read: ({ label }) => ({ text: `A client paid: ${label}`, tone: 'up' }) },

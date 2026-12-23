@@ -3,6 +3,8 @@ import {
   STAND_IN_WAGE_PER_SKILL,
   MAX_SKILL,
   MIN_SKILL,
+  TICKS_PER_DAY,
+  VISITOR_STAY_DAYS,
 } from '../data/config'
 import { KEY_CANDIDATES } from '../data/keyPeople'
 import { MANAGER_CANDIDATES } from '../data/managers'
@@ -13,17 +15,20 @@ import type { Leanings } from './decision'
 import { getMainCompany } from './factory'
 import { getKeyPeople, getKeyPersonIn, MANAGER_SLOT } from './keyPeople'
 import { getSlotRegion } from './regions'
+import { hashText } from './rng'
 import { getSubsidiaries } from './subsidiaries'
 
-/** Who can be hired for the jobs in a factory. There is always someone free of each grade. */
+/**
+ * Who can be hired for the jobs in a factory. There is always someone free of each grade,
+ * and one visitor per job who moves on after a while. Visitors are what makes it worth
+ * coming back: with enough patience, someone with great traits shows up.
+ */
 
 const NUMBER_SIGN = '~'
+/** Visitors are numbered from here, far above the people who are always there. */
+const FIRST_VISITOR = 1_000
 
 const getModelId = (id: string): string => id.split(NUMBER_SIGN)[0] ?? id
-
-/** FNV-1a: the same number for the same text, always. */
-const hashText = (text: string): number =>
-  [...text].reduce((hash, char) => Math.imul(hash ^ char.charCodeAt(0), 0x01000193) >>> 0, 0x811c9dc5)
 
 /**
  * Someone else of the same grade. Made up from the number alone, so nothing has to be
@@ -66,11 +71,35 @@ export function getKeyCandidates(state: GameState, slot: string, siteId?: number
   const factory = getMainCompany(state)?.factory
   const current = factory && getKeyPersonIn(factory, slot, siteId)
   const employed = getEmployedIds(state)
-  const models = getModels(slot)
-  return models.map((model) => {
+  return getModels(slot).map((model) => {
     if (current && getModelId(current.id) === model.id) return current
     let candidate = model
     for (let number = 2; employed.has(candidate.id); number++) candidate = createStandIn(model, number)
     return candidate
   })
+}
+
+export interface Visitor {
+  person: FactoryManager
+  leavesInDays: number
+}
+
+/** Someone who looks for this job only now. It follows from the time, so nothing is saved. */
+export function getVisitor(state: GameState, slot: string): Visitor | null {
+  const stay = VISITOR_STAY_DAYS * TICKS_PER_DAY
+  const models = getModels(slot)
+  // Each job has its own rhythm, so that they do not all change at once.
+  const time = state.tick + (hashText(slot) % stay)
+  const number = FIRST_VISITOR + Math.floor(time / stay)
+  const model = models[hashText(`${slot}${NUMBER_SIGN}${number}`) % models.length]
+  if (!model) return null
+  const person = createStandIn(model, number)
+  if (getEmployedIds(state).has(person.id)) return null
+  return { person, leavesInDays: Math.ceil((stay - (time % stay)) / TICKS_PER_DAY) }
+}
+
+/** Everyone who can be hired for a job now. */
+export const getApplicants = (state: GameState, slot: string, siteId?: number): FactoryManager[] => {
+  const visitor = getVisitor(state, slot)
+  return [...getKeyCandidates(state, slot, siteId), ...(visitor ? [visitor.person] : [])]
 }

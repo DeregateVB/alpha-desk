@@ -112,6 +112,7 @@ Engine functions are pure: they return a new state and never mutate the one they
 | `src/engine/decision.ts` | How skill turns options into a choice |
 | `src/engine/minds.ts` | People with minds of their own: what the player asks them for, and how far they trust the player |
 | `src/engine/person.ts` | Bonuses of one person |
+| `src/engine/traits.ts` | What people are born with: how it is drawn, what it costs and what the player may see |
 | `src/engine/potential.ts` | How far a person can grow, and what others may guess of it |
 | `src/engine/recruits.ts` | Who can be hired now, and the recruits who come and go |
 | `src/engine/items.ts` | Personal items: what is counted for each person, and which items they have and use |
@@ -269,7 +270,7 @@ Every company runs on the same model: the player's own, a subsidiary, a supplier
 - The main plant is the largest one with a manager, at home if there is one (`getMainSite`).
 - `getDutySkill`, `getFactoryModifiers`, `getLeadership` and `getHandledGrowth` give an average over the plants, where each line counts the same. Use `getDutyHolder` and `getPlantModifiers` for a single plant, and `averageOverPlants` for anything new.
 - A plant without lines teaches nobody. `moveKeyPerson` swaps two people between plants, and they keep all they have learned.
-- `getKeyCandidates` offers one person per grade. Once someone works for the player, it makes up another one of the same grade from a number, so nothing is saved and nobody runs out. Traits for new people would be drawn there.
+- `getKeyCandidates` offers one person per grade. Once someone works for the player, it makes up another one of the same grade from a number, so nothing is saved and nobody runs out. `getVisitor` adds one person per job who moves on after `VISITOR_STAY_DAYS`, also from a number. `getApplicants` is everyone who can be hired.
 - The `plant-teams` scenario checks that large plants need their own team, and that small ones do better with a shared manager.
 - Not built yet: a main plant that the player picks (`getMainSite`), workers, mood, dirt and pace per plant (they are on the factory now, so an officer decides for all plants with the average skill), and promoting someone to another job.
 
@@ -484,6 +485,7 @@ const MODIFIER_SOURCES = {
   staff: staffModifiers,
   office: officeModifiers,
   equipment: equipmentModifiers,
+  closeTeam: closeTeamModifiers,
 } satisfies Record<string, ModifierSource>
 ```
 
@@ -501,10 +503,11 @@ A bonus for a system that is not in the game yet is marked `dormant` in `BONUS_I
 ## Staff
 
 - Skills run from 1 to 99. A role in `ROLES` lists its skills and which count on each scope.
-- `getPersonModifiers` combines the perks of one person. Skill tree steps, items and traits are all perks. Read a wage with `getSalary`, never from `salaryPerMinute`.
+- `getPersonModifiers` combines the perks of one person. Skill tree steps, items in use and born traits are all perks. Read a wage with `getSalary`, never from `salaryPerMinute`.
 - A person who is not in the candidate list is valid as long as the archetype exists, so generated people can be saved.
 - An analyst raises the skill of traders on the assets both cover. Each asset uses only its best analyst. They get that part of the result when the trade is closed.
 - `mandate` holds the limits that the player sets for a person. New limits go there.
+- A small team burns out slowly (`closeTeamModifiers`), from `ALONE_BURNOUT` for one person to the normal speed at `CLOSE_TEAM_SIZE`.
 - At full burnout a person rests by force and returns alone. `resting` is the player's own switch.
 - Salaries take accrued dividends before DRIP does. Unpaid costs are a debt that lowers morale, and are settled first.
 - The office's `staffSlots` caps hiring. A team can be larger than that only in a save from before offices. Nobody is fired, but hiring waits for room.
@@ -540,6 +543,22 @@ A bonus for a system that is not in the game yet is marked `dormant` in `BONUS_I
 - A `skillPlan` lists branches, and `followPlan` spends points in that order. `state.skillPlans` holds the plan that new people of a role start with. A person that the player may not control, such as the staff of a subsidiary, only needs a plan that someone else picks.
 - `resetSkillBranch` is expensive on purpose, and switches the plan off.
 
+## Born traits
+
+The player calls them perks. In the code, a perk is anything that changes how a person works, and a trait is the kind that they are born with.
+
+- Traits never change. They are in `traits` of a person, apart from `perks`, which holds what a person got later: skill steps and items in use. So no reset, new job or full drawer can touch them.
+- `getPerks` in `person.ts` puts both together, and every pipeline asks it. Never read `traits` or `perks` for a bonus elsewhere.
+- `TRAIT_RARITIES` says how often each rarity is drawn, what it does to the price of hiring, and how long such a person looks for a job. Building a team of people with rare traits is a goal for months, so keep `legendary` rare instead of making it weaker.
+- Two traits with the same `theme` never come together.
+- `getKnownTraits` is what the player may see. The UI, news and prices use only that.
+- Recruits draw theirs with `drawTraits`. Everyone who is made up from an id, in a factory or as a CEO, gets them from it by `getBornTraits`, so old saves agree with new ones. Only the team that a CEO picks has none.
+- `roles` of a trait says who can have it. A trait that does nothing in the present job, such as after `sendAsCeo`, stays and is shown as idle.
+- Not every trait has a downside, because its price and rarity are the downside. The `born-traits` scenario checks how much each one is worth for traders, and `factory-traits` for the jobs in a factory. The other roles have no such check yet.
+- People from before traits existed draw them from their id, so nobody is left without.
+- To remove them, delete `src/data/traits.ts`, `traits.ts`, `Traits.tsx`, both scenarios, the `traits` fields and the `starRecruit` journal kind.
+- Not built yet: traits that stay hidden until someone has worked (leave them out in `getKnownTraits`), and personnel staff who see them earlier.
+
 ## Personal items
 
 - People earn items by what happens to them at work, never by chance and never for money. `PERSONAL_ITEMS` in `src/data/items.ts` names a feat and a goal, and `FEATS` in `items.ts` counts the feats once per market day.
@@ -552,6 +571,10 @@ A bonus for a system that is not in the game yet is marked `dormant` in `BONUS_I
 
 ## Trading desk
 
+- Peter's rule: the player never buys or sells. People do, and automation rules for now. The buttons in the market tab appear only in dev mode, and `buyAsset` and `sellAsset` stay, because people, rules and the balance tool use them.
+- A new game starts without anybody. `FirstHire` offers the `INTERNS` until someone works for the firm. They cost nothing and wait forever, so no firm gets stuck. Recruits never have an archetype with `isFirstJob`.
+- `findLeftovers` lets traders of the firm sell shares that nobody looks after, such as those from an older save. An active rule keeps what it trades.
+- The `interns` scenario checks that a firm can grow from each of them.
 - Once per market day `runDesk` lets every trader do the one thing they believe is best, or nothing. Traders buy with the account's cash.
 - Signals say what is true, `ORDER_SOURCES` lists what a trader could do, `decide` picks, and `placeOrder` carries it out with `buyAsset` and `sellLot`.
 - Signals are forces seen from the other side. A force moves the price, and a signal says how far it still has to go. Traders ignore a force that has no signal.
@@ -691,7 +714,7 @@ A bonus for a system that is not in the game yet is marked `dormant` in `BONUS_I
 
 **Worker tier.** Append to `WORKER_TIERS` in `src/data/workers.ts`. A save turns workers of a deleted tier into newly hired ones.
 
-**Staff.** Append people, with their `potential`, to `TRADER_CANDIDATES`, `ANALYST_CANDIDATES` or `OFFICER_CANDIDATES` and job types to the archetype arrays beside them. Skill bonuses are in `SKILL_BUFFS` and scope weights beside it, in `src/data/staff.ts`. Never rename or delete a shipped id. For a new role, add its id to `StaffRole`, its skills to `StaffSkill`, an entry to `ROLES`, and labels and buffs in `src/data/staff.ts`. Then write what it does in a stage.
+**Staff.** Append people, with their `potential`, to `INTERNS`, `TRADER_CANDIDATES`, `ANALYST_CANDIDATES` or `OFFICER_CANDIDATES` and job types to the archetype arrays beside them. Skill bonuses are in `SKILL_BUFFS` and scope weights beside it, in `src/data/staff.ts`. Never rename or delete a shipped id. For a new role, add its id to `StaffRole`, its skills to `StaffSkill`, an entry to `ROLES`, and labels and buffs in `src/data/staff.ts`. Then write what it does in a stage.
 
 **Something traders react to.** Append to `SIGNALS` in `src/engine/signals.ts`. For something new they can do, such as selling short, add an `OrderSource` to `ORDER_SOURCES` in `src/engine/desk.ts` and carry it out in `placeOrder`. Both can be deleted again without touching anything else.
 
@@ -699,7 +722,9 @@ A bonus for a system that is not in the game yet is marked `dormant` in `BONUS_I
 
 **Personal item.** Append to `PERSONAL_ITEMS` in `src/data/items.ts`, with a downside. For something new to count, add an id to `FeatId` and an entry to `FEATS`. An item can be deleted at any time.
 
-**Perk or event.** Append to `PERKS` in `src/data/perks.ts` or `EVENTS` in `src/data/events.ts`. An event can be deleted at any time. News about it stays readable.
+**Born trait.** Append to `TRAITS` in `src/data/traits.ts`. A trait can be deleted at any time.
+
+**Event.** Append to `EVENTS` in `src/data/events.ts`. An event can be deleted at any time. News about it stays readable.
 
 **Office or equipment.** Append to `OFFICE_TIERS` (cheapest first) or `EQUIPMENT` with its `modifiers`, and add its sprite. Never rename or delete a shipped id. Do not give an item only dormant bonuses, because buying it would do nothing.
 
@@ -720,6 +745,7 @@ A bonus for a system that is not in the game yet is marked `dormant` in `BONUS_I
 - Work on a short-lived branch: `feat/...`, `fix/...` or `chore/...`. Keep `main` playable.
 - Use Conventional Commits, such as `feat: add trader hiring`. One logical change per commit, and explain why in the body when it is not obvious.
 - Run all checks before committing, and review `git diff --staged`.
+- Right before a merge, merge `origin/main` into the branch, run `npm run build` on a clean `git status`, and wait for the `build` check on GitHub. Several people merge at the same time, and a file that was never committed only breaks the build for everyone else.
 - Keep balance changes apart from engine changes.
 - Never commit `node_modules`, `dist`, `.env` or secrets. Commit `package-lock.json`.
 - Never force-push `main`.

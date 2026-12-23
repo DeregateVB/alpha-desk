@@ -7,7 +7,7 @@ import type {
 } from '../types/game'
 import { ANALYST_ARCHETYPES, ANALYST_CANDIDATES } from './analysts'
 import { OFFICER_ARCHETYPES, OFFICER_CANDIDATES } from './officers'
-import { TRADER_ARCHETYPES, TRADER_CANDIDATES } from './traders'
+import { INTERNS, TRADER_ARCHETYPES, TRADER_CANDIDATES } from './traders'
 
 /**
  * Data shared by all roles. Roles are in `roles.ts`, people in `traders.ts`,
@@ -18,6 +18,7 @@ export const STAFF_CANDIDATES: readonly StaffCandidate[] = [
   ...TRADER_CANDIDATES,
   ...ANALYST_CANDIDATES,
   ...OFFICER_CANDIDATES,
+  ...INTERNS,
 ]
 
 export const CANDIDATES_BY_ID: ReadonlyMap<string, StaffCandidate> = new Map(

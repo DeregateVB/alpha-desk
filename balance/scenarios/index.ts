@@ -1,4 +1,5 @@
 import type { Scenario } from '../types'
+import { bornTraits } from './bornTraits'
 import { branches } from './branches'
 import { afk } from './afk'
 import { brands } from './brands'
@@ -7,13 +8,16 @@ import { clients } from './clients'
 import { events } from './events'
 import { extraMoney } from './extraMoney'
 import { factory } from './factory'
+import { factoryTraits } from './factoryTraits'
 import { factoryTrees } from './factoryTrees'
 import { siteUpgrades } from './siteUpgrades'
 import { hedgeFund } from './hedgeFund'
 import { hiddenGems } from './hiddenGems'
 import { industries } from './industries'
+import { interns } from './interns'
 import { keyPeople } from './keyPeople'
 import { logistics } from './logistics'
+import { longGame } from './longGame'
 import { minesScenario } from './mines'
 import { newsTips } from './newsTips'
 import { officeTiers } from './offices'
@@ -37,6 +41,7 @@ import { wages } from './wages'
 export const SCENARIOS: readonly Scenario[] = [
   skill,
   skillTrees,
+  bornTraits,
   personalItems,
   wages,
   events,
@@ -44,6 +49,7 @@ export const SCENARIOS: readonly Scenario[] = [
   officeTrees,
   riskOfficer,
   officeManager,
+  interns,
   career,
   clients,
   recovery,
@@ -53,6 +59,7 @@ export const SCENARIOS: readonly Scenario[] = [
   regionLeaders,
   leaderWishes,
   factoryTrees,
+  factoryTraits,
   siteUpgrades,
   logistics,
   brands,
@@ -69,4 +76,5 @@ export const SCENARIOS: readonly Scenario[] = [
   strategies,
   richStrategies,
   afk,
+  longGame,
 ]

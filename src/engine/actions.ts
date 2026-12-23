@@ -6,7 +6,6 @@ import {
   DEV_GAME_SPEEDS,
   LEADER_SPENDING,
   LISTING_FEE,
-  MANAGER_HIRE_COST,
   MAX_AUTOMATION_RULES,
   MAX_COMPANY_NAME_LENGTH,
   MIN_SKILL,
@@ -96,6 +95,7 @@ import { record } from './journal'
 import {
   changeKeyPerson,
   createKeyPerson,
+  getKeyHireCost,
   getKeyPeople,
   getKeyPersonIn,
   getKeyResetCost,
@@ -104,7 +104,7 @@ import {
   MANAGER_SLOT,
   setKeyPerson,
 } from './keyPeople'
-import { getKeyCandidates } from './candidates'
+import { getApplicants } from './candidates'
 import { askFor, createMind } from './minds'
 import { createTeam, getPlantLead, getPlantName, hasManager } from './plants'
 import { hasFreeItemSlot, isInUse, putAway, putToUse } from './items'
@@ -137,8 +137,8 @@ import {
   getRegionSites,
   getRegionState,
   getSlotRegion,
+  getSlotRole,
   HOME_REGION,
-  LEADER_ROLE,
   LED_REGIONS,
 } from './regions'
 import { cleanPlan, findBranch, followPlan, forgetBranch, getNextStep, getPointsIn, getResetCost, learnNext } from './skillTree'
@@ -999,10 +999,11 @@ function employ(state: GameState, slot: string, personId: string, siteId?: numbe
   }
   const colleague = getKeyPeople(main.factory).find(({ id }) => id === personId)
   if (colleague) return fail(`${colleague.name} already works here.`)
-  const person = getKeyCandidates(state, slot, siteId).find(({ id }) => id === personId)
+  const person = getApplicants(state, slot, siteId).find(({ id }) => id === personId)
   if (!person) return fail('Unknown candidate.')
-  return changeFactory(state, person.salaryAnnual * MANAGER_HIRE_COST, (factory) =>
-    setKeyPerson(factory, slot, siteId, createKeyPerson(person, getSlotRegion(slot) ? LEADER_ROLE : slot)),
+  const role = getSlotRole(slot)
+  return changeFactory(state, getKeyHireCost(person, role), (factory) =>
+    setKeyPerson(factory, slot, siteId, createKeyPerson(person, role)),
   )
 }
 
@@ -1271,7 +1272,7 @@ export function hireCeo(state: GameState, id: CompanyId, personId: string): Acti
   )
   if (employer) return fail(`${candidate.name} already runs ${employer.company.name}.`)
   const { boldness, ...profile } = candidate
-  return changeCeo(state, id, candidate.salaryAnnual * MANAGER_HIRE_COST, () => ({
+  return changeCeo(state, id, getKeyHireCost(candidate, CEO_ROLE), () => ({
     ceo: createKeyPerson(profile, CEO_ROLE),
     boldness,
   }))

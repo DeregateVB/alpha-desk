@@ -145,8 +145,10 @@ export function cleanItems(
   role: StaffRole,
   level: number,
 ): Pick<StaffMember, 'items' | 'perks'> {
-  const saved: readonly unknown[] = Array.isArray(raw) ? raw : []
-  const items = getPossibleItems(role).flatMap(({ id }) => (saved.includes(id) ? id : []))
+  const saved: ReadonlySet<unknown> = new Set(Array.isArray(raw) ? raw : [])
+  const possible = getPossibleItems(role).map(({ id }) => id)
+  // In the order in which the person earned them.
+  const items = [...saved].filter((id): id is string => possible.some((known) => known === id))
   const used = perks.filter((id) => items.includes(id)).slice(0, getItemSlots(level))
   return { items, perks: perks.filter((id) => !ITEMS_BY_ID.has(id) || used.includes(id)) }
 }

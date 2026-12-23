@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { SECTORS } from '../data/sectors'
 import { buyAsset, sellAsset, toggleDrip, type TradeQuantity } from '../engine/actions'
+import { isDevMode } from '../engine/devMode'
 import { getMarketRows, getRegimeView, type MarketRow } from '../engine/selectors'
 import { gameStore, type GameSnapshot } from '../engine/store'
 import {
@@ -39,6 +40,7 @@ export function MarketTab({ snapshot, onOpenCompany }: MarketTabProps) {
   const [viewId, setViewId] = useState('all')
   const shows = VIEWS.find(({ id }) => id === viewId)?.shows ?? (() => true)
   const rows = getMarketRows(snapshot.state).filter(shows)
+  const canTrade = isDevMode()
   return (
     <section aria-label="Market and ETFs">
       <RegimeBar regime={getRegimeView(snapshot.state)} />
@@ -67,21 +69,26 @@ export function MarketTab({ snapshot, onOpenCompany }: MarketTabProps) {
               <th scope="col" className={`${HEAD} text-right`}>Company</th>
               <th scope="col" className={`${HEAD} text-right`}>Position</th>
               <th scope="col" className={HEAD}>DRIP</th>
-              <th scope="col" className={HEAD}>Trade</th>
+              {canTrade && <th scope="col" className={HEAD}>Trade</th>}
             </tr>
           </thead>
           <tbody>
             {rows.map((row) => (
-              <AssetRow key={row.def.id} row={row} onOpenCompany={onOpenCompany} />
+              <AssetRow
+                key={row.def.id}
+                row={row}
+                canTrade={canTrade}
+                onOpenCompany={onOpenCompany}
+              />
             ))}
           </tbody>
         </table>
-        {rows.length === 0 && <p className="px-3 py-4 text-sm text-muted">You own nothing yet.</p>}
+        {rows.length === 0 && <p className="px-3 py-4 text-sm text-muted">Your firm owns nothing yet.</p>}
       </div>
       <p role="alert" className="mt-3 min-h-5 text-sm text-down">{snapshot.error}</p>
       <p className="max-w-prose text-sm text-muted">
-        DRIP reinvests dividends into the same asset
-        instead of paying cash.
+        Your traders and your automation rules buy and sell here. DRIP reinvests dividends into
+        the same asset instead of paying cash.
       </p>
     </section>
   )
@@ -89,10 +96,12 @@ export function MarketTab({ snapshot, onOpenCompany }: MarketTabProps) {
 
 interface AssetRowProps {
   row: MarketRow
+  /** Only for tests: in a normal game the people of the firm trade. */
+  canTrade: boolean
   onOpenCompany: (id: string) => void
 }
 
-function AssetRow({ row, onOpenCompany }: AssetRowProps) {
+function AssetRow({ row, canTrade, onOpenCompany }: AssetRowProps) {
   const { def } = row
   const change = formatSigned(row.change, formatPercent)
   const pnl = formatSigned(row.unrealizedPnl, formatMoney)
@@ -175,22 +184,24 @@ function AssetRow({ row, onOpenCompany }: AssetRowProps) {
           {row.dripEnabled ? 'On' : 'Off'}
         </button>
       </td>
-      <td className={CELL}>
-        <div className="flex flex-col gap-1.5">
-          <TradeButtons
-            label="Buy"
-            ticker={def.ticker}
-            limit={row.maxBuy}
-            onTrade={(quantity) => gameStore.dispatch((s) => buyAsset(s, def.id, quantity))}
-          />
-          <TradeButtons
-            label="Sell"
-            ticker={def.ticker}
-            limit={row.freeShares}
-            onTrade={(quantity) => gameStore.dispatch((s) => sellAsset(s, def.id, quantity))}
-          />
-        </div>
-      </td>
+      {canTrade && (
+        <td className={CELL}>
+          <div className="flex flex-col gap-1.5">
+            <TradeButtons
+              label="Buy"
+              ticker={def.ticker}
+              limit={row.maxBuy}
+              onTrade={(quantity) => gameStore.dispatch((s) => buyAsset(s, def.id, quantity))}
+            />
+            <TradeButtons
+              label="Sell"
+              ticker={def.ticker}
+              limit={row.freeShares}
+              onTrade={(quantity) => gameStore.dispatch((s) => sellAsset(s, def.id, quantity))}
+            />
+          </div>
+        </td>
+      )}
     </tr>
   )
 }

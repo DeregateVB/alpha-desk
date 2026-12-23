@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import {
   buyGear,
   fillPosts,
@@ -80,7 +80,10 @@ const withoutFundPrices = (state: GameState): GameState => ({
   ),
 })
 
+// What the old save lacks gets its luck from the clock, so the clock stands still here.
+const clock = vi.spyOn(Date, 'now').mockReturnValue(7)
 const oldGame = migrateSave(saveV4)
+clock.mockRestore()
 
 describe.each([
   ['a new game', createInitialState(7)],
@@ -93,7 +96,8 @@ describe.each([
     expect(end.fund).toBeTruthy()
     expect(end.staff.length).toBeGreaterThan(2)
     expect(end.clients.jobs.length + end.clients.results.length).toBeGreaterThan(0)
-    expect(end.stakes.length).toBeGreaterThan(0)
+    // A stake may be sold again by now.
+    expect(end.journal.some(({ kind }) => kind === 'gemFound')).toBe(true)
     expect(end.desk.positions.length).toBeGreaterThan(0)
   })
 

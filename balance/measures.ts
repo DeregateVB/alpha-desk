@@ -3,6 +3,8 @@ import type { GameState, JournalKind, OfficeTier } from '../src/types/game'
 import { getPlainProfit } from '../src/engine/company'
 import { getMainCompany } from '../src/engine/factory'
 import { getFactoryView } from '../src/engine/factoryView'
+import { FIRM_STAGES } from '../src/data/firmStages'
+import { hasStage } from '../src/engine/firmPath'
 import { getFundWorth, getUnitPrice } from '../src/engine/fund'
 import { getMarket } from '../src/engine/listings'
 import { getOfficeTier } from '../src/engine/office'
@@ -265,20 +267,28 @@ export const biggestMove: Measure = {
 }
 
 /** When the firm moved into an office. */
-export const reachOffice = (tier: OfficeTier): Measure => ({
-  id: `reach-${tier.id}`,
-  label: tier.name,
+const reach = (id: string, label: string, isThere: (state: GameState) => boolean): Measure => ({
+  id: `reach-${id}`,
+  label,
   format: years,
   start: (start) => {
     let reached: number | null = null
     return {
       watch: (state) => {
-        if (reached === null && getOfficeTier(state).id === tier.id) reached = yearsSince(start, state)
+        if (reached === null && isThere(state)) reached = yearsSince(start, state)
       },
       read: () => reached,
     }
   },
 })
+
+export const reachOffice = (tier: OfficeTier): Measure =>
+  reach(tier.id, tier.name, (state) => getOfficeTier(state).id === tier.id)
+
+export const reachStage = (stageId: string): Measure =>
+  reach(stageId, FIRM_STAGES.find(({ id }) => id === stageId)?.name ?? stageId, (state) =>
+    hasStage(state, stageId),
+  )
 
 export const factoryProfit: Measure = {
   id: 'factoryProfit',
@@ -512,4 +522,46 @@ export const clientsEarned: Measure = {
   label: 'Paid by clients',
   format: dollars,
   start: () => ({ read: ({ clients }) => clients.earned }),
+}
+
+const getWorldSales = ({ companies }: GameState): number =>
+  Object.values(companies).reduce((sum, { revenueAnnual }) => sum + revenueAnnual, 0)
+
+export const worldSales: Measure = {
+  id: 'worldSales',
+  label: 'Sales of all companies, 100% = at the start',
+  format: percent,
+  start: (start) => ({ read: (state) => getWorldSales(state) / getWorldSales(start) }),
+}
+
+export const largestCompany: Measure = {
+  id: 'largestCompany',
+  label: 'Sales of the largest company',
+  format: dollars,
+  start: () => ({
+    read: ({ companies }) =>
+      Math.max(...Object.values(companies).map(({ revenueAnnual }) => revenueAnnual)),
+  }),
+}
+
+export const companyCount: Measure = {
+  id: 'companyCount',
+  label: 'Companies',
+  format: count,
+  start: () => ({ read: ({ companies }) => Object.keys(companies).length }),
+}
+
+export const stockCount: Measure = {
+  id: 'stockCount',
+  label: 'Stocks',
+  format: count,
+  start: () => ({ read: (state) => getMarket(state).stocks.length }),
+}
+
+/** Browsers keep about 5 MB. */
+export const saveSize: Measure = {
+  id: 'saveSize',
+  label: 'Size of the save, in KB',
+  format: count,
+  start: () => ({ read: (state) => JSON.stringify(state).length / 1_000 }),
 }

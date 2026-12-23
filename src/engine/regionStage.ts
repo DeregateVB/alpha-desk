@@ -2,7 +2,6 @@ import {
   LEADER_LINE_STEPS,
   LEADER_LINE_YEARS,
   LEADER_REVIEW_DAYS,
-  MANAGER_HIRE_COST,
   OFFICER_CASH_SHARE,
   TEAM_GROWTH_YEARS,
   TICKS_PER_DAY,
@@ -40,7 +39,7 @@ import {
 } from './factory'
 import { getHandledGrowth } from './growth'
 import { record } from './journal'
-import { createKeyPerson, getKeyPersonIn, MANAGER_SLOT, setKeyPerson } from './keyPeople'
+import { createKeyPerson, getKeyHireCost, getKeyPersonIn, MANAGER_SLOT, setKeyPerson } from './keyPeople'
 import { createMind, explain, followTrust, getLeanings } from './minds'
 import { getDutySkill, getMainSite, getPlantName } from './plants'
 import { findLine, getLineDemand } from './products'
@@ -132,7 +131,7 @@ function fillSeat(
   const budget = (getAccount(state, main.id)?.cash ?? 0) * OFFICER_CASH_SHARE
   const today = getYearlyWorth(state, company)
   const candidates = getKeyCandidates(state, slot, siteId).filter(
-    ({ salaryAnnual }) => salaryAnnual * MANAGER_HIRE_COST <= budget,
+    (candidate) => getKeyHireCost(candidate, slot) <= budget,
   )
   const highest = Math.max(0, ...candidates.map(({ salaryAnnual }) => salaryAnnual))
   const options = candidates.map((candidate): Option<FactoryManager> => {
@@ -141,7 +140,7 @@ function fillSeat(
     const gain = getYearlyWorth(state, withPerson(company, factory, slot, siteId, person)) - today
     return {
       choice: candidate,
-      value: gain - salaryAnnual * MANAGER_HIRE_COST,
+      value: gain - getKeyHireCost(candidate, slot),
       // The wage is clear to everyone. What someone will bring is the hard part.
       scale: Math.max(salaryAnnual, Math.abs(gain + salaryAnnual)),
       // From -1 for the cheapest person to 1 for the most expensive one.

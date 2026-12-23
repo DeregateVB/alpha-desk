@@ -1,9 +1,9 @@
-import { MANAGER_HIRE_COST, MAX_STAFF_LEVEL } from '../data/config'
+import { MAX_STAFF_LEVEL } from '../data/config'
 import { KEY_POSTS } from '../data/keyPeople'
 import type { FactoryManager, FactorySite, FactoryState, GameState, KeyPerson, KeyPost } from '../types/game'
-import { getKeyCandidates } from './candidates'
+import { getKeyCandidates, getVisitor } from './candidates'
 import { getPlantLeadership, getSiteTier } from './factory'
-import { getKeyPersonIn, getKeyResetCost, getKeySalary, getSeats, MANAGER_SLOT } from './keyPeople'
+import { getKeyHireCost, getKeyPersonIn, getKeyResetCost, getKeySalary, getSeats, getStartingSalary, MANAGER_SLOT } from './keyPeople'
 import {
   getCompanyDutyHolder,
   getDutyHolder,
@@ -12,10 +12,11 @@ import {
   getPlantName,
   type DutyHolder,
 } from './plants'
-import { getRegion } from './regions'
-import { getSkillTreeView, type SkillTreeView } from './selectors'
+import { getRegion, getSlotRole } from './regions'
+import { getSkillTreeView, getTraitViews, type SkillTreeView, type TraitView } from './selectors'
 import { canLearn } from './skillTree'
 import { getXpToNextLevel } from './staffMember'
+import { getBornTraits } from './traits'
 
 /** Derived values for the people of the player's factory. Only reads. */
 
@@ -62,6 +63,9 @@ export interface SeatView {
 
 export interface ManagerView {
   manager: FactoryManager
+  traits: TraitView[]
+  /** Market days until they are gone. Null if they wait. */
+  leavesInDays: number | null
   hireCost: number
   /** What else to know about them. */
   note?: string | null
@@ -76,6 +80,7 @@ export interface KeyPersonView {
   level: number
   /** Share of the way to the next level. 1 at the highest. */
   progress: number
+  traits: TraitView[]
   skillTree: SkillTreeView
 }
 
@@ -128,6 +133,7 @@ export function viewSeat(
   site?: FactorySite,
 ): SeatView {
   const person = getKeyPersonIn(factory, slot, site?.id) ?? null
+  const visitor = getVisitor(state, slot)
   const others = factory.sites.filter(({ id, status }) => status === 'open' && id !== site?.id)
   return {
     slot,
@@ -136,9 +142,12 @@ export function viewSeat(
     description,
     person: person && viewKeyPerson(person, cash),
     holder: viewHolder(holder),
-    candidates: getKeyCandidates(state, slot, site?.id).map((candidate) =>
-      viewCandidate(candidate, person, cash),
-    ),
+    candidates: [
+      ...getKeyCandidates(state, slot, site?.id).map((candidate) =>
+        viewCandidate(candidate, getSlotRole(slot), person, cash),
+      ),
+      ...(visitor ? [viewCandidate(visitor.person, getSlotRole(slot), person, cash, visitor.leavesInDays)] : []),
+    ],
     moves:
       site && person
         ? others.map((other) => ({
@@ -159,14 +168,28 @@ const viewKeyPerson = (person: KeyPerson, cash: number): KeyPersonView => ({
   skill: person.skill,
   level: person.level,
   progress: person.level < MAX_STAFF_LEVEL ? person.xp / getXpToNextLevel(person.level) : 1,
+  traits: getTraitViews(person),
   skillTree: getSkillTreeView(person, cash, (branch) => getKeyResetCost(person, branch)),
 })
 
 /** A candidate, or how they are by now if they were hired. */
-function viewCandidate(profile: FactoryManager, current: KeyPerson | null, cash: number): ManagerView {
-  const hireCost = profile.salaryAnnual * MANAGER_HIRE_COST
-  if (current?.id === profile.id) {
-    return { manager: { ...current, salaryAnnual: getKeySalary(current) }, hireCost, status: 'hired' }
+function viewCandidate(
+  profile: FactoryManager,
+  role: string,
+  current: KeyPerson | null,
+  cash: number,
+  leavesInDays: number | null = null,
+): ManagerView {
+  const hireCost = getKeyHireCost(profile, role)
+  const traits = getTraitViews({ role, traits: getBornTraits({ ...profile, role }) })
+  const isHired = current?.id === profile.id
+  return {
+    manager: isHired
+      ? { ...current, salaryAnnual: getKeySalary(current) }
+      : { ...profile, salaryAnnual: getStartingSalary(profile, role) },
+    traits,
+    leavesInDays,
+    hireCost,
+    status: isHired ? 'hired' : cash >= hireCost ? 'available' : 'tooExpensive',
   }
-  return { manager: profile, hireCost, status: cash >= hireCost ? 'available' : 'tooExpensive' }
 }

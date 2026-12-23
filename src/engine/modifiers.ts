@@ -1,3 +1,4 @@
+import { ALONE_BURNOUT, CLOSE_TEAM_SIZE } from '../data/config'
 import { SKILL_BUFFS } from '../data/staff'
 import type { GameModifiers, GameState } from '../types/game'
 import { getCleanlinessModifiers } from './housekeeping'
@@ -50,11 +51,18 @@ const officeModifiers: ModifierSource = (state) => {
 const equipmentModifiers: ModifierSource = (state) =>
   getInstalledLevels(state).map((level) => level.modifiers)
 
+/** People in a small team look after each other, and nobody asks too much of them. */
+const closeTeamModifiers: ModifierSource = ({ staff }) => {
+  const missing = Math.max(0, CLOSE_TEAM_SIZE - Math.max(1, staff.length)) / (CLOSE_TEAM_SIZE - 1)
+  return missing > 0 ? [{ burnoutRateMult: 1 - missing * (1 - ALONE_BURNOUT) }] : []
+}
+
 /** To connect a system that gives bonuses, add a source. */
 const MODIFIER_SOURCES = {
   staff: staffModifiers,
   office: officeModifiers,
   equipment: equipmentModifiers,
+  closeTeam: closeTeamModifiers,
 } satisfies Record<string, ModifierSource>
 
 export type ModifierSourceId = keyof typeof MODIFIER_SOURCES
@@ -64,9 +72,9 @@ export function getModifiers(state: GameState): GameModifiers {
   return combine(state, Object.values(MODIFIER_SOURCES))
 }
 
-/** What one source adds on its own. Only for showing where bonuses come from. */
-export function getSourceModifiers(state: GameState, id: ModifierSourceId): GameModifiers {
-  return combine(state, [MODIFIER_SOURCES[id]])
+/** What some of the sources add on their own. Only for showing where bonuses come from. */
+export function getSourceModifiers(state: GameState, ...ids: ModifierSourceId[]): GameModifiers {
+  return combine(state, ids.map((id) => MODIFIER_SOURCES[id]))
 }
 
 /** The only place where global bonuses are combined. */

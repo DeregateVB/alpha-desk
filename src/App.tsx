@@ -5,6 +5,7 @@ import { Briefing } from './components/Briefing'
 import { CompaniesTab } from './components/CompaniesTab'
 import { FactoryTab } from './components/FactoryTab'
 import { FindNotice } from './components/FindNotice'
+import { FirstHire } from './components/FirstHire'
 import { FirmTab } from './components/FirmTab'
 import { FundTab } from './components/FundTab'
 import { GemsTab } from './components/GemsTab'
@@ -96,6 +97,7 @@ export function App() {
         <NewsTicker snapshot={snapshot} onOpen={() => setActiveId('news')} />
         <FindNotice snapshot={snapshot} onOpen={() => setActiveId('gems')} />
         <RescueBanner snapshot={snapshot} />
+        <FirstHire snapshot={snapshot} />
         <Briefing snapshot={snapshot} tabLabels={TAB_LABELS} onOpenTab={setActiveId} />
         <nav aria-label="Sections" className="mb-5 flex overflow-x-auto border-b border-line">
           {TABS.map((tab) => (

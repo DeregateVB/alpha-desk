@@ -147,6 +147,7 @@ import { createStaffMember, isValidAssignment } from './staffMember'
 import { createInitialState, SAVE_VERSION } from './state'
 import { createWorkers } from './workforce'
 import { getAccountWorth } from './worth'
+import { readTraits } from './traits'
 
 export const SAVE_KEY = 'alpha-desk:save'
 /** An unreadable save is copied here before a new game can overwrite it. */
@@ -315,6 +316,7 @@ function hydrateRecruits(raw: unknown, tick: number, seed: number): RecruitsStat
         hireCost: toNumber(saved.hireCost, 0, 0),
         salaryPerMinute: toNumber(saved.salaryPerMinute, 0, 0),
         potential: hydratePotential(saved.potential),
+        traits: readTraits(saved.traits, candidate),
       }),
       leavesTick: toNumber(leavesTick, tick, 0),
     })
@@ -347,6 +349,7 @@ function hydrateStaff(raw: unknown, accounts: Accounts, market: Market): StaffMe
       accountId: toAccountId(saved.accountId, accounts),
       skills: hydrateSkills(saved.skills, fresh.role, fresh.skills),
       potential: hydratePotential(saved.potential),
+      traits: readTraits(saved.traits, candidate),
       ...cleanItems(saved.items, hydratePerks(saved.perks), fresh.role, level),
       feats: hydrateFeats(saved.feats),
       skillPlan: cleanPlan(saved.skillPlan, fresh.role),
@@ -993,7 +996,7 @@ function hydrateKeyPeople(
 
 /** People from before skill trees start at level 1. */
 function hydrateKeyPerson(raw: unknown, role: string): KeyPerson | null {
-  const { id, name, skill, salaryAnnual, level, xp, perks, skillPlan, mind } = toRecord(raw)
+  const { id, name, traits, skill, salaryAnnual, level, xp, perks, skillPlan, mind } = toRecord(raw)
   if (typeof id !== 'string' || typeof name !== 'string') return null
   return {
     id,
@@ -1003,6 +1006,7 @@ function hydrateKeyPerson(raw: unknown, role: string): KeyPerson | null {
     role,
     level: Math.min(MAX_STAFF_LEVEL, Math.floor(toNumber(level, 1, 1))),
     xp: toNumber(xp, 0, 0),
+    traits: readTraits(traits, { id, role }),
     perks: hydratePerks(perks),
     skillPlan: cleanPlan(skillPlan, role),
     ...(isRecord(mind) && { mind: hydrateMind(mind) }),

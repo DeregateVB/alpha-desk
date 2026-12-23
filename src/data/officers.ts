@@ -36,6 +36,7 @@ export const OFFICER_CANDIDATES: readonly StaffCandidate[] = [
     hireCost: 1_800,
     salaryPerMinute: 14,
     potential: { limit: 70, guessAt: 0.6 },
+    traits: ['modest'],
   },
   {
     id: 'risk-amara-osei',
@@ -46,6 +47,7 @@ export const OFFICER_CANDIDATES: readonly StaffCandidate[] = [
     hireCost: 5_500,
     salaryPerMinute: 34,
     potential: { limit: 84, guessAt: 0.3 },
+    traits: ['belt-and-braces'],
   },
   {
     id: 'risk-katrin-sommer',
@@ -56,6 +58,7 @@ export const OFFICER_CANDIDATES: readonly StaffCandidate[] = [
     hireCost: 14_000,
     salaryPerMinute: 72,
     potential: { limit: 93, guessAt: 0.5 },
+    traits: ['diligent'],
   },
   {
     id: 'office-benno-krall',
@@ -66,6 +69,7 @@ export const OFFICER_CANDIDATES: readonly StaffCandidate[] = [
     hireCost: 1_200,
     salaryPerMinute: 10,
     potential: { limit: 66, guessAt: 0.4 },
+    traits: ['modest'],
   },
   {
     id: 'office-ines-duarte',
@@ -76,6 +80,7 @@ export const OFFICER_CANDIDATES: readonly StaffCandidate[] = [
     hireCost: 3_800,
     salaryPerMinute: 24,
     potential: { limit: 80, guessAt: 0.7 },
+    traits: ['spotless'],
   },
   {
     id: 'office-walter-ng',
@@ -86,5 +91,6 @@ export const OFFICER_CANDIDATES: readonly StaffCandidate[] = [
     hireCost: 9_500,
     salaryPerMinute: 48,
     potential: { limit: 92, guessAt: 0.5 },
+    traits: ['expensive-taste'],
   },
 ]

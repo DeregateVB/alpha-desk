@@ -25,6 +25,9 @@ export const getSlotRegion = (slot: string): RegionDefinition | undefined =>
     ? LED_REGIONS.find(({ id }) => id === slot.slice(SLOT_START.length))
     : undefined
 
+/** Whose skill tree and traits count for a slot. All leaders share one. */
+export const getSlotRole = (slot: string): string => (getSlotRegion(slot) ? LEADER_ROLE : slot)
+
 /** Plants from before regions stand at home. */
 export const getRegion = ({ regionId }: FactorySite): RegionDefinition =>
   (regionId === undefined ? undefined : REGIONS_BY_ID.get(regionId)) ?? HOME_REGION

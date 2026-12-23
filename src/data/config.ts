@@ -124,6 +124,12 @@ export const MORALE_TARGET_UNPAID = 0.05
 export const MORALE_BURNOUT_PENALTY = 0.4
 /** Fresh to burned out in about 11 minutes at good morale. */
 export const BURNOUT_RATE = 1 / 900
+/**
+ * How fast a single person burns out next to someone in a team of `CLOSE_TEAM_SIZE`. A small
+ * firm stands still while its only trader rests, so it gets there step by step.
+ */
+export const ALONE_BURNOUT = 0.15
+export const CLOSE_TEAM_SIZE = 8
 /** Added to the burnout rate at zero morale, as a share of it. */
 export const LOW_MORALE_BURNOUT = 1
 export const BURNOUT_RECOVERY_RATE = 1 / 120
@@ -518,6 +524,8 @@ export const USUAL_LEADER_SPENDING = 0.25
 /** How far the skill of someone else of the same grade can be off, and what one point does to the wage. */
 export const STAND_IN_SKILL_SPREAD = 4
 export const STAND_IN_WAGE_PER_SKILL = 0.04
+/** How long someone who is only passing through looks for a job in a factory. */
+export const VISITOR_STAY_DAYS = 480
 /** Experience of the people who run a factory, once it has a line. They need as much as staff. */
 export const KEY_XP_PER_DAY = 2
 export const KEY_SKILL_GAIN_PER_LEVEL = 1.5
