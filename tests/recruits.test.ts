@@ -8,6 +8,7 @@ import {
 import { RECRUIT_GROWTH, RECRUIT_POOL_SIZE, RECRUIT_STAY_DAYS } from '../src/data/recruits'
 import { STAFF_CANDIDATES } from '../src/data/staff'
 import { hireStaff } from '../src/engine/actions'
+import { getSkillGain } from '../src/engine/experience'
 import { getPotentialGuess, growSkill } from '../src/engine/potential'
 import { createRecruits, getJobSeekers, updateRecruits } from '../src/engine/recruits'
 import { migrateSave } from '../src/engine/save'
@@ -29,9 +30,11 @@ function passDays(state: GameState, days: number): GameState {
 }
 
 test('everyone can reach their potential, and gems are rare', () => {
-  expect(RECRUIT_GROWTH.max).toBeLessThanOrEqual((MAX_STAFF_LEVEL - 1) * PRIMARY_SKILL_GAIN_PER_LEVEL)
+  let growth = 0
+  for (let level = 1; level < MAX_STAFF_LEVEL; level++) growth += getSkillGain(PRIMARY_SKILL_GAIN_PER_LEVEL, level)
+  expect(RECRUIT_GROWTH.max).toBeLessThanOrEqual(growth)
   for (const person of [...people, ...STAFF_CANDIDATES]) {
-    const reachable = getBest(person) + (MAX_STAFF_LEVEL - 1) * PRIMARY_SKILL_GAIN_PER_LEVEL
+    const reachable = getBest(person) + growth
     expect(getLimit(person)).toBeGreaterThan(getBest(person))
     expect(getLimit(person)).toBeLessThanOrEqual(Math.min(MAX_SKILL, reachable))
   }

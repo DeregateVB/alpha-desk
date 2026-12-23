@@ -28,6 +28,7 @@ import { decide, readCurve, type Option } from './decision'
 import { getBookMult, getOwed } from './fund'
 import { getMarket, type Market } from './listings'
 import { getModifiers } from './modifiers'
+import { getCriticalGain, rollMoment } from './moments'
 import { getPersonModifiers } from './person'
 import { getPositions } from './positions'
 import { findStop, getRoomReader, isStopped, reviewStops } from './riskOffice'
@@ -383,6 +384,21 @@ function paySlip(state: GameState, trader: StaffMember, amount: number): GameSta
   return slip > 0 ? setAccount(state, { ...account, cash: account.cash - slip }) : state
 }
 
+/** Now and then an experienced trader sells a winner at just the right moment. */
+function tryCriticalTrade(
+  state: GameState,
+  trader: StaffMember,
+  amount: number,
+  isWinner: boolean,
+): { state: GameState; critical: number } {
+  if (!isWinner) return { state, critical: 0 }
+  const { state: next, happens } = rollMoment(state, trader.id, 'criticalTrade')
+  const account = getAccount(next, trader.accountId)
+  if (!happens || !account) return { state: next, critical: 0 }
+  const critical = getCriticalGain(amount)
+  return { state: setAccount(next, { ...account, cash: account.cash + critical }), critical }
+}
+
 function openPosition(
   state: GameState,
   trader: StaffMember,
@@ -421,10 +437,17 @@ function closePosition(
   const { accountId, assetId, shares, costBasis } = position
   const result = sellLot(state, assetId, shares, costBasis, accountId)
   if (!result.ok) return state
-  const sold = paySlip(result.state, trader, shares * priceOf(state, assetId))
+  const amount = shares * priceOf(state, assetId)
+  const { state: sold, critical } = tryCriticalTrade(
+    paySlip(result.state, trader, amount),
+    trader,
+    amount,
+    amount > costBasis,
+  )
   const before = getAccount(state, accountId)?.cash ?? 0
   const total = (getAccount(sold, accountId)?.cash ?? 0) - before
-  const costs = position.costs + shares * priceOf(state, assetId) - total
+  // Without the critical part, which is a result and no saved cost.
+  const costs = position.costs + amount - (total - critical)
   const next = creditResult(sold, position, total - costBasis + costs, costs)
   return logTrade(
     {
@@ -432,7 +455,7 @@ function closePosition(
       desk: { ...next.desk, positions: next.desk.positions.filter((p) => p !== position) },
     },
     trader,
-    { assetId, actionType: 'sell', shares, total, reason, profit: total - costBasis },
+    { assetId, actionType: 'sell', shares, total, reason, profit: total - costBasis, ...(critical > 0 && { critical }) },
   )
 }
 

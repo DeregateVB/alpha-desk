@@ -15,6 +15,7 @@ import { clampPrice, computeEtfPrice } from './market'
 import { createRecruits } from './recruits'
 import { createRiskState } from './riskOffice'
 import { createScouting } from './scouting'
+import { createMoments } from './moments'
 import { createTips } from './tips'
 
 export const SAVE_VERSION = 5
@@ -53,6 +54,7 @@ export function createInitialState(seed: number = Date.now()): GameState {
     macro: createMacroState(0),
     events: createEventsState(),
     tips: createTips(seed),
+    moments: createMoments(seed),
     journal: [],
     automation: createAutomationState(),
   }

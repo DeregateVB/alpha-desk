@@ -1,3 +1,4 @@
+import { MASTERY_COST } from './config'
 import type { SkillBranch, SkillTree, SkillStep } from '../types/game'
 
 /**
@@ -16,6 +17,15 @@ const step = (cost: number, perk: Omit<SkillStep, 'kind' | 'cost'>): SkillStep =
   kind: 'skill',
   cost,
   ...perk,
+})
+
+/**
+ * The last step of a branch, for someone who has done this for a long time. A plan
+ * learns the ordinary steps of all its branches first.
+ */
+const mastery = (perk: Omit<SkillStep, 'kind' | 'cost' | 'isMastery'>): SkillStep => ({
+  ...step(MASTERY_COST, perk),
+  isMastery: true,
 })
 
 /** Pays off with a lot of money to invest. */
@@ -41,6 +51,12 @@ const BIG_BOOK: SkillBranch = {
       name: 'Star trader',
       description: 'Runs a huge book, and wants to be paid for it.',
       modifiers: { bookLimitMult: 1.6, salaryMult: 1.4 },
+    }),
+    mastery({
+      id: 'trader-house-account',
+      name: 'House account',
+      description: 'Moves the money of a whole department, and is hardly ever home.',
+      modifiers: { bookLimitMult: 1.8, burnoutRateMult: 1.2 },
     }),
   ],
 }
@@ -69,6 +85,12 @@ const DISCIPLINE: SkillBranch = {
       description: 'Hardly ever chases a rise or panics, but stays away from big sums.',
       modifiers: { temptationMult: 0.6, bookLimitMult: 0.8 },
     }),
+    mastery({
+      id: 'trader-iron-nerves',
+      name: 'Iron nerves',
+      description: 'Nothing on a screen gets this person excited any more, big sums included.',
+      modifiers: { temptationMult: 0.5, burnoutRateMult: 0.8, bookLimitMult: 0.85 },
+    }),
   ],
 }
 
@@ -96,6 +118,12 @@ const SPECIALIST: SkillBranch = {
       description: 'The first name people think of in this field.',
       modifiers: { macroFocusMult: 0.9, sectorFocusMult: 1.2, tickerFocusMult: 1.2, salaryMult: 1.15 },
     }),
+    mastery({
+      id: 'trader-oracle',
+      name: 'Oracle',
+      description: 'Knows what a company will do before its board does. Lost anywhere else.',
+      modifiers: { macroFocusMult: 0.85, sectorFocusMult: 1.25, tickerFocusMult: 1.25 },
+    }),
   ],
 }
 
@@ -122,6 +150,12 @@ const DEEP_RESEARCH: SkillBranch = {
       name: 'Star analyst',
       description: 'The best research on the street, at a price.',
       modifiers: { researchMult: 1.25, salaryMult: 1.25 },
+    }),
+    mastery({
+      id: 'analyst-life-work',
+      name: "Life's work",
+      description: 'Wrote the book that everyone else learns from, and lives at the desk.',
+      modifiers: { researchMult: 1.35, burnoutRateMult: 1.2 },
     }),
   ],
 }
@@ -153,6 +187,13 @@ const MENTOR: SkillBranch = {
       modifiers: { outputMult: 0.9 },
       firmModifiers: { traderXpMult: 1.3, analystXpMult: 1.3, burnoutRateMult: 0.9 },
     }),
+    mastery({
+      id: 'analyst-old-master',
+      name: 'Old master',
+      description: 'Half the street once learned here. Little time is left for own research.',
+      modifiers: { outputMult: 0.9 },
+      firmModifiers: { traderXpMult: 1.35, analystXpMult: 1.35, moraleOffset: 0.02 },
+    }),
   ],
 }
 
@@ -183,6 +224,13 @@ const SYSTEMS: SkillBranch = {
       modifiers: { burnoutRateMult: 1.15 },
       firmModifiers: { automationTickSpeedMult: 1.4, feeMult: 0.9, slippageMult: 0.9 },
     }),
+    mastery({
+      id: 'analyst-machine-room',
+      name: 'Machine room',
+      description: 'Everything runs by itself, as long as someone never sleeps.',
+      modifiers: { burnoutRateMult: 1.2 },
+      firmModifiers: { automationTickSpeedMult: 1.5, feeMult: 0.85, slippageMult: 0.85 },
+    }),
   ],
 }
 
@@ -209,6 +257,12 @@ const SAFETY_NET: SkillBranch = {
       name: 'No exceptions',
       description: 'Nobody gets a large wild position past this desk.',
       modifiers: { cautionMult: 1.5, burnoutRateMult: 1.1 },
+    }),
+    mastery({
+      id: 'risk-fortress',
+      name: 'Fortress',
+      description: 'Nothing gets through. Now and then that includes a good idea.',
+      modifiers: { cautionMult: 1.6, stopDaysMult: 1.3 },
     }),
   ],
 }
@@ -237,6 +291,12 @@ const SHARP_EYE: SkillBranch = {
       description: 'Rarely wrong, and wants to be paid for it.',
       modifiers: { outputMult: 1.15, salaryMult: 1.3 },
     }),
+    mastery({
+      id: 'risk-sixth-sense',
+      name: 'Sixth sense',
+      description: 'Feels trouble in the numbers, and trusts everyone a little more than is safe.',
+      modifiers: { outputMult: 1.2, cautionMult: 0.85 },
+    }),
   ],
 }
 
@@ -264,6 +324,13 @@ const CLEAN_HOUSE: SkillBranch = {
       description: 'Runs the building like a clock, at a price.',
       modifiers: { cleaningMult: 1.3, salaryMult: 1.2 },
       firmModifiers: { burnoutRateMult: 0.96 },
+    }),
+    mastery({
+      id: 'office-spotless',
+      name: 'Spotless',
+      description: 'You could eat from the floor. Nobody dares to.',
+      modifiers: { cleaningMult: 1.6 },
+      firmModifiers: { moraleOffset: -0.01 },
     }),
   ],
 }
@@ -295,6 +362,13 @@ const GOOD_HOST: SkillBranch = {
       modifiers: { salaryMult: 1.2, burnoutRateMult: 1.2 },
       firmModifiers: { moraleOffset: 0.04, burnoutRateMult: 0.92 },
     }),
+    mastery({
+      id: 'office-second-home',
+      name: 'Second home',
+      description: 'People come here to feel better, whatever the floor looks like.',
+      modifiers: { cleaningMult: 0.8, salaryMult: 1.15 },
+      firmModifiers: { moraleOffset: 0.04, burnoutRateMult: 0.88 },
+    }),
   ],
 }
 
@@ -324,6 +398,13 @@ const EXPANSION: SkillBranch = {
       description: 'Thinks big, and wants to be paid like it.',
       modifiers: { salaryMult: 1.4 },
       factoryModifiers: { growthMult: 1.25, wordOfMouthMult: 1.3 },
+    }),
+    mastery({
+      id: 'manager-household-name',
+      name: 'Household name',
+      description: 'Everyone in the country knows this company, and it has to live up to its name.',
+      modifiers: { salaryMult: 1.3 },
+      factoryModifiers: { growthMult: 1.35, wordOfMouthMult: 1.4, siteUpkeepMult: 1.05 },
     }),
   ],
 }
@@ -355,6 +436,13 @@ const ALL_ROUNDER: SkillBranch = {
       modifiers: {},
       factoryModifiers: { sideJobMult: 1.25, wordOfMouthMult: 0.9 },
     }),
+    mastery({
+      id: 'manager-legend',
+      name: 'Factory legend',
+      description: 'Could build every product alone, and sometimes does.',
+      modifiers: {},
+      factoryModifiers: { sideJobMult: 1.35, growthMult: 0.95 },
+    }),
   ],
 }
 
@@ -384,6 +472,13 @@ const LEAN_OFFICE: SkillBranch = {
       description: 'Finds savings everywhere, but the company grows more slowly.',
       modifiers: {},
       factoryModifiers: { siteUpkeepMult: 0.75, keySalaryMult: 0.85, wordOfMouthMult: 0.85 },
+    }),
+    mastery({
+      id: 'manager-not-a-cent',
+      name: 'Not a cent too much',
+      description: 'Knows the price of every light bulb. Customers notice.',
+      modifiers: {},
+      factoryModifiers: { siteUpkeepMult: 0.65, keySalaryMult: 0.82, wordOfMouthMult: 0.85 },
     }),
   ],
 }
@@ -415,6 +510,13 @@ const STRONG_TEAM: SkillBranch = {
       modifiers: {},
       factoryModifiers: { workMult: 1.04, lineUpkeepMult: 1.4 },
     }),
+    mastery({
+      id: 'floor-one-family',
+      name: 'One team',
+      description: 'Nobody goes home before the work is done, and the machines never rest.',
+      modifiers: {},
+      factoryModifiers: { workMult: 1.05, lineUpkeepMult: 1.4 },
+    }),
   ],
 }
 
@@ -444,6 +546,13 @@ const MACHINES: SkillBranch = {
       description: 'Knows every screw, but hardly the names of the workers.',
       modifiers: {},
       factoryModifiers: { lineOutputMult: 1.2, lineUpkeepMult: 0.6, workMult: 0.99 },
+    }),
+    mastery({
+      id: 'floor-machine-whisperer',
+      name: 'Machine whisperer',
+      description: 'Hears a broken bearing from the car park. People find that strange.',
+      modifiers: {},
+      factoryModifiers: { lineOutputMult: 1.25, lineUpkeepMult: 0.55, workMult: 0.99 },
     }),
   ],
 }
@@ -475,6 +584,13 @@ const TALENT_SCOUT: SkillBranch = {
       modifiers: {},
       factoryModifiers: { trainedHiresMult: 2.5, workerWageMult: 1.01 },
     }),
+    mastery({
+      id: 'hiring-first-call',
+      name: 'First call',
+      description: 'The best people ask here first, and know their price.',
+      modifiers: {},
+      factoryModifiers: { trainedHiresMult: 2.8, hireCostMult: 0.5, workerWageMult: 1.01 },
+    }),
   ],
 }
 
@@ -504,6 +620,13 @@ const LOYAL_CREW: SkillBranch = {
       description: 'Nobody wants to leave, and nobody new gets in easily.',
       modifiers: {},
       factoryModifiers: { workerWageMult: 0.975, hireCostMult: 2.5, trainedHiresMult: 0.3 },
+    }),
+    mastery({
+      id: 'hiring-for-life',
+      name: 'A job for life',
+      description: 'Grandparents worked here already. Strangers hardly find the door.',
+      modifiers: {},
+      factoryModifiers: { workerWageMult: 0.97, hireCostMult: 2.5, trainedHiresMult: 0.5 },
     }),
   ],
 }
@@ -535,6 +658,13 @@ const GROUP_COURSES: SkillBranch = {
       modifiers: { salaryMult: 1.2 },
       factoryModifiers: { coursePriceMult: 0.4 },
     }),
+    mastery({
+      id: 'training-academy',
+      name: 'Company academy',
+      description: 'A school of its own, with a head who is hardly ever free.',
+      modifiers: { salaryMult: 1.3 },
+      factoryModifiers: { coursePriceMult: 0.35 },
+    }),
   ],
 }
 
@@ -564,6 +694,13 @@ const CRAFT_SCHOOL: SkillBranch = {
       description: 'The trained ones set the pace for all.',
       modifiers: {},
       factoryModifiers: { trainedOutputMult: 1.035, coursePriceMult: 1.25 },
+    }),
+    mastery({
+      id: 'training-guild',
+      name: 'Guild',
+      description: 'Whoever learns here is good for life. It takes time, and time is money.',
+      modifiers: {},
+      factoryModifiers: { trainedOutputMult: 1.045, coursePriceMult: 1.35 },
     }),
   ],
 }
@@ -595,6 +732,13 @@ const FULL_TRUCKS: SkillBranch = {
       modifiers: {},
       factoryModifiers: { freightNeedMult: 0.88, wordOfMouthMult: 0.9 },
     }),
+    mastery({
+      id: 'logistics-perfect-puzzle',
+      name: 'Perfect puzzle',
+      description: 'Every truck is full to the last centimetre. Nothing leaves before.',
+      modifiers: {},
+      factoryModifiers: { freightNeedMult: 0.85, wordOfMouthMult: 0.9 },
+    }),
   ],
 }
 
@@ -624,6 +768,13 @@ const FAST_DELIVERY: SkillBranch = {
       description: 'A truck leaves for every single order.',
       modifiers: {},
       factoryModifiers: { wordOfMouthMult: 1.3, freightNeedMult: 1.1 },
+    }),
+    mastery({
+      id: 'logistics-already-there',
+      name: 'Already there',
+      description: 'The goods arrive before the customer starts to wait.',
+      modifiers: {},
+      factoryModifiers: { wordOfMouthMult: 1.4, freightNeedMult: 1.12 },
     }),
   ],
 }
@@ -655,6 +806,13 @@ const OWN_LAB: SkillBranch = {
       modifiers: { salaryMult: 1.3 },
       factoryModifiers: { researchPriceMult: 0.82 },
     }),
+    mastery({
+      id: 'technology-moonshot',
+      name: 'Moonshot',
+      description: 'Works on things that nobody has asked for yet, and does not care what others do.',
+      modifiers: { salaryMult: 1.3 },
+      factoryModifiers: { researchPriceMult: 0.75, catchUpPriceMult: 1.1 },
+    }),
   ],
 }
 
@@ -684,6 +842,13 @@ const FAST_FOLLOWER: SkillBranch = {
       description: 'Buys what is known instead of inventing it. The own lab gets slower.',
       modifiers: {},
       factoryModifiers: { catchUpPriceMult: 0.55, researchPriceMult: 1.1 },
+    }),
+    mastery({
+      id: 'technology-open-secrets',
+      name: 'Open secrets',
+      description: 'Nothing stays new for long. Being first is for others.',
+      modifiers: {},
+      factoryModifiers: { catchUpPriceMult: 0.45, researchPriceMult: 1.1 },
     }),
   ],
 }
@@ -715,6 +880,13 @@ const TALENT_MAGNET: SkillBranch = {
       modifiers: {},
       companyModifiers: { teamSkillMult: 1.25, teamWageMult: 1.4 },
     }),
+    mastery({
+      id: 'ceo-place-to-be',
+      name: 'The place to be',
+      description: 'People turn down better pay to work here. Not all of them.',
+      modifiers: {},
+      companyModifiers: { teamSkillMult: 1.3, teamWageMult: 1.3 },
+    }),
   ],
 }
 
@@ -744,6 +916,13 @@ const COST_CUTTER: SkillBranch = {
       description: 'Nothing is left over, also not for growing.',
       modifiers: {},
       companyModifiers: { costMult: 0.988, growthMult: 0.7 },
+    }),
+    mastery({
+      id: 'ceo-bare-bones',
+      name: 'Bare bones',
+      description: 'What is left is exactly what the company needs right now.',
+      modifiers: {},
+      companyModifiers: { costMult: 0.985, growthMult: 0.65 },
     }),
   ],
 }
@@ -775,6 +954,13 @@ const GROUP_PLAYER: SkillBranch = {
       modifiers: {},
       companyModifiers: { supplyMult: 1.5, costMult: 1.003 },
     }),
+    mastery({
+      id: 'ceo-right-hand',
+      name: 'Right hand',
+      description: 'Thinks like the owner. Everyone else comes second.',
+      modifiers: {},
+      companyModifiers: { supplyMult: 1.6, costMult: 1.004 },
+    }),
   ],
 }
 
@@ -796,6 +982,13 @@ const LEAN_PRODUCTION: SkillBranch = {
       description: 'Every step is planned, so changes take longer.',
       modifiers: {},
       companyModifiers: { costMult: 0.993, growthMult: 0.9 },
+    }),
+    mastery({
+      id: 'group-zero-waste',
+      name: 'Zero waste',
+      description: 'Nothing leaves the plant but products.',
+      modifiers: {},
+      companyModifiers: { costMult: 0.991, growthMult: 0.88 },
     }),
   ],
 }
@@ -819,6 +1012,13 @@ const FLEXIBLE_LINES: SkillBranch = {
       modifiers: {},
       companyModifiers: { growthMult: 1.35, costMult: 1.002 },
     }),
+    mastery({
+      id: 'group-factory-in-a-box',
+      name: 'Factory in a box',
+      description: 'A new hall runs within days, and half of them wait for orders.',
+      modifiers: {},
+      companyModifiers: { growthMult: 1.45, costMult: 1.003 },
+    }),
   ],
 }
 
@@ -840,6 +1040,13 @@ const FAST_HIRING: SkillBranch = {
       description: 'New people are ready from the start.',
       modifiers: {},
       companyModifiers: { growthMult: 1.35, costMult: 1.002 },
+    }),
+    mastery({
+      id: 'group-whole-town',
+      name: 'The whole town',
+      description: 'Everyone has a cousin who works here.',
+      modifiers: {},
+      companyModifiers: { growthMult: 1.45, costMult: 1.003 },
     }),
   ],
 }
@@ -863,6 +1070,13 @@ const LOYAL_STAFF: SkillBranch = {
       modifiers: {},
       companyModifiers: { costMult: 0.996, teamWageMult: 0.85, growthMult: 0.9 },
     }),
+    mastery({
+      id: 'group-gold-watch',
+      name: 'Gold watch',
+      description: 'Everyone knows everyone, and nobody asks for more. New faces are rare.',
+      modifiers: {},
+      companyModifiers: { costMult: 0.995, teamWageMult: 0.85, growthMult: 0.88 },
+    }),
   ],
 }
 
@@ -885,6 +1099,13 @@ const NEW_IDEAS: SkillBranch = {
       modifiers: {},
       companyModifiers: { researchPriceMult: 0.78, costMult: 1.001 },
     }),
+    mastery({
+      id: 'group-think-tank',
+      name: 'Think tank',
+      description: 'A floor full of people who are paid to be wrong most of the time.',
+      modifiers: {},
+      companyModifiers: { researchPriceMult: 0.72, costMult: 1.002 },
+    }),
   ],
 }
 
@@ -906,6 +1127,13 @@ const SIMPLE_DESIGN: SkillBranch = {
       description: 'The same parts in every product. New ideas have to fit in.',
       modifiers: {},
       companyModifiers: { costMult: 0.995, researchPriceMult: 1.1 },
+    }),
+    mastery({
+      id: 'group-one-screw',
+      name: 'One kind of screw',
+      description: 'Everything fits everything. New ideas rarely do.',
+      modifiers: {},
+      companyModifiers: { costMult: 0.993, researchPriceMult: 1.12 },
     }),
   ],
 }

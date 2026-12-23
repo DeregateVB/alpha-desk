@@ -11,6 +11,7 @@ import { hiddenGems } from './hiddenGems'
 import { industries } from './industries'
 import { keyPeople } from './keyPeople'
 import { logistics } from './logistics'
+import { levels } from './levels'
 import { minesScenario } from './mines'
 import { newsTips } from './newsTips'
 import { officeTiers } from './offices'
@@ -55,6 +56,7 @@ export const SCENARIOS: readonly Scenario[] = [
   hedgeFund,
   hiddenGems,
   newsTips,
+  levels,
   strategies,
   richStrategies,
 ]

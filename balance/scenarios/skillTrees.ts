@@ -1,9 +1,8 @@
-import { MAX_STAFF_LEVEL } from '../../src/data/config'
 import { STOCKS } from '../../src/data/assets'
 import { getSkillTree } from '../../src/engine/skillTree'
 import type { StaffAssignment } from '../../src/types/game'
 import { returnPerYear, worstFall } from '../measures'
-import { createGame, createTestPerson, withStaff } from '../setups'
+import { BRANCH_LEVEL, createGame, createTestPerson, withStaff } from '../setups'
 import { isNumber, mean } from '../statistics'
 import type { Check, Scenario, Variant } from '../types'
 
@@ -43,7 +42,7 @@ const groups = SITUATIONS.map((situation) => ({
     create: (seed) =>
       withStaff(createGame(seed, situation.cash), {
         ...createTestPerson('trader', situation.skill),
-        level: MAX_STAFF_LEVEL,
+        level: BRANCH_LEVEL,
         assignment: situation.assignment,
         perks: choice.perks,
       }),

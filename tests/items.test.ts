@@ -1,8 +1,9 @@
 import { expect, test } from 'vitest'
-import { ITEM_SLOT_LEVELS, TICKS_PER_DAY } from '../src/data/config'
+import { TICKS_PER_DAY } from '../src/data/config'
 import { PERSONAL_ITEMS } from '../src/data/items'
 import { hireStaff, toggleItem, type ActionResult } from '../src/engine/actions'
 import { awardItems, getItemsInUse, getPossibleItems } from '../src/engine/items'
+import { getNextSlotLevel } from '../src/engine/experience'
 import { getSalary } from '../src/engine/person'
 import { migrateSave } from '../src/engine/save'
 import { createInitialState } from '../src/engine/state'
@@ -69,7 +70,7 @@ test('only trades of the same day count, each by its own return', () => {
 })
 
 test('places come with the level, and the player picks what fills them', () => {
-  const [, second = 0] = ITEM_SLOT_LEVELS
+  const second = getNextSlotLevel('trader', 1) ?? 0
   const items = ['luxury-watch', 'fleece-vest', 'trading-jacket']
   let state = start({ level: second, items })
   for (const id of items.slice(0, 2)) state = unwrap(toggleItem(state, MINA, id))

@@ -1,3 +1,4 @@
+import { TEACHING_EFFORT } from '../data/config'
 import { PERKS_BY_ID } from '../data/perks'
 import type { GameModifiers, PersonModifiers, StaffMember } from '../types/game'
 import { stackModifiers } from './stacking'
@@ -23,8 +24,9 @@ export const BASE_PERSON_MODIFIERS: Readonly<PersonModifiers> = {
 
 /** The only place where personal bonuses are combined. */
 export function getPersonModifiers(member: StaffMember): Readonly<PersonModifiers> {
-  if (member.perks.length === 0) return BASE_PERSON_MODIFIERS
+  if (member.perks.length === 0 && !member.studentId) return BASE_PERSON_MODIFIERS
   const parts = member.perks.flatMap((id) => PERKS_BY_ID.get(id)?.modifiers ?? [])
+  if (member.studentId) parts.push({ outputMult: 1 - TEACHING_EFFORT })
   return stackModifiers(BASE_PERSON_MODIFIERS, parts)
 }
 

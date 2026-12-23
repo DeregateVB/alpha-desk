@@ -8,7 +8,6 @@ import {
 } from '../data/automation'
 import {
   BURNOUT_WARNING_LEVEL,
-  ITEM_SLOT_LEVELS,
   MAX_AUTOMATION_RULES,
   MAX_RULE_COOLDOWN_TICKS,
   MAX_SKILL,
@@ -52,10 +51,20 @@ import type { SpriteStateKey } from '../types/sprites'
 import { FIRM_ID, getAccount, hasDrip } from './accounts'
 import { getCheckIntervalDays, planRule } from './automation'
 import { getRuleName, isSweeping } from './automationRule'
+import {
+  canTeach,
+  getItemSlots,
+  getNextPointLevel,
+  getNextSlotLevel,
+  getRewards,
+  getTeaching,
+  getXpToNextLevel,
+} from './experience'
+import { getMomentChance, MOMENT_IDS } from './moments'
 import { getReasonLabel, getTraderBudget, getTraderStyle } from './desk'
 import { getNetYield } from './dividends'
 import { getCompanyFigures } from './investors'
-import { FEATS, getItemsInUse, getItemSlots, getPossibleItems, isInUse } from './items'
+import { FEATS, getItemsInUse, getPossibleItems, isInUse } from './items'
 import { getAssetLabel, getMarket } from './listings'
 import { getRegime, getRegimeForecast } from './macro'
 import type { MoveCause } from './market'
@@ -80,7 +89,7 @@ import { getPotentialGuess, type PotentialGuess } from './potential'
 import { getJobSeekers } from './recruits'
 import { getRescueDebt, getRescueOffer, type RescueOffer } from './rescue'
 import { getNextStep, getPointsIn, getResetCost, getSkillPoints, getSkillTree, hasLearned } from './skillTree'
-import { getXpToNextLevel, isWorking } from './staffMember'
+import { isWorking } from './staffMember'
 import { getAvailableShares, getFloat } from './supply'
 import { maxAffordableShares } from './trading'
 import { getOfficeManager } from './housekeeping'
@@ -281,6 +290,7 @@ export interface StaffView {
   level: number
   /** Progress to the next level, 0 to 1. Null at the top level. */
   xpShare: number | null
+  growth: GrowthView
   skills: SkillView[]
   potential: PotentialGuess | null
   morale: number
@@ -305,9 +315,37 @@ export interface StaffView {
   contribution: number
 }
 
+/** What someone's level has opened, and what comes next. */
+export interface GrowthView {
+  next: RewardView | null
+  /** Newest first. */
+  opened: RewardView[]
+  /** Chance of their special moment at each occasion, and how many there were. Null before it opens. */
+  moments: { chance: number; count: number } | null
+  /** Null for someone who cannot teach yet. */
+  teaching: { studentId: string | null; xpMult: number; students: StudentView[] } | null
+  /** Who teaches them. */
+  teacher: string | null
+}
+
+export interface RewardView {
+  key: string
+  level: number
+  name: string
+  description: string
+}
+
+export interface StudentView {
+  id: string
+  name: string
+  level: number
+}
+
 export interface SkillTreeView {
   pointsFree: number
   pointsTotal: number
+  /** The level that brings the next point. Null at the top. */
+  nextPointLevel: number | null
   branches: SkillBranchView[]
   plan: SkillPlan
 }
@@ -364,6 +402,8 @@ export interface TradeView {
   shares: number
   total: number
   reason: string
+  /** What a critical trade brought on top. 0 for a usual one. */
+  critical: number
   profit: number | null
   daysAgo: number
 }
@@ -463,6 +503,7 @@ export function getStaffTabView(state: GameState): StaffTabView {
       shares: trade.shares,
       total: trade.total,
       reason: getReasonLabel(trade),
+      critical: trade.critical ?? 0,
       profit: trade.profit,
       daysAgo: Math.floor((state.tick - trade.tick) / TICKS_PER_DAY),
     })),
@@ -538,6 +579,7 @@ export function getSkillTreeView(
   return {
     pointsFree: free,
     pointsTotal: total,
+    nextPointLevel: getNextPointLevel(member.level),
     plan: member.skillPlan,
     branches: getSkillTree(member.role).branches.map((branch) => {
       const next = getNextStep(member, branch)
@@ -587,8 +629,8 @@ export interface ItemView {
 function getItemsView(member: StaffMember): ItemsView {
   return {
     inUse: getItemsInUse(member).flatMap((id) => ITEMS_BY_ID.get(id)?.name ?? []),
-    slots: getItemSlots(member.level),
-    nextSlotLevel: ITEM_SLOT_LEVELS.find((level) => level > member.level) ?? null,
+    slots: getItemSlots(member.role, member.level),
+    nextSlotLevel: getNextSlotLevel(member.role, member.level),
     items: getPossibleItems(member.role).map((item) => ({
       id: item.id,
       name: item.name,
@@ -599,6 +641,34 @@ function getItemsView(member: StaffMember): ItemsView {
       count: Math.min(item.goal, member.feats[item.feat] ?? 0),
       goal: item.goal,
     })),
+  }
+}
+
+function getGrowthView({ staff }: GameState, member: StaffMember): GrowthView {
+  const rewards = getRewards(member.role).map(({ level, name, description }) => ({
+    key: `${level}:${name}`,
+    level,
+    name,
+    description,
+  }))
+  const isOpen = ({ level }: RewardView) => level <= member.level
+  const chance = Math.max(0, ...MOMENT_IDS.map((id) => getMomentChance(member, id)))
+  const xpMult = getTeaching(member)
+  return {
+    next: rewards.find((reward) => !isOpen(reward)) ?? null,
+    opened: rewards.filter(isOpen).reverse(),
+    moments: chance > 0 ? { chance, count: member.feats.moments ?? 0 } : null,
+    teaching:
+      xpMult > 0
+        ? {
+            studentId: member.studentId ?? null,
+            xpMult,
+            students: staff
+              .filter((other) => canTeach(member, other))
+              .map(({ id, name, level }) => ({ id, name, level })),
+          }
+        : null,
+    teacher: staff.find(({ studentId }) => studentId === member.id)?.name ?? null,
   }
 }
 
@@ -625,6 +695,7 @@ function getStaffView(state: GameState, member: StaffMember): StaffView {
     status,
     level: member.level,
     xpShare: member.level < MAX_STAFF_LEVEL ? member.xp / getXpToNextLevel(member.level) : null,
+    growth: getGrowthView(state, member),
     skills: getSkillViews(member),
     potential: getPotentialGuess(member),
     morale: member.morale,

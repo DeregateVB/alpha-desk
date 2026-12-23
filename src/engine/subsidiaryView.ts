@@ -13,7 +13,7 @@ import { getKeyResetCost, getKeySalary, MANAGER_SLOT } from './keyPeople'
 import { getMarket } from './listings'
 import { getDutySkill, getManagementModifiers, getManagementWages, getReviewDays } from './management'
 import { getSkillTreeView, type SkillTreeView } from './selectors'
-import { getXpToNextLevel } from './staffMember'
+import { getXpToNextLevel } from './experience'
 import {
   buysFrom,
   getRelation,

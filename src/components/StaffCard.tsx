@@ -6,6 +6,7 @@ import {
   resetSkillBranch,
   setRoleSkillPlan,
   setSkillPlan,
+  setStudent,
   setTraderBudget,
   toggleItem,
   toggleStaffRest,
@@ -21,6 +22,7 @@ import { gameStore } from '../engine/store'
 import type { AssignmentScope } from '../types/game'
 import { ConfirmButton } from './ConfirmButton'
 import { formatMinuteRate, formatMoney, formatPercent, formatSigned } from './format'
+import { Growth } from './Growth'
 import { Meter } from './Meter'
 import { PersonalItems } from './PersonalItems'
 import { Potential } from './Potential'
@@ -93,6 +95,11 @@ export function StaffCard({ member, options }: StaffCardProps) {
         <Meter label="Morale" share={member.morale} tone="up" />
         <Meter label="Burnout" share={member.burnout} tone={member.burnoutWarning ? 'down' : 'muted'} />
       </div>
+      <Growth
+        name={member.name}
+        view={member.growth}
+        onTeach={(id) => gameStore.dispatch((s) => setStudent(s, member.id, id))}
+      />
       <div>
         <SkillBars skills={member.skills} />
         <Potential guess={member.potential} />

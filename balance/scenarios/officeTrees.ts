@@ -1,11 +1,10 @@
-import { MAX_STAFF_LEVEL } from '../../src/data/config'
 import { OFFICE_TIERS } from '../../src/data/offices'
 import { ROLES } from '../../src/data/roles'
 import { createStaffMember } from '../../src/engine/staffMember'
 import { getSkillTree } from '../../src/engine/skillTree'
 import type { StaffRole } from '../../src/types/game'
 import { burnoutsPerYear, returnPerYear, worstFall } from '../measures'
-import { createGame, createTestPerson, pickTeam, withStaff } from '../setups'
+import { BRANCH_LEVEL, createGame, createTestPerson, pickTeam, withStaff } from '../setups'
 import { isNumber, mean } from '../statistics'
 import type { Check, Scenario, Variant } from '../types'
 
@@ -58,7 +57,7 @@ function createVariant(
         : pickTeam(game, seats - 1).map((person) => createStaffMember(person))
       const person = {
         ...createTestPerson(role, skill),
-        level: MAX_STAFF_LEVEL,
+        level: BRANCH_LEVEL,
         perks: steps.map((step) => step.id),
       }
       return withStaff({ ...game, office: { ...game.office, tierId: officeId } }, ...team, person)

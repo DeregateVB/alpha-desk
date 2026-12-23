@@ -65,7 +65,7 @@ import { getKeyResetCost, getKeySalary, MANAGER_SLOT } from './keyPeople'
 import { getMarket } from './listings'
 import { getExtraResearch } from './research'
 import { getSkillTreeView, type SkillTreeView } from './selectors'
-import { getXpToNextLevel } from './staffMember'
+import { getXpToNextLevel } from './experience'
 import { getFloat, getHeldShare, getScarcity } from './supply'
 import { countWorkers, getPeopleNeeded } from './workforce'
 

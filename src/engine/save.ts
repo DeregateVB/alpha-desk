@@ -97,6 +97,7 @@ import { getSettingsError, isTriggerType, pickSettings, renumber } from './autom
 import { createCompanies } from './company'
 import { createBrand } from './brand'
 import { DEPARTMENTS } from './departments'
+import { cleanLessons } from './experience'
 import { getEventDefinition, isValidTarget } from './events'
 import { createFactory } from './factory'
 import { CEO_ROLE } from './management'
@@ -276,6 +277,7 @@ function hydrateStaff(raw: unknown, accounts: Accounts, market: Market): StaffMe
       skillPlan: cleanPlan(saved.skillPlan, fresh.role),
       level,
       xp: toNumber(saved.xp, 0, 0),
+      studentId: typeof saved.studentId === 'string' ? saved.studentId : null,
       salaryPerMinute: toNumber(saved.salaryPerMinute, fresh.salaryPerMinute, 0),
       morale: toShare(saved.morale, fresh.morale),
       burnout: toShare(saved.burnout, 0),
@@ -292,7 +294,7 @@ function hydrateStaff(raw: unknown, accounts: Accounts, market: Market): StaffMe
       },
     })
   }
-  return [...staff.values()]
+  return cleanLessons([...staff.values()])
 }
 
 const hydratePerks = (raw: unknown): string[] =>
@@ -353,7 +355,7 @@ function hydrateDesk(
   }
 
   const trades = (Array.isArray(saved.trades) ? saved.trades : []).flatMap((entry): DeskTrade[] => {
-    const { traderId, traderName, assetId, actionType, reason, profit, ...rest } = toRecord(entry)
+    const { traderId, traderName, assetId, actionType, reason, profit, critical, ...rest } = toRecord(entry)
     if (typeof traderId !== 'string' || typeof assetId !== 'string') return []
     if (!isKnownAsset({ listings }, assetId) || (actionType !== 'buy' && actionType !== 'sell')) return []
     return [
@@ -367,6 +369,7 @@ function hydrateDesk(
         total: toNumber(rest.total, 0, 0),
         reason: typeof reason === 'string' ? reason : '',
         profit: typeof profit === 'number' ? profit : null,
+        ...(typeof critical === 'number' && { critical }),
       },
     ]
   })
@@ -1212,6 +1215,7 @@ function hydrate(save: RawRecord): GameState {
     office: hydrateOffice(save.office, defaults.office),
     macro: hydrateMacro(save.macro, tick),
     events: hydrateEvents(save.events, tick, market),
+    moments: { rngState: toNumber(toRecord(save.moments).rngState, defaults.moments.rngState) >>> 0 },
     tips: hydrateTips(save.tips, tick, defaults.tips, staff, market),
     journal: hydrateJournal(save.journal),
     automation: hydrateAutomation(save.automation, tick, accounts, listings),

@@ -19,6 +19,9 @@ import type { GameState, StaffCandidate, StaffMember, StaffRole } from '../src/t
 /** Share of what the lines of a test factory can make that customers order. */
 const LINES_IN_USE = 0.93
 
+/** From this level on, someone has the points for a whole branch with its mastery. */
+export const BRANCH_LEVEL = 20
+
 /** For steps that must work. A scenario that cannot be set up should fail loudly. */
 export function unwrap(result: ActionResult): GameState {
   if (!result.ok) throw new Error(result.error)

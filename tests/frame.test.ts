@@ -156,9 +156,10 @@ test('a perk changes only the person who has it', () => {
   const driven = { ...mina, perks: ['driven'] }
   expect(getOutput(driven)).toBeCloseTo(getOutput(mina) * 1.2)
   expect(getSalary(driven)).toBeCloseTo(mina.salaryPerMinute * 1.5)
-  const after = runDays({ ...state, staff: [driven, omar] }, 60)
-  expect(after.staff[0]?.record.salary).toBeCloseTo(mina.salaryPerMinute * 1.5)
-  expect(after.staff[1]?.record.salary).toBeCloseTo(omar.salaryPerMinute)
+  const after = runDays({ ...state, staff: [driven, omar] }, 30)
+  // Half a minute, so that nobody gets a raise for a new level.
+  expect(after.staff[0]?.record.salary).toBeCloseTo((mina.salaryPerMinute * 1.5) / 2)
+  expect(after.staff[1]?.record.salary).toBeCloseTo(omar.salaryPerMinute / 2)
 })
 
 test('every step in skill leads to clearly better choices', () => {

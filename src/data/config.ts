@@ -78,25 +78,40 @@ export const NEWS_LENGTH = 30
 // Staff.
 export const MIN_SKILL = 1
 export const MAX_SKILL = 99
-export const MAX_STAFF_LEVEL = 10
-/** Each level listed here brings a place for one more personal item. */
-export const ITEM_SLOT_LEVELS: readonly number[] = [1, 4]
+/** The level of everyone in the game who learns, not only of the staff. */
+export const MAX_STAFF_LEVEL = 99
 /** Return of a trade that counts as a big win or a big loss. */
 export const BIG_WIN = 0.2
 export const BIG_LOSS = 0.1
 export const STAFF_XP_PER_SECOND = 1
 /** XP from level n to n + 1 is this times n ^ XP_LEVEL_EXPONENT. */
-export const XP_BASE = 90
-export const XP_LEVEL_EXPONENT = 1.5
-export const SKILL_GAIN_PER_LEVEL = 3
-export const PRIMARY_SKILL_GAIN_PER_LEVEL = 6
+export const XP_BASE = 110
+export const XP_LEVEL_EXPONENT = 1.4
+/** Skill from the first level up. Later ones bring less: this times level ^ -SKILL_GAIN_FADE. */
+export const SKILL_GAIN_PER_LEVEL = 2
+export const PRIMARY_SKILL_GAIN_PER_LEVEL = 4
+export const SKILL_GAIN_FADE = 0.5
+/** Every level adds this share of the wage at level 1. */
 export const SALARY_RAISE_PER_LEVEL = 0.08
 /** How unsure the guess of a new person's potential is, in skill points. */
 export const POTENTIAL_GUESS_WIDTH = 30
 /** From this level on, everyone knows how far a person can grow. */
-export const POTENTIAL_KNOWN_LEVEL = 5
-/** For every level after the first. */
-export const SKILL_POINTS_PER_LEVEL = 1
+export const POTENTIAL_KNOWN_LEVEL = 10
+/** Up to this level each one brings a skill point. */
+export const EARLY_POINT_LEVELS = 10
+/** After that, a point comes every so many levels. */
+export const LATE_POINT_INTERVAL = 5
+/** Skill points for the last step of a branch. */
+export const MASTERY_COST = 5
+/** What teaching a colleague costs, as a share of the teacher's own output. */
+export const TEACHING_EFFORT = 0.1
+/** What a critical trade brings on top, as a share of what is sold. */
+export const CRITICAL_TRADE_GAIN = 0.03
+/** How often there is an occasion for a good day, once per market day. */
+export const GOOD_DAY_CHANCE = 0.2
+export const GOOD_DAY_FROM_BURNOUT = 0.4
+/** How much burnout a good day takes away. */
+export const GOOD_DAY_RELIEF = 0.15
 /** Price of forgetting a branch, in minutes of salary per point in it. */
 export const RESET_COST_SALARY_MINUTES = 30
 
@@ -468,7 +483,7 @@ export const PRODUCTION_INTERVAL_DAYS = 5
 export const SIDE_JOB_SKILL = 0.9
 /** Experience of the people who run a factory, once it has a line. They need as much as staff. */
 export const KEY_XP_PER_DAY = 2
-export const KEY_SKILL_GAIN_PER_LEVEL = 1.5
+export const KEY_SKILL_GAIN_PER_LEVEL = 2
 /** Price for each point of a branch that is reset, in yearly wages. */
 export const KEY_RESET_COST_YEARS = 1
 /** Paid once to hire a manager or another key person, as a share of the yearly wage. */

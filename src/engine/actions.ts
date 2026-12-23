@@ -101,6 +101,7 @@ import { applyRescue, getRescueOffer } from './rescue'
 import { getMaxStake } from './scouting'
 import { forkRng } from './rng'
 import { findStake, getStakeSaleValue } from './stakes'
+import { canTeach, cleanLessons, getTeaching } from './experience'
 import { createStaffMember, isValidAssignment } from './staffMember'
 import { createInitialState } from './state'
 import { createLogisticsFirm, getLogisticsFirmPlan } from './logisticsFirm'
@@ -300,7 +301,7 @@ export function fireStaff(state: GameState, staffId: string): ActionResult {
   const member = state.staff.find((m) => m.id === staffId)
   if (!member) return fail('Nobody by that name works here.')
   const next = releasePositions(
-    { ...state, staff: state.staff.filter((m) => m !== member) },
+    { ...state, staff: cleanLessons(state.staff.filter((m) => m !== member)) },
     staffId,
   )
   return ok(record(next, { kind: 'left', subjectId: member.id, label: member.name }))
@@ -355,6 +356,28 @@ export function toggleItem(state: GameState, staffId: string, itemId: string): A
   if (isInUse(member, itemId)) return updateStaff(state, staffId, (m) => putAway(m, itemId))
   if (!hasFreeItemSlot(member)) return fail(`${member.name} has no free place for another item.`)
   return updateStaff(state, staffId, (m) => putToUse(m, itemId))
+}
+
+/** Lets a person teach a colleague, or nobody. A student has one teacher, the latest. */
+export function setStudent(
+  state: GameState,
+  teacherId: string,
+  studentId: string | null,
+): ActionResult {
+  const teacher = state.staff.find(({ id }) => id === teacherId)
+  if (!teacher) return fail('Nobody by that name works here.')
+  if (studentId === null) return updateStaff(state, teacherId, (m) => ({ ...m, studentId: null }))
+  const student = state.staff.find(({ id }) => id === studentId)
+  if (!student) return fail('Nobody by that name works here.')
+  if (getTeaching(teacher) === 0) return fail(`${teacher.name} cannot teach yet.`)
+  if (!canTeach(teacher, student)) {
+    return fail(`${teacher.name} can only teach someone with the same job and a lower level.`)
+  }
+  const staff = state.staff.map((m) => {
+    if (m.id === teacherId) return { ...m, studentId }
+    return m.studentId === studentId ? { ...m, studentId: null } : m
+  })
+  return ok({ ...state, staff })
 }
 
 /** Learns the next step of a branch. */

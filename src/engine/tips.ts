@@ -32,6 +32,7 @@ import {
   isSameTarget,
 } from './events'
 import { record } from './journal'
+import { rollMoment } from './moments'
 import { getMarket } from './listings'
 import { nextUniform } from './rng'
 import { getOutput, isWorking } from './staffMember'
@@ -146,8 +147,10 @@ function createTip(
   analyst: StaffMember,
   story: Omit<Story, 'id'>,
   origin: Pick<NewsTip, 'storyId' | 'dueTick'>,
+  isFirstHand = false,
 ): { rngState: number; tip: NewsTip } {
   const guess = judge(rngState, story.strength, 1, getNewsSkill(analyst))
+  const strength = isFirstHand ? story.strength : guess.estimate
   const { eventId, target, isPublic } = story
   return {
     rngState: guess.rngState,
@@ -156,7 +159,7 @@ function createTip(
       analystId: analyst.id,
       eventId,
       target,
-      strength: Math.min(EVENT_MAX_STRENGTH, Math.max(EVENT_MIN_STRENGTH, guess.estimate)),
+      strength: Math.min(EVENT_MAX_STRENGTH, Math.max(EVENT_MIN_STRENGTH, strength)),
       heardTick: state.tick,
       isPublic,
     },
@@ -169,6 +172,7 @@ function hearNews(
   stories: readonly Story[],
 ): GameState {
   let { rngState } = state.tips
+  let next = state
   const tips = [...state.tips.tips]
   for (const analyst of analysts) {
     const chance =
@@ -177,17 +181,28 @@ function hearNews(
     for (const story of stories) {
       if (!follows(state, analyst, story.target)) continue
       if (tips.some((t) => t.storyId === story.id && t.analystId === analyst.id)) continue
+      let isFirstHand = false
       if (!story.isPublic) {
         const luck = nextUniform(rngState)
         rngState = luck.rngState
         if (luck.value >= chance) continue
+        const moment = rollMoment(next, analyst.id, 'firstHand')
+        next = moment.state
+        isFirstHand = moment.happens
       }
-      const heard = createTip(state, rngState, analyst, story, { storyId: story.id, dueTick: 0 })
+      const heard = createTip(
+        state,
+        rngState,
+        analyst,
+        story,
+        { storyId: story.id, dueTick: 0 },
+        isFirstHand,
+      )
       rngState = heard.rngState
       tips.push(heard.tip)
     }
   }
-  return { ...state, tips: { ...state.tips, rngState, tips } }
+  return { ...next, tips: { ...next.tips, rngState, tips } }
 }
 
 /** Now and then a story goes around that is not true. */
