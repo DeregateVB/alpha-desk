@@ -20,6 +20,7 @@ import { KEY_CANDIDATES, KEY_POSTS_BY_ID } from '../data/keyPeople'
 import { CEO_CANDIDATES } from '../data/management'
 import { MANAGER_CANDIDATES } from '../data/managers'
 import { SITE_TIERS_BY_ID } from '../data/sites'
+import { SITE_UPGRADES_BY_ID } from '../data/siteUpgrades'
 import type {
   AccountId,
   AssetDefinition,
@@ -52,9 +53,11 @@ import {
   createFactory,
   getIndustry,
   getLineSlots,
+  getSiteSlots,
   getMainCompany,
   getPermitDays,
   getSiteTier,
+  getUpgradeCost,
 } from './factory'
 import { createFund, getFundOffer, payFees } from './fund'
 import { record } from './journal'
@@ -725,6 +728,7 @@ export function applyForPermit(state: GameState, tierId: string): ActionResult {
       permitTick: state.tick + getPermitDays(factory, tier) * TICKS_PER_DAY,
       lines: 0,
       building: [],
+      upgrades: [],
     }
     return { ...factory, sites: [...factory.sites, site] }
   })
@@ -748,7 +752,7 @@ export function buyLines(state: GameState, siteId: number, quantity: TradeQuanti
   if (!main || !site) return fail('Unknown site.')
   if (site.status !== 'open') return fail('This site is not open yet.')
   const { line } = getIndustry(main.factory)
-  const room = getLineSlots(main.factory, getSiteTier(site)) - countAllLines(site)
+  const room = getSiteSlots(main.factory, site) - countAllLines(site)
   if (room < 1) return fail('This site is full.')
   const cash = getAccount(state, main.id)?.cash ?? 0
   const count = quantity === 'max' ? Math.max(1, Math.min(room, Math.floor(cash / line.cost))) : quantity
@@ -759,6 +763,33 @@ export function buyLines(state: GameState, siteId: number, quantity: TradeQuanti
   return changeFactory(state, count * line.cost, (factory) =>
     changeSite(factory, { ...site, building: [...site.building, ...added] }),
   )
+}
+
+/** Adds an upgrade to an open site, if the lines leave enough space for it. */
+export function buySiteUpgrade(state: GameState, siteId: number, upgradeId: string): ActionResult {
+  const site = findSite(state, siteId)
+  const upgrade = SITE_UPGRADES_BY_ID.get(upgradeId)
+  if (!site || !upgrade) return fail('Unknown site or upgrade.')
+  if (site.status !== 'open') return fail('This site is not open yet.')
+  if (site.upgrades.includes(upgradeId)) return fail('This site has that already.')
+  return changeFactory(state, getUpgradeCost(site, upgrade), (factory) => {
+    const changed = { ...site, upgrades: [...site.upgrades, upgradeId] }
+    return countAllLines(site) > getSiteSlots(factory, changed)
+      ? 'The lines leave no space for this.'
+      : changeSite(factory, changed)
+  })
+}
+
+/** Gives the space back, but no money. */
+export function removeSiteUpgrade(state: GameState, siteId: number, upgradeId: string): ActionResult {
+  const site = findSite(state, siteId)
+  if (!site?.upgrades.includes(upgradeId)) return fail('This site does not have that.')
+  return changeFactory(state, 0, (factory) => {
+    const changed = { ...site, upgrades: site.upgrades.filter((id) => id !== upgradeId) }
+    return countAllLines(site) > getSiteSlots(factory, changed)
+      ? 'There are lines in that space.'
+      : changeSite(factory, changed)
+  })
 }
 
 /** Hires a manager, who takes the place of the one before, and does every job that is vacant. */

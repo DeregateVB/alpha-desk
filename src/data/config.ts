@@ -330,6 +330,31 @@ export const FREIGHT_BOOKING_STEPS: readonly number[] = [0.1, 0.25, 0.5, 1]
 export const FREIGHT_PRICE_MEMORY_DAYS = 90
 /** How easy a contract is to misjudge, as a share of what it costs. */
 export const FREIGHT_RISK = 0.4
+/** Mood of the workers when nothing is special. They then get a normal amount done. */
+export const NORMAL_MOOD = 0.5
+/** What people get done more in the best mood than in the worst. */
+export const WORK_FROM_MOOD = 0.2
+/** How far each cause can move the mood. */
+export const MOOD_FROM_CLEANLINESS = 0.35
+/** Cleaner than this lifts the mood, dirtier spoils it. */
+export const MOOD_CLEAN_ENOUGH = 0.6
+export const MOOD_FROM_LEADER = 0.12
+export const MOOD_FROM_OVERTIME = 0.5
+export const MOOD_FROM_SHORTAGE = 0.4
+/** Days until mood and cleanliness have moved most of the way to where they are going. */
+export const MOOD_DAYS = 40
+export const CLEANLINESS_DAYS = 15
+/** Share of the workers who quit per year in the best mood, and what the worst adds. */
+export const QUIT_RATE_MIN = 0.02
+export const QUIT_RATE_UNHAPPY = 0.5
+/** Square meters of lines at normal pace that one cleaner keeps spotless. */
+export const CLEANER_AREA = 1_000
+export const CLEANER_WAGE_ANNUAL = 30_000
+/** How much more upkeep a line needs in a place that nobody cleans. */
+export const DIRT_WEAR = 0.5
+export const CLEANING_INTERVAL_DAYS = 10
+/** Changes that an officer considers, as shares of the cleaners needed. */
+export const CLEANING_STEPS: readonly number[] = [0.1, 0.3, 1]
 /** Upkeep of a line rises with its pace to this power, because it wears out faster. */
 export const PACE_WEAR = 3
 export const PRODUCTION_INTERVAL_DAYS = 5

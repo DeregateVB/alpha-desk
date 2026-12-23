@@ -25,6 +25,7 @@ import { SECTORS } from '../data/sectors'
 import { KEY_POSTS } from '../data/keyPeople'
 import { MANAGEMENT_POSTS } from '../data/management'
 import { SITE_TIERS_BY_ID } from '../data/sites'
+import { SITE_UPGRADES_BY_ID } from '../data/siteUpgrades'
 import { ARCHETYPES_BY_ID, CANDIDATES_BY_ID } from '../data/staff'
 import { WORKER_TIERS } from '../data/workers'
 import type {
@@ -692,7 +693,7 @@ function hydrateCompanies(raw: unknown, { stocks }: Market): Record<CompanyId, C
 function hydrateFactory(saved: RawRecord): FactoryState {
   const fresh = createFactory(INDUSTRIES_BY_ID.get(String(saved.industryId)) ?? INDUSTRIES[0])
   const sites = (Array.isArray(saved.sites) ? saved.sites : []).flatMap((entry): FactorySite[] => {
-    const { id, tierId, status, permitTick, lines, building } = toRecord(entry)
+    const { id, tierId, status, permitTick, lines, building, upgrades } = toRecord(entry)
     if (typeof id !== 'number' || typeof tierId !== 'string' || !SITE_TIERS_BY_ID.has(tierId)) return []
     if (status !== 'applied' && status !== 'permitted' && status !== 'open') return []
     return [
@@ -703,6 +704,9 @@ function hydrateFactory(saved: RawRecord): FactoryState {
         permitTick: toNumber(permitTick, 0, 0),
         lines: Math.floor(toNumber(lines, 0, 0)),
         building: (Array.isArray(building) ? building : []).filter(Number.isFinite),
+        upgrades: [...new Set(Array.isArray(upgrades) ? upgrades : [])].filter(
+          (upgrade): upgrade is string => SITE_UPGRADES_BY_ID.has(upgrade as string),
+        ),
       },
     ]
   })
@@ -712,6 +716,10 @@ function hydrateFactory(saved: RawRecord): FactoryState {
     manager: hydrateKeyPerson(saved.manager, MANAGER_SLOT),
     keyPeople: hydrateKeyPeople(saved.keyPeople, KEY_POSTS),
     loan: toNumber(saved.loan, fresh.loan, 0),
+    mood: Math.min(1, toNumber(saved.mood, fresh.mood, 0)),
+    cleanliness: Math.min(1, toNumber(saved.cleanliness, fresh.cleanliness, 0)),
+    cleaners: Math.floor(toNumber(saved.cleaners, 0, 0)),
+    leaving: toNumber(saved.leaving, 0, 0),
     freight: hydrateFreight(saved.freight),
     pace: toNumber(saved.pace, fresh.pace, 0),
   }

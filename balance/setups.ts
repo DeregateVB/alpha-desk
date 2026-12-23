@@ -95,7 +95,7 @@ export function createTestFactory(seed: number, test: TestFactory): GameState {
   if (!main) return state
   const { lines, tierId } = test
   const revenueAnnual = lines * getIndustry(main.factory).line.revenueAnnual * LINES_IN_USE
-  const site = { id: 1, tierId, status: 'open' as const, permitTick: 0, lines, building: [] }
+  const site = { id: 1, tierId, status: 'open' as const, permitTick: 0, lines, building: [], upgrades: [] }
   const company = {
     ...main.company,
     revenueAnnual,

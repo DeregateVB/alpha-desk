@@ -1,8 +1,10 @@
 import {
+  CLEANER_WAGE_ANNUAL,
   DAYS_PER_YEAR,
   LOAN_INTEREST_ANNUAL,
   MAX_SKILL,
   MIN_SKILL,
+  NORMAL_MOOD,
   PACE_WEAR,
   SIDE_JOB_SKILL,
   TICKS_PER_DAY,
@@ -21,8 +23,10 @@ import type {
   GameState,
   IndustryDefinition,
   SiteTier,
+  SiteUpgrade,
 } from '../types/game'
 import type { CompanyEffects } from './companyEffects'
+import { getDirtOutput, getMoodWork, getSiteUpgrades, getWear } from './conditions'
 import { readCurve } from './decision'
 import { getFactoryModifiers, getKeySalary } from './keyPeople'
 import { getControl } from './ownership'
@@ -38,6 +42,10 @@ export const createFactory = ({ id, foundingLoan }: IndustryDefinition): Factory
   manager: null,
   keyPeople: {},
   loan: foundingLoan,
+  mood: NORMAL_MOOD,
+  cleanliness: 1,
+  cleaners: 0,
+  leaving: 0,
   freight: [],
   pace: 1,
 })
@@ -48,9 +56,16 @@ export const getIndustry = ({ industryId }: FactoryState): IndustryDefinition =>
 export const getSiteTier = ({ tierId }: FactorySite): SiteTier =>
   SITE_TIERS_BY_ID.get(tierId) ?? SITE_TIERS[0]
 
-/** How many lines fit on a site in total. Upgrades of a site go in here. */
+/** How many lines fit on an empty site. */
 export const getLineSlots = (factory: FactoryState, tier: SiteTier): number =>
   Math.floor(tier.area / getIndustry(factory).line.area)
+
+/** How many lines fit in total. Upgrades take space, or make some. */
+export function getSiteSlots(factory: FactoryState, site: FactorySite): number {
+  const tier = getSiteTier(site)
+  const taken = getSiteUpgrades(site).reduce((sum, { areaShare }) => sum + areaShare, 0)
+  return getLineSlots(factory, { ...tier, area: tier.area * (1 - taken) })
+}
 
 /** Finished lines and those being built. */
 export const countAllLines = ({ lines, building }: FactorySite): number => lines + building.length
@@ -61,18 +76,27 @@ export const countLines = ({ sites }: FactoryState): number =>
 export const getPermitDays = (factory: FactoryState, tier: SiteTier): number =>
   Math.round(tier.permitDays * getIndustry(factory).permitTimeMult)
 
-/** What the lines can make in a year at the current pace, at normal prices. */
+/** What the lines can make in a year at the current pace and in today's dirt, at normal prices. */
 export const getLineOutput = (factory: FactoryState): number =>
   countLines(factory) *
   getIndustry(factory).line.revenueAnnual *
   factory.pace *
+  getDirtOutput(factory) *
   getFactoryModifiers(factory).lineOutputMult
 
 export const getLineUpkeep = (factory: FactoryState): number =>
   countLines(factory) *
   getIndustry(factory).line.upkeepAnnual *
   factory.pace ** PACE_WEAR *
+  getWear(factory) *
   getFactoryModifiers(factory).lineUpkeepMult
+
+export const getUpgradeCost = (site: FactorySite, { costShare }: SiteUpgrade): number =>
+  getSiteTier(site).cost * costShare
+
+const getSiteUpkeep = (site: FactorySite): number =>
+  getSiteTier(site).upkeepAnnual *
+  getSiteUpgrades(site).reduce((sum, { upkeepShare }) => sum + upkeepShare, 1)
 
 /** What a factory costs per year besides its products. */
 export function getFactoryCosts(factory: FactoryState) {
@@ -83,10 +107,11 @@ export function getFactoryCosts(factory: FactoryState) {
     sites:
       siteUpkeepMult *
       factory.sites.reduce(
-        (sum, site) => sum + (site.status === 'open' ? getSiteTier(site).upkeepAnnual : 0),
+        (sum, site) => sum + (site.status === 'open' ? getSiteUpkeep(site) : 0),
         0,
       ),
     lines: getLineUpkeep(factory),
+    cleaners: factory.cleaners * CLEANER_WAGE_ANNUAL,
     manager: pay(factory.manager ? [factory.manager] : []),
     keyPeople: pay(Object.values(factory.keyPeople)),
     interest: factory.loan * LOAN_INTEREST_ANNUAL,
@@ -120,10 +145,14 @@ export function getDutySkill(factory: FactoryState, duty: FactoryDuty): number |
   return Math.min(MAX_SKILL, Math.max(MIN_SKILL, skill))
 }
 
-/** How much ordinary workers get done, compared with normal. */
+/** How much ordinary workers get done with their boss and in their mood. 1 = normal. */
 export function getLeadership({ factory }: CompanyState): number {
   const skill = factory ? getDutySkill(factory, 'leadership') : null
-  return (skill === null ? 1 : readCurve(LEADERSHIP, skill)) * getFactoryModifiers(factory).workMult
+  return (
+    (skill === null ? 1 : readCurve(LEADERSHIP, skill)) *
+    getFactoryModifiers(factory).workMult *
+    (factory ? getMoodWork(factory) : 1)
+  )
 }
 
 export const daysUntil = (state: Pick<GameState, 'tick'>, tick: number): number =>
