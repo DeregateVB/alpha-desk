@@ -114,3 +114,5 @@ export function formatSigned(value: number, format: (abs: number) => string) {
     ? { text: `▲ ${text}`, className: 'text-up' }
     : { text: `▼ ${text}`, className: 'text-down' }
 }
+
+export const formatArea = (area: number): string => `${area.toLocaleString('en-US')} m²`

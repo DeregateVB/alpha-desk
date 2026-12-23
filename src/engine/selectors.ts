@@ -794,6 +794,13 @@ const COMPANY_BONUS_LABELS: Readonly<Record<keyof CompanyModifiers, string>> = {
   teamWageMult: 'Wages of the team',
 }
 
+export const getFactoryBonuses = (modifiers: Partial<FactoryModifiers>): BonusView[] =>
+  (Object.keys(FACTORY_BONUS_LABELS) as (keyof FactoryModifiers)[]).flatMap((key) => {
+    const value = modifiers[key]
+    if (value === undefined) return []
+    return { label: FACTORY_BONUS_LABELS[key], change: value - 1, seconds: null, dormant: false }
+  })
+
 /** Everything a perk does: for the person, the firm, the factory and the subsidiary. */
 function getPerkBonuses(perk: Perk): BonusView[] {
   const { modifiers, firmModifiers = {}, factoryModifiers = {}, companyModifiers = {} } = perk
@@ -802,11 +809,7 @@ function getPerkBonuses(perk: Perk): BonusView[] {
     if (value === undefined) return []
     return { label: COMPANY_BONUS_LABELS[key], change: value - 1, seconds: null, dormant: false }
   })
-  const factory = (Object.keys(FACTORY_BONUS_LABELS) as (keyof FactoryModifiers)[]).flatMap((key) => {
-    const value = factoryModifiers[key]
-    if (value === undefined) return []
-    return { label: FACTORY_BONUS_LABELS[key], change: value - 1, seconds: null, dormant: false }
-  })
+  const factory = getFactoryBonuses(factoryModifiers)
   const own = (Object.keys(PERSON_BONUS_LABELS) as (keyof PersonModifiers)[]).flatMap((key) => {
     const value = modifiers[key]
     if (value === undefined) return []

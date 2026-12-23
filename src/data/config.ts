@@ -484,6 +484,14 @@ export const SIDE_JOB_SKILL = 0.9
 export const AWAY_SKILL = 0.8
 /** The same again for each further plant they look after, because they have less time for each. */
 export const AWAY_STRETCH = 0.9
+/** The same again if the plant is in another region. */
+export const FAR_AWAY_SKILL = 0.8
+/** Skill of the leader of a region in a plant there without a manager, as a share of their own. */
+export const LEADER_REACH = 0.85
+/** The same again for each further plant there that they look after. */
+export const LEADER_STRETCH = 0.85
+/** How often the leader of a region looks for people to hire. */
+export const LEADER_REVIEW_DAYS = 30
 /** How far the skill of someone else of the same grade can be off, and what one point does to the wage. */
 export const STAND_IN_SKILL_SPREAD = 4
 export const STAND_IN_WAGE_PER_SKILL = 0.04

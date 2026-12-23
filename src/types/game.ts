@@ -1,3 +1,4 @@
+import type { Leanings } from '../engine/decision'
 /** Core domain types. Pure types only: no values, no logic. */
 
 export type AssetId = string
@@ -472,6 +473,8 @@ export interface FactorySite {
   /** Unique within the factory. */
   id: number
   tierId: SiteTier['id']
+  /** Where it stands. At home if it is missing. */
+  regionId?: RegionDefinition['id']
   /** `applied`: waits for the permit. `permitted`: can be built. */
   status: 'applied' | 'permitted' | 'open'
   /** When the permit arrives. */
@@ -484,9 +487,36 @@ export interface FactorySite {
   team: PlantTeam
 }
 
+/** Static registry entry: a place for plants. See `src/data/regions.ts`. */
+export interface RegionDefinition {
+  id: string
+  name: string
+  description: string
+  /** Of the land, the building and what is added to it. */
+  siteCostMult: number
+  permitTimeMult: number
+  /** For every plant there. */
+  modifiers: Partial<FactoryModifiers>
+}
+
+/** Someone who can lead a region. */
+export interface LeaderCandidate extends FactoryManager {
+  /** Their character: what they are drawn to when they choose. */
+  leanings: Leanings
+}
+
+/** What a leader left behind in a region, or is doing there. */
+export interface RegionState {
+  leader: KeyPerson | null
+  /** When they look at the teams next. */
+  reviewTick: number
+  /** Their own luck. Null until the first decision. */
+  rngState: number | null
+}
+
 /** The people who work at one plant. Jobs for the whole company are in `FactoryState`. */
 export interface PlantTeam {
-  /** Null: someone from the main plant looks after it from there. */
+  /** Null: the leader of the region or someone from the main plant looks after it. */
   manager: KeyPerson | null
   /** Who has which job, by the id of the job. The manager does the rest on the side. */
   keyPeople: Record<KeyPost['id'], KeyPerson>
@@ -552,6 +582,8 @@ export interface FactoryState {
    * plant does the rest on the side.
    */
   keyPeople: Record<KeyPost['id'], KeyPerson>
+  /** Regions that have or had a leader, by their id. */
+  regions: Record<RegionDefinition['id'], RegionState>
   /** Owed to the bank. */
   loan: number
   /** How much the workers like it here, from 0 to 1. */
@@ -859,6 +891,7 @@ export type JournalKind =
   | 'permitGranted'
   | 'report'
   | 'leaderChanged'
+  | 'leaderHired'
   | 'breakthrough'
   | 'fundOpened'
   | 'fundClosed'
