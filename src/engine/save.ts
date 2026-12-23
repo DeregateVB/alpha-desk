@@ -806,9 +806,27 @@ function hydrateLines(raw: unknown, fallback: ProductLine[]): ProductLine[] {
  * Every stock has a company. Others, such as one the player founded, are described
  * by the save alone.
  */
+/**
+ * A stock that an update added knows as much as most others by now. Otherwise the makers
+ * of a new part would hold back everyone who needs it.
+ */
+function catchUpNewStocks(companies: Record<CompanyId, CompanyState>, saved: RawRecord): void {
+  const known = Object.values(saved).flatMap((entry) =>
+    hydrateLines(toRecord(entry).lines, []).map(({ technology }) => technology),
+  )
+  if (known.length === 0) return
+  const usual = Math.max(1, Math.round(known.reduce((sum, level) => sum + level, 0) / known.length))
+  for (const [id, company] of Object.entries(companies)) {
+    if (Object.hasOwn(saved, id)) continue
+    const lines = company.lines.map((line) => ({ ...line, quality: usual, technology: usual }))
+    companies[id] = { ...company, lines }
+  }
+}
+
 function hydrateCompanies(raw: unknown, { stocks }: Market): Record<CompanyId, CompanyState> {
   const saved = toRecord(raw)
   const companies = createCompanies(stocks)
+  catchUpNewStocks(companies, saved)
   for (const [id, entry] of Object.entries(saved)) {
     const { name, ownerId, revenueAnnual, netMargin, demandAnnual, leader, strain, trust } = toRecord(entry)
     const { lines, workers, departments, lossDays, fixedCostsAnnual, factory } = toRecord(entry)

@@ -44,6 +44,42 @@ const COMPUTERS: readonly [ProductBranch, ...ProductBranch[]] = [
   },
 ]
 
+/** What a maker of parts can build. Other companies put them into their computers. */
+const COMPUTER_PARTS: readonly [ProductBranch, ...ProductBranch[]] = [
+  {
+    goodId: 'boards',
+    name: 'Circuit boards',
+    description: 'Every computer needs one. Calm prices, and buyers who stay as long as you deliver.',
+    netMargin: 0.2,
+    marketAnnual: 500_000_000,
+    line: { name: 'Board line', cost: 450_000, revenueAnnual: 1_600_000, area: 170, upkeepAnnual: 30_000, buildDays: 10 },
+  },
+  {
+    goodId: 'screens',
+    name: 'Screens',
+    description: 'Large lines for laptops and desks. The price of chemicals and power decides what is left.',
+    netMargin: 0.21,
+    marketAnnual: 700_000_000,
+    line: { name: 'Screen line', cost: 900_000, revenueAnnual: 2_600_000, area: 260, upkeepAnnual: 60_000, buildDays: 16 },
+  },
+  {
+    goodId: 'graphics',
+    name: 'Graphics cards',
+    description: 'Follows the games. Everyone wants the best card, and nobody the second best.',
+    netMargin: 0.26,
+    marketAnnual: 400_000_000,
+    line: { name: 'Card line', cost: 1_050_000, revenueAnnual: 2_200_000, area: 170, upkeepAnnual: 80_000, buildDays: 14 },
+  },
+  {
+    goodId: 'memory',
+    name: 'Memory and storage',
+    description: 'Prices jump further than anywhere else. Very expensive lines that earn a lot in good times.',
+    netMargin: 0.27,
+    marketAnnual: 900_000_000,
+    line: { name: 'Memory line', cost: 2_000_000, revenueAnnual: 4_000_000, area: 300, upkeepAnnual: 150_000, buildDays: 25 },
+  },
+]
+
 /**
  * What the player's own company can make. The industries are different on purpose,
  * and some are simply better once they run. A good that is no `endProduct` makes it a
@@ -125,6 +161,16 @@ export const INDUSTRIES: readonly [IndustryDefinition, ...IndustryDefinition[]] 
     dirtLoss: 0.2,
     permitTimeMult: 1,
     line: { name: 'Assembly line', cost: 700_000, revenueAnnual: 2_000_000, area: 180, upkeepAnnual: 45_000, buildDays: 12 },
+  },
+  {
+    ...COMPUTER_PARTS[0],
+    id: 'computer-parts',
+    name: 'Computer parts',
+    description: 'Supplies the makers of computers. When they sell a lot, your parts are wanted, and you can move on to the part that is short.',
+    branches: COMPUTER_PARTS,
+    foundingLoan: 4_000_000,
+    dirtLoss: 0.25,
+    permitTimeMult: 1,
   },
   {
     ...COMPUTERS[0],
