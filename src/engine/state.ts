@@ -39,6 +39,7 @@ export function createInitialState(seed: number = Date.now()): GameState {
     recruits: createRecruits(seed, 0),
     skillPlans: {},
     rescue: null,
+    fund: null,
     desk: createDeskState(),
     office: { tierId: OFFICE_TIERS[0].id, owned: [], installedIds: [] },
     macro: createMacroState(0),

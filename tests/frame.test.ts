@@ -79,7 +79,7 @@ test('a version 4 save keeps its money, shares, team and rules', () => {
 
 test('a game in progress survives saving and loading unchanged', () => {
   let state = unwrap(hireStaff(createInitialState(7), 'trader-mina-park'))
-  state = unwrap(buyAsset(withAccount(state, 'fund', 5_000), 'nova', 10, 'fund'))
+  state = unwrap(buyAsset(withAccount(state, 'second', 5_000), 'nova', 10, 'second'))
   state = runDays(startEvent(state, 'sector-slump', { reach: 'sector', sector: 'Energy' }), 3)
   expect(state.events.active.length).toBeGreaterThan(0)
   expect(reload(state)).toEqual(state)
@@ -94,20 +94,20 @@ test('people who are not in the registry survive a reload', () => {
 test('accounts never touch each other', () => {
   const start = unwrap(buyAsset(createInitialState(7), 'helio', 20))
   const alone = runDays(start, 100)
-  const both = runDays(unwrap(buyAsset(withAccount(start, 'fund', 5_000), 'helio', 50, 'fund')), 100)
+  const both = runDays(unwrap(buyAsset(withAccount(start, 'second', 5_000), 'helio', 50, 'second')), 100)
   // Only the price can carry something over, and one share of a large company hardly moves it.
   expect(both.accounts.firm.holdings).toEqual(alone.accounts.firm.holdings)
   expect(both.accounts.firm.cash).toBeCloseTo(alone.accounts.firm.cash, 3)
-  expect(both.accounts.fund?.stats.totalDividends).toBeGreaterThan(0)
+  expect(both.accounts.second?.stats.totalDividends).toBeGreaterThan(0)
   expect(buyAsset(start, 'helio', 1, 'nobody').ok).toBe(false)
 })
 
 test('an account without money cannot fall back on the firm', () => {
-  const hired = unwrap(hireStaff(withAccount(createInitialState(7), 'fund', 0), 'trader-mina-park'))
-  const staff = hired.staff.map((m) => ({ ...m, accountId: 'fund' }))
+  const hired = unwrap(hireStaff(withAccount(createInitialState(7), 'second', 0), 'trader-mina-park'))
+  const staff = hired.staff.map((m) => ({ ...m, accountId: 'second' }))
   const state = runDays({ ...hired, staff }, 30)
   expect(state.accounts.firm.cash).toBe(hired.accounts.firm.cash)
-  expect(state.accounts.fund?.upkeep.unpaid).toBeGreaterThan(0)
+  expect(state.accounts.second?.upkeep.unpaid).toBeGreaterThan(0)
 })
 
 test('an event hits its sector, lasts and lowers the business for good', { timeout: 60_000 }, () => {

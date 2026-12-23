@@ -30,7 +30,7 @@ No mechanic is ever finished in one go. Before anything else, build it so that a
 4. **One tick pipeline.** Anything that happens over time is a stage in `src/engine/tick.ts`. No other timers may change the game.
 5. **Changes by the player are actions.** They live in `src/engine/actions.ts`, validate their input, and return `{ ok, state }` or `{ ok, error }`.
 6. **Saves are versioned.** Old saves must always load.
-7. **Money stays in its account.** A stage or action names the account it works on. Nothing moves cash from one account to another.
+7. **Money stays in its account.** A stage or action names the account it works on. The only cash that goes from one to another is the hedge fund's fees, by `payFees`.
 8. **Staff decide through `decision.ts`.** A person's choice is made by `decide`, then carried out with a normal action.
 
 Engine functions are pure: they return a new state and never mutate the one they get. `src/engine/` never imports from React or `src/components/`. `GameState` is plain JSON (no `Map`, `Date`, class or function). Use the seeded generator in `src/engine/rng.ts` inside ticks, never `Math.random()`.
@@ -49,6 +49,8 @@ Engine functions are pure: they return a new state and never mutate the one they
 | `src/engine/staffMember.ts` | Facts about one person, shared by stages, actions and UI |
 | `src/engine/office.ts` | Facts about the office and gear: seats, slots, levels, resale |
 | `src/engine/accounts.ts` | Separate pots of money |
+| `src/engine/fund.ts`, `fundStage.ts` | The player's hedge fund: units, fees and what investors think, and what happens each day |
+| `src/engine/fundView.ts` | Derived values for the hedge fund |
 | `src/engine/rescue.ts` | The one-time loan for a broke firm |
 | `src/engine/company.ts` | The one model of every company: results and fair value |
 | `src/engine/growth.ts` | Why companies grow and shrink: demand, rivals, leaders and strain |
@@ -102,7 +104,8 @@ Engine functions are pure: they return a new state and never mutate the one they
 13. `updateRecruits`: recruits leave and arrive, once per market day
 14. `runAutomation`: checks the rules by priority and places their orders
 15. `processUpkeep`: each account pays its salaries, rent and gear upkeep from built-up dividends, then cash, then `upkeep.unpaid`
-16. `repayRescue`: a recovered firm pays back its rescue loan, once per market day
+16. `runFund`: the hedge fund pays fees and investors who leave, once per market day, and reports each quarter
+17. `repayRescue`: a recovered firm pays back its rescue loan, once per market day
 
 - Each stage is `(state, dt, mods) => GameState`.
 - `dt` is always `TICK_DT` (1/20 s). Game speed runs more ticks and never changes `dt`.
@@ -113,7 +116,7 @@ Engine functions are pure: they return a new state and never mutate the one they
 
 ## Accounts
 
-- `state.accounts` holds separate pots of money. `firm` is the trading firm and always exists. A hedge fund or factory company is another entry made with `createAccount`.
+- `state.accounts` holds separate pots of money. `firm` is the trading firm and always exists. The hedge fund (`FUND_ID`) and a factory company are entries made with `createAccount`.
 - An account has its own cash, holdings, dividends, DRIP choices, debt and totals. Staff and automation rules name theirs in `accountId`.
 - `buyAsset`, `sellAsset` and `toggleDrip` take an account id and use the firm by default. The office, its gear and hiring belong to the firm.
 - `sellAsset` sells only what no trader looks after. Read the player's own part with `getFreeHolding`, never from `holdings`.
@@ -292,6 +295,17 @@ A bonus for a system that is not in the game yet is marked `dormant` in `BONUS_I
 - `buyEquipment` buys an item, or the next level of an owned one. Each level in the data states its full effect, not the change from the level before.
 - Gear in storage gives no bonus, costs no upkeep and takes no slot.
 - `getUpkeepBreakdown` is the only place that adds up running costs. The HUD's overhead coverage uses it too.
+
+## Hedge fund
+
+- The money belongs to investors and lies in the account `FUND_ID`. `state.fund` only holds the terms: units, fees owed and reports. A save that has the account but no slice starts a new record.
+- Investors own units. `getUnitPrice` is the fund's worth per unit, so its return does not change when money joins or leaves.
+- The fund's traders are normal staff with `accountId: FUND_ID`, and the desk trades for them as for the firm. The player never buys or sells here. `moveStaff` lets people change sides, and their shares stay behind. The fund sells what nobody looks after.
+- The fund pays its people's wages. They sit in the same office (`OFFICE_ACCOUNTS`).
+- Once per `FUND_QUARTER_DAYS` the firm charges every entry of `FUND_FEES`, investors get a `FundReport`, and `getFlowShare` says how much money joins or leaves. It adds up `MOOD_SOURCES`, which read the reports alone. A new fee or a new reason to join is one entry.
+- `getOwed` is what must be paid out. While it is more than the cash, traders of that account sell and pick what goes themselves, even at rest.
+- A good person in the fund is missing in the firm. The `hedge-fund` scenario checks that a fund pays off for a firm that gives it some of its people, and that nobody gets paid for an empty one for long.
+- Not built yet: several funds (make the slice a record by account id), fund types with their own fees and investors (a registry that `createFund` reads), and single large investors.
 
 ## Rescue loan
 

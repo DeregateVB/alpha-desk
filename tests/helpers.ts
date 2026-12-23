@@ -8,6 +8,6 @@ export function runDays(state: GameState, days: number): GameState {
   return state
 }
 
-/** Adds a second pot of money, the way a hedge fund will. */
+/** Adds a second pot of money that belongs to no system. */
 export const withAccount = (state: GameState, id: string, cash: number): GameState =>
   setAccount(state, createAccount(id, id, cash))

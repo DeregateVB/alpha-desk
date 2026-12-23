@@ -2,6 +2,7 @@ import { DAYS_PER_YEAR, TICKS_PER_YEAR } from '../src/data/config'
 import type { GameState, JournalKind, OfficeTier } from '../src/types/game'
 import { getFactoryView } from '../src/engine/factoryView'
 import { getAccountWorth } from '../src/engine/accounts'
+import { getFundWorth, getUnitPrice } from '../src/engine/fund'
 import { getMarket } from '../src/engine/listings'
 import { getOfficeTier } from '../src/engine/office'
 import { getRescueDebt } from '../src/engine/rescue'
@@ -113,6 +114,47 @@ export const loanLeft: Measure = {
   label: 'Loan left',
   format: dollars,
   start: () => ({ read: getRescueDebt }),
+}
+
+/** Money of investors in the hedge fund. 0 once it has closed. */
+export const fundSize: Measure = {
+  id: 'fundSize',
+  label: 'Fund at the end',
+  format: dollars,
+  start: () => ({ read: getFundWorth }),
+}
+
+/** What the firm earned with the fund. Remembers it when the fund closes. */
+export const fundFees: Measure = {
+  id: 'fundFees',
+  label: 'Fees per year',
+  format: dollars,
+  start: (start) => {
+    let paid = 0
+    return {
+      watch: (state) => {
+        paid = state.fund?.feesPaid ?? paid
+      },
+      read: (state) => paid / yearsSince(start, state),
+    }
+  },
+}
+
+/** Of investors, after fees and wages. Up to the last day of a fund that closed. */
+export const fundReturn: Measure = {
+  id: 'fundReturn',
+  label: 'Fund return per year',
+  format: percent,
+  start: () => {
+    let result: number | null = null
+    return {
+      watch: (state) => {
+        const age = state.fund ? (state.tick - state.fund.openedTick) / TICKS_PER_YEAR : 0
+        if (age > 0) result = (getUnitPrice(state) - 1) / age
+      },
+      read: () => result,
+    }
+  },
 }
 
 /** Counts a kind of moment. The journal forgets old ones, so it reads along. */

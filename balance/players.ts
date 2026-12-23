@@ -12,6 +12,8 @@ import {
   hireKeyPerson,
   hireManager,
   hireStaff,
+  moveStaff,
+  openFund,
   listOwnCompany,
   openSite,
   setRoleSkillPlan,
@@ -22,6 +24,7 @@ import {
   upgradeOffice,
   type ActionResult,
 } from '../src/engine/actions'
+import { FIRM_ID, FUND_ID } from '../src/engine/accounts'
 import { getFactoryView } from '../src/engine/factoryView'
 import { getNextOfficeTier, getOwnedLevel, getSlotUsage } from '../src/engine/office'
 import type { GameState } from '../src/types/game'
@@ -114,6 +117,28 @@ export const buyGear =
       return level > 0 || used + item.slots <= total ? [{ id: item.id, cost }] : []
     }).sort((a, b) => a.cost - b.cost)
     return offers[0] ? attempt(state, buyEquipment(state, offers[0].id)) : state
+  }
+
+/** Opens a hedge fund as soon as investors trust the firm. A fund that failed stays closed. */
+export const openHedgeFund: Player = (state) =>
+  state.fund || state.journal.some(({ kind }) => kind === 'fundClosed')
+    ? state
+    : attempt(state, openFund(state, 'Test Fund'))
+
+/** Moves the best people of each role to the fund until it has this share of them. */
+export const staffFund =
+  (share: number): Player =>
+  (state) => {
+    if (!state.fund) return state
+    return Object.values(ROLES).reduce((next, { id }) => {
+      const people = next.staff.filter(({ role }) => role === id)
+      const inFund = people.filter(({ accountId }) => accountId === FUND_ID).length
+      const best = people
+        .filter(({ accountId }) => accountId === FIRM_ID)
+        .sort((a, b) => getSalary(b) - getSalary(a))
+        .slice(0, Math.max(0, Math.round(people.length * share) - inFund))
+      return best.reduce((s, person) => attempt(s, moveStaff(s, person.id, FUND_ID)), next)
+    }, state)
   }
 
 /** Takes the rescue loan as soon as the bank offers it. */

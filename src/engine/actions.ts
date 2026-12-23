@@ -35,7 +35,7 @@ import type {
   StaffMember,
   StaffRole,
 } from '../types/game'
-import { createAccount, FIRM_ID, getAccount, hasDrip, setAccount } from './accounts'
+import { createAccount, FIRM_ID, FUND_ID, getAccount, hasDrip, setAccount } from './accounts'
 import { getSettingsError, renumber } from './automationRule'
 import { createCompany, getLastingProfit } from './company'
 import { DEPARTMENTS } from './departments'
@@ -48,12 +48,13 @@ import {
   getPermitDays,
   getSiteTier,
 } from './factory'
+import { createFund, getFundOffer, payFees } from './fund'
 import { record } from './journal'
 import { getMarket } from './listings'
 import { clampPrice } from './market'
 import { getModifiers } from './modifiers'
 import {
-  countFirmStaff,
+  countSeatedStaff,
   countTooMany,
   getFittingGear,
   getNextOfficeTier,
@@ -64,6 +65,7 @@ import {
   getSlotUsage,
   getStaffSlots,
   isInstalled,
+  OFFICE_ACCOUNTS,
 } from './office'
 import { getFreeHolding, releasePositions, SHARE_ROUNDING } from './positions'
 import { getJobSeekers, removeRecruit } from './recruits'
@@ -233,7 +235,7 @@ export function hireStaff(state: GameState, candidateId: string): ActionResult {
   if (colleague) return fail(`${colleague.name} already works here.`)
   const candidate = getJobSeekers(state).find(({ person }) => person.id === candidateId)?.person
   if (!candidate) return fail('This person is not looking for a job.')
-  if (countFirmStaff(state) >= getStaffSlots(state)) {
+  if (countSeatedStaff(state) >= getStaffSlots(state)) {
     return fail('Every seat is taken. A bigger office has room for more people.')
   }
   const paid = payFromFirm(state, candidate.hireCost, `Not enough cash to hire ${candidate.name}.`)
@@ -267,6 +269,21 @@ export function assignStaff(
 ): ActionResult {
   if (!isValidAssignment(assignment, getMarket(state))) return fail('Unknown assignment.')
   return updateStaff(state, staffId, (member) => ({ ...member, assignment }))
+}
+
+/**
+ * Lets a person work for another account in the same office, such as the hedge fund.
+ * It pays the wage from then on. The shares a trader bought stay where they are.
+ */
+export function moveStaff(state: GameState, staffId: string, accountId: AccountId): ActionResult {
+  const member = state.staff.find((m) => m.id === staffId)
+  if (!member) return fail('Nobody by that name works here.')
+  if (!OFFICE_ACCOUNTS.includes(member.accountId) || !OFFICE_ACCOUNTS.includes(accountId)) {
+    return fail(`${member.name} cannot work there.`)
+  }
+  if (!getAccount(state, accountId)) return fail('You do not run a fund yet.')
+  if (member.accountId === accountId) return fail(`${member.name} already works there.`)
+  return updateStaff(releasePositions(state, staffId), staffId, (m) => ({ ...m, accountId }))
 }
 
 /** How much of the account's money a trader may invest. 0 = no new purchases. */
@@ -750,6 +767,53 @@ function changeMain(state: GameState, change: (company: CompanyState) => Company
     [main.id]: change(main.company),
   }
   return ok({ ...state, companies })
+}
+
+/** Opens the player's hedge fund. Investors bring its money, and the firm pays for the licence. */
+export function openFund(state: GameState, name: string): ActionResult {
+  if (state.fund) return fail('You already run a fund.')
+  const { isTrusted, money, licence } = getFundOffer(state)
+  if (!isTrusted) return fail('Your firm is too small. Investors want to see more success first.')
+  const cleanName = name.trim().slice(0, MAX_COMPANY_NAME_LENGTH)
+  if (!cleanName) return fail('Give your fund a name.')
+  const paid = payFromFirm(state, licence, 'Not enough cash for the licence.')
+  if (!paid.ok) return paid
+  const account = {
+    ...createAccount(FUND_ID, cleanName, money),
+    // Traders decide what to buy with the dividends.
+    drip: Object.fromEntries(getMarket(state).assets.map(({ id }) => [id, false])),
+  }
+  const next = { ...setAccount(paid.state, account), fund: createFund(state, money) }
+  return ok(record(next, { kind: 'fundOpened', subjectId: FUND_ID, label: cleanName }))
+}
+
+/**
+ * Sells everything and gives investors what is left after fees. The team goes back to
+ * the firm. Also how a fund ends that investors have left.
+ */
+export function closeFund(state: GameState): ActionResult {
+  const name = getAccount(state, FUND_ID)?.name
+  if (!state.fund || name === undefined) return fail('You do not run a fund.')
+  const team = state.staff.filter((member) => member.accountId === FUND_ID)
+  const sold = sellUnmanaged(team.reduce((next, { id }) => releasePositions(next, id), state), FUND_ID)
+  const paid = payFees(sold)
+  const accounts = { ...paid.accounts }
+  delete accounts[FUND_ID]
+  const next: GameState = {
+    ...paid,
+    accounts,
+    fund: null,
+    staff: paid.staff.map((m) => (m.accountId === FUND_ID ? { ...m, accountId: FIRM_ID } : m)),
+  }
+  return ok(record(next, { kind: 'fundClosed', subjectId: FUND_ID, label: `${name} has closed` }))
+}
+
+/** Sells all shares of an account that no trader looks after. */
+export function sellUnmanaged(state: GameState, accountId: AccountId): GameState {
+  return Object.keys(getAccount(state, accountId)?.holdings ?? {}).reduce((next, assetId) => {
+    const sold = sellAsset(next, assetId, 'max', accountId)
+    return sold.ok ? sold.state : next
+  }, state)
 }
 
 export function setGameSpeed(state: GameState, speed: GameSpeed): ActionResult {

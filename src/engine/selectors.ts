@@ -54,7 +54,7 @@ import { getRegime, getRegimeForecast } from './macro'
 import type { MoveCause } from './market'
 import { getModifiers, getSourceModifiers } from './modifiers'
 import {
-  countFirmStaff,
+  countSeatedStaff,
   countTooMany,
   getFittingGear,
   getNextOfficeTier,
@@ -263,6 +263,8 @@ export interface StaffView {
   name: string
   role: StaffRole
   title: string
+  /** Null for people of the trading firm itself. */
+  employer: string | null
   spriteId: string
   spriteState: SpriteStateKey
   status: StaffStatus
@@ -428,7 +430,7 @@ export function getStaffTabView(state: GameState): StaffTabView {
     members,
     assignmentOptions: getAssignmentOptions(state),
     candidates: getJobSeekers(state).map(({ person, leavesTick }) => ({
-      ...getCandidateView(person, state.accounts.firm.cash, countFirmStaff(state) < slots),
+      ...getCandidateView(person, state.accounts.firm.cash, countSeatedStaff(state) < slots),
       leavesInDays: leavesTick && Math.max(1, Math.ceil((leavesTick - state.tick) / TICKS_PER_DAY)),
     })),
     slots,
@@ -552,6 +554,8 @@ function getStaffView(state: GameState, member: StaffMember): StaffView {
     name: member.name,
     role: member.role,
     title: archetype?.name ?? '',
+    employer:
+      member.accountId === FIRM_ID ? null : (getAccount(state, member.accountId)?.name ?? null),
     spriteId: archetype?.spriteId ?? '',
     spriteState,
     status,
@@ -725,7 +729,7 @@ export function getOfficeTabView(state: GameState): OfficeTabView {
     tiers,
     upgrade: getUpgradeView(state),
     downgrade: getDowngradeView(state),
-    seats: { used: countFirmStaff(state), total: getStaffSlots(state) },
+    seats: { used: countSeatedStaff(state), total: getStaffSlots(state) },
     slots,
     installed: equipment.filter((item) => item.installed),
     equipment,

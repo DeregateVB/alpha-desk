@@ -4,6 +4,7 @@ import type { AccountId, AccountState, AssetDefinition, GameState } from '../typ
 /** Facts about the separate pots of money, and the only way to change one. */
 
 export const FIRM_ID = 'firm'
+export const FUND_ID = 'fund'
 
 export function createAccount(id: AccountId, name: string, cash: number): AccountState {
   return {
@@ -34,7 +35,7 @@ export function setAccount(state: GameState, account: AccountState): GameState {
 
 /** Cash and shares, less overdue costs. */
 export const getAccountWorth = (
-  state: GameState,
+  state: Pick<GameState, 'assets'>,
   { cash, holdings, upkeep }: AccountState,
 ): number =>
   Object.entries(holdings).reduce(
