@@ -6,6 +6,7 @@ import { FindNotice } from './components/FindNotice'
 import { FundTab } from './components/FundTab'
 import { GemsTab } from './components/GemsTab'
 import { MarketTab } from './components/MarketTab'
+import { MaterialsTab } from './components/MaterialsTab'
 import { NewsTab } from './components/NewsTab'
 import { NewsTicker } from './components/NewsTicker'
 import { OfficeTab } from './components/OfficeTab'
@@ -48,6 +49,7 @@ const TABS: readonly [Tab, ...Tab[]] = [
   { id: 'gems', label: 'Hidden Gems', render: (snapshot) => <GemsTab snapshot={snapshot} /> },
   { id: 'factory', label: 'My Company', render: (snapshot, { openCompany }) => <FactoryTab snapshot={snapshot} onOpenCompany={openCompany} /> },
   { id: 'subsidiaries', label: 'Subsidiaries', render: (snapshot) => <SubsidiariesTab snapshot={snapshot} /> },
+  { id: 'materials', label: 'Materials', render: (snapshot) => <MaterialsTab snapshot={snapshot} /> },
   { id: 'fund', label: 'My Fund', render: (snapshot) => <FundTab snapshot={snapshot} /> },
   { id: 'news', label: 'News', render: (snapshot) => <NewsTab snapshot={snapshot} /> },
   { id: 'staff', label: 'Staff', render: (snapshot) => <StaffTab snapshot={snapshot} /> },

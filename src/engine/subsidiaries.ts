@@ -11,15 +11,15 @@ import type {
   StockDefinition,
 } from '../types/game'
 import { FIRM_ID, getAccount } from './accounts'
-import { getLastingProfit, getResults } from './company'
-import { getCompanyEffects } from './companyEffects'
+import { getLastingProfit, getPlainProfit, getResults } from './company'
 import { readCurve } from './decision'
 import { getMainCompany } from './factory'
-import { getRecipe } from './goods'
+import { getNeed } from './goods'
 import { getDemand, getPace } from './growth'
 import { getCompanyFigures } from './investors'
 import { getMarket } from './listings'
 import { createManagement, getManagementModifiers, runManagement } from './management'
+import { getContractIncome, getNeededAnnual, getYearsLeft } from './materials'
 import { getControl } from './ownership'
 import { getLineQuality } from './quality'
 import { getAskedPrice, getPrivateWorth } from './stakes'
@@ -47,8 +47,8 @@ export type Relation = 'supplier' | 'rival'
 export function getRelation(owner: CompanyState, company: CompanyState): Relation | null {
   const makes = new Set(company.lines.map(({ goodId }) => goodId))
   if (owner.lines.some(({ goodId }) => makes.has(goodId))) return 'rival'
-  const needs = owner.lines.flatMap(({ goodId }) => getRecipe(goodId))
-  return needs.some(({ goodId }) => makes.has(goodId)) ? 'supplier' : null
+  const isNeeded = [...makes].some((made) => owner.lines.some(({ goodId }) => getNeed(goodId, made) > 0))
+  return isNeeded ? 'supplier' : null
 }
 
 export interface TakeoverOffer {
@@ -151,7 +151,13 @@ export function getTakeoverOffers(state: GameState, relation: Relation): Takeove
  * did, or it would be free money to buy a stock that is cheap for its sector.
  */
 export function getSaleValue(state: GameState, company: CompanyState): number {
-  const limit = getLastingProfit(state, company) * (company.management?.paidMultiple ?? Infinity)
+  const profit = getLastingProfit(state, company)
+  // A mine only earns until it is empty.
+  const multiple = Math.min(
+    company.management?.paidMultiple ?? Infinity,
+    getYearsLeft(company) ?? Infinity,
+  )
+  const limit = profit > 0 ? profit * multiple : 0
   return Math.max(0, Math.min(getPrivateWorth(state, company), limit)) * (1 - STAKE_SALE_COST)
 }
 
@@ -165,7 +171,7 @@ export const withSupplier = (
 ): CompanyState => ({
   ...owner,
   lines: owner.lines.map((line) => {
-    if (!getRecipe(line.goodId).some((input) => input.goodId === goodId)) return line
+    if (getNeed(line.goodId, goodId) <= 0) return line
     const { [goodId]: _before, ...suppliers } = line.suppliers
     return {
       ...line,
@@ -199,18 +205,12 @@ export interface Supply {
 
 /** Goods that the owner needs and the company makes, whether it buys them there or not. */
 export function getSupplies(owner: CompanyState, company: CompanyState): Supply[] {
-  const { capacity } = getCompanyEffects(owner)
-  const costs = owner.revenueAnnual * (1 - owner.netMargin) * capacity
   const saving = readCurve(SUPPLY_SAVING, company.leader?.skill ?? 0)
   const { supplyMult } = getManagementModifiers(company)
   return company.lines.flatMap(({ goodId, share }) => {
-    const part = owner.lines.reduce((sum, line) => {
-      const input = getRecipe(line.goodId).find((entry) => entry.goodId === goodId)
-      return sum + line.share * (input?.share ?? 0)
-    }, 0)
-    if (part <= 0) return []
+    if (!owner.lines.some((line) => getNeed(line.goodId, goodId) > 0)) return []
     // Nothing yet for a factory that is still being built.
-    const neededAnnual = part * costs
+    const neededAnnual = getNeededAnnual(owner, goodId)
     const deliveredAnnual = Math.min(neededAnnual, company.revenueAnnual * share)
     // Working closely together also makes bad deliveries less bad.
     const rate = saving > 0 ? saving * supplyMult : saving / supplyMult
@@ -227,13 +227,15 @@ export const getGroupIncome = (
   owner: CompanyState,
   id: CompanyId,
   company: CompanyState,
-): GroupIncome => ({
-  // Without what is unusual about today's prices, so that the stock price can count it.
-  profit: getLastingProfit(state, company),
+): Omit<GroupIncome, 'contracts'> => ({
+  profit: getPlainProfit(state, company),
+  swing: getResults(state, company).profitAnnual - getPlainProfit(state, company),
   supply: getSupplies(owner, company)
     .filter(({ goodId }) => buysFrom(owner, goodId, id))
     .reduce((sum, { savedAnnual }) => sum + savedAnnual, 0),
 })
+
+const NO_INCOME: GroupIncome = { profit: 0, supply: 0, contracts: 0, swing: 0 }
 
 // Every day -------------------------------------------------------------------------------
 
@@ -260,9 +262,20 @@ export function runSubsidiaries(state: GameState, _dt: number, _mods: GameModifi
     changed[id] = company
     const owner = before.ownerId === null ? undefined : state.companies[before.ownerId]
     if (!owner || before.ownerId === null) continue
-    const { profit, supply } = getGroupIncome(state, owner, id, company)
-    const sum = incomes.get(before.ownerId) ?? { profit: 0, supply: 0 }
-    incomes.set(before.ownerId, { profit: sum.profit + profit, supply: sum.supply + supply })
+    const { profit, supply, swing } = getGroupIncome(state, owner, id, company)
+    const sum = incomes.get(before.ownerId) ?? NO_INCOME
+    incomes.set(before.ownerId, {
+      ...sum,
+      profit: sum.profit + profit,
+      supply: sum.supply + supply,
+      swing: sum.swing + swing,
+    })
+  }
+  for (const [id, company] of Object.entries(state.companies)) {
+    if (!company.contracts) continue
+    const { contracts, swing } = getContractIncome(state, company)
+    const sum = incomes.get(id) ?? NO_INCOME
+    incomes.set(id, { ...sum, contracts, swing: sum.swing + swing })
   }
   for (const [id, before] of Object.entries(state.companies)) {
     const groupIncome = incomes.get(id)

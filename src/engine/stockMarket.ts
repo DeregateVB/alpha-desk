@@ -316,7 +316,7 @@ export function delist(
 }
 
 /** The end of a company. Its shares are worth nothing, and what it owned is on its own. */
-export function closeCompany(state: GameState, companyId: CompanyId): GameState {
+export function closeCompany(state: GameState, companyId: CompanyId, reason?: string): GameState {
   const company = Object.hasOwn(state.companies, companyId) ? state.companies[companyId] : undefined
   if (!company) return state
   const wasListed = getMarket(state).byId.has(companyId)
@@ -333,7 +333,7 @@ export function closeCompany(state: GameState, companyId: CompanyId): GameState 
       ? record(closed, {
           kind: 'subsidiaryClosed',
           subjectId: companyId,
-          label: `${company.name} went bankrupt`,
+          label: reason ?? `${company.name} went bankrupt`,
         })
       : closed
   }
@@ -387,5 +387,5 @@ export function processBankruptcies(
   }
   if (Object.keys(changed).length === 0) return state
   const next = { ...state, companies: { ...state.companies, ...changed } }
-  return closing.reduce(closeCompany, next)
+  return closing.reduce((current, id) => closeCompany(current, id), next)
 }

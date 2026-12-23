@@ -69,7 +69,7 @@ function pickGood(state: World, roll: number): GoodDefinition | undefined {
 }
 
 /** Null when every name that was tried is taken. */
-function findName(state: World, sector: string, rolls: readonly number[]): string | null {
+export function findCompanyName(state: World, sector: string, rolls: readonly number[]): string | null {
   const taken = new Set(Object.values(state.companies).map(({ name }) => name))
   const ends = NAME_ENDS[sector] ?? NAME_ENDS.other
   for (const roll of rolls) {
@@ -98,7 +98,7 @@ export function foundCompany<T extends World>(
     return next.value
   }
   const good = pickGood(state, roll())
-  const name = good?.sector && findName(state, good.sector, [roll(), roll(), roll()])
+  const name = good?.sector && findCompanyName(state, good.sector, [roll(), roll(), roll()])
   if (!good || !name) return { state, rngState }
 
   const [low, high] = FOUNDING_REVENUE

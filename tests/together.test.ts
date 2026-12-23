@@ -8,9 +8,12 @@ import {
   investInFinds,
   listCompany,
   openHedgeFund,
+  ownMine,
   planSkills,
   saveForOffice,
+  signContracts,
   staffFund,
+  takeOver,
   withHabits,
 } from '../balance/players'
 import { withCash } from '../balance/setups'
@@ -38,6 +41,9 @@ const useEverything = withHabits(
   hireFactoryManager(0.03),
   fillKeyPosts(0.006),
   listCompany(0.25),
+  signContracts,
+  ownMine('farm'),
+  takeOver(false),
 )
 
 function start(state: GameState): GameState {
