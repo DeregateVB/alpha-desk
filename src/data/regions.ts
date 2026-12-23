@@ -55,14 +55,15 @@ export const REGIONS_BY_ID: ReadonlyMap<string, RegionDefinition> = new Map(
 
 /**
  * People who can lead a region, one per grade. `leanings` are what
- * they are drawn to, as in `decision.ts`: a generous one likes to hire expensive people,
- * and below 0 they hate to pay. Skill does not change that. People can be added and deleted at any time.
+ * they are drawn to, as in `decision.ts`: above 0 on `generous`
+ * they like to hire expensive people, and on `growth` they love to build. Below 0 it is the
+ * opposite. Skill does not change that. People can be added and deleted at any time.
  */
 export const LEADER_CANDIDATES: readonly LeaderCandidate[] = [
-  { id: 'leader-petra', name: 'Petra Winkler', skill: 22, salaryAnnual: 70_000, leanings: { generous: -0.6 } },
-  { id: 'leader-tomas', name: 'Tomas Reyes', skill: 36, salaryAnnual: 120_000, leanings: { generous: 0.7 } },
-  { id: 'leader-aisha', name: 'Aisha Karimi', skill: 50, salaryAnnual: 210_000, leanings: {} },
+  { id: 'leader-petra', name: 'Petra Winkler', skill: 22, salaryAnnual: 70_000, leanings: { generous: -0.6, growth: -0.3 } },
+  { id: 'leader-tomas', name: 'Tomas Reyes', skill: 36, salaryAnnual: 120_000, leanings: { generous: 0.7, growth: 0.4 } },
+  { id: 'leader-aisha', name: 'Aisha Karimi', skill: 50, salaryAnnual: 210_000, leanings: { growth: 0.6 } },
   { id: 'leader-bjorn', name: 'Björn Ekdahl', skill: 64, salaryAnnual: 340_000, leanings: { generous: -0.8 } },
   { id: 'leader-lucia', name: 'Lucia Ferrante', skill: 78, salaryAnnual: 520_000, leanings: { generous: 0.7 } },
-  { id: 'leader-kwame', name: 'Kwame Asante', skill: 92, salaryAnnual: 800_000, leanings: {} },
+  { id: 'leader-kwame', name: 'Kwame Asante', skill: 92, salaryAnnual: 800_000, leanings: { growth: -0.4 } },
 ]

@@ -110,6 +110,7 @@ Engine functions are pure: they return a new state and never mutate the one they
 | `src/engine/tips.ts` | Analysts who follow the news: early tips, opinions and rumours |
 | `src/engine/companyPage.ts` | What the player can look up about a company |
 | `src/engine/decision.ts` | How skill turns options into a choice |
+| `src/engine/minds.ts` | People with minds of their own: what the player asks them for, and how far they trust the player |
 | `src/engine/person.ts` | Bonuses of one person |
 | `src/engine/traits.ts` | What people are born with: how it is drawn, what it costs and what the player may see |
 | `src/engine/potential.ts` | How far a person can grow, and what others may guess of it |
@@ -149,7 +150,7 @@ Engine functions are pure: they return a new state and never mutate the one they
 11. `runMaterials`: permits for mines arrive, contracts end, and mines get emptier, once per market day
 12. `runSubsidiaries`: CEOs run their companies, and owners hear what they earn, once per market day
 13. `runFactories`: customers come, permits arrive, lines get finished, and companies with an account are paid their result, once per market day
-14. `runRegions`: leaders of regions hire for vacant jobs, now and then
+14. `runRegions`: leaders of regions trust the player more or less, once per market day, and now and then hire for vacant jobs and buy lines
 15. `processBankruptcies`: closes companies that lost money for too long, once per market day
 16. `processFoundings`: new companies start, and good ones go public, once per market day
 17. `updateStakes`: stakes follow companies that went public or closed, once per market day
@@ -281,10 +282,12 @@ Every company runs on the same model: the player's own, a subsidiary, a supplier
 - A leader is a key person with the slot `leader:<region>` (`getLeaderSlot`). So hiring, learning, letting go and candidates use the normal actions. `factory.regions` holds the leader, the next review and their own luck.
 - A leader counts in three ways: their skill in all plants there (`REGION_LEADERSHIP`), their skill tree for the same plants, and their choices.
 - What they choose is in `regionStage.ts`. Every `LEADER_REVIEW_DAYS` they fill vacant jobs with `decide`, valued by `getYearlyWorth` with the normal rules, and plan what those people learn. They never let anyone go and never touch the main plant.
-- `getLeanings` in `regionStage.ts` is where leaders differ besides skill. It adds up what they are drawn to, now only their character (`leanings` in `LEADER_CANDIDATES`). A wish of the player, a friendship or a quarrel is one more source for `addLeanings`.
+- They also buy lines (`expand`), with at most `spending` of the company's cash at once, which the player sets. `getLineGain` counts the customers of the next years, so there is no sharp end to what is worth buying. Then what a leader likes can decide the close cases.
+- Besides skill, leaders differ in their character (`leanings` in `LEADER_CANDIDATES`) and in what the player asks them for (`mind`, see "Minds and wishes"). Every hire and order is in the journal with the leader's own reason.
 - The `region-leaders` scenario checks that large plants need a leader, that a better one is worth more there, and that the best one is too expensive for small plants.
 - To remove leaders, delete `regionStage.ts`, their part of `regionView.ts`, `fromLeader`, `LEADER_CANDIDATES`, the tree and the scenario. Regions go on without them.
-- Not built yet: leaders who buy lines or build plants with a budget (a step in `reviewRegion`), who replace or promote people, wishes that the player can give them, customers and workers per region (`finishWork` and the hiring department), and more regions.
+- The `leader-wishes` scenario checks that wishes change what a leader does, and that none is a mistake.
+- Not built yet: leaders who build plants (a step in `reviewRegion`), who replace or promote people, customers and workers per region (`finishWork` and the hiring department), and more regions.
 
 **Working conditions.** `conditions.ts` holds the mood of the workers, cleanliness and what site upgrades do.
 
@@ -458,8 +461,18 @@ Where the next parts go:
 - `skill` on an option replaces the person's own, for example where an analyst helps.
 - `Leanings` are what a person is drawn to, whatever it is worth. An option says in `leans` which way it goes, and `decide` takes the leanings of the person. Character and what the player asks for are both leanings, joined by `addLeanings`. So the player nudges people and never forces them.
 - `picked.reason` says what spoke for a choice most, so that people can tell why they did it.
-- Only leaders of regions have leanings so far (`getLeaderLeanings`). More belong in one list of sources in a file of their own (character, and what the player asks for), so that no stage knows where a leaning comes from. A new direction is one word in `LeaningId`.
+- Only leaders of regions have leanings so far. `getLeanings` in `minds.ts` is the only place that adds them up, so that no stage knows where a leaning comes from. A new direction is one word in `LeaningId` and its words in `LEANING_WORDS`.
 - Everyone who decides uses this: traders, risk officers, office managers, analysts, officers of companies and CEOs. A new kind of leader does too.
+
+## Minds and wishes
+
+- `minds.ts` knows no job. A person has a character, which never changes, and a `Mind`: the wish of the player and trust in the player.
+- A wish from `WISHES` is a leaning like any other, times trust. So it nudges, counts more with someone who trusts the player, and never forces.
+- Trust moves slowly to what `TRUST_SOURCES` add up to: a free hand raises it, and so does a wish that suits the person. One against their nature lowers it. Each new wish costs a little, or the player would change it all the time. A new reason is one entry, and the UI shows it by itself.
+- `explain` turns the reason of a decision into words, and says so when it was the idea of the player.
+- To give wishes to someone else, such as a trader or a CEO: put `mind` on the person, pass `getLeanings(character, mind)` to `decide`, let the options say what they lean to, call `followTrust` once per market day, and use `askFor` in an action.
+- To remove wishes, delete `minds.ts`, `src/data/wishes.ts`, `mind` on `KeyPerson`, the action, `MindView` and the scenario, and pass the character alone.
+- Not built yet: goals in life, friends and rivals (more parts of `getLeanings`), rewards and talks (more `TRUST_SOURCES`), and overruling a decision for trust.
 
 ## Modifier pipeline
 
@@ -697,6 +710,8 @@ The player calls them perks. In the code, a perk is anything that changes how a 
 **Branch of an industry.** Append to its list in `src/data/industries.ts`, such as `COMPUTERS`. The good needs a `market` in `GOODS`, and events with `goodBuyers` in pairs. To give another industry branches, set `branches` with its present product first. Never rename or delete a shipped one.
 
 **Region or leader.** Append to `REGIONS` or `LEADER_CANDIDATES` in `src/data/regions.ts`. Never rename or delete a shipped region. Leaders can go at any time.
+
+**Wish.** Append to `WISHES` in `src/data/wishes.ts`. One can be deleted at any time.
 
 **Mine, farm or other source of a raw material.** Append to `MINES` in `src/data/mines.ts`. The good must be `raw`. One can be deleted at any time.
 

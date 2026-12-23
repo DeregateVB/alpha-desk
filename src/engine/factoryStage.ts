@@ -1,7 +1,6 @@
 import {
   DAYS_PER_YEAR,
   MIN_DELIVERY,
-  NEARBY_LINES,
   NEW_LINE_ORDERS,
   TICKS_PER_DAY,
   WORD_OF_MOUTH,
@@ -24,6 +23,8 @@ import {
   getBranch,
   getLineCapacity,
   getLinesShare,
+  getNearbyReach,
+  getRoom,
   getSiteBranch,
   getSiteTier,
   perDay,
@@ -66,10 +67,6 @@ const teachPeople = (company: CompanyState): CompanyState =>
   company.factory && countLines(company.factory) > 0
     ? { ...company, factory: gainExperience(company.factory) }
     : company
-
-/** How much of the market is still open. 0 = everyone buys here already. */
-const getRoom = (demandAnnual: number, marketAnnual: number): number =>
-  Math.max(0, 1 - demandAnnual / marketAnnual)
 
 /**
  * Customers who get what they ordered tell others. So growth needs enough lines and
@@ -120,14 +117,13 @@ function finishWork(before: GameState, id: CompanyId, company: CompanyState): Ga
 function addCustomers(
   { goods }: GameState,
   company: CompanyState,
-  { goodId, line, marketAnnual, netMargin }: ProductBranch,
+  branch: ProductBranch,
   count: number,
 ): CompanyState {
+  const { goodId, line, netMargin } = branch
   const product = findLine(company, goodId)
   const demandAnnual = product ? getLineDemand(company, product) : 0
-  const nearby = NEARBY_LINES * line.revenueAnnual
-  const reach = getRoom(demandAnnual, marketAnnual) * (nearby / (nearby + demandAnnual))
-  const gained = count * line.revenueAnnual * reach
+  const gained = count * line.revenueAnnual * getNearbyReach(branch, demandAnnual)
   const added = product ?? createLine(company, goodId, netMargin, getBranchLevel(goods, company, goodId))
   return addSales(company, added, gained * NEW_LINE_ORDERS, gained)
 }

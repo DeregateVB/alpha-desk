@@ -549,6 +549,8 @@ export interface RegionState {
   reviewTick: number
   /** Their own luck. Null until the first decision. */
   rngState: number | null
+  /** Most of the company's cash that the leader may spend on lines at once. */
+  spending: number
 }
 
 /** The people who work at one plant. Jobs for the whole company are in `FactoryState`. */
@@ -570,9 +572,27 @@ export interface FactoryManager {
   traits?: readonly string[]
 }
 
+/** Something that the player can ask people for. See `src/data/wishes.ts`. */
+export interface WishDefinition {
+  id: string
+  name: string
+  description: string
+  leanings: Leanings
+}
+
+/** What someone thinks of the player. Their character is not saved, because it never changes. */
+export interface Mind {
+  /** What the player asked for last. Null: they have a free hand. */
+  wishId: WishDefinition['id'] | null
+  /** From 0 to 1. */
+  trust: number
+}
+
 /** Someone who runs a factory or has a job in it, with what they learned there. */
 export interface KeyPerson extends FactoryManager, Learner {
   xp: number
+  /** Only people whom the player can ask for something. */
+  mind?: Mind
 }
 
 /** Work in a factory that takes skill: leading the workers, or a department. */
@@ -935,6 +955,7 @@ export type JournalKind =
   | 'report'
   | 'leaderChanged'
   | 'leaderHired'
+  | 'leaderBuilt'
   | 'breakthrough'
   | 'fundOpened'
   | 'fundClosed'

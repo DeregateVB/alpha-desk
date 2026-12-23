@@ -26,6 +26,7 @@ import { officeTrees } from './officeTrees'
 import { officeManager } from './officeManager'
 import { ownStock } from './ownStock'
 import { personalItems } from './personalItems'
+import { leaderWishes } from './leaderWishes'
 import { plantTeams } from './plantTeams'
 import { regionLeaders } from './regionLeaders'
 import { recovery } from './recovery'
@@ -57,6 +58,7 @@ export const SCENARIOS: readonly Scenario[] = [
   keyPeople,
   plantTeams,
   regionLeaders,
+  leaderWishes,
   factoryTrees,
   factoryTraits,
   siteUpgrades,
