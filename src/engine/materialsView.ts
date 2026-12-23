@@ -1,11 +1,10 @@
 import { CONTRACT_DAYS, TICKS_PER_DAY } from '../data/config'
-import { GOODS_BY_ID } from '../data/goods'
 import { MINES, MINES_BY_ID } from '../data/mines'
 import type { CompanyId, GameState, GoodId, MineType } from '../types/game'
 import { getAccount } from './accounts'
 import { getResults } from './company'
 import { getMainCompany } from './factory'
-import { getGoodPrice } from './goods'
+import { getGoodName, getGoodPrice } from './goods'
 import {
   getContractOffers,
   getMineCost,
@@ -78,7 +77,6 @@ export interface MineTypeView {
   canOpen: boolean
 }
 
-const getName = (goodId: GoodId): string => GOODS_BY_ID.get(goodId)?.name ?? goodId
 const getDays = (ticks: number): number => Math.max(0, Math.ceil(ticks / TICKS_PER_DAY))
 
 /** Null before the player has founded a company. */
@@ -130,7 +128,7 @@ export function getMaterialsView(state: GameState): MaterialsView | null {
         id,
         name: mine.name,
         typeName: MINES_BY_ID.get(mine.mine.typeId)?.name ?? 'Mine',
-        materialName: getName(mine.lines[0]?.goodId ?? ''),
+        materialName: getGoodName(mine.lines[0]?.goodId ?? ''),
         profitAnnual: getResults(state, mine).profitAnnual,
         yearsLeft: getYearsLeft(mine),
         covers: supply && supply.neededAnnual > 0 ? supply.deliveredAnnual / supply.neededAnnual : null,
@@ -149,7 +147,7 @@ export function getMaterialsView(state: GameState): MaterialsView | null {
       const isGranted = claim !== undefined && claim.permitTick <= state.tick
       return {
         type,
-        materialName: getName(type.goodId),
+        materialName: getGoodName(type.goodId),
         cost,
         profitAnnual: type.revenueAnnual * type.netMargin,
         isNeeded: getNeededAnnual(company, type.goodId) > 0,

@@ -3,7 +3,7 @@ import { STOCKS } from '../src/data/assets'
 import { JUDGMENT_ERROR } from '../src/data/skillCurves'
 import { buyAsset, hireStaff } from '../src/engine/actions'
 import { getCompanyFigures } from '../src/engine/investors'
-import { decide, judge, readCurve } from '../src/engine/decision'
+import { addLeanings, decide, judge, readCurve } from '../src/engine/decision'
 import { startEvent } from '../src/engine/events'
 import { getSalary } from '../src/engine/person'
 import { migrateSave } from '../src/engine/save'
@@ -179,6 +179,32 @@ test('every step in skill leads to clearly better choices', () => {
     return sum / 20_000
   })
   results.slice(1).forEach((result, i) => expect(result).toBeGreaterThan((results[i] ?? 0) + 1))
+})
+
+test('a leaning nudges people, tells their reason and never forces them', () => {
+  const count = (bold: number, better: number) => {
+    let picks = 0
+    let rngState = 3
+    for (let i = 0; i < 2_000; i++) {
+      const options = [
+        { choice: 'safe', value: 100 + better, scale: 100, leans: { bold: -1 } },
+        { choice: 'risky', value: 100, scale: 100, leans: { bold: 1 } },
+      ]
+      const { rngState: next, picked } = decide(rngState, options, 99, { bold })
+      rngState = next
+      if (picked?.choice === 'risky') picks += 1
+    }
+    return picks / 2_000
+  }
+  expect(count(0, 0)).toBeCloseTo(0.5, 1)
+  expect(count(1, 0)).toBeGreaterThan(0.9)
+  expect(count(-1, 0)).toBeLessThan(0.1)
+  // Much too bad an idea, however bold someone is.
+  expect(count(1, 100)).toBeLessThan(0.1)
+
+  const { picked } = decide(3, [{ choice: 1, value: 1, scale: 100, leans: { bold: 1 }, skill: 99 }], 99, { bold: 1 })
+  expect(picked?.reason).toBe('bold')
+  expect(addLeanings({ bold: 0.8 }, { bold: 0.8 })).toEqual({ bold: 1 })
 })
 
 test('a guess is off by about what the curve says', () => {

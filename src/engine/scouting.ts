@@ -15,7 +15,6 @@ import {
   STAKE_OPTIONS,
   TICKS_PER_DAY,
 } from '../data/config'
-import { GOODS_BY_ID } from '../data/goods'
 import { TEMPTATION } from '../data/skillCurves'
 import type {
   CompanyId,
@@ -29,6 +28,7 @@ import type {
 import { FIRM_ID } from './accounts'
 import { getLastingProfit } from './company'
 import { decide, readCurve, type Option } from './decision'
+import { getSector } from './goods'
 import { getDemand, getPace, growCompany } from './growth'
 import { record } from './journal'
 import { getMarket } from './listings'
@@ -71,9 +71,6 @@ export function getScoutSkill(member: StaffMember): number {
 /** Someone who follows a single stock has no time to look around. */
 export const canScout = ({ role, accountId, assignment }: StaffMember): boolean =>
   role === 'analyst' && accountId === FIRM_ID && assignment.scope !== 'ticker'
-
-const getSector = ({ lines }: CompanyState): string | undefined =>
-  GOODS_BY_ID.get(lines.toSorted((a, b) => b.share - a.share)[0]?.goodId ?? '')?.sector
 
 /** Companies in the background that this person could bring. */
 function getCandidates(state: GameState, { assignment }: StaffMember): CompanyId[] {
