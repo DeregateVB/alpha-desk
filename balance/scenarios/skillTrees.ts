@@ -65,7 +65,7 @@ const noBranchAlwaysWins: Check = (results) => {
 export const skillTrees: Scenario = {
   id: 'skill-trees',
   question: 'Is every branch of the trader tree the best choice somewhere, and none everywhere?',
-  setup: 'One trader at the top level without a base wage, with one full branch each.',
+  setup: 'One trader with enough experience for one branch, without a base wage and with one full branch each.',
   years: 2,
   games: 60,
   variants: groups.flatMap(({ variants }) => variants),

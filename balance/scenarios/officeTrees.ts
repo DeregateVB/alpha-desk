@@ -85,7 +85,7 @@ export const officeTrees: Scenario = {
   id: 'office-trees',
   question: 'Is each branch of the analysts, risk officers and office managers the best one somewhere?',
   setup:
-    'One person at the top level without a base wage, with one full branch each. The largest offices are full.',
+    'One person with enough experience for one branch, without a base wage and with one full branch each. The largest offices are full.',
   years: 2,
   games: 60,
   variants: groups.flatMap(({ choices }) => choices.map(({ variant }) => variant)),
