@@ -3,6 +3,7 @@ import { career } from './career'
 import { events } from './events'
 import { factory } from './factory'
 import { officeTiers } from './offices'
+import { ownStock } from './ownStock'
 import { skill } from './skill'
 import { skillTrees } from './skillTrees'
 import { wages } from './wages'
@@ -16,4 +17,5 @@ export const SCENARIOS: readonly Scenario[] = [
   officeTiers,
   career,
   factory,
+  ownStock,
 ]

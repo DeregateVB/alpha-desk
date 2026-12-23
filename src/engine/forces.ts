@@ -28,7 +28,7 @@ const regimeForces: ForceSource = (state) => {
   return () => forces
 }
 
-/** Plug supply and demand from large orders, or the factory company, in here. */
+/** Plug in anything else that pushes a stock here. Scarce shares are part of the expected value. */
 const FORCE_SOURCES = {
   regime: regimeForces,
   events: eventForces,

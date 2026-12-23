@@ -35,9 +35,14 @@ const BILLION = 1_000_000_000
 /**
  * Lists the shares of a company that already exists, at a price that fits its
  * earnings. The same function serves the player and everyone else. It moves no
- * money: selling a part of the shares to investors will be its own step.
+ * money: that is up to the caller. `floatShare` is the part of the shares that can be
+ * traded, and all of them if it is missing.
  */
-export function goPublic(state: GameState, companyId: CompanyId): ActionResult {
+export function goPublic(
+  state: GameState,
+  companyId: CompanyId,
+  floatShare?: number,
+): ActionResult {
   const company = Object.hasOwn(state.companies, companyId) ? state.companies[companyId] : undefined
   if (!company) return { ok: false, error: 'Unknown company.' }
   const market = getMarket(state)
@@ -59,7 +64,7 @@ export function goPublic(state: GameState, companyId: CompanyId): ActionResult {
       (basePrice * c.sharesOutstanding) / (c.revenueAnnual * c.netMargin),
   )
   const priceEarnings = median(ratios)
-  // The base price belongs to the plain business. The company may do better or worse.
+  // The base price belongs to the plain business, which may do better or worse now.
   const price = IPO_SHARE_PRICE
   const basePrice = (price * revenueAnnual * netMargin) / profit
   const listing: StockListing = {
@@ -76,6 +81,7 @@ export function goPublic(state: GameState, companyId: CompanyId): ActionResult {
     volatility: IPO_VOLATILITY,
     beta: IPO_BETA,
     dividendYield: 0,
+    ...(floatShare !== undefined && { floatShare }),
   }
   const next: GameState = {
     ...state,

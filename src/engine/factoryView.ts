@@ -1,4 +1,9 @@
-import { MANAGER_HIRE_COST } from '../data/config'
+import {
+  FLOAT_OPTIONS,
+  MANAGER_HIRE_COST,
+  MIN_LISTING_PROFIT,
+  STOCK_FAME_STRENGTH,
+} from '../data/config'
 import { GOODS_BY_ID } from '../data/goods'
 import { INDUSTRIES } from '../data/industries'
 import { MANAGER_CANDIDATES } from '../data/managers'
@@ -14,7 +19,8 @@ import type {
   SiteTier,
 } from '../types/game'
 import { getAccount } from './accounts'
-import { getResults } from './company'
+import { listOwnCompany } from './actions'
+import { getLastingProfit, getResults } from './company'
 import { getBottleneck, getCompanyEffects, type CompanyEffectSourceId } from './companyEffects'
 import { DEPARTMENTS } from './departments'
 import {
@@ -30,6 +36,8 @@ import {
   getSiteTier,
 } from './factory'
 import { getGoodPrice } from './goods'
+import { getMarket } from './listings'
+import { getFloat, getHeldShare, getScarcity } from './supply'
 import { countWorkers, getWorkersNeeded } from './workforce'
 
 /** Derived values for the player's own company. Only reads. */
@@ -64,6 +72,32 @@ export interface FactoryView {
   manager: FactoryManager | null
   candidates: ManagerView[]
   departments: DepartmentView[]
+  stock: StockView
+}
+
+/** The company on the stock market, or what it takes to get there. */
+export type StockView = OwnListingView | ListingOffer
+
+export interface OwnListingView {
+  isListed: true
+  id: string
+  ticker: string
+  price: number
+  marketCap: number
+  /** Shares that can be traded, and the part of them in the trading firm. */
+  float: number
+  floatShare: number
+  heldShare: number
+  /** What the held shares do to the price and to orders. 0.1 = 10% more. */
+  priceGain: number
+  ordersGain: number
+}
+
+export interface ListingOffer {
+  isListed: false
+  minProfit: number
+  /** Empty while the company does not earn enough. */
+  options: { share: number; proceeds: number }[]
 }
 
 export interface SiteView {
@@ -171,6 +205,7 @@ export function getFactoryView(state: GameState): FactoryView | null {
       return { tier, days, slots, canApply: slots > 0 && cash >= tier.permitFee }
     }),
     manager: factory.manager,
+    stock: getStockView(state, id, company, cash),
     candidates: MANAGER_CANDIDATES.map((manager) => {
       const hireCost = manager.salaryAnnual * MANAGER_HIRE_COST
       const isHired = manager.id === factory.manager?.id
@@ -187,6 +222,36 @@ export function getFactoryView(state: GameState): FactoryView | null {
         budgetAnnual: department.budgetAnnual,
         budgetOptions: BUDGETS[departmentId] ?? null,
       }
+    }),
+  }
+}
+
+function getStockView(state: GameState, id: string, company: CompanyState, cash: number): StockView {
+  const def = getMarket(state).byId.get(id)
+  if (def?.kind === 'stock') {
+    const price = state.assets[id]?.price ?? def.basePrice
+    const heldShare = getHeldShare(state, def)
+    return {
+      isListed: true,
+      id,
+      ticker: def.ticker,
+      price,
+      marketCap: price * def.company.sharesOutstanding,
+      float: getFloat(def),
+      floatShare: def.floatShare ?? 1,
+      heldShare,
+      priceGain: getScarcity(state, def) - 1,
+      ordersGain: Math.exp(STOCK_FAME_STRENGTH * heldShare) - 1,
+    }
+  }
+  const isReady = getLastingProfit(state, company) >= MIN_LISTING_PROFIT
+  return {
+    isListed: false,
+    minProfit: MIN_LISTING_PROFIT,
+    options: (isReady ? FLOAT_OPTIONS : []).flatMap((share) => {
+      const result = listOwnCompany(state, share)
+      if (!result.ok) return []
+      return { share, proceeds: (getAccount(result.state, id)?.cash ?? cash) - cash }
     }),
   }
 }

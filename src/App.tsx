@@ -40,7 +40,7 @@ const TABS: readonly [Tab, ...Tab[]] = [
       <CompaniesTab snapshot={snapshot} companyId={companyId} onOpen={openCompany} />
     ),
   },
-  { id: 'factory', label: 'My Company', render: (snapshot) => <FactoryTab snapshot={snapshot} /> },
+  { id: 'factory', label: 'My Company', render: (snapshot, { openCompany }) => <FactoryTab snapshot={snapshot} onOpenCompany={openCompany} /> },
   { id: 'news', label: 'News', render: (snapshot) => <NewsTab snapshot={snapshot} /> },
   { id: 'staff', label: 'Staff', render: (snapshot) => <StaffTab snapshot={snapshot} /> },
   {

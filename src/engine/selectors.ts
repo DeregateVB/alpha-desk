@@ -68,6 +68,7 @@ import { getPotentialGuess, type PotentialGuess } from './potential'
 import { getJobSeekers } from './recruits'
 import { getNextStep, getPointsIn, getResetCost, getSkillPoints, getSkillTree, hasLearned } from './skillTree'
 import { getXpToNextLevel, isWorking } from './staffMember'
+import { getAvailableShares, getFloat } from './supply'
 import { maxAffordableShares } from './trading'
 import { getUpkeepBreakdown, type UpkeepBreakdown } from './upkeep'
 
@@ -177,7 +178,10 @@ export function getMarketRows(state: GameState): MarketRow[] {
       freeShares: getFreeHolding(state, firm, def.id)?.shares ?? 0,
       value,
       unrealizedPnl: value - (holding?.costBasis ?? 0),
-      maxBuy: maxAffordableShares(asset.price, firm.cash, mods),
+      maxBuy: Math.min(
+        Math.floor(getAvailableShares(state, def)),
+        maxAffordableShares(asset.price, firm.cash, mods, getFloat(def)),
+      ),
     }
   })
 }

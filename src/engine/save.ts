@@ -536,13 +536,14 @@ function hydrateListings(raw: unknown): ListingsState {
 
 function isSoundListing(listing: StockListing): boolean {
   const { id, ticker, name, sector, product, price, beta, dividendYield } = listing
-  const { basePrice, marketCapBn, priceEarnings, netMargin, volatility } = listing
+  const { basePrice, marketCapBn, priceEarnings, netMargin, volatility, floatShare = 1 } = listing
   return (
     [id, ticker, name, product].every((text) => typeof text === 'string' && text !== '') &&
     SECTORS.some((s) => s.id === sector) &&
-    [price ?? basePrice, basePrice, marketCapBn, priceEarnings, netMargin, volatility].every(
+    [price ?? basePrice, basePrice, marketCapBn, priceEarnings, netMargin, volatility, floatShare].every(
       (value) => Number.isFinite(value) && value > 0,
     ) &&
+    floatShare <= 1 &&
     [beta, dividendYield].every((value) => Number.isFinite(value) && value >= 0)
   )
 }

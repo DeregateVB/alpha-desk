@@ -20,7 +20,8 @@ import { getRegime, getRegimeForecast } from './macro'
 import { getModifiers } from './modifiers'
 import { getFreeHolding } from './positions'
 import { covers } from './staffMember'
-import { quoteBuy, quoteSell } from './trading'
+import { getAvailableShares, getFloat } from './supply'
+import { getSharesFor, quoteBuy, quoteSell } from './trading'
 
 /**
  * The rule engine. On every check the rules run from priority 1 down. Each sees
@@ -146,7 +147,7 @@ function readTrigger(
       // profit into a loss.
       const held = getFreeHolding(state, account, def.id)
       if (!held || held.costBasis <= 0) return null
-      const gain = (quoteSell(asset.price, held.shares, mods).total / held.costBasis - 1) * 100
+      const gain = (quoteSell(asset.price, held.shares, mods, getFloat(def)).total / held.costBasis - 1) * 100
       return rule.triggerType === 'profit' ? gain : -gain
     }
     case 'dividends':
@@ -172,19 +173,24 @@ function sizeOrder(
   const price = state.assets[def.id]?.price ?? 0
   if (price <= 0) return `${def.ticker} has no price`
   return rule.actionType === 'buy'
-    ? sizeBuy(account, rule, def, quoteBuy(price, 1, mods).total)
+    ? sizeBuy(state, account, rule, def, price, mods)
     : sizeSell(getFreeHolding(state, account, def.id)?.shares ?? 0, rule, def, quoteSell(price, 1, mods).total)
 }
 
-/** `unitCost` is the price of one share with fee and slippage. */
 function sizeBuy(
+  state: GameState,
   account: AccountState,
   rule: AutomationRule,
   def: AssetDefinition,
-  unitCost: number,
+  price: number,
+  mods: GameModifiers,
 ): number | string {
+  const float = getFloat(def)
+  const available = getAvailableShares(state, def)
   if (rule.sizingMode === 'shares') {
-    return unitCost * rule.size <= account.cash ? rule.size : `Not enough cash for ${def.ticker}`
+    if (rule.size > available) return `Too few ${def.ticker} left to buy`
+    const { total } = quoteBuy(price, rule.size, mods, float)
+    return total <= account.cash ? rule.size : `Not enough cash for ${def.ticker}`
   }
   let budget = rule.size
   if (rule.sizingMode === 'percent') budget = (account.cash * rule.size) / 100
@@ -192,7 +198,8 @@ function sizeBuy(
   if (budget > account.cash) return `Not enough cash for ${def.ticker}`
   if (budget < MIN_RULE_ORDER) return `Orders start at $${MIN_RULE_ORDER}`
   // Rounded down, so the total can never pass the budget.
-  return Math.floor((budget / unitCost) * 1_000) / 1_000 || `Too little cash for ${def.ticker}`
+  const shares = Math.min(available, getSharesFor(price, budget, mods, float))
+  return Math.floor(shares * 1_000) / 1_000 || `Too little cash for ${def.ticker}`
 }
 
 /** `unitProceeds` is what one share brings in after fee and slippage. */
