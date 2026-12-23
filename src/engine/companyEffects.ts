@@ -1,6 +1,7 @@
 import { TROUBLE_PROFIT_COST, TROUBLE_REVENUE_COST } from '../data/config'
 import type { CompanyState, DepartmentState, GoodId } from '../types/game'
 import { getFactoryEffects } from './factory'
+import { getManagementCosts } from './management'
 import { getExtraResearch } from './research'
 import { getWorkerUse } from './workforce'
 
@@ -52,7 +53,17 @@ const researchEffects: CompanyEffectSource = (company) => ({
   overheadAnnual: getExtraResearch(company),
 })
 
-/** Plug brand, the CEO and integration after a takeover in here. */
+/** Wages of the people who run a subsidiary, and what they make cheaper or dearer. */
+const managementEffects: CompanyEffectSource = (company) => ({
+  overheadAnnual: getManagementCosts(company),
+})
+
+/** Money that comes in counts as costs below zero, so results and stock prices include it. */
+const groupEffects: CompanyEffectSource = ({ groupIncome }) => ({
+  overheadAnnual: groupIncome ? -groupIncome.profit - groupIncome.supply : 0,
+})
+
+/** Plug a brand and integration after a takeover in here. */
 const EFFECT_SOURCES = {
   workers: workerEffects,
   budgets: budgetEffects,
@@ -60,6 +71,8 @@ const EFFECT_SOURCES = {
   trouble: troubleEffects,
   fixedCosts: fixedCostEffects,
   factory: getFactoryEffects,
+  management: managementEffects,
+  group: groupEffects,
 } satisfies Record<string, CompanyEffectSource>
 
 export type CompanyEffectSourceId = keyof typeof EFFECT_SOURCES

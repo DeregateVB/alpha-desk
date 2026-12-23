@@ -27,6 +27,7 @@ import type {
   AssetState,
   AutomationRule,
   EquipmentItem,
+  CompanyModifiers,
   FactoryModifiers,
   GameModifiers,
   GameState,
@@ -646,8 +647,24 @@ const FACTORY_BONUS_LABELS: Readonly<Record<keyof FactoryModifiers, string>> = {
   catchUpPriceMult: 'Cost of catching up',
 }
 
-/** Everything a perk does: for the person, the firm and the factory. */
-function getPerkBonuses({ modifiers, firmModifiers = {}, factoryModifiers = {} }: Perk): BonusView[] {
+/** Bonuses for a subsidiary, in the order the UI shows them. */
+const COMPANY_BONUS_LABELS: Readonly<Record<keyof CompanyModifiers, string>> = {
+  costMult: 'Costs',
+  growthMult: 'Growth it can take',
+  researchPriceMult: 'Cost of research',
+  supplyMult: 'What you save on its goods',
+  teamSkillMult: 'Skill of people found',
+  teamWageMult: 'Wages of the team',
+}
+
+/** Everything a perk does: for the person, the firm, the factory and the subsidiary. */
+function getPerkBonuses(perk: Perk): BonusView[] {
+  const { modifiers, firmModifiers = {}, factoryModifiers = {}, companyModifiers = {} } = perk
+  const company = (Object.keys(COMPANY_BONUS_LABELS) as (keyof CompanyModifiers)[]).flatMap((key) => {
+    const value = companyModifiers[key]
+    if (value === undefined) return []
+    return { label: COMPANY_BONUS_LABELS[key], change: value - 1, seconds: null, dormant: false }
+  })
   const factory = (Object.keys(FACTORY_BONUS_LABELS) as (keyof FactoryModifiers)[]).flatMap((key) => {
     const value = factoryModifiers[key]
     if (value === undefined) return []
@@ -659,7 +676,7 @@ function getPerkBonuses({ modifiers, firmModifiers = {}, factoryModifiers = {} }
     return { label: PERSON_BONUS_LABELS[key], change: value - 1, seconds: null, dormant: false }
   })
   const firm = getBonusViews(firmModifiers).map((bonus) => ({ ...bonus, label: `Firm: ${bonus.label}` }))
-  return [...factory, ...own, ...firm]
+  return [...company, ...factory, ...own, ...firm]
 }
 
 /** Skips the bonuses that `mods` does not name. */

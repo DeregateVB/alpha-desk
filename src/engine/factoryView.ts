@@ -63,6 +63,8 @@ export interface FactoryView {
   productPrice: number
   /** What its lines make, with how good each product is. */
   products: { name: string; quality: QualityView }[]
+  /** Part of the profit that comes from subsidiaries. Null without any. */
+  groupIncome: number | null
   cash: number
   loan: number
   /** What a click on repay would pay. */
@@ -222,6 +224,9 @@ export function getFactoryView(state: GameState): FactoryView | null {
       name: GOODS_BY_ID.get(line.goodId)?.name ?? line.goodId,
       quality: viewProduct(state, line),
     })),
+    groupIncome: company.groupIncome
+      ? company.groupIncome.profit + company.groupIncome.supply
+      : null,
     cash,
     loan: factory.loan,
     repayable: Math.min(factory.loan, Math.max(0, cash)),

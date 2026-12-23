@@ -63,6 +63,8 @@ Engine functions are pure: they return a new state and never mutate the one they
 | `src/engine/factory.ts`, `factoryStage.ts` | Sites, lines, managers and loans, and what happens to them each day |
 | `src/engine/keyPeople.ts` | The people who run a factory: how they learn, and what their skill trees do for it |
 | `src/engine/factoryView.ts` | Derived values for the player's own company |
+| `src/engine/subsidiaries.ts`, `subsidiaryView.ts` | Takeovers, what subsidiaries bring their owner, and derived values |
+| `src/engine/management.ts` | The CEO and the team of a subsidiary: what they do, and whom the CEO picks |
 | `src/engine/departments.ts`, `workforce.ts` | Officers who use a budget, and workers as numbers |
 | `src/engine/listings.ts`, `stockMarket.ts` | What can be traded now, and how companies join and leave |
 | `src/engine/supply.ts` | How many shares are left to buy, and what scarcity does to the price |
@@ -104,20 +106,21 @@ Engine functions are pure: they return a new state and never mutate the one they
 6. `planResearch`: companies decide how much research they want, every few weeks
 7. `runDepartments`: officers of companies decide, once per market day
 8. `updateQuality`: what every line makes and who wants it, once per market day
-9. `runFactories`: customers come, permits arrive, lines get finished, and companies with an account are paid their result, once per market day
-10. `processBankruptcies`: closes companies that lost money for too long, once per market day
-11. `processFoundings`: new companies start, and good ones go public, once per market day
-12. `updateStakes`: stakes follow companies that went public or closed, once per market day
-13. `runScouting`: analysts bring companies that nobody knows, once per market day
-14. `publishReports`: companies whose turn it is report to investors, once per market day
-15. `updateMarket`: stock prices, then ETF prices from their constituents
-16. `processDividends`: builds up dividends, then pays cash or reinvests (DRIP)
-17. `processStaff`: XP, levels, skill plans, burnout and morale, then at most one trade per trader per market day
-18. `updateRecruits`: recruits leave and arrive, once per market day
-19. `runAutomation`: checks the rules by priority and places their orders
-20. `processUpkeep`: each account pays its salaries, rent and gear upkeep from built-up dividends, then cash, then `upkeep.unpaid`
-21. `runFund`: the hedge fund pays fees and investors who leave, once per market day, and reports each quarter
-22. `repayRescue`: a recovered firm pays back its rescue loan, once per market day
+9. `runSubsidiaries`: CEOs run their companies, and owners hear what they earn, once per market day
+10. `runFactories`: customers come, permits arrive, lines get finished, and companies with an account are paid their result, once per market day
+11. `processBankruptcies`: closes companies that lost money for too long, once per market day
+12. `processFoundings`: new companies start, and good ones go public, once per market day
+13. `updateStakes`: stakes follow companies that went public or closed, once per market day
+14. `runScouting`: analysts bring companies that nobody knows, once per market day
+15. `publishReports`: companies whose turn it is report to investors, once per market day
+16. `updateMarket`: stock prices, then ETF prices from their constituents
+17. `processDividends`: builds up dividends, then pays cash or reinvests (DRIP)
+18. `processStaff`: XP, levels, skill plans, burnout and morale, then at most one trade per trader per market day
+19. `updateRecruits`: recruits leave and arrive, once per market day
+20. `runAutomation`: checks the rules by priority and places their orders
+21. `processUpkeep`: each account pays its salaries, rent and gear upkeep from built-up dividends, then cash, then `upkeep.unpaid`
+22. `runFund`: the hedge fund pays fees and investors who leave, once per market day, and reports each quarter
+23. `repayRescue`: a recovered firm pays back its rescue loan, once per market day
 
 - Each stage is `(state, dt, mods) => GameState`.
 - `dt` is always `TICK_DT` (1/20 s). Game speed runs more ticks and never changes `dt`.
@@ -163,7 +166,7 @@ Every company runs on the same model: the player's own, a subsidiary, a supplier
 - `demandAnnual` is what it could sell if it was as good as its rivals. Events change it for good, and so will new sites and markets. The regime scales it for everyone.
 - `STRENGTH_SOURCES` say what wins customers from the other companies of the same industry: the leader's skill and boldness, and trust. Quality, prices and a brand are one entry each. `stockStrength` counts the held shares of a listed company, and never its price. Otherwise stock and orders would push each other up without end.
 - A team can handle only so much change per year (`HANDLED_GROWTH`, by skill). Anything above adds `strain`, and `trust` follows it with a delay. Lost trust costs money and customers. So fast growth looks great at first, then takes itself back.
-- `leader` is only a skill and a boldness for now. A board replaces its leader now and then, and much sooner when there is trouble. Later this is where the CEO goes. With `null` a company is average and never overdoes it. In a factory the manager's skill counts instead (`getHandledGrowth`).
+- `leader` is only a skill and a boldness for now. A board replaces its leader now and then, and much sooner when there is trouble. In a subsidiary it is a copy of the CEO. With `null` a company is average and never overdoes it. In a factory the manager's skill counts instead (`getHandledGrowth`).
 - The leader of a company that belongs to the player is never replaced by itself.
 - Small companies handle more change (`SMALL_AGILITY`, not for factories, which have `ON_SITE_HANDLING`), and hardly count as rivals of large ones (`AGILE_BELOW`).
 
@@ -189,6 +192,19 @@ Every company runs on the same model: the player's own, a subsidiary, a supplier
 - Fixed costs are in `getFactoryCosts`, which the effect source and the UI both read. A new cost is one entry there.
 - The skill of the manager sets how fast the company can grow. `LEADERSHIP` turns the skill into what workers get done.
 - The `factory` scenario checks that every industry can live from its loan, and `key-people` that everyone is worth the wage in a large factory but not in a small one.
+
+**Subsidiaries.** The player's company can take over small companies without a stock that make one of its inputs, or the same product. They run on the same model as before.
+
+- `takeOverCompany` is paid from the company's own account, never by the firm. `TAKEOVER_PREMIUM` keeps buying and selling again, or buying before going public, from being free money.
+- `management` holds the CEO and the team. The CEO is the only person that the player picks and teaches (`hireCeo`, `sendAsCeo`, `learnCeoSkill`). The rest is only shown. Without `management` a company simply has its `leader`.
+- The CEO reviews the team every `TEAM_REVIEW_DAYS` with `decide`, and plans what they learn. `getYearlyWorth` compares teams by the normal rules, so a new effect counts by itself.
+- `MANAGEMENT_POSTS` has one `duty` per job, and `getDutySkill` in `management.ts` says how well it is done. A vacant job is done by the CEO on the side. `companyModifiers` of a skill step are combined only by `getManagementModifiers`.
+- `groupIncome` on the owner is what subsidiaries earn plus what buying from them saves. It is a negative cost in `companyEffects.ts`, so the account, the reports and the stock price all include it, without any payment of its own.
+- `SUPPLY_SAVING` by the CEO's skill sets what a supplier saves its owner. A fixed supplier also limits the quality (`suppliers`), so the player can switch back to the open market with `setSupplier`.
+- Subsidiaries have their own random numbers and never change the luck of the market.
+- To remove them, delete `subsidiaries.ts`, `management.ts`, the view, the tab, the actions, the stage and the two effect sources.
+- The `subsidiaries` scenario checks that a good CEO pays off, and that each branch of the CEO is best somewhere: the talent magnet in a large rich company, the cost cutter with thin margins, the group player in a supplier.
+- Not built yet: subsidiaries that buy companies, several suppliers for one input, and orders of the owner as demand for its supplier.
 
 **Goods.** The inputs of a good are its recipe. Once a day its price follows its costs (`passOn`, `delayDays`) and the pushes in `goodsMarket.ts`. A stock only counts `GOOD_PRICE_PERSISTENCE` of an unusual price, because most of it passes. Events push goods with `goodPrices`.
 
@@ -230,7 +246,9 @@ Where the next parts go:
 | Upgrades of a site | `getLineSlots` for room, or an effect source |
 | More customers for a full company | Whatever raises `marketAnnual`, such as regions or a brand |
 | Brand | A field on the company, a source in `STRENGTH_SOURCES`, and an effect that raises prices. Add that key to `CompanyEffects` |
-| CEO and style | `leader` on the company. The CEO's skill picks the officers |
+| Buying listed companies, or parts of one | `getTakeoverOffer`, then `delist` |
+| Mergers, or a rival's know-how for the owner | An action that changes both companies, or a factor in `getResearchCost` |
+| Extra money for a subsidiary | A budget in `management`, read by `getManagementCosts` |
 | Limited workers per region | A limit in the options of the hiring department |
 | Demand of companies for goods | A push source in `goodsMarket.ts` |
 | Contracts with a supplier | `suppliers` of a product line |
@@ -404,6 +422,8 @@ A bonus for a system that is not in the game yet is marked `dormant` in `BONUS_I
 **Good.** Append to `GOODS` in `src/data/goods.ts` with its recipe, then use it in other recipes or as `product` of a stock. To remove one, take it out of all three.
 
 **Industry, site or factory manager.** Append to `INDUSTRIES`, `SITE_TIERS` or `MANAGER_CANDIDATES` in `src/data/`. The good of an industry must exist. Never rename or delete a shipped industry or site. Managers can go.
+
+**CEO or job in a subsidiary.** Append to `CEO_CANDIDATES` or `MANAGEMENT_POSTS` in `src/data/management.ts`. A job needs a tree in `SKILL_TREES`, and a new duty is read with `getDutySkill`. Both can be deleted at any time. For a new kind of skill effect, add a key to `CompanyModifiers`, `BASE_COMPANY_MODIFIERS` and `COMPANY_BONUS_LABELS`.
 
 **Key person or job in a factory.** Append people to `KEY_CANDIDATES` or a job to `KEY_POSTS` in `src/data/keyPeople.ts`, with a duty that no other job has, and give the job a tree in `SKILL_TREES`. For a new kind of duty, extend `FactoryDuty` and read it with `getDutySkill`. A job can be deleted at any time.
 

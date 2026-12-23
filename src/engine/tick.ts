@@ -17,6 +17,7 @@ import { updateRecruits } from './recruits'
 import { repayRescue } from './rescue'
 import { planResearch } from './research'
 import { runScouting } from './scouting'
+import { runSubsidiaries } from './subsidiaries'
 import { processStaff } from './staff'
 import { updateStakes } from './stakes'
 import { processBankruptcies } from './stockMarket'
@@ -35,6 +36,7 @@ const STAGES: readonly TickStage[] = [
   planResearch,
   runDepartments,
   updateQuality,
+  runSubsidiaries,
   runFactories,
   processBankruptcies,
   processFoundings,

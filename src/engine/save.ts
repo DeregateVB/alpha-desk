@@ -23,6 +23,7 @@ import { REGIMES_BY_ID } from '../data/regimes'
 import { ROLES } from '../data/roles'
 import { SECTORS } from '../data/sectors'
 import { KEY_POSTS } from '../data/keyPeople'
+import { MANAGEMENT_POSTS } from '../data/management'
 import { SITE_TIERS_BY_ID } from '../data/sites'
 import { ARCHETYPES_BY_ID, CANDIDATES_BY_ID } from '../data/staff'
 import { WORKER_TIERS } from '../data/workers'
@@ -47,6 +48,7 @@ import type {
   FundState,
   EventsState,
   KeyPerson,
+  ManagementState,
   FactorySite,
   Find,
   FactoryState,
@@ -84,6 +86,7 @@ import { createCompanies } from './company'
 import { DEPARTMENTS } from './departments'
 import { getEventDefinition, isValidTarget } from './events'
 import { createFactory } from './factory'
+import { CEO_ROLE } from './management'
 import { MANAGER_SLOT } from './keyPeople'
 import { createFund } from './fund'
 import { clampGoodPrice, createGoods } from './goods'
@@ -655,6 +658,8 @@ function hydrateCompanies(raw: unknown, { stocks }: Market): Record<CompanyId, C
   for (const [id, entry] of Object.entries(saved)) {
     const { name, ownerId, revenueAnnual, netMargin, demandAnnual, leader, strain, trust } = toRecord(entry)
     const { lines, workers, departments, lossDays, fixedCostsAnnual, factory } = toRecord(entry)
+    const { management, groupIncome } = toRecord(entry)
+    const team = hydrateManagement(management)
     const listed = Object.hasOwn(companies, id) ? companies[id] : undefined
     if (!listed && typeof name !== 'string') continue
     const revenue = toNumber(revenueAnnual, listed?.revenueAnnual ?? 0, 0)
@@ -673,6 +678,10 @@ function hydrateCompanies(raw: unknown, { stocks }: Market): Record<CompanyId, C
       lossDays: Math.floor(toNumber(lossDays, 0, 0)),
       ...(toNumber(fixedCostsAnnual, 0, 0) > 0 && { fixedCostsAnnual: Number(fixedCostsAnnual) }),
       ...(isRecord(factory) && { factory: hydrateFactory(factory) }),
+      ...(team && { management: team }),
+      ...(isRecord(groupIncome) && {
+        groupIncome: { profit: toNumber(groupIncome.profit, 0), supply: toNumber(groupIncome.supply, 0) },
+      }),
     }
   }
   return dropBrokenOwners(companies)
@@ -700,17 +709,33 @@ function hydrateFactory(saved: RawRecord): FactoryState {
     ...fresh,
     sites,
     manager: hydrateKeyPerson(saved.manager, MANAGER_SLOT),
-    keyPeople: hydrateKeyPeople(saved.keyPeople),
+    keyPeople: hydrateKeyPeople(saved.keyPeople, KEY_POSTS),
     loan: toNumber(saved.loan, fresh.loan, 0),
     pace: toNumber(saved.pace, fresh.pace, 0),
   }
 }
 
+/** Without a sound CEO there is no team. */
+function hydrateManagement(raw: unknown): ManagementState | null {
+  const { ceo: savedCeo, team, reviewTick, rngState } = toRecord(raw)
+  const ceo = hydrateKeyPerson(savedCeo, CEO_ROLE)
+  if (!ceo) return null
+  return {
+    ceo,
+    team: hydrateKeyPeople(team, MANAGEMENT_POSTS),
+    reviewTick: toNumber(reviewTick, 0, 0),
+    rngState: toNumber(rngState, 1, 0) >>> 0,
+  }
+}
+
 /** Drops people whose job no longer exists. */
-function hydrateKeyPeople(raw: unknown): FactoryState['keyPeople'] {
+function hydrateKeyPeople(
+  raw: unknown,
+  posts: readonly { id: string }[],
+): Record<string, KeyPerson> {
   const saved = toRecord(raw)
-  const keyPeople: FactoryState['keyPeople'] = {}
-  for (const { id } of KEY_POSTS) {
+  const keyPeople: Record<string, KeyPerson> = {}
+  for (const { id } of posts) {
     const person = Object.hasOwn(saved, id) ? hydrateKeyPerson(saved[id], id) : null
     if (person) keyPeople[id] = person
   }

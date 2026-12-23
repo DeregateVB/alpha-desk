@@ -311,8 +311,16 @@ export function closeCompany(state: GameState, companyId: CompanyId): GameState 
     if (id !== companyId) companies[id] = forgetCompany(other, companyId)
   }
   const closed = { ...next, companies }
-  // Nobody knew a company without a stock, so its end is no news.
-  if (!wasListed) return closed
+  // Nobody knew a company without a stock, so its end is no news, except to its owner.
+  if (!wasListed) {
+    return getControl(state.companies, companyId) === 'subsidiary'
+      ? record(closed, {
+          kind: 'subsidiaryClosed',
+          subjectId: companyId,
+          label: `${company.name} went bankrupt`,
+        })
+      : closed
+  }
   return record(closed, {
     kind: 'bankrupt',
     subjectId: companyId,

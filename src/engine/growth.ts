@@ -39,6 +39,7 @@ import { record } from './journal'
 import { getFactoryModifiers } from './keyPeople'
 import { getMarket } from './listings'
 import { getRegime } from './macro'
+import { getDutySkill, getManagementModifiers } from './management'
 import { getControl } from './ownership'
 import { getQualityStrength } from './quality'
 import { forkRng, nextGaussian, nextUniform } from './rng'
@@ -134,7 +135,12 @@ export const getHandledGrowth = (company: CompanyState): number =>
     ? readCurve(HANDLED_GROWTH, company.factory.manager?.skill ?? MIN_SKILL) *
       ON_SITE_HANDLING *
       getFactoryModifiers(company.factory).growthMult
-    : readCurve(HANDLED_GROWTH, company.leader?.skill ?? AVERAGE_SKILL) * getAgility(company)
+    : readCurve(
+        HANDLED_GROWTH,
+        getDutySkill(company, 'growth') ?? company.leader?.skill ?? AVERAGE_SKILL,
+      ) *
+      getAgility(company) *
+      getManagementModifiers(company).growthMult
 
 /** The change per year that the company goes for, as a log, and what it can handle. */
 export function getPace(company: CompanyState, demand: number): { pace: number; handled: number } {

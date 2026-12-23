@@ -10,12 +10,14 @@ import {
   MIN_STAKE,
   STARTING_ORDERS,
   FOUNDER_TALENT,
+  STAKE_SALE_COST,
   RESEARCH_EFFORTS,
   TICKS_PER_DAY,
 } from '../data/config'
 import { EQUIPMENT_BY_ID } from '../data/equipment'
 import { INDUSTRIES_BY_ID } from '../data/industries'
 import { KEY_CANDIDATES, KEY_POSTS_BY_ID } from '../data/keyPeople'
+import { CEO_CANDIDATES } from '../data/management'
 import { MANAGER_CANDIDATES } from '../data/managers'
 import { SITE_TIERS_BY_ID } from '../data/sites'
 import type {
@@ -30,7 +32,9 @@ import type {
   FactoryState,
   GameSpeed,
   GameState,
+  GoodId,
   Holding,
+  KeyPerson,
   OfficeState,
   RuleSettings,
   SkillPlan,
@@ -62,6 +66,7 @@ import {
   MANAGER_SLOT,
 } from './keyPeople'
 import { getMarket } from './listings'
+import { CEO_ROLE, createManagement, replaceCeo } from './management'
 import { getEntryLevel } from './research'
 import { clampPrice } from './market'
 import { getModifiers } from './modifiers'
@@ -84,14 +89,23 @@ import { getJobSeekers, removeRecruit } from './recruits'
 import { cleanPlan, findBranch, followPlan, forgetBranch, getNextStep, getPointsIn, getResetCost, learnNext } from './skillTree'
 import { applyRescue, getRescueOffer } from './rescue'
 import { getMaxStake } from './scouting'
-import { findStake, getStakeSaleValue } from './stakes'
+import { forkRng } from './rng'
+import { findStake, getPrivateWorth, getStakeSaleValue } from './stakes'
 import { createStaffMember, isValidAssignment } from './staffMember'
 import { createInitialState } from './state'
 import { closeCompany, goPublic } from './stockMarket'
+import {
+  buysFrom,
+  getSubsidiaries,
+  getSupplies,
+  getTakeoverOffer,
+  lowersQuality,
+  withSupplier,
+} from './subsidiaries'
 import { getAvailableShares, getFloat } from './supply'
 import { getOrderImpact, maxAffordableShares, quoteBuy, quoteSell } from './trading'
 import { createWorkers } from './workforce'
-import { PLAYER_ID } from './ownership'
+import { changeOwner, getControl, PLAYER_ID } from './ownership'
 
 /**
  * Every player-driven change to the game goes through here. Actions are pure:
@@ -904,6 +918,158 @@ function changeMain(state: GameState, change: (company: CompanyState) => Company
     [main.id]: change(main.company),
   }
   return ok({ ...state, companies })
+}
+
+// Subsidiaries ----------------------------------------------------------------
+
+/**
+ * Buys all of a small company with the money of the player's own. Whoever ran it stays
+ * as CEO. The owner buys from it at once, unless its own products would get worse.
+ */
+export function takeOverCompany(state: GameState, id: CompanyId): ActionResult {
+  const main = getMainCompany(state)
+  if (!main) return fail(NO_COMPANY)
+  const offer = getTakeoverOffer(state, id)
+  if (!offer) return fail('This company is not for sale.')
+  const paid = pay(state, main.id, offer.price, 'Your company does not have enough cash.')
+  if (!paid.ok) return paid
+  const owned = changeOwner(paid.state.companies, id, main.id)
+  if (!owned) return fail('This company is not for sale.')
+  const seed = forkRng((state.rngState ^ state.tick) >>> 0).own
+  const management = createManagement(id, offer.company.leader, state.tick, seed)
+  const companies = { ...owned, [id]: { ...offer.company, ownerId: main.id, management } }
+  const linked = getSupplies(main.company, offer.company).reduce(
+    (owner, { goodId }) =>
+      owner.lines.some((line) => Object.hasOwn(line.suppliers, goodId)) ||
+      lowersQuality(state, owner, goodId, id)
+        ? owner
+        : withSupplier(owner, goodId, id),
+    main.company,
+  )
+  const next = { ...paid.state, companies: { ...companies, [main.id]: linked } }
+  return ok(record(next, { kind: 'takenOver', subjectId: id, label: offer.company.name }))
+}
+
+/** Sells a whole subsidiary for what it is worth now. Its CEO goes on without an owner. */
+export function sellSubsidiary(state: GameState, id: CompanyId): ActionResult {
+  const main = getMainCompany(state)
+  const company = findSubsidiary(state, id)
+  const account = main && getAccount(state, main.id)
+  if (!main || !account || !company) return fail(NO_SUBSIDIARY)
+  const { management: _gone, ...free } = company
+  const owner = getSupplies(main.company, company)
+    .filter(({ goodId }) => buysFrom(main.company, goodId, id))
+    .reduce((next, { goodId }) => withSupplier(next, goodId, null), main.company)
+  const cash = account.cash + getPrivateWorth(state, company) * (1 - STAKE_SALE_COST)
+  const companies = { ...state.companies, [id]: { ...free, ownerId: null }, [main.id]: owner }
+  return ok(setAccount({ ...state, companies }, { ...account, cash }))
+}
+
+/** The new CEO takes the place of the one before, and looks at the team at once. */
+export function hireCeo(state: GameState, id: CompanyId, personId: string): ActionResult {
+  const candidate = CEO_CANDIDATES.find((person) => person.id === personId)
+  if (!candidate) return fail('Unknown candidate.')
+  const employer = getSubsidiaries(state).find(
+    ({ company }) => company.management?.ceo.id === personId,
+  )
+  if (employer) return fail(`${candidate.name} already runs ${employer.company.name}.`)
+  const { boldness, ...profile } = candidate
+  return changeCeo(state, id, candidate.salaryAnnual * MANAGER_HIRE_COST, () => ({
+    ceo: createKeyPerson(profile, CEO_ROLE),
+    boldness,
+  }))
+}
+
+/**
+ * Makes one of the player's own people CEO. They leave their job in the factory. What they
+ * learned there does not help here, so they get their skill points back.
+ */
+export function sendAsCeo(state: GameState, id: CompanyId, slot: string): ActionResult {
+  const main = getMainCompany(state)
+  const person = main && getKeyPersonIn(main.factory, slot)
+  if (!person) return fail('Nobody has this job.')
+  const sent = changeCeo(state, id, 0, () => ({
+    ceo: { ...person, role: CEO_ROLE, perks: [], skillPlan: [] },
+    boldness: 0.5,
+  }))
+  if (!sent.ok) return sent
+  return changeFactory(sent.state, 0, (factory) => {
+    if (slot === MANAGER_SLOT) return { ...factory, manager: null }
+    const { [slot]: _gone, ...keyPeople } = factory.keyPeople
+    return { ...factory, keyPeople }
+  })
+}
+
+export function learnCeoSkill(state: GameState, id: CompanyId, branchId: string): ActionResult {
+  const ceo = findSubsidiary(state, id)?.management?.ceo
+  const branch = ceo && findBranch(ceo.role, branchId)
+  if (!ceo || !branch) return fail('Unknown person or branch.')
+  if (!getNextStep(ceo, branch)) return fail(`${ceo.name} has learned all of ${branch.name}.`)
+  const learned = learnNext(ceo, branch)
+  return learned ? setCeo(state, id, learned) : fail(`${ceo.name} needs more skill points.`)
+}
+
+/** Gives the points of a branch back, paid by the player's company. Switches the plan off. */
+export function resetCeoSkillBranch(state: GameState, id: CompanyId, branchId: string): ActionResult {
+  const main = getMainCompany(state)
+  const ceo = findSubsidiary(state, id)?.management?.ceo
+  const branch = ceo && findBranch(ceo.role, branchId)
+  if (!main || !ceo || !branch) return fail('Unknown person or branch.')
+  if (getPointsIn(ceo, branch) === 0) return fail(`${ceo.name} has not learned any of ${branch.name}.`)
+  const paid = pay(state, main.id, getKeyResetCost(ceo, branch), 'Your company does not have enough cash.')
+  return paid.ok ? setCeo(paid.state, id, { ...forgetBranch(ceo, branch), skillPlan: [] }) : paid
+}
+
+export function setCeoSkillPlan(state: GameState, id: CompanyId, plan: SkillPlan): ActionResult {
+  const ceo = findSubsidiary(state, id)?.management?.ceo
+  if (!ceo) return fail(NO_SUBSIDIARY)
+  return setCeo(state, id, followPlan({ ...ceo, skillPlan: cleanPlan(plan, ceo.role) }))
+}
+
+/** Where the player's company buys an input: from a subsidiary, or for null from anyone. */
+export function setSupplier(state: GameState, goodId: GoodId, id: CompanyId | null): ActionResult {
+  const main = getMainCompany(state)
+  if (!main) return fail(NO_COMPANY)
+  if (id !== null) {
+    const company = findSubsidiary(state, id)
+    if (!company) return fail(NO_SUBSIDIARY)
+    if (!getSupplies(main.company, company).some((supply) => supply.goodId === goodId)) {
+      return fail(`${company.name} makes nothing that you need.`)
+    }
+  }
+  return changeMain(state, (company) => withSupplier(company, goodId, id))
+}
+
+const NO_SUBSIDIARY = 'This company does not belong to you.'
+
+const findSubsidiary = ({ companies }: GameState, id: CompanyId): CompanyState | undefined =>
+  Object.hasOwn(companies, id) && getControl(companies, id) === 'subsidiary' ? companies[id] : undefined
+
+const setCompany = (state: GameState, id: CompanyId, company: CompanyState): ActionResult =>
+  ok({ ...state, companies: { ...state.companies, [id]: company } })
+
+/** The same CEO, who learned something. */
+function setCeo(state: GameState, id: CompanyId, ceo: KeyPerson): ActionResult {
+  const company = findSubsidiary(state, id)
+  if (!company?.management) return fail(NO_SUBSIDIARY)
+  return setCompany(state, id, { ...company, management: { ...company.management, ceo } })
+}
+
+/** A new CEO, for a price that the player's company pays. */
+function changeCeo(
+  state: GameState,
+  id: CompanyId,
+  cost: number,
+  find: () => { ceo: KeyPerson; boldness: number },
+): ActionResult {
+  const main = getMainCompany(state)
+  const company = findSubsidiary(state, id)
+  if (!main || !company?.management) return fail(NO_SUBSIDIARY)
+  const paid = pay(state, main.id, cost, 'Your company does not have enough cash.')
+  if (!paid.ok) return paid
+  const { ceo, boldness } = find()
+  const next = replaceCeo(company, ceo, state.tick)
+  return setCompany(paid.state, id, { ...next, leader: { skill: ceo.skill, boldness } })
 }
 
 /** Opens the player's hedge fund. Investors bring its money, and the firm pays for the licence. */
