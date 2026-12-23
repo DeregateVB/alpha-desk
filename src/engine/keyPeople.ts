@@ -15,6 +15,7 @@ import type {
   SkillBranch,
 } from '../types/game'
 import { followPlan, getPointsIn } from './skillTree'
+import { stackModifiers, stackMults } from './stacking'
 import { getXpToNextLevel } from './staffMember'
 
 /** The people who run a factory: how they learn, and what their skill trees do for it. */
@@ -79,8 +80,6 @@ const BASE_FACTORY_MODIFIERS: Readonly<FactoryModifiers> = {
   catchUpPriceMult: 1,
 }
 
-const KEYS = Object.keys(BASE_FACTORY_MODIFIERS) as (keyof FactoryModifiers)[]
-
 /** Asked many times a day, and a factory is replaced when it changes, never edited. */
 const known = new WeakMap<FactoryState, Readonly<FactoryModifiers>>()
 
@@ -89,20 +88,17 @@ export function getFactoryModifiers(factory: FactoryState | undefined): Readonly
   if (!factory) return BASE_FACTORY_MODIFIERS
   const before = known.get(factory)
   if (before) return before
-  const result = { ...BASE_FACTORY_MODIFIERS }
-  for (const { perks } of getKeyPeople(factory)) {
-    for (const id of perks) {
-      const modifiers = PERKS_BY_ID.get(id)?.factoryModifiers ?? {}
-      for (const key of KEYS) result[key] *= modifiers[key] ?? 1
-    }
-  }
+  const parts = getKeyPeople(factory).flatMap(({ perks }) =>
+    perks.flatMap((id) => PERKS_BY_ID.get(id)?.factoryModifiers ?? []),
+  )
+  const result = stackModifiers(BASE_FACTORY_MODIFIERS, parts)
   known.set(factory, result)
   return result
 }
 
 /** The wage with what the person has learned, but without what others do to it. */
 export const getKeySalary = ({ salaryAnnual, perks }: KeyPerson): number =>
-  perks.reduce((sum, id) => sum * (PERKS_BY_ID.get(id)?.modifiers.salaryMult ?? 1), salaryAnnual)
+  salaryAnnual * stackMults(perks.map((id) => PERKS_BY_ID.get(id)?.modifiers.salaryMult ?? 1))
 
 // Learning --------------------------------------------------------------------
 

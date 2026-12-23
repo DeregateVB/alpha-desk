@@ -106,6 +106,7 @@ Engine functions are pure: they return a new state and never mutate the one they
 | `src/engine/automation.ts` | The rule engine: cadence, triggers, sizing, orders, log |
 | `src/engine/automationRule.ts` | Checks and facts of one rule, shared by actions, saves and UI |
 | `src/engine/modifiers.ts` | Combines all bonuses |
+| `src/engine/stacking.ts` | How bonuses of one kind stack, for every pipeline |
 | `src/engine/actions.ts`, `trading.ts` | Player actions, trade pricing |
 | `src/engine/state.ts`, `save.ts` | New game, persistence |
 | `src/engine/store.ts` | Live state, game loop, autosave, snapshots |
@@ -380,7 +381,7 @@ Where the next parts go:
 
 ## Modifier pipeline
 
-`getModifiers(state)` starts at `BASE_MODIFIERS` and applies every entry in `MODIFIER_SOURCES`. `...Mult` keys multiply. Keys in `OFFSET_KEYS` add. To connect a system, add a source. The UI shows each source on its own with `getSourceModifiers`.
+`getModifiers(state)` starts at `BASE_MODIFIERS` and applies every entry in `MODIFIER_SOURCES`. `...Mult` keys are factors and stack by the rules below. Keys in `OFFSET_KEYS` are plain sums. To connect a system, add a source. The UI shows each source on its own with `getSourceModifiers`.
 
 ```ts
 const equipmentModifiers: ModifierSource = (state) =>
@@ -392,6 +393,13 @@ const MODIFIER_SOURCES = {
   equipment: equipmentModifiers,
 } satisfies Record<string, ModifierSource>
 ```
+
+**Stacking.** `stacking.ts` is the only place that knows how bonuses of one kind stack. The firm, a person, a factory, a subsidiary and a site all use it, so never multiply bonuses by hand.
+
+- The data says what a bonus does alone, as a factor. Gains add up: ten times `1.1` is `2`. Cuts add up as what they divide by: twice `0.5` leaves a third, and nothing ever reaches zero.
+- A chance or a share that bonuses can raise goes through `capChance`, which stops at `MAX_CHANCE`.
+- Pipelines still multiply with each other, such as the XP of the firm and the own XP of a person. Keep it at one pipeline per kind of owner, or bonuses explode again.
+- Not built yet: bonuses that multiply after all, for key steps and very rare perks (a second list of factors in `stackMults`), and a cap of its own for each chance.
 
 To add a new kind of bonus, add the key to `GameModifiers` and `BASE_MODIFIERS`, then use it in the stage it affects and list it in `BONUS_INFO` in `selectors.ts`. An additive key also goes in `OFFSET_KEYS`.
 

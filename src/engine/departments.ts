@@ -40,6 +40,7 @@ import { getDutySkill as getManagerSkill } from './management'
 import { getLineQuality, getQualityStrength } from './quality'
 import { getResearchCost, getUsualResearch } from './research'
 import { forkRng } from './rng'
+import { capChance } from './stacking'
 import { changeWorkers, countWorkers, getWorkersNeeded } from './workforce'
 
 /**
@@ -98,7 +99,7 @@ const hiring: Department = {
     const size = Math.max(count, getWorkersNeeded(company))
     const { profitAnnual } = getResults(state, company)
     const { trainedHiresMult, hireCostMult } = getFactoryModifiers(company.factory)
-    const trainedShare = Math.min(1, readCurve(TRAINED_HIRES, skill) * trainedHiresMult)
+    const trainedShare = capChance(readCurve(TRAINED_HIRES, skill) * trainedHiresMult)
     return HIRING_STEPS.flatMap((step) => {
       const people = Math.max(1, Math.round(size * step))
       return [people, -Math.min(people, count)].map((change) => {
