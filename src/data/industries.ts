@@ -1,0 +1,82 @@
+import type { IndustryDefinition } from '../types/game'
+
+/**
+ * What the player's own company can make. The industries are different on purpose,
+ * and some are simply better once they run. A new one needs a good from `GOODS`:
+ * its recipe decides which prices hurt, and how much work people do. Never rename
+ * or remove a shipped id, because saved companies refer to it.
+ *
+ * `netMargin` is before the costs of sites, lines, the manager and the loan.
+ */
+export const INDUSTRIES: readonly [IndustryDefinition, ...IndustryDefinition[]] = [
+  {
+    id: 'clothing',
+    name: 'Clothing',
+    description: 'The cheapest way to start. It lives from many hands, so a good manager matters most here.',
+    goodId: 'clothing',
+    netMargin: 0.2,
+    foundingLoan: 900_000,
+    marketAnnual: 120_000_000,
+    permitTimeMult: 0.7,
+    line: { name: 'Sewing line', cost: 130_000, revenueAnnual: 800_000, area: 150, upkeepAnnual: 8_000, buildDays: 5 },
+  },
+  {
+    id: 'food',
+    name: 'Food and drinks',
+    description: 'A steady business with thin margins. Harvests and transport decide what is left.',
+    goodId: 'food',
+    netMargin: 0.18,
+    foundingLoan: 1_200_000,
+    marketAnnual: 250_000_000,
+    permitTimeMult: 1,
+    line: { name: 'Filling line', cost: 220_000, revenueAnnual: 1_000_000, area: 200, upkeepAnnual: 15_000, buildDays: 8 },
+  },
+  {
+    id: 'car-parts',
+    name: 'Car parts',
+    description: 'Supplies the makers of cars. A solid middle way that depends on the price of metals.',
+    goodId: 'car-parts',
+    netMargin: 0.2,
+    foundingLoan: 1_800_000,
+    marketAnnual: 400_000_000,
+    permitTimeMult: 1,
+    line: { name: 'Press line', cost: 420_000, revenueAnnual: 1_500_000, area: 250, upkeepAnnual: 30_000, buildDays: 12 },
+  },
+  {
+    id: 'electronics',
+    name: 'Electronics',
+    description: 'Earns a lot on little space, but the lines are expensive and chips have to be bought.',
+    goodId: 'electronics',
+    netMargin: 0.22,
+    foundingLoan: 2_500_000,
+    marketAnnual: 800_000_000,
+    permitTimeMult: 1,
+    line: { name: 'Assembly line', cost: 700_000, revenueAnnual: 2_000_000, area: 180, upkeepAnnual: 45_000, buildDays: 12 },
+  },
+  {
+    id: 'medicine',
+    name: 'Medicine',
+    description: 'The best margins of all. Permits take three times as long, and the first loan weighs heavily.',
+    goodId: 'medicine',
+    netMargin: 0.32,
+    foundingLoan: 6_000_000,
+    marketAnnual: 1_000_000_000,
+    permitTimeMult: 3,
+    line: { name: 'Clean room', cost: 1_600_000, revenueAnnual: 3_000_000, area: 250, upkeepAnnual: 70_000, buildDays: 25 },
+  },
+  {
+    id: 'cars',
+    name: 'Cars',
+    description: 'An end product that needs a large site from the first day. Slow and heavy, but huge.',
+    goodId: 'cars',
+    netMargin: 0.24,
+    foundingLoan: 16_000_000,
+    marketAnnual: 3_000_000_000,
+    permitTimeMult: 1.5,
+    line: { name: 'Car line', cost: 5_000_000, revenueAnnual: 12_000_000, area: 2_500, upkeepAnnual: 300_000, buildDays: 30 },
+  },
+]
+
+export const INDUSTRIES_BY_ID: ReadonlyMap<string, IndustryDefinition> = new Map(
+  INDUSTRIES.map((industry) => [industry.id, industry]),
+)

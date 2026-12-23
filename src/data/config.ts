@@ -197,6 +197,21 @@ export const SEVERANCE_COST = 0.06
 /** How impressive an advanced course looks. 1 = worth its price, whatever it brings. */
 export const COURSE_APPEAL = 1.5
 
+// Factories.
+/** Orders that a new company starts with, as a share of what one line makes. */
+export const STARTING_ORDERS = 0.5
+/** Orders that come with every new line, as a share of what it makes. The rest is won over time. */
+export const NEW_LINE_ORDERS = 0.7
+export const LOAN_INTEREST_ANNUAL = 0.06
+/** Paces that a manager can run the lines at. */
+export const LINE_PACES: readonly number[] = [0.25, 0.5, 0.75, 1, 1.25, 1.5]
+/** Upkeep of a line rises with its pace to this power, because it wears out faster. */
+export const PACE_WEAR = 3
+export const PRODUCTION_INTERVAL_DAYS = 5
+/** Paid once to hire a manager, as a share of the yearly wage. */
+export const MANAGER_HIRE_COST = 0.1
+export const MAX_COMPANY_NAME_LENGTH = 24
+
 // Joining and leaving the stock market.
 /** First price of one share. The number of shares follows from the company's size. */
 export const IPO_SHARE_PRICE = 20
