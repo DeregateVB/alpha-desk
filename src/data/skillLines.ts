@@ -211,13 +211,13 @@ export const SKILL_LINES: readonly SkillLine[] = [
         id: 'line-star-good-timing',
         name: 'Good timing',
         description: 'Some people just have it.',
-        modifiers: { momentMult: 1.2 },
+        modifiers: { momentMult: 1.3 },
       }),
       step(2, {
         id: 'line-star-gut-feeling',
         name: 'Gut feeling',
         description: 'Cannot explain it, and is right anyway.',
-        modifiers: { momentMult: 1.25 },
+        modifiers: { momentMult: 1.4 },
       }),
       ...fork(
         3,
@@ -226,7 +226,7 @@ export const SKILL_LINES: readonly SkillLine[] = [
           id: 'line-star-all-in',
           name: 'All in',
           description: 'Waits for the big moment, and lives for it.',
-          modifiers: { momentMult: 1.5, burnoutRateMult: 1.2 },
+          modifiers: { momentMult: 1.7, burnoutRateMult: 1.2 },
         },
         {
           id: 'line-star-shared-luck',
@@ -240,7 +240,7 @@ export const SKILL_LINES: readonly SkillLine[] = [
         id: 'line-star-fortune',
         name: 'Child of fortune',
         description: 'Casinos ask this person to stay away.',
-        modifiers: { momentMult: 1.6 },
+        modifiers: { momentMult: 1.9 },
       }),
     ],
   },

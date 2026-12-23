@@ -256,7 +256,7 @@ export const PEOPLE = {
     needs: 'feature:skillLines',
     short: 'A branch of their own that people find in themselves at work. Nobody knows it when you hire them.',
     more: [
-      'It is an extra way to spend the same points, so it never makes anyone worse.',
+      'It is an extra way to spend the same points, so nobody has to use it.',
       'Someone who becomes a CEO finds another one, because a new job brings out another side.',
     ],
     sums: [`It shows somewhere between level ${LINE_LEVELS.min} and ${LINE_LEVELS.max}. Rare lines are as seldom as rare perks.`],

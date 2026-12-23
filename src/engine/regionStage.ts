@@ -3,18 +3,12 @@ import {
   LEADER_LINE_YEARS,
   LEADER_REVIEW_DAYS,
   OFFICER_CASH_SHARE,
-  TEAM_GROWTH_YEARS,
   TICKS_PER_DAY,
-  WORKER_WAGE_ANNUAL,
 } from '../data/config'
 import { KEY_POSTS } from '../data/keyPeople'
-import { TRAINED_HIRES } from '../data/skillCurves'
-import { WORKER_TIERS } from '../data/workers'
 import type {
-  CompanyState,
   FactoryManager,
   FactorySite,
-  FactoryState,
   GameModifiers,
   GameState,
   KeyPerson,
@@ -25,9 +19,7 @@ import type {
 import { getAccount } from './accounts'
 import { buyLines, hireKeyPerson, hireManager, setKeySkillPlan } from './actions'
 import { getKeyCandidates, getLeaderLeanings } from './candidates'
-import { getResults } from './company'
-import { getQuitRate } from './conditions'
-import { decide, readCurve, type Leanings, type Option, type Reason } from './decision'
+import { decide, type Leanings, type Option, type Reason } from './decision'
 import {
   countAllLines,
   getMainCompany,
@@ -40,13 +32,13 @@ import {
 import { getHandledGrowth } from './growth'
 import { record } from './journal'
 import { getInsight } from './insight'
-import { createKeyPerson, getKeyHireCost, getKeyPersonIn, MANAGER_SLOT, setKeyPerson } from './keyPeople'
+import { createKeyPerson, getKeyHireCost, getKeyPersonIn, MANAGER_SLOT } from './keyPeople'
 import { createMind, explain, followTrust, getLeanings } from './minds'
-import { getDutySkill, getMainSite, getPlantName } from './plants'
+import { getMainSite, getPlantName } from './plants'
 import { findLine, getLineDemand } from './products'
 import { getRegionSites, getRegionState, LED_REGIONS } from './regions'
 import { getOwnPath, getSkillTree } from './skillTree'
-import { countWorkers, getPeopleNeeded } from './workforce'
+import { getYearlyWorth, withPerson } from './teamWorth'
 import { onlyOn } from './switches'
 import { getBornTraits, getKnownTraits } from './traits'
 
@@ -70,49 +62,6 @@ const getPulls = (leader: KeyPerson): Leanings => getLeanings(getLeaderLeanings(
 
 const say = (leader: KeyPerson, reason: Reason): string =>
   explain(reason, getLeaderLeanings(leader), getMind(leader))
-
-/** As if hiring keeps up, or a better boss would only make people stand around. */
-function withEnoughWorkers(company: CompanyState): CompanyState {
-  const { workers } = company
-  const count = workers ? countWorkers(workers) : 0
-  if (!workers || count === 0) return company
-  const change = getPeopleNeeded(company) / count
-  return {
-    ...company,
-    workers: Object.fromEntries(Object.entries(workers).map(([id, people]) => [id, people * change])),
-  }
-}
-
-/** What trained people are worth on top of their wage, in wages of a newly hired one. */
-const [NEW, TRAINED = NEW] = WORKER_TIERS
-const TRAINED_GAIN = TRAINED.output - NEW.output - (TRAINED.wage - NEW.wage)
-
-/**
- * What the company is worth per year with the people it has, to compare teams. It asks the
- * normal rules, so whatever a person or a skill step changes counts by itself.
- */
-function getYearlyWorth(state: GameState, before: CompanyState): number {
-  const company = withEnoughWorkers(before)
-  const { factory, workers, revenueAnnual, netMargin, demandAnnual } = company
-  if (!factory) return 0
-  const room = Math.max(0, Math.log(demandAnnual / revenueAnnual)) || 0
-  const growth = Math.min(room, getHandledGrowth(company))
-  const margin = Math.max(0, netMargin) * revenueAnnual
-  // Everyone who quits or joins is replaced by someone whom the hiring managers pick.
-  const picked = readCurve(TRAINED_HIRES, getDutySkill(factory, 'hiring') ?? 0)
-  const joining = (workers ? countWorkers(workers) : 0) * (getQuitRate(factory) + growth)
-  const hires = joining * picked * TRAINED_GAIN * WORKER_WAGE_ANNUAL * TEAM_GROWTH_YEARS
-  return getResults(state, company, 0).profitAnnual + margin * growth * TEAM_GROWTH_YEARS + hires
-}
-
-/** The company as if someone had a job. */
-const withPerson = (
-  company: CompanyState,
-  factory: FactoryState,
-  slot: string,
-  siteId: number,
-  person: KeyPerson,
-): CompanyState => ({ ...company, factory: setKeyPerson(factory, slot, siteId, person) })
 
 interface Vacancy {
   slot: string

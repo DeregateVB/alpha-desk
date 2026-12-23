@@ -108,10 +108,12 @@ Engine functions are pure: they return a new state and never mutate the one they
 | `src/engine/briefing.ts`, `briefingView.ts` | The report for a player who comes back: when it opens and what it compares with, and what it says |
 | `src/engine/afk.ts` | AFK mode: what goes on while the player is away, and what it brings |
 | `src/engine/devMode.ts` | Dev mode, and the speeds that the player can pick |
+| `src/engine/worlds.ts` | Which worlds and tabs there are, and which tab belongs where |
 | `src/engine/switches.ts`, `switchList.ts` | Turns features and single entries off, and the names of all that can be |
 | `src/engine/tips.ts` | Analysts who follow the news: early tips, opinions and rumours |
 | `src/engine/companyPage.ts` | What the player can look up about a company |
 | `src/engine/influence.ts`, `happenings.ts` | Who had a part in what somebody else did, and the line about what just happened |
+| `src/engine/teamWorth.ts` | What the people of a factory are worth to it, for leaders who hire and for the player |
 | `src/engine/decision.ts` | How skill turns options into a choice |
 | `src/engine/minds.ts` | People with minds of their own: what the player asks them for, and how far they trust the player |
 | `src/engine/person.ts` | Bonuses of one person |
@@ -196,6 +198,17 @@ In AFK mode `runAfkTick` runs instead of all of these.
 - P/E stays the usual number, because players know it from real markets.
 - Rules keep market days in the save, and the fields show them as seconds. That only works while a market day is one second.
 - `tests/realTime.test.ts` looks for calendar words in the code of the game.
+
+## Worlds and tabs
+
+- Peter's rule: the trading firm and the company are two worlds that share no money. The player looks at one at a time and sees only its tabs, people and numbers.
+- `src/data/tabs.ts` is the only list of worlds and tabs. `src/components/screens.tsx` says what each tab shows, and `src/engine/worlds.ts` answers which tab belongs where. `App.tsx` names no tab except those that a notice opens.
+- What belongs to nobody, such as news and the companies to look up, has `EVERYWHERE` as its worlds.
+- `openTab` of `Navigation` also changes the world if it has to, so anything can send the player to any tab.
+- The header shows the numbers of the open world, from `STATS` in `TopHud.tsx`. Never show money of one world in the other.
+- A tab of every world gets `world` and shows only what belongs to it, such as the news without the firm's analysts.
+- The briefing speaks about the open world: `world` on `FIGURES` and `HIGHLIGHT_KINDS`, and the tab of a decision. It only counts what waits in the other one.
+- A third world is one entry in `WORLDS` and one in `STATS`.
 
 ## Accounts
 
@@ -436,7 +449,7 @@ Where the next parts go:
 - A closed game stands still, and a background tab goes on. So the briefing covers the time since the player closed the last one (`briefing.look`). It opens after `BRIEFING_MIN_DAYS`: in a new visit since that look, and in a background tab since the player left.
 - It only reads the game. Each part is a list: `FIGURES` for the numbers, `HIGHLIGHT_KINDS` for journal entries and `DECISIONS` for what needs the player, both in order of importance. A new system adds one entry. A decision names the tab to open, and goes away by itself once it is done.
 - Highlights come from the journal, which keeps `JOURNAL_LENGTH` entries. After a very long time they only cover the end of it, while figures and people cover all of it.
-- To remove it, delete the two files, `Briefing.tsx`, the slice, `hydrateBriefing`, `closeBriefing`, `offerBriefing` in `store.ts` and the `BRIEFING_...` constants. `TabId` can stay.
+- To remove it, delete the two files, `Briefing.tsx`, the slice, `hydrateBriefing`, `closeBriefing`, `offerBriefing` in `store.ts` and the `BRIEFING_...` constants.
 - Peter decided that no time passes while the game is closed. AFK mode takes that place, and its end opens the briefing.
 
 ## AFK mode
@@ -482,7 +495,8 @@ Where the next parts go:
 - Another way to help is an id in `ContributionKind`, an entry in `CONTRIBUTIONS` in `src/data/contributions.ts`, and a call where it happens. It can be deleted again: saves drop unknown kinds.
 - The line on every tab shows what mattered most in the last `HAPPENING_DAYS`. Another part of the game joins with one entry in `HAPPENING_SOURCES`.
 - To remove it, delete both engine files, the registry, `Contributions.tsx`, `JustHappened.tsx`, the slice and `parts`.
-- Not built yet: people outside `state.staff` (`hydrateInfluence` and `getTeamwork` look names up there), the risk officer's stops, trades that an analyst talked someone out of (they leave no trade behind), and the factory.
+- Not built yet: people outside `state.staff` (`hydrateInfluence` and `getTeamwork` look names up there), the risk officer's stops, trades that an analyst talked someone out of (they leave no trade behind), and moments in the factory for the line on every tab.
+- In a factory people work all the time instead of making single choices. So `getPersonWork` in `teamWorth.ts` compares the company with and without each person, by the normal rules, and the job card shows what changes. It counts only the traits that the player knows of, or it would give hidden sides away. A new effect is one entry in `WORK_EFFECTS`. Money alone would hide people such as the head of research, whose work pays off later.
 
 ## Minds and wishes
 
@@ -600,7 +614,7 @@ Levels run to 99 for everyone who learns: the staff, key people in a factory and
 - Which line, and when, follows from the id of a person and their job (`skillLines.ts`). So nothing is saved before. Once found, it is written into `line`, and new lines change nobody.
 - `findOutLine` is the only place that uses the hidden part. The UI only says that there is something (`hasHiddenLine`).
 - `getOwnBranches` is the tree of the job plus the line. Ask it for a person, and `getSkillTree` for a job.
-- A line is an extra way to spend the same points, so a bad one never makes a person worse. Lines may do what no tree does, such as luck with special moments, or help beyond the own job.
+- A line is an extra way to spend the same points, so nobody has to use it. Lines may do what no tree does, such as luck with special moments, or help beyond the own job.
 - Whoever becomes a CEO finds another line, because a new job brings out another side.
 - The `skill-lines` scenario checks that no line of a trader is a money machine. The other jobs have no such check yet.
 - To remove them, delete the two files, `line`, `findOutLine` in the stages, the `lineFound` journal kind, the scenario and what the compiler then finds.
@@ -780,6 +794,8 @@ Peter's rule: everything gets a hint on hover and a page in the wiki that also t
 
 ## How to add things
 
+**Tab.** Append to `TABS` in `src/data/tabs.ts` with its `worlds`, and add its screen to `SCREENS` in `src/components/screens.tsx`. To remove one, delete both, and what the compiler then finds.
+
 **Feature.** Append it to `FEATURES`, then ask for it as described in "Switches". A new registry gets a word in `SwitchKind` and a group in `SWITCH_GROUPS`.
 
 **Stock.** Append one line to `LISTED_STOCKS` in `src/data/stocks.ts`. It needs a sector from `SECTORS` and a `product` from `GOODS`. The logo comes from the sector until `public/sprites/assets/<id>.png` exists.
@@ -853,7 +869,8 @@ Peter's rule: everything gets a hint on hover and a page in the wiki that also t
 - Work on a short-lived branch: `feat/...`, `fix/...` or `chore/...`. Keep `main` playable.
 - Use Conventional Commits, such as `feat: add trader hiring`. One logical change per commit, and explain why in the body when it is not obvious.
 - Run all checks before committing, and review `git diff --staged`.
-- Right before a merge, merge `origin/main` into the branch, run `npm run build` on a clean `git status`, and wait for the `build` check on GitHub. Several people merge at the same time, and a file that was never committed only breaks the build for everyone else.
+- Right before a merge, merge the latest `origin/main` into the branch, then run `npm run build` and `npm test` on that with a clean `git status`, and wait for the `build` check on GitHub. Check the balance of whatever changes numbers. If `main` moves meanwhile, start again: two branches that each pass alone can break the build together.
+- After a merge, check that the production deployment of `alpha-desk` on Vercel is ready. If it failed, fix that before anything else, because players only get the newest version from there.
 - Keep balance changes apart from engine changes.
 - Never commit `node_modules`, `dist`, `.env` or secrets. Commit `package-lock.json`.
 - Never force-push `main`.

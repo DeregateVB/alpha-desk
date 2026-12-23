@@ -1,4 +1,5 @@
 import { BRIEFING_MIN_DAYS, TICKS_PER_DAY } from '../data/config'
+import type { WorldId } from '../data/tabs'
 import type { BriefingLook, BriefingState, GameState, StaffMember } from '../types/game'
 import { getResults } from './company'
 import { getMainCompany } from './factory'
@@ -17,6 +18,7 @@ type ReadableState = Omit<GameState, 'briefing'>
 
 export interface BriefingFigure {
   label: string
+  world: WorldId
   /**
    * `money` shows the amount and its change. `growth` shows only the change, in percent.
    * `rate` is a yearly amount, shown for the time that all rates are shown for.
@@ -30,11 +32,13 @@ export interface BriefingFigure {
 export const FIGURES: Readonly<Record<string, BriefingFigure>> = {
   firm: {
     label: 'Trading firm',
+    world: 'firm',
     kind: 'money',
     read: (state) => getAccountWorth(state, state.accounts.firm) - getRescueDebt(state),
   },
   company: {
     label: `My company, profit ${RATE_PERIOD.long}`,
+    world: 'company',
     kind: 'rate',
     read: (state) => {
       const main = getMainCompany(state)
@@ -43,6 +47,7 @@ export const FIGURES: Readonly<Record<string, BriefingFigure>> = {
   },
   fund: {
     label: 'My fund, return',
+    world: 'firm',
     kind: 'growth',
     read: (state) => (state.fund ? getUnitPrice(state) : null),
   },

@@ -20,7 +20,7 @@ export const BASICS = {
     short: 'You run a business. You pick the people, and they do the work.',
     more: [
       'The people who work for you decide for themselves. You choose who gets which job, how much money they may use and what they learn. How good their choices are depends on their skill.',
-      'There are two ways to grow: a trading firm that invests money, and a company of your own that makes things. Each has its own money.',
+      'There are two ways to grow: a trading firm that invests money, and a company of your own that makes things. Each has its own money, people and tabs. The two buttons at the top switch between them. News, companies and this wiki are the same in both.',
       'Whatever has a dotted line has a hint. Point at it, or tap it on a touch screen. For a button on a touch screen, keep your finger on it.',
     ],
     related: ['skill', 'decisions', 'accounts'],

@@ -147,7 +147,8 @@ const VIEWS: readonly ((state: GameState) => unknown)[] = [
   getMaterialsView,
   getScoutingView,
   getFundView,
-  getBriefingView,
+  (state) => getBriefingView(state, 'firm'),
+  (state) => getBriefingView(state, 'company'),
 ]
 
 /** A save cannot tell an id that was deleted from one that never existed. */
