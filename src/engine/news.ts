@@ -7,6 +7,7 @@ import type {
   GameState,
   JournalEntry,
   JournalKind,
+  StockDefinition,
 } from '../types/game'
 import { getEventDefinition, isHit } from './events'
 import { getAssetLabel, getMarket } from './listings'
@@ -75,13 +76,14 @@ function getTone({ priceMove = 0, revenueMult = 1, marginMult = 1 }: EventEffect
 const getStoryTone = (definition: GameEventDefinition | undefined): NewsTone =>
   definition?.effects[0] ? getTone(definition.effects[0]) : 'mixed'
 
-/** Events that run now, newest first. */
-export function getActiveNews(state: GameState): ActiveNews[] {
+/** Events that run now, newest first. With `about`, only those that hit that stock. */
+export function getActiveNews(state: GameState, about?: StockDefinition): ActiveNews[] {
   const { holdings } = state.accounts.firm
   return state.events.active.toReversed().flatMap((event) => {
     const definition = getEventDefinition(event.eventId)
     if (!definition) return []
     const targets = definition.effects.map((effect) => effect.on ?? event.target)
+    if (about && !targets.some((target) => isHit(target, about))) return []
     return {
       id: event.id,
       title: definition.name,
@@ -124,12 +126,16 @@ const NEWS_KINDS: Partial<
   }),
 }
 
-/** Older news from the journal, newest first, without the events that still run. */
-export function getPastNews(state: GameState): PastNews[] {
+/**
+ * Older news from the journal, newest first, without the events that still run.
+ * With `about`, only news of that company and its sector.
+ */
+export function getPastNews(state: GameState, about?: StockDefinition): PastNews[] {
   const running = new Set(state.events.active.map((e) => `${e.eventId}@${e.startedTick}`))
   return state.journal
     .flatMap((entry): PastNews[] => {
       const { kind, subjectId, label, targetId, tick } = entry
+      if (about && targetId !== about.id && targetId !== about.sector) return []
       const read = NEWS_KINDS[kind]
       if (!read || (kind === 'eventStarted' && running.has(`${subjectId}@${tick}`))) return []
       return [

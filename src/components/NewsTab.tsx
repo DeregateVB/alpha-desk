@@ -1,4 +1,4 @@
-import { getActiveNews, getPastNews, type ActiveNews } from '../engine/news'
+import { getActiveNews, getPastNews, type ActiveNews, type PastNews } from '../engine/news'
 import type { GameSnapshot } from '../engine/store'
 import { formatMoney } from './format'
 import { NewsTone } from './NewsTone'
@@ -28,27 +28,33 @@ export function NewsTab({ snapshot }: { snapshot: GameSnapshot }) {
       <section aria-labelledby="news-past">
         <h2 id="news-past" className="mb-3 text-sm font-semibold">Earlier</h2>
         {past.length === 0 && <p className="text-sm text-muted">No earlier news yet.</p>}
-        <ul className="text-sm">
-          {past.map((news) => (
-            <li key={news.key} className="flex items-baseline gap-3 border-b border-line py-2">
-              <div className="grow">
-                <div>{news.title}</div>
-                <div className="text-xs">
-                  <NewsTone tone={news.tone}>{news.targetName ?? 'New market phase'}</NewsTone>
-                </div>
-              </div>
-              <span className="text-xs whitespace-nowrap text-muted tabular-nums">
-                {countDays(news.daysAgo)} ago
-              </span>
-            </li>
-          ))}
-        </ul>
+        <PastNewsList past={past} />
       </section>
     </div>
   )
 }
 
-function NewsCard({ news }: { news: ActiveNews }) {
+export function PastNewsList({ past }: { past: readonly PastNews[] }) {
+  return (
+    <ul className="text-sm">
+      {past.map((news) => (
+        <li key={news.key} className="flex items-baseline gap-3 border-b border-line py-2">
+          <div className="grow">
+            <div>{news.title}</div>
+            <div className="text-xs">
+              <NewsTone tone={news.tone}>{news.targetName ?? 'New market phase'}</NewsTone>
+            </div>
+          </div>
+          <span className="text-xs whitespace-nowrap text-muted tabular-nums">
+            {countDays(news.daysAgo)} ago
+          </span>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+export function NewsCard({ news }: { news: ActiveNews }) {
   return (
     <li className="rounded border border-line bg-panel px-4 py-3">
       <div className="flex items-baseline gap-3">
