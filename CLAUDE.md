@@ -8,6 +8,7 @@ npx tsc --noEmit   # type check
 npm test           # content checks and engine tests
 npm run build      # type check + production build
 npm run balance    # play many games without the screen and report on the balance
+npm run desktop    # play in the desktop app (once: npm --prefix desktop install)
 ```
 
 All three checks must pass before every commit.
@@ -116,10 +117,12 @@ Engine functions are pure: they return a new state and never mutate the one they
 | `src/engine/stacking.ts` | How bonuses of one kind stack, for every pipeline |
 | `src/engine/actions.ts`, `trading.ts` | Player actions, trade pricing |
 | `src/engine/state.ts`, `save.ts` | New game, persistence |
+| `src/engine/saveStorage.ts` | Where saves are kept: in the browser, or as files of the desktop app |
 | `src/engine/store.ts` | Live state, game loop, autosave, snapshots |
 | `src/engine/selectors.ts` | Derived values for the UI |
 | `tests/` | Vitest. `content.test.ts` checks every registry |
 | `balance/` | Balance tool for developers. Never part of the game |
+| `desktop/` | The Windows app around the web build. Never part of the game |
 | `src/components/` | UI. `Sprite.tsx` is the only way to show a game image |
 
 ## Tick pipeline
@@ -256,7 +259,7 @@ Every company runs on the same model: the player's own, a subsidiary, a supplier
 - A leader is a key person with the slot `leader:<region>` (`getLeaderSlot`). So hiring, learning, letting go and candidates use the normal actions. `factory.regions` holds the leader, the next review and their own luck.
 - A leader counts in three ways: their skill in all plants there (`REGION_LEADERSHIP`), their skill tree for the same plants, and their choices.
 - What they choose is in `regionStage.ts`. Every `LEADER_REVIEW_DAYS` they fill vacant jobs with `decide`, valued by `getYearlyWorth` with the normal rules, and plan what those people learn. They never let anyone go and never touch the main plant.
-- `LEANINGS` is where leaders differ besides skill. An entry is what pulls them toward a candidate against the facts, such as their `wageTaste`. A wish of the player, a friendship or a quarrel is one more entry.
+- `getLeanings` in `regionStage.ts` is where leaders differ besides skill. It adds up what they are drawn to, now only their character (`leanings` in `LEADER_CANDIDATES`). A wish of the player, a friendship or a quarrel is one more source for `addLeanings`.
 - The `region-leaders` scenario checks that large plants need a leader, that a better one is worth more there, and that the best one is too expensive for small plants.
 - To remove leaders, delete `regionStage.ts`, their part of `regionView.ts`, `fromLeader`, `LEADER_CANDIDATES`, the tree and the scenario. Regions go on without them.
 - Not built yet: leaders who buy lines or build plants with a budget (a step in `reviewRegion`), who replace or promote people, wishes that the player can give them, customers and workers per region (`finishWork` and the hiring department), and more regions.
@@ -431,7 +434,10 @@ Where the next parts go:
 - `judge` is one guess, such as an analyst's price target.
 - `temptation` on an option is what it wrongly seems to be worth on top, such as a stock that just ran up. Beginners fall for it, and the best see through it.
 - `skill` on an option replaces the person's own, for example where an analyst helps.
-- Traders are the first to use it. See "Trading desk".
+- `Leanings` are what a person is drawn to, whatever it is worth. An option says in `leans` which way it goes, and `decide` takes the leanings of the person. Character and what the player asks for are both leanings, joined by `addLeanings`. So the player nudges people and never forces them.
+- `picked.reason` says what spoke for a choice most, so that people can tell why they did it.
+- Only leaders of regions have leanings so far (`getLeaderLeanings`). More belong in one list of sources in a file of their own (character, and what the player asks for), so that no stage knows where a leaning comes from. A new direction is one word in `LeaningId`.
+- Everyone who decides uses this: traders, risk officers, office managers, analysts, officers of companies and CEOs. A new kind of leader does too.
 
 ## Modifier pipeline
 
@@ -564,6 +570,23 @@ A bonus for a system that is not in the game yet is marked `dormant` in `BONUS_I
 - A regime rule acts once per regime (`lastRegimeTick`). Once the next shift is in sight, the current regime no longer counts.
 - `sweepableDividends` of an account collects dividends paid as cash, only while a sweep rule is on.
 
+## Browser and desktop app
+
+- There is one game. Vercel builds `main` for the browser, and `desktop/` puts the same `dist` into an Electron window. Never write a feature for only one of them.
+- `window.alphaDeskApp` is all that the app offers the game, and `preload.cjs` is its only source. It holds `saves` for now. Everything else must work without it. More of it, such as Steam achievements, would be one entry there and one place in `src/` that reads it.
+- Electron, because it is the only one that lets a minimized or covered window run at full speed on Windows (`backgroundThrottling: false`). Tauri has no such switch there. `desktop/check.js` tests this with the packaged app.
+- The page therefore never counts as hidden in the app, so `visibilitychange` does not tell when the player looks away. AFK mode does not need it.
+- A save in the app is a file in `%APPDATA%/Alpha Desk/saves`. The one from before the last start is next to it, as `.previous`.
+- `Export` and `Import` move a game between the two. They are separate copies after that.
+- To release an app, raise `version` in `desktop/package.json`. The workflow `desktop.yml` builds and checks it on Windows, and puts the installer on the releases page once it is on `main`.
+- The app loads nothing from the internet (`CONTENT_POLICY`). A font or a service from outside would need an entry there.
+- To remove the app, delete `desktop/`, the workflow and two scripts in `package.json`, and use `localStorage` in `save.ts` again.
+- Not built yet: updates that install themselves (`electron-updater`, which needs a public place for the installers), a signature that stops the warning of Windows, and saves that follow the player by themselves.
+
+**Speed.** Measured on 2026-12-23, per second of play in milliseconds: 29 with 226 companies in year 20, 43 with 1,000 and 66 with 2,000. Most of it is the one tick per day that all companies share. That tick took at most 37, 69 and 99 ms. Below about 50 nobody sees it.
+
+- First split the work of the day over its 20 ticks, since a stage can take a part of the companies each time. Move the game to a worker when that is not enough: `GameStore` is the only place that would change, because actions are plain functions and `GameState` is plain JSON. Each snapshot is then copied to the page, so send less than everything.
+
 ## Balance tool
 
 `npm run balance -- [scenario ...] [--games n] [--years n]` plays whole games with the real `runTick` and prints a Markdown report. `--list` shows the scenarios. Run it before and after a balance change, and put both tables in the pull request.
@@ -582,6 +605,8 @@ A bonus for a system that is not in the game yet is marked `dormant` in `BONUS_I
 **Stock.** Append one line to `LISTED_STOCKS` in `src/data/stocks.ts`. It needs a sector from `SECTORS` and a `product` from `GOODS`. The logo comes from the sector until `public/sprites/assets/<id>.png` exists.
 
 **Fund.** Append to `ASSETS` in `src/data/assets.ts` and add its sprite. Set `kind: 'etf'` and `constituents` with weights that sum to 1 and refer to stocks only, not other ETFs. `inverse: true` makes it rise when they fall. `dividendYieldAnnual` is before the expense ratio. Existing saves pick the asset up on load. Never rename or delete a shipped id, because players would lose that holding.
+
+**Facts about what a company makes.** `getMainGood`, `getSector` and `getGoodName` in `goods.ts` are the only answers. Never sort the lines or look the industry up yourself.
 
 **Good.** Append to `GOODS` in `src/data/goods.ts` with its recipe, and `endProduct` if people buy it, then use it in other recipes or as `product` of a stock. To remove one, take it out of all three.
 
@@ -622,6 +647,10 @@ A bonus for a system that is not in the game yet is marked `dormant` in `BONUS_I
 **Sprite.** Append to `SPRITES` in `src/data/sprites.ts`, put the file in `public/sprites/`, and render `<Sprite id="..." state="active" size={48} />`. A missing file shows a badge. Sizes are in `public/sprites/README.md`.
 
 **State slice.** Add it to `GameState` and give it a default in `createInitialState` or keep it optional. Old saves then need no version bump. Validate it in `hydrate` in `save.ts`.
+
+**Field on something that is saved.** Add it to the type and to its function in `save.ts`. `complete<T>` makes a forgotten field a type error, also an optional one, so use it for every type with optional fields or defaults.
+
+**Old saves for the tests.** `tests/saves/` holds saves of real games from earlier versions, and `saves.test.ts` loads each of them. Never change one. After a new system, add a save of a game that uses it. A new registry whose ids are in a save goes in `REGISTRIES` there, which checks that its entries can be deleted.
 
 **Changed save shape.** When existing data is renamed or restructured, raise `SAVE_VERSION` by 1 and add the step to `MIGRATIONS`, keyed by the old version. Never edit a migration that has shipped. An unreadable save is copied to `alpha-desk:save-backup` before a new game starts.
 

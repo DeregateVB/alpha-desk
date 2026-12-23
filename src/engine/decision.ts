@@ -1,3 +1,4 @@
+import { LEANING_STRENGTH } from '../data/config'
 import { JUDGMENT_ERROR, NOTICE_CHANCE, TEMPTATION, type SkillCurve } from '../data/skillCurves'
 import { nextGaussian, nextUniform } from './rng'
 
@@ -6,7 +7,20 @@ import { nextGaussian, nextUniform } from './rng'
  * real worth, `decide` picks what the person believes is best, and the stage
  * then carries it out with a normal action. Skill never changes the options. It
  * decides how many of them a person sees, and how well they judge them.
+ *
+ * Three things pull at a choice, and each stays apart: what it is worth, what it
+ * wrongly seems to be worth (`temptation`), and what the person would like (`Leanings`).
  */
+
+/** Directions that a choice can go in. A new one is one more word here. */
+export type LeaningId = 'bold' | 'generous'
+
+/**
+ * What someone is drawn to, from -1 to 1, whatever it is worth. Character and what the
+ * player asks for are both leanings, and `addLeanings` puts them together. So the player
+ * can nudge people, but never force them: a much better option still wins.
+ */
+export type Leanings = Readonly<Partial<Record<LeaningId, number>>>
 
 export interface Option<T> {
   choice: T
@@ -16,9 +30,13 @@ export interface Option<T> {
   scale: number
   /** What it wrongly seems to be worth on top. Skill sees through it. */
   temptation?: number
+  /** How much it goes in a direction, from -1 to 1. Careful is -1 on `bold`. */
+  leans?: Leanings
   /** Overrides the person's own skill, for example when research helps here. */
   skill?: number
 }
+
+export type Reason = 'worth' | 'temptation' | LeaningId
 
 export interface Decision<T> {
   rngState: number
@@ -27,7 +45,20 @@ export interface Decision<T> {
     choice: T
     /** What the person believed, for their diary. Compare it with the result. */
     estimate: number
+    /** What spoke for it most, so that people can tell why they did it. */
+    reason: Reason
   } | null
+}
+
+/** Several sources of leanings as one. However many there are, nobody gets past -1 or 1. */
+export function addLeanings(...sources: readonly Leanings[]): Leanings {
+  const sum: Partial<Record<LeaningId, number>> = {}
+  for (const source of sources) {
+    for (const [id, amount] of Object.entries(source) as [LeaningId, number][]) {
+      sum[id] = Math.min(1, Math.max(-1, (sum[id] ?? 0) + amount))
+    }
+  }
+  return sum
 }
 
 /** Reads a curve between its points. Skill outside the curve uses its ends. */
@@ -59,20 +90,36 @@ export function judge(
   }
 }
 
+/** What each leaning adds to an option, in the unit of its worth. */
+function getPulls(leans: Leanings, leanings: Leanings, scale: number): [LeaningId, number][] {
+  return (Object.entries(leans) as [LeaningId, number][]).map(([id, amount]) => [
+    id,
+    LEANING_STRENGTH * amount * (leanings[id] ?? 0) * scale,
+  ])
+}
+
 export function decide<T>(
   rngState: number,
   options: readonly Option<T>[],
   skill: number,
+  leanings: Leanings = {},
 ): Decision<T> {
   let picked: Decision<T>['picked'] = null
-  for (const { choice, value, scale, temptation = 0, skill: ownSkill = skill } of options) {
+  for (const { choice, value, scale, temptation = 0, leans = {}, skill: ownSkill = skill } of options) {
     const luck = nextUniform(rngState)
     rngState = luck.rngState
     if (luck.value >= readCurve(NOTICE_CHANCE, ownSkill)) continue
-    const seeming = value + temptation * readCurve(TEMPTATION, ownSkill)
-    const guess = judge(rngState, seeming, scale, ownSkill)
+    const tempted = temptation * readCurve(TEMPTATION, ownSkill)
+    const pulls = getPulls(leans, leanings, scale)
+    const guess = judge(rngState, value + tempted, scale, ownSkill)
     rngState = guess.rngState
-    if (guess.estimate > (picked?.estimate ?? 0)) picked = { choice, estimate: guess.estimate }
+    const estimate = pulls.reduce((sum, [, pull]) => sum + pull, guess.estimate)
+    if (estimate <= (picked?.estimate ?? 0)) continue
+    let reason: Reason = 'worth'
+    let most = guess.estimate - tempted
+    const others: [Reason, number][] = [['temptation', tempted], ...pulls]
+    for (const [id, pull] of others) if (pull > most) [reason, most] = [id, pull]
+    picked = { choice, estimate, reason }
   }
   return { rngState, picked }
 }

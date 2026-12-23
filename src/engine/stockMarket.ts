@@ -5,7 +5,6 @@ import {
   IPO_VOLATILITY,
   TICKS_PER_DAY,
 } from '../data/config'
-import { GOODS_BY_ID } from '../data/goods'
 import type {
   AccountId,
   AccountState,
@@ -22,6 +21,7 @@ import type {
 import type { ActionResult } from './actions'
 import { getLastingProfit, getResults } from './company'
 import { settlePositions } from './desk'
+import { getMainGood, getSector } from './goods'
 import { getUsualPriceEarnings } from './investors'
 import { record } from './journal'
 import { getMarket } from './listings'
@@ -51,9 +51,9 @@ export function goPublic(
   const market = getMarket(state)
   if (market.byId.has(companyId)) return { ok: false, error: `${company.name} is already listed.` }
 
-  const [main] = [...company.lines].sort((a, b) => b.share - a.share)
-  const sector = GOODS_BY_ID.get(main?.goodId ?? '')?.sector
-  if (!main || !sector) return { ok: false, error: `${company.name} makes nothing to invest in.` }
+  const product = getMainGood(company)
+  const sector = getSector(company)
+  if (!product || !sector) return { ok: false, error: `${company.name} makes nothing to invest in.` }
   const { revenueAnnual, netMargin } = company
   const profit = getLastingProfit(state, company)
   if (profit <= 0 || revenueAnnual * netMargin <= 0) {
@@ -69,7 +69,7 @@ export function goPublic(
     ticker: makeTicker(state, company.name),
     name: company.name,
     sector,
-    product: main.goodId,
+    product,
     basePrice,
     price,
     marketCapBn: (priceEarnings * revenueAnnual * netMargin) / BILLION,

@@ -9,6 +9,7 @@ import { MANAGER_CANDIDATES } from '../data/managers'
 import { LEADER_CANDIDATES } from '../data/regions'
 import { FIRST_NAMES, LAST_NAMES } from '../data/recruits'
 import type { FactoryManager, GameState } from '../types/game'
+import type { Leanings } from './decision'
 import { getMainCompany } from './factory'
 import { getKeyPeople, getKeyPersonIn, MANAGER_SLOT } from './keyPeople'
 import { getSlotRegion } from './regions'
@@ -53,9 +54,9 @@ function getModels(slot: string): readonly FactoryManager[] {
   return getSlotRegion(slot) ? LEADER_CANDIDATES : (KEY_CANDIDATES[slot] ?? [])
 }
 
-/** The habit of a leader in hiring. See `LEADER_CANDIDATES`. */
-export const getWageTaste = ({ id }: Pick<FactoryManager, 'id'>): number =>
-  LEADER_CANDIDATES.find((model) => model.id === getModelId(id))?.wageTaste ?? 0
+/** The character of a leader. See `LEADER_CANDIDATES`. */
+export const getLeaderLeanings = ({ id }: Pick<FactoryManager, 'id'>): Leanings =>
+  LEADER_CANDIDATES.find((model) => model.id === getModelId(id))?.leanings ?? {}
 
 /**
  * One person per grade, the lowest first. Whoever has the job now stands in for their

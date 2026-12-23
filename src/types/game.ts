@@ -1,3 +1,4 @@
+import type { Leanings } from '../engine/decision'
 /** Core domain types. Pure types only: no values, no logic. */
 
 export type AssetId = string
@@ -500,8 +501,8 @@ export interface RegionDefinition {
 
 /** Someone who can lead a region. */
 export interface LeaderCandidate extends FactoryManager {
-  /** What a wage seems to say about a person, as a share of it. 0 = nothing. */
-  wageTaste: number
+  /** Their character: what they are drawn to when they choose. */
+  leanings: Leanings
 }
 
 /** What a leader left behind in a region, or is doing there. */
@@ -699,9 +700,6 @@ export interface GameState {
   briefing: BriefingState
   /** What goes on while the player is away. */
   afk: AfkState
-
-  // Future slices. Nothing reads or writes these yet.
-  prestige?: PrestigeState
 }
 
 /** A section of the game, for whatever sends the player there. */
@@ -1509,13 +1507,4 @@ export interface AutomationState {
   log: AutomationLogEntry[]
   /** Counts up to the next check of all rules. */
   checkProgress: number
-}
-
-// ---------------------------------------------------------------------------
-// Stubs for future systems
-// ---------------------------------------------------------------------------
-
-export interface PrestigeState {
-  points: number
-  resets: number
 }

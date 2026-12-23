@@ -20,10 +20,10 @@ import type {
 } from '../types/game'
 import { getAccount } from './accounts'
 import { hireKeyPerson, hireManager, setKeySkillPlan } from './actions'
-import { getKeyCandidates, getWageTaste } from './candidates'
+import { getKeyCandidates, getLeaderLeanings } from './candidates'
 import { getResults } from './company'
 import { getQuitRate } from './conditions'
-import { decide, readCurve, type Option } from './decision'
+import { addLeanings, decide, readCurve, type Leanings, type Option } from './decision'
 import { getMainCompany } from './factory'
 import { getHandledGrowth } from './growth'
 import { record } from './journal'
@@ -47,15 +47,10 @@ const SLOTS: readonly string[] = [
 ]
 
 /**
- * What pulls a leader toward someone besides the facts, in dollars per year. This is where
- * leaders have a mind of their own: a wish of the player, a friendship or a quarrel would
- * each be one more entry. Skill decides how much of it they fall for.
+ * What a leader is drawn to. This is where leaders have a mind of their own: a wish of the
+ * player, a friendship or a quarrel would each be one more source.
  */
-type Leaning = (leader: KeyPerson, candidate: FactoryManager) => number
-
-const LEANINGS: readonly Leaning[] = [
-  (leader, { salaryAnnual }) => salaryAnnual * getWageTaste(leader),
-]
+const getLeanings = (leader: KeyPerson): Leanings => addLeanings(getLeaderLeanings(leader))
 
 /** As if hiring keeps up, or a better boss would only make people stand around. */
 function withEnoughWorkers(company: CompanyState): CompanyState {
@@ -119,21 +114,24 @@ function fillSeat(
   const { company, factory } = main
   const budget = (getAccount(state, main.id)?.cash ?? 0) * OFFICER_CASH_SHARE
   const today = getYearlyWorth(state, company)
-  const options = getKeyCandidates(state, slot, siteId)
-    .filter(({ salaryAnnual }) => salaryAnnual * MANAGER_HIRE_COST <= budget)
-    .map((candidate): Option<FactoryManager> => {
-      const person = createKeyPerson(candidate, slot)
-      const { salaryAnnual } = candidate
-      const gain = getYearlyWorth(state, withPerson(company, factory, slot, siteId, person)) - today
-      return {
-        choice: candidate,
-        value: gain - salaryAnnual * MANAGER_HIRE_COST,
-        // The wage is clear to everyone. What someone will bring is the hard part.
-        scale: Math.max(salaryAnnual, Math.abs(gain + salaryAnnual)),
-        temptation: LEANINGS.reduce((sum, read) => sum + read(leader, candidate), 0),
-      }
-    })
-  const decision = decide(rngState, options, leader.skill)
+  const candidates = getKeyCandidates(state, slot, siteId).filter(
+    ({ salaryAnnual }) => salaryAnnual * MANAGER_HIRE_COST <= budget,
+  )
+  const highest = Math.max(0, ...candidates.map(({ salaryAnnual }) => salaryAnnual))
+  const options = candidates.map((candidate): Option<FactoryManager> => {
+    const person = createKeyPerson(candidate, slot)
+    const { salaryAnnual } = candidate
+    const gain = getYearlyWorth(state, withPerson(company, factory, slot, siteId, person)) - today
+    return {
+      choice: candidate,
+      value: gain - salaryAnnual * MANAGER_HIRE_COST,
+      // The wage is clear to everyone. What someone will bring is the hard part.
+      scale: Math.max(salaryAnnual, Math.abs(gain + salaryAnnual)),
+      // From -1 for the cheapest person to 1 for the most expensive one.
+      leans: { generous: highest > 0 ? (2 * salaryAnnual) / highest - 1 : 0 },
+    }
+  })
+  const decision = decide(rngState, options, leader.skill, getLeanings(leader))
   const chosen = decision.picked?.choice
   if (!chosen) return { state, rngState: decision.rngState }
   const hired =

@@ -1,7 +1,7 @@
 import { REGIONS } from '../data/regions'
 import { SITE_TIERS } from '../data/sites'
 import type { FactoryState, GameState, RegionDefinition, SiteTier } from '../types/game'
-import { getWageTaste } from './candidates'
+import { getLeaderLeanings } from './candidates'
 import { getLineSlots, getPermitDays, getSiteCost } from './factory'
 import { viewSeat, type SeatView } from './plantView'
 import { getLeaderSlot, getRegionSites, getRegionState, HOME_REGION } from './regions'
@@ -42,11 +42,11 @@ const HIRED_SHOWN = 3
 const viewChange = (label: string, factor: number): BonusView[] =>
   factor === 1 ? [] : [{ label, change: factor - 1, seconds: null, dormant: false }]
 
-/** What a leader is like to work for, from their habit in hiring. */
-export function describeTaste(id: string): string | null {
-  const taste = getWageTaste({ id })
-  if (taste === 0) return null
-  return taste > 0 ? 'Likes to hire expensive people' : 'Hates to pay high wages'
+/** What a leader is like to work for, from their character. */
+export function describeCharacter(id: string): string | null {
+  const { generous = 0 } = getLeaderLeanings({ id })
+  if (generous === 0) return null
+  return generous > 0 ? 'Likes to hire expensive people' : 'Hates to pay high wages'
 }
 
 const getPermits = (factory: FactoryState, region: RegionDefinition, cash: number): PermitView[] =>
@@ -83,7 +83,7 @@ function getLeaderSeat(
   )
   return {
     ...seat,
-    candidates: seat.candidates.map((candidate) => ({ ...candidate, note: describeTaste(candidate.manager.id) })),
+    candidates: seat.candidates.map((candidate) => ({ ...candidate, note: describeCharacter(candidate.manager.id) })),
   }
 }
 
