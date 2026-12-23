@@ -2,6 +2,7 @@ import type { Scenario } from '../types'
 import { afk } from './afk'
 import { brands } from './brands'
 import { career } from './career'
+import { clients } from './clients'
 import { events } from './events'
 import { extraMoney } from './extraMoney'
 import { factory } from './factory'
@@ -42,6 +43,7 @@ export const SCENARIOS: readonly Scenario[] = [
   riskOfficer,
   officeManager,
   career,
+  clients,
   recovery,
   factory,
   keyPeople,

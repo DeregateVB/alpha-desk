@@ -22,7 +22,7 @@ import type {
   GameState,
   StaffMember,
 } from '../types/game'
-import { getAccount, setAccount } from './accounts'
+import { getAccount, isClientAccount, setAccount } from './accounts'
 import { buyAsset, sellLot } from './actions'
 import { decide, readCurve, type Option } from './decision'
 import { getBookMult, getOwed } from './fund'
@@ -115,7 +115,7 @@ export function getTraderBudget(state: GameState, trader: StaffMember): TraderBu
     trader.level *
     getPersonModifiers(trader).bookLimitMult *
     getBookMult(trader.accountId)
-  const invested = getPositions(state, trader.id).reduce(
+  const invested = getPositions(state, trader).reduce(
     (sum, { assetId, shares }) => sum + shares * priceOf(state, assetId),
     0,
   )
@@ -335,7 +335,7 @@ function runTrader(
 ): GameState {
   const account = getAccount(state, trader.accountId)
   if (!account) return state
-  const positions = getPositions(state, trader.id)
+  const positions = getPositions(state, trader)
   const mustSell = mustRaiseCash(state, account)
   // A colleague may have raised enough by now.
   if (!mustSell && !isWorking(trader)) return state
@@ -376,8 +376,13 @@ export function getTraderStyle(trader: StaffMember): TraderStyle {
 }
 
 /** Takes what a clumsy order costs. Traders do not see it coming. */
-function paySlip(state: GameState, trader: StaffMember, amount: number): GameState {
-  const account = getAccount(state, trader.accountId)
+function paySlip(
+  state: GameState,
+  trader: StaffMember,
+  accountId: AccountId,
+  amount: number,
+): GameState {
+  const account = getAccount(state, accountId)
   if (!account) return state
   const execution = (trader.skills.execution ?? MIN_SKILL) * getOutput(trader)
   const slip = Math.min(Math.max(0, account.cash), amount * readCurve(ORDER_SLIP, execution))
@@ -387,13 +392,14 @@ function paySlip(state: GameState, trader: StaffMember, amount: number): GameSta
 /** Now and then an experienced trader sells a winner at just the right moment. */
 function tryCriticalTrade(
   state: GameState,
-  trader: StaffMember,
+  traderId: string,
+  accountId: AccountId,
   amount: number,
   isWinner: boolean,
 ): { state: GameState; critical: number } {
   if (!isWinner) return { state, critical: 0 }
-  const { state: next, happens } = rollMoment(state, trader.id, 'criticalTrade')
-  const account = getAccount(next, trader.accountId)
+  const { state: next, happens } = rollMoment(state, traderId, 'criticalTrade')
+  const account = getAccount(next, accountId)
   if (!happens || !account) return { state: next, critical: 0 }
   const critical = getCriticalGain(amount)
   return { state: setAccount(next, { ...account, cash: account.cash + critical }), critical }
@@ -408,7 +414,7 @@ function openPosition(
   const { accountId } = trader
   const result = buyAsset(state, def.id, shares, accountId)
   if (!result.ok) return state
-  const bought = paySlip(result.state, trader, shares * priceOf(state, def.id))
+  const bought = paySlip(result.state, trader, accountId, shares * priceOf(state, def.id))
   const before = getAccount(state, accountId)?.cash ?? 0
   const total = before - (getAccount(bought, accountId)?.cash ?? 0)
   const position: DeskPosition = {
@@ -434,13 +440,15 @@ function closePosition(
   position: DeskPosition,
   reason: string,
 ): GameState {
+  // Not that of the trader, who may be on loan to a client.
   const { accountId, assetId, shares, costBasis } = position
   const result = sellLot(state, assetId, shares, costBasis, accountId)
   if (!result.ok) return state
   const amount = shares * priceOf(state, assetId)
   const { state: sold, critical } = tryCriticalTrade(
-    paySlip(result.state, trader, amount),
-    trader,
+    paySlip(result.state, trader, accountId, amount),
+    trader.id,
+    accountId,
     amount,
     amount > costBasis,
   )
@@ -489,13 +497,17 @@ export function settlePositions(
   return { ...next, desk: { ...next.desk, positions } }
 }
 
-/** Splits a closed trade between the trader and the analyst who helped. */
+/**
+ * Splits a closed trade between the trader and the analyst who helped. With a client's
+ * money only the trade itself counts, because its result is not the firm's.
+ */
 function creditResult(
   state: GameState,
-  { traderId, research }: DeskPosition,
+  { traderId, accountId, research }: DeskPosition,
   gross: number,
   costs: number,
 ): GameState {
+  const firmShare = isClientAccount(accountId) ? 0 : 1
   // An analyst who has left leaves the whole result to the trader.
   const analystId = state.staff.find((m) => m.id === research?.analystId)?.id
   const helped = analystId ? gross * (research?.share ?? 0) : 0
@@ -511,8 +523,8 @@ function creditResult(
         ...member,
         record: {
           ...record,
-          grossAlpha: record.grossAlpha + gross - helped,
-          tradingCosts: record.tradingCosts + costs,
+          grossAlpha: record.grossAlpha + firmShare * (gross - helped),
+          tradingCosts: record.tradingCosts + firmShare * costs,
           closedTrades: record.closedTrades + 1,
           goodTrades: record.goodTrades + (gross > costs ? 1 : 0),
         },

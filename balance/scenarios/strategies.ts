@@ -19,6 +19,7 @@ import {
   planKeyTrees,
   planSkills,
   saveForOffice,
+  serveClients,
   signContracts,
   staffFund,
   takeOver,
@@ -58,6 +59,11 @@ function createScenario(id: string, name: string, cash: number, years: number): 
   const index = createVariant('index', 'Index fund', buyAndHold('adx'))
   const team = createVariant('team', 'Traders and analysts', runTeam)
   const fund = createVariant('fund', 'Team and hedge fund', withHabits(runTeam, runFund))
+  const clients = createVariant(
+    'clients',
+    'Team and clients',
+    withHabits(runTeam, serveClients(1)),
+  )
   const gems = createVariant(
     'gems',
     'Team and hidden gems',
@@ -82,7 +88,7 @@ function createScenario(id: string, name: string, cash: number, years: number): 
     createVariant(
       'all',
       'Everything at once',
-      withHabits(runTeam, runFund, investInFinds(HOLD_YEARS), runCompany, growGroup),
+      withHabits(runTeam, runFund, serveClients(1), investInFinds(HOLD_YEARS), runCompany, growGroup),
     ),
   )
 
@@ -92,14 +98,15 @@ function createScenario(id: string, name: string, cash: number, years: number): 
     setup: `A firm with $${cash.toLocaleString('en-US')} and nobody in it, played by simple stand-ins for a player.`,
     years,
     games: 8,
-    variants: [index, team, posts, fund, gems, own, group, all],
+    variants: [index, team, posts, fund, clients, gems, own, group, all],
     measures: [worth, worstFall, daysInDebt, teamSize, fundFees, stakesBought, factoryProfit],
     checks: [
       beats(team, index, worth, 0, 'A team beats the index fund'),
       beats(posts, team, worth, 0, 'Officers are worth their seats'),
       beats(group, own, worth, 0, 'Buying other companies pays off'),
       beats(fund, team, worth, 0, 'Opening a hedge fund pays off'),
-      ...[index, team, posts, fund, gems, own, group].map((single) =>
+      beats(clients, team, worth, 0, 'Working for clients pays off'),
+      ...[index, team, posts, fund, clients, gems, own, group].map((single) =>
         beats(all, single, worth, 0, `Using everything beats "${single.label}"`),
       ),
     ],

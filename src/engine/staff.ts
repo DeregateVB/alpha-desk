@@ -17,7 +17,7 @@ import {
 import { ROLES } from '../data/roles'
 import { ARCHETYPES_BY_ID } from '../data/staff'
 import type { GameModifiers, GameState, StaffMember } from '../types/game'
-import { getAccount } from './accounts'
+import { getAccount, getEmployer } from './accounts'
 import { runDesk } from './desk'
 import { canTeach, endLessons, getRaise, getSkillGain, getTeaching, getXpToNextLevel } from './experience'
 import { record } from './journal'
@@ -32,7 +32,7 @@ export function processStaff(state: GameState, dt: number, mods: GameModifiers):
   if (state.staff.length === 0) return state
   const lessons = getLessons(state)
   const staff = state.staff.map((member) => {
-    const unpaid = (getAccount(state, member.accountId)?.upkeep.unpaid ?? 0) > 0
+    const unpaid = (getAccount(state, getEmployer(member.accountId))?.upkeep.unpaid ?? 0) > 0
     const learned = followPlan(stepXp(member, dt, mods, lessons.get(member.id) ?? 1))
     return stepMorale(stepBurnout(learned, dt, mods), dt, mods, unpaid)
   })

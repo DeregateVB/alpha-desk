@@ -552,7 +552,7 @@ function getCandidateView(
 
 function getTraderDeskView(state: GameState, trader: StaffMember): TraderDeskView {
   const { invested, limit, bookLimit } = getTraderBudget(state, trader)
-  const positions = getPositions(state, trader.id).map(({ assetId, shares, costBasis }) => {
+  const positions = getPositions(state, trader).map(({ assetId, shares, costBasis }) => {
     const value = shares * (state.assets[assetId]?.price ?? 0)
     return { assetId, ticker: getAssetLabel(state, assetId).ticker, value, result: value - costBasis }
   })

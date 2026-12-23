@@ -6,6 +6,15 @@ import type { AccountId, AccountState, AssetDefinition, GameState } from '../typ
 export const FIRM_ID = 'firm'
 export const FUND_ID = 'fund'
 
+const CLIENT_PREFIX = 'client-'
+/** The account with the money of one client. Its trader is on loan from the firm. */
+export const getClientAccountId = (jobId: number): AccountId => `${CLIENT_PREFIX}${jobId}`
+export const isClientAccount = (id: AccountId): boolean => id.startsWith(CLIENT_PREFIX)
+/** Investors carry the losses, and not the firm. */
+export const isMoneyOfOthers = (id: AccountId): boolean => id === FUND_ID || isClientAccount(id)
+/** Who pays the wages of the people who work for an account. */
+export const getEmployer = (id: AccountId): AccountId => (isClientAccount(id) ? FIRM_ID : id)
+
 export function createAccount(id: AccountId, name: string, cash: number): AccountState {
   return {
     id,
