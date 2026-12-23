@@ -1,0 +1,212 @@
+import type { ReactNode } from 'react'
+import type { CompanyFact, CompanyPage, GoodView } from '../engine/companyPage'
+import { CompanyLink } from './CompanyLink'
+import { Fact } from './Fact'
+import { formatMoney, formatPercent, formatShares, formatSigned } from './format'
+import { NewsCard, PastNewsList } from './NewsTab'
+import { Sparkline } from './Sparkline'
+import { Sprite } from './Sprite'
+
+interface SectionProps {
+  page: CompanyPage
+  onOpen: (id: string) => void
+}
+
+interface PageSection {
+  id: string
+  title: string
+  wide?: boolean
+  render: (props: SectionProps) => ReactNode
+}
+
+/** The blocks of the page, in order. Append or delete one, and nothing else changes. */
+const SECTIONS: readonly PageSection[] = [
+  { id: 'figures', title: 'Key figures', wide: true, render: Figures },
+  { id: 'products', title: 'What it makes', render: Products },
+  { id: 'inputs', title: 'What it buys', render: Inputs },
+  { id: 'news', title: 'News', render: News },
+  { id: 'sector', title: 'Its sector by size', render: Sector },
+]
+
+export function CompanyPageView({ page, onOpen }: SectionProps) {
+  const { entry, position } = page
+  const change = formatSigned(page.change, formatPercent)
+  const pnl = position && formatSigned(position.unrealizedPnl, formatMoney)
+  return (
+    <article aria-labelledby="company-name">
+      <header className="mb-6 flex flex-wrap items-center gap-x-8 gap-y-4">
+        <div className="flex items-center gap-4">
+          <Sprite id={entry.spriteId} size={56} />
+          <div>
+            <h2 id="company-name" className="text-xl font-semibold">{entry.name}</h2>
+            <p className="text-sm text-muted">
+              {entry.ticker} · {entry.sector} · number {page.sectorRank} of {page.sector.length} by size
+            </p>
+          </div>
+        </div>
+        <div className="tabular-nums">
+          <div className="text-xl font-semibold">{formatMoney(page.price)}</div>
+          <div className="text-xs">
+            <span className={change.className}>{change.text}</span>
+            <span className="text-muted"> in 60 days</span>
+          </div>
+        </div>
+        <Sparkline points={page.history} label={`${entry.ticker} price`} width={280} height={56} />
+        {position && pnl && (
+          <div className="text-xs tabular-nums">
+            <div className="text-muted">You hold {formatShares(position.shares)} shares</div>
+            <div className="text-sm font-semibold">{formatMoney(position.value)}</div>
+            <div className={pnl.className}>{pnl.text}</div>
+          </div>
+        )}
+      </header>
+      <div className="grid gap-x-10 gap-y-8 lg:grid-cols-2">
+        {SECTIONS.map(({ id, title, wide, render: Content }) => (
+          <section key={id} aria-labelledby={`company-${id}`} className={wide ? 'lg:col-span-2' : ''}>
+            <h3 id={`company-${id}`} className="mb-3 text-sm font-semibold">{title}</h3>
+            <Content page={page} onOpen={onOpen} />
+          </section>
+        ))}
+      </div>
+    </article>
+  )
+}
+
+const FORMATS: Record<CompanyFact['format'], (value: number) => string> = {
+  money: formatMoney,
+  percent: (value) => formatPercent(value, 1),
+  ratio: (value) => value.toFixed(1),
+  shares: (value) => formatShares(Math.round(value)),
+}
+
+function Figures({ page }: SectionProps) {
+  return (
+    <dl className="grid grid-cols-2 gap-x-6 gap-y-4 rounded border border-line bg-panel px-4 py-4 text-sm tabular-nums sm:grid-cols-3 lg:grid-cols-5">
+      {page.facts.map(({ id, label, hint, value, format, sectorValue }) => (
+        <div key={id} title={hint}>
+          <Fact label={label}>
+            {value === null ? 'None' : FORMATS[format](value)}
+            {sectorValue !== null && (
+              <div className="text-xs font-normal text-muted">Rivals {FORMATS[format](sectorValue)}</div>
+            )}
+          </Fact>
+        </div>
+      ))}
+    </dl>
+  )
+}
+
+function Products({ page, onOpen }: SectionProps) {
+  return (
+    <>
+      <GoodList goods={page.products} shareOf="of its business" makersLabel="Also made by" onOpen={onOpen} />
+      {page.customers.length > 0 && (
+        <>
+          <h4 className="mt-4 mb-1 text-xs text-muted">
+            Needed by {page.customers.length} listed companies, the largest first
+          </h4>
+          <Tickers entries={page.customers.slice(0, 10)} onOpen={onOpen} />
+        </>
+      )}
+    </>
+  )
+}
+
+function Inputs({ page, onOpen }: SectionProps) {
+  return (
+    <>
+      <GoodList goods={page.inputs} shareOf="of its costs" makersLabel="Made by" onOpen={onOpen} />
+      <p className="mt-3 text-xs text-muted">
+        The rest of its costs has a steady price. When an input gets more expensive, profit falls.
+      </p>
+    </>
+  )
+}
+
+interface GoodListProps {
+  goods: readonly GoodView[]
+  shareOf: string
+  makersLabel: string
+  onOpen: (id: string) => void
+}
+
+function GoodList({ goods, shareOf, makersLabel, onOpen }: GoodListProps) {
+  return (
+    <ul className="text-sm">
+      {goods.map((good) => (
+        <li key={good.id} className="border-b border-line py-2">
+          <div className="flex items-baseline gap-3">
+            <span className="grow">{good.name}</span>
+            <span className="text-xs text-muted tabular-nums">
+              {formatPercent(good.share, 0)} {shareOf}
+            </span>
+            <PriceLevel change={good.priceChange} />
+          </div>
+          {good.makers.length > 0 && (
+            <div className="mt-1 flex flex-wrap items-baseline gap-x-3 text-xs text-muted">
+              {makersLabel}
+              <Tickers entries={good.makers.slice(0, 6)} onOpen={onOpen} />
+            </div>
+          )}
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+/** The price compared to normal, without red or green: a high price is good for the seller and bad for the buyer. */
+function PriceLevel({ change }: { change: number }) {
+  const size = formatPercent(Math.abs(change), 1)
+  return (
+    <span className="w-36 text-right text-xs tabular-nums">
+      {size === '0.0%' ? 'Normal price' : `${size} ${change > 0 ? 'above' : 'below'} normal`}
+    </span>
+  )
+}
+
+function Tickers({ entries, onOpen }: { entries: CompanyPage['customers']; onOpen: (id: string) => void }) {
+  return (
+    <span className="flex flex-wrap gap-x-3 gap-y-1 text-xs">
+      {entries.map(({ id, ticker, name }) => (
+        <button
+          key={id}
+          type="button"
+          title={name}
+          onClick={() => onOpen(id)}
+          className="text-text underline decoration-line underline-offset-4 hover:text-amber"
+        >
+          {ticker}
+        </button>
+      ))}
+    </span>
+  )
+}
+
+function News({ page }: SectionProps) {
+  const { activeNews, pastNews } = page
+  if (activeNews.length + pastNews.length === 0) {
+    return <p className="text-sm text-muted">No news about it yet.</p>
+  }
+  return (
+    <>
+      <ul className="grid gap-3">
+        {activeNews.map((news) => (
+          <NewsCard key={news.id} news={news} />
+        ))}
+      </ul>
+      <PastNewsList past={pastNews} />
+    </>
+  )
+}
+
+function Sector({ page, onOpen }: SectionProps) {
+  return (
+    <ul>
+      {page.sector.map((entry) => (
+        <li key={entry.id} className="border-b border-line">
+          <CompanyLink entry={entry} current={entry.id === page.entry.id} onOpen={onOpen} />
+        </li>
+      ))}
+    </ul>
+  )
+}

@@ -19,7 +19,7 @@ export function createInitialState(seed: number = Date.now()): GameState {
   const { stocks, etfs, byId } = getMarket({ listings })
   const assets: Record<AssetId, AssetState> = {}
   const addAsset = (id: AssetId, price: number) => {
-    assets[id] = { price, history: [price] }
+    assets[id] = { price, history: [price], moves: {} }
   }
   for (const def of stocks) addAsset(def.id, clampPrice(def, def.price))
   for (const def of etfs) addAsset(def.id, computeEtfPrice(def, assets, byId))
@@ -32,6 +32,7 @@ export function createInitialState(seed: number = Date.now()): GameState {
     assets,
     goods: createGoods(),
     companies: createCompanies(stocks),
+    reports: {},
     accounts: { firm: createFirmAccount() },
     staff: [],
     recruits: createRecruits(seed, 0),

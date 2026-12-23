@@ -30,6 +30,10 @@ export function createCompany(name: string, profile: CompanyProfile): CompanySta
     ownerId: null,
     revenueAnnual,
     netMargin,
+    demandAnnual: revenueAnnual,
+    leader: null,
+    strain: 0,
+    trust: 1,
     lines: [{ goodId: productId, share: 1, quality: 1, technology: 1, suppliers: {} }],
     workers: null,
     departments: {},
@@ -77,6 +81,7 @@ export function getResults(
  * change, never edited, so the same objects always give the same answer.
  */
 const lastingProfits = new WeakMap<CompanyState, { goods: GoodsState; profitAnnual: number }>()
+const plainProfits = new WeakMap<CompanyState, number>()
 
 /** Per year, without what is unusual about today's prices of goods. */
 export function getLastingProfit({ goods }: Pick<GameState, 'goods'>, company: CompanyState): number {
@@ -87,38 +92,28 @@ export function getLastingProfit({ goods }: Pick<GameState, 'goods'>, company: C
   return profitAnnual
 }
 
-const getStockCompany = (state: GameState, def: StockDefinition): CompanyState =>
+/** Per year, with every good at its normal price. */
+export function getPlainProfit(company: CompanyState): number {
+  const known = plainProfits.get(company)
+  if (known !== undefined) return known
+  const { profitAnnual } = getResults(NORMAL_PRICES, company)
+  plainProfits.set(company, profitAnnual)
+  return profitAnnual
+}
+
+const NORMAL_PRICES = { goods: {} }
+
+export const getStockCompany = (state: GameState, def: StockDefinition): CompanyState =>
   state.companies[def.id] ?? createCompany(def.name, def.company)
 
 /**
  * What one share is really worth: lasting earnings times the P/E ratio the company
- * had at its base price. Below 0 for a company that loses money. The price is
- * pulled toward it, and nobody may see it exactly: analysts can only estimate it.
+ * had at its base price. Below 0 for a company that loses money. Nobody may see it
+ * exactly. The price follows what investors make of the reports, in `investors.ts`.
  */
-export function getFairValue(state: GameState, def: StockDefinition): number {
-  const profitAnnual = getLastingProfit(state, getStockCompany(state, def))
-  return def.basePrice * (profitAnnual / (def.company.revenueAnnual * def.company.netMargin))
-}
+export const getFairValue = (state: GameState, def: StockDefinition): number =>
+  getValueOfProfit(def, getLastingProfit(state, getStockCompany(state, def)))
 
-/** Public figures, as anyone can look them up. */
-export interface CompanyFigures {
-  marketCap: number
-  revenueAnnual: number
-  profitAnnual: number
-  earningsPerShare: number
-  /** Null for a company that loses money. */
-  priceEarnings: number | null
-}
-
-export function getCompanyFigures(state: GameState, def: StockDefinition): CompanyFigures {
-  const price = state.assets[def.id]?.price ?? def.basePrice
-  const { revenueAnnual, profitAnnual } = getResults(state, getStockCompany(state, def))
-  const earningsPerShare = profitAnnual / def.company.sharesOutstanding
-  return {
-    marketCap: price * def.company.sharesOutstanding,
-    revenueAnnual,
-    profitAnnual,
-    earningsPerShare,
-    priceEarnings: earningsPerShare > 0 ? price / earningsPerShare : null,
-  }
-}
+/** What one share is worth if the company earns this much per year. */
+export const getValueOfProfit = (def: StockDefinition, profitAnnual: number): number =>
+  def.basePrice * (profitAnnual / (def.company.revenueAnnual * def.company.netMargin))

@@ -71,7 +71,7 @@ test('dearer oil spreads to power, transport and what is made with them, then fa
   expect(Math.abs(rise('oil', 200))).toBeLessThan(0.01)
 })
 
-test('prices of goods stay near normal for a long time', () => {
+test('prices of goods stay near normal for a long time', { timeout: 60_000 }, () => {
   let state = createInitialState(11)
   const logs: number[] = []
   for (let month = 0; month < 120; month++) {

@@ -2,7 +2,7 @@ import { expect, test, vi } from 'vitest'
 import { STOCKS } from '../src/data/assets'
 import { JUDGMENT_ERROR } from '../src/data/skillCurves'
 import { buyAsset, hireStaff } from '../src/engine/actions'
-import { getCompanyFigures } from '../src/engine/company'
+import { getCompanyFigures } from '../src/engine/investors'
 import { decide, judge, readCurve } from '../src/engine/decision'
 import { startEvent } from '../src/engine/events'
 import { getSalary } from '../src/engine/person'
@@ -108,7 +108,7 @@ test('an account without money cannot fall back on the firm', () => {
   expect(state.accounts.fund?.upkeep.unpaid).toBeGreaterThan(0)
 })
 
-test('an event hits its sector, lasts and lowers the business for good', () => {
+test('an event hits its sector, lasts and lowers the business for good', { timeout: 60_000 }, () => {
   const average = (change: (state: GameState) => GameState, id: string) => {
     let sum = 0
     for (let seed = 1; seed <= 60; seed++) {

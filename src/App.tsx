@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from 'react'
 import { AutomationTab } from './components/AutomationTab'
+import { CompaniesTab } from './components/CompaniesTab'
 import { MarketTab } from './components/MarketTab'
 import { NewsTab } from './components/NewsTab'
 import { NewsTicker } from './components/NewsTicker'
@@ -9,14 +10,35 @@ import { TopHud } from './components/TopHud'
 import type { GameSnapshot } from './engine/store'
 import { useGame } from './hooks/useGame'
 
+/** What a tab may do outside itself. */
+interface Navigation {
+  /** The company that is looked up. Null: the list. */
+  companyId: string | null
+  /** Shows the page of a company from anywhere, or the list for null. */
+  openCompany: (id: string | null) => void
+}
+
 interface Tab {
   id: string
   label: string
-  render: (snapshot: GameSnapshot) => ReactNode
+  render: (snapshot: GameSnapshot, navigation: Navigation) => ReactNode
 }
 
 const TABS: readonly [Tab, ...Tab[]] = [
-  { id: 'market', label: 'Market & ETFs', render: (snapshot) => <MarketTab snapshot={snapshot} /> },
+  {
+    id: 'market',
+    label: 'Market & ETFs',
+    render: (snapshot, { openCompany }) => (
+      <MarketTab snapshot={snapshot} onOpenCompany={openCompany} />
+    ),
+  },
+  {
+    id: 'companies',
+    label: 'Companies',
+    render: (snapshot, { companyId, openCompany }) => (
+      <CompaniesTab snapshot={snapshot} companyId={companyId} onOpen={openCompany} />
+    ),
+  },
   { id: 'news', label: 'News', render: (snapshot) => <NewsTab snapshot={snapshot} /> },
   { id: 'staff', label: 'Staff', render: (snapshot) => <StaffTab snapshot={snapshot} /> },
   {
@@ -30,6 +52,11 @@ const TABS: readonly [Tab, ...Tab[]] = [
 export function App() {
   const snapshot = useGame()
   const [activeId, setActiveId] = useState(TABS[0].id)
+  const [companyId, setCompanyId] = useState<string | null>(null)
+  const openCompany = (id: string | null) => {
+    setCompanyId(id)
+    setActiveId('companies')
+  }
   const active = TABS.find((tab) => tab.id === activeId) ?? TABS[0]
 
   return (
@@ -54,7 +81,7 @@ export function App() {
             </button>
           ))}
         </nav>
-        <main>{active.render(snapshot)}</main>
+        <main>{active.render(snapshot, { companyId, openCompany })}</main>
       </div>
     </>
   )

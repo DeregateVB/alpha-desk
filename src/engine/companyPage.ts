@@ -1,0 +1,303 @@
+import { GOODS_BY_ID } from '../data/goods'
+import type {
+  AssetId,
+  CompanyId,
+  CompanyState,
+  GameState,
+  GoodId,
+  StockDefinition,
+} from '../types/game'
+import { createCompany } from './company'
+import { getNetYield } from './dividends'
+import { getGoodPrice, getRecipe } from './goods'
+import { getCompanyFigures, type CompanyFigures } from './investors'
+import { getMarket } from './listings'
+import { getModifiers } from './modifiers'
+import { getActiveNews, getPastNews, type ActiveNews, type PastNews } from './news'
+
+/**
+ * What anyone can look up about a company. It only reads what the engine already
+ * works out, and never shows the fair value or how strong an event is.
+ */
+
+/** A company in a list. */
+export interface CompanyEntry {
+  id: CompanyId
+  ticker: string
+  name: string
+  sector: string
+  spriteId: string
+  marketCap: number
+}
+
+/** Companies that make something, the largest first. */
+export interface GoodView {
+  id: GoodId
+  name: string
+  /** Of the business for a product, of all costs for an input. */
+  share: number
+  /** Price compared to normal. 0.05 = 5% above. */
+  priceChange: number
+  makers: CompanyEntry[]
+}
+
+export interface CompanyFact {
+  id: string
+  label: string
+  /** What it means, for someone new to the market. */
+  hint: string
+  value: number | null
+  format: 'money' | 'percent' | 'ratio' | 'shares'
+  /** The usual value among its rivals. Null where comparing says nothing. */
+  sectorValue: number | null
+}
+
+export interface CompanyPage {
+  entry: CompanyEntry
+  price: number
+  /** Change across the history. 0.05 = +5%. */
+  change: number
+  history: readonly number[]
+  facts: CompanyFact[]
+  products: GoodView[]
+  inputs: GoodView[]
+  /** Listed companies that need what it makes. */
+  customers: CompanyEntry[]
+  /** Its sector by size, with the company itself. */
+  sector: CompanyEntry[]
+  /** 1 = the largest of its sector. */
+  sectorRank: number
+  activeNews: ActiveNews[]
+  pastNews: PastNews[]
+  /** What the firm holds. Null for nothing. */
+  position: { shares: number; value: number; unrealizedPnl: number } | null
+}
+
+interface FactSource {
+  id: string
+  label: string
+  hint: string
+  format: CompanyFact['format']
+  compare?: boolean
+  read: (figures: CompanyFigures, def: StockDefinition, state: GameState) => number | null
+}
+
+/** The figures on the page, in order. Append or delete one, and nothing else changes. */
+const FACTS: readonly FactSource[] = [
+  {
+    id: 'marketCap',
+    label: 'Market cap',
+    hint: 'The price of the whole company',
+    format: 'money',
+    read: ({ marketCap }) => marketCap,
+  },
+  {
+    id: 'priceEarnings',
+    label: 'P/E',
+    hint: 'Price divided by yearly earnings per share. Lower is cheaper',
+    format: 'ratio',
+    compare: true,
+    read: ({ priceEarnings }) => priceEarnings,
+  },
+  {
+    id: 'earningsPerShare',
+    label: 'Earnings per share',
+    hint: 'Yearly profit that belongs to one share',
+    format: 'money',
+    read: ({ earningsPerShare }) => earningsPerShare,
+  },
+  {
+    id: 'dividendYield',
+    label: 'Dividend yield',
+    hint: 'Yearly dividends compared to the price, with your bonuses',
+    format: 'percent',
+    compare: true,
+    read: (_figures, def, state) => getNetYield(def, getModifiers(state)),
+  },
+  {
+    id: 'revenue',
+    label: 'Revenue / year',
+    hint: 'What it sells in a year, by its last report',
+    format: 'money',
+    read: ({ revenueAnnual }) => revenueAnnual,
+  },
+  {
+    id: 'growth',
+    label: 'Growth of sales / year',
+    hint: 'By its last report. Very fast growth can be more than a company can handle',
+    format: 'percent',
+    compare: true,
+    read: ({ growthAnnual }) => growthAnnual,
+  },
+  {
+    id: 'profit',
+    label: 'Profit / year',
+    hint: 'What is left of the revenue after all costs',
+    format: 'money',
+    read: ({ profitAnnual }) => profitAnnual,
+  },
+  {
+    id: 'margin',
+    label: 'Profit margin',
+    hint: 'Profit as a share of revenue. A thin margin suffers most when costs rise',
+    format: 'percent',
+    compare: true,
+    read: ({ profitAnnual, revenueAnnual }) =>
+      revenueAnnual > 0 ? profitAnnual / revenueAnnual : null,
+  },
+  {
+    id: 'shares',
+    label: 'Shares',
+    hint: 'How many shares exist',
+    format: 'shares',
+    read: (_figures, def) => def.company.sharesOutstanding,
+  },
+  {
+    id: 'volatility',
+    label: 'Swings',
+    hint: 'How jumpy the price is. Higher means larger moves, up or down',
+    format: 'percent',
+    compare: true,
+    read: (_figures, def) => def.volatility,
+  },
+  {
+    id: 'beta',
+    label: 'Moves with market',
+    hint: '1 = just like the market, above 1 = more strongly',
+    format: 'ratio',
+    compare: true,
+    read: (_figures, def) => def.beta,
+  },
+]
+
+/**
+ * Who has a page. Today that is every company with a stock. When there are
+ * companies in the background, choose here which of them can be looked up.
+ */
+const getVisibleStocks = (state: GameState): readonly StockDefinition[] => getMarket(state).stocks
+
+/** Every company with a page, the largest first. */
+export const getCompanyDirectory = (state: GameState): CompanyEntry[] =>
+  bySize(getVisibleStocks(state).map((def) => getEntry(state, def)))
+
+/** Null for a company without a page, such as one that has left the market. */
+export function getCompanyPage(state: GameState, id: AssetId): CompanyPage | null {
+  const stocks = getVisibleStocks(state)
+  const def = stocks.find((stock) => stock.id === id)
+  const asset = state.assets[id]
+  if (!def || !asset) return null
+
+  const { makers, users } = getTrade(state, stocks)
+  const company = getCompany(state, def)
+  const rivals = stocks.filter(({ sector }) => sector === def.sector)
+  const sector = bySize(rivals.map((stock) => getEntry(state, stock)))
+  const holding = state.accounts.firm.holdings[id]
+  const value = (holding?.shares ?? 0) * asset.price
+
+  const viewGood = (goodId: GoodId, share: number): GoodView => ({
+    id: goodId,
+    name: GOODS_BY_ID.get(goodId)?.name ?? goodId,
+    share,
+    priceChange: getGoodPrice(state, goodId) - 1,
+    makers: bySize((makers.get(goodId) ?? []).filter((maker) => maker.id !== id)),
+  })
+
+  const customers = new Map(
+    company.lines
+      .flatMap(({ goodId }) => users.get(goodId) ?? [])
+      .filter((user) => user.id !== id)
+      .map((user) => [user.id, user]),
+  )
+
+  return {
+    entry: getEntry(state, def),
+    price: asset.price,
+    change: asset.price / (asset.history[0] ?? asset.price) - 1,
+    history: [...asset.history, asset.price],
+    facts: getFacts(state, def, rivals),
+    products: company.lines.map(({ goodId, share }) => viewGood(goodId, share)),
+    inputs: [...getInputShares(company)]
+      .sort(([, a], [, b]) => b - a)
+      .map(([goodId, share]) => viewGood(goodId, share)),
+    customers: bySize([...customers.values()]),
+    sector,
+    sectorRank: sector.findIndex((entry) => entry.id === id) + 1,
+    activeNews: getActiveNews(state, def),
+    pastNews: getPastNews(state, def),
+    position:
+      holding && holding.shares > 0
+        ? { shares: holding.shares, value, unrealizedPnl: value - holding.costBasis }
+        : null,
+  }
+}
+
+const getCompany = (state: GameState, def: StockDefinition): CompanyState =>
+  state.companies[def.id] ?? createCompany(def.name, def.company)
+
+const getEntry = (state: GameState, def: StockDefinition): CompanyEntry => ({
+  id: def.id,
+  ticker: def.ticker,
+  name: def.name,
+  sector: def.sector,
+  spriteId: def.spriteId,
+  marketCap: getCompanyFigures(state, def).marketCap,
+})
+
+const bySize = (entries: CompanyEntry[]): CompanyEntry[] =>
+  entries.toSorted((a, b) => b.marketCap - a.marketCap)
+
+function getFacts(
+  state: GameState,
+  def: StockDefinition,
+  rivals: readonly StockDefinition[],
+): CompanyFact[] {
+  const figures = getCompanyFigures(state, def)
+  const others = rivals
+    .filter(({ id }) => id !== def.id)
+    .map((rival) => ({ rival, figures: getCompanyFigures(state, rival) }))
+  return FACTS.map(({ read, compare, ...fact }) => ({
+    ...fact,
+    value: read(figures, def, state),
+    sectorValue: compare
+      ? getMedian(others.map((other) => read(other.figures, other.rival, state)))
+      : null,
+  }))
+}
+
+/** The middle one, so a single extreme rival does not bend it. */
+function getMedian(values: readonly (number | null)[]): number | null {
+  const sorted = values.filter((value) => value !== null).toSorted((a, b) => a - b)
+  const middle = sorted.length / 2
+  const upper = sorted[Math.floor(middle)]
+  const lower = sorted[Math.ceil(middle) - 1]
+  return upper === undefined || lower === undefined ? null : (lower + upper) / 2
+}
+
+/** What its costs are normally spent on. The rest has a fixed price. */
+function getInputShares({ lines }: CompanyState): Map<GoodId, number> {
+  const shares = new Map<GoodId, number>()
+  for (const { goodId, share } of lines) {
+    for (const input of getRecipe(goodId)) {
+      shares.set(input.goodId, (shares.get(input.goodId) ?? 0) + share * input.share)
+    }
+  }
+  return shares
+}
+
+/** Who makes and who needs each good. Looks at every company once. */
+function getTrade(state: GameState, stocks: readonly StockDefinition[]) {
+  const makers = new Map<GoodId, CompanyEntry[]>()
+  const users = new Map<GoodId, CompanyEntry[]>()
+  const add = (map: Map<GoodId, CompanyEntry[]>, goodId: GoodId, entry: CompanyEntry) => {
+    const entries = map.get(goodId)
+    if (entries) entries.push(entry)
+    else map.set(goodId, [entry])
+  }
+  for (const def of stocks) {
+    const company = getCompany(state, def)
+    const entry = getEntry(state, def)
+    for (const { goodId } of company.lines) add(makers, goodId, entry)
+    for (const goodId of getInputShares(company).keys()) add(users, goodId, entry)
+  }
+  return { makers, users }
+}

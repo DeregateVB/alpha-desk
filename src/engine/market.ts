@@ -3,9 +3,12 @@ import {
   HISTORY_LENGTH,
   MARKET_VOLATILITY,
   MEAN_REVERSION_PER_YEAR,
+  PRICE_MOVES_DAYS,
+  PRICE_NOISE,
   PRICE_CEILING_MULT,
   PRICE_FLOOR_MULT,
   SECONDS_PER_YEAR,
+  TICKS_PER_DAY,
 } from '../data/config'
 import { SECTORS } from '../data/sectors'
 import type {
@@ -17,8 +20,8 @@ import type {
   GameState,
   StockDefinition,
 } from '../types/game'
-import { getFairValue } from './company'
-import { getForces } from './forces'
+import { FORCE_SOURCE_IDS, getForces, type ForceSourceId } from './forces'
+import { getExpectedValue } from './investors'
 import { getMarket, type Market } from './listings'
 import { nextGaussian } from './rng'
 
@@ -49,6 +52,33 @@ export function computeEtfPrice(
   return clampPrice(def, def.inverse ? def.basePrice / level : def.basePrice * level)
 }
 
+/**
+ * What can move a price: `earnings` is the way to what investors think it is worth,
+ * and the rest is the market, the sector, chance and the forces.
+ */
+export type MoveCause = 'earnings' | 'market' | 'sector' | 'chance' | ForceSourceId
+
+const MOVE_FADE = Math.exp(-1 / (PRICE_MOVES_DAYS * TICKS_PER_DAY))
+
+type OwnCause = Exclude<MoveCause, ForceSourceId>
+
+function rememberMoves(
+  before: Readonly<Record<string, number>>,
+  now: Readonly<Record<OwnCause, number>>,
+  drifts: Readonly<Partial<Record<ForceSourceId, number>>>,
+  years: number,
+): Record<string, number> {
+  const fade = (cause: MoveCause) => (before[cause] ?? 0) * MOVE_FADE
+  const moves: Record<string, number> = {
+    earnings: fade('earnings') + now.earnings,
+    market: fade('market') + now.market,
+    sector: fade('sector') + now.sector,
+    chance: fade('chance') + now.chance,
+  }
+  for (const id of FORCE_SOURCE_IDS) moves[id] = fade(id) + (drifts[id] ?? 0) * years
+  return moves
+}
+
 /** Volatility left for the company itself after the moves it shares with others. */
 function getOwnVolatility(def: StockDefinition, sectorVolatility: number): number {
   const shared = (def.beta * MARKET_VOLATILITY) ** 2 + sectorVolatility ** 2
@@ -60,9 +90,9 @@ const SECTOR_VOLATILITY: ReadonlyMap<string, number> = new Map(
 )
 
 /**
- * One step of a random walk in log price that is pulled toward the fair value of
- * the company. The walk is the sum of a move that all stocks share, one that the
- * sector shares and one of its own. Forces add a drift and scale the swings.
+ * One step in log price toward what investors think the company is worth. On top
+ * come forces with a cause, and a small part of chance: the sum of a move that all
+ * stocks share, one that the sector shares and one of its own.
  */
 export function updateMarket(state: GameState, dt: number, _mods: GameModifiers): GameState {
   const assets: Record<AssetId, AssetState> = { ...state.assets }
@@ -77,11 +107,11 @@ export function updateMarket(state: GameState, dt: number, _mods: GameModifiers)
     rngState = noise.rngState
     return noise.value
   }
-  const setPrice = (id: AssetId, asset: AssetState, price: number) => {
+  const setPrice = (id: AssetId, asset: AssetState, price: number, moves = asset.moves) => {
     const history = sampleHistory
       ? [...asset.history, price].slice(-HISTORY_LENGTH)
       : asset.history
-    assets[id] = { ...asset, price, history }
+    assets[id] = { price, history, moves }
   }
 
   const marketMove = MARKET_VOLATILITY * drawNoise()
@@ -91,15 +121,18 @@ export function updateMarket(state: GameState, dt: number, _mods: GameModifiers)
   for (const def of market.stocks) {
     const asset = assets[def.id]
     if (!asset) continue
-    const fairValue = clampPrice(def, getFairValue(state, def))
-    const { driftAnnual, volatilityMult } = getStockForces(def)
-    const pull = MEAN_REVERSION_PER_YEAR * Math.log(fairValue / asset.price)
-    const move =
-      def.beta * marketMove +
-      (sectorMoves.get(def.sector) ?? 0) +
-      getOwnVolatility(def, SECTOR_VOLATILITY.get(def.sector) ?? 0) * drawNoise()
-    const change = (pull + driftAnnual) * years + move * volatilityMult * Math.sqrt(years)
-    setPrice(def.id, asset, clampPrice(def, asset.price * Math.exp(change)))
+    const expected = clampPrice(def, getExpectedValue(state, def))
+    const { driftAnnual, volatilityMult, drifts } = getStockForces(def)
+    const swing = PRICE_NOISE * volatilityMult * Math.sqrt(years)
+    const ownVolatility = getOwnVolatility(def, SECTOR_VOLATILITY.get(def.sector) ?? 0)
+    const earnings = MEAN_REVERSION_PER_YEAR * Math.log(expected / asset.price) * years
+    const market = def.beta * marketMove * swing
+    const sector = (sectorMoves.get(def.sector) ?? 0) * swing
+    const chance = ownVolatility * drawNoise() * swing
+    const change = earnings + market + sector + chance + driftAnnual * years
+    const moves = { earnings, market, sector, chance }
+    const price = clampPrice(def, asset.price * Math.exp(change))
+    setPrice(def.id, asset, price, rememberMoves(asset.moves, moves, drifts, years))
   }
   for (const def of market.etfs) {
     const asset = assets[def.id]

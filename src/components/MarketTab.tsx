@@ -16,10 +16,16 @@ const VIEWS: readonly { id: string; label: string; shows: (row: MarketRow) => bo
   { id: 'funds', label: 'Funds', shows: (row) => row.def.kind === 'etf' },
   ...SECTORS.map(({ id }) => ({ id, label: id, shows: (row: MarketRow) => row.def.sector === id })),
 ]
+const SHOWN_REASONS = 2
 const HEAD = 'px-3 py-2 font-normal'
 const CELL = 'px-3 py-3'
 
-export function MarketTab({ snapshot }: { snapshot: GameSnapshot }) {
+interface MarketTabProps {
+  snapshot: GameSnapshot
+  onOpenCompany: (id: string) => void
+}
+
+export function MarketTab({ snapshot, onOpenCompany }: MarketTabProps) {
   const [viewId, setViewId] = useState('all')
   const shows = VIEWS.find(({ id }) => id === viewId)?.shows ?? (() => true)
   const rows = getMarketRows(snapshot.state).filter(shows)
@@ -56,7 +62,7 @@ export function MarketTab({ snapshot }: { snapshot: GameSnapshot }) {
           </thead>
           <tbody>
             {rows.map((row) => (
-              <AssetRow key={row.def.id} row={row} />
+              <AssetRow key={row.def.id} row={row} onOpenCompany={onOpenCompany} />
             ))}
           </tbody>
         </table>
@@ -71,7 +77,12 @@ export function MarketTab({ snapshot }: { snapshot: GameSnapshot }) {
   )
 }
 
-function AssetRow({ row }: { row: MarketRow }) {
+interface AssetRowProps {
+  row: MarketRow
+  onOpenCompany: (id: string) => void
+}
+
+function AssetRow({ row, onOpenCompany }: AssetRowProps) {
   const { def } = row
   const change = formatSigned(row.change, formatPercent)
   const pnl = formatSigned(row.unrealizedPnl, formatMoney)
@@ -83,13 +94,30 @@ function AssetRow({ row }: { row: MarketRow }) {
           <Sprite id={def.spriteId} size={36} state={row.shares > 0 ? 'active' : 'idle'} />
           <div>
             <div className="font-semibold">{def.ticker}</div>
-            <div className="text-xs text-muted">{def.name}</div>
+            {row.company ? (
+              <button
+                type="button"
+                onClick={() => onOpenCompany(def.id)}
+                className="text-left text-xs text-muted underline decoration-line underline-offset-4 hover:text-text"
+              >
+                {def.name}
+              </button>
+            ) : (
+              <div className="text-xs text-muted">{def.name}</div>
+            )}
             <div className="text-xs text-muted">{def.sector}</div>
           </div>
         </div>
       </th>
       <td className={`${CELL} text-right font-semibold`}>{formatMoney(row.price)}</td>
-      <td className={`${CELL} text-right whitespace-nowrap ${change.className}`}>{change.text}</td>
+      <td className={`${CELL} text-right whitespace-nowrap`}>
+        <div className={change.className}>{change.text}</div>
+        {row.reasons.slice(0, SHOWN_REASONS).map(({ label, change: part }) => (
+          <div key={label} className="text-xs text-muted" title="What moved the price lately">
+            {label} {formatSigned(part, formatPercent).text}
+          </div>
+        ))}
+      </td>
       <td className={CELL}>
         <Sparkline points={row.history} label={`${def.ticker} price`} />
       </td>
@@ -100,6 +128,9 @@ function AssetRow({ row }: { row: MarketRow }) {
             <div title="Market cap: the price of the whole company">{formatMoney(row.company.marketCap)}</div>
             <div className="text-xs text-muted" title="Price divided by yearly earnings per share">
               P/E {row.company.priceEarnings?.toFixed(1) ?? 'none'}
+            </div>
+            <div className="text-xs text-muted" title="Growth of sales per year, by the last report">
+              Sales {formatSigned(row.company.growthAnnual, formatPercent).text}
             </div>
           </>
         )}
