@@ -145,6 +145,34 @@ export const RESCUE_REPAY_FROM = 10_000
 /** Share of the worth above that limit that it pays per market day. */
 export const RESCUE_REPAY_SHARE = 0.1
 
+// Hedge fund. All rates are per year unless they say otherwise.
+/** The firm must be worth this much before anyone trusts it with their money. */
+export const FUND_MIN_FIRM_WORTH = 50_000
+/** What the first investors bring, as a share of what the firm is worth. */
+export const FUND_FIRST_MONEY = 1
+/** Licence and lawyers, as a share of that. So closing and starting again never pays. */
+export const FUND_LICENCE_COST = 0.1
+export const FUND_MANAGEMENT_FEE = 0.02
+/** Share of the gains above the best value so far. */
+export const FUND_PERFORMANCE_FEE = 0.2
+export const FUND_QUARTER_DAYS = 63
+/** After fees. Investors who get less look for something better. */
+export const FUND_EXPECTED_RETURN = 0.06
+/** How much beating the index fund counts, compared with the return itself. */
+export const FUND_MARKET_WEIGHT = 0.5
+/** Each report counts this much of the one after it. */
+export const FUND_REPORT_MEMORY = 0.75
+/** Investors stay calm at first, as if they had already seen this many normal reports. */
+export const FUND_PATIENCE = 1.5
+/** Most of the fund that can join or leave in one quarter. */
+export const FUND_MAX_JOINING = 0.25
+export const FUND_MAX_LEAVING = 0.4
+export const FUND_REPORTS_KEPT = 12
+/** A fund this small is not worth the paperwork, and closes. */
+export const FUND_MIN_SIZE = 5_000
+/** The yardstick that investors compare with. */
+export const FUND_BENCHMARK_ID = 'adx'
+
 // Goods and companies.
 /** Goods never get further from their normal price than this many times, up or down. */
 export const GOOD_PRICE_RANGE = 5

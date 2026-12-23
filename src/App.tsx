@@ -2,6 +2,7 @@ import { useState, type ReactNode } from 'react'
 import { AutomationTab } from './components/AutomationTab'
 import { CompaniesTab } from './components/CompaniesTab'
 import { FactoryTab } from './components/FactoryTab'
+import { FundTab } from './components/FundTab'
 import { MarketTab } from './components/MarketTab'
 import { NewsTab } from './components/NewsTab'
 import { NewsTicker } from './components/NewsTicker'
@@ -42,6 +43,7 @@ const TABS: readonly [Tab, ...Tab[]] = [
     ),
   },
   { id: 'factory', label: 'My Company', render: (snapshot, { openCompany }) => <FactoryTab snapshot={snapshot} onOpenCompany={openCompany} /> },
+  { id: 'fund', label: 'My Fund', render: (snapshot) => <FundTab snapshot={snapshot} /> },
   { id: 'news', label: 'News', render: (snapshot) => <NewsTab snapshot={snapshot} /> },
   { id: 'staff', label: 'Staff', render: (snapshot) => <StaffTab snapshot={snapshot} /> },
   {

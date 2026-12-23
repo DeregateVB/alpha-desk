@@ -2,6 +2,7 @@ import { ETFS } from '../data/assets'
 import {
   AUTOMATION_LOG_LENGTH,
   DESK_LOG_LENGTH,
+  FUND_REPORTS_KEPT,
   GAME_SPEEDS,
   HISTORY_LENGTH,
   JOURNAL_LENGTH,
@@ -40,6 +41,8 @@ import type {
   DeskPosition,
   DeskState,
   DeskTrade,
+  FundReport,
+  FundState,
   EventsState,
   FactoryManager,
   FactorySite,
@@ -66,12 +69,13 @@ import type {
   StockListing,
   Workforce,
 } from '../types/game'
-import { createAccount, createFirmAccount, FIRM_ID } from './accounts'
+import { createAccount, createFirmAccount, FIRM_ID, FUND_ID, getAccountWorth } from './accounts'
 import { getSettingsError, isTriggerType, pickSettings, renumber } from './automationRule'
 import { createCompanies } from './company'
 import { DEPARTMENTS } from './departments'
 import { getEventDefinition, isValidTarget } from './events'
 import { createFactory } from './factory'
+import { createFund } from './fund'
 import { clampGoodPrice, createGoods } from './goods'
 import { getMarket, isKnownAsset, type Market } from './listings'
 import { createMacroState } from './macro'
@@ -772,6 +776,46 @@ function hydrateJournal(raw: unknown): JournalEntry[] {
     .slice(0, JOURNAL_LENGTH)
 }
 
+/** A fund exists as long as its account does. Without its own data it starts a new record. */
+function hydrateFund(
+  raw: unknown,
+  state: Pick<GameState, 'tick' | 'accounts' | 'assets'>,
+): FundState | null {
+  const account = state.accounts[FUND_ID]
+  if (!account) return null
+  const fresh = createFund(state, Math.max(1, getAccountWorth(state, account)))
+  const saved = toRecord(raw)
+  const units = toNumber(saved.units, 0, 0)
+  if (units === 0) return fresh
+  const toPastTick = (value: unknown) => Math.min(state.tick, toNumber(value, state.tick, 0))
+  const quarter = toRecord(saved.quarter)
+  const reports = (Array.isArray(saved.reports) ? saved.reports : []).map((entry): FundReport => {
+    const report = toRecord(entry)
+    return {
+      tick: toPastTick(report.tick),
+      gain: toNumber(report.gain, 0, -1),
+      marketGain: toNumber(report.marketGain, 0, -1),
+      fees: toNumber(report.fees, 0, 0),
+      joined: toNumber(report.joined, 0, 0),
+      left: toNumber(report.left, 0, 0),
+    }
+  })
+  return {
+    openedTick: toPastTick(saved.openedTick),
+    units,
+    unitsLeaving: Math.min(units, toNumber(saved.unitsLeaving, 0, 0)),
+    highestUnitPrice: toNumber(saved.highestUnitPrice, 1, 0),
+    feesOwed: toNumber(saved.feesOwed, 0, 0),
+    feesPaid: toNumber(saved.feesPaid, 0, 0),
+    quarter: {
+      startTick: toPastTick(quarter.startTick),
+      unitPrice: toNumber(quarter.unitPrice, 1, 0),
+      marketPrice: toNumber(quarter.marketPrice, fresh.quarter.marketPrice, 0),
+    },
+    reports: reports.slice(0, FUND_REPORTS_KEPT),
+  }
+}
+
 /** Fills gaps with defaults and replaces invalid values. */
 function hydrate(save: RawRecord): GameState {
   const defaults = createInitialState()
@@ -799,6 +843,7 @@ function hydrate(save: RawRecord): GameState {
     recruits: hydrateRecruits(save.recruits, tick, toNumber(save.rngState, defaults.rngState)),
     skillPlans: hydrateSkillPlans(save.skillPlans),
     rescue: isRecord(save.rescue) ? { owed: toNumber(save.rescue.owed, 0, 0) } : null,
+    fund: hydrateFund(save.fund, { tick, accounts, assets }),
     desk: hydrateDesk(save.desk, tick, staff, accounts, listings),
     office: hydrateOffice(save.office),
     macro: hydrateMacro(save.macro, tick),

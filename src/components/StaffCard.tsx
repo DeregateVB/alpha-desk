@@ -47,6 +47,7 @@ export function StaffCard({ member, options }: StaffCardProps) {
           <h3 className="font-semibold">{member.name}</h3>
           <div className="text-xs text-muted">
             {member.title}, level {member.level}
+            {member.employer && `, works for ${member.employer}`}
           </div>
           <div className={`text-xs ${status.className}`}>{status.text}</div>
         </div>

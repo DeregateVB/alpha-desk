@@ -52,11 +52,11 @@ function withTrader(state: GameState): GameState {
 
 /** A game where the player, a trader, a rule, a fund and an event all depend on NOVA. */
 function entangle(): GameState {
-  let state = withTrader(withAccount(createInitialState(5), 'fund', 20_000))
+  let state = withTrader(withAccount(createInitialState(5), 'second', 20_000))
   for (let day = 0; day < 200 && state.desk.positions.length === 0; day++) state = runDays(state, 1)
   if (state.desk.positions.length === 0) throw new Error('Tess bought nothing')
   state = unwrap(buyAsset(state, 'nova', 5))
-  state = unwrap(buyAsset(state, 'nova', 10, 'fund'))
+  state = unwrap(buyAsset(state, 'nova', 10, 'second'))
   state = unwrap(addAutomationRule(state, 'buy-the-dip'))
   state = unwrap(updateAutomationRule(state, 'rule-1', { target: { scope: 'ticker', assetId: 'nova' } }))
   state = unwrap(toggleAutomationRule(state, 'rule-1'))
@@ -101,7 +101,7 @@ test('two companies with the same name get different tickers', () => {
 test('a bankruptcy costs every holder exactly their shares', () => {
   const before = entangle()
   const after = closeCompany(before, 'nova')
-  for (const id of ['firm', 'fund']) {
+  for (const id of ['firm', 'second']) {
     const [old, now] = [before.accounts[id], after.accounts[id]]
     const accrued = old?.accruedDividends.nova ?? 0
     expect(now?.cash).toBeCloseTo((old?.cash ?? 0) + accrued)
@@ -141,7 +141,7 @@ test('a bankruptcy costs every holder exactly their shares', () => {
 test('a payout reaches everyone, and the company goes on without a stock', () => {
   const before = entangle()
   const after = delist(before, 'nova', 150)
-  for (const id of ['firm', 'fund']) {
+  for (const id of ['firm', 'second']) {
     const [old, now] = [before.accounts[id], after.accounts[id]]
     const paid = (old?.holdings.nova?.shares ?? 0) * 150 + (old?.accruedDividends.nova ?? 0)
     expect((now?.cash ?? 0) - (old?.cash ?? 0)).toBeCloseTo(paid)

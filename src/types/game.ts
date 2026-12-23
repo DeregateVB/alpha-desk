@@ -351,9 +351,9 @@ export interface AccountStats {
 export type AccountId = string
 
 /**
- * A separate pot of money: the trading firm now, and later a hedge fund or the
- * factory company. Each has its own cash, shares, dividends and debts, and
- * nothing in the engine moves money from one to another.
+ * A separate pot of money: the trading firm, the hedge fund or the factory
+ * company. Each has its own cash, shares, dividends and debts. The only money that
+ * goes from one to another is what a hedge fund owes the firm in fees.
  */
 export interface AccountState {
   id: AccountId
@@ -398,6 +398,8 @@ export interface GameState {
   skillPlans: Partial<Record<StaffRole, SkillPlan>>
   /** Null until the firm takes the loan. Stays at 0 owed once it is paid back. */
   rescue: RescueState | null
+  /** The player's hedge fund. Its money is in the account `FUND_ID`. */
+  fund: FundState | null
   desk: DeskState
   office: OfficeState
   macro: MacroState
@@ -526,6 +528,8 @@ export type JournalKind =
   | 'permitGranted'
   | 'report'
   | 'leaderChanged'
+  | 'fundOpened'
+  | 'fundClosed'
 
 /** One notable moment. News, missions and diaries can all read these. */
 export interface JournalEntry {
@@ -776,6 +780,45 @@ export interface DeskState {
 
 export interface RescueState {
   owed: number
+}
+
+// ---------------------------------------------------------------------------
+// Hedge fund
+// ---------------------------------------------------------------------------
+
+/** What investors were told at the end of a quarter. */
+export interface FundReport {
+  tick: number
+  /** Change of a unit in that quarter, after wages and fees. 0.05 = +5%. */
+  gain: number
+  /** The same for the index fund. */
+  marketGain: number
+  fees: number
+  /** New money, and money asked back. */
+  joined: number
+  left: number
+}
+
+/**
+ * Money that investors entrusted to the player. They own units of the fund, so its
+ * results do not depend on who joins or leaves. What a unit is worth is derived.
+ */
+export interface FundState {
+  openedTick: number
+  /** All units, including those of investors who are leaving. */
+  units: number
+  /** Asked back, and not paid out yet. */
+  unitsLeaving: number
+  /** The best value of a unit so far. Only gains above it cost a performance fee. */
+  highestUnitPrice: number
+  /** Fees that the firm has earned and the fund has not paid yet. */
+  feesOwed: number
+  /** Lifetime total paid to the firm. */
+  feesPaid: number
+  /** Where the running quarter started. */
+  quarter: { startTick: number; unitPrice: number; marketPrice: number }
+  /** Newest first, up to `FUND_REPORTS_KEPT`. */
+  reports: FundReport[]
 }
 
 export interface UpkeepState {
