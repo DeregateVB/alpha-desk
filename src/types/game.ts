@@ -746,6 +746,7 @@ export interface GameState {
   macro: MacroState
   events: EventsState
   tips: TipsState
+  moments: MomentsState
   journal: JournalEntry[]
   automation: AutomationState
   /** The report for a player who comes back. */
@@ -965,6 +966,12 @@ export interface NewsTip {
   dueTick: number
   /** Everyone knows of it by now. */
   isPublic: boolean
+}
+
+/** Special moments of people with enough experience. */
+export interface MomentsState {
+  /** Own random numbers, apart from those of the market. */
+  rngState: number
 }
 
 export interface TipsState {
@@ -1192,6 +1199,7 @@ export type FeatId =
   | 'rightStories'
   | 'rightStops'
   | 'cleanDays'
+  | 'moments'
 
 /** Static registry entry: something a person gets for what they went through. */
 export interface PersonalItem extends Perk {
@@ -1208,6 +1216,8 @@ export interface SkillStep extends Perk {
   kind: 'skill'
   /** In skill points. */
   cost: number
+  /** The last step of a branch. Plans leave it until all their ordinary steps are done. */
+  isMastery?: boolean
 }
 
 /** A direction in which a person can grow. */
@@ -1284,6 +1294,8 @@ export interface StaffMember {
   skillPlan: SkillPlan
   level: number
   xp: number
+  /** The colleague they teach. */
+  studentId: string | null
   /** Before their personal bonuses. `getSalary` has the wage they are paid. */
   salaryPerMinute: number
   /** 0 = miserable, 1 = delighted. */
@@ -1482,6 +1494,8 @@ export interface DeskTrade {
   reason: string
   /** Result after costs. Null for a purchase. */
   profit: number | null
+  /** What a critical trade brought on top. Part of the profit. */
+  critical?: number
 }
 
 export interface DeskState {

@@ -1,3 +1,4 @@
+import { TEACHING_EFFORT } from '../data/config'
 import { PERKS_BY_ID } from '../data/perks'
 import type { GameModifiers, Learner, Perk, PersonModifiers, StaffMember } from '../types/game'
 import { stackModifiers } from './stacking'
@@ -32,11 +33,13 @@ export const getPerks = ({ traits = [], perks }: Pick<Learner, 'traits' | 'perks
 
 /** The only place where personal bonuses are combined. */
 export function getPersonModifiers(
-  member: Pick<Learner, 'traits' | 'perks'>,
+  member: Pick<Learner, 'traits' | 'perks'> & Partial<Pick<StaffMember, 'studentId'>>,
 ): Readonly<PersonModifiers> {
   const perks = getPerks(member)
-  if (perks.length === 0) return BASE_PERSON_MODIFIERS
-  return stackModifiers(BASE_PERSON_MODIFIERS, perks.map(({ modifiers }) => modifiers))
+  if (perks.length === 0 && !member.studentId) return BASE_PERSON_MODIFIERS
+  const parts = perks.map(({ modifiers }) => modifiers)
+  if (member.studentId) parts.push({ outputMult: 1 - TEACHING_EFFORT })
+  return stackModifiers(BASE_PERSON_MODIFIERS, parts)
 }
 
 /** What the perks of one person do for the whole firm. */

@@ -1,6 +1,7 @@
-import { RESET_COST_SALARY_MINUTES, SKILL_POINTS_PER_LEVEL } from '../data/config'
+import { RESET_COST_SALARY_MINUTES } from '../data/config'
 import { SKILL_TREES } from '../data/skillTrees'
 import type { Learner, SkillBranch, SkillPlan, SkillStep, SkillTree, StaffMember } from '../types/game'
+import { getPointsAt } from './experience'
 
 /**
  * Skill points and what can be learned with them. Works for staff and
@@ -28,7 +29,7 @@ export const getPointsIn = (member: Learner, branch: SkillBranch): number =>
 
 export function getSkillPoints(member: Learner): { free: number; total: number } {
   const { branches } = getSkillTree(member.role)
-  const total = branches.length > 0 ? (member.level - 1) * SKILL_POINTS_PER_LEVEL : 0
+  const total = branches.length > 0 ? getPointsAt(member.level) : 0
   const spent = branches.reduce((sum, branch) => sum + getPointsIn(member, branch), 0)
   // Below zero only if a step became more expensive after it was learned.
   return { free: Math.max(0, total - spent), total }
@@ -62,17 +63,23 @@ export const cleanPlan = (raw: unknown, role: string): SkillPlan =>
 
 /**
  * Spends points the way the plan says: one branch after the other. Saves up for
- * an expensive step instead of skipping it. An empty plan leaves it to the player.
+ * an expensive step instead of skipping it, and leaves the masteries for last. An
+ * empty plan leaves it to the player.
  */
 export function followPlan<T extends Learner>(member: T): T {
   let next = member
-  for (const branchId of member.skillPlan) {
-    const branch = findBranch(member.role, branchId)
-    if (!branch) continue
-    for (let learned = learnNext(next, branch); learned; learned = learnNext(next, branch)) {
-      next = learned
+  const branches = member.skillPlan.flatMap((id) => findBranch(member.role, id) ?? [])
+  for (const mastery of [false, true]) {
+    for (const branch of branches) {
+      for (;;) {
+        const step = getNextStep(next, branch)
+        if (!step || (step.isMastery && !mastery)) break
+        const learned = learnNext(next, branch)
+        // Not enough points yet, so they are saved for this one.
+        if (!learned) return next
+        next = learned
+      }
     }
-    if (getNextStep(next, branch)) break
   }
   return next
 }

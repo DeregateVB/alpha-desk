@@ -16,6 +16,7 @@ import { getMainCompany } from './factory'
 import { record } from './journal'
 import { getKeyPeople, getSeats, MANAGER_SLOT } from './keyPeople'
 import { CEO_ROLE } from './management'
+import { rollMoment } from './moments'
 import { OFFICE_ACCOUNTS } from './office'
 import { getPersonModifiers } from './person'
 import { getJobSeekers } from './recruits'
@@ -180,8 +181,9 @@ function talk(state: GameState, { id, name, skill, mult, subjects }: Judge): Gam
   const luck = { ...state, insight: { ...state.insight, rngState } }
   if (!picked) return luck
   const { choice } = picked
+  const { state: after, happens } = rollMoment(luck, id, 'heartToHeart')
   const days = (INTERVIEW_DAYS + (INTERVIEW_SKILL_DAYS * skill) / MAX_SKILL) * mult
-  const next = getToKnow(luck, choice, days)
+  const next = getToKnow(after, choice, happens ? INSIGHT_FULL_DAYS : days)
   const guess = judge(rngState, getHiddenWorth(next, choice), 1, skill)
   const opinion = { by: name, worth: guess.estimate }
   const opinions = { ...next.insight.opinions, [choice.id]: opinion }

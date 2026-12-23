@@ -28,6 +28,7 @@ import type {
 import { getAccount } from './accounts'
 import { decide, readCurve } from './decision'
 import { getMarket } from './listings'
+import { rollMoment } from './moments'
 import { getPersonModifiers } from './person'
 import { getHype, type Outlook } from './signals'
 import { findPostHolder, getEffectiveness } from './staffMember'
@@ -131,8 +132,16 @@ export function findStop(
     options,
     getEffectiveness(officer) * MAX_SKILL,
   )
-  const next = { ...state, rngState }
-  if (!picked) return { state: next, position: null }
+  const decided = { ...state, rngState }
+  if (!picked) return { state: decided, position: null }
+  let next: GameState = decided
+  // Someone with experience sometimes notices that it was only panic.
+  const isMistake = options.some(({ choice, value }) => choice === picked.choice && value <= 0)
+  if (isMistake) {
+    const moment = rollMoment(decided, officer.id, 'secondThought')
+    next = moment.state
+    if (moment.happens) return { state: next, position: null }
+  }
   const { assetId } = picked.choice
   const stop = {
     accountId,

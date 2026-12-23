@@ -29,6 +29,7 @@ import { decide, readCurve, type Option } from './decision'
 import { getBookMult, getOwed } from './fund'
 import { getMarket, type Market } from './listings'
 import { getModifiers } from './modifiers'
+import { getCriticalGain, rollMoment } from './moments'
 import { getPersonModifiers } from './person'
 import { getFreeHolding, getPositions } from './positions'
 import { getInvestable } from './reserve'
@@ -432,6 +433,22 @@ function paySlip(
   return slip > 0 ? setAccount(state, { ...account, cash: account.cash - slip }) : state
 }
 
+/** Now and then an experienced trader sells a winner at just the right moment. */
+function tryCriticalTrade(
+  state: GameState,
+  traderId: string,
+  accountId: AccountId,
+  amount: number,
+  isWinner: boolean,
+): { state: GameState; critical: number } {
+  if (!isWinner) return { state, critical: 0 }
+  const { state: next, happens } = rollMoment(state, traderId, 'criticalTrade')
+  const account = getAccount(next, accountId)
+  if (!happens || !account) return { state: next, critical: 0 }
+  const critical = getCriticalGain(amount)
+  return { state: setAccount(next, { ...account, cash: account.cash + critical }), critical }
+}
+
 function openPosition(
   state: GameState,
   trader: StaffMember,
@@ -471,10 +488,18 @@ function closePosition(
   const { accountId, assetId, shares, costBasis } = position
   const result = sellLot(state, assetId, shares, costBasis, accountId)
   if (!result.ok) return state
-  const sold = paySlip(result.state, trader, accountId, shares * priceOf(state, assetId))
+  const amount = shares * priceOf(state, assetId)
+  const { state: sold, critical } = tryCriticalTrade(
+    paySlip(result.state, trader, accountId, amount),
+    trader.id,
+    accountId,
+    amount,
+    reason !== LEFTOVER && amount > costBasis,
+  )
   const before = getAccount(state, accountId)?.cash ?? 0
   const total = (getAccount(sold, accountId)?.cash ?? 0) - before
-  const costs = position.costs + shares * priceOf(state, assetId) - total
+  // Without the critical part, which is a result and no saved cost.
+  const costs = position.costs + amount - (total - critical)
   // Shares that nobody looked after are no merit of whoever sells them.
   const next =
     reason === LEFTOVER ? sold : creditResult(sold, position, total - costBasis + costs, costs)
@@ -484,7 +509,7 @@ function closePosition(
       desk: { ...next.desk, positions: next.desk.positions.filter((p) => p !== position) },
     },
     trader,
-    { assetId, actionType: 'sell', shares, total, reason, profit: total - costBasis },
+    { assetId, actionType: 'sell', shares, total, reason, profit: total - costBasis, ...(critical > 0 && { critical }) },
   )
 }
 

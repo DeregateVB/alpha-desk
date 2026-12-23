@@ -15,7 +15,7 @@ import {
 import { getRegion, getSlotRole } from './regions'
 import { getSkillTreeView, getTraitsView, type SkillTreeView, type TraitsView } from './selectors'
 import { canLearn } from './skillTree'
-import { getXpToNextLevel } from './staffMember'
+import { getXpToNextLevel } from './experience'
 import { getBornTraits } from './traits'
 
 /** Derived values for the people of the player's factory. Only reads. */

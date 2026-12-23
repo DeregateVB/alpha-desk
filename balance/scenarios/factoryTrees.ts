@@ -1,4 +1,3 @@
-import { MAX_STAFF_LEVEL } from '../../src/data/config'
 import { KEY_CANDIDATES, KEY_POSTS } from '../../src/data/keyPeople'
 import { hireKeyPerson } from '../../src/engine/actions'
 import { getIndustry, getMainCompany } from '../../src/engine/factory'
@@ -8,7 +7,7 @@ import { createWorkers, getWorkersNeeded } from '../../src/engine/workforce'
 import type { CompanyState, GameState } from '../../src/types/game'
 import { factoryProfit, factoryWorth } from '../measures'
 import { growFactory } from '../players'
-import { createTestFactory, unwrap, withoutEvents, type TestFactory } from '../setups'
+import { BRANCH_LEVEL, createTestFactory, unwrap, withoutEvents, type TestFactory } from '../setups'
 import { isNumber, mean } from '../statistics'
 import type { Check, Scenario, Variant } from '../types'
 
@@ -102,7 +101,7 @@ function teach(state: GameState, slot: string, perks: string[]): GameState {
   if (!main) return state
   const factory = changeKeyPerson(main.factory, slot, (person) => ({
     ...person,
-    level: MAX_STAFF_LEVEL,
+    level: BRANCH_LEVEL,
     perks,
   }))
   return { ...state, companies: { ...state.companies, [main.id]: { ...main.company, factory } } }

@@ -42,7 +42,12 @@ function TradeRow({ trade }: { trade: TradeView }) {
         {trade.actionType === 'buy' ? 'Bought' : 'Sold'} {formatShares(trade.shares)}{' '}
         <span className="font-semibold">{trade.ticker}</span>
       </td>
-      <td className={`${CELL} text-muted`}>{trade.reason}</td>
+      <td className={`${CELL} text-muted`}>
+        {trade.reason}
+        {trade.critical > 0 && (
+          <span className="block text-amber">Critical trade, {formatMoney(trade.critical)} more</span>
+        )}
+      </td>
       <td className={`${CELL} text-right`}>{formatMoney(trade.total)}</td>
       <td className={`${CELL} text-right ${profit?.className ?? ''}`}>{profit?.text}</td>
       <td className={`${CELL} text-right whitespace-nowrap`}>{formatAgo(trade.daysAgo)}</td>

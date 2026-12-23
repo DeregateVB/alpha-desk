@@ -1,4 +1,3 @@
-import { MAX_STAFF_LEVEL } from '../../src/data/config'
 import { createCompany } from '../../src/engine/company'
 import { getMainCompany } from '../../src/engine/factory'
 import { CEO_ROLE, createManagement } from '../../src/engine/management'
@@ -7,7 +6,7 @@ import { withSupplier } from '../../src/engine/subsidiaries'
 import type { GameState } from '../../src/types/game'
 import { beats } from '../checks'
 import { groupProfit, groupResult } from '../measures'
-import { createTestFactory, withoutEvents } from '../setups'
+import { BRANCH_LEVEL, createTestFactory, withoutEvents } from '../setups'
 import { isNumber, mean } from '../statistics'
 import type { Check, Scenario, Variant } from '../types'
 
@@ -70,7 +69,7 @@ function createGroup(seed: number, situation: Situation, skill: number, perks: s
     demandAnnual: revenueAnnual * demand,
     ownerId: main.id,
     leader,
-    management: { ...management, ceo: { ...management.ceo, level: MAX_STAFF_LEVEL, perks } },
+    management: { ...management, ceo: { ...management.ceo, level: BRANCH_LEVEL, perks } },
   }
   const owner = situation.isSupplier ? withSupplier(main.company, goodId, ID) : main.company
   return { ...state, companies: { ...state.companies, [main.id]: owner, [ID]: company } }
