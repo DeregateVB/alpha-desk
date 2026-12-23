@@ -1,6 +1,7 @@
 import { STAFF_CANDIDATES } from '../src/data/staff'
 import { setAccount } from '../src/engine/accounts'
 import type { ActionResult } from '../src/engine/actions'
+import { getJobSeekers } from '../src/engine/recruits'
 import { createStaffMember } from '../src/engine/staffMember'
 import { createInitialState } from '../src/engine/state'
 import type { GameState, StaffCandidate, StaffMember, StaffRole } from '../src/types/game'
@@ -35,15 +36,16 @@ export const withStaff = (state: GameState, ...people: StaffMember[]): GameState
 })
 
 /** The best people on the job market, one role after the other, so teams are mixed. */
-export function pickTeam(size: number): StaffCandidate[] {
+export function pickTeam(state: GameState, size: number): StaffCandidate[] {
+  const people = getJobSeekers(state).map(({ person }) => person)
   const byRole = new Map<StaffRole, StaffCandidate[]>()
-  for (const person of [...STAFF_CANDIDATES].sort((a, b) => b.hireCost - a.hireCost)) {
+  for (const person of people.sort((a, b) => b.hireCost - a.hireCost)) {
     byRole.set(person.role, [...(byRole.get(person.role) ?? []), person])
   }
   const team: StaffCandidate[] = []
-  for (let i = 0; team.length < Math.min(size, STAFF_CANDIDATES.length); i++) {
-    for (const people of byRole.values()) {
-      const person = people[i]
+  for (let i = 0; team.length < Math.min(size, people.length); i++) {
+    for (const group of byRole.values()) {
+      const person = group[i]
       if (person && team.length < size) team.push(person)
     }
   }
