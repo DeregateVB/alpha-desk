@@ -11,6 +11,16 @@ npm run build      # type check + production build
 
 All three checks must pass before every commit.
 
+## First goal: easy to add, easy to remove
+
+No mechanic is ever finished in one go. Before anything else, build it so that a later addition or removal is a small job.
+
+- Give each kind of thing one registry or one list of sources, and let everything else read that list. Nothing outside should name a single entry.
+- Keep steps apart that may change on their own, such as what is true, what is possible, what is chosen and how it is carried out.
+- A system owns its state slice. Take the slice away, and the rest still has to make sense.
+- Unknown ids in a save are dropped or shown as they are. They never break a load.
+- Leave out what nobody needs yet, but say in this file where it would go.
+
 ## Architectural laws
 
 1. **No game math, timers or business logic in React components.** The UI reads snapshots with `useGame()`, takes derived values from `src/engine/selectors.ts`, and changes the game with `gameStore.dispatch((s) => someAction(s, ...))`. View-only state, such as the open tab, may stay in React.
@@ -32,7 +42,9 @@ Engine functions are pure: they return a new state and never mutate the one they
 | `src/data/` | Registries and tuning constants |
 | `src/engine/tick.ts` | Runs the stages in order |
 | `src/engine/market.ts`, `dividends.ts`, `staff.ts`, `upkeep.ts` | Working stages |
-| `src/engine/desk.ts` | Daily trading by staff, called by `processStaff` |
+| `src/engine/desk.ts` | Trades that traders make on their own, called by `processStaff` |
+| `src/engine/signals.ts` | What there is to know about an asset before trading it |
+| `src/engine/positions.ts` | Which shares a trader looks after, and which are the player's |
 | `src/engine/staffMember.ts` | Facts about one person, shared by stages, actions and UI |
 | `src/engine/office.ts` | Facts about the office and gear: seats, slots, levels, resale |
 | `src/engine/accounts.ts` | Separate pots of money |
@@ -61,7 +73,7 @@ Engine functions are pure: they return a new state and never mutate the one they
 2. `processEvents`: ends events that are over and draws new ones once per market day
 3. `updateMarket`: stock prices, then ETF prices from their constituents
 4. `processDividends`: builds up dividends, then pays cash or reinvests (DRIP)
-5. `processStaff`: XP, levels, burnout and morale, then one desk trade per trader per market day
+5. `processStaff`: XP, levels, burnout and morale, then at most one trade per trader per market day
 6. `runAutomation`: checks the rules by priority and places their orders
 7. `processUpkeep`: each account pays its salaries, rent and gear upkeep from built-up dividends, then cash, then `upkeep.unpaid`
 
@@ -77,6 +89,7 @@ Engine functions are pure: they return a new state and never mutate the one they
 - `state.accounts` holds separate pots of money. `firm` is the trading firm and always exists. A hedge fund or factory company is another entry made with `createAccount`.
 - An account has its own cash, holdings, dividends, DRIP choices, debt and totals. Staff and automation rules name theirs in `accountId`.
 - `buyAsset`, `sellAsset` and `toggleDrip` take an account id and use the firm by default. The office, its gear and hiring belong to the firm.
+- `sellAsset` sells only what no trader looks after. Read the player's own part with `getFreeHolding`, never from `holdings`.
 - `getAccount` returns undefined for an unknown id. Never fall back to the firm, or money lands in the wrong pot.
 
 ## Market model
@@ -100,7 +113,9 @@ Engine functions are pure: they return a new state and never mutate the one they
 
 - A stage lists the options with their real value and calls `decide(rngState, options, skill)`. Doing nothing is worth 0. Skill decides how many options a person notices and how far off they judge them, by the curves in `src/data/skillCurves.ts`.
 - `judge` is one guess, such as an analyst's price target.
-- Nobody uses it yet. Desk trading is still a dice roll on skill, and is the first thing to replace.
+- `temptation` on an option is what it wrongly seems to be worth on top, such as a stock that just ran up. Beginners fall for it, and the best see through it.
+- `skill` on an option replaces the person's own, for example where an analyst helps.
+- Traders are the first to use it. See "Trading desk".
 
 ## Modifier pipeline
 
@@ -126,12 +141,20 @@ A bonus for a system that is not in the game yet is marked `dormant` in `BONUS_I
 - Skills run from 1 to 99. A role in `ROLES` lists its skills and which count on each scope.
 - `getPersonModifiers` combines the perks of one person. Skill tree steps, items and traits are all perks. Read a wage with `getSalary`, never from `salaryPerMinute`.
 - A person who is not in the candidate list is valid as long as the archetype exists, so generated people can be saved.
-- Traders work the shares the player holds. Each trades a slice of their book out and back once per market day. Holdings do not change, and the result goes to cash.
-- No value is worked by two traders, and each asset uses only its best analyst. Narrow assignments choose first. A trader's book is capped by `bookLimit` times level.
-- An analyst's alpha is the extra edge they give the traders who cover the same assets.
+- An analyst raises the skill of traders on the assets both cover. Each asset uses only its best analyst. They get that part of the result when the trade is closed.
+- `mandate` holds the limits that the player sets for a person. New limits go there.
 - At full burnout a person rests by force and returns alone. `resting` is the player's own switch.
 - Salaries take accrued dividends before DRIP does. Unpaid costs are a debt that lowers morale, and are settled first.
 - The office's `staffSlots` caps hiring. A team can be larger than that only in a save from before offices. Nobody is fired, but hiring waits for room.
+
+## Trading desk
+
+- Once per market day `runDesk` lets every trader do the one thing they believe is best, or nothing. Traders buy with the account's cash.
+- Signals say what is true, `ORDER_SOURCES` lists what a trader could do, `decide` picks, and `placeOrder` carries it out with `buyAsset` and `sellLot`.
+- Signals are forces seen from the other side. A force moves the price, and a signal says how far it still has to go. Traders ignore a force that has no signal.
+- `state.desk.positions` only says who looks after which shares. The shares are normal holdings, so dividends and net worth need not know. When a trader leaves, they become the player's.
+- A budget is a share of cash plus the trader's own positions, capped by `bookLimit` times level.
+- The skill curves and `DESK_...` constants were tuned together. `tests/desk.test.ts` checks that more skill makes clearly more money.
 
 ## Office and equipment
 
@@ -158,9 +181,13 @@ A bonus for a system that is not in the game yet is marked `dormant` in `BONUS_I
 
 ## How to add things
 
-**Asset.** Append to `ASSETS` in `src/data/assets.ts` and add its sprite. A stock needs a sector from `SECTORS`, a `beta` and a profitable `company`. For an ETF: set `kind: 'etf'` and `constituents` with weights that sum to 1 and refer to stocks only, not other ETFs. `inverse: true` makes it rise when they fall. `dividendYieldAnnual` is before the expense ratio. Existing saves pick the asset up on load. Never rename or delete a shipped id, because players would lose that holding.
+**Stock.** Append one line to `LISTED_STOCKS` in `src/data/stocks.ts`. It needs a sector from `SECTORS`. The logo comes from the sector until `public/sprites/assets/<id>.png` exists.
+
+**Fund.** Append to `ASSETS` in `src/data/assets.ts` and add its sprite. Set `kind: 'etf'` and `constituents` with weights that sum to 1 and refer to stocks only, not other ETFs. `inverse: true` makes it rise when they fall. `dividendYieldAnnual` is before the expense ratio. Existing saves pick the asset up on load. Never rename or delete a shipped id, because players would lose that holding.
 
 **Staff.** Append people to `TRADER_CANDIDATES` or `ANALYST_CANDIDATES` and job types to the archetype arrays beside them. Skill bonuses are in `SKILL_BUFFS` and scope weights beside it, in `src/data/staff.ts`. Never rename or delete a shipped id. For a new role, add its id to `StaffRole`, its skills to `StaffSkill`, an entry to `ROLES`, and labels and buffs in `src/data/staff.ts`. Then write what it does in a stage.
+
+**Something traders react to.** Append to `SIGNALS` in `src/engine/signals.ts`. For something new they can do, such as selling short, add an `OrderSource` to `ORDER_SOURCES` in `src/engine/desk.ts` and carry it out in `placeOrder`. Both can be deleted again without touching anything else.
 
 **Perk or event.** Append to `PERKS` in `src/data/perks.ts` or `EVENTS` in `src/data/events.ts`. An event can be deleted at any time. News about it stays readable.
 

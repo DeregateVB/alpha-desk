@@ -1,0 +1,133 @@
+import { ASSETS_BY_ID } from '../data/assets'
+import {
+  DAYS_PER_YEAR,
+  DESK_HORIZON_DAYS,
+  MEAN_REVERSION_PER_YEAR,
+  TICKS_PER_DAY,
+} from '../data/config'
+import type { AssetDefinition, GameModifiers, GameState, StockDefinition } from '../types/game'
+import { createCompany, getFairValue } from './company'
+import { getNetYield } from './dividends'
+import { getRegime, getRegimeForecast } from './macro'
+import { clampPrice } from './market'
+
+/**
+ * What there is to know about an asset before trading it. This is the force
+ * pipeline seen from the other side: a force moves a price, and a signal tells
+ * how far it is still going to move. To let traders react to something new, add
+ * a signal. To take one away, delete it: nothing else names them.
+ *
+ * Signals are the truth. How much of it a person sees is up to `decide`.
+ */
+export interface Signal {
+  /** Also the reason noted on a trade. */
+  id: string
+  /** Why someone buys when it is positive, and sells when it is negative. */
+  buyReason: string
+  sellReason: string
+  /** Expected return over the next `DESK_HORIZON_DAYS`. 0.05 = 5%. */
+  read: (state: GameState, mods: GameModifiers) => (def: AssetDefinition) => number
+}
+
+const HORIZON_YEARS = DESK_HORIZON_DAYS / DAYS_PER_YEAR
+/** Part of a gap to the fair value that closes within `years`. */
+const getClosedShare = (years: number) => 1 - Math.exp(-MEAN_REVERSION_PER_YEAR * years)
+
+/** Reads a fund through its stocks. An inverse fund gains what they lose. */
+function throughStocks(
+  state: GameState,
+  readStock: (def: StockDefinition) => number,
+): (def: AssetDefinition) => number {
+  return (def) => {
+    if (def.kind === 'stock') return readStock(def)
+    let sum = 0
+    let total = 0
+    for (const { assetId, weight } of def.constituents) {
+      const stock = ASSETS_BY_ID.get(assetId)
+      if (stock?.kind !== 'stock') continue
+      const size = weight * ((state.assets[assetId]?.price ?? stock.basePrice) / stock.basePrice)
+      sum += size * readStock(stock)
+      total += size
+    }
+    const move = total > 0 ? sum / total : 0
+    return def.inverse ? -move : move
+  }
+}
+
+/** What swings around the fair value add on average: a rise gains more than a fall loses. */
+const getSwingGain = ({ volatility }: StockDefinition) =>
+  (volatility ** 2 * getClosedShare(2 * HORIZON_YEARS)) / (4 * MEAN_REVERSION_PER_YEAR)
+
+/** A price that is off its fair value comes back over time. */
+const readValue: Signal['read'] = (state) => {
+  const readStock = (def: StockDefinition) => {
+    const price = state.assets[def.id]?.price ?? def.basePrice
+    const fairValue = clampPrice(def, getFairValue(def, state.companies[def.id] ?? createCompany(def)))
+    return Math.log(fairValue / price) * getClosedShare(HORIZON_YEARS)
+  }
+  const read = throughStocks(state, readStock)
+  return (def) => read(def) + (def.kind === 'stock' ? getSwingGain(def) : 0)
+}
+
+/** The mood of the market lifts or drags every stock. A shift counts once in sight. */
+const readMarket: Signal['read'] = (state, mods) => {
+  const forecast = getRegimeForecast(state, mods)
+  const yearsLeft = forecast ? forecast.ticksLeft / TICKS_PER_DAY / DAYS_PER_YEAR : HORIZON_YEARS
+  const now = Math.min(HORIZON_YEARS, yearsLeft)
+  // The pull to the fair value eats up what came first, so the later drift counts more.
+  const later = getClosedShare(HORIZON_YEARS - now)
+  const first = getClosedShare(HORIZON_YEARS) - later
+  const move =
+    (getRegime(state).driftAnnual * first + (forecast?.regime.driftAnnual ?? 0) * later) /
+    MEAN_REVERSION_PER_YEAR
+  return throughStocks(state, () => move)
+}
+
+const readIncome: Signal['read'] = (_state, mods) => (def) => getNetYield(def, mods) * HORIZON_YEARS
+
+export const SIGNALS: readonly Signal[] = [
+  { id: 'value', buyReason: 'Looks cheap', sellReason: 'Looks expensive', read: readValue },
+  { id: 'market', buyReason: 'Market is rising', sellReason: 'Market is falling', read: readMarket },
+  { id: 'income', buyReason: 'Pays well', sellReason: 'Pays little', read: readIncome },
+]
+
+export interface Outlook {
+  /** Expected return over the horizon, before trading costs. */
+  expected: number
+  /** The signals that speak most for and against it. Null if none does. */
+  best: string | null
+  worst: string | null
+}
+
+/** The only place where signals are combined. Reads the state once, then answers per asset. */
+export function getOutlooks(
+  state: GameState,
+  mods: GameModifiers,
+  signals: readonly Signal[] = SIGNALS,
+): (def: AssetDefinition) => Outlook {
+  const readers = signals.map(({ id, read }) => ({ id, read: read(state, mods) }))
+  return (def) => {
+    const outlook: Outlook = { expected: 0, best: null, worst: null }
+    let highest = 0
+    let lowest = 0
+    for (const { id, read } of readers) {
+      const value = read(def)
+      if (!Number.isFinite(value)) continue
+      outlook.expected += value
+      if (value > highest) [highest, outlook.best] = [value, id]
+      if (value < lowest) [lowest, outlook.worst] = [value, id]
+    }
+    return outlook
+  }
+}
+
+/**
+ * How much a price has run up or down lately. It says nothing about what comes
+ * next, but beginners think it does.
+ */
+export function getHype(state: GameState, def: AssetDefinition): number {
+  const asset = state.assets[def.id]
+  if (!asset || asset.history.length === 0) return 0
+  const average = asset.history.reduce((sum, price) => sum + price, 0) / asset.history.length
+  return Math.log(asset.price / average)
+}
