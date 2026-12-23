@@ -120,6 +120,7 @@ const HIGHLIGHT_KINDS: readonly {
   onlyLast?: true
   read: (entry: JournalEntry, state: GameState) => Omit<Highlight, 'key'> | null
 }[] = [
+  { kind: 'afk', onlyLast: true, read: ({ label }) => ({ text: label, tone: 'up' }) },
   { kind: 'subsidiaryClosed', read: ({ label }) => ({ text: label, tone: 'down' }) },
   { kind: 'stakeLost', read: ({ label }) => ({ text: label, tone: 'down' }) },
   {
