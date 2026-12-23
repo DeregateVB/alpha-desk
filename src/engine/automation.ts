@@ -19,6 +19,7 @@ import { getMarket } from './listings'
 import { getRegime, getRegimeForecast } from './macro'
 import { getModifiers } from './modifiers'
 import { getFreeHolding } from './positions'
+import { getInvestable } from './reserve'
 import { covers } from './staffMember'
 import { getAvailableShares, getFloat } from './supply'
 import { getSharesFor, quoteBuy, quoteSell } from './trading'
@@ -151,15 +152,15 @@ function readTrigger(
       return rule.triggerType === 'profit' ? gain : -gain
     }
     case 'dividends':
-      return getSweepableCash(account)
+      return getSweepableCash(state, account)
     case 'regime':
       return null
   }
 }
 
 /** Dividend cash can be spent on other things before a sweep gets to it. */
-function getSweepableCash(account: AccountState): number {
-  return Math.max(0, Math.min(account.sweepableDividends, account.cash))
+function getSweepableCash(state: GameState, account: AccountState): number {
+  return Math.max(0, Math.min(account.sweepableDividends, getInvestable(state, account).cash))
 }
 
 /** Shares to trade, or the reason why no order can be placed. */
@@ -187,15 +188,20 @@ function sizeBuy(
 ): number | string {
   const float = getFloat(def)
   const available = getAvailableShares(state, def)
+  const { cash } = getInvestable(state, account)
+  const tooLittle = (needed: number) =>
+    needed <= account.cash
+      ? `Not enough cash outside the reserve for ${def.ticker}`
+      : `Not enough cash for ${def.ticker}`
   if (rule.sizingMode === 'shares') {
     if (rule.size > available) return `Too few ${def.ticker} left to buy`
     const { total } = quoteBuy(price, rule.size, mods, float)
-    return total <= account.cash ? rule.size : `Not enough cash for ${def.ticker}`
+    return total <= cash ? rule.size : tooLittle(total)
   }
   let budget = rule.size
-  if (rule.sizingMode === 'percent') budget = (account.cash * rule.size) / 100
-  if (rule.sizingMode === 'dividends') budget = getSweepableCash(account)
-  if (budget > account.cash) return `Not enough cash for ${def.ticker}`
+  if (rule.sizingMode === 'percent') budget = (cash * rule.size) / 100
+  if (rule.sizingMode === 'dividends') budget = getSweepableCash(state, account)
+  if (budget > cash) return tooLittle(budget)
   if (budget < MIN_RULE_ORDER) return `Orders start at $${MIN_RULE_ORDER}`
   // Rounded down, so the total can never pass the budget.
   const shares = Math.min(available, getSharesFor(price, budget, mods, float))

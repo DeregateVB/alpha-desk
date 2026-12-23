@@ -639,10 +639,18 @@ export type AccountId = string
  * company. Each has its own cash, shares, dividends and debts. The only money that
  * goes from one to another is what a hedge fund owes the firm in fees.
  */
+/** Cash that traders and rules may not invest. See `reserve.ts`. */
+export interface CashReserve {
+  /** `percent` is of cash and the open trades of traders, as a whole percent. */
+  unit: 'percent' | 'money'
+  size: number
+}
+
 export interface AccountState {
   id: AccountId
   name: string
   cash: number
+  reserve: CashReserve
   holdings: Record<AssetId, Holding>
   /** Dividends earned per asset since its last payout. */
   accruedDividends: Record<AssetId, number>
@@ -1175,7 +1183,7 @@ export interface Learner {
 
 /** What the player lets a person do. A future limit, such as on risk, goes here. */
 export interface StaffMandate {
-  /** Traders only: share of the account's money they may invest. 0 to 1. */
+  /** Traders only: share of the cash outside the reserve, plus their own trades, that they may invest. 0 to 1. */
   budgetShare: number
 }
 
