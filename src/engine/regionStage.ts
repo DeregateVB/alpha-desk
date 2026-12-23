@@ -46,6 +46,7 @@ import { findLine, getLineDemand } from './products'
 import { getRegionSites, getRegionState, LED_REGIONS } from './regions'
 import { getSkillTree } from './skillTree'
 import { countWorkers, getPeopleNeeded } from './workforce'
+import { onlyOn } from './switches'
 
 /**
  * What the leader of a region does on their own: fills the jobs that nobody has in the
@@ -57,7 +58,7 @@ import { countWorkers, getPeopleNeeded } from './workforce'
 /** Jobs that every plant has. The manager comes first, because the others work for them. */
 const SLOTS: readonly string[] = [
   MANAGER_SLOT,
-  ...KEY_POSTS.filter(({ scope }) => scope === 'plant').map(({ id }) => id),
+  ...onlyOn('job', KEY_POSTS).filter(({ scope }) => scope === 'plant').map(({ id }) => id),
 ]
 
 const getMind = ({ mind }: KeyPerson): Mind => mind ?? createMind()

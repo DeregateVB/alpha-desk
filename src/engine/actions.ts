@@ -171,6 +171,7 @@ import { getAvailableShares, getFloat } from './supply'
 import { getOrderImpact, maxAffordableShares, quoteBuy, quoteSell } from './trading'
 import { createWorkers } from './workforce'
 import { changeOwner, getControl, PLAYER_ID } from './ownership'
+import { isFeatureOn, isOn } from './switches'
 
 /**
  * Every player-driven change to the game goes through here. Actions are pure:
@@ -181,6 +182,9 @@ export type TradeQuantity = number | 'max'
 
 const ok = (state: GameState): ActionResult => ({ ok: true, state })
 const fail = (error: string): ActionResult => ({ ok: false, error })
+
+/** For whatever `switches.ts` has turned off. */
+const OFF = 'This is switched off for now.'
 const isValidQuantity = (quantity: number) => Number.isFinite(quantity) && quantity > 0
 
 export function buyAsset(
@@ -537,6 +541,7 @@ export function downgradeOffice(state: GameState): ActionResult {
 
 /** The way back for a firm that has nothing left. */
 export function takeRescueLoan(state: GameState): ActionResult {
+  if (!isFeatureOn('rescueLoan')) return fail(OFF)
   const offer = getRescueOffer(state)
   if (offer) return ok(applyRescue(state, offer))
   return fail(state.rescue ? 'You already had a rescue loan.' : 'The bank only helps firms that are broke.')
@@ -544,6 +549,7 @@ export function takeRescueLoan(state: GameState): ActionResult {
 
 /** Takes an analyst's advice and buys a part of an unknown company. */
 export function investInFind(state: GameState, findId: number, amount: number): ActionResult {
+  if (!isFeatureOn('hiddenGems')) return fail(OFF)
   const { scouting, accounts } = state
   const find = scouting.finds.find(({ id }) => id === findId)
   const company = find && state.companies[find.companyId]
@@ -612,6 +618,7 @@ export function sellStake(
  * installed at once if it fits, and otherwise goes to storage.
  */
 export function buyEquipment(state: GameState, itemId: string): ActionResult {
+  if (!(isFeatureOn('equipment') && isOn('equipment', itemId))) return fail(OFF)
   const item = EQUIPMENT_BY_ID.get(itemId)
   if (!item) return fail('Unknown equipment.')
   const level = getOwnedLevel(state, itemId)
@@ -671,6 +678,7 @@ export function sellEquipment(state: GameState, itemId: string): ActionResult {
 
 /** Adds a ready-made rule at the bottom of the stack, switched off. */
 export function addAutomationRule(state: GameState, templateId: string): ActionResult {
+  if (!isFeatureOn('automation')) return fail(OFF)
   const template = RULE_TEMPLATES_BY_ID.get(templateId)
   if (!template) return fail('Unknown rule template.')
   const { rules, log } = state.automation
@@ -766,6 +774,7 @@ export function foundCompany(
   /** What it makes first, in an industry with several products. */
   productId?: GoodId,
 ): ActionResult {
+  if (!(isFeatureOn('ownCompany') && isOn('industry', industryId))) return fail(OFF)
   const industry = INDUSTRIES_BY_ID.get(industryId)
   if (!industry) return fail('Unknown industry.')
   if (getMainCompany(state)) return fail('You already run a company.')
@@ -801,6 +810,7 @@ export function foundCompany(
 
 /** How much the player's company spends to be known. 1 = the usual amount. */
 export function setMarketing(state: GameState, effort: number): ActionResult {
+  if (!isFeatureOn('brands')) return fail(OFF)
   const main = getMainCompany(state)
   if (!main) return fail(NO_COMPANY)
   if (!MARKETING_EFFORTS.includes(effort)) return fail('Pick one of the amounts.')
@@ -952,6 +962,7 @@ export function buyLines(state: GameState, siteId: number, quantity: TradeQuanti
 
 /** Adds an upgrade to an open site, if the lines leave enough space for it. */
 export function buySiteUpgrade(state: GameState, siteId: number, upgradeId: string): ActionResult {
+  if (!isOn('siteUpgrade', upgradeId)) return fail(OFF)
   const site = findSite(state, siteId)
   const upgrade = SITE_UPGRADES_BY_ID.get(upgradeId)
   if (!site || !upgrade) return fail('Unknown site or upgrade.')
@@ -1241,6 +1252,7 @@ function changeMain(state: GameState, change: (company: CompanyState) => Company
  * as CEO. The owner buys from it at once, unless its own products would get worse.
  */
 export function takeOverCompany(state: GameState, id: CompanyId): ActionResult {
+  if (!isFeatureOn('subsidiaries')) return fail(OFF)
   const main = getMainCompany(state)
   if (!main) return fail(NO_COMPANY)
   const offer = getTakeoverOffer(state, id)
@@ -1406,6 +1418,7 @@ function changeCeo(
 
 /** Opens the player's hedge fund. Investors bring its money, and the firm pays for the licence. */
 export function openFund(state: GameState, name: string): ActionResult {
+  if (!isFeatureOn('hedgeFund')) return fail(OFF)
   if (state.fund) return fail('You already run a fund.')
   const { isTrusted, money, licence } = getFundOffer(state)
   if (!isTrusted) return fail('Your firm is too small. Investors want to see more success first.')
@@ -1460,6 +1473,7 @@ const ON_LOAN = 'This trader works for a client until the job is done.'
  * and the trader works with all of it. Their trades for the firm wait until they are back.
  */
 export function acceptClient(state: GameState, offerId: number, staffId: string): ActionResult {
+  if (!isFeatureOn('clients')) return fail(OFF)
   const { clients } = state
   const offer = clients.offers.find(({ id }) => id === offerId)
   const type = offer && CLIENT_TYPES_BY_ID.get(offer.typeId)
@@ -1591,6 +1605,7 @@ export function closeBriefing(state: GameState): ActionResult {
 
 /** Buys a raw material at a fixed price for a while, from a company that offers it. */
 export function signContract(state: GameState, goodId: GoodId, supplierId: CompanyId): ActionResult {
+  if (!isFeatureOn('materials')) return fail(OFF)
   const main = getMainCompany(state)
   if (!main) return fail(NO_COMPANY)
   const offer = getContractOffers(state, main.company, goodId).find(
@@ -1602,6 +1617,7 @@ export function signContract(state: GameState, goodId: GoodId, supplierId: Compa
 }
 
 export function applyForMine(state: GameState, typeId: string): ActionResult {
+  if (!(isFeatureOn('materials') && isOn('mine', typeId))) return fail(OFF)
   const main = getMainCompany(state)
   const type = MINES_BY_ID.get(typeId)
   if (!main) return fail(NO_COMPANY)

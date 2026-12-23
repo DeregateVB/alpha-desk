@@ -14,6 +14,7 @@ import { getMarket } from './listings'
 import { getRegime, getRegimeForecast } from './macro'
 import { clampPrice } from './market'
 import { getImaginedMove, getTippedMove } from './tips'
+import { isFeatureOn, onlyOn } from './switches'
 
 /**
  * What there is to know about an asset before trading it. This is the force
@@ -111,7 +112,7 @@ const readMarket: Signal['read'] = (state, mods) => {
 const readNews: Signal['read'] = (state) => throughStocks(state, getPendingEventMove(state))
 
 const readTips: Signal['read'] = (state, _mods, accountId) =>
-  throughStocks(state, getTippedMove(state, accountId))
+  throughStocks(state, isFeatureOn('newsAnalysts') ? getTippedMove(state, accountId) : () => 0)
 
 const readIncome: Signal['read'] = (_state, mods) => (def) => getNetYield(def, mods) * HORIZON_YEARS
 
@@ -139,7 +140,7 @@ export function getOutlooks(
   signals: readonly Signal[] = SIGNALS,
   accountId: AccountId = FIRM_ID,
 ): (def: AssetDefinition) => Outlook {
-  const readers = signals.map(({ id, read }) => ({ id, read: read(state, mods, accountId) }))
+  const readers = onlyOn('signal', signals).map(({ id, read }) => ({ id, read: read(state, mods, accountId) }))
   return (def) => {
     const outlook: Outlook = { expected: 0, best: null, worst: null }
     let highest = 0
@@ -170,4 +171,5 @@ export function getHype(state: GameState, def: AssetDefinition): number {
 export const getRumour = (
   state: GameState,
   accountId: AccountId,
-): ((def: AssetDefinition) => number) => throughStocks(state, getImaginedMove(state, accountId))
+): ((def: AssetDefinition) => number) =>
+  throughStocks(state, isFeatureOn('newsAnalysts') ? getImaginedMove(state, accountId) : () => 0)

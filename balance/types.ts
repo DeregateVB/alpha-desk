@@ -28,6 +28,8 @@ export interface Variant {
   player?: Player
   /** Bends the rules of the world. Runs after every tick, and also gets the state before it. */
   world?: (state: GameState, before: GameState) => GameState
+  /** What is switched off in these games, as `feature:clients` or `perk:old-umbrella`. */
+  off?: readonly string[]
 }
 
 /** One question about the balance of the game, and how to answer it. */
@@ -64,6 +66,8 @@ export interface Job {
   variantId: string
   seed: number
   years: number
+  /** What is switched off in this game, on top of what the variant asks for. */
+  off?: readonly string[]
 }
 
 export interface JobResult {

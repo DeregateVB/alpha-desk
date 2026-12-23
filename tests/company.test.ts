@@ -180,22 +180,26 @@ test('better officers earn the company clearly more', () => {
 test('a training budget is spent on courses and nothing else', () => {
   const base = makeCompany('machines')
   const count = Math.round(getWorkersNeeded(base))
-  const state = runDays(
-    withCompany(createInitialState(2), 'mine', {
-      ...base,
-      workers: createWorkers(count),
-      departments: { training: { skill: 99, budgetAnnual: 60_000, fund: 0 } },
-    }),
-    DAYS_PER_YEAR,
-  )
-  const { workers, departments } = get(state, 'mine')
-  expect(countWorkers(workers ?? {})).toBe(count)
-  const trained = count - (workers?.helper ?? 0)
+  // Who loses orders trains fewer people, so one game alone says little.
+  const seeds = [1, 2, 3, 4]
+  const trained = seeds.map((seed) => {
+    const state = runDays(
+      withCompany(createInitialState(seed), 'mine', {
+        ...base,
+        workers: createWorkers(count),
+        departments: { training: { skill: 99, budgetAnnual: 60_000, fund: 0 } },
+      }),
+      DAYS_PER_YEAR,
+    )
+    const { workers, departments } = get(state, 'mine')
+    expect(countWorkers(workers ?? {})).toBe(count)
+    expect(departments.training?.fund).toBeLessThan(10_000)
+    return count - (workers?.helper ?? 0)
+  })
   // A course costs 1,500 with an average officer, and the best officer pays about half.
-  expect(trained).toBeGreaterThan(50)
-  expect(trained).toBeLessThanOrEqual(60_000 / (1_500 * readCurve(COURSE_PRICE, 99)))
-  expect(departments.training?.fund).toBeLessThan(10_000)
-})
+  expect(trained.reduce((sum, people) => sum + people, 0) / seeds.length).toBeGreaterThan(50)
+  expect(Math.max(...trained)).toBeLessThanOrEqual(60_000 / (1_500 * readCurve(COURSE_PRICE, 99)))
+}, 60_000)
 
 // Quality ---------------------------------------------------------------------
 

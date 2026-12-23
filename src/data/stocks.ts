@@ -48,6 +48,10 @@ export const LISTED_STOCKS: readonly StockDefinition[] = [
   listStock({ id: 'frag', ticker: 'FRAG', name: 'Fragmere Gaming', sector: 'Technology', product: 'gaming-pcs', basePrice: 28, marketCapBn: 3.2, priceEarnings: 27, netMargin: 0.1, volatility: 0.52, beta: 1.35, dividendYield: 0 }),
   listStock({ id: 'slat', ticker: 'SLAT', name: 'Slatebook', sector: 'Technology', product: 'laptops', basePrice: 118, marketCapBn: 48, priceEarnings: 23, netMargin: 0.14, volatility: 0.32, beta: 1.15, dividendYield: 0.009 }),
   listStock({ id: 'rack', ticker: 'RACK', name: 'Rackspire Systems', sector: 'Technology', product: 'servers', basePrice: 75, marketCapBn: 17, priceEarnings: 24, netMargin: 0.1, volatility: 0.42, beta: 1.3, dividendYield: 0.005 }),
+  listStock({ id: 'rcll', ticker: 'RCLL', name: 'Recallis Memory', sector: 'Technology', product: 'memory', basePrice: 57, marketCapBn: 21, priceEarnings: 14, netMargin: 0.15, volatility: 0.48, beta: 1.35, dividendYield: 0.008 }),
+  listStock({ id: 'vtxl', ticker: 'VTXL', name: 'Vortexel Graphics', sector: 'Technology', product: 'graphics', basePrice: 96, marketCapBn: 26, priceEarnings: 33, netMargin: 0.19, volatility: 0.5, beta: 1.4, dividendYield: 0 }),
+  listStock({ id: 'trcw', ticker: 'TRCW', name: 'Tracewell Boards', sector: 'Technology', product: 'boards', basePrice: 35, marketCapBn: 5.4, priceEarnings: 15, netMargin: 0.08, volatility: 0.34, beta: 1.1, dividendYield: 0.02 }),
+  listStock({ id: 'clrv', ticker: 'CLRV', name: 'Clarivue Screens', sector: 'Technology', product: 'screens', basePrice: 24, marketCapBn: 6.1, priceEarnings: 16, netMargin: 0.08, volatility: 0.4, beta: 1.2, dividendYield: 0.012 }),
 
   // Energy
   listStock({ id: 'ptrx', ticker: 'PTRX', name: 'Petrox Drilling', sector: 'Energy', product: 'oil', basePrice: 52, marketCapBn: 38, priceEarnings: 10, netMargin: 0.11, volatility: 0.36, beta: 1.1, dividendYield: 0.055 }),

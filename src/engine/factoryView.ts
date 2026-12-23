@@ -71,6 +71,7 @@ import { getRegionViews, type RegionView } from './regionView'
 import { getRegion } from './regions'
 import { getFloat, getHeldShare, getScarcity } from './supply'
 import { countWorkers, getPeopleNeeded } from './workforce'
+import { onlyOn } from './switches'
 
 /** Derived values for the player's own company. Only reads. */
 
@@ -250,7 +251,7 @@ export interface ProductStartView extends ProductBranch {
 }
 
 export const getIndustryViews = (): IndustryView[] =>
-  INDUSTRIES.map((industry) => ({
+  onlyOn('industry', INDUSTRIES).map((industry) => ({
     ...industry,
     isSupplier: !GOODS_BY_ID.get(industry.goodId)?.endProduct,
     products: getBranches(industry).map((branch) => ({
@@ -495,7 +496,7 @@ function getSiteUpgradeViews(
   site: FactorySite,
 ): SiteUpgradeView[] {
   const tier = getSiteTier(site)
-  return SITE_UPGRADES.map((upgrade) => {
+  return onlyOn('siteUpgrade', SITE_UPGRADES).map((upgrade) => {
     const isOwned = site.upgrades.includes(upgrade.id)
     const change = isOwned ? removeSiteUpgrade : buySiteUpgrade
     const result = change(state, site.id, upgrade.id)

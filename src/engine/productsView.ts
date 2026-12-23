@@ -44,6 +44,9 @@ export interface BranchView {
 /** How a shortage has to look before anyone would call it one. */
 const CLEAR_SHORTAGE = 0.08
 
+export const getBuyers = (shortage: number): Buyers =>
+  shortage > CLEAR_SHORTAGE ? 'waiting' : shortage < -CLEAR_SHORTAGE ? 'few' : 'enough'
+
 const STRENGTH_LABELS: Readonly<Record<StrengthId, string>> = {
   quality: 'quality',
   leader: 'a good leader',
@@ -74,7 +77,7 @@ export function getBranchViews(state: GameState): BranchView[] {
     return {
       product,
       buyers: GOODS_BY_ID.get(goodId)?.market?.buyers ?? '',
-      demand: shortage > CLEAR_SHORTAGE ? 'waiting' : shortage < -CLEAR_SHORTAGE ? 'few' : 'enough',
+      demand: getBuyers(shortage),
       shortage: Math.expm1(shortage),
       price: getGoodPrice(state, goodId),
       wins: getWins(goodId),

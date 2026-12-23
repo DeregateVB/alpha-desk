@@ -103,6 +103,7 @@ import { getOfficeManager } from './housekeeping'
 import { getRiskOfficer } from './riskOffice'
 import { getUpkeepBreakdown, type UpkeepBreakdown } from './upkeep'
 import { getAccountWorth } from './worth'
+import { onlyOn } from './switches'
 import { getKnownTraits } from './traits'
 import { TRAIT_RARITIES } from '../data/traits'
 
@@ -1058,7 +1059,7 @@ export function getOfficeTabView(state: GameState): OfficeTabView {
   const slots = getSlotUsage(state)
   const currentIndex = OFFICE_TIERS.indexOf(getOfficeTier(state))
   const tiers = OFFICE_TIERS.map((tier, index) => getTierView(tier, index - currentIndex))
-  const equipment = EQUIPMENT.map((item) => getEquipmentView(state, item, slots))
+  const equipment = onlyOn('equipment', EQUIPMENT).map((item) => getEquipmentView(state, item, slots))
   return {
     current: getTierView(getOfficeTier(state), 0),
     tiers,

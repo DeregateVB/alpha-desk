@@ -43,6 +43,7 @@ import { getResearchCost, getUsualResearch } from './research'
 import { forkRng } from './rng'
 import { capChance } from './stacking'
 import { changeWorkers, countWorkers, getWorkersNeeded } from './workforce'
+import { onlyOn } from './switches'
 
 /**
  * Departments all work the same way: the owner sets a budget, an officer decides
@@ -290,7 +291,7 @@ export function runDepartments(state: GameState, _dt: number, _mods: GameModifie
 
   for (const [index, [id, before]] of Object.entries(state.companies).entries()) {
     let company = before
-    for (const { id: departmentId, everyDays, getUsualBudget, getOptions } of DEPARTMENTS) {
+    for (const { id: departmentId, everyDays, getUsualBudget, getOptions } of onlyOn('department', DEPARTMENTS)) {
       const current = company.departments[departmentId]
       if (!current) continue
       const budgetAnnual = getUsualBudget

@@ -6,6 +6,7 @@ import { getInstalledLevels, getOfficeTier } from './office'
 import { getFirmContributions } from './person'
 import { stackModifiers } from './stacking'
 import { getOutput, getSkillEntries, isWorking } from './staffMember'
+import { isFeatureOn } from './switches'
 
 export const BASE_MODIFIERS: Readonly<GameModifiers> = {
   slippageMult: 1,
@@ -45,7 +46,7 @@ const staffModifiers: ModifierSource = (state) =>
 
 const officeModifiers: ModifierSource = (state) => {
   const { modifiers } = getOfficeTier(state)
-  return [...(modifiers ? [modifiers] : []), getCleanlinessModifiers(state)]
+  return [...(modifiers ? [modifiers] : []), ...(isFeatureOn('cleanliness') ? [getCleanlinessModifiers(state)] : [])]
 }
 
 const equipmentModifiers: ModifierSource = (state) =>

@@ -107,6 +107,7 @@ Engine functions are pure: they return a new state and never mutate the one they
 | `src/engine/briefing.ts`, `briefingView.ts` | The report for a player who comes back: when it opens and what it compares with, and what it says |
 | `src/engine/afk.ts` | AFK mode: what goes on while the player is away, and what it brings |
 | `src/engine/devMode.ts` | Dev mode, and the speeds that the player can pick |
+| `src/engine/switches.ts`, `switchList.ts` | Turns features and single entries off, and the names of all that can be |
 | `src/engine/tips.ts` | Analysts who follow the news: early tips, opinions and rumours |
 | `src/engine/companyPage.ts` | What the player can look up about a company |
 | `src/engine/influence.ts`, `happenings.ts` | Who had a part in what somebody else did, and the line about what just happened |
@@ -263,8 +264,9 @@ Every company runs on the same model: the player's own, a subsidiary, a supplier
 - What a company knows is a head start for its next product (`BRANCH_HEAD_START`), but never a condition.
 - A good with a `market` has buyers and rivals of its own. `wins` says how much each entry of `STRENGTH_SOURCES` counts there. That is what makes gaming computers different from servers.
 - `updateProductMarkets` compares buyers with all sales. A shortage brings every maker orders and a better price, so makers grow and founders join until it is crowded. So the best product changes, and always for a reason. Events move the buyers with `goodBuyers`, and must cancel out.
-- The `branches` scenario checks that each product earns money and that looking for buyers pays off.
-- Not built yet: several products on one site (a list instead of `productId`), a brand per product, parts such as memory and screens as goods of their own (append to `GOODS` and the recipes), stock that loses value, and rivals that add products (`addSales` works for every company).
+- The `branches` and `part-branches` scenarios check that each product earns money and that looking for buyers pays off.
+- Parts such as memory and screens are goods with a `market` that are no `endProduct`. `PARTS_PULL` of a shortage of computers reaches their makers. Scarce parts cost more, but a line never waits for them. The industry `computer-parts` makes them.
+- Not built yet: several products on one site (a list instead of `productId`), a brand per product, a plant that makes parts for the other plants of the same company (today a subsidiary does that), stock that loses value, and rivals that add products (`addSales` works for every company).
 
 **Plant teams.** Every site is a plant with its own `team`: a manager and the `KEY_POSTS` with the scope `plant`. Jobs with the scope `company`, such as logistics, exist once, in `factory.keyPeople`.
 
@@ -331,15 +333,15 @@ Every company runs on the same model: the player's own, a subsidiary, a supplier
 - The `subsidiaries` scenario checks that a good CEO pays off, and that each branch of the CEO is best somewhere: the talent magnet in a large rich company, the cost cutter with thin margins, the group player in a supplier. `takeovers` checks what buying stocks brings for the money.
 - Not built yet: subsidiaries that buy companies, buying only a part of one, shareholders who refuse, several suppliers for one input, and orders of the owner as demand for its supplier.
 
-**Raw materials.** Goods that are `raw` come from the ground. `getNeed` counts them along the whole chain, so a maker of cars also needs ore. Everything here is in `materials.ts`.
+**Raw materials and parts.** Goods that are `raw` come from the ground. `getNeed` counts them along the whole chain, so a maker of cars also needs ore. Everything here is in `materials.ts`.
 
-- A `SupplyContract` fixes the price of one material for `CONTRACT_DAYS`, for as much as the company needs on that day. It is a bet: the maker's own product gets dearer with its inputs anyway, so a contract pays off when the price rises and costs when it falls. The price holds a part of what is unusual today (`CONTRACT_PRICE_WEIGHT`) plus `CONTRACT_MARGIN`. Small suppliers are cheaper, but the contract ends if one goes bankrupt.
+- A `SupplyContract` fixes the price of one of the `SUPPLY_GOODS`, a raw material or a part, for `CONTRACT_DAYS`, for as much as the company needs on that day. It is a bet: the maker's own product gets dearer with its inputs anyway, so a contract pays off when the price rises and costs when it falls. The price holds a part of what is unusual today (`CONTRACT_PRICE_WEIGHT`) plus `CONTRACT_MARGIN`. Small suppliers are cheaper, but the contract ends if one goes bankrupt.
 - A mine is a subsidiary with a CEO, from `MINES`. The player gets a permit (`claims`), then builds it. So who runs it, what it saves its owner and how it is sold needs no code of its own.
 - It earns with the price of its material. `mine.left` falls with what it sells, and an empty mine closes. `getSaleValue` counts only the years that are left, and never more than it cost to build.
 - `MINE_COST_RISE` makes each further one of a kind dearer, because the best places go first.
 - The `mines` scenario checks that each kind pays off without being a money machine, and that contracts signed without a look at the price cost a little.
 - To remove it, delete `materials.ts`, its view, tab, registry, stage and actions, and the three fields on `CompanyState`. Mines in a save go on as normal subsidiaries.
-- Not built yet: contracts for parts that are not raw, contracts for longer or for less than everything, a buyer who signs them (an officer with `decide`), finding deposits of different size (a roll in `createMine`), upgrades of a mine, events for crops and timber, and mines of rivals that run empty (give them `mine`).
+- Not built yet: contracts for parts without a `market`, contracts for longer or for less than everything, a buyer who signs them (an officer with `decide`), finding deposits of different size (a roll in `createMine`), upgrades of a mine, events for crops and timber, and mines of rivals that run empty (give them `mine`).
 
 **Goods.** The inputs of a good are its recipe. Once a day its price follows its costs (`passOn`, `delayDays`) and the pushes in `goodsMarket.ts`. A stock only counts `GOOD_PRICE_PERSISTENCE` of an unusual price, because most of it passes. Events push goods with `goodPrices`.
 
@@ -395,7 +397,7 @@ Where the next parts go:
 | Mergers, or a rival's know-how for the owner | An action that changes both companies, or a factor in `getResearchCost` |
 | Limited workers per region | A limit in the options of the hiring department |
 | Demand of companies for goods | A push source in `goodsMarket.ts` |
-| Contracts for parts | `getContractOffers`, and `suppliers` of a product line for the quality |
+| Contracts for all parts | `SUPPLY_GOODS`, and `suppliers` of a product line for the quality |
 | Another firm that the player's company builds itself | `createSubsidiary` in `newSubsidiary.ts` |
 
 ## Hidden gems and stakes
@@ -667,6 +669,19 @@ The player calls them perks. In the code, a perk is anything that changes how a 
 - Drift times average length should cancel out over a full cycle.
 - `state.macro.shiftTick` is the hidden truth. Rules and the UI must go through `getRegimeForecast`, which shows a shift only within `macroLeadTimeTicks`.
 
+## Switches
+
+Everything can be switched off without deleting it, to test the balance or because it is not good enough yet. What players have of it stays in their save, does nothing, and works again later.
+
+- `FEATURES` in `src/data/features.ts` lists whole features, and `SWITCHED_OFF` beside it is what is off for everyone. A key is `feature:clients`, or `perk:old-umbrella` for one entry.
+- In dev mode (`?dev`), a list at the bottom of the page turns them off and on while the game runs. It never counts in a normal game.
+- `npm run balance -- strategies --off feature:clients,job:floor` plays any scenario without them, `off` on a `Variant` does it for one variant, and the scenario `without` compares the game with and without each feature.
+- Ask as close to the source as possible: `partOf` for a stage in `tick.ts`, `whenOn` for an entry in a list of sources, `onlyOn` where a registry is offered, and `isFeatureOn` in the action that starts something. Never ask in `save.ts`, or a save would lose what is off.
+- An event is drawn before its switch is asked, so the luck of everything else stays the same.
+- Switches belong to the program, like the numbers in `config.ts`, and are not in `GameState`. No stage and no action may set one.
+- `tests/switches.test.ts` plays without each feature and without all entries of each kind, and checks that the switch does something.
+- Not built yet: a switch for research, quality and stakes, which other systems lean on. A department can be switched off instead.
+
 ## Automation
 
 - Rules are checked every `AUTOMATION_CHECK_INTERVAL_TICKS`, divided by `automationTickSpeedMult`. Cooldowns count normal ticks.
@@ -708,6 +723,8 @@ The player calls them perks. In the code, a perk is anything that changes how a 
 - `src/` never imports from `balance/`. Only `run.js` knows Node. To compare two saved reports by machine, add an output format next to `formatReport`.
 
 ## How to add things
+
+**Feature.** Append it to `FEATURES`, then ask for it as described in "Switches". A new registry gets a word in `SwitchKind` and a group in `SWITCH_GROUPS`.
 
 **Stock.** Append one line to `LISTED_STOCKS` in `src/data/stocks.ts`. It needs a sector from `SECTORS` and a `product` from `GOODS`. The logo comes from the sector until `public/sprites/assets/<id>.png` exists.
 
