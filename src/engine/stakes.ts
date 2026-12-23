@@ -9,10 +9,10 @@ import {
   STAKE_SALE_COST,
   TICKS_PER_DAY,
 } from '../data/config'
-import { GOODS_BY_ID } from '../data/goods'
 import type { AccountId, CompanyId, CompanyState, GameState, Stake } from '../types/game'
 import { getAccount, setAccount } from './accounts'
 import { getLastingProfit } from './company'
+import { getSector } from './goods'
 import { getUsualPriceEarnings } from './investors'
 import { record } from './journal'
 import { getMarket } from './listings'
@@ -26,11 +26,8 @@ import { getMarket } from './listings'
 type World = Pick<GameState, 'companies' | 'goods' | 'listings'>
 
 /** What buyers pay for one dollar of its yearly profit. */
-function getProfitMultiple(state: World, { lines }: CompanyState): number {
-  const main = [...lines].sort((a, b) => b.share - a.share)[0]
-  const sector = GOODS_BY_ID.get(main?.goodId ?? '')?.sector
-  return getUsualPriceEarnings(state, sector) * PRIVATE_DISCOUNT
-}
+const getProfitMultiple = (state: World, company: CompanyState): number =>
+  getUsualPriceEarnings(state, getSector(company)) * PRIVATE_DISCOUNT
 
 /** What a whole company without a stock is worth now. Nothing while it loses money. */
 export const getPrivateWorth = (state: World, company: CompanyState): number =>
