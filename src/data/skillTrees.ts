@@ -589,7 +589,7 @@ const TALENT_SCOUT: SkillBranch = {
       name: 'First call',
       description: 'The best people ask here first, and know their price.',
       modifiers: {},
-      factoryModifiers: { trainedHiresMult: 2.8, hireCostMult: 0.5, workerWageMult: 1.01 },
+      factoryModifiers: { trainedHiresMult: 2.8, hireCostMult: 0.3, workerWageMult: 1.005 },
     }),
   ],
 }
@@ -626,7 +626,7 @@ const LOYAL_CREW: SkillBranch = {
       name: 'A job for life',
       description: 'Grandparents worked here already. Strangers hardly find the door.',
       modifiers: {},
-      factoryModifiers: { workerWageMult: 0.97, hireCostMult: 2.5, trainedHiresMult: 0.5 },
+      factoryModifiers: { workerWageMult: 0.988, hireCostMult: 3, trainedHiresMult: 0.4 },
     }),
   ],
 }
@@ -663,7 +663,7 @@ const GROUP_COURSES: SkillBranch = {
       name: 'Company academy',
       description: 'A school of its own, with a head who is hardly ever free.',
       modifiers: { salaryMult: 1.3 },
-      factoryModifiers: { coursePriceMult: 0.35 },
+      factoryModifiers: { coursePriceMult: 0.5 },
     }),
   ],
 }
@@ -700,7 +700,7 @@ const CRAFT_SCHOOL: SkillBranch = {
       name: 'Guild',
       description: 'Whoever learns here is good for life. It takes time, and time is money.',
       modifiers: {},
-      factoryModifiers: { trainedOutputMult: 1.045, coursePriceMult: 1.35 },
+      factoryModifiers: { trainedOutputMult: 1.055, coursePriceMult: 1.35 },
     }),
   ],
 }
