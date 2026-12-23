@@ -9,6 +9,7 @@ import {
   type ActionResult,
 } from '../src/engine/actions'
 import { getIndustry, getMainCompany } from '../src/engine/factory'
+import { createTeam } from '../src/engine/plants'
 import { getJobSeekers } from '../src/engine/recruits'
 import { createStaffMember } from '../src/engine/staffMember'
 import { createInitialState } from '../src/engine/state'
@@ -95,18 +96,18 @@ export interface TestFactory {
 /** A company with enough lines and customers from the first day. It still has to hire workers. */
 export function createTestFactory(seed: number, test: TestFactory): GameState {
   let state = unwrap(foundCompany(createInitialState(seed), test.industryId, 'Brightline'))
-  state = unwrap(hireManager(state, test.managerId))
-  state = unwrap(setDepartmentBudget(state, 'training', test.budget))
   const main = getMainCompany(state)
   if (!main) return state
   const { lines, tierId } = test
   const revenueAnnual = lines * getIndustry(main.factory).line.revenueAnnual * LINES_IN_USE
-  const site = { id: 1, tierId, status: 'open' as const, permitTick: 0, lines, building: [], upgrades: [] }
+  const site = { id: 1, tierId, status: 'open' as const, permitTick: 0, lines, building: [], upgrades: [], team: createTeam() }
   const company = {
     ...main.company,
     revenueAnnual,
     demandAnnual: revenueAnnual,
     factory: { ...main.factory, sites: [site] },
   }
-  return { ...state, companies: { ...state.companies, [main.id]: company } }
+  state = { ...state, companies: { ...state.companies, [main.id]: company } }
+  state = unwrap(hireManager(state, test.managerId))
+  return unwrap(setDepartmentBudget(state, 'training', test.budget))
 }

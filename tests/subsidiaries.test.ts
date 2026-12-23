@@ -31,6 +31,7 @@ import { createInitialState } from '../src/engine/state'
 import { closeCompany } from '../src/engine/stockMarket'
 import { getSaleValue, getSupplies, getTakeoverOffer, getTakeoverOffers } from '../src/engine/subsidiaries'
 import { getGroupView } from '../src/engine/subsidiaryView'
+import { createTeam } from '../src/engine/plants'
 import type { AccountState, CompanyState, GameState } from '../src/types/game'
 import { runDays } from './helpers'
 
@@ -59,11 +60,11 @@ const change = (state: GameState, id: string, part: Partial<CompanyState>): Game
 /** A car maker with a lot of cash, next to a small maker of car parts. */
 function start(cash = 1e9, skill = 60): GameState {
   let state = unwrap(foundCompany(createInitialState(7), 'cars', 'Peak'))
-  state = unwrap(hireManager(state, 'manager-raul'))
   const main = getMain(state)
-  const site = { id: 1, tierId: 'plant', status: 'open' as const, permitTick: 0, lines: 10, building: [], upgrades: [] }
+  const site = { id: 1, tierId: 'plant', status: 'open' as const, permitTick: 0, lines: 10, building: [], upgrades: [], team: createTeam() }
   const factory = { ...main.factory, sites: [site] }
   state = change(state, main.id, { revenueAnnual: 1e8, demandAnnual: 1e8, workers: null, factory })
+  state = unwrap(hireManager(state, 'manager-raul'))
   const account = getAccount(state, main.id)
   if (!account) throw new Error('No account')
   const supplier: CompanyState = {
@@ -173,10 +174,10 @@ test('the player picks and teaches the CEO, who can also come from the own facto
   state = unwrap(hireKeyPerson(state, 'floor', floor.id))
   state = unwrap(sendAsCeo(state, SUPPLIER, 'floor'))
   expect(get(state).management?.ceo.name).toBe(floor.name)
-  expect(getMain(state).factory.keyPeople.floor).toBeUndefined()
+  expect(getMain(state).factory.sites[0]?.team.keyPeople.floor).toBeUndefined()
   expect(sendAsCeo(state, SUPPLIER, 'floor').ok).toBe(false)
   state = unwrap(sendAsCeo(state, SUPPLIER, MANAGER_SLOT))
-  expect(getMain(state).factory.manager).toBeNull()
+  expect(getMain(state).factory.sites[0]?.team.manager).toBeNull()
 
   const { management } = get(state)
   if (!management) throw new Error('No team')

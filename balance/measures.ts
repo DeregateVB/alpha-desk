@@ -39,6 +39,33 @@ export const worth: Measure = {
   start: () => ({ read: getWorth }),
 }
 
+/** Also works for a game in AFK mode, where no year ever passes. */
+export const gain: Measure = {
+  id: 'gain',
+  label: 'Gain of the firm',
+  format: dollars,
+  start: (start) => ({ read: (state) => getWorth(state) - getWorth(start) }),
+}
+
+export const companyGain: Measure = {
+  id: 'companyGain',
+  label: 'Gain of the own company',
+  format: dollars,
+  start: (start) => {
+    const read = (state: GameState) => {
+      const view = getFactoryView(state)
+      return view && view.cash - view.loan
+    }
+    const before = read(start) ?? 0
+    return {
+      read: (state) => {
+        const now = read(state)
+        return now === null ? null : now - before
+      },
+    }
+  },
+}
+
 export const gainPerYear: Measure = {
   id: 'gainPerYear',
   label: 'Gain per year',

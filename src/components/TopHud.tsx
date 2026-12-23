@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react'
-import { GAME_SPEEDS } from '../data/config'
-import { resetGame, setGameSpeed } from '../engine/actions'
+import { resetGame, setGameSpeed, startAfk } from '../engine/actions'
+import { getOfferedSpeeds } from '../engine/devMode'
 import { getHudView } from '../engine/selectors'
 import { gameStore, type GameSnapshot } from '../engine/store'
 import { formatMinuteRate, formatMoney, formatPercent, PER } from './format'
+import { SaveFileButtons } from './SaveFileButtons'
 
 const BUTTON = 'rounded border border-line px-3 py-1.5 text-sm hover:bg-raised'
 
@@ -22,7 +23,7 @@ export function TopHud({ snapshot }: { snapshot: GameSnapshot }) {
           <Stat
             label={`Dividends ${PER}`}
             value={formatMinuteRate(hud.dividendsPerMinute)}
-            title="Average income at 1x speed"
+            title="Average income"
           />
           <Stat
             label="Overhead coverage"
@@ -53,7 +54,7 @@ export function TopHud({ snapshot }: { snapshot: GameSnapshot }) {
 
         <div className="flex flex-wrap items-center gap-3">
           <div role="group" aria-label="Game speed" className="flex overflow-hidden rounded border border-line">
-            {GAME_SPEEDS.map((speed) => (
+            {getOfferedSpeeds().map((speed) => (
               <button
                 key={speed}
                 type="button"
@@ -63,10 +64,20 @@ export function TopHud({ snapshot }: { snapshot: GameSnapshot }) {
                   state.speed === speed ? 'bg-amber font-semibold text-ink' : 'hover:bg-raised'
                 }`}
               >
-                {speed === 0 ? 'Pause' : `${speed}x`}
+                {speed === 0 ? 'Pause' : speed === 1 ? 'Play' : `${speed}x`}
               </button>
             ))}
           </div>
+          {!state.afk.run && (
+            <button
+              type="button"
+              onClick={() => gameStore.dispatch((s) => startAfk(s))}
+              className={BUTTON}
+              title="For when you leave. You earn less, but nothing bad can happen."
+            >
+              AFK
+            </button>
+          )}
           <button
             type="button"
             onClick={gameStore.save}
@@ -75,6 +86,7 @@ export function TopHud({ snapshot }: { snapshot: GameSnapshot }) {
           >
             Save
           </button>
+          <SaveFileButtons state={state} className={BUTTON} />
           <ResetButton />
           <span role="status" className="w-24 text-xs text-muted">
             {saveStatus === 'saved' && 'Saved'}

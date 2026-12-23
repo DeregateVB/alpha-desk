@@ -5,41 +5,29 @@ import {
   buySiteUpgrade,
   closeOwnCompany,
   foundCompany,
-  dismissKeyPerson,
-  hireKeyPerson,
-  hireManager,
-  learnKeySkill,
   listOwnCompany,
   openSite,
   removeSiteUpgrade,
   repayLoan,
-  resetKeySkillBranch,
   foundLogisticsFirm,
-  setDepartmentBudget,
-  setDepartmentEffort,
   setFleetLimit,
-  setKeySkillPlan,
 } from '../engine/actions'
 import {
   getFactoryView,
   getIndustryViews,
   type ConditionsView,
-  type DepartmentView,
   type FactoryView,
   type FreightView,
   type IndustryView,
-  type KeyPersonView,
-  type KeyPostView,
-  type ManagerView,
   type SiteUpgradeView,
   type SiteView,
   type StockView,
 } from '../engine/factoryView'
 import { gameStore, type GameSnapshot } from '../engine/store'
 import { BrandCard } from './BrandCard'
-import { Quality } from './CompanyPage'
 import { ConfirmButton } from './ConfirmButton'
 import { Fact } from './Fact'
+import { FactoryPeople } from './FactoryPeople'
 import {
   formatDays,
   formatMoney,
@@ -53,7 +41,6 @@ import {
   PER_LONG,
 } from './format'
 import { Meter } from './Meter'
-import { SkillTree } from './SkillTree'
 
 const BUTTON = 'rounded border border-line px-3 py-1.5 text-xs tabular-nums hover:bg-raised'
 const MAIN_BUTTON =
@@ -208,7 +195,7 @@ function Company({ view, error, onOpenCompany }: CompanyProps) {
         <Freight freight={view.freight} />
       </Section>
       <Section title="People">
-        <People view={view} />
+        <FactoryPeople view={view} />
       </Section>
       <Section title={view.brand.kind === 'brand' ? 'Brand' : 'Reputation'}>
         <BrandCard brand={view.brand} />
@@ -363,7 +350,7 @@ function SiteCard({ site, line }: { site: SiteView; line: FactoryView['industry'
     <li className="flex flex-col gap-3 rounded border border-line bg-panel p-4 text-sm">
       <div>
         <h3 className="font-semibold">{site.name}</h3>
-        <div className="text-xs text-muted">{formatArea(site.area)}</div>
+        <div className="text-xs text-muted">{site.siteName}, {formatArea(site.area)}</div>
       </div>
       {site.status === 'applied' && (
         <p className="text-xs">Permit arrives in {formatDays(site.daysLeft)}.</p>
@@ -397,7 +384,7 @@ function SiteCard({ site, line }: { site: SiteView; line: FactoryView['industry'
               <button
                 key={quantity}
                 type="button"
-                aria-label={`Buy ${quantity} for the ${site.name.toLowerCase()}`}
+                aria-label={`Buy ${quantity} for ${site.name}`}
                 disabled={site.maxBuy < (quantity === 'max' ? 1 : quantity)}
                 onClick={() => gameStore.dispatch((s) => buyLines(s, site.id, quantity))}
                 className={MAIN_BUTTON}
@@ -613,154 +600,6 @@ function Freight({ freight }: { freight: FreightView }) {
   )
 }
 
-function People({ view }: { view: FactoryView }) {
-  const { manager, workers } = view
-  return (
-    <div className="flex flex-col gap-4">
-      <div className="grid items-start gap-4 lg:grid-cols-2">
-        <div className="min-w-0 rounded border border-line bg-panel p-4">
-          <h3 className="text-sm font-semibold">Factory manager</h3>
-          <p className="mt-1 mb-2 text-xs text-muted">
-            Decides how fast the company can grow, and does every job below that nobody has. Jobs
-            on the side are done worse. Whoever is replaced takes their experience along.
-          </p>
-          <Candidates
-            candidates={view.candidates}
-            hiredLabel="Runs your factory"
-            onHire={(id) => gameStore.dispatch((s) => hireManager(s, id))}
-          />
-          {manager && <Learning person={manager} />}
-        </div>
-        <div className="flex flex-col gap-3 rounded border border-line bg-panel p-4 text-xs">
-          <h3 className="text-sm font-semibold">Workers and research</h3>
-          <p className="text-muted">
-            {manager
-              ? 'Your key people hire, train and lead them. You only set the budget.'
-              : 'A manager hires the workers and sets the pace of the lines. You cannot do that yourself.'}
-          </p>
-          <dl className="grid grid-cols-2 gap-3 tabular-nums sm:grid-cols-3">
-            <Fact label="Work done per person">{formatPercent(workers.leadership, 0)} of normal</Fact>
-            {workers.tiers.map(({ name, count }) => (
-              <Fact key={name} label={name}>{count.toLocaleString('en-US')}</Fact>
-            ))}
-          </dl>
-          {view.departments
-            .filter(({ budgetOptions, effort }) => budgetOptions || effort)
-            .map((department) => (
-              <Department key={department.id} department={department} />
-            ))}
-          {view.products.map(({ name, quality }) => (
-            <div key={name}>
-              <div className="font-semibold">{name}</div>
-              <Quality quality={quality} label="Quality" />
-            </div>
-          ))}
-        </div>
-      </div>
-      {manager && (
-        <ul className="grid items-start gap-4 lg:grid-cols-2">
-          {view.keyPosts.map((entry) => (
-            <KeyPost key={entry.post.id} entry={entry} managerName={manager.name} />
-          ))}
-        </ul>
-      )}
-    </div>
-  )
-}
-
-function KeyPost({ entry, managerName }: { entry: KeyPostView; managerName: string }) {
-  const { post, person, skill, candidates } = entry
-  return (
-    <li className="min-w-0 rounded border border-line bg-panel p-4">
-      <h3 className="text-sm font-semibold">{post.name}</h3>
-      <p className="mt-1 text-xs text-muted">{post.description}</p>
-      <div className="my-2 flex min-h-8 flex-wrap items-center justify-between gap-2 text-xs">
-        <span>
-          {person ? person.name : `${managerName}, on the side`}
-          {skill !== null && `, skill ${Math.round(skill)}`}
-        </span>
-        {person && (
-          <ConfirmButton
-            label={`Let ${person.name} go`}
-            onConfirm={() => gameStore.dispatch((s) => dismissKeyPerson(s, post.id))}
-            className={BUTTON}
-          >
-            Let go
-          </ConfirmButton>
-        )}
-      </div>
-      <Candidates
-        candidates={candidates}
-        hiredLabel="Has the job"
-        onHire={(id) => gameStore.dispatch((s) => hireKeyPerson(s, post.id, id))}
-      />
-      {person && <Learning person={person} />}
-    </li>
-  )
-}
-
-function Learning({ person }: { person: KeyPersonView }) {
-  const { slot, name, level, progress, skillTree } = person
-  return (
-    <div className="mt-2 flex flex-col gap-2 border-t border-line pt-3 text-xs">
-      <Meter label={`Level ${level}`} share={progress} text={progress < 1 ? formatPercent(progress, 0) : 'Highest'} tone="up" />
-      <SkillTree
-        name={name}
-        tree={skillTree}
-        onLearn={(id) => gameStore.dispatch((s) => learnKeySkill(s, slot, id))}
-        onReset={(id) => gameStore.dispatch((s) => resetKeySkillBranch(s, slot, id))}
-        onPlan={(plan) => gameStore.dispatch((s) => setKeySkillPlan(s, slot, plan))}
-      />
-    </div>
-  )
-}
-
-interface CandidatesProps {
-  candidates: ManagerView[]
-  hiredLabel: string
-  onHire: (id: string) => void
-}
-
-function Candidates({ candidates, hiredLabel, onHire }: CandidatesProps) {
-  return (
-    <div className="overflow-x-auto">
-      <table className="w-full text-xs tabular-nums">
-        <thead className="text-muted">
-          <tr>
-            {['Name', 'Skill', `Wage ${PER}`, ''].map((label) => (
-              <th key={label} scope="col" className="py-1.5 pr-3 text-left font-normal whitespace-nowrap">{label}</th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {candidates.map(({ manager, hireCost, status }) => (
-            <tr key={manager.id} className="border-t border-line">
-              <th scope="row" className="py-2 pr-3 text-left">{manager.name}</th>
-              <td className="py-2 pr-3">{Math.round(manager.skill)}</td>
-              <td className="py-2 pr-3">{formatRate(manager.salaryAnnual)}</td>
-              <td className="py-2 text-right">
-                {status === 'hired' ? (
-                  <span className="text-amber">{hiredLabel}</span>
-                ) : (
-                  <button
-                    type="button"
-                    aria-label={`Hire ${manager.name}`}
-                    disabled={status === 'tooExpensive'}
-                    onClick={() => onHire(manager.id)}
-                    className={`${MAIN_BUTTON} whitespace-nowrap`}
-                  >
-                    Hire for {formatWholeMoney(hireCost)}
-                  </button>
-                )}
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
-  )
-}
-
 function Stock({ stock, onOpenCompany }: { stock: StockView } & Pick<FactoryTabProps, 'onOpenCompany'>) {
   if (!stock.isListed) {
     return (
@@ -817,50 +656,3 @@ function Stock({ stock, onOpenCompany }: { stock: StockView } & Pick<FactoryTabP
   )
 }
 
-function Department({ department }: { department: DepartmentView }) {
-  const { id, name, description, budgetAnnual, budgetOptions, effort } = department
-  return (
-    <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3">
-      <div>
-        <div className="font-semibold">{name}</div>
-        <div className="text-muted">{description}</div>
-      </div>
-      {budgetOptions && (
-        <select
-          aria-label={`${name} budget`}
-          value={budgetAnnual}
-          onChange={(event) => {
-            const budget = Number(event.target.value)
-            gameStore.dispatch((s) => setDepartmentBudget(s, id, budget))
-          }}
-          className="rounded border border-line bg-raised px-2 py-1.5"
-        >
-          {budgetOptions.map((budget) => (
-            <option key={budget} value={budget}>
-              {budget === 0 ? 'No budget' : `${formatRate(budget)} ${PER}`}
-            </option>
-          ))}
-        </select>
-      )}
-      {effort && (
-        <select
-          aria-label={`${name} effort`}
-          value={effort.value}
-          onChange={(event) => {
-            const value = Number(event.target.value)
-            gameStore.dispatch((s) => setDepartmentEffort(s, id, value))
-          }}
-          className="rounded border border-line bg-raised px-2 py-1.5"
-        >
-          {effort.options.map(({ value, annual }) => (
-            <option key={value} value={value}>
-              {value === 1
-                ? 'Usual amount'
-                : `${value === 0 ? 'None' : formatPercent(value, 0)}, ${annual < 0 ? 'saves' : 'costs'} ${formatRate(Math.abs(annual))} ${PER}`}
-            </option>
-          ))}
-        </select>
-      )}
-    </div>
-  )
-}

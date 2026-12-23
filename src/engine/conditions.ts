@@ -16,7 +16,8 @@ import {
 } from '../data/config'
 import { SITE_UPGRADES_BY_ID } from '../data/siteUpgrades'
 import type { CompanyState, FactorySite, FactoryState, SiteUpgrade } from '../types/game'
-import { getDutySkill, getIndustry } from './factory'
+import { getIndustry } from './factory'
+import { getDutySkill } from './plants'
 import { stackModifiers } from './stacking'
 import { countWorkers, getPeopleNeeded, loseWorkers } from './workforce'
 

@@ -1,6 +1,7 @@
 import { OFFICE_TIERS } from '../data/offices'
 import type { AssetId, AssetState, GameState } from '../types/game'
 import { createFirmAccount } from './accounts'
+import { createAfk } from './afk'
 import { createAutomationState } from './automationRule'
 import { createBriefing } from './briefing'
 import { createCompanies } from './company'
@@ -18,7 +19,7 @@ import { createScouting } from './scouting'
 import { createMoments } from './moments'
 import { createTips } from './tips'
 
-export const SAVE_VERSION = 5
+export const SAVE_VERSION = 6
 
 /** A fresh game. Also supplies defaults for anything an older save lacks. */
 export function createInitialState(seed: number = Date.now()): GameState {
@@ -57,6 +58,7 @@ export function createInitialState(seed: number = Date.now()): GameState {
     moments: createMoments(seed),
     journal: [],
     automation: createAutomationState(),
+    afk: createAfk(),
   }
   const founded = foundStartingCompanies(state, seed)
   return { ...founded, briefing: createBriefing(founded) }

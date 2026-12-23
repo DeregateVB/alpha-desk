@@ -50,7 +50,7 @@ const officeModifiers: ModifierSource = (state) => {
 const equipmentModifiers: ModifierSource = (state) =>
   getInstalledLevels(state).map((level) => level.modifiers)
 
-/** Plug Prestige in here. */
+/** To connect a system that gives bonuses, add a source. */
 const MODIFIER_SOURCES = {
   staff: staffModifiers,
   office: officeModifiers,

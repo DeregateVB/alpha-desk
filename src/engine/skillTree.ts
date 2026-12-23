@@ -83,3 +83,7 @@ export function followPlan<T extends Learner>(member: T): T {
   }
   return next
 }
+
+/** Has points that no plan will spend. */
+export const canLearn = (person: Learner): boolean =>
+  getSkillTree(person.role).branches.some((branch) => learnNext(person, branch) !== undefined)

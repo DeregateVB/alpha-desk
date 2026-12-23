@@ -481,6 +481,15 @@ export interface FactorySite {
   /** When each line that is being built is finished. */
   building: number[]
   upgrades: SiteUpgrade['id'][]
+  team: PlantTeam
+}
+
+/** The people who work at one plant. Jobs for the whole company are in `FactoryState`. */
+export interface PlantTeam {
+  /** Null: someone from the main plant looks after it from there. */
+  manager: KeyPerson | null
+  /** Who has which job, by the id of the job. The manager does the rest on the side. */
+  keyPeople: Record<KeyPost['id'], KeyPerson>
 }
 
 /** Runs the departments of a factory. */
@@ -505,6 +514,8 @@ export interface KeyPost {
   id: string
   name: string
   description: string
+  /** `plant`: every plant can have one. `company`: one person does it for all plants. */
+  scope: 'plant' | 'company'
   duties: readonly FactoryDuty[]
 }
 
@@ -536,9 +547,10 @@ export interface Fleet {
 export interface FactoryState {
   industryId: IndustryDefinition['id']
   sites: FactorySite[]
-  /** Null: nobody hires workers or decides anything. */
-  manager: KeyPerson | null
-  /** Who has which job, by the id of the job. The manager does the rest on the side. */
+  /**
+   * Who has the jobs for the whole company, by the id of the job. The manager of the main
+   * plant does the rest on the side.
+   */
   keyPeople: Record<KeyPost['id'], KeyPerson>
   /** Owed to the bank. */
   loan: number
@@ -655,9 +667,8 @@ export interface GameState {
   automation: AutomationState
   /** The report for a player who comes back. */
   briefing: BriefingState
-
-  // Future slices. Nothing reads or writes these yet.
-  prestige?: PrestigeState
+  /** What goes on while the player is away. */
+  afk: AfkState
 }
 
 /** A section of the game, for whatever sends the player there. */
@@ -673,6 +684,22 @@ export type TabId =
   | 'staff'
   | 'automation'
   | 'office'
+
+export interface AfkState {
+  /** Null while the player is here. */
+  run: AfkRun | null
+  /** What each person earns lately, by id. */
+  pace: Record<string, { accountId: AccountId; total: number; perDay: number }>
+}
+
+export interface AfkRun {
+  startedBy: 'player' | 'idle'
+  /** The clock of AFK mode, because `tick` stands still. */
+  ticks: number
+  /** Real time. */
+  seconds: number
+  earned: Record<AccountId, number>
+}
 
 export interface BriefingState {
   isOpen: boolean
@@ -828,6 +855,7 @@ export type JournalKind =
   | 'takenOver'
   | 'subsidiaryClosed'
   | 'falseRumour'
+  | 'afk'
 
 /** What one analyst believes about a story, before or while it happens. */
 export interface NewsTip {
@@ -1460,13 +1488,4 @@ export interface AutomationState {
   log: AutomationLogEntry[]
   /** Counts up to the next check of all rules. */
   checkProgress: number
-}
-
-// ---------------------------------------------------------------------------
-// Stubs for future systems
-// ---------------------------------------------------------------------------
-
-export interface PrestigeState {
-  points: number
-  resets: number
 }

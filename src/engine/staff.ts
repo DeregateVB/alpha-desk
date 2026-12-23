@@ -19,7 +19,7 @@ import { ARCHETYPES_BY_ID } from '../data/staff'
 import type { GameModifiers, GameState, StaffMember } from '../types/game'
 import { getAccount } from './accounts'
 import { runDesk } from './desk'
-import { endLessons, getRaise, getSkillGain, getTeaching, getXpToNextLevel } from './experience'
+import { canTeach, endLessons, getRaise, getSkillGain, getTeaching, getXpToNextLevel } from './experience'
 import { record } from './journal'
 import { haveGoodDay } from './moments'
 import { getPersonModifiers } from './person'
@@ -33,7 +33,8 @@ export function processStaff(state: GameState, dt: number, mods: GameModifiers):
   const lessons = getLessons(state)
   const staff = state.staff.map((member) => {
     const unpaid = (getAccount(state, member.accountId)?.upkeep.unpaid ?? 0) > 0
-    return stepMorale(stepBurnout(followPlan(stepXp(member, dt, mods, lessons.get(member.id) ?? 1)), dt, mods), dt, mods, unpaid)
+    const learned = followPlan(stepXp(member, dt, mods, lessons.get(member.id) ?? 1))
+    return stepMorale(stepBurnout(learned, dt, mods), dt, mods, unpaid)
   })
   return runDesk(haveGoodDay(endLessons(recordProgress({ ...state, staff }, state.staff))))
 }
@@ -41,10 +42,28 @@ export function processStaff(state: GameState, dt: number, mods: GameModifiers):
 /** What the XP of each student is multiplied by. Both have to be at work. */
 const getLessons = ({ staff }: GameState): Map<string, number> =>
   new Map(
-    staff.flatMap((teacher): [string, number][] =>
-      teacher.studentId && isWorking(teacher) ? [[teacher.studentId, getTeaching(teacher)]] : [],
-    ),
+    staff.flatMap((teacher): [string, number][] => {
+      const student = teacher.studentId && staff.find(({ id }) => id === teacher.studentId)
+      if (!student || !isWorking(teacher) || !canTeach(teacher, student)) return []
+      return [[student.id, getTeaching(teacher)]]
+    }),
   )
+
+/** XP, levels and skill plans, and rest for those who need it. For AFK mode, where nobody tires. */
+export function learnAtWork(
+  state: GameState,
+  workSeconds: number,
+  restSeconds: number,
+  mods: GameModifiers,
+): GameState {
+  const lessons = getLessons(state)
+  const staff = state.staff.map((member) =>
+    isWorking(member)
+      ? followPlan(stepXp(member, workSeconds, mods, lessons.get(member.id) ?? 1))
+      : stepBurnout(member, restSeconds, mods),
+  )
+  return recordProgress({ ...state, staff }, state.staff)
+}
 
 /** Writes down who reached a new level or burned out in this tick. */
 function recordProgress(state: GameState, before: readonly StaffMember[]): GameState {

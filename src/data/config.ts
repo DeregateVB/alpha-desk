@@ -9,13 +9,27 @@ export const TICKS_PER_DAY = 20
 export const DAYS_PER_YEAR = 252
 export const TICKS_PER_YEAR = TICKS_PER_DAY * DAYS_PER_YEAR
 export const SECONDS_PER_YEAR = TICKS_PER_YEAR / TICKS_PER_SECOND
-export const GAME_SPEEDS: readonly GameSpeed[] = [0, 1, 2, 5]
+export const GAME_SPEEDS: readonly GameSpeed[] = [0, 1]
+/** With `?dev` in the address, to test the balance faster. */
+export const DEV_GAME_SPEEDS: readonly GameSpeed[] = [0, 1, 2, 5]
 
 // Runtime loop.
 export const UI_FPS = 10
 export const AUTOSAVE_INTERVAL_MS = 10_000
 /** Most real time simulated in one go, e.g. after a throttled background tab. */
 export const MAX_CATCH_UP_SECONDS = 120
+
+// AFK mode.
+/** Without a click, a key or scrolling for this long, the game goes into AFK mode by itself. */
+export const AFK_IDLE_MINUTES = 20
+/** Of what everyone earns at the usual pace while the player is here, after costs. */
+export const AFK_EARNING_SHARE = 0.5
+/** Of the XP that work brings while the player is here. */
+export const AFK_LEARNING_SHARE = 0.5
+/** What people earn is their average over about this many market days. */
+export const AFK_PACE_DAYS = 2 * DAYS_PER_YEAR
+/** A shorter time in AFK mode is not worth a briefing. */
+export const AFK_BRIEFING_SECONDS = 60
 
 // Economy.
 export const STARTING_CASH = 20_000
@@ -481,6 +495,13 @@ export const PACE_WEAR = 3
 export const PRODUCTION_INTERVAL_DAYS = 5
 /** Skill of a manager in a job on the side, as a share of their own. A person for it does better. */
 export const SIDE_JOB_SKILL = 0.9
+/** Skill of people from the main plant in a plant without a manager, as a share of their own. */
+export const AWAY_SKILL = 0.8
+/** The same again for each further plant they look after, because they have less time for each. */
+export const AWAY_STRETCH = 0.9
+/** How far the skill of someone else of the same grade can be off, and what one point does to the wage. */
+export const STAND_IN_SKILL_SPREAD = 4
+export const STAND_IN_WAGE_PER_SKILL = 0.04
 /** Experience of the people who run a factory, once it has a line. They need as much as staff. */
 export const KEY_XP_PER_DAY = 2
 export const KEY_SKILL_GAIN_PER_LEVEL = 2

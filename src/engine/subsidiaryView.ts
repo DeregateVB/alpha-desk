@@ -2,14 +2,14 @@ import { EXTRA_MONEY_SHARES, MANAGER_HIRE_COST, MAX_STAFF_LEVEL } from '../data/
 import { GOODS_BY_ID } from '../data/goods'
 import { KEY_POSTS_BY_ID } from '../data/keyPeople'
 import { CEO_CANDIDATES, MANAGEMENT_POSTS } from '../data/management'
-import type { CeoCandidate, CompanyId, CompanyState, GameState, GoodId, KeyPerson } from '../types/game'
+import type { CeoCandidate, CompanyId, CompanyState, FactoryState, GameState, GoodId, KeyPerson } from '../types/game'
 import { getAccount } from './accounts'
 import { getResults } from './company'
 import { viewProduct, type QualityView } from './companyPage'
 import { getExposure, type Exposure } from './exposure'
 import { createExtraMoney, getExtraMoney, getKnowHowSaving, getUseLabel } from './extraMoney'
 import { getMainCompany } from './factory'
-import { getKeyResetCost, getKeySalary, MANAGER_SLOT } from './keyPeople'
+import { getKeyResetCost, getKeySalary, getSeats, MANAGER_SLOT } from './keyPeople'
 import { getMarket } from './listings'
 import { getDutySkill, getManagementModifiers, getManagementWages, getReviewDays } from './management'
 import { getSkillTreeView, type SkillTreeView } from './selectors'
@@ -86,7 +86,7 @@ export interface SubsidiaryView {
   posts: { id: string; name: string; description: string; person: ManagerView | null; skill: number }[]
   candidates: CeoOption[]
   /** People of the player's own factory who could go there. */
-  ownPeople: { slot: string; name: string; skill: number; job: string }[]
+  ownPeople: { slot: string; siteId: number | undefined; name: string; skill: number; job: string }[]
 }
 
 export interface SupplyView {
@@ -201,7 +201,7 @@ export function getGroupView(state: GameState): GroupView | null {
         candidates: CEO_CANDIDATES.map((candidate) =>
           viewCandidate(candidate, management.ceo, busy, cash),
         ),
-        ownPeople: getOwnPeople(main.factory.manager, main.factory.keyPeople),
+        ownPeople: getOwnPeople(main.factory),
       }
     }),
     offers: [
@@ -300,15 +300,13 @@ function viewCandidate(
   }
 }
 
-const getOwnPeople = (
-  manager: KeyPerson | null,
-  keyPeople: Readonly<Record<string, KeyPerson>>,
-): SubsidiaryView['ownPeople'] => [
-  ...(manager ? [{ slot: MANAGER_SLOT, name: manager.name, skill: manager.skill, job: 'Factory manager' }] : []),
-  ...Object.entries(keyPeople).map(([slot, { name, skill }]) => ({
+const getOwnPeople = (factory: FactoryState): SubsidiaryView['ownPeople'] =>
+  getSeats(factory).map(({ slot, siteId, person: { name, skill } }) => ({
     slot,
+    siteId: siteId ?? undefined,
     name,
     skill,
-    job: KEY_POSTS_BY_ID.get(slot)?.name ?? slot,
-  })),
-]
+    job:
+      (slot === MANAGER_SLOT ? 'Factory manager' : (KEY_POSTS_BY_ID.get(slot)?.name ?? slot)) +
+      (siteId !== null && factory.sites.length > 1 ? `, plant ${siteId}` : ''),
+  }))

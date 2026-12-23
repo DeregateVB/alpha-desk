@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react'
+import { AfkPanel } from './components/AfkPanel'
 import { AutomationTab } from './components/AutomationTab'
 import { Briefing } from './components/Briefing'
 import { CompaniesTab } from './components/CompaniesTab'
@@ -15,6 +16,7 @@ import { RescueBanner } from './components/RescueBanner'
 import { StaffTab } from './components/StaffTab'
 import { SubsidiariesTab } from './components/SubsidiariesTab'
 import { TopHud } from './components/TopHud'
+import { getAfkView } from './engine/afk'
 import type { GameSnapshot } from './engine/store'
 import { useGame } from './hooks/useGame'
 import type { TabId } from './types/game'
@@ -74,6 +76,16 @@ export function App() {
     setActiveId('companies')
   }
   const active = TABS.find((tab) => tab.id === activeId) ?? TABS[0]
+
+  const afk = getAfkView(snapshot.state)
+  if (afk) {
+    return (
+      <>
+        <TopHud snapshot={snapshot} />
+        <AfkPanel view={afk} />
+      </>
+    )
+  }
 
   return (
     <>

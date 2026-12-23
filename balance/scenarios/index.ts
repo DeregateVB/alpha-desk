@@ -1,4 +1,5 @@
 import type { Scenario } from '../types'
+import { afk } from './afk'
 import { brands } from './brands'
 import { career } from './career'
 import { events } from './events'
@@ -19,6 +20,7 @@ import { officeTrees } from './officeTrees'
 import { officeManager } from './officeManager'
 import { ownStock } from './ownStock'
 import { personalItems } from './personalItems'
+import { plantTeams } from './plantTeams'
 import { recovery } from './recovery'
 import { riskOfficer } from './riskOfficer'
 import { skill } from './skill'
@@ -43,6 +45,7 @@ export const SCENARIOS: readonly Scenario[] = [
   recovery,
   factory,
   keyPeople,
+  plantTeams,
   factoryTrees,
   siteUpgrades,
   logistics,
@@ -59,4 +62,5 @@ export const SCENARIOS: readonly Scenario[] = [
   levels,
   strategies,
   richStrategies,
+  afk,
 ]

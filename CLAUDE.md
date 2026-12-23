@@ -3,11 +3,12 @@
 A stock market and fund management idle game. Vite, React, TypeScript (strict), Tailwind CSS v4. No backend.
 
 ```
-npm run dev        # play locally
+npm run dev        # play locally. Add ?dev to the address for 2x and 5x speed
 npx tsc --noEmit   # type check
 npm test           # content checks and engine tests
 npm run build      # type check + production build
 npm run balance    # play many games without the screen and report on the balance
+npm run desktop    # play in the desktop app (once: npm --prefix desktop install)
 ```
 
 All three checks must pass before every commit.
@@ -40,7 +41,7 @@ Peter's rule: this is a long-term idle game, like NGU Idle, Trimps or Evolve Idl
 4. **One tick pipeline.** Anything that happens over time is a stage in `src/engine/tick.ts`. No other timers may change the game.
 5. **Changes by the player are actions.** They live in `src/engine/actions.ts`, validate their input, and return `{ ok, state }` or `{ ok, error }`.
 6. **Saves are versioned.** Old saves must always load.
-7. **Money stays in its account.** A stage or action names the account it works on. The only cash that goes from one to another is the hedge fund's fees, by `payFees`.
+7. **Money stays in its account.** A stage or action names the account it works on. The only cash that goes from one to another is the hedge fund's fees, by `payFees`. In AFK mode the fund stands still, so `fromFund` brings the firm its usual fees instead.
 8. **Staff decide through `decision.ts`.** A person's choice is made by `decide`, then carried out with a normal action.
 
 Engine functions are pure: they return a new state and never mutate the one they get. `src/engine/` never imports from React or `src/components/`. `GameState` is plain JSON (no `Map`, `Date`, class or function). Use the seeded generator in `src/engine/rng.ts` inside ticks, never `Math.random()`.
@@ -74,6 +75,8 @@ Engine functions are pure: they return a new state and never mutate the one they
 | `src/engine/investors.ts` | Reports, public figures and what investors expect |
 | `src/engine/companyEffects.ts` | Combines everything that makes a company run better or worse |
 | `src/engine/factory.ts`, `factoryStage.ts` | Sites, lines, managers and loans, and what happens to them each day |
+| `src/engine/plants.ts`, `plantView.ts` | Plants and their teams: who does which duty where, how plants add up, and derived values |
+| `src/engine/candidates.ts` | Who can be hired for the jobs in a factory |
 | `src/engine/keyPeople.ts` | The people who run a factory: how they learn, and what their skill trees do for it |
 | `src/engine/conditions.ts` | What it is like to work in a factory: mood, dirt, cleaners and what site upgrades do |
 | `src/engine/freight.ts` | How a factory ships its goods: own trucks, contracts and what they cost |
@@ -96,6 +99,8 @@ Engine functions are pure: they return a new state and never mutate the one they
 | `src/engine/events.ts`, `journal.ts` | Things that happen, and the record of notable moments |
 | `src/engine/news.ts` | What the player sees of events |
 | `src/engine/briefing.ts`, `briefingView.ts` | The report for a player who comes back: when it opens and what it compares with, and what it says |
+| `src/engine/afk.ts` | AFK mode: what goes on while the player is away, and what it brings |
+| `src/engine/devMode.ts` | Dev mode, and the speeds that the player can pick |
 | `src/engine/tips.ts` | Analysts who follow the news: early tips, opinions and rumours |
 | `src/engine/companyPage.ts` | What the player can look up about a company |
 | `src/engine/decision.ts` | How skill turns options into a choice |
@@ -112,10 +117,12 @@ Engine functions are pure: they return a new state and never mutate the one they
 | `src/engine/stacking.ts` | How bonuses of one kind stack, for every pipeline |
 | `src/engine/actions.ts`, `trading.ts` | Player actions, trade pricing |
 | `src/engine/state.ts`, `save.ts` | New game, persistence |
+| `src/engine/saveStorage.ts` | Where saves are kept: in the browser, or as files of the desktop app |
 | `src/engine/store.ts` | Live state, game loop, autosave, snapshots |
 | `src/engine/selectors.ts` | Derived values for the UI |
 | `tests/` | Vitest. `content.test.ts` checks every registry |
 | `balance/` | Balance tool for developers. Never part of the game |
+| `desktop/` | The Windows app around the web build. Never part of the game |
 | `src/components/` | UI. `Sprite.tsx` is the only way to show a game image |
 
 ## Tick pipeline
@@ -149,13 +156,17 @@ Engine functions are pure: they return a new state and never mutate the one they
 25. `processUpkeep`: each account pays its salaries, rent, cleaners and gear upkeep from built-up dividends, then cash, then `upkeep.unpaid`
 26. `runFund`: the hedge fund pays fees and investors who leave, once per market day, and reports each quarter
 27. `repayRescue`: a recovered firm pays back its rescue loan, once per market day
+28. `trackPace`: remembers what each person earns lately, for AFK mode, once per market day
+
+In AFK mode `runAfkTick` runs instead of all of these.
 
 - Each stage is `(state, dt, mods) => GameState`.
 - `dt` is always `TICK_DT` (1/20 s). Game speed runs more ticks and never changes `dt`.
 - The UI gets snapshots at 10 FPS, whatever the tick rate.
 - One market day is 20 ticks, and one market year is 252 days (252 s at 1x). Rates named `...Annual` use market years.
 - Prices always pass through `clampPrice`, which removes `NaN` and `Infinity` and applies the floor and ceiling.
-- The loop catches up after a throttled background tab, up to 120 s. There is no offline progress yet.
+- The loop catches up after a throttled background tab, up to 120 s. Nothing happens while the game is closed.
+- Players get only pause and normal speed (`GAME_SPEEDS`). `?dev` in the address offers `DEV_GAME_SPEEDS`, and a normal game slows a faster save down.
 
 ## Real time
 
@@ -215,14 +226,13 @@ Every company runs on the same model: the player's own, a subsidiary, a supplier
 - Measured over 60 years: about 200 companies in the background, 10 to 15 new ones a year, about as many failures, a new stock every 3 years, and a listed company that fails every 10 to 20 years.
 - Events hit only listed companies so far. The money from going public is not modelled for them yet.
 
-**Factories.** `factory` on a company holds its sites, lines, manager, loan and pace. Without it a company always has enough of them, so a subsidiary or a rival can get one at any time.
+**Factories.** `factory` on a company holds its sites with their teams, lines, loan and pace. Without it a company always has enough of them, so a subsidiary or a rival can get one at any time.
 
 - The player founds one main company with `foundCompany`. `getMainCompany` finds it. Industries, sites and managers are registries in `src/data/`.
 - Its only money is the founding loan. Nothing goes to or from the trading firm. Losses that cash cannot cover add to the loan, so the player can always go on, or close the company and start again.
-- The player gets permits, builds sites, buys lines, picks the manager and sets budgets. Workers and pace are never the player's choice, because the entries of `DEPARTMENTS` decide them.
-- `KEY_POSTS` are jobs beside the manager, such as the floor manager. Each has `duties`, and `getDutySkill` is the only place that knows who does one: the person with the job, or the manager on the side with less skill. Whoever has it is in `keyPeople`.
+- The player gets permits, builds sites, buys lines, picks the teams and sets budgets. Workers and pace are never the player's choice, because the entries of `DEPARTMENTS` decide them.
 - The manager and the key people learn (`keyPeople.ts`). They gain XP each day, and a level brings skill, a higher wage and a point. Their job is the id of their skill tree. Whoever is replaced takes it all along.
-- `factoryModifiers` of a skill step count for the whole factory. `getFactoryModifiers` is the only place that combines them, and nothing else may ask who learned what.
+- `factoryModifiers` of a skill step count for the plant where the person works, or for all plants if their job serves the whole company. `getPlantModifiers` combines them, `getFactoryModifiers` is the average, and nothing else may ask who learned what.
 - Three causes limit how fast it grows, all in `config.ts`. A finished line brings customers from close by, and fewer the more there are already (`NEARBY_LINES`). After that they come by `WORD_OF_MOUTH`, only while orders are filled (`MIN_DELIVERY`) and until `marketAnnual` is reached. And the manager's skill sets how much growth the factory can take (`getHandledGrowth`).
 - Money alone must not buy growth without end. Lines used to bring their own customers, and the own stock then beat every trader by far. The `own-stock` scenario watches it.
 - `listOwnCompany` takes it public once, when its yearly profit is `LISTING_PROFIT_OF_LOAN` founding loans (`getListingProfit`). A fixed sum would be nothing for a maker of cars. The `industries` scenario checks that the own stock is no money machine in any of them. Investors pay into the company's own account, never into the firm's. If more shares are ever sold later, leave the scarcity premium out of their price, or the firm could pay for the factory by bidding it up.
@@ -230,6 +240,16 @@ Every company runs on the same model: the player's own, a subsidiary, a supplier
 - The skill of the manager sets how fast the company can grow. `LEADERSHIP` turns the skill into what workers get done.
 - Not built yet for suppliers: large customers with contracts of their own (a list on the company, read by `winCustomers`), and taking over a customer (a third `Relation` in `subsidiaries.ts`).
 - The `factory` scenario checks that every industry can live from its loan, and `key-people` that everyone is worth the wage in a large factory but not in a small one.
+
+**Plant teams.** Every site is a plant with its own `team`: a manager and the `KEY_POSTS` with the scope `plant`. Jobs with the scope `company`, such as logistics, exist once, in `factory.keyPeople`.
+
+- `plants.ts` is the only place that knows who does a duty. `DUTY_SOURCES` lists who could, and the first one who is there does it: the person with the job, the plant's manager on the side, then the people of the main plant from far away (`AWAY_SKILL`, and less the more plants they look after). So a plant never stops because nobody was hired.
+- The main plant is the largest one with a manager (`getMainSite`).
+- `getDutySkill`, `getFactoryModifiers`, `getLeadership` and `getHandledGrowth` give an average over the plants, where each line counts the same. Use `getDutyHolder` and `getPlantModifiers` for a single plant, and `averageOverPlants` for anything new.
+- A plant without lines teaches nobody. `moveKeyPerson` swaps two people between plants, and they keep all they have learned.
+- `getKeyCandidates` offers one person per grade. Once someone works for the player, it makes up another one of the same grade from a number, so nothing is saved and nobody runs out. Traits for new people would be drawn there.
+- The `plant-teams` scenario checks that large plants need their own team, and that small ones do better with a shared manager.
+- Not built yet: regional leaders who fill the seats in their region (one more entry in `DUTY_SOURCES`, and `decide` over `getKeyCandidates`), a main plant that the player picks (`getMainSite`), workers, mood, dirt and pace per plant (they are on the factory now, so an officer decides for all plants with the average skill), and promoting someone to another job.
 
 **Working conditions.** `conditions.ts` holds the mood of the workers, cleanliness and what site upgrades do.
 
@@ -370,7 +390,19 @@ Where the next parts go:
 - It only reads the game. Each part is a list: `FIGURES` for the numbers, `HIGHLIGHT_KINDS` for journal entries and `DECISIONS` for what needs the player, both in order of importance. A new system adds one entry. A decision names the tab to open, and goes away by itself once it is done.
 - Highlights come from the journal, which keeps `JOURNAL_LENGTH` entries. After a very long time they only cover the end of it, while figures and people cover all of it.
 - To remove it, delete the two files, `Briefing.tsx`, the slice, `hydrateBriefing`, `closeBriefing`, `offerBriefing` in `store.ts` and the `BRIEFING_...` constants. `TabId` can stay.
-- Not built yet: time that passes while the game is closed. It would need the time of the last save, a limit on the hours that count, and a fast way to run them, because a long absence is too many ticks for one frame. The end of it calls `offerBriefing`.
+- Peter decided that no time passes while the game is closed. AFK mode takes that place, and its end opens the briefing.
+
+## AFK mode
+
+- Peter's rule: the player still earns, but nothing that punishes can happen. The button starts it, and so do `AFK_IDLE_MINUTES` without a click, a key or scrolling. Only the player ends it, also after a reload.
+- `state.tick` stands still, and with it everything that waits for a tick: prices, contracts, events and other companies. So a new system is safe by default, and only what should go on needs an entry in `AFK_STEPS`.
+- `AFK_SOURCES` says what each account earns per day. Costs come off first, then `AFK_EARNING_SHARE` counts, and the result is never below 0. A new way to earn money is one entry.
+- What traders earn is their own average (`trackPace`), without losses. It moves slowly (`AFK_PACE_DAYS`), or a lucky trade just before a night away would pay for all of it. Money that the player makes by hand does not count, for the same reason.
+- Income does not grow with the money it brings, so a long absence never runs away.
+- Permits and lines come closer, but arrive only once the player is back.
+- The `afk` scenario checks that playing brings more. The firm falls further behind than the company, because its traders also grow with their money.
+- To remove it, delete `afk.ts`, `AfkPanel.tsx`, the slice, `hydrateAfk`, the two actions, the scenario, the idle check in `store.ts` and the `AFK_...` constants. `learnAtWork` and `getAverageFees` serve only this.
+- Not built yet: bonuses for AFK income (a key in `GameModifiers`), decisions that wait for the player, and automation rules that trade while away.
 
 ## News analysts
 
@@ -538,6 +570,23 @@ Levels run to 99 for everyone who learns: the staff, key people in a factory and
 - A regime rule acts once per regime (`lastRegimeTick`). Once the next shift is in sight, the current regime no longer counts.
 - `sweepableDividends` of an account collects dividends paid as cash, only while a sweep rule is on.
 
+## Browser and desktop app
+
+- There is one game. Vercel builds `main` for the browser, and `desktop/` puts the same `dist` into an Electron window. Never write a feature for only one of them.
+- `window.alphaDeskApp` is all that the app offers the game, and `preload.cjs` is its only source. It holds `saves` for now. Everything else must work without it. More of it, such as Steam achievements, would be one entry there and one place in `src/` that reads it.
+- Electron, because it is the only one that lets a minimized or covered window run at full speed on Windows (`backgroundThrottling: false`). Tauri has no such switch there. `desktop/check.js` tests this with the packaged app.
+- The page therefore never counts as hidden in the app, so `visibilitychange` does not tell when the player looks away. AFK mode does not need it.
+- A save in the app is a file in `%APPDATA%/Alpha Desk/saves`. The one from before the last start is next to it, as `.previous`.
+- `Export` and `Import` move a game between the two. They are separate copies after that.
+- To release an app, raise `version` in `desktop/package.json`. The workflow `desktop.yml` builds and checks it on Windows, and puts the installer on the releases page once it is on `main`.
+- The app loads nothing from the internet (`CONTENT_POLICY`). A font or a service from outside would need an entry there.
+- To remove the app, delete `desktop/`, the workflow and two scripts in `package.json`, and use `localStorage` in `save.ts` again.
+- Not built yet: updates that install themselves (`electron-updater`, which needs a public place for the installers), a signature that stops the warning of Windows, and saves that follow the player by themselves.
+
+**Speed.** Measured on 2026-12-23, per second of play in milliseconds: 29 with 226 companies in year 20, 43 with 1,000 and 66 with 2,000. Most of it is the one tick per day that all companies share. That tick took at most 37, 69 and 99 ms. Below about 50 nobody sees it.
+
+- First split the work of the day over its 20 ticks, since a stage can take a part of the companies each time. Move the game to a worker when that is not enough: `GameStore` is the only place that would change, because actions are plain functions and `GameState` is plain JSON. Each snapshot is then copied to the page, so send less than everything.
+
 ## Balance tool
 
 `npm run balance -- [scenario ...] [--games n] [--years n]` plays whole games with the real `runTick` and prints a Markdown report. `--list` shows the scenarios. Run it before and after a balance change, and put both tables in the pull request.
@@ -565,7 +614,7 @@ Levels run to 99 for everyone who learns: the staff, key people in a factory and
 
 **CEO or job in a subsidiary.** Append to `CEO_CANDIDATES` or `MANAGEMENT_POSTS` in `src/data/management.ts`. A job needs a tree in `SKILL_TREES`, and a new duty is read with `getDutySkill`. Both can be deleted at any time. For a new kind of skill effect, add a key to `CompanyModifiers`, `BASE_COMPANY_MODIFIERS` and `COMPANY_BONUS_LABELS`.
 
-**Key person or job in a factory.** Append people to `KEY_CANDIDATES` or a job to `KEY_POSTS` in `src/data/keyPeople.ts`, with a duty that no other job has, and give the job a tree in `SKILL_TREES`. For a new kind of duty, extend `FactoryDuty` and read it with `getDutySkill`. A job can be deleted at any time.
+**Key person or job in a factory.** Append people to `KEY_CANDIDATES` or a job to `KEY_POSTS` in `src/data/keyPeople.ts`, with a `scope` and a duty that no other job has, and give the job a tree in `SKILL_TREES`. For a new kind of duty, extend `FactoryDuty` and read it with `getDutySkill`. A job can be deleted at any time.
 
 **Name of a new company.** Append to `NAME_STARTS` or `NAME_ENDS` in `src/data/companyNames.ts`.
 
@@ -596,6 +645,10 @@ Levels run to 99 for everyone who learns: the staff, key people in a factory and
 **Sprite.** Append to `SPRITES` in `src/data/sprites.ts`, put the file in `public/sprites/`, and render `<Sprite id="..." state="active" size={48} />`. A missing file shows a badge. Sizes are in `public/sprites/README.md`.
 
 **State slice.** Add it to `GameState` and give it a default in `createInitialState` or keep it optional. Old saves then need no version bump. Validate it in `hydrate` in `save.ts`.
+
+**Field on something that is saved.** Add it to the type and to its function in `save.ts`. `complete<T>` makes a forgotten field a type error, also an optional one, so use it for every type with optional fields or defaults.
+
+**Old saves for the tests.** `tests/saves/` holds saves of real games from earlier versions, and `saves.test.ts` loads each of them. Never change one. After a new system, add a save of a game that uses it. A new registry whose ids are in a save goes in `REGISTRIES` there, which checks that its entries can be deleted.
 
 **Changed save shape.** When existing data is renamed or restructured, raise `SAVE_VERSION` by 1 and add the step to `MIGRATIONS`, keyed by the old version. Never edit a migration that has shipped. An unreadable save is copied to `alpha-desk:save-backup` before a new game starts.
 

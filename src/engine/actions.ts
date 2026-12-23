@@ -3,11 +3,12 @@ import {
   FLEET_LIMITS,
   LOGISTICS_FIRM_FEE,
   FLOAT_OPTIONS,
-  GAME_SPEEDS,
+  DEV_GAME_SPEEDS,
   LISTING_FEE,
   MANAGER_HIRE_COST,
   MAX_AUTOMATION_RULES,
   MAX_COMPANY_NAME_LENGTH,
+  MIN_SKILL,
   MIN_STAKE,
   STARTING_ORDERS,
   FOUNDER_TALENT,
@@ -19,15 +20,15 @@ import {
 } from '../data/config'
 import { EQUIPMENT_BY_ID } from '../data/equipment'
 import { INDUSTRIES_BY_ID } from '../data/industries'
-import { KEY_CANDIDATES, KEY_POSTS_BY_ID } from '../data/keyPeople'
+import { KEY_POSTS_BY_ID } from '../data/keyPeople'
 import { CEO_CANDIDATES } from '../data/management'
 import { MINES_BY_ID } from '../data/mines'
-import { MANAGER_CANDIDATES } from '../data/managers'
 import { ROLES } from '../data/roles'
 import { SITE_TIERS_BY_ID } from '../data/sites'
 import { SITE_UPGRADES_BY_ID } from '../data/siteUpgrades'
 import type {
   AccountId,
+  AfkRun,
   AssetDefinition,
   AssetId,
   AutomationRule,
@@ -50,6 +51,7 @@ import type {
   Stake,
 } from '../types/game'
 import { createAccount, FIRM_ID, FUND_ID, getAccount, hasDrip, setAccount } from './accounts'
+import { beginAfk, finishAfk } from './afk'
 import { getSettingsError, renumber } from './automationRule'
 import { createCompany, getLastingProfit } from './company'
 import { DEPARTMENTS } from './departments'
@@ -70,10 +72,16 @@ import { record } from './journal'
 import {
   changeKeyPerson,
   createKeyPerson,
+  getKeyPeople,
   getKeyPersonIn,
   getKeyResetCost,
+  isPlantSlot,
+  findSeatSite,
   MANAGER_SLOT,
+  setKeyPerson,
 } from './keyPeople'
+import { getKeyCandidates } from './candidates'
+import { createTeam, getPlantLead, getPlantName, hasManager } from './plants'
 import { hasFreeItemSlot, isInUse, putAway, putToUse } from './items'
 import { getMarket } from './listings'
 import { CEO_ROLE, createManagement, replaceCeo } from './management'
@@ -97,6 +105,8 @@ import {
 import { getFreeHolding, releasePositions, SHARE_ROUNDING } from './positions'
 import { getJobSeekers, removeRecruit } from './recruits'
 import { cleanPlan, findBranch, followPlan, forgetBranch, getNextStep, getPointsIn, getResetCost, learnNext } from './skillTree'
+import { parseSave } from './save'
+import { withOfferedSpeed } from './devMode'
 import { applyRescue, getRescueOffer } from './rescue'
 import { getMaxStake } from './scouting'
 import { forkRng } from './rng'
@@ -790,6 +800,7 @@ export function applyForPermit(state: GameState, tierId: string): ActionResult {
       lines: 0,
       building: [],
       upgrades: [],
+      team: createTeam(),
     }
     return { ...factory, sites: [...factory.sites, site] }
   })
@@ -853,77 +864,129 @@ export function removeSiteUpgrade(state: GameState, siteId: number, upgradeId: s
   })
 }
 
+/**
+ * People in the factory. `slot` is a job, or `MANAGER_SLOT`. `siteId` is the plant, for jobs
+ * that every plant has, and the main plant if it is missing.
+ */
+
 /** Hires a manager, who takes the place of the one before, and does every job that is vacant. */
-export function hireManager(state: GameState, managerId: string): ActionResult {
-  const manager = MANAGER_CANDIDATES.find(({ id }) => id === managerId)
-  if (!manager) return fail('Unknown candidate.')
-  const main = getMainCompany(state)
-  if (main?.factory.manager?.id === managerId) return fail(`${manager.name} already works here.`)
-  const hired = changeFactory(state, manager.salaryAnnual * MANAGER_HIRE_COST, (factory) => ({
-    ...factory,
-    manager: createKeyPerson(manager, MANAGER_SLOT),
-  }))
-  if (!hired.ok || !main) return hired
-  const departments = { ...main.company.departments }
-  for (const { id } of DEPARTMENTS) {
-    departments[id] ??= { skill: manager.skill, budgetAnnual: 0, fund: 0 }
-  }
-  return changeMain(hired.state, (company) => ({ ...company, departments }))
+export function hireManager(state: GameState, managerId: string, siteId?: number): ActionResult {
+  const hired = employ(state, MANAGER_SLOT, managerId, siteId)
+  if (!hired.ok) return hired
+  return changeMain(hired.state, (company) => {
+    const departments = { ...company.departments }
+    for (const { id } of DEPARTMENTS) departments[id] ??= { skill: MIN_SKILL, budgetAnnual: 0, fund: 0 }
+    return { ...company, departments }
+  })
 }
 
-/** What a department of the player's company may spend in a year. Its officer decides on what. */
 /** Gives a job to someone, who takes the place of whoever had it. */
-export function hireKeyPerson(state: GameState, postId: string, personId: string): ActionResult {
+export function hireKeyPerson(
+  state: GameState,
+  postId: string,
+  personId: string,
+  siteId?: number,
+): ActionResult {
+  const main = getMainCompany(state)
   const post = KEY_POSTS_BY_ID.get(postId)
-  const person = KEY_CANDIDATES[postId]?.find(({ id }) => id === personId)
-  if (!post || !person) return fail('Unknown candidate.')
-  return changeFactory(state, person.salaryAnnual * MANAGER_HIRE_COST, (factory) => {
-    if (!factory.manager) return 'Hire a factory manager first.'
-    if (factory.keyPeople[postId]?.id === personId) return `${person.name} already works here.`
-    return { ...factory, keyPeople: { ...factory.keyPeople, [postId]: createKeyPerson(person, postId) } }
-  })
+  if (!main || !post) return fail('Unknown job.')
+  const site = findSeatSite(main.factory, siteId)
+  const isLed = site && post.scope === 'plant' ? getPlantLead(main.factory, site) : hasManager(main.factory)
+  if (!isLed) return fail('Hire a factory manager first.')
+  return employ(state, postId, personId, siteId)
+}
+
+function employ(state: GameState, slot: string, personId: string, siteId?: number): ActionResult {
+  const main = getMainCompany(state)
+  if (!main) return fail(NO_COMPANY)
+  if (isPlantSlot(slot) && findSeatSite(main.factory, siteId)?.status !== 'open') {
+    return fail('Build the plant first.')
+  }
+  const colleague = getKeyPeople(main.factory).find(({ id }) => id === personId)
+  if (colleague) return fail(`${colleague.name} already works here.`)
+  const person = getKeyCandidates(state, slot, siteId).find(({ id }) => id === personId)
+  if (!person) return fail('Unknown candidate.')
+  return changeFactory(state, person.salaryAnnual * MANAGER_HIRE_COST, (factory) =>
+    setKeyPerson(factory, slot, siteId, createKeyPerson(person, slot)),
+  )
 }
 
 /** From then on the factory manager does the job on the side again. */
-export function dismissKeyPerson(state: GameState, postId: string): ActionResult {
+export function dismissKeyPerson(state: GameState, slot: string, siteId?: number): ActionResult {
+  return changeFactory(state, 0, (factory) =>
+    slot !== MANAGER_SLOT && getKeyPersonIn(factory, slot, siteId)
+      ? setKeyPerson(factory, slot, siteId, null)
+      : 'Nobody has this job.',
+  )
+}
+
+/** Sends someone to do the same job at another plant. Whoever has it there comes back in exchange. */
+export function moveKeyPerson(
+  state: GameState,
+  slot: string,
+  fromId: number,
+  toId: number,
+): ActionResult {
   return changeFactory(state, 0, (factory) => {
-    if (!Object.hasOwn(factory.keyPeople, postId)) return 'Nobody has this job.'
-    const { [postId]: _gone, ...keyPeople } = factory.keyPeople
-    return { ...factory, keyPeople }
+    const person = getKeyPersonIn(factory, slot, fromId)
+    if (!person || !isPlantSlot(slot)) return 'Nobody has this job.'
+    const target = findSeatSite(factory, toId)
+    if (!target || fromId === toId) return 'Pick another plant.'
+    if (target.status !== 'open') return `${getPlantName(target)} is not built yet.`
+    const other = getKeyPersonIn(factory, slot, toId) ?? null
+    return setKeyPerson(setKeyPerson(factory, slot, fromId, other), slot, toId, person)
   })
 }
 
-/** Learns the next step of a branch. `slot` is a job, or `MANAGER_SLOT`. */
-export function learnKeySkill(state: GameState, slot: string, branchId: string): ActionResult {
+/** Learns the next step of a branch. */
+export function learnKeySkill(
+  state: GameState,
+  slot: string,
+  branchId: string,
+  siteId?: number,
+): ActionResult {
   return changeFactory(state, 0, (factory) => {
-    const person = getKeyPersonIn(factory, slot)
+    const person = getKeyPersonIn(factory, slot, siteId)
     const branch = person && findBranch(person.role, branchId)
     if (!person || !branch) return 'Unknown person or branch.'
     if (!getNextStep(person, branch)) return `${person.name} has learned all of ${branch.name}.`
     const learned = learnNext(person, branch)
     return learned
-      ? changeKeyPerson(factory, slot, () => learned)
+      ? changeKeyPerson(factory, slot, () => learned, siteId)
       : `${person.name} needs more skill points.`
   })
 }
 
 /** Gives the points of a branch back, paid by the company. Switches the plan off, as for staff. */
-export function resetKeySkillBranch(state: GameState, slot: string, branchId: string): ActionResult {
+export function resetKeySkillBranch(
+  state: GameState,
+  slot: string,
+  branchId: string,
+  siteId?: number,
+): ActionResult {
   const main = getMainCompany(state)
-  const person = main && getKeyPersonIn(main.factory, slot)
+  const person = main && getKeyPersonIn(main.factory, slot, siteId)
   const branch = person && findBranch(person.role, branchId)
   if (!person || !branch) return fail('Unknown person or branch.')
   if (getPointsIn(person, branch) === 0) return fail(`${person.name} has not learned any of ${branch.name}.`)
   return changeFactory(state, getKeyResetCost(person, branch), (factory) =>
-    changeKeyPerson(factory, slot, (who) => ({ ...forgetBranch(who, branch), skillPlan: [] })),
+    changeKeyPerson(factory, slot, (who) => ({ ...forgetBranch(who, branch), skillPlan: [] }), siteId),
   )
 }
 
 /** Lets a key person spend skill points on their own. An empty plan stops it. */
-export function setKeySkillPlan(state: GameState, slot: string, plan: SkillPlan): ActionResult {
+export function setKeySkillPlan(
+  state: GameState,
+  slot: string,
+  plan: SkillPlan,
+  siteId?: number,
+): ActionResult {
   return changeFactory(state, 0, (factory) =>
-    changeKeyPerson(factory, slot, (person) =>
-      followPlan({ ...person, skillPlan: cleanPlan(plan, person.role) }),
+    changeKeyPerson(
+      factory,
+      slot,
+      (person) => followPlan({ ...person, skillPlan: cleanPlan(plan, person.role) }),
+      siteId,
     ),
   )
 }
@@ -1091,20 +1154,21 @@ export function hireCeo(state: GameState, id: CompanyId, personId: string): Acti
  * Makes one of the player's own people CEO. They leave their job in the factory. What they
  * learned there does not help here, so they get their skill points back.
  */
-export function sendAsCeo(state: GameState, id: CompanyId, slot: string): ActionResult {
+export function sendAsCeo(
+  state: GameState,
+  id: CompanyId,
+  slot: string,
+  siteId?: number,
+): ActionResult {
   const main = getMainCompany(state)
-  const person = main && getKeyPersonIn(main.factory, slot)
+  const person = main && getKeyPersonIn(main.factory, slot, siteId)
   if (!person) return fail('Nobody has this job.')
   const sent = changeCeo(state, id, 0, () => ({
     ceo: { ...person, role: CEO_ROLE, perks: [], skillPlan: [] },
     boldness: 0.5,
   }))
   if (!sent.ok) return sent
-  return changeFactory(sent.state, 0, (factory) => {
-    if (slot === MANAGER_SLOT) return { ...factory, manager: null }
-    const { [slot]: _gone, ...keyPeople } = factory.keyPeople
-    return { ...factory, keyPeople }
-  })
+  return changeFactory(sent.state, 0, (factory) => setKeyPerson(factory, slot, siteId, null))
 }
 
 export function learnCeoSkill(state: GameState, id: CompanyId, branchId: string): ActionResult {
@@ -1236,12 +1300,27 @@ export function sellUnmanaged(state: GameState, accountId: AccountId): GameState
 }
 
 export function setGameSpeed(state: GameState, speed: GameSpeed): ActionResult {
-  if (!GAME_SPEEDS.includes(speed)) return fail('Unknown speed.')
+  if (!DEV_GAME_SPEEDS.includes(speed)) return fail('Unknown speed.')
   return ok({ ...state, speed })
 }
 
 export function resetGame(_state: GameState): ActionResult {
   return ok(createInitialState())
+}
+
+/** Goes on with the game from a save file, such as one from the browser or the desktop app. */
+export function importSave(_state: GameState, text: string): ActionResult {
+  const state = parseSave(text)
+  return state ? ok(withOfferedSpeed(state)) : fail('This is not a save of Alpha Desk, or it is from a newer version.')
+}
+
+/** The game goes on without the player, who earns less but loses nothing. */
+export function startAfk(state: GameState, startedBy: AfkRun['startedBy'] = 'player'): ActionResult {
+  return state.afk.run ? fail('AFK mode is on already.') : ok(beginAfk(state, startedBy))
+}
+
+export function endAfk(state: GameState): ActionResult {
+  return state.afk.run ? ok(finishAfk(state, state.afk.run)) : fail('AFK mode is not on.')
 }
 
 /** The player has read the briefing. The next one starts from here. */

@@ -1,4 +1,5 @@
 import type { GameModifiers, GameState } from '../types/game'
+import { runAfkTick, trackPace } from './afk'
 import { runAutomation } from './automation'
 import { runDepartments } from './departments'
 import { processDividends } from './dividends'
@@ -59,13 +60,15 @@ const STAGES: readonly TickStage[] = [
   processUpkeep,
   runFund,
   repayRescue,
+  trackPace,
 ]
 
 /**
  * Advances the game by one fixed step of `dt` seconds. Pure: returns a new state.
- * Game speed runs more ticks. It never changes `dt`.
+ * Game speed runs more ticks. It never changes `dt`. In AFK mode `tick` stands still.
  */
 export function runTick(state: GameState, dt: number): GameState {
+  if (state.afk.run) return runAfkTick(state, state.afk.run, dt)
   const mods = getModifiers(state)
   let next: GameState = { ...state, tick: state.tick + 1 }
   for (const stage of STAGES) next = stage(next, dt, mods)
