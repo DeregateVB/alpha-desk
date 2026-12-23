@@ -1,7 +1,9 @@
 import { HAPPENING_DAYS, TICKS_PER_DAY } from '../data/config'
-import type { GameState, TabId } from '../types/game'
+import type { TabId, WorldId } from '../data/tabs'
+import type { GameState } from '../types/game'
 import { viewContributions, type ContributionView } from './influence'
 import { getAssetLabel } from './listings'
+import { isInWorld } from './worlds'
 
 /**
  * What just happened, who did it and who helped, for the line on every tab. It only reads
@@ -39,13 +41,13 @@ const closedTrades: HappeningSource = (state, sinceTick) =>
 
 const HAPPENING_SOURCES: readonly HappeningSource[] = [closedTrades]
 
-/** The one that mattered most lately, so that the line can be read before it changes. */
-export function getHappening(state: GameState): Happening | null {
+/** The one in this world that mattered most lately, so that the line can be read before it changes. */
+export function getHappening(state: GameState, world: WorldId): Happening | null {
   // Always a whole stretch of days, or a new one would push out the last all the time.
   const stretch = HAPPENING_DAYS * TICKS_PER_DAY
   const end = Math.floor(state.tick / stretch) * stretch
   const recent = HAPPENING_SOURCES.flatMap((source) => source(state, end - stretch)).filter(
-    ({ tick }) => tick < end,
+    ({ tick, tab }) => tick < end && isInWorld(tab, world),
   )
   return recent.reduce<Happening | null>(
     (best, next) => (!best || Math.abs(next.money) > Math.abs(best.money) ? next : best),

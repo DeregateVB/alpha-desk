@@ -26,7 +26,6 @@ import { gameStore, type GameSnapshot } from '../engine/store'
 import { BrandCard } from './BrandCard'
 import { ConfirmButton } from './ConfirmButton'
 import { Fact } from './Fact'
-import { FactoryPeople } from './FactoryPeople'
 import { FactoryRegions } from './FactoryRegions'
 import {
   formatArea,
@@ -212,9 +211,6 @@ function Company({ view, error, onOpenCompany }: CompanyProps) {
       </Section>
       <Section title="Shipping" help="shipping">
         <Freight freight={view.freight} />
-      </Section>
-      <Section title="People" help="plantTeam">
-        <FactoryPeople view={view} />
       </Section>
       <Section title={view.brand.kind === 'brand' ? 'Brand' : 'Reputation'} help="brand">
         <BrandCard brand={view.brand} />

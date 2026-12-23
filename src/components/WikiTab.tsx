@@ -1,7 +1,7 @@
 import { useId, useState } from 'react'
 import type { GameSnapshot } from '../engine/store'
 import { getOpenTopics, searchTopics, type TopicId, type WikiTopic } from '../help'
-import type { TabId } from '../types/game'
+import type { TabId } from '../data/tabs'
 
 const HEADING = 'mt-6 mb-2 text-sm font-semibold'
 const LINK = 'text-amber underline underline-offset-2 hover:no-underline'
@@ -10,7 +10,7 @@ interface WikiTabProps {
   snapshot: GameSnapshot
   /** Null: the first topic. */
   topicId: TopicId | null
-  tabLabels: Readonly<Record<TabId, string>>
+  tabLabels: Readonly<Partial<Record<TabId, string>>>
   onOpen: (id: TopicId) => void
   onOpenTab: (id: TabId) => void
 }

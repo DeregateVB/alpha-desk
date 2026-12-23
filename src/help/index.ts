@@ -1,5 +1,5 @@
 import { getSwitchedOff } from '../engine/switches'
-import type { TabId } from '../types/game'
+import type { TabId } from '../data/tabs'
 import { BASICS } from './basics'
 import { COMPANY } from './company'
 import { FIRM } from './firm'
