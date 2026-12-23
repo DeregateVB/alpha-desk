@@ -28,6 +28,13 @@ export const GOALS: Readonly<Record<GoalId, GoalDefinition>> = {
     read: (state) => getAccountWorth(state, state.accounts.firm) - getRescueDebt(state),
   },
   team: { label: 'People in your team', kind: 'count', read: countSeatedStaff },
+  // Of the people who are here now, for whoever they traded.
+  goodTrades: {
+    label: 'Trades of your team that made money',
+    kind: 'count',
+    read: ({ staff }) =>
+      staff.reduce((sum, { role, record: r }) => sum + (role === 'trader' ? r.goodTrades : 0), 0),
+  },
   office: {
     label: 'Office',
     kind: 'count',

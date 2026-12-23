@@ -21,8 +21,8 @@ export const FIRM_STAGES: readonly [FirmStage, ...FirmStage[]] = [
     job: 'You find out who is good at what, and send the right trader to each client.',
     opens: ['Clients bring money for one of your traders to invest'],
     goals: [
-      { id: 'worth', amount: 25_000 },
       { id: 'team', amount: 2 },
+      { id: 'goodTrades', amount: 20 },
     ],
   },
 ]

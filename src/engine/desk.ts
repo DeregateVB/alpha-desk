@@ -22,14 +22,15 @@ import type {
   GameState,
   StaffMember,
 } from '../types/game'
-import { getAccount, isClientAccount, setAccount } from './accounts'
+import { FIRM_ID, getAccount, isClientAccount, setAccount } from './accounts'
 import { buyAsset, sellLot } from './actions'
+import { isTradedBy } from './automationRule'
 import { decide, readCurve, type Option } from './decision'
 import { getBookMult, getOwed } from './fund'
 import { getMarket, type Market } from './listings'
 import { getModifiers } from './modifiers'
 import { getPersonModifiers } from './person'
-import { getPositions } from './positions'
+import { getFreeHolding, getPositions } from './positions'
 import { getInvestable } from './reserve'
 import { findStop, getRoomReader, isStopped, reviewStops } from './riskOffice'
 import { getHype, getOutlooks, getRumour, SIGNALS, type Outlook } from './signals'
@@ -96,6 +97,7 @@ const REASSIGNED = 'reassigned'
 const DELISTED = 'delisted'
 const PAYOUT = 'payout'
 const STOPPED = 'stopped'
+const LEFTOVER = 'leftover'
 
 const priceOf = (state: GameState, assetId: string): number => state.assets[assetId]?.price ?? 0
 
@@ -213,8 +215,43 @@ const findSales: OrderSource = ({
     }
   })
 
+/**
+ * Sells shares of the firm that nobody looks after: those of people who left, reinvested
+ * dividends, and what players of older versions bought themselves. What an automation rule
+ * trades is left to the rule.
+ */
+const findLeftovers: OrderSource = (view) => {
+  const { state, account, trader } = view
+  // Whoever is on loan or in the fund has other money to look after.
+  if (account.id !== FIRM_ID) return []
+  const leftovers = Object.keys(account.holdings).flatMap((assetId): DeskPosition[] => {
+    const def = getMarket(state).byId.get(assetId)
+    const free = getFreeHolding(state, account, assetId)
+    if (!def || !free || !covers(trader.assignment, def)) return []
+    if (free.shares * priceOf(state, assetId) < MIN_DESK_ORDER) return []
+    if (state.automation.rules.some((rule) => isTradedBy(rule, account.id, def))) return []
+    const { shares, costBasis } = free
+    return [
+      {
+        traderId: trader.id,
+        accountId: account.id,
+        assetId,
+        shares,
+        costBasis,
+        costs: 0,
+        openedTick: state.tick,
+        research: null,
+      },
+    ]
+  })
+  return findSales({ ...view, positions: leftovers }).map((option) => ({
+    ...option,
+    choice: { ...option.choice, reason: LEFTOVER },
+  }))
+}
+
 /** Short selling, hedging or adding to a position would each be one more entry. */
-const ORDER_SOURCES: readonly OrderSource[] = [findPurchases, findSales]
+const ORDER_SOURCES: readonly OrderSource[] = [findPurchases, findSales, findLeftovers]
 
 export function getReasonLabel({ reason, actionType }: DeskTrade): string {
   if (reason === HUNCH) return 'A hunch'
@@ -225,6 +262,7 @@ export function getReasonLabel({ reason, actionType }: DeskTrade): string {
   if (reason === DELISTED) return 'Left the stock market'
   if (reason === PAYOUT) return 'Investors want their money'
   if (reason === STOPPED) return 'Stopped by the risk officer'
+  if (reason === LEFTOVER) return 'Nobody looked after it'
   const signal = SIGNALS.find(({ id }) => id === reason)
   return (actionType === 'buy' ? signal?.buyReason : signal?.sellReason) ?? ''
 }
@@ -437,7 +475,9 @@ function closePosition(
   const before = getAccount(state, accountId)?.cash ?? 0
   const total = (getAccount(sold, accountId)?.cash ?? 0) - before
   const costs = position.costs + shares * priceOf(state, assetId) - total
-  const next = creditResult(sold, position, total - costBasis + costs, costs)
+  // Shares that nobody looked after are no merit of whoever sells them.
+  const next =
+    reason === LEFTOVER ? sold : creditResult(sold, position, total - costBasis + costs, costs)
   return logTrade(
     {
       ...next,

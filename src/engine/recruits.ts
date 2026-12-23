@@ -23,7 +23,7 @@ import { nextUniform } from './rng'
  * own random numbers, so they never change what happens on the market.
  */
 
-const ARCHETYPES = [...ARCHETYPES_BY_ID.values()]
+const ARCHETYPES = [...ARCHETYPES_BY_ID.values()].filter(({ isFirstJob }) => !isFirstJob)
 
 /** Decides everything about one new person, the hidden parts included. */
 function createRecruit(rngState: number, number: number, tick: number) {

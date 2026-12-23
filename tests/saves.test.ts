@@ -7,6 +7,8 @@ import { GOODS } from '../src/data/goods'
 import { INDUSTRIES } from '../src/data/industries'
 import { KEY_POSTS } from '../src/data/keyPeople'
 import { MANAGEMENT_POSTS } from '../src/data/management'
+import { CLIENT_TYPES } from '../src/data/clients'
+import { FIRM_MILESTONES, FIRM_STAGES } from '../src/data/firmStages'
 import { MINES } from '../src/data/mines'
 import { OFFICE_TIERS } from '../src/data/offices'
 import { PERKS } from '../src/data/perks'
@@ -124,6 +126,9 @@ const REGISTRIES: Record<string, readonly string[]> = {
   'jobs in a factory': getIds(KEY_POSTS),
   'jobs in a subsidiary': getIds(MANAGEMENT_POSTS),
   mines: getIds(MINES),
+  'firm stages': getIds(FIRM_STAGES),
+  'firm milestones': getIds(FIRM_MILESTONES),
+  'kinds of clients': getIds(CLIENT_TYPES),
 }
 
 const VIEWS: readonly ((state: GameState) => unknown)[] = [

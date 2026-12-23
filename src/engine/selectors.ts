@@ -24,6 +24,7 @@ import { OFFICE_TIERS } from '../data/offices'
 import { REGIMES } from '../data/regimes'
 import { ROLES } from '../data/roles'
 import { ARCHETYPES_BY_ID, SKILL_LABELS } from '../data/staff'
+import { INTERNS } from '../data/traders'
 import type {
   AccountId,
   AccountState,
@@ -451,10 +452,12 @@ export function getStaffTabView(state: GameState): StaffTabView {
   return {
     members,
     assignmentOptions: getAssignmentOptions(state),
-    candidates: getJobSeekers(state).map(({ person, leavesTick }) => ({
-      ...getCandidateView(person, state.accounts.firm.cash, countSeatedStaff(state) < slots),
-      leavesInDays: leavesTick && Math.max(1, Math.ceil((leavesTick - state.tick) / TICKS_PER_DAY)),
-    })),
+    candidates: getJobSeekers(state)
+      .map(({ person, leavesTick }) => ({
+        ...getCandidateView(person, state.accounts.firm.cash, countSeatedStaff(state) < slots),
+        leavesInDays: leavesTick && Math.max(1, Math.ceil((leavesTick - state.tick) / TICKS_PER_DAY)),
+      }))
+      .sort((a, b) => a.hireCost - b.hireCost),
     slots,
     salariesPerMinute: members.reduce((sum, member) => sum + member.salaryPerMinute, 0),
     invested: members.reduce((sum, { desk }) => sum + (desk?.invested ?? 0), 0),
@@ -487,6 +490,25 @@ function getSkillViews(person: StaffCandidate | StaffMember): SkillView[] {
       primary: skill === primary,
     }),
   )
+}
+
+export interface FirstHireView {
+  interns: (Omit<CandidateView, 'leavesInDays'> & { story: string })[]
+  /** Shares from before that wait for somebody. */
+  sharesWorth: number
+}
+
+/** Who could do the work of a firm in which nobody works. Null as soon as somebody does. */
+export function getFirstHireView(state: GameState): FirstHireView | null {
+  if (state.staff.length > 0) return null
+  const { firm } = state.accounts
+  return {
+    interns: INTERNS.map((intern) => ({
+      ...getCandidateView(intern, firm.cash, true),
+      story: intern.story,
+    })),
+    sharesWorth: getAccountWorth(state, firm) - firm.cash + firm.upkeep.unpaid,
+  }
 }
 
 function getCandidateView(
@@ -1019,7 +1041,7 @@ function getEquipmentView(state: GameState, item: EquipmentItem, slots: SlotUsag
 }
 
 function getBonusRows(state: GameState): BonusRow[] {
-  const staff = getBonusViews(getSourceModifiers(state, 'staff'))
+  const staff = getBonusViews(getSourceModifiers(state, 'staff', 'closeTeam'))
   const office = getBonusViews(getSourceModifiers(state, 'office'))
   const equipment = getBonusViews(getSourceModifiers(state, 'equipment'))
   return getBonusViews(getModifiers(state)).flatMap((total, i) => {
