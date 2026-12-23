@@ -1,5 +1,5 @@
 import type { AccountId, AccountState, GameModifiers, GameState } from '../types/game'
-import { FIRM_ID } from './accounts'
+import { FIRM_ID, getEmployer } from './accounts'
 import { getCleaningCosts } from './housekeeping'
 import { getInstalledLevels, getOfficeTier } from './office'
 import { getSalary } from './person'
@@ -21,7 +21,7 @@ export function getUpkeepBreakdown(
 ): UpkeepBreakdown {
   const isFirm = accountId === FIRM_ID
   const salaries = state.staff.reduce(
-    (sum, member) => sum + (member.accountId === accountId ? getSalary(member) : 0),
+    (sum, member) => sum + (getEmployer(member.accountId) === accountId ? getSalary(member) : 0),
     0,
   )
   const rent = isFirm ? getOfficeTier(state).rentPerMinute : 0

@@ -1,10 +1,12 @@
 import type { GameModifiers, GameState } from '../types/game'
 import { runAfkTick, trackPace } from './afk'
 import { runAutomation } from './automation'
+import { runClients } from './clientStage'
 import { runDepartments } from './departments'
 import { processDividends } from './dividends'
 import { processEvents } from './events'
 import { runFactories } from './factoryStage'
+import { followPath } from './firmPath'
 import { processFoundings } from './founding'
 import { runFund } from './fundStage'
 import { growCompanies } from './growth'
@@ -59,6 +61,8 @@ const STAGES: readonly TickStage[] = [
   runAutomation,
   processUpkeep,
   runFund,
+  runClients,
+  followPath,
   repayRescue,
   trackPace,
 ]

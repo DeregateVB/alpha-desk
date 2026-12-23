@@ -5,6 +5,8 @@ import { createAfk } from './afk'
 import { createAutomationState } from './automationRule'
 import { createBriefing } from './briefing'
 import { createCompanies } from './company'
+import { createClients } from './clients'
+import { createFirmPath } from './firmPath'
 import { createDeskState } from './positions'
 import { createEventsState } from './events'
 import { foundStartingCompanies } from './founding'
@@ -47,6 +49,8 @@ export function createInitialState(seed: number = Date.now()): GameState {
     rescue: null,
     fund: null,
     desk: createDeskState(),
+    firmPath: createFirmPath(),
+    clients: createClients(seed),
     scouting: createScouting(seed),
     stakes: [],
     office: { tierId: OFFICE_TIERS[0].id, owned: [], installedIds: [], housekeeping: createHousekeeping(seed) },
