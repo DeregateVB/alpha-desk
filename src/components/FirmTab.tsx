@@ -1,4 +1,4 @@
-import { useId, useState, type ReactNode } from 'react'
+import { useId, useState } from 'react'
 import { acceptClient, endClientJob } from '../engine/actions'
 import {
   getClientsView,
@@ -17,6 +17,7 @@ import {
   formatSigned,
   formatWholeMoney,
 } from './format'
+import { Section } from './Section'
 
 const BUTTON = 'rounded border border-line px-3 py-1.5 text-xs hover:bg-raised'
 const MAIN_BUTTON =
@@ -33,16 +34,6 @@ export function FirmTab({ snapshot }: { snapshot: GameSnapshot }) {
       {clients && <Clients view={clients} error={snapshot.error} />}
       <Milestones path={path} />
     </div>
-  )
-}
-
-function Section({ title, children }: { title: string; children: ReactNode }) {
-  const id = useId()
-  return (
-    <section aria-labelledby={id}>
-      <h2 id={id} className="mb-2 text-sm font-semibold">{title}</h2>
-      {children}
-    </section>
   )
 }
 
@@ -80,7 +71,7 @@ function Goal({ goal }: { goal: GoalView }) {
 
 function Stage({ path: { stage, number, next, reputation } }: { path: FirmPathView }) {
   return (
-    <Section title="Your firm">
+    <Section title="Your firm" help="stages">
       <div className="grid gap-4 lg:grid-cols-2">
         <div className={PANEL}>
           <div className="text-xs text-muted">Stage {number}</div>
@@ -88,7 +79,7 @@ function Stage({ path: { stage, number, next, reputation } }: { path: FirmPathVi
           <p className="mt-1 text-xs text-muted">{stage.description}</p>
           <dl className="mt-4 flex flex-col gap-3">
             <Fact label="Your job">{stage.job}</Fact>
-            <Fact label="Reputation">
+            <Fact label="Reputation" help="reputation">
               {reputation}
               <span className="ml-2 text-xs font-normal text-muted">
                 Milestones bring it, and it never goes away. Better known firms get richer clients.
@@ -118,7 +109,7 @@ function Stage({ path: { stage, number, next, reputation } }: { path: FirmPathVi
 
 function Milestones({ path: { upcoming, reached } }: { path: FirmPathView }) {
   return (
-    <Section title="Milestones">
+    <Section title="Milestones" help="reputation">
       <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {upcoming.map(({ id, name, reputation, goal }) => (
           <li key={id} className={PANEL}>
@@ -143,7 +134,7 @@ function Milestones({ path: { upcoming, reached } }: { path: FirmPathView }) {
 
 function Clients({ view, error }: { view: ClientsView; error: string | null }) {
   return (
-    <Section title="Clients">
+    <Section title="Clients" help="clients">
       <p className="mb-3 max-w-prose text-xs text-muted">
         A client gives you money for a while. The trader you send works alone, without your
         analysts, and leaves their own trades waiting. If the client gets what they asked for, they

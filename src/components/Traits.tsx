@@ -1,6 +1,7 @@
 import type { TraitView } from '../engine/selectors'
 import type { TraitRarity } from '../types/game'
 import { BonusList } from './BonusList'
+import { Term } from './Term'
 
 const COLORS: Readonly<Record<TraitRarity, string>> = {
   flaw: 'border-line text-down',
@@ -17,7 +18,7 @@ export function Traits({ traits }: { traits: readonly TraitView[] }) {
       {traits.map((trait) => (
         <li key={trait.id} className={`border-l-2 pl-3 ${COLORS[trait.rarity]}`}>
           <span className="font-semibold">{trait.name}</span>{' '}
-          <span className="text-muted">{trait.rarityName}. {trait.description}</span>
+          <span className="text-muted"><Term id="perks">{trait.rarityName}</Term>. {trait.description}</span>
           <div className="text-text">
             {trait.isIdle ? 'Does nothing in this job' : <BonusList bonuses={trait.bonuses} />}
           </div>

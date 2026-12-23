@@ -768,6 +768,7 @@ export type TabId =
   | 'automation'
   | 'office'
   | 'firm'
+  | 'wiki'
 
 export interface AfkState {
   /** Null while the player is here. */

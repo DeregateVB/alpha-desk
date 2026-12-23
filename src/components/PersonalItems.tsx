@@ -1,5 +1,6 @@
 import type { ItemView, ItemsView } from '../engine/selectors'
 import { BonusList } from './BonusList'
+import { hint, topicHint } from './hints'
 
 interface PersonalItemsProps {
   /** Whose items they are. */
@@ -13,7 +14,7 @@ export function PersonalItems({ name, view, onToggle }: PersonalItemsProps) {
   const isFull = view.inUse.length >= view.slots
   return (
     <details className="text-xs">
-      <summary className="cursor-pointer rounded py-1 hover:bg-raised">
+      <summary className="cursor-pointer rounded py-1 hover:bg-raised" {...topicHint('items')}>
         <span className="font-semibold">Personal items</span>{' '}
         <span className="text-muted">
           {view.inUse.length} of {view.slots} in use
@@ -53,7 +54,7 @@ function Item({ name, item, isFull, onToggle }: ItemProps) {
           aria-pressed={inUse}
           aria-label={`${item.name} of ${name}`}
           disabled={!inUse && isFull}
-          title={!inUse && isFull ? 'Put another item away first' : undefined}
+          {...hint(!inUse && isFull ? 'Put another item away first' : undefined)}
           onClick={() => onToggle(item.id)}
           className={`shrink-0 rounded border px-2 py-1 hover:bg-raised disabled:opacity-50 ${inUse ? 'border-amber text-amber' : 'border-line'}`}
         >

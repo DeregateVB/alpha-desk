@@ -1,4 +1,4 @@
-import { useId, useState, type ReactNode } from 'react'
+import { useId, useState } from 'react'
 import { closeFund, moveStaff, openFund } from '../engine/actions'
 import { FIRM_ID, FUND_ID } from '../engine/accounts'
 import {
@@ -24,6 +24,7 @@ import {
   PER,
   PER_LONG,
 } from './format'
+import { Section } from './Section'
 
 const BUTTON = 'rounded border border-line px-3 py-1.5 text-xs hover:bg-raised'
 const MAIN_BUTTON =
@@ -44,16 +45,6 @@ export function FundTab({ snapshot }: { snapshot: GameSnapshot }) {
   )
 }
 
-function Section({ title, children }: { title: string; children: ReactNode }) {
-  const id = useId()
-  return (
-    <section aria-labelledby={id}>
-      <h2 id={id} className="mb-2 text-sm font-semibold">{title}</h2>
-      {children}
-    </section>
-  )
-}
-
 const ErrorLine = ({ error }: { error: string | null }) => (
   <p role="alert" className="mt-2 min-h-5 text-sm text-down">{error}</p>
 )
@@ -69,7 +60,7 @@ function Opening({ offer, error }: { offer: FundOfferView; error: string | null 
   const [name, setName] = useState('')
   const id = useId()
   return (
-    <Section title="Open your own hedge fund">
+    <Section title="Open your own hedge fund" help="fund">
       <div className={PANEL}>
         <p className="max-w-prose text-xs text-muted">
           Investors give you their money, and your traders invest it on their own. The money is not
@@ -126,13 +117,13 @@ function Fund({ view, error }: { view: FundView; error: string | null }) {
           <dl className="flex flex-wrap gap-x-8 gap-y-3 tabular-nums">
             <Fact label="Money of investors">{formatMoney(view.worth)}</Fact>
             <Fact label="Not invested">{formatMoney(view.cash)}</Fact>
-            <Fact label="Its traders can handle">{formatMoney(view.capacity)}</Fact>
+            <Fact label="Its traders can handle" help="budget">{formatMoney(view.capacity)}</Fact>
             <Fact label="Return since opening"><Signed value={view.totalReturn} /></Fact>
             <Fact label="Since the last report, before fees"><Signed value={view.quarterReturn} /></Fact>
             <Fact label="Next report">
               In {formatDays(view.daysToReport)}
             </Fact>
-            <Fact label="Fees your firm earned">{formatMoney(view.feesPaid)}</Fact>
+            <Fact label="Fees your firm earned" help="fund">{formatMoney(view.feesPaid)}</Fact>
           </dl>
           {view.owed > 0 && (
             <p className="mt-3 text-xs tabular-nums">
@@ -221,7 +212,7 @@ function People({ title, people, moveTo, action }: PeopleProps) {
 
 function Mood({ view: { mood } }: { view: FundView }) {
   return (
-    <Section title="What investors think">
+    <Section title="What investors think" help="investors">
       <div className={PANEL}>
         <p className="mb-3 max-w-prose text-xs text-muted">
           How much money each reason brings or drives away with each report, as a part of the fund.

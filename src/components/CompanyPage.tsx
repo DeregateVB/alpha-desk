@@ -12,9 +12,11 @@ import {
   HISTORY_SPAN,
 } from './format'
 import { yearlyToGrowth } from '../engine/realTime'
+import { hint } from './hints'
 import { NewsCard, PastNewsList } from './NewsTab'
 import { Sparkline } from './Sparkline'
 import { Sprite } from './Sprite'
+import { Term } from './Term'
 
 interface SectionProps {
   page: CompanyPage
@@ -95,8 +97,8 @@ const FORMATS: Record<CompanyFact['format'], (value: number) => string> = {
 function Figures({ page }: SectionProps) {
   return (
     <dl className="grid grid-cols-2 gap-x-6 gap-y-4 rounded border border-line bg-panel px-4 py-4 text-sm tabular-nums sm:grid-cols-3 lg:grid-cols-5">
-      {page.facts.map(({ id, label, hint, value, format, sectorValue }) => (
-        <div key={id} title={hint}>
+      {page.facts.map(({ id, label, hint: meaning, value, format, sectorValue }) => (
+        <div key={id} {...hint(meaning)}>
           <Fact label={label}>
             {value === null ? 'None' : FORMATS[format](value)}
             {sectorValue !== null && (
@@ -186,7 +188,7 @@ export function Quality({ quality, label }: { quality: QualityView; label: strin
   return (
     <div className="mt-1 text-xs text-muted tabular-nums">
       <span className="font-semibold text-text">
-        {label} {level}
+        <Term id="quality">{label}</Term> {level}
       </span>
       {notes.filter(Boolean).map((note) => ` · ${note}`)}
     </div>
@@ -210,7 +212,7 @@ function Tickers({ entries, onOpen }: { entries: CompanyPage['customers']; onOpe
         <button
           key={id}
           type="button"
-          title={name}
+          {...hint(name)}
           onClick={() => onOpen(id)}
           className="text-text underline decoration-line underline-offset-4 hover:text-amber"
         >

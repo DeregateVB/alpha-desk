@@ -6,15 +6,18 @@ import {
   type StaffTabView,
 } from '../engine/selectors'
 import { gameStore, type GameSnapshot } from '../engine/store'
+import { getTopic } from '../help'
 import type { StaffRole } from '../types/game'
 import { CashReserve } from './CashReserve'
 import { DeskTrades } from './DeskTrades'
 import { Fact } from './Fact'
 import { formatBonus, formatDays, formatMinuteRate, formatMoney, formatSigned, PER } from './format'
+import { hint } from './hints'
 import { Potential } from './Potential'
 import { SkillBars } from './SkillBars'
 import { Sprite } from './Sprite'
 import { StaffCard } from './StaffCard'
+import { Term } from './Term'
 import { Traits } from './Traits'
 
 export function StaffTab({ snapshot }: { snapshot: GameSnapshot }) {
@@ -67,7 +70,7 @@ function TeamSummary({ view }: { view: StaffTabView }) {
         <Fact label="Open trades">
           <span className={open.className}>{open.text}</span>
         </Fact>
-        <Fact label="Costs paid by dividends">{formatMoney(view.paidFromDividends)}</Fact>
+        <Fact label="Costs paid by dividends" help="coverage">{formatMoney(view.paidFromDividends)}</Fact>
         <Fact label="Costs paid by cash">{formatMoney(view.paidFromCash)}</Fact>
       </dl>
       <p className="mt-3 max-w-prose text-xs text-muted">
@@ -80,7 +83,7 @@ function TeamSummary({ view }: { view: StaffTabView }) {
             <Fact key={bonus.label} label={bonus.dormant ? `${bonus.label} (later)` : bonus.label}>
               <span
                 className={bonus.dormant ? 'text-muted' : ''}
-                title={bonus.dormant ? 'Takes effect once this system is in the game' : undefined}
+                {...hint(bonus.dormant ? 'Takes effect once this system is in the game' : undefined)}
               >
                 {formatBonus(bonus)}
               </span>
@@ -102,7 +105,9 @@ function CandidateList({ title, role, candidates }: CandidateListProps) {
   const matching = candidates.filter((candidate) => candidate.role === role)
   return (
     <div>
-      <h3 className="mb-2 text-xs text-muted">{title}</h3>
+      <h3 className="mb-2 text-xs text-muted">
+        <Term id={getTopic(role)?.id}>{title}</Term>
+      </h3>
       {matching.length > 0 ? (
         <ul className="divide-y divide-line rounded border border-line bg-panel">
           {matching.map((candidate) => (

@@ -1,5 +1,6 @@
 import type { TradeView } from '../engine/selectors'
 import { formatAgo, formatMoney, formatShares, formatSigned } from './format'
+import { Term } from './Term'
 
 const HEAD = 'px-3 py-2 font-normal'
 const CELL = 'px-3 py-2'
@@ -9,7 +10,7 @@ export function DeskTrades({ trades }: { trades: readonly TradeView[] }) {
   if (trades.length === 0) return null
   return (
     <section aria-labelledby="trades-heading">
-      <h2 id="trades-heading" className="mb-2 text-sm font-semibold">Latest trades of your team</h2>
+      <h2 id="trades-heading" className="mb-2 text-sm font-semibold"><Term id="desk">Latest trades of your team</Term></h2>
       <div className="max-h-80 overflow-auto rounded border border-line bg-panel">
         <table className="w-full min-w-[640px] text-xs tabular-nums">
           <thead className="sticky top-0 bg-panel text-left text-muted">

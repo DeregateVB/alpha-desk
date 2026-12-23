@@ -1,5 +1,6 @@
 import type { BonusView } from '../engine/selectors'
 import { formatBonus } from './format'
+import { hint } from './hints'
 
 export const DORMANT_HINT = 'Takes effect once this system is in the game'
 
@@ -12,7 +13,7 @@ export function BonusList({ bonuses }: { bonuses: readonly BonusView[] }) {
         <li
           key={bonus.label}
           className={bonus.dormant ? 'text-muted' : ''}
-          title={bonus.dormant ? DORMANT_HINT : undefined}
+          {...hint(bonus.dormant ? DORMANT_HINT : undefined)}
         >
           {bonus.label} {formatBonus(bonus)}
           {bonus.dormant && ' (later)'}

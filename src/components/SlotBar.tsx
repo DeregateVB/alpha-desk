@@ -1,4 +1,5 @@
 import type { OfficeTabView } from '../engine/selectors'
+import { hint } from './hints'
 
 /** One cell per slot. An item that needs two slots spans two cells. */
 export function SlotBar({ slots, installed }: Pick<OfficeTabView, 'slots' | 'installed'>) {
@@ -19,7 +20,7 @@ export function SlotBar({ slots, installed }: Pick<OfficeTabView, 'slots' | 'ins
         {installed.map((item) => (
           <li
             key={item.id}
-            title={item.name}
+            {...hint(item.name)}
             style={{ gridColumn: `span ${item.slots}` }}
             className="truncate rounded border border-amber bg-raised px-2 py-2 text-center"
           >

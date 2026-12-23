@@ -17,6 +17,7 @@ import { gameStore } from '../engine/store'
 import type { RuleActionType, RuleSettings, RuleSizingMode } from '../types/game'
 import { ConfirmButton } from './ConfirmButton'
 import { formatDays, formatUnit } from './format'
+import { hint } from './hints'
 import { NumberField } from './NumberField'
 
 const BUTTON =
@@ -138,7 +139,7 @@ function PriorityControls({ rule }: { rule: RuleView }) {
       >
         ▲
       </button>
-      <span className="font-semibold tabular-nums" title="Priority. 1 runs first.">
+      <span className="font-semibold tabular-nums" {...hint('Priority. 1 runs first.')}>
         {rule.priority}
       </span>
       <button

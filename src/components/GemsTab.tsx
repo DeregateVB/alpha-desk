@@ -1,4 +1,3 @@
-import type { ReactNode } from 'react'
 import { declineFind, investInFind, sellStake } from '../engine/actions'
 import {
   getScoutingView,
@@ -20,6 +19,7 @@ import {
   formatYears,
   PER,
 } from './format'
+import { Section } from './Section'
 import { Sparkline } from './Sparkline'
 
 const PANEL = 'rounded border border-line bg-panel p-4 text-sm'
@@ -31,7 +31,7 @@ export function GemsTab({ snapshot }: { snapshot: GameSnapshot }) {
   const view = getScoutingView(snapshot.state)
   return (
     <div className="grid gap-8">
-      <Section title="What your analysts found">
+      <Section title="What your analysts found" help="gems">
         {view.finds.length === 0 && <NoFinds view={view} />}
         <ul className="grid gap-4 lg:grid-cols-2">
           {view.finds.map((find) => (
@@ -54,15 +54,6 @@ export function GemsTab({ snapshot }: { snapshot: GameSnapshot }) {
       </Section>
       <p role="alert" className="min-h-5 text-sm text-down">{snapshot.error}</p>
     </div>
-  )
-}
-
-function Section({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <section aria-label={title}>
-      <h2 className="mb-3 text-sm font-semibold">{title}</h2>
-      {children}
-    </section>
   )
 }
 
@@ -101,7 +92,7 @@ function Books({ books }: { books: CompanyBooks }) {
           {formatRate(books.profitAnnual)}
         </span>
       </Fact>
-      <Fact label={`Growth of sales ${PER}`}><span className={growth.className}>{growth.text}</span></Fact>
+      <Fact label={`Growth of sales ${PER}`} help="growth"><span className={growth.className}>{growth.text}</span></Fact>
     </>
   )
 }

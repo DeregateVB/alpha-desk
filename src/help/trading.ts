@@ -1,0 +1,170 @@
+import { HISTORY_SPAN, PER_LONG, formatDays, formatPercent } from '../components/format'
+import {
+  BASE_FEE_RATE,
+  BASE_SLIPPAGE_RATE,
+  DESK_HORIZON_DAYS,
+  EVENT_LEAD_DAYS,
+  GROWTH_HOPE_YEARS,
+  DAYS_PER_YEAR,
+  PRICE_NOISE,
+  REPORT_INTERVAL_DAYS,
+  SCARCITY,
+} from '../data/config'
+import { REGIMES } from '../data/regimes'
+import { EARLY_NEWS_CHANCE, ORDER_SLIP, POSITION_SHARE } from '../data/skillCurves'
+import { TRADER_STYLES } from '../data/traderStyles'
+import { getFactList } from '../engine/companyPage'
+import { SIGNALS } from '../engine/signals'
+import { atSkills, percent } from './text'
+import type { Topic } from './types'
+
+/** Stocks, prices and how people trade them. */
+export const TRADING = {
+  prices: {
+    title: 'What moves a price',
+    short: 'A price follows how the company does and what investors expect. Every large move has a reason.',
+    more: ['The market shows for each stock what moved it most lately.'],
+    sums: [
+      'Customers come and go, and so sales and profit change.',
+      `Every ${formatDays(REPORT_INTERVAL_DAYS)} the company reports. Until then only good analysts have an idea of what is coming.`,
+      `Investors take the last report and expect its growth to go on for about ${formatDays(GROWTH_HOPE_YEARS * DAYS_PER_YEAR)}. That is what they think the stock is worth.`,
+      'The price moves toward that. News, the mood of the market and large orders push it on the way.',
+      `Only ${percent(PRICE_NOISE)} of the usual ups and downs of a stock are pure chance.`,
+    ],
+    tab: 'market',
+    related: ['regime', 'news', 'scarcity', 'growth'],
+  },
+  regime: {
+    title: 'Mood of the market',
+    short: 'Good and bad times for all stocks at once. They take turns.',
+    more: ['Good people see the next change coming a little earlier. Nobody knows it for sure.'],
+    list: {
+      title: 'The times',
+      entries: () => REGIMES.map(({ name, description }) => ({ name, text: description })),
+    },
+    tab: 'market',
+    related: ['prices'],
+  },
+  etf: {
+    title: 'Funds (ETFs)',
+    short: 'Many stocks in one. It moves less than a single stock, and one bad company hardly hurts.',
+    sums: [
+      'Its price follows its stocks, each by its weight. An inverse fund goes the other way.',
+      'A small fee is taken from its dividends.',
+    ],
+    tab: 'market',
+    related: ['dividends', 'regime'],
+  },
+  companyFigures: {
+    title: 'Figures of a company',
+    short: 'What everyone can look up about a company, by its last report.',
+    list: { title: 'What they mean', entries: getFactList },
+    tab: 'companies',
+    related: ['prices', 'growth'],
+  },
+  drip: {
+    title: 'DRIP',
+    short: 'Buys more of the same shares with their dividends, without costs. Off: you get the dividends as cash.',
+    tab: 'market',
+    related: ['dividends'],
+  },
+  tradingCosts: {
+    title: 'Fees and slippage',
+    short: 'What every trade costs. The fee goes to the exchange, and slippage is the slightly worse price you get.',
+    sums: [
+      `Fee: ${percent(BASE_FEE_RATE)} of each trade. Slippage: ${percent(BASE_SLIPPAGE_RATE)}. Bonuses lower both.`,
+      `Traders with little execution lose more on top: ${atSkills(ORDER_SLIP, percent)}.`,
+    ],
+    related: ['trader', 'scarcity', 'bonuses'],
+  },
+  scarcity: {
+    title: 'Limited shares',
+    short: 'There are only so many shares of each company. The more of them you hold, the dearer the rest gets.',
+    sums: [
+      `Whoever holds every share has pushed the price up by ${formatPercent(Math.exp(SCARCITY) - 1, 0)}. The way there is gradual.`,
+      'Selling moves the price back down the same way, so buying and selling again never makes money.',
+    ],
+    related: ['prices'],
+  },
+  desk: {
+    title: 'How traders trade',
+    short: 'Traders look at what they could buy or sell, and do what they believe is best. Or nothing.',
+    more: ['You do not pick their trades. You pick the trader, what they look at and how much money they get.'],
+    sums: [
+      `They look for signs of where a price goes within about ${formatDays(DESK_HORIZON_DAYS)}.`,
+      'They only trade if the gain they expect is larger than the costs.',
+      `Risk control sets how much of their budget goes into one stock: ${atSkills(POSITION_SHARE)}.`,
+      'With an analyst who covers the same stock, they judge it better.',
+    ],
+    list: {
+      title: 'What they look at',
+      entries: () =>
+        SIGNALS.map(({ buyReason, sellReason }) => ({ name: buyReason, text: `Or the opposite: ${sellReason.toLowerCase()}.` })),
+    },
+    tab: 'staff',
+    related: ['decisions', 'trader', 'budget'],
+  },
+  style: {
+    title: 'Trading style',
+    short: 'How well a trader works on what you gave them, in one word.',
+    list: {
+      title: 'From worst to best',
+      entries: () =>
+        TRADER_STYLES.map(({ name, minSkill, description }) => ({ name, text: `From skill ${minSkill}. ${description}` })),
+    },
+    tab: 'staff',
+    related: ['desk', 'skill'],
+  },
+  budget: {
+    title: 'Budget of a trader',
+    short: 'How much money a trader may invest. Traders share what is there, so nobody can use up the last dollar.',
+    sums: [
+      'Your share × (free cash + what they have invested already).',
+      'Never more than they can handle. That limit grows with their level.',
+      'Free cash is your cash without the reserve.',
+    ],
+    tab: 'staff',
+    related: ['reserve', 'desk'],
+  },
+  reserve: {
+    title: 'Cash reserve',
+    short: 'Cash that traders and rules leave alone. Running costs and your own purchases may use it.',
+    more: ['Nothing is ever sold to fill it up.'],
+    related: ['budget', 'cash'],
+  },
+  news: {
+    title: 'News and tips',
+    short: 'Events move prices. Analysts can hear of them before everyone else, and tell your traders.',
+    sums: [
+      `Something is certain ${formatDays(EVENT_LEAD_DAYS)} before it happens. The chance that an analyst hears of it is, each second: ${atSkills(EARLY_NEWS_CHANCE, percent)}.`,
+      'Someone with one field hears more about it than someone who watches everything.',
+      'Some stories are not true. Weak analysts believe more of them, and nobody can tell you which.',
+      'Most of a price move comes early, and the rest slowly after it.',
+    ],
+    tab: 'news',
+    related: ['analyst', 'prices'],
+  },
+  automation: {
+    title: 'Automation rules',
+    short: 'Rules that buy or sell by themselves when something happens, such as a fall in price.',
+    more: [
+      'They run in order, the first one first. Each stock is traded by at most one rule at a time.',
+      'After a trade a rule waits for its cooldown. Rules leave your cash reserve alone.',
+    ],
+    tab: 'automation',
+    related: ['reserve', 'tradingCosts'],
+  },
+  priceChange: {
+    title: 'Change',
+    short: `How much the price moved in the last ${HISTORY_SPAN}.`,
+    tab: 'market',
+    related: ['prices'],
+  },
+  yield: {
+    title: 'Yield',
+    short: `Dividends ${PER_LONG}, compared with the price of the share.`,
+    sums: ['Dividends ÷ price. When the price falls, the yield rises.'],
+    tab: 'market',
+    related: ['dividends'],
+  },
+} satisfies Record<string, Topic>

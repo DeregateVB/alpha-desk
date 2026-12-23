@@ -1,4 +1,3 @@
-import { useId, type ReactNode } from 'react'
 import { applyForMine, openMine, signContract } from '../engine/actions'
 import {
   getMaterialsView,
@@ -19,6 +18,7 @@ import {
   PER,
   PER_LONG,
 } from './format'
+import { Section } from './Section'
 
 const MAIN_BUTTON =
   'rounded border border-amber px-3 py-1.5 text-xs whitespace-nowrap text-amber tabular-nums hover:bg-raised disabled:border-line disabled:text-muted disabled:opacity-60 disabled:hover:bg-transparent'
@@ -36,7 +36,7 @@ export function MaterialsTab({ snapshot }: { snapshot: GameSnapshot }) {
   }
   return (
     <div className="flex flex-col gap-8">
-      <Section title="What your company needs">
+      <Section title="What your company needs" help="materials">
         <p className="mb-3 max-w-prose text-xs text-muted">
           This includes what the makers of your parts need, because you pay for it in the end.
           Without a contract you pay the current price. A contract fixes the price for{' '}
@@ -55,11 +55,11 @@ export function MaterialsTab({ snapshot }: { snapshot: GameSnapshot }) {
         <p role="alert" className="mt-2 min-h-5 text-sm text-down">{snapshot.error}</p>
       </Section>
       {view.mines.length > 0 && (
-        <Section title="Your mines and farms">
+        <Section title="Your mines and farms" help="mines">
           <Mines mines={view.mines} />
         </Section>
       )}
-      <Section title="Open a new one">
+      <Section title="Open a new one" help="mines">
         <p className="mb-3 max-w-prose text-xs text-muted">
           Your own mine earns more when its material gets expensive, just when your factory pays
           more for it. When the price falls it earns little or even loses money, and at some
@@ -72,16 +72,6 @@ export function MaterialsTab({ snapshot }: { snapshot: GameSnapshot }) {
         </ul>
       </Section>
     </div>
-  )
-}
-
-function Section({ title, children }: { title: string; children: ReactNode }) {
-  const id = useId()
-  return (
-    <section aria-labelledby={id}>
-      <h2 id={id} className="mb-2 text-sm font-semibold">{title}</h2>
-      {children}
-    </section>
   )
 }
 

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { importSave } from '../engine/actions'
 import { gameStore } from '../engine/store'
 import type { GameState } from '../types/game'
+import { hint } from './hints'
 
 /** Moves a game between the browser and the desktop app, or keeps a copy of it. */
 export function SaveFileButtons({ state, className }: { state: GameState; className: string }) {
@@ -31,7 +32,7 @@ export function SaveFileButtons({ state, className }: { state: GameState; classN
         type="button"
         onClick={() => download(state)}
         className={className}
-        title="Saves your game as a file, to keep it or to open it elsewhere"
+        {...hint('Saves your game as a file, to keep it or to open it elsewhere')}
       >
         Export
       </button>
@@ -39,7 +40,7 @@ export function SaveFileButtons({ state, className }: { state: GameState; classN
         type="button"
         onClick={onImport}
         className={chosen === null ? className : `${className} border-down text-down`}
-        title="Goes on with a game from a file. It replaces the game you have here."
+        {...hint('Goes on with a game from a file. It replaces the game you have here.')}
       >
         {chosen === null ? 'Import' : 'Replace this game?'}
       </button>
