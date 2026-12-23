@@ -24,6 +24,7 @@ import { readCurve, type Option } from './decision'
 import { getGoodPrice, getRecipe } from './goods'
 import { getFactoryModifiers } from './keyPeople'
 import { getDutySkill } from './plants'
+import { onlyOn } from './switches'
 
 /**
  * How a factory gets its goods to the customers. A partner has as many trucks as
@@ -143,7 +144,7 @@ export function getFreightOptions(
   if (needed <= own) return []
   const priceNow = getGoodPrice(state, TRANSPORT_ID)
   const sizes = new Set(FREIGHT_BOOKING_STEPS.map((step) => Math.max(1, Math.round((needed - own) * step))))
-  return FREIGHT_OFFERS.flatMap(({ days, price }) =>
+  return onlyOn('freightOffer', FREIGHT_OFFERS).flatMap(({ days, price }) =>
     [...sizes].map((trucks) => {
       const contract = { trucks, rate: price * priceNow, endTick: state.tick + days * TICKS_PER_DAY }
       const useful = Math.min(trucks, spot)

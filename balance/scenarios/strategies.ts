@@ -43,6 +43,16 @@ const runCompany = withHabits(
 
 const growGroup = withHabits(signContracts, ownMine('farm'), takeOver(false))
 
+/** Every system of the game. `without` takes one of them away at a time. */
+export const runEverything = withHabits(
+  runTeam,
+  runFund,
+  serveClients(1),
+  investInFinds(HOLD_YEARS),
+  runCompany,
+  growGroup,
+)
+
 /** The same strategies from a different start, since what is best may change with the money. */
 function createScenario(id: string, name: string, cash: number, years: number): Scenario {
   const createVariant = (variantId: string, label: string, player: Player): Variant => ({
@@ -88,7 +98,7 @@ function createScenario(id: string, name: string, cash: number, years: number): 
     createVariant(
       'all',
       'Everything at once',
-      withHabits(runTeam, runFund, serveClients(1), investInFinds(HOLD_YEARS), runCompany, growGroup),
+      runEverything,
     ),
   )
 

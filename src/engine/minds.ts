@@ -9,6 +9,7 @@ import {
 import { LEANING_WORDS, WISHES_BY_ID } from '../data/wishes'
 import type { Mind, WishDefinition } from '../types/game'
 import { addLeanings, type LeaningId, type Leanings, type Reason } from './decision'
+import { isFeatureOn } from './switches'
 
 /**
  * People with minds of their own. Everyone has a character, and the player can only ask for
@@ -26,6 +27,7 @@ export const getWish = ({ wishId }: Mind): WishDefinition | undefined =>
 
 /** What the wish of the player adds, as far as the person listens. */
 function getWishLeanings(mind: Mind): Leanings {
+  if (!isFeatureOn('wishes')) return {}
   const wish = getWish(mind)?.leanings ?? {}
   return Object.fromEntries(Object.entries(wish).map(([id, amount]) => [id, amount * mind.trust]))
 }

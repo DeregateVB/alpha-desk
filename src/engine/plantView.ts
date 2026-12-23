@@ -15,6 +15,7 @@ import {
 import { getRegion, getSlotRole } from './regions'
 import { getSkillTreeView, getTraitViews, type SkillTreeView, type TraitView } from './selectors'
 import { canLearn } from './skillTree'
+import { onlyOn } from './switches'
 import { getXpToNextLevel } from './experience'
 import { getBornTraits } from './traits'
 
@@ -109,7 +110,7 @@ export function getPlantViews(state: GameState, factory: FactoryState, cash: num
       learners: seats.filter(({ siteId, person }) => siteId === site.id && canLearn(person)).length,
       seats: [
         viewSeat(state, factory, cash, MANAGER_POST, getPlantLead(factory, site), site),
-        ...KEY_POSTS.filter(({ scope }) => scope === 'plant').map((post) => {
+        ...onlyOn('job', KEY_POSTS).filter(({ scope }) => scope === 'plant').map((post) => {
           const [duty] = post.duties
           return viewSeat(state, factory, cash, post, duty ? getDutyHolder(factory, site, duty) : null, site)
         }),
@@ -119,7 +120,7 @@ export function getPlantViews(state: GameState, factory: FactoryState, cash: num
 
 /** Jobs that one person does for all plants. */
 export const getCompanySeats = (state: GameState, factory: FactoryState, cash: number): SeatView[] =>
-  KEY_POSTS.filter(({ scope }) => scope === 'company').map((post) => {
+  onlyOn('job', KEY_POSTS).filter(({ scope }) => scope === 'company').map((post) => {
     const [duty] = post.duties
     return viewSeat(state, factory, cash, post, duty ? getCompanyDutyHolder(factory, duty) : null)
   })

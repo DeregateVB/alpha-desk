@@ -10,6 +10,7 @@ import type {
   SlotUsage,
 } from '../types/game'
 import { FIRM_ID, FUND_ID, getEmployer } from './accounts'
+import { isFeatureOn, isOn } from './switches'
 
 /** Facts about the office and its gear, shared by stages, actions, modifiers and UI. */
 
@@ -71,7 +72,9 @@ export function getSlotUsage(state: GameState): SlotUsage {
 
 /** The current level of every installed item. */
 export function getInstalledLevels(state: GameState): EquipmentLevel[] {
+  if (!isFeatureOn('equipment')) return []
   return state.office.installedIds.flatMap((id) => {
+    if (!isOn('equipment', id)) return []
     const level = EQUIPMENT_BY_ID.get(id)?.levels[getOwnedLevel(state, id) - 1]
     return level ? [level] : []
   })

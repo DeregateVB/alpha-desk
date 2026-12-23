@@ -8,7 +8,7 @@ import {
 import type { GameState } from '../types/game'
 import { startAfk, type ActionResult } from './actions'
 import { offerBriefing } from './briefing'
-import { withOfferedSpeed } from './devMode'
+import { startSwitches, withOfferedSpeed } from './devMode'
 import { loadGame, saveGame } from './save'
 import { createInitialState } from './state'
 import { runTick } from './tick'
@@ -71,6 +71,7 @@ export class GameStore {
 
   start(): void {
     if (this.stopFn) return
+    startSwitches()
     this.lastFrameAt = performance.now()
     this.lastInputAt = this.lastFrameAt
     const onInput = () => {

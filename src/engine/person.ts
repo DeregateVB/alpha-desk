@@ -1,7 +1,9 @@
 import { TEACHING_EFFORT } from '../data/config'
 import { PERKS_BY_ID } from '../data/perks'
+import type { FeatureId } from '../data/features'
 import type { GameModifiers, Learner, Perk, PersonModifiers, StaffMember } from '../types/game'
 import { stackModifiers } from './stacking'
+import { isFeatureOn, isOn } from './switches'
 
 /** The modifier pipeline of one person. Firm-wide bonuses are combined in `modifiers.ts`. */
 
@@ -22,13 +24,23 @@ export const BASE_PERSON_MODIFIERS: Readonly<PersonModifiers> = {
   tickerFocusMult: 1,
 }
 
+/** What to switch off to test a game without one kind of perk. */
+const PERK_FEATURES: Readonly<Record<Perk['kind'], FeatureId>> = {
+  skill: 'skillTrees',
+  item: 'items',
+  trait: 'traits',
+}
+
 /**
  * Everything that changes how a person works: what they were born with, and what they
  * got since then. Every pipeline asks this, so nobody else needs to know where a perk is
  * from.
  */
 export const getPerks = ({ traits = [], perks }: Pick<Learner, 'traits' | 'perks'>): Perk[] =>
-  [...traits, ...perks].flatMap((id) => PERKS_BY_ID.get(id) ?? [])
+  [...traits, ...perks].flatMap((id) => {
+    const perk = PERKS_BY_ID.get(id)
+    return perk && isOn('perk', id) && isFeatureOn(PERK_FEATURES[perk.kind]) ? perk : []
+  })
 
 /** The only place where personal bonuses are combined. */
 export function getPersonModifiers(
