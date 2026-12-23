@@ -1,6 +1,10 @@
 import { formatBonus, formatDays, formatPercent, formatWholeMoney } from '../components/format'
 import {
   BURNOUT_OUTPUT_LOSS,
+  FOCUS_DAYS,
+  FOCUS_WISH_DAYS,
+  HIDDEN_TRAIT_MIN_DAYS,
+  INSIGHT_FULL_DAYS,
   MIN_MORALE_OUTPUT,
   PEOPLE_PER_CLEANER,
   RESEARCH_MAX_BOOST,
@@ -117,6 +121,30 @@ export const PEOPLE = {
     tab: 'staff',
     related: ['cleanliness', 'burnout'],
   },
+  hrManager: {
+    title: 'HR manager',
+    needs: 'role:hrManager',
+    short: 'Talks to people and finds out what they are really like, before you hire them and after.',
+    sums: [
+      'Each talk is worth many days of working together. How many depends on their skill.',
+      'They also say what they think of someone. That can be wrong, and less often with more skill.',
+      ...getSpecials('hrManager'),
+    ],
+    list: getSkills('hrManager'),
+    tab: 'staff',
+    related: ['hiddenSides', 'potential'],
+  },
+  hiddenSides: {
+    title: 'What people hide',
+    needs: 'feature:hiddenSides',
+    short: 'Not every perk of a person shows on the first day. You find out while they work for you.',
+    sums: [
+      `After ${formatDays(HIDDEN_TRAIT_MIN_DAYS)} to ${formatDays(INSIGHT_FULL_DAYS)} of working together a perk shows itself. By then your guess of their potential has become narrow too.`,
+      'The price of a person follows only from what everyone can see.',
+    ],
+    tab: 'staff',
+    related: ['perks', 'potential'],
+  },
   recruits: {
     title: 'People who look for a job',
     short: 'Some wait for you as long as it takes. Others find another job after a while, and new ones come.',
@@ -135,11 +163,17 @@ export const PEOPLE = {
     related: ['analyst', 'decisions'],
   },
   assignment: {
-    title: 'Assignment',
-    short: 'What someone works on: the whole portfolio, one sector or a single stock.',
-    more: ['The narrower it is, the better they do it, but the fewer chances they have. Other skills count on each.'],
+    title: 'Focus',
+    needs: 'feature:ownFocus',
+    short: 'What someone works on: the whole market, one industry or a single stock. They choose it themselves.',
+    sums: [
+      `They look at it again about every ${formatDays(FOCUS_DAYS)}.`,
+      'They compare the chances there, their own skill for it, how much can go wrong and the cost of moving. Better people judge this better.',
+      'The narrower it is, the better they do it, but the fewer new chances come up.',
+      `You can say what you would like. That counts a lot, but it is no order. If they do something else, they think about it again after about ${formatDays(FOCUS_WISH_DAYS)}.`,
+    ],
     tab: 'staff',
-    related: ['skill', 'desk'],
+    related: ['skill', 'desk', 'decisions'],
   },
   level: {
     title: 'Level and XP',
