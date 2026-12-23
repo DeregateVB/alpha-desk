@@ -4,6 +4,7 @@ import {
   LOGISTICS_FIRM_FEE,
   FLOAT_OPTIONS,
   DEV_GAME_SPEEDS,
+  LEADER_SPENDING,
   LISTING_FEE,
   MAX_AUTOMATION_RULES,
   MAX_COMPANY_NAME_LENGTH,
@@ -27,6 +28,7 @@ import { CEO_CANDIDATES } from '../data/management'
 import { MINES_BY_ID } from '../data/mines'
 import { ROLES } from '../data/roles'
 import { REGIONS_BY_ID } from '../data/regions'
+import { WISHES_BY_ID } from '../data/wishes'
 import { SITE_TIERS_BY_ID } from '../data/sites'
 import { SITE_UPGRADES_BY_ID } from '../data/siteUpgrades'
 import type {
@@ -43,6 +45,7 @@ import type {
   DepartmentId,
   FactorySite,
   FactoryState,
+  RegionState,
   GameSpeed,
   GameState,
   GoodId,
@@ -103,6 +106,7 @@ import {
   setKeyPerson,
 } from './keyPeople'
 import { getApplicants } from './candidates'
+import { askFor, createMind } from './minds'
 import { createTeam, getPlantLead, getPlantName, hasManager } from './plants'
 import { hasFreeItemSlot, isInUse, putAway, putToUse } from './items'
 import { getMarket } from './listings'
@@ -128,7 +132,16 @@ import {
 } from './office'
 import { getFreeHolding, releasePositions, SHARE_ROUNDING } from './positions'
 import { getJobSeekers, removeRecruit } from './recruits'
-import { getRegion, getRegionSites, getSlotRegion, getSlotRole, HOME_REGION } from './regions'
+import {
+  createRegionState,
+  getRegion,
+  getRegionSites,
+  getRegionState,
+  getSlotRegion,
+  getSlotRole,
+  HOME_REGION,
+  LED_REGIONS,
+} from './regions'
 import { cleanPlan, findBranch, followPlan, forgetBranch, getNextStep, getPointsIn, getResetCost, learnNext } from './skillTree'
 import { parseSave } from './save'
 import { withOfferedSpeed } from './devMode'
@@ -1016,6 +1029,38 @@ function employ(state: GameState, slot: string, personId: string, siteId?: numbe
   return changeFactory(state, getKeyHireCost(person, role), (factory) =>
     setKeyPerson(factory, slot, siteId, createKeyPerson(person, role)),
   )
+}
+
+/** Asks the leader of a region for something. They listen as far as they trust the player. */
+export function setLeaderWish(state: GameState, regionId: string, wishId: string | null): ActionResult {
+  if (wishId !== null && !WISHES_BY_ID.has(wishId)) return fail('Unknown wish.')
+  return changeRegion(state, regionId, (region) => {
+    const { leader } = region
+    if (!leader) return 'Nobody leads this region.'
+    const mind = leader.mind ?? createMind()
+    return mind.wishId === wishId ? region : { ...region, leader: { ...leader, mind: askFor(mind, wishId) } }
+  })
+}
+
+/** How much of the company's cash a leader may spend on lines at once. */
+export const setLeaderSpending = (state: GameState, regionId: string, share: number): ActionResult =>
+  LEADER_SPENDING.includes(share)
+    ? changeRegion(state, regionId, (region) => ({ ...region, spending: share }))
+    : fail('Pick one of the shares.')
+
+function changeRegion(
+  state: GameState,
+  regionId: string,
+  change: (region: RegionState) => RegionState | string,
+): ActionResult {
+  const region = LED_REGIONS.find(({ id }) => id === regionId)
+  if (!region) return fail('Unknown region.')
+  return changeFactory(state, 0, (factory) => {
+    const changed = change(getRegionState(factory, region) ?? createRegionState())
+    return typeof changed === 'string'
+      ? changed
+      : { ...factory, regions: { ...factory.regions, [region.id]: changed } }
+  })
 }
 
 /** From then on the factory manager does the job on the side again. A region goes on without a leader. */

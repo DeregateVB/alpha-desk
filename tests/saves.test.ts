@@ -21,6 +21,7 @@ import { SITE_TIERS } from '../src/data/sites'
 import { SITE_UPGRADES } from '../src/data/siteUpgrades'
 import { SKILL_TREES } from '../src/data/skillTrees'
 import { ARCHETYPES_BY_ID, STAFF_CANDIDATES } from '../src/data/staff'
+import { WISHES } from '../src/data/wishes'
 import { WORKER_TIERS } from '../src/data/workers'
 import { getBriefingView } from '../src/engine/briefingView'
 import { getCompanyPage } from '../src/engine/companyPage'
@@ -122,6 +123,7 @@ const REGISTRIES: Record<string, readonly string[]> = {
   industries: getIds(INDUSTRIES),
   'site tiers': getIds(SITE_TIERS),
   regions: getIds(REGIONS),
+  wishes: getIds(WISHES),
   'site upgrades': getIds(SITE_UPGRADES),
   'worker tiers': getIds(WORKER_TIERS),
   departments: getIds(DEPARTMENTS),
