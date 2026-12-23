@@ -1,0 +1,122 @@
+/**
+ * Command line of the balance tool. Bundles the TypeScript beside it, then plays
+ * the games on all processor cores. Everything about the game is in the
+ * TypeScript files: this one only knows Node.
+ */
+import { availableParallelism } from 'node:os'
+import { fileURLToPath } from 'node:url'
+import { parseArgs } from 'node:util'
+import { isMainThread, parentPort, Worker, workerData } from 'node:worker_threads'
+
+const HELP = `Usage: npm run balance -- [scenario ...] [options]
+
+  --games <n>   Games per variant. More games give more certain results.
+  --years <n>   Market years per game.
+  --list        Show all scenarios.
+
+Without a scenario, all of them run.`
+
+if (isMainThread) await main()
+else await work()
+
+/** Plays one game after the other, for as long as the main thread sends some. */
+async function work() {
+  const { runJob } = await import(workerData.bundle)
+  parentPort.on('message', (job) => parentPort.postMessage(runJob(job)))
+}
+
+async function main() {
+  const { values, positionals } = readArguments()
+  if (values.help) return console.log(HELP)
+  const bundle = await buildBundle()
+  const { SCENARIOS, planJobs, formatReport } = await import(bundle)
+  if (values.list) {
+    for (const { id, question } of SCENARIOS) console.log(`${id.padEnd(10)} ${question}`)
+    return
+  }
+  const unknown = positionals.filter((id) => !SCENARIOS.some((scenario) => scenario.id === id))
+  if (unknown.length > 0) stop(`Unknown scenario: ${unknown.join(', ')}. See --list.`)
+  const chosen = SCENARIOS.filter(({ id }) => positionals.length === 0 || positionals.includes(id))
+
+  const pool = createPool(bundle)
+  for (const scenario of chosen) {
+    const games = readNumber('games', values.games) ?? scenario.games
+    const years = readNumber('years', values.years) ?? scenario.years
+    const started = Date.now()
+    const results = await pool.run(planJobs(scenario, games, years))
+    console.error(`${scenario.id}: ${results.length} games in ${((Date.now() - started) / 1000).toFixed(0)} s`)
+    console.log(formatReport(scenario, results, games, years))
+  }
+  pool.close()
+}
+
+function readArguments() {
+  try {
+    return parseArgs({
+      allowPositionals: true,
+      options: {
+        games: { type: 'string' },
+        years: { type: 'string' },
+        list: { type: 'boolean' },
+        help: { type: 'boolean', short: 'h' },
+      },
+    })
+  } catch (error) {
+    return stop(error.message)
+  }
+}
+
+function readNumber(name, text) {
+  if (text === undefined) return undefined
+  const value = Number(text)
+  const isValid = value > 0 && Number.isFinite(value) && (name !== 'games' || Number.isInteger(value))
+  return isValid ? value : stop(`--${name} needs a ${name === 'games' ? 'whole ' : ''}number above 0.`)
+}
+
+function stop(message) {
+  console.error(`${message}\n\n${HELP}`)
+  process.exit(1)
+}
+
+async function buildBundle() {
+  const { build } = await import('vite')
+  const root = fileURLToPath(new URL('.', import.meta.url))
+  const outDir = fileURLToPath(new URL('../node_modules/.cache/balance', import.meta.url))
+  await build({
+    configFile: false,
+    root,
+    publicDir: false,
+    logLevel: 'warn',
+    build: { ssr: 'index.ts', outDir, emptyOutDir: true, rollupOptions: { output: { entryFileNames: 'balance.mjs' } } },
+  })
+  return new URL('../node_modules/.cache/balance/balance.mjs', import.meta.url).href
+}
+
+function createPool(bundle) {
+  const workers = Array.from(
+    { length: availableParallelism() },
+    () => new Worker(new URL(import.meta.url), { workerData: { bundle } }),
+  )
+  return {
+    run: (jobs) =>
+      new Promise((resolve, reject) => {
+        const waiting = [...jobs]
+        const results = []
+        for (const worker of workers) {
+          const next = () => {
+            const job = waiting.shift()
+            if (job) worker.postMessage(job)
+          }
+          worker.removeAllListeners()
+          worker.on('error', reject)
+          worker.on('message', (result) => {
+            results.push(result)
+            if (results.length === jobs.length) resolve(results)
+            else next()
+          })
+          next()
+        }
+      }),
+    close: () => Promise.all(workers.map((worker) => worker.terminate())),
+  }
+}

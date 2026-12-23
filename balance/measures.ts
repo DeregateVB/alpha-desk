@@ -1,0 +1,197 @@
+import { STOCKS } from '../src/data/assets'
+import { DAYS_PER_YEAR, TICKS_PER_YEAR } from '../src/data/config'
+import type { GameState, JournalKind, OfficeTier } from '../src/types/game'
+import { getOfficeTier } from '../src/engine/office'
+import { count, dollars, percent, years } from './format'
+import { mean } from './statistics'
+import type { Measure } from './types'
+
+/** What can be measured. Add one here, then list it in a scenario. */
+
+/** Everything the trading firm has, less what it owes. */
+export function getWorth(state: GameState): number {
+  const { cash, holdings, upkeep } = state.accounts.firm
+  return Object.entries(holdings).reduce(
+    (sum, [id, { shares }]) => sum + shares * (state.assets[id]?.price ?? 0),
+    cash - upkeep.unpaid,
+  )
+}
+
+const yearsSince = (start: GameState, state: GameState): number =>
+  (state.tick - start.tick) / TICKS_PER_YEAR
+
+const priceOf = (state: GameState, id: string): number => state.assets[id]?.price ?? 0
+
+export const worth: Measure = {
+  id: 'worth',
+  label: 'Worth at the end',
+  format: dollars,
+  start: () => ({ read: getWorth }),
+}
+
+export const gainPerYear: Measure = {
+  id: 'gainPerYear',
+  label: 'Gain per year',
+  format: dollars,
+  start: (start) => ({
+    read: (state) => (getWorth(state) - getWorth(start)) / yearsSince(start, state),
+  }),
+}
+
+/** Of the money at the start, without compounding. */
+export const returnPerYear: Measure = {
+  id: 'returnPerYear',
+  label: 'Return per year',
+  format: percent,
+  start: (start) => ({
+    read: (state) => (getWorth(state) / getWorth(start) - 1) / yearsSince(start, state),
+  }),
+}
+
+/** Deepest fall from an earlier high. */
+export const worstFall: Measure = {
+  id: 'worstFall',
+  label: 'Worst fall',
+  format: percent,
+  start: (start) => {
+    let high = getWorth(start)
+    let worst = 0
+    return {
+      watch: (state) => {
+        const now = getWorth(state)
+        high = Math.max(high, now)
+        worst = Math.max(worst, 1 - now / high)
+      },
+      read: () => worst,
+    }
+  },
+}
+
+export const wagesPerYear: Measure = {
+  id: 'wagesPerYear',
+  label: 'Wages per year',
+  format: dollars,
+  start: (start) => ({
+    read: (state) =>
+      state.staff.reduce((sum, { record }) => sum + record.salary, 0) / yearsSince(start, state),
+  }),
+}
+
+export const teamSize: Measure = {
+  id: 'teamSize',
+  label: 'Team',
+  format: count,
+  start: () => ({ read: (state) => state.staff.length }),
+}
+
+/** Share of days on which wages or rent could not be paid. */
+export const daysInDebt: Measure = {
+  id: 'daysInDebt',
+  label: 'Days in debt',
+  format: percent,
+  start: () => {
+    let days = 0
+    let inDebt = 0
+    return {
+      watch: (state) => {
+        days++
+        if (state.accounts.firm.upkeep.unpaid > 0) inDebt++
+      },
+      read: () => (days > 0 ? inDebt / days : null),
+    }
+  },
+}
+
+/** Counts a kind of moment. The journal forgets old ones, so it reads along. */
+const countMoments = (id: string, label: string, kind: JournalKind): Measure => ({
+  id,
+  label,
+  format: count,
+  start: (start) => {
+    let lastTick = start.tick
+    let total = 0
+    return {
+      watch: (state) => {
+        for (const entry of state.journal) {
+          if (entry.tick > lastTick && entry.kind === kind) total++
+        }
+        lastTick = state.tick
+      },
+      read: (state) => total / yearsSince(start, state),
+    }
+  },
+})
+
+export const eventsPerYear = countMoments('eventsPerYear', 'Events per year', 'eventStarted')
+export const burnoutsPerYear = countMoments('burnoutsPerYear', 'Burnouts per year', 'burnedOut')
+
+/** How far the typical stock is from its long-run price, averaged over the game. */
+export const priceLevel: Measure = {
+  id: 'priceLevel',
+  label: 'Stocks against long-run price',
+  format: percent,
+  start: () => {
+    const levels: number[] = []
+    return {
+      watch: (state) =>
+        levels.push(mean(STOCKS.map((def) => Math.log(priceOf(state, def.id) / def.basePrice)))),
+      read: () => (levels.length > 0 ? Math.exp(mean(levels)) - 1 : null),
+    }
+  },
+}
+
+/** Yearly swings of the average stock. */
+export const stockSwings: Measure = {
+  id: 'stockSwings',
+  label: 'Yearly swings of a stock',
+  format: percent,
+  start: (start) => {
+    let last = start
+    const squares: number[] = []
+    return {
+      watch: (state) => {
+        for (const { id } of STOCKS) {
+          squares.push(Math.log(priceOf(state, id) / priceOf(last, id)) ** 2)
+        }
+        last = state
+      },
+      read: () => (squares.length > 0 ? Math.sqrt(mean(squares) * DAYS_PER_YEAR) : null),
+    }
+  },
+}
+
+/** Largest move of any stock on a single day, up or down. */
+export const biggestMove: Measure = {
+  id: 'biggestMove',
+  label: 'Biggest move in a day',
+  format: percent,
+  start: (start) => {
+    let last = start
+    let biggest = 0
+    return {
+      watch: (state) => {
+        for (const { id } of STOCKS) {
+          biggest = Math.max(biggest, Math.abs(priceOf(state, id) / priceOf(last, id) - 1))
+        }
+        last = state
+      },
+      read: () => biggest,
+    }
+  },
+}
+
+/** When the firm moved into an office. */
+export const reachOffice = (tier: OfficeTier): Measure => ({
+  id: `reach-${tier.id}`,
+  label: tier.name,
+  format: years,
+  start: (start) => {
+    let reached: number | null = null
+    return {
+      watch: (state) => {
+        if (reached === null && getOfficeTier(state).id === tier.id) reached = yearsSince(start, state)
+      },
+      read: () => reached,
+    }
+  },
+})

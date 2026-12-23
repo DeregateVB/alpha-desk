@@ -1,0 +1,51 @@
+import { STAFF_CANDIDATES } from '../src/data/staff'
+import { setAccount } from '../src/engine/accounts'
+import type { ActionResult } from '../src/engine/actions'
+import { createStaffMember } from '../src/engine/staffMember'
+import { createInitialState } from '../src/engine/state'
+import type { GameState, StaffCandidate, StaffMember, StaffRole } from '../src/types/game'
+
+/** Building blocks for the starting point of a variant. */
+
+/** For steps that must work. A scenario that cannot be set up should fail loudly. */
+export function unwrap(result: ActionResult): GameState {
+  if (!result.ok) throw new Error(result.error)
+  return result.state
+}
+
+export const withCash = (state: GameState, cash: number): GameState =>
+  setAccount(state, { ...state.accounts.firm, cash })
+
+export const createGame = (seed: number, cash: number): GameState =>
+  withCash(createInitialState(seed), cash)
+
+/** Someone with the same level in every skill, who works for free. */
+export function createTestPerson(role: StaffRole, skill: number): StaffMember {
+  const model = STAFF_CANDIDATES.find((candidate) => candidate.role === role)
+  if (!model) throw new Error(`Nobody works as ${role}`)
+  const id = `test-${role}`
+  const skills = Object.fromEntries(Object.keys(model.skills).map((key) => [key, skill]))
+  return createStaffMember({ ...model, id, name: id, skills, salaryPerMinute: 0 })
+}
+
+/** Adds people for free and without looking at seats. They draw their wage. */
+export const withStaff = (state: GameState, ...people: StaffMember[]): GameState => ({
+  ...state,
+  staff: [...state.staff, ...people],
+})
+
+/** The best people on the job market, one role after the other, so teams are mixed. */
+export function pickTeam(size: number): StaffCandidate[] {
+  const byRole = new Map<StaffRole, StaffCandidate[]>()
+  for (const person of [...STAFF_CANDIDATES].sort((a, b) => b.hireCost - a.hireCost)) {
+    byRole.set(person.role, [...(byRole.get(person.role) ?? []), person])
+  }
+  const team: StaffCandidate[] = []
+  for (let i = 0; team.length < Math.min(size, STAFF_CANDIDATES.length); i++) {
+    for (const people of byRole.values()) {
+      const person = people[i]
+      if (person && team.length < size) team.push(person)
+    }
+  }
+  return team
+}

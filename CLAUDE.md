@@ -7,6 +7,7 @@ npm run dev        # play locally
 npx tsc --noEmit   # type check
 npm test           # content checks and engine tests
 npm run build      # type check + production build
+npm run balance    # play many games without the screen and report on the balance
 ```
 
 All three checks must pass before every commit.
@@ -67,6 +68,7 @@ Engine functions are pure: they return a new state and never mutate the one they
 | `src/engine/store.ts` | Live state, game loop, autosave, snapshots |
 | `src/engine/selectors.ts` | Derived values for the UI |
 | `tests/` | Vitest. `content.test.ts` checks every registry |
+| `balance/` | Balance tool for developers. Never part of the game |
 | `src/components/` | UI. `Sprite.tsx` is the only way to show a game image |
 
 ## Tick pipeline
@@ -219,6 +221,18 @@ A bonus for a system that is not in the game yet is marked `dormant` in `BONUS_I
 - Thresholds and sizes are stored in the unit the player sees: whole percents, dollars, days or shares.
 - A regime rule acts once per regime (`lastRegimeTick`). Once the next shift is in sight, the current regime no longer counts.
 - `sweepableDividends` of an account collects dividends paid as cash, only while a sweep rule is on.
+
+## Balance tool
+
+`npm run balance -- [scenario ...] [--games n] [--years n]` plays whole games with the real `runTick` and prints a Markdown report. `--list` shows the scenarios. Run it before and after a balance change, and put both tables in the pull request.
+
+- A `Scenario` asks one question. It compares `variants`, lists its `measures`, and its `checks` say what good balance looks like. `SCENARIOS` in `balance/scenarios/index.ts` is the only list, so a scenario is one file and one line.
+- A variant is a starting state, plus an optional `player` that acts once per day and a `world` that bends the rules. A player is a list of habits from `players.ts`, which use normal actions.
+- A new number to watch is a `Measure` in `measures.ts`. A new system usually needs one habit and one scenario.
+- All variants play the same seeds. `UNCLEAR` means that chance could explain the result, so use more `--games`.
+- Build variants from the registries, such as `STAFF_CANDIDATES`, so that new content is measured without a change here.
+- The limits in the checks are opinions about good balance, not rules. A `PROBLEM` never fails `npm test`.
+- `src/` never imports from `balance/`. Only `run.js` knows Node. To compare two saved reports by machine, add an output format next to `formatReport`.
 
 ## How to add things
 
