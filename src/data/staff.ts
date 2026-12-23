@@ -18,7 +18,8 @@ export const STAFF_CANDIDATES: readonly StaffCandidate[] = [
   ...TRADER_CANDIDATES,
   ...ANALYST_CANDIDATES,
   ...OFFICER_CANDIDATES,
-  ...INTERNS,
+  // Their story is only for the first day, so it is not part of the person.
+  ...INTERNS.map(({ story: _story, ...person }) => person),
 ]
 
 export const CANDIDATES_BY_ID: ReadonlyMap<string, StaffCandidate> = new Map(
@@ -45,6 +46,23 @@ export const SKILL_LABELS: Readonly<Record<StaffSkill, string>> = {
   composure: 'Composure',
   organization: 'Organization',
   empathy: 'Empathy',
+  judgment: 'Judge of people',
+}
+
+/** What each skill is good for, for the hints and the wiki. Bonuses for the firm are in `SKILL_BUFFS`. */
+export const SKILL_NOTES: Readonly<Record<StaffSkill, string>> = {
+  execution: 'Places orders without losing money on the way. Counts most on a single stock.',
+  macroSense: 'Feels where the whole market is going. Counts most on the whole portfolio.',
+  riskControl: 'Spreads money over several stocks instead of betting it all on one.',
+  quant: 'Works with numbers and models. Helps on every assignment.',
+  research: 'Digs up facts about companies. Counts most on a sector, for news and for hidden gems.',
+  macroModeling: 'Works out what comes next for the whole market. Counts most there, and for news.',
+  valuation: 'Knows what a company is really worth. Counts most on a single stock, and for hidden gems.',
+  quantResearch: 'Finds patterns in the numbers. Helps on the whole portfolio and on a sector.',
+  riskAnalysis: 'Tells dangerous trades from harmless ones.',
+  composure: 'Stays calm after a fall, instead of closing good trades in a panic.',
+  organization: 'Keeps the office clean with just enough cleaners.',
+  empathy: 'Notices who needs a break, so that everyone tires more slowly.',
 }
 
 /**
@@ -65,6 +83,8 @@ export const SKILL_BUFFS: Readonly<Record<StaffSkill, Partial<GameModifiers>>> =
   composure: {},
   organization: {},
   empathy: { burnoutRateMult: -0.1 },
+  // Counts in how much an HR manager finds out about people.
+  judgment: {},
 }
 
 /** A narrow assignment covers less of the portfolio, but works it better. */

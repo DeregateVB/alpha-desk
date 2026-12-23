@@ -5,10 +5,13 @@ import { getOfferedSpeeds } from '../engine/devMode'
 import { getCompanyHud } from '../engine/factoryView'
 import { getHudView } from '../engine/selectors'
 import { gameStore, type GameSnapshot } from '../engine/store'
+import type { TopicId } from '../help'
 import type { GameState } from '../types/game'
 import { BuildLabel } from './BuildLabel'
 import { formatMinuteRate, formatMoney, formatPercent, formatRate, PER } from './format'
+import { hint, topicHint } from './hints'
 import { SaveFileButtons } from './SaveFileButtons'
+import { Term } from './Term'
 
 const BUTTON = 'rounded border border-line px-3 py-1.5 text-sm hover:bg-raised'
 
@@ -17,9 +20,11 @@ interface TopHudProps {
   worlds: readonly { id: WorldId; label: string }[]
   world: WorldId
   onOpenWorld: (id: WorldId) => void
+  /** Missing where the wiki cannot be opened. */
+  onOpenWiki?: () => void
 }
 
-export function TopHud({ snapshot, worlds, world, onOpenWorld }: TopHudProps) {
+export function TopHud({ snapshot, worlds, world, onOpenWorld, onOpenWiki }: TopHudProps) {
   const { state, saveStatus, lastSavedAt } = snapshot
   const Stats = STATS[world]
 
@@ -74,7 +79,7 @@ export function TopHud({ snapshot, worlds, world, onOpenWorld }: TopHudProps) {
               type="button"
               onClick={() => gameStore.dispatch((s) => startAfk(s))}
               className={BUTTON}
-              title="For when you leave. You earn less, but nothing bad can happen."
+              {...topicHint('afk')}
             >
               AFK
             </button>
@@ -83,10 +88,15 @@ export function TopHud({ snapshot, worlds, world, onOpenWorld }: TopHudProps) {
             type="button"
             onClick={gameStore.save}
             className={BUTTON}
-            title={lastSavedAt ? `Last saved ${new Date(lastSavedAt).toLocaleTimeString()}` : 'Saves every 10 seconds'}
+            {...hint(lastSavedAt ? `Last saved ${new Date(lastSavedAt).toLocaleTimeString()}` : 'Saves every 10 seconds')}
           >
             Save
           </button>
+          {onOpenWiki && (
+            <button type="button" onClick={onOpenWiki} className={BUTTON} {...hint('Explains everything in the game')}>
+              Wiki
+            </button>
+          )}
           <SaveFileButtons state={state} className={BUTTON} />
           <ResetButton />
           <span role="status" className="w-24 text-xs text-muted">
@@ -103,28 +113,24 @@ function FirmStats({ state }: { state: GameState }) {
   const hud = getHudView(state)
   return (
     <>
-      <Stat label="Net worth" value={formatMoney(hud.netWorth)} />
-      <Stat label="Cash" value={formatMoney(hud.cash)} />
+      <Stat label="Net worth" help="netWorth" value={formatMoney(hud.netWorth)} />
+      <Stat label="Cash" help="cash" value={formatMoney(hud.cash)} />
       <Stat
         label={`Dividends ${PER}`}
         value={formatMinuteRate(hud.dividendsPerMinute)}
-        title="Average income"
+        help="dividends"
       />
       <Stat
         label="Overhead coverage"
         value={formatPercent(hud.overheadCoverage, 0)}
-        title={
-          hud.upkeepPerMinute > 0
-            ? `Dividends pay ${formatPercent(hud.overheadCoverage, 0)} of ${formatMinuteRate(hud.upkeepPerMinute)} ${PER} running costs. Cash pays the rest.`
-            : 'Dividends compared with running costs. You have no running costs.'
-        }
+        help="coverage"
         warn={hud.overheadCoverage < 1}
       />
       {hud.unpaid > 0 && (
         <Stat
           label="Unpaid costs"
           value={formatMoney(hud.unpaid)}
-          title="Dividends and cash could not cover these. Staff morale falls until they are paid."
+          help="unpaid"
           warn
         />
       )}
@@ -132,7 +138,7 @@ function FirmStats({ state }: { state: GameState }) {
         <Stat
           label="Loan left"
           value={formatMoney(hud.loan)}
-          title="Your rescue loan. It is paid back by itself once your firm has recovered."
+          help="rescue"
         />
       )}
     </>
@@ -141,13 +147,13 @@ function FirmStats({ state }: { state: GameState }) {
 
 function CompanyStats({ state }: { state: GameState }) {
   const hud = getCompanyHud(state)
-  if (!hud) return <Stat label="Company" value="Not founded yet" />
+  if (!hud) return <Stat label="Company" help="ownCompany" value="Not founded yet" />
   return (
     <>
-      <Stat label="Company" value={hud.name} />
-      <Stat label="Cash" value={formatMoney(hud.cash)} title="Money of the company. The trading firm has its own." />
-      <Stat label={`Profit ${PER}`} value={formatRate(hud.profitAnnual)} warn={hud.profitAnnual < 0} />
-      {hud.loan > 0 && <Stat label="Owed to the bank" value={formatMoney(hud.loan)} />}
+      <Stat label="Company" help="ownCompany" value={hud.name} />
+      <Stat label="Cash" help="accounts" value={formatMoney(hud.cash)} />
+      <Stat label={`Profit ${PER}`} help="ownCompany" value={formatRate(hud.profitAnnual)} warn={hud.profitAnnual < 0} />
+      {hud.loan > 0 && <Stat label="Owed to the bank" help="loan" value={formatMoney(hud.loan)} />}
     </>
   )
 }
@@ -161,14 +167,16 @@ const STATS: Record<WorldId, (props: { state: GameState }) => ReactNode> = {
 interface StatProps {
   label: string
   value: string
-  title?: string
+  help: TopicId
   warn?: boolean
 }
 
-function Stat({ label, value, title, warn = false }: StatProps) {
+function Stat({ label, value, help, warn = false }: StatProps) {
   return (
-    <div title={title} className="sm:min-w-28">
-      <dt className="text-xs text-muted">{label}</dt>
+    <div className="sm:min-w-28">
+      <dt className="text-xs text-muted">
+        <Term id={help}>{label}</Term>
+      </dt>
       <dd className={`text-lg font-semibold tabular-nums ${warn ? 'text-down' : ''}`}>{value}</dd>
     </div>
   )

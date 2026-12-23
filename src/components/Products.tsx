@@ -52,7 +52,7 @@ function Product({ branch, onOpenCompany }: { branch: BranchView; onOpenCompany:
       <p className="text-xs text-muted">{product.description}</p>
       <dl className="grid grid-cols-2 gap-3 tabular-nums">
         <Fact label="Margin before fixed costs">{formatPercent(product.netMargin, 0)}</Fact>
-        <Fact label={`Customers in reach ${PER}`}>{formatRate(product.marketAnnual)}</Fact>
+        <Fact label={`Customers in reach ${PER}`} help="orders">{formatRate(product.marketAnnual)}</Fact>
         <Fact label="Counts most">{wins.join(', ') || 'nothing special'}</Fact>
         <Fact label="Rivals">
           {rivals}
@@ -76,7 +76,7 @@ function Product({ branch, onOpenCompany }: { branch: BranchView; onOpenCompany:
             {building > 0 && ` + ${building} being built`}
           </Fact>
           <Fact label="Your lines can fill">{formatPercent(Math.min(1, own.linesShare), 0)}</Fact>
-          <Fact label="Quality">
+          <Fact label="Quality" help="quality">
             {own.quality.level}, average {own.quality.usual.toFixed(1)}
           </Fact>
         </dl>

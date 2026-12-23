@@ -8,6 +8,7 @@ import {
 } from '../data/automation'
 import {
   BURNOUT_WARNING_LEVEL,
+  CLEAR_OPINION,
   MAX_AUTOMATION_RULES,
   MAX_RULE_COOLDOWN_TICKS,
   MAX_SKILL,
@@ -22,7 +23,7 @@ import { EQUIPMENT } from '../data/equipment'
 import { OFFICE_TIERS } from '../data/offices'
 import { REGIMES } from '../data/regimes'
 import { ROLES } from '../data/roles'
-import { ARCHETYPES_BY_ID, SKILL_LABELS } from '../data/staff'
+import { ARCHETYPES_BY_ID, SKILL_LABELS, SKILL_NOTES } from '../data/staff'
 import { INTERNS } from '../data/traders'
 import type {
   AccountId,
@@ -92,6 +93,7 @@ import {
 } from './office'
 import { getSalary } from './person'
 import { getFreeHolding, getPositions } from './positions'
+import { getHrManager, getInsight, getInsightShare } from './insight'
 import { getPotentialGuess, type PotentialGuess } from './potential'
 import { getJobSeekers } from './recruits'
 import { getRescueDebt, getRescueOffer, type RescueOffer } from './rescue'
@@ -104,7 +106,7 @@ import { getRiskOfficer } from './riskOffice'
 import { getUpkeepBreakdown, type UpkeepBreakdown } from './upkeep'
 import { getAccountWorth } from './worth'
 import { onlyOn } from './switches'
-import { getKnownTraits } from './traits'
+import { getKnownTraits, getPossibleTraits, type Born } from './traits'
 import { TRAIT_RARITIES } from '../data/traits'
 
 /** Derived values for the UI, so that components never do game math. */
@@ -264,6 +266,8 @@ export interface SkillView {
   share: number
   /** Grows fastest. */
   primary: boolean
+  /** What it is good for. */
+  note: string
 }
 
 export interface CandidateView {
@@ -274,7 +278,7 @@ export interface CandidateView {
   description: string
   spriteId: string
   skills: SkillView[]
-  traits: TraitView[]
+  traits: TraitsView
   /** Null for someone without a limit of their own. */
   potential: PotentialGuess | null
   /** Market days until they take another job. Null if they never do. */
@@ -303,7 +307,7 @@ export interface StaffView {
   xpShare: number | null
   growth: GrowthView
   skills: SkillView[]
-  traits: TraitView[]
+  traits: TraitsView
   potential: PotentialGuess | null
   morale: number
   burnout: number
@@ -505,7 +509,7 @@ export function getStaffTabView(state: GameState): StaffTabView {
     assignmentOptions: getAssignmentOptions(state),
     candidates: getJobSeekers(state)
       .map(({ person, leavesTick }) => ({
-        ...getCandidateView(person, state.accounts.firm.cash, countSeatedStaff(state) < slots),
+        ...getCandidateView(state, person, state.accounts.firm.cash, countSeatedStaff(state) < slots),
         leavesInDays: leavesTick && Math.max(1, Math.ceil((leavesTick - state.tick) / TICKS_PER_DAY)),
       }))
       .sort((a, b) => a.hireCost - b.hireCost),
@@ -541,6 +545,7 @@ function getSkillViews(person: StaffCandidate | StaffMember): SkillView[] {
       value,
       share: value / MAX_SKILL,
       primary: skill === primary,
+      note: SKILL_NOTES[skill],
     }),
   )
 }
@@ -557,7 +562,7 @@ export function getFirstHireView(state: GameState): FirstHireView | null {
   const { firm } = state.accounts
   return {
     interns: INTERNS.map((intern) => ({
-      ...getCandidateView(intern, firm.cash, true),
+      ...getCandidateView(state, intern, firm.cash, true),
       story: intern.story,
     })),
     sharesWorth: getAccountWorth(state, firm) - firm.cash + firm.upkeep.unpaid,
@@ -565,6 +570,7 @@ export function getFirstHireView(state: GameState): FirstHireView | null {
 }
 
 function getCandidateView(
+  state: GameState,
   candidate: StaffCandidate,
   cash: number,
   hasSeat: boolean,
@@ -581,8 +587,8 @@ function getCandidateView(
     description: archetype?.description ?? '',
     spriteId: archetype?.spriteId ?? '',
     skills: getSkillViews(candidate),
-    traits: getTraitViews(candidate),
-    potential: getPotentialGuess(candidate),
+    traits: getTraitsView(state, candidate),
+    potential: getPotentialGuess(candidate, getInsightShare(state, candidate.id)),
     hireCost: candidate.hireCost,
     salaryPerMinute: getSalary({ ...candidate, perks: [] }),
     canHire: blockedReason === null,
@@ -699,8 +705,32 @@ export interface TraitView {
   bonuses: BonusView[]
 }
 
-export const getTraitViews = (person: { role: string; traits?: readonly string[] }): TraitView[] =>
-  getKnownTraits(person).map((trait) => ({
+/** What the player knows about a person, and what somebody thinks is still hidden. */
+export interface TraitsView {
+  traits: TraitView[]
+  /** From 0 for a stranger to 1. */
+  known: number
+  opinion: string | null
+}
+
+function getOpinionText(state: GameState, id: string): string | null {
+  const opinion = state.insight.opinions[id]
+  if (!opinion || getInsightShare(state, id) >= 1) return null
+  const { by, worth } = opinion
+  if (worth < -CLEAR_OPINION) return `${by} thinks there is something bad they do not say.`
+  if (worth > CLEAR_OPINION) return `${by} thinks they are better than they say.`
+  return `${by} thinks there is nothing special left to find.`
+}
+
+export const getTraitsView = (state: GameState, person: Born): TraitsView => ({
+  traits: getTraitViews(person, getInsight(state, person.id)),
+  // Whoever has no traits, such as the team of a CEO, has no secrets.
+  known: getPossibleTraits(person.role).length > 0 ? getInsightShare(state, person.id) : 1,
+  opinion: getOpinionText(state, person.id),
+})
+
+const getTraitViews = (person: Born, days: number): TraitView[] =>
+  getKnownTraits(person, days).map((trait) => ({
     id: trait.id,
     name: trait.name,
     description: trait.description,
@@ -803,8 +833,8 @@ function getStaffView(state: GameState, member: StaffMember): StaffView {
     xpShare: member.level < MAX_STAFF_LEVEL ? member.xp / getXpToNextLevel(member.level) : null,
     growth: getGrowthView(state, member),
     skills: getSkillViews(member),
-    traits: getTraitViews(member),
-    potential: getPotentialGuess(member),
+    traits: getTraitsView(state, member),
+    potential: getPotentialGuess(member, getInsightShare(state, member.id)),
     morale: member.morale,
     burnout: member.burnout,
     burnoutWarning,
@@ -856,6 +886,12 @@ const POST_REPORTS: Partial<
       `The office is ${Math.round(cleanliness * 100)}% clean, with ${countOf(cleaners, 'cleaner')}.`,
     ]
   },
+  hrManager: (state, member) => {
+    if (!isWorking(member)) return []
+    if (getHrManager(state) !== member) return ['A better colleague does this job already.']
+    const count = Object.values(state.insight.opinions).filter(({ by }) => by === member.name).length
+    return [`Has an opinion about ${countOf(count, 'person', 'people')} who may still hide something.`]
+  },
 }
 
 /** Every bonus the UI shows, in order. Dormant ones feed systems not in the game yet. */
@@ -887,6 +923,7 @@ const PERSON_BONUS_LABELS: Readonly<Record<keyof PersonModifiers, string>> = {
   cautionMult: 'Worry about large trades',
   stopDaysMult: 'Length of a stop',
   cleaningMult: 'Work per cleaner',
+  insightMult: 'Found out per talk',
   macroFocusMult: 'On the whole portfolio',
   sectorFocusMult: 'On a sector',
   tickerFocusMult: 'On one ticker',
@@ -951,7 +988,7 @@ function getPerkBonuses(perk: Perk): BonusView[] {
 }
 
 /** Skips the bonuses that `mods` does not name. */
-function getBonusViews(mods: Partial<GameModifiers>): BonusView[] {
+export function getBonusViews(mods: Partial<GameModifiers>): BonusView[] {
   return BONUS_INFO.flatMap(({ key, label, inSeconds = false, isOffset = false, dormant = false }) => {
     const value = mods[key]
     if (value === undefined) return []

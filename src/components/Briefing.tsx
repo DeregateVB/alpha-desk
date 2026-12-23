@@ -6,6 +6,7 @@ import { gameStore, type GameSnapshot } from '../engine/store'
 import { getTabLabel } from '../engine/worlds'
 import { formatDays, formatPercent, formatRate, formatSigned, formatWholeMoney } from './format'
 import { NewsTone } from './NewsTone'
+import { Term } from './Term'
 
 const BUTTON = 'rounded border border-line px-3 py-1.5 hover:bg-raised'
 const HEADING = 'mb-2 text-xs text-muted'
@@ -28,7 +29,7 @@ export function Briefing({ snapshot, onOpenTab }: Props) {
   return (
     <section aria-label="Briefing" className="mb-3 rounded border border-line bg-panel p-4 text-sm">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-        <h2 className="font-semibold text-amber">Briefing</h2>
+        <h2 className="font-semibold text-amber"><Term id="briefing">Briefing</Term></h2>
         <p className="grow text-muted tabular-nums">
           The last {formatDays(view.days)}
           {isFolded && view.decisions.length > 0 && `, ${view.decisions.length} to decide`}

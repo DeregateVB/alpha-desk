@@ -1,6 +1,8 @@
 import type { ReactNode } from 'react'
 import type { TabId } from '../data/tabs'
 import type { GameSnapshot } from '../engine/store'
+import { getTabLabels } from '../engine/worlds'
+import type { TopicId } from '../help'
 import { AutomationTab } from './AutomationTab'
 import { CompaniesTab } from './CompaniesTab'
 import { FactoryTab } from './FactoryTab'
@@ -13,6 +15,7 @@ import { NewsTab } from './NewsTab'
 import { OfficeTab } from './OfficeTab'
 import { StaffTab } from './StaffTab'
 import { SubsidiariesTab } from './SubsidiariesTab'
+import { WikiTab } from './WikiTab'
 
 /** What a tab may do outside itself. */
 export interface Navigation {
@@ -20,6 +23,9 @@ export interface Navigation {
   companyId: string | null
   /** Shows the page of a company from anywhere, or the list for null. */
   openCompany: (id: string | null) => void
+  /** The page of the wiki. Null: the first one. */
+  topicId: TopicId | null
+  openTopic: (id: TopicId) => void
   /** Also changes the world if the tab is in the other one. */
   openTab: (id: TabId) => void
 }
@@ -40,4 +46,7 @@ export const SCREENS: Record<TabId, (snapshot: GameSnapshot, navigation: Navigat
     <CompaniesTab snapshot={snapshot} companyId={companyId} onOpen={openCompany} />
   ),
   news: (snapshot) => <NewsTab snapshot={snapshot} />,
+  wiki: (snapshot, { topicId, openTopic, openTab }) => (
+    <WikiTab snapshot={snapshot} topicId={topicId} tabLabels={getTabLabels()} onOpen={openTopic} onOpenTab={openTab} />
+  ),
 }

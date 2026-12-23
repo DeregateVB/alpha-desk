@@ -23,6 +23,15 @@ export const OFFICER_ARCHETYPES: readonly StaffArchetype[] = [
     spriteId: 'staff-office-manager',
     primarySkill: 'organization',
   },
+  {
+    id: 'hr-manager',
+    role: 'hrManager',
+    name: 'HR Manager',
+    description:
+      'Talks to candidates and to your team, and finds out what they do not say: hidden perks and how far they can grow. A better one sees more and is wrong less often. One is enough.',
+    spriteId: 'staff-hr-manager',
+    primarySkill: 'judgment',
+  },
 ]
 
 /** People who can be hired, cheapest first in each job. */
@@ -92,5 +101,38 @@ export const OFFICER_CANDIDATES: readonly StaffCandidate[] = [
     salaryPerMinute: 48,
     potential: { limit: 92, guessAt: 0.5 },
     traits: ['expensive-taste'],
+  },
+  {
+    id: 'hr-jonas-pohl',
+    role: 'hrManager',
+    archetypeId: 'hr-manager',
+    name: 'Jonas Pohl',
+    skills: { judgment: 28, empathy: 40 },
+    hireCost: 1_200,
+    salaryPerMinute: 10,
+    potential: { limit: 68, guessAt: 0.5 },
+    traits: ['modest'],
+  },
+  {
+    id: 'hr-leila-haddad',
+    role: 'hrManager',
+    archetypeId: 'hr-manager',
+    name: 'Leila Haddad',
+    skills: { judgment: 54, empathy: 50 },
+    hireCost: 3_800,
+    salaryPerMinute: 24,
+    potential: { limit: 82, guessAt: 0.3 },
+    traits: ['takes-notes'],
+  },
+  {
+    id: 'hr-greta-lindqvist',
+    role: 'hrManager',
+    archetypeId: 'hr-manager',
+    name: 'Greta Lindqvist',
+    skills: { judgment: 80, empathy: 68 },
+    hireCost: 9_500,
+    salaryPerMinute: 48,
+    potential: { limit: 94, guessAt: 0.6 },
+    traits: ['diligent'],
   },
 ]

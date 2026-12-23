@@ -15,9 +15,11 @@ import {
   PER,
   PER_LONG,
 } from './format'
+import { hint } from './hints'
 import { RegimeBar } from './RegimeBar'
 import { Sparkline } from './Sparkline'
 import { Sprite } from './Sprite'
+import { Term } from './Term'
 
 const QUANTITIES: readonly TradeQuantity[] = [1, 10, 'max']
 /** What the list can be narrowed to, besides a sector. */
@@ -62,13 +64,13 @@ export function MarketTab({ snapshot, onOpenCompany }: MarketTabProps) {
           <thead className="border-b border-line text-left text-xs text-muted">
             <tr>
               <th scope="col" className={HEAD}>Asset</th>
-              <th scope="col" className={`${HEAD} text-right`}>Price</th>
-              <th scope="col" className={`${HEAD} text-right`}>Change, {HISTORY_SPAN}</th>
+              <th scope="col" className={`${HEAD} text-right`}><Term id="prices">Price</Term></th>
+              <th scope="col" className={`${HEAD} text-right`}><Term id="priceChange">Change, {HISTORY_SPAN}</Term></th>
               <th scope="col" className={HEAD}>Last {HISTORY_SPAN}</th>
-              <th scope="col" className={`${HEAD} text-right whitespace-nowrap`}>Yield {PER}</th>
-              <th scope="col" className={`${HEAD} text-right`}>Company</th>
+              <th scope="col" className={`${HEAD} text-right whitespace-nowrap`}><Term id="yield">Yield {PER}</Term></th>
+              <th scope="col" className={`${HEAD} text-right`}><Term id="companyFigures">Company</Term></th>
               <th scope="col" className={`${HEAD} text-right`}>Position</th>
-              <th scope="col" className={HEAD}>DRIP</th>
+              <th scope="col" className={HEAD}><Term id="drip">DRIP</Term></th>
               {canTrade && <th scope="col" className={HEAD}>Trade</th>}
             </tr>
           </thead>
@@ -132,7 +134,7 @@ function AssetRow({ row, canTrade, onOpenCompany }: AssetRowProps) {
       <td className={`${CELL} text-right whitespace-nowrap`}>
         <div className={change.className}>{change.text}</div>
         {row.reasons.slice(0, SHOWN_REASONS).map(({ label, change: part }) => (
-          <div key={label} className="text-xs text-muted" title="What moved the price lately">
+          <div key={label} className="text-xs text-muted" {...hint('What moved the price lately')}>
             {label} {formatSigned(part, formatPercent).text}
           </div>
         ))}
@@ -144,11 +146,11 @@ function AssetRow({ row, canTrade, onOpenCompany }: AssetRowProps) {
       <td className={`${CELL} text-right whitespace-nowrap`}>
         {row.company && (
           <>
-            <div title="Market cap: the price of the whole company">{formatMoney(row.company.marketCap)}</div>
-            <div className="text-xs text-muted" title="How dear the stock is for what the company earns. Lower is cheaper">
+            <div {...hint('Market cap: the price of the whole company')}>{formatMoney(row.company.marketCap)}</div>
+            <div className="text-xs text-muted" {...hint('How dear the stock is for what the company earns. Lower is cheaper')}>
               P/E {row.company.priceEarnings?.toFixed(1) ?? 'none'}
             </div>
-            <div className="text-xs text-muted" title={`Growth of sales ${PER_LONG}, by the last report`}>
+            <div className="text-xs text-muted" {...hint(`Growth of sales ${PER_LONG}, by the last report`)}>
               Sales {formatGrowth(row.company.growthAnnual).text}
             </div>
           </>

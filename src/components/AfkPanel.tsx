@@ -4,6 +4,7 @@ import { endAfk } from '../engine/actions'
 import type { AfkView } from '../engine/afk'
 import { gameStore } from '../engine/store'
 import { formatMinuteRate, formatPercent, formatWholeMoney, PER } from './format'
+import { Term } from './Term'
 
 /** Takes the place of the whole game while the player is away, so that nobody can miss it. */
 export function AfkPanel({ view }: { view: AfkView }) {
@@ -17,7 +18,7 @@ export function AfkPanel({ view }: { view: AfkView }) {
 
   return (
     <main className="mx-auto mt-10 max-w-2xl rounded border-2 border-amber bg-panel p-8">
-      <h2 className="text-3xl font-bold text-amber">AFK mode</h2>
+      <h2 className="text-3xl font-bold text-amber"><Term id="afk">AFK mode</Term></h2>
       <p className="mt-2 text-muted tabular-nums">
         {view.startedBy === 'idle' && `Started by itself after ${AFK_IDLE_MINUTES} minutes without a click. `}
         On for {view.duration}.

@@ -1,0 +1,350 @@
+import {
+  formatArea,
+  formatDays,
+  formatPercent,
+  formatRate,
+  formatShareRate,
+  formatWholeMoney,
+  formatYears,
+  PER_LONG,
+} from '../components/format'
+import {
+  AWAY_SKILL,
+  BRANCH_HEAD_START,
+  CONTRACT_DAYS,
+  CONTRACT_PRICE_WEIGHT,
+  EXTRA_MONEY_DAYS,
+  FLOAT_OPTIONS,
+  LEADER_REVIEW_DAYS,
+  LEANING_STRENGTH,
+  LISTING_FEE,
+  LISTING_PROFIT_OF_LOAN,
+  LOAN_INTEREST_ANNUAL,
+  LOGISTICS_FIRM_TRUCKS,
+  MIN_DELIVERY,
+  MINE_COST_RISE,
+  NEARBY_LINES,
+  QUALITY_STEP,
+  RESEARCH_CATCH_UP,
+  RETOOL_COST,
+  SIDE_JOB_SKILL,
+  SPOT_FREIGHT_PRICE,
+  TAKEOVER_PREMIUM,
+  TEAM_REVIEW_DAYS,
+  TRUCK_LIFE_YEARS,
+  TRUCK_PRICE,
+  TRUCK_YARD_ANNUAL,
+  WORK_FROM_MOOD,
+} from '../data/config'
+import { FREIGHT_OFFERS } from '../data/freight'
+import { INDUSTRIES } from '../data/industries'
+import { KEY_POSTS } from '../data/keyPeople'
+import { MANAGEMENT_POSTS } from '../data/management'
+import { MINES } from '../data/mines'
+import { REGIONS } from '../data/regions'
+import { SITE_TIERS } from '../data/sites'
+import { SITE_UPGRADES } from '../data/siteUpgrades'
+import { HANDLED_GROWTH, LEADERSHIP, MONEY_WELL_SPENT, RESEARCH_SPEED, SUPPLY_SAVING } from '../data/skillCurves'
+import { WISHES } from '../data/wishes'
+import { WORKER_TIERS } from '../data/workers'
+import { getMoodNotes } from '../engine/conditions'
+import { yearlyToGrowth } from '../engine/realTime'
+import { onlyOn, type SwitchKind } from '../engine/switches'
+import { atSkills, percent } from './text'
+import type { Topic } from './types'
+
+interface Described {
+  id: string
+  name: string
+  description: string
+}
+
+/** With `kind`, entries that are switched off are left out. */
+const describe = (title: string, registry: readonly Described[], kind?: SwitchKind) => ({
+  title,
+  entries: () => (kind ? onlyOn(kind, registry) : registry).map(({ name, description }) => ({ name, text: description })),
+})
+
+/** A change such as -8% or +10%. */
+const change = (share: number) => `${share < 0 ? '−' : '+'}${formatPercent(Math.abs(share), 0)}`
+
+/** The company that the player founds, and how all companies work. */
+export const COMPANY = {
+  ownCompany: {
+    title: 'Your own company',
+    needs: 'feature:ownCompany',
+    short: 'It makes and sells goods, with its own money and a loan from the bank. Your trading firm is not touched.',
+    more: [
+      'You get permits, build sites, buy lines and pick the people. They decide about workers, trucks and the pace of the lines.',
+      'You can start again at any time by closing it.',
+    ],
+    sums: [
+      'Profit = sales − costs. Sales are orders, or what your lines can make if that is less.',
+      'Fixed costs, such as wages of managers and upkeep of sites, are paid even without orders.',
+    ],
+    list: describe('What it can make', INDUSTRIES, 'industry'),
+    tab: 'factory',
+    related: ['orders', 'sites', 'plantTeam', 'loan'],
+  },
+  loan: {
+    title: 'Loan of the company',
+    short: 'The bank pays for the start. What the company cannot pay is added to the loan, so it never just stops.',
+    sums: [`The interest is ${formatShareRate(LOAN_INTEREST_ANNUAL)} ${PER_LONG}.`],
+    tab: 'factory',
+    related: ['ownCompany'],
+  },
+  orders: {
+    title: 'Orders and customers',
+    short: 'What customers want to buy. New lines bring some customers, and good work brings the rest over time.',
+    sums: [
+      `A new line reaches customers close by. The more lines you have, the fewer are left: after about ${NEARBY_LINES} lines, a new one brings half.`,
+      `After that, word gets around, but only if you deliver. Below ${percent(MIN_DELIVERY)} of filled orders nobody recommends you.`,
+      'Every product has only so many customers in reach.',
+    ],
+    tab: 'factory',
+    related: ['growth', 'brand', 'quality'],
+  },
+  growth: {
+    title: 'How companies grow',
+    short: 'Better companies win customers from others. Growing faster than the team can handle costs trust later.',
+    more: ['This is the same for every company in the game, also for the ones on the stock market.'],
+    sums: [
+      'Quality, brand, trust and the skill of the leader win customers from rivals.',
+      `How much growth a leader can handle ${PER_LONG}: ${atSkills(HANDLED_GROWTH, (value) => formatPercent(yearlyToGrowth(value), 1))}. Small companies can take more.`,
+      'Anything above that is strain. Trust falls with a delay, and with it customers and profit. So growth that is too fast looks great at first.',
+    ],
+    related: ['prices', 'quality', 'brand'],
+  },
+  sites: {
+    title: 'Sites and lines',
+    short: 'A line makes the goods, and a site is the place for lines. You need a permit before you can build.',
+    more: ['A larger site is cheaper for its space, but costs the same when it stands empty.'],
+    list: {
+      title: 'Sizes',
+      entries: () =>
+        SITE_TIERS.map(({ name, area, cost, permitDays, upkeepAnnual }) => ({
+          name,
+          text: `${formatArea(area)}, ${formatWholeMoney(cost)}, upkeep ${formatRate(upkeepAnnual)} ${PER_LONG}. The permit takes about ${formatDays(permitDays)}.`,
+        })),
+    },
+    tab: 'factory',
+    related: ['regions', 'siteUpgrades', 'pace'],
+  },
+  pace: {
+    title: 'Pace of the lines',
+    short: 'How fast the lines run. The floor manager sets it. Faster lines wear out sooner and spoil the mood.',
+    tab: 'factory',
+    related: ['sites', 'mood', 'plantTeam'],
+  },
+  siteUpgrades: {
+    title: 'Site upgrades',
+    short: 'Extras for one site. Each helps in some factories and is not worth it in others.',
+    list: describe('All upgrades', SITE_UPGRADES, 'siteUpgrade'),
+    tab: 'factory',
+    related: ['sites', 'mood'],
+  },
+  products: {
+    title: 'Products',
+    short: 'Some companies can make several products. Each has its own customers and rivals, and each site makes one.',
+    sums: [
+      'When buyers want more than all makers sell, everyone gets more orders and a better price. Then more makers come, until it is crowded.',
+      `Your first line of a new product starts with ${percent(BRANCH_HEAD_START)} of what you know already.`,
+      `Changing a site to another product costs ${percent(RETOOL_COST)} of the price of its lines, and they stand still meanwhile.`,
+    ],
+    tab: 'factory',
+    related: ['orders', 'quality'],
+  },
+  regions: {
+    title: 'Regions and their leaders',
+    short: 'Every region has a good and a bad side. Outside your home region a leader runs the plants for you.',
+    more: [
+      `You pick the leader. Every ${formatDays(LEADER_REVIEW_DAYS)} they look for people for vacant jobs, and they decide by their own taste too.`,
+      'A leader is worth the wage with large plants, but not with small ones.',
+    ],
+    list: describe('All regions', REGIONS),
+    tab: 'factory',
+    related: ['sites', 'wishes', 'plantTeam', 'decisions'],
+  },
+  wishes: {
+    title: 'What you ask for',
+    needs: 'feature:wishes',
+    short: 'You can ask the leader of a region for something. They keep their own mind, but the more they trust you, the more it counts.',
+    sums: [
+      'Their character and your wish both pull at every choice. A much better option still wins.',
+      `In each direction they add at most ${percent(LEANING_STRENGTH)} of what is at stake. Your wish counts only as far as they trust you.`,
+      'Trust grows if the wish suits them, or if you let them decide. It falls if the wish goes against their nature, or if you change your mind all the time.',
+    ],
+    list: describe('What you can ask for', WISHES),
+    tab: 'factory',
+    related: ['regions', 'decisions'],
+  },
+  plantTeam: {
+    title: 'People of a factory',
+    short: 'Every job makes one thing better. If nobody has it, someone else does it on the side, and worse.',
+    sums: [
+      `A manager does a vacant job with ${percent(SIDE_JOB_SKILL)} of their skill. Someone from another plant has ${percent(AWAY_SKILL)}, and less with each further plant.`,
+      `Work done under a manager, where 100% is normal: ${atSkills(LEADERSHIP)}.`,
+      'Good people cost a lot, so they pay off in large plants.',
+    ],
+    list: describe('The jobs', KEY_POSTS, 'job'),
+    tab: 'factory',
+    related: ['workers', 'skillTree', 'regions'],
+  },
+  workers: {
+    title: 'Workers and training',
+    short: 'Your managers hire and fire them. Trained workers get more done than they cost more.',
+    list: {
+      title: 'From new to best',
+      entries: () =>
+        WORKER_TIERS.map(({ name, output, wage }) => ({
+          name,
+          text: `Does ${formatPercent(output, 0)} of the work of a new worker, for ${formatPercent(wage, 0)} of the wage.`,
+        })),
+    },
+    tab: 'factory',
+    related: ['plantTeam', 'mood'],
+  },
+  mood: {
+    title: 'Mood of the workers',
+    short: 'Happy workers get more done and stay longer. Those who quit take their training with them.',
+    sums: [
+      `In the best mood people do ${percent(WORK_FROM_MOOD)} more than in the worst.`,
+      'All reasons are added up. The mood then moves there slowly.',
+    ],
+    list: {
+      title: 'What moves it',
+      entries: getMoodNotes,
+    },
+    tab: 'factory',
+    related: ['factoryCleanliness', 'siteUpgrades', 'workers'],
+  },
+  factoryCleanliness: {
+    title: 'Clean factory',
+    short: 'Lines make dirt. It costs output, upkeep and good mood. The hiring manager takes care of the cleaners.',
+    tab: 'factory',
+    related: ['mood', 'plantTeam'],
+  },
+  shipping: {
+    title: 'Shipping and trucks',
+    short: 'Your goods need trucks. The logistics officer signs contracts, and may buy own trucks if you allow it.',
+    sums: [
+      `Without a contract a truck costs ${percent(SPOT_FREIGHT_PRICE)} of the normal price. A contract fixes the price, but is paid even if the trucks stand still.`,
+      `An own truck costs ${formatWholeMoney(TRUCK_PRICE)}, lasts about ${formatYears(TRUCK_LIFE_YEARS)} and is cheaper to run. The yard costs ${formatRate(TRUCK_YARD_ANNUAL)} ${PER_LONG}, however few there are.`,
+      `With ${LOGISTICS_FIRM_TRUCKS} own trucks you can found a logistics firm that also ships for others.`,
+    ],
+    list: {
+      title: 'Contracts',
+      entries: () =>
+        onlyOn('freightOffer', FREIGHT_OFFERS).map(({ name, days, price }) => ({
+          name,
+          text: `${formatDays(days)}, for ${formatPercent(price, 0)} of the price of transport on the day you sign.`,
+        })),
+    },
+    tab: 'factory',
+    related: ['plantTeam', 'subsidiaries'],
+  },
+  quality: {
+    title: 'Quality and research',
+    short: 'Better products win customers from rivals. Research raises your level, and so do better parts.',
+    sums: [
+      `Your level is the lowest of two things: what you know, and your worst important part plus ${QUALITY_STEP}.`,
+      `Each level costs more than the one before. What others know already is cheaper, down to ${percent(RESEARCH_CATCH_UP)} of the price.`,
+      `What research gets out of its money, where 100% is normal: ${atSkills(RESEARCH_SPEED)}.`,
+      'Only the difference to your rivals counts. If everyone gets better, nobody sells more.',
+    ],
+    related: ['orders', 'brand', 'supplier'],
+  },
+  brand: {
+    title: 'Brand and reputation of a company',
+    needs: 'feature:brands',
+    short: 'How well customers like the name. Makers of end products have a brand, and suppliers have a reputation.',
+    sums: [
+      'The level moves slowly to what the company deserves: quality, filled orders, trust, and marketing for a brand. A good name is lost faster than it is won.',
+      'Compared with rivals, a stronger brand wins customers and allows higher prices.',
+      'A good reputation brings new customers sooner.',
+      'Marketing works well for good products, and hardly for poor ones.',
+    ],
+    tab: 'factory',
+    related: ['quality', 'orders'],
+  },
+  goingPublic: {
+    title: 'Going public',
+    short: 'You sell a part of your company to investors. The money goes to the company, and the stock can be traded.',
+    sums: [
+      `First it has to earn ${formatShareRate(LISTING_PROFIT_OF_LOAN, 0)} of its founding loan ${PER_LONG}.`,
+      `You can sell ${FLOAT_OPTIONS.map(percent).join(', ')}. The banks keep ${percent(LISTING_FEE)} of the money.`,
+      'If your firm holds many shares, the name gets around and brings the company some more orders.',
+    ],
+    tab: 'factory',
+    related: ['prices', 'scarcity', 'ownCompany'],
+  },
+  subsidiaries: {
+    title: 'Subsidiaries',
+    needs: 'feature:subsidiaries',
+    short: 'Companies that belong to yours. You pick the CEO, and the CEO does the rest.',
+    more: ['You can take over companies that make your parts, or the same product as you. Your company pays, not your firm.'],
+    sums: [
+      `A takeover costs ${percent(TAKEOVER_PREMIUM - 1)} more than the owners ask. For a stock you also pay for every share becoming rarer.`,
+      'What they earn counts as profit of your company.',
+    ],
+    tab: 'subsidiaries',
+    related: ['ceo', 'supplier', 'extraMoney'],
+  },
+  ceo: {
+    title: 'CEO',
+    needs: 'feature:subsidiaries',
+    short: 'Runs a subsidiary and picks its team. The only person there that you choose and teach.',
+    sums: [
+      `Every ${formatDays(TEAM_REVIEW_DAYS)} the CEO looks at the team and at people who want a job. Better CEOs pick better people.`,
+      'A bold CEO grows faster, and sometimes too fast.',
+    ],
+    list: describe('The team', MANAGEMENT_POSTS, 'job'),
+    tab: 'subsidiaries',
+    related: ['subsidiaries', 'skillTree', 'growth'],
+  },
+  supplier: {
+    title: 'Own suppliers',
+    needs: 'feature:subsidiaries',
+    short: 'A subsidiary that makes your parts can deliver them cheaper. A bad CEO makes them dearer.',
+    sums: [
+      `What you save: ${atSkills(SUPPLY_SAVING, change)}. It is the skill of its CEO that counts.`,
+      'But you then depend on its quality. You can go back to the open market at any time.',
+    ],
+    tab: 'subsidiaries',
+    related: ['quality', 'ceo'],
+  },
+  extraMoney: {
+    title: 'Extra money',
+    needs: 'feature:subsidiaries',
+    short: 'A gift from your company to a subsidiary. The CEO decides what to do with it.',
+    sums: [
+      `The CEO spends it every ${formatDays(EXTRA_MONEY_DAYS)}: on courses, on research, or just to show off.`,
+      `The part that does some good: ${atSkills(MONEY_WELL_SPENT)}.`,
+    ],
+    tab: 'subsidiaries',
+    related: ['ceo', 'quality'],
+  },
+  materials: {
+    title: 'Raw materials',
+    needs: 'feature:materials',
+    short: 'What your products are made of in the end. A contract fixes a price, and an own mine earns when it rises.',
+    sums: [
+      `A contract lasts ${formatDays(CONTRACT_DAYS)}. It is a bet: good if the price rises, bad if it falls.`,
+      `If the price is unusual when you sign, the contract holds ${percent(CONTRACT_PRICE_WEIGHT)} of the difference, plus a small margin.`,
+    ],
+    tab: 'materials',
+    related: ['mines'],
+  },
+  mines: {
+    title: 'Mines and farms',
+    needs: 'feature:materials',
+    short: 'A subsidiary that gets raw materials from the ground. Most run empty one day, and are then worth nothing.',
+    sums: [
+      'It earns more when its material is dear.',
+      `The best places go first, so each further one of a kind costs ${percent(MINE_COST_RISE)} more than the first.`,
+    ],
+    list: describe('All kinds', MINES, 'mine'),
+    tab: 'materials',
+    related: ['materials', 'subsidiaries'],
+  },
+} satisfies Record<string, Topic>

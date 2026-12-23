@@ -49,6 +49,7 @@ export const TABS = [
   { id: 'materials', label: 'Materials', worlds: COMPANY, feature: 'materials' },
   { id: 'companies', label: 'Companies', worlds: EVERYWHERE },
   { id: 'news', label: 'News', worlds: EVERYWHERE },
+  { id: 'wiki', label: 'Wiki', worlds: EVERYWHERE },
 ] as const satisfies readonly TabDefinition[]
 
 /** A section of the game, for whatever sends the player there. */

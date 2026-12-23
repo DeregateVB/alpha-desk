@@ -760,6 +760,7 @@ export interface GameState {
   clients: ClientsState
   /** What analysts found among companies that nobody knows. */
   scouting: ScoutingState
+  insight: InsightState
   /** Parts of companies without a stock. */
   stakes: Stake[]
   risk: RiskState
@@ -931,6 +932,8 @@ export type JournalKind =
   | 'hired'
   | 'left'
   | 'starRecruit'
+  | 'talentShown'
+  | 'flawShown'
   | 'levelUp'
   | 'burnedOut'
   | 'officeMoved'
@@ -1008,7 +1011,7 @@ export interface JournalEntry {
 // Staff
 // ---------------------------------------------------------------------------
 
-export type StaffRole = 'trader' | 'analyst' | 'riskOfficer' | 'officeManager'
+export type StaffRole = 'trader' | 'analyst' | 'riskOfficer' | 'officeManager' | 'hrManager'
 export type StaffSkill =
   | 'execution'
   | 'macroSense'
@@ -1022,6 +1025,7 @@ export type StaffSkill =
   | 'composure'
   | 'organization'
   | 'empathy'
+  | 'judgment'
 
 /** Exactly the skills that the role lists, from `MIN_SKILL` to `MAX_SKILL`. */
 export type StaffSkills = Partial<Record<StaffSkill, number>>
@@ -1119,6 +1123,8 @@ export interface PersonModifiers {
   stopDaysMult: number
   /** What each cleaner gets done under an office manager. */
   cleaningMult: number
+  /** How much comes out when they talk to people. */
+  insightMult: number
   /** Results on each scope. */
   macroFocusMult: number
   sectorFocusMult: number
@@ -1185,6 +1191,8 @@ export interface Trait extends Perk {
   theme: string
   /** Who can have it. Everyone if it is missing. */
   roles?: readonly string[]
+  /** Always hidden at first. Others only sometimes, by `hideChance`. */
+  isSecret?: true
 }
 
 /** Something at work that is counted for each person. `FEATS` in `items.ts` says how. */
@@ -1691,6 +1699,16 @@ export interface OfficeState {
   /** Owned items in use. The others are in storage: no bonus, upkeep or slot. */
   installedIds: string[]
   housekeeping: HousekeepingState
+}
+
+/** Belongs to `insight.ts`. */
+export interface InsightState {
+  /** Days that the player knows each person for, by their id. */
+  days: Readonly<Record<string, number>>
+  /** What somebody last thought of what a person does not say. */
+  opinions: Readonly<Record<string, { by: string; worth: number }>>
+  /** Own random numbers, so that talks never change the market. */
+  rngState: number
 }
 
 /** Belongs to `housekeeping.ts`. */

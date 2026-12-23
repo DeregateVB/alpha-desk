@@ -4,6 +4,7 @@ import { Briefing } from './components/Briefing'
 import { DevSwitches } from './components/DevSwitches'
 import { FindNotice } from './components/FindNotice'
 import { FirstHire } from './components/FirstHire'
+import { HintLayer } from './components/HintLayer'
 import { JustHappened } from './components/JustHappened'
 import { NewsTicker } from './components/NewsTicker'
 import { RescueBanner } from './components/RescueBanner'
@@ -13,6 +14,7 @@ import { WORLDS, type TabId, type WorldId } from './data/tabs'
 import { getAfkView } from './engine/afk'
 import { isDevMode } from './engine/devMode'
 import { findWorld, getTabs, getWorlds } from './engine/worlds'
+import type { TopicId } from './help'
 import { useGame } from './hooks/useGame'
 
 export function App() {
@@ -20,6 +22,7 @@ export function App() {
   const [wantedWorld, setWorld] = useState<WorldId>(WORLDS[0].id)
   /** The tab that was open last in each world. */
   const [lastTabs, setLastTabs] = useState<Partial<Record<WorldId, TabId>>>({})
+  const [topicId, setTopicId] = useState<TopicId | null>(null)
   const [companyId, setCompanyId] = useState<string | null>(null)
 
   const worlds = getWorlds()
@@ -36,21 +39,27 @@ export function App() {
     setCompanyId(id)
     openTab('companies')
   }
-  const hud = <TopHud snapshot={snapshot} worlds={worlds} world={world} onOpenWorld={setWorld} />
+  const openTopic = (id: TopicId) => {
+    setTopicId(id)
+    openTab('wiki')
+    window.scrollTo(0, 0)
+  }
+  const hud = { snapshot, worlds, world, onOpenWorld: setWorld }
 
   const afk = getAfkView(snapshot.state)
   if (afk) {
     return (
       <>
-        {hud}
+        <TopHud {...hud} />
         <AfkPanel view={afk} />
+        <HintLayer />
       </>
     )
   }
 
   return (
     <>
-      {hud}
+      <TopHud {...hud} onOpenWiki={() => openTab('wiki')} />
       <div className="mx-auto max-w-7xl px-4 pb-10">
         <NewsTicker snapshot={snapshot} onOpen={() => openTab('news')} />
         <JustHappened snapshot={snapshot} world={world} onOpenTab={openTab} />
@@ -79,9 +88,12 @@ export function App() {
             </button>
           ))}
         </nav>
-        <main>{active && SCREENS[active.id](snapshot, { companyId, openCompany, openTab })}</main>
+        <main>
+          {active && SCREENS[active.id](snapshot, { companyId, openCompany, topicId, openTopic, openTab })}
+        </main>
         {isDevMode() && <DevSwitches />}
       </div>
+      <HintLayer onOpenTopic={openTopic} />
     </>
   )
 }

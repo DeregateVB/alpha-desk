@@ -16,6 +16,10 @@ export const getTabs = (worldId: WorldId) =>
 
 export const getTabLabel = (tabId: TabId): string => TABS.find(({ id }) => id === tabId)?.label ?? tabId
 
+/** The names of all tabs of all worlds that are there now. */
+export const getTabLabels = (): Partial<Record<TabId, string>> =>
+  Object.fromEntries(TABS.filter(isShown).map(({ id, label }) => [id, label]))
+
 /** Where to go for a tab: it stays in this world if the tab is part of it. */
 export const findWorld = (tabId: TabId, current: WorldId): WorldId =>
   getWorlds().find(({ id }) => id === current && isInWorld(tabId, id))?.id ??

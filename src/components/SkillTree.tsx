@@ -3,6 +3,7 @@ import type { SkillBranchView, SkillStepView, SkillTreeView } from '../engine/se
 import { BonusList } from './BonusList'
 import { ConfirmButton } from './ConfirmButton'
 import { formatMoney } from './format'
+import { hint, topicHint } from './hints'
 
 /** How many branches a plan can name here. Nobody gets points for more. */
 const PLAN_SLOTS = ['Learns on their own', 'Then'] as const
@@ -25,7 +26,7 @@ export function SkillTree(props: SkillTreeProps) {
   if (branches.length === 0) return null
   return (
     <details className="text-xs">
-      <summary className="cursor-pointer rounded py-1 hover:bg-raised">
+      <summary className="cursor-pointer rounded py-1 hover:bg-raised" {...topicHint('skillTree')}>
         <span className="font-semibold">Skill tree</span>{' '}
         <span className={pointsFree > 0 ? 'text-amber' : 'text-muted'}>
           {pointsTotal > 0 &&
@@ -80,7 +81,7 @@ function PlanSelect({ tree, onPlan, forAll }: SkillTreeProps) {
       {forAll && (
         <button
           type="button"
-          title="Also for everyone you hire later"
+          {...hint('Also for everyone you hire later')}
           onClick={() => forAll.onPlan(plan)}
           className={BUTTON}
         >
@@ -111,7 +112,7 @@ function Branch({ name, branch, onLearn, onReset }: BranchProps) {
               Reset {formatMoney(branch.resetCost)}
             </ConfirmButton>
           ) : (
-            <button type="button" disabled title="Not enough cash" className={`${BUTTON} shrink-0`}>
+            <button type="button" disabled {...hint('Not enough cash')} className={`${BUTTON} shrink-0`}>
               Reset {formatMoney(branch.resetCost)}
             </button>
           ))}
