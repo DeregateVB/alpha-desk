@@ -49,6 +49,7 @@ Engine functions are pure: they return a new state and never mutate the one they
 | `src/engine/staffMember.ts` | Facts about one person, shared by stages, actions and UI |
 | `src/engine/office.ts` | Facts about the office and gear: seats, slots, levels, resale |
 | `src/engine/accounts.ts` | Separate pots of money |
+| `src/engine/rescue.ts` | The one-time loan for a broke firm |
 | `src/engine/company.ts` | The one model of every company: results and fair value |
 | `src/engine/growth.ts` | Why companies grow and shrink: demand, rivals, leaders and strain |
 | `src/engine/investors.ts` | Reports, public figures and what investors expect |
@@ -99,6 +100,7 @@ Engine functions are pure: they return a new state and never mutate the one they
 12. `updateRecruits`: recruits leave and arrive, once per market day
 13. `runAutomation`: checks the rules by priority and places their orders
 14. `processUpkeep`: each account pays its salaries, rent and gear upkeep from built-up dividends, then cash, then `upkeep.unpaid`
+15. `repayRescue`: a recovered firm pays back its rescue loan, once per market day
 
 - Each stage is `(state, dt, mods) => GameState`.
 - `dt` is always `TICK_DT` (1/20 s). Game speed runs more ticks and never changes `dt`.
@@ -278,6 +280,12 @@ A bonus for a system that is not in the game yet is marked `dormant` in `BONUS_I
 - `buyEquipment` buys an item, or the next level of an owned one. Each level in the data states its full effect, not the change from the level before.
 - Gear in storage gives no bonus, costs no upkeep and takes no slot.
 - `getUpkeepBreakdown` is the only place that adds up running costs. The HUD's overhead coverage uses it too.
+
+## Rescue loan
+
+- A firm with nothing left gets one loan per game. Everything about it is in `src/engine/rescue.ts`, the `rescue` slice and the `RESCUE_...` constants.
+- Gear and the office refund count as money, so the player uses those first.
+- It is paid back only from what the firm is worth above `RESCUE_REPAY_FROM`, so paying it back never makes the firm broke again.
 
 ## Market regimes
 

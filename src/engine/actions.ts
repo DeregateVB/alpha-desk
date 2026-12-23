@@ -67,6 +67,7 @@ import {
 import { getFreeHolding, releasePositions, SHARE_ROUNDING } from './positions'
 import { getJobSeekers, removeRecruit } from './recruits'
 import { cleanPlan, findBranch, followPlan, forgetBranch, getNextStep, getPointsIn, getResetCost, learnNext } from './skillTree'
+import { applyRescue, getRescueOffer } from './rescue'
 import { createStaffMember, isValidAssignment } from './staffMember'
 import { createInitialState } from './state'
 import { closeCompany, goPublic } from './stockMarket'
@@ -374,6 +375,13 @@ export function downgradeOffice(state: GameState): ActionResult {
     },
   }
   return ok(record(moved, { kind: 'officeMoved', subjectId: previous.id, label: previous.name }))
+}
+
+/** The way back for a firm that has nothing left. */
+export function takeRescueLoan(state: GameState): ActionResult {
+  const offer = getRescueOffer(state)
+  if (offer) return ok(applyRescue(state, offer))
+  return fail(state.rescue ? 'You already had a rescue loan.' : 'The bank only helps firms that are broke.')
 }
 
 /**
