@@ -36,7 +36,11 @@ if (!trader) throw new Error('No trader')
 function createSmallFirm(cash = 40_000): GameState {
   const fresh = createInitialState(5)
   const state = setAccount(fresh, { ...fresh.accounts.firm, cash })
-  return catchUp({ ...state, staff: people.map((person) => createStaffMember(person)) })
+  const staff = people.map((person) => {
+    const member = createStaffMember(person)
+    return { ...member, record: { ...member.record, closedTrades: 30, goodTrades: 20 } }
+  })
+  return catchUp({ ...state, staff })
 }
 
 const offer: ClientOffer = {

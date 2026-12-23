@@ -139,6 +139,12 @@ export const MORALE_TARGET_UNPAID = 0.05
 export const MORALE_BURNOUT_PENALTY = 0.4
 /** Fresh to burned out in about 11 minutes at good morale. */
 export const BURNOUT_RATE = 1 / 900
+/**
+ * How fast a single person burns out next to someone in a team of `CLOSE_TEAM_SIZE`. A small
+ * firm stands still while its only trader rests, so it gets there step by step.
+ */
+export const ALONE_BURNOUT = 0.15
+export const CLOSE_TEAM_SIZE = 8
 /** Added to the burnout rate at zero morale, as a share of it. */
 export const LOW_MORALE_BURNOUT = 1
 export const BURNOUT_RECOVERY_RATE = 1 / 120

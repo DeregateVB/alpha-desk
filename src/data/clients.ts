@@ -7,6 +7,17 @@ import type { ClientType } from '../types/game'
  */
 export const CLIENT_TYPES: readonly ClientType[] = [
   {
+    id: 'neighbour',
+    name: 'Neighbour',
+    description: 'Lives next door and wants to give your people a chance. Not much money, but patient.',
+    money: 15_000,
+    days: 120,
+    minReputation: 0,
+    terms: { minGain: 0 },
+    fee: 0.03,
+    gainShare: 0.1,
+  },
+  {
     id: 'saver',
     name: 'Careful saver',
     description: 'Has saved for decades and sleeps badly. Wants a little more than the bank pays.',
