@@ -9,7 +9,9 @@
     "test": "vitest run",
     "balance": "node balance/run.js",
     "build": "tsc --noEmit && vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "desktop": "npm --prefix desktop start",
+    "desktop:package": "npm --prefix desktop run package"
   },
   "dependencies": {
     "react": "^19.3.1",
