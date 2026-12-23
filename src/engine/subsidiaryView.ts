@@ -1,5 +1,4 @@
 import { EXTRA_MONEY_SHARES, MANAGER_HIRE_COST, MAX_STAFF_LEVEL } from '../data/config'
-import { GOODS_BY_ID } from '../data/goods'
 import { KEY_POSTS_BY_ID } from '../data/keyPeople'
 import { CEO_CANDIDATES, MANAGEMENT_POSTS } from '../data/management'
 import type { CeoCandidate, CompanyId, CompanyState, FactoryState, GameState, GoodId, KeyPerson } from '../types/game'
@@ -9,6 +8,7 @@ import { viewProduct, type QualityView } from './companyPage'
 import { getExposure, type Exposure } from './exposure'
 import { createExtraMoney, getExtraMoney, getKnowHowSaving, getUseLabel } from './extraMoney'
 import { getMainCompany } from './factory'
+import { getGoodName } from './goods'
 import { getKeyResetCost, getKeySalary, getSeats, MANAGER_SLOT } from './keyPeople'
 import { getMarket } from './listings'
 import { getDutySkill, getManagementModifiers, getManagementWages, getReviewDays } from './management'
@@ -258,7 +258,6 @@ function getInterests(state: GameState, owner: CompanyState): InterestView[] {
     .sort((a, b) => Math.abs(b.total) - Math.abs(a.total))
 }
 
-const getGoodName = (goodId: GoodId): string => GOODS_BY_ID.get(goodId)?.name ?? goodId
 
 const getProductNames = ({ lines }: CompanyState): string =>
   lines.map(({ goodId }) => getGoodName(goodId)).join(', ')

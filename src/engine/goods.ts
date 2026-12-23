@@ -49,3 +49,12 @@ export const getNeed = (productId: GoodId, goodId: GoodId): number =>
 /** The good that a company mainly makes. Undefined for one that makes nothing. */
 export const getMainGood = ({ lines: [first, ...rest] }: Pick<CompanyState, 'lines'>): GoodId | undefined =>
   first && rest.reduce((main, line) => (line.share > main.share ? line : main), first).goodId
+
+/** The industry of what it mainly makes. Undefined for goods that no company can make. */
+export function getSector(company: Pick<CompanyState, 'lines'>): string | undefined {
+  const goodId = getMainGood(company)
+  return goodId && GOODS_BY_ID.get(goodId)?.sector
+}
+
+/** For the screen. A good that no longer exists shows its id. */
+export const getGoodName = (id: GoodId): string => GOODS_BY_ID.get(id)?.name ?? id

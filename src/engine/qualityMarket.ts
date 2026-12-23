@@ -1,5 +1,4 @@
 import { MAX_BUSINESS_DEMAND, QUALITY_BASE, QUALITY_DELAY_DAYS, TICKS_PER_DAY } from '../data/config'
-import { GOODS_BY_ID } from '../data/goods'
 import type {
   CompanyId,
   CompanyState,
@@ -10,6 +9,7 @@ import type {
   GoodsState,
   JournalEntry,
 } from '../types/game'
+import { getGoodName } from './goods'
 import { record } from './journal'
 import { getMarket } from './listings'
 import { getAppeal, getLineQuality, getQualityDemand, shareOutSupply } from './quality'
@@ -133,7 +133,7 @@ function reportBreakthroughs(state: GameState, before: GoodsState): GameState {
     for (const { goodId, quality } of lines) {
       const known = before[goodId]?.quality?.record ?? quality
       if (quality <= known || next.journal.some((entry) => isSame(entry, goodId, state.tick))) continue
-      const label = `First to make ${GOODS_BY_ID.get(goodId)?.name.toLowerCase()} of quality ${quality}`
+      const label = `First to make ${getGoodName(goodId).toLowerCase()} of quality ${quality}`
       next = record(next, { kind: 'breakthrough', subjectId: goodId, label, targetId: id })
     }
   }
