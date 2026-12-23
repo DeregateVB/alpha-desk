@@ -31,13 +31,13 @@ export const withCash = (state: GameState, cash: number): GameState =>
 export const createGame = (seed: number, cash: number): GameState =>
   withCash(createInitialState(seed), cash)
 
-/** Someone with the same level in every skill, who works for free. */
+/** Someone with the same level in every skill and no traits, who works for free. */
 export function createTestPerson(role: StaffRole, skill: number): StaffMember {
   const model = STAFF_CANDIDATES.find((candidate) => candidate.role === role)
   if (!model) throw new Error(`Nobody works as ${role}`)
   const id = `test-${role}`
   const skills = Object.fromEntries(Object.keys(model.skills).map((key) => [key, skill]))
-  return createStaffMember({ ...model, id, name: id, skills, salaryPerMinute: 0 })
+  return createStaffMember({ ...model, id, name: id, skills, salaryPerMinute: 0, traits: [] })
 }
 
 /** Adds people for free and without looking at seats. They draw their wage. */

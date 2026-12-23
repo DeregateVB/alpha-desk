@@ -809,6 +809,7 @@ export type JournalKind =
   | 'eventEnded'
   | 'hired'
   | 'left'
+  | 'starRecruit'
   | 'levelUp'
   | 'burnedOut'
   | 'officeMoved'
@@ -936,6 +937,8 @@ export interface StaffCandidate {
   salaryPerMinute: number
   /** Leave it out for someone without a limit of their own. */
   potential?: StaffPotential | null
+  /** Ids of what they were born with. */
+  traits?: readonly string[]
 }
 
 /** Fixed when a person is created. Hidden: read it through `potential.ts`. */
@@ -1035,6 +1038,19 @@ export interface Perk {
   companyModifiers?: Partial<CompanyModifiers>
 }
 
+/** From worst to best. `TRAIT_RARITIES` says what each means. */
+export type TraitRarity = 'flaw' | 'common' | 'rare' | 'legendary'
+
+/** Static registry entry: something a person is born with. */
+export interface Trait extends Perk {
+  kind: 'trait'
+  rarity: TraitRarity
+  /** A person has at most one trait of each theme. */
+  theme: string
+  /** Who can have it. Everyone if it is missing. */
+  roles?: readonly string[]
+}
+
 /** Something at work that is counted for each person. `FEATS` in `items.ts` says how. */
 export type FeatId =
   | 'downturnDays'
@@ -1088,6 +1104,8 @@ export interface Learner {
   /** Names the tree in `SKILL_TREES`: a staff role, or a job in a factory. */
   role: string
   level: number
+  /** Ids of what they were born with. Never changes. */
+  traits?: readonly string[]
   /** Ids of what they learned, and of whatever else they have. */
   perks: string[]
   skillPlan: SkillPlan
@@ -1125,7 +1143,9 @@ export interface StaffMember {
   skills: StaffSkills
   /** Null for people without a limit of their own, such as those from old saves. */
   potential: StaffPotential | null
-  /** Ids of the perks they have. */
+  /** Ids of what they were born with. Never changes. */
+  traits: readonly string[]
+  /** Ids of the perks they got since then. */
   perks: string[]
   /** Ids of all personal items they have earned. Those in use are also in `perks`. */
   items: string[]

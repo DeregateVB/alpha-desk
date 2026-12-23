@@ -6,7 +6,6 @@ import {
   MAX_STAFF_LEVEL,
   SALARY_RAISE_PER_LEVEL,
 } from '../data/config'
-import { PERKS_BY_ID } from '../data/perks'
 import type {
   FactoryManager,
   FactoryModifiers,
@@ -14,6 +13,7 @@ import type {
   KeyPerson,
   SkillBranch,
 } from '../types/game'
+import { getPerks } from './person'
 import { followPlan, getPointsIn } from './skillTree'
 import { stackModifiers, stackMults } from './stacking'
 import { getXpToNextLevel } from './staffMember'
@@ -88,8 +88,8 @@ export function getFactoryModifiers(factory: FactoryState | undefined): Readonly
   if (!factory) return BASE_FACTORY_MODIFIERS
   const before = known.get(factory)
   if (before) return before
-  const parts = getKeyPeople(factory).flatMap(({ perks }) =>
-    perks.flatMap((id) => PERKS_BY_ID.get(id)?.factoryModifiers ?? []),
+  const parts = getKeyPeople(factory).flatMap((person) =>
+    getPerks(person).flatMap(({ factoryModifiers }) => factoryModifiers ?? []),
   )
   const result = stackModifiers(BASE_FACTORY_MODIFIERS, parts)
   known.set(factory, result)
@@ -97,8 +97,8 @@ export function getFactoryModifiers(factory: FactoryState | undefined): Readonly
 }
 
 /** The wage with what the person has learned, but without what others do to it. */
-export const getKeySalary = ({ salaryAnnual, perks }: KeyPerson): number =>
-  salaryAnnual * stackMults(perks.map((id) => PERKS_BY_ID.get(id)?.modifiers.salaryMult ?? 1))
+export const getKeySalary = (person: KeyPerson): number =>
+  person.salaryAnnual * stackMults(getPerks(person).map(({ modifiers }) => modifiers.salaryMult ?? 1))
 
 // Learning --------------------------------------------------------------------
 

@@ -14,6 +14,7 @@ import { Potential } from './Potential'
 import { SkillBars } from './SkillBars'
 import { Sprite } from './Sprite'
 import { StaffCard } from './StaffCard'
+import { Traits } from './Traits'
 
 export function StaffTab({ snapshot }: { snapshot: GameSnapshot }) {
   const view = getStaffTabView(snapshot.state)
@@ -143,6 +144,7 @@ function Candidate({ candidate }: { candidate: CandidateView }) {
           <div className="min-h-4 text-xs text-muted">{candidate.blockedReason}</div>
         </div>
       </div>
+      <Traits traits={candidate.traits} />
       <SkillBars skills={candidate.skills} />
       <Potential guess={candidate.potential} />
     </li>

@@ -1,4 +1,5 @@
 import type { Scenario } from '../types'
+import { bornTraits } from './bornTraits'
 import { brands } from './brands'
 import { career } from './career'
 import { events } from './events'
@@ -31,6 +32,7 @@ import { wages } from './wages'
 export const SCENARIOS: readonly Scenario[] = [
   skill,
   skillTrees,
+  bornTraits,
   personalItems,
   wages,
   events,

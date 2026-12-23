@@ -56,12 +56,12 @@ test('the guess always holds the truth and only gets narrower', () => {
   }
 })
 
-test('the price does not give the potential away', () => {
-  const prices = new Map<number, number>()
+test('the price follows only from what everyone can see', () => {
+  const prices = new Map<string, number>()
   for (const person of people) {
-    const best = getBest(person)
-    expect(person.hireCost).toBe(prices.get(best) ?? person.hireCost)
-    prices.set(best, person.hireCost)
+    const seen = `${getBest(person)} ${[...(person.traits ?? [])].sort()}`
+    expect(person.hireCost).toBe(prices.get(seen) ?? person.hireCost)
+    prices.set(seen, person.hireCost)
   }
 })
 

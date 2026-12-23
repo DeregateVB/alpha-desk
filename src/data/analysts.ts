@@ -42,6 +42,7 @@ export const ANALYST_CANDIDATES: readonly StaffCandidate[] = [
     hireCost: 2_200,
     salaryPerMinute: 18,
     potential: { limit: 74, guessAt: 0.2 },
+    traits: ['bookworm'],
   },
   {
     id: 'analyst-lucia-ferrante',
@@ -52,6 +53,7 @@ export const ANALYST_CANDIDATES: readonly StaffCandidate[] = [
     hireCost: 5_000,
     salaryPerMinute: 34,
     potential: { limit: 82, guessAt: 0.8 },
+    traits: ['industry-insider'],
   },
   {
     id: 'analyst-henrik-lund',
@@ -62,6 +64,7 @@ export const ANALYST_CANDIDATES: readonly StaffCandidate[] = [
     hireCost: 7_000,
     salaryPerMinute: 44,
     potential: { limit: 86, guessAt: 0.5 },
+    traits: ['steady'],
   },
   {
     id: 'analyst-yuki-tanabe',
@@ -72,5 +75,6 @@ export const ANALYST_CANDIDATES: readonly StaffCandidate[] = [
     hireCost: 13_000,
     salaryPerMinute: 70,
     potential: { limit: 92, guessAt: 0.4 },
+    traits: ['expensive-taste'],
   },
 ]

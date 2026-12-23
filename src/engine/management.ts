@@ -15,7 +15,6 @@ import {
   TICKS_PER_DAY,
 } from '../data/config'
 import { MANAGEMENT_POSTS } from '../data/management'
-import { PERKS_BY_ID } from '../data/perks'
 import { FIRST_NAMES, LAST_NAMES } from '../data/recruits'
 import { PRODUCTION_COSTS } from '../data/skillCurves'
 import type {
@@ -32,6 +31,7 @@ import { getResults } from './company'
 import { decide, readCurve, type Option } from './decision'
 import { getHandledGrowth } from './growth'
 import { createKeyPerson, getKeySalary, learnForADay } from './keyPeople'
+import { getPerks } from './person'
 import { getAppeal } from './quality'
 import { getResearchCost, getUsualResearch } from './research'
 import { nextGaussian, nextUniform } from './rng'
@@ -71,8 +71,8 @@ export function getManagementModifiers({ management }: CompanyState): Readonly<C
   if (!management) return BASE_COMPANY_MODIFIERS
   const before = known.get(management)
   if (before) return before
-  const parts = getManagers(management).flatMap(({ perks }) =>
-    perks.flatMap((id) => PERKS_BY_ID.get(id)?.companyModifiers ?? []),
+  const parts = getManagers(management).flatMap((person) =>
+    getPerks(person).flatMap(({ companyModifiers }) => companyModifiers ?? []),
   )
   const result = stackModifiers(BASE_COMPANY_MODIFIERS, parts)
   known.set(management, result)

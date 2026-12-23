@@ -130,6 +130,11 @@ const HIGHLIGHT_KINDS: readonly {
       tone: REGIMES_BY_ID.get(subjectId)?.tone ?? 'mixed',
     }),
   },
+  {
+    kind: 'starRecruit',
+    read: ({ subjectId, label }, { recruits }) =>
+      recruits.pool.some(({ person }) => person.id === subjectId) ? { text: label, tone: 'up' } : null,
+  },
   { kind: 'permitGranted', read: ({ label }) => ({ text: label, tone: 'up' }) },
   { kind: 'burnedOut', read: ({ label }) => ({ text: `${label} burned out`, tone: 'down' }) },
   {

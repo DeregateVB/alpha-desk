@@ -40,6 +40,7 @@ import type {
   SlotUsage,
   StaffAssignment,
   StaffCandidate,
+  TraitRarity,
   StaffMember,
   StaffRole,
   Learner,
@@ -87,6 +88,8 @@ import { getOfficeManager } from './housekeeping'
 import { getRiskOfficer } from './riskOffice'
 import { getUpkeepBreakdown, type UpkeepBreakdown } from './upkeep'
 import { getAccountWorth } from './worth'
+import { getKnownTraits } from './traits'
+import { TRAIT_RARITIES } from '../data/traits'
 
 /** Derived values for the UI, so that components never do game math. */
 
@@ -255,6 +258,7 @@ export interface CandidateView {
   description: string
   spriteId: string
   skills: SkillView[]
+  traits: TraitView[]
   /** Null for someone without a limit of their own. */
   potential: PotentialGuess | null
   /** Market days until they take another job. Null if they never do. */
@@ -282,6 +286,7 @@ export interface StaffView {
   /** Progress to the next level, 0 to 1. Null at the top level. */
   xpShare: number | null
   skills: SkillView[]
+  traits: TraitView[]
   potential: PotentialGuess | null
   morale: number
   burnout: number
@@ -501,9 +506,10 @@ function getCandidateView(
     description: archetype?.description ?? '',
     spriteId: archetype?.spriteId ?? '',
     skills: getSkillViews(candidate),
+    traits: getTraitViews(candidate),
     potential: getPotentialGuess(candidate),
     hireCost: candidate.hireCost,
-    salaryPerMinute: candidate.salaryPerMinute,
+    salaryPerMinute: getSalary({ traits: [], ...candidate, perks: [] }),
     canHire: blockedReason === null,
     blockedReason,
   }
@@ -561,6 +567,26 @@ export function getSkillTreeView(
     }),
   }
 }
+
+/** A perk that a person was born with. */
+export interface TraitView {
+  id: string
+  name: string
+  description: string
+  rarity: TraitRarity
+  rarityName: string
+  bonuses: BonusView[]
+}
+
+const getTraitViews = (person: { traits?: readonly string[] }): TraitView[] =>
+  getKnownTraits(person).map((trait) => ({
+    id: trait.id,
+    name: trait.name,
+    description: trait.description,
+    rarity: trait.rarity,
+    rarityName: TRAIT_RARITIES[trait.rarity].name,
+    bonuses: getPerkBonuses(trait),
+  }))
 
 /** Personal items: those the person has, and how far they are with the others. */
 export interface ItemsView {
@@ -626,6 +652,7 @@ function getStaffView(state: GameState, member: StaffMember): StaffView {
     level: member.level,
     xpShare: member.level < MAX_STAFF_LEVEL ? member.xp / getXpToNextLevel(member.level) : null,
     skills: getSkillViews(member),
+    traits: getTraitViews(member),
     potential: getPotentialGuess(member),
     morale: member.morale,
     burnout: member.burnout,
