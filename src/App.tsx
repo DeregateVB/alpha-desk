@@ -6,6 +6,7 @@ import { MarketTab } from './components/MarketTab'
 import { NewsTab } from './components/NewsTab'
 import { NewsTicker } from './components/NewsTicker'
 import { OfficeTab } from './components/OfficeTab'
+import { RescueBanner } from './components/RescueBanner'
 import { StaffTab } from './components/StaffTab'
 import { TopHud } from './components/TopHud'
 import type { GameSnapshot } from './engine/store'
@@ -66,6 +67,7 @@ export function App() {
       <TopHud snapshot={snapshot} />
       <div className="mx-auto max-w-7xl px-4 pb-10">
         <NewsTicker snapshot={snapshot} onOpen={() => setActiveId('news')} />
+        <RescueBanner snapshot={snapshot} />
         <nav aria-label="Sections" className="mb-5 flex overflow-x-auto border-b border-line">
           {TABS.map((tab) => (
             <button

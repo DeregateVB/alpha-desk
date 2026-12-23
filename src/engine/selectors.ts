@@ -12,6 +12,7 @@ import {
   MAX_RULE_COOLDOWN_TICKS,
   MAX_SKILL,
   MAX_STAFF_LEVEL,
+  RESCUE_REPAY_FROM,
   SECONDS_PER_YEAR,
   TICKS_PER_DAY,
   TICKS_PER_SECOND,
@@ -42,7 +43,7 @@ import type {
   SkillPlan,
 } from '../types/game'
 import type { SpriteStateKey } from '../types/sprites'
-import { FIRM_ID, getAccount, hasDrip } from './accounts'
+import { FIRM_ID, getAccount, getAccountWorth, hasDrip } from './accounts'
 import { getCheckIntervalDays, planRule } from './automation'
 import { getRuleName, isSweeping } from './automationRule'
 import { getReasonLabel, getTraderBudget } from './desk'
@@ -54,7 +55,11 @@ import type { MoveCause } from './market'
 import { getModifiers, getSourceModifiers } from './modifiers'
 import {
   countFirmStaff,
+  countTooMany,
+  getFittingGear,
   getNextOfficeTier,
+  getOfficeRefund,
+  getPreviousOfficeTier,
   getOfficeTier,
   getOwnedLevel,
   getResaleValue,
@@ -66,6 +71,7 @@ import { getSalary } from './person'
 import { getFreeHolding, getPositions } from './positions'
 import { getPotentialGuess, type PotentialGuess } from './potential'
 import { getJobSeekers } from './recruits'
+import { getRescueDebt, getRescueOffer, type RescueOffer } from './rescue'
 import { getNextStep, getPointsIn, getResetCost, getSkillPoints, getSkillTree, hasLearned } from './skillTree'
 import { getXpToNextLevel, isWorking } from './staffMember'
 import { getAvailableShares, getFloat } from './supply'
@@ -84,6 +90,8 @@ export interface HudView {
   upkeepPerMinute: number
   /** Overdue costs. Already taken off net worth. */
   unpaid: number
+  /** What is left of the rescue loan. Already taken off net worth. */
+  loan: number
 }
 
 export interface MarketRow {
@@ -110,23 +118,30 @@ export interface MarketRow {
 export function getHudView(state: GameState): HudView {
   const mods = getModifiers(state)
   const { firm } = state.accounts
-  let holdingsValue = 0
   let dividendsPerMinute = 0
   for (const def of getMarket(state).assets) {
     const shares = firm.holdings[def.id]?.shares ?? 0
     const value = shares * (state.assets[def.id]?.price ?? 0)
-    holdingsValue += value
     dividendsPerMinute += (value * getNetYield(def, mods) * 60) / SECONDS_PER_YEAR
   }
   const upkeep = getUpkeepBreakdown(state).total
   return {
-    netWorth: firm.cash + holdingsValue - firm.upkeep.unpaid,
+    netWorth: getAccountWorth(state, firm) - getRescueDebt(state),
     cash: firm.cash,
     dividendsPerMinute,
     overheadCoverage: upkeep > 0 ? dividendsPerMinute / upkeep : 1,
     upkeepPerMinute: upkeep,
     unpaid: firm.upkeep.unpaid,
+    loan: getRescueDebt(state),
   }
+}
+
+/** The offer is null unless the firm can take the loan now. */
+export function getRescueView(state: GameState): {
+  offer: (RescueOffer & { repayFrom: number }) | null
+} {
+  const offer = getRescueOffer(state)
+  return { offer: offer && { ...offer, repayFrom: RESCUE_REPAY_FROM } }
 }
 
 /** How each cause of a price move is called. A cause without a name is not shown. */
@@ -636,6 +651,17 @@ export interface OfficeUpgradeView {
   overheadCoverage: number
 }
 
+export interface OfficeDowngradeView {
+  name: string
+  refund: number
+  canMove: boolean
+  blockedReason: string | null
+  /** Pieces of gear that lose their slot. */
+  toStorage: number
+  /** Running costs if the player moved now. */
+  upkeepPerMinute: number
+}
+
 export interface EquipmentView {
   id: string
   name: string
@@ -676,6 +702,8 @@ export interface OfficeTabView {
   tiers: OfficeTierView[]
   /** Null in the best office. */
   upgrade: OfficeUpgradeView | null
+  /** Null in the first office. */
+  downgrade: OfficeDowngradeView | null
   seats: SlotUsage
   slots: SlotUsage
   installed: { id: string; name: string; slots: number }[]
@@ -696,6 +724,7 @@ export function getOfficeTabView(state: GameState): OfficeTabView {
     current: getTierView(getOfficeTier(state), 0),
     tiers,
     upgrade: getUpgradeView(state),
+    downgrade: getDowngradeView(state),
     seats: { used: countFirmStaff(state), total: getStaffSlots(state) },
     slots,
     installed: equipment.filter((item) => item.installed),
@@ -726,6 +755,25 @@ function getUpgradeView(state: GameState): OfficeUpgradeView | null {
     blockedReason: canUpgrade ? null : 'Not enough cash',
     upkeepPerMinute: after.upkeepPerMinute,
     overheadCoverage: after.overheadCoverage,
+  }
+}
+
+function getDowngradeView(state: GameState): OfficeDowngradeView | null {
+  const previous = getPreviousOfficeTier(state)
+  if (!previous) return null
+  const installedIds = getFittingGear(state, previous)
+  const tooMany = countTooMany(state, previous)
+  const after = { ...state, office: { ...state.office, tierId: previous.id, installedIds } }
+  return {
+    name: previous.name,
+    refund: getOfficeRefund(state),
+    canMove: tooMany === 0,
+    blockedReason:
+      tooMany === 0
+        ? null
+        : `${tooMany} of your team must leave first. It has ${previous.staffSlots} seats.`,
+    toStorage: state.office.installedIds.length - installedIds.length,
+    upkeepPerMinute: getUpkeepBreakdown(after).total,
   }
 }
 

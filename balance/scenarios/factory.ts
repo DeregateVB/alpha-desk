@@ -3,7 +3,7 @@ import { MANAGER_CANDIDATES } from '../../src/data/managers'
 import { foundCompany, hireManager } from '../../src/engine/actions'
 import { createInitialState } from '../../src/engine/state'
 import { staysWithin } from '../checks'
-import { factoryCash, factoryLines, factoryProfit } from '../measures'
+import { factoryCash, factoryLines, factoryProfit, yearsToListing } from '../measures'
 import { growFactory, hireFactoryManager, withHabits } from '../players'
 import { unwrap } from '../setups'
 import type { Player, Scenario, Variant } from '../types'
@@ -34,7 +34,7 @@ export const factory: Scenario = {
   years: 6,
   games: 8,
   variants: [...byIndustry, tooGood],
-  measures: [factoryProfit, factoryCash, factoryLines],
+  measures: [factoryProfit, factoryCash, factoryLines, yearsToListing],
   checks: [
     ...byIndustry.map((variant) =>
       staysWithin(variant, factoryProfit, 0, Infinity, `${variant.label} earns a profit`),

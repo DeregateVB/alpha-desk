@@ -1,23 +1,32 @@
 import { DEFAULT_BUDGET_SHARE } from '../src/data/config'
 import { EQUIPMENT } from '../src/data/equipment'
+import { ROLES } from '../src/data/roles'
 import { MANAGER_CANDIDATES } from '../src/data/managers'
-import { STAFF_CANDIDATES } from '../src/data/staff'
 import {
   applyForPermit,
   buyAsset,
   buyEquipment,
+  downgradeOffice,
+  fireStaff,
   buyLines,
   hireManager,
   hireStaff,
   listOwnCompany,
   openSite,
+  setRoleSkillPlan,
   setTraderBudget,
+  sellAsset,
+  sellEquipment,
+  takeRescueLoan,
   upgradeOffice,
   type ActionResult,
 } from '../src/engine/actions'
 import { getFactoryView } from '../src/engine/factoryView'
 import { getNextOfficeTier, getOwnedLevel, getSlotUsage } from '../src/engine/office'
 import type { GameState } from '../src/types/game'
+import { getSalary } from '../src/engine/person'
+import { getJobSeekers } from '../src/engine/recruits'
+import { getSkillTree } from '../src/engine/skillTree'
 import { getWorth } from './measures'
 import type { Player } from './types'
 
@@ -49,14 +58,23 @@ export const hirePeople =
   (state) => {
     const traders = state.staff.filter(({ role }) => role === 'trader').length
     const needsTrader = traders <= state.staff.length - traders
-    const person = STAFF_CANDIDATES.filter(
-      ({ id, role, hireCost }) =>
-        (role === 'trader' || !needsTrader) &&
-        canSpend(state, hireCost, share) &&
-        !state.staff.some((member) => member.id === id),
-    ).sort((a, b) => b.hireCost - a.hireCost)[0]
+    const person = getJobSeekers(state)
+      .map((seeker) => seeker.person)
+      .filter(
+        ({ role, hireCost }) =>
+          (role === 'trader' || !needsTrader) && canSpend(state, hireCost, share),
+      )
+      .sort((a, b) => b.hireCost - a.hireCost)[0]
     return person ? attempt(state, hireStaff(state, person.id)) : state
   }
+
+/** Lets everybody learn one branch after the other, in the order of their tree. */
+export const planSkills: Player = (state) =>
+  Object.values(ROLES).reduce((next, { id }) => {
+    if ((next.skillPlans[id] ?? []).length > 0) return next
+    const plan = getSkillTree(id).branches.map((branch) => branch.id)
+    return attempt(next, setRoleSkillPlan(next, id, plan))
+  }, state)
 
 export const moveOffice =
   (share: number): Player =>
@@ -96,6 +114,27 @@ export const buyGear =
     }).sort((a, b) => a.cost - b.cost)
     return offers[0] ? attempt(state, buyEquipment(state, offers[0].id)) : state
   }
+
+/** Takes the rescue loan as soon as the bank offers it. */
+export const askForLoan: Player = (state) => attempt(state, takeRescueLoan(state))
+
+/**
+ * Cuts one cost per day while there is debt, the least painful first: own shares,
+ * gear, the office, then the most expensive person.
+ */
+export const cutCosts: Player = (state) => {
+  const { upkeep, holdings } = state.accounts.firm
+  if (upkeep.unpaid <= 0) return state
+  const [gear] = state.office.owned
+  const person = [...state.staff].sort((a, b) => getSalary(b) - getSalary(a))[0]
+  const steps: ActionResult[] = [
+    ...Object.keys(holdings).map((id) => sellAsset(state, id, 'max')),
+    ...(gear ? [sellEquipment(state, gear.itemId)] : []),
+    downgradeOffice(state),
+    ...(person ? [fireStaff(state, person.id)] : []),
+  ]
+  return steps.find((step) => step.ok)?.state ?? state
+}
 
 /** Puts all cash into one asset and keeps it. */
 export const buyAndHold =

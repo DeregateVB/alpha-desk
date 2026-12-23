@@ -49,6 +49,7 @@ Engine functions are pure: they return a new state and never mutate the one they
 | `src/engine/staffMember.ts` | Facts about one person, shared by stages, actions and UI |
 | `src/engine/office.ts` | Facts about the office and gear: seats, slots, levels, resale |
 | `src/engine/accounts.ts` | Separate pots of money |
+| `src/engine/rescue.ts` | The one-time loan for a broke firm |
 | `src/engine/company.ts` | The one model of every company: results and fair value |
 | `src/engine/growth.ts` | Why companies grow and shrink: demand, rivals, leaders and strain |
 | `src/engine/founding.ts` | Companies that the game founds, and when they go public |
@@ -91,7 +92,7 @@ Engine functions are pure: they return a new state and never mutate the one they
 3. `updateGoods`: prices of goods, once per market day
 4. `growCompanies`: companies win and lose customers, and boards pick leaders, once per market day
 5. `runDepartments`: officers of companies decide, once per market day
-6. `runFactories`: permits arrive, lines get finished, and companies with an account are paid their result, once per market day
+6. `runFactories`: customers come, permits arrive, lines get finished, and companies with an account are paid their result, once per market day
 7. `processBankruptcies`: closes companies that lost money for too long, once per market day
 8. `processFoundings`: new companies start, and good ones go public, once per market day
 9. `publishReports`: companies whose turn it is report to investors, once per market day
@@ -101,6 +102,7 @@ Engine functions are pure: they return a new state and never mutate the one they
 13. `updateRecruits`: recruits leave and arrive, once per market day
 14. `runAutomation`: checks the rules by priority and places their orders
 15. `processUpkeep`: each account pays its salaries, rent and gear upkeep from built-up dividends, then cash, then `upkeep.unpaid`
+16. `repayRescue`: a recovered firm pays back its rescue loan, once per market day
 
 - Each stage is `(state, dt, mods) => GameState`.
 - `dt` is always `TICK_DT` (1/20 s). Game speed runs more ticks and never changes `dt`.
@@ -146,9 +148,9 @@ Every company runs on the same model: the player's own, a subsidiary, a supplier
 - `demandAnnual` is what it could sell if it was as good as its rivals. Events change it for good, and so will new sites and markets. The regime scales it for everyone.
 - `STRENGTH_SOURCES` say what wins customers from the other companies of the same industry: the leader's skill and boldness, and trust. Quality, prices and a brand are one entry each. `stockStrength` counts the held shares of a listed company, and never its price. Otherwise stock and orders would push each other up without end.
 - A team can handle only so much change per year (`HANDLED_GROWTH`, by skill). Anything above adds `strain`, and `trust` follows it with a delay. Lost trust costs money and customers. So fast growth looks great at first, then takes itself back.
-- `leader` is only a skill and a boldness for now. A board replaces its leader now and then, and much sooner when there is trouble. Later this is where the CEO goes. With `null` a company is average and never overdoes it.
+- `leader` is only a skill and a boldness for now. A board replaces its leader now and then, and much sooner when there is trouble. Later this is where the CEO goes. With `null` a company is average and never overdoes it. In a factory the manager's skill counts instead (`getHandledGrowth`).
 - The leader of a company that belongs to the player is never replaced by itself.
-- Small companies handle more change (`SMALL_AGILITY`), and hardly count as rivals of large ones (`AGILE_BELOW`).
+- Small companies handle more change (`SMALL_AGILITY`, not for factories, which have `ON_SITE_HANDLING`), and hardly count as rivals of large ones (`AGILE_BELOW`).
 
 **New companies.** `processFoundings` founds small companies in the background and lets the best go public.
 
@@ -163,7 +165,8 @@ Every company runs on the same model: the player's own, a subsidiary, a supplier
 - The player founds one main company with `foundCompany`. `getMainCompany` finds it. Industries, sites and managers are registries in `src/data/`.
 - Its only money is the founding loan. Nothing goes to or from the trading firm. Losses that cash cannot cover add to the loan, so the player can always go on, or close the company and start again.
 - The player gets permits, builds sites, buys lines, picks the manager and sets budgets. The manager runs every entry of `DEPARTMENTS`, so workers and pace are never the player's choice.
-- A finished line brings `NEW_LINE_ORDERS` at once and raises `demandAnnual`, less and less as the company nears `marketAnnual`. `growth.ts` does the rest.
+- Three causes limit how fast it grows, all in `config.ts`. A finished line brings customers from close by, and fewer the more there are already (`NEARBY_LINES`). After that they come by `WORD_OF_MOUTH`, only while orders are filled (`MIN_DELIVERY`) and until `marketAnnual` is reached. And the manager's skill sets how much growth the factory can take (`getHandledGrowth`).
+- Money alone must not buy growth without end. Lines used to bring their own customers, and the own stock then beat every trader by far. The `own-stock` scenario watches it.
 - `listOwnCompany` takes it public once. Investors pay into the company's own account, never into the firm's. If more shares are ever sold later, leave the scarcity premium out of their price, or the firm could pay for the factory by bidding it up.
 - Fixed costs are in `getFactoryCosts`, which the effect source and the UI both read. A new cost is one entry there.
 - The manager is only a skill and a wage. `LEADERSHIP` turns the skill into what workers get done.
@@ -283,11 +286,17 @@ A bonus for a system that is not in the game yet is marked `dormant` in `BONUS_I
 
 ## Office and equipment
 
-- `upgradeOffice` moves up one tier at a time. There is no way back down.
+- `upgradeOffice` moves up one tier at a time. `downgradeOffice` moves down one and returns `OFFICE_REFUND_SHARE` of the price of the office left. Too many people block the move, or a full team could work without rent. Gear without a slot goes to storage.
 - `state.office` holds the tier, the owned items with their levels, and the installed ids. Slot usage is derived by `getSlotUsage` and never saved.
 - `buyEquipment` buys an item, or the next level of an owned one. Each level in the data states its full effect, not the change from the level before.
 - Gear in storage gives no bonus, costs no upkeep and takes no slot.
 - `getUpkeepBreakdown` is the only place that adds up running costs. The HUD's overhead coverage uses it too.
+
+## Rescue loan
+
+- A firm with nothing left gets one loan per game. Everything about it is in `src/engine/rescue.ts`, the `rescue` slice and the `RESCUE_...` constants.
+- Gear and the office refund count as money, so the player uses those first.
+- It is paid back only from what the firm is worth above `RESCUE_REPAY_FROM`, so paying it back never makes the firm broke again.
 
 ## Market regimes
 
@@ -312,7 +321,7 @@ A bonus for a system that is not in the game yet is marked `dormant` in `BONUS_I
 - A variant is a starting state, plus an optional `player` that acts once per day and a `world` that bends the rules. A player is a list of habits from `players.ts`, which use normal actions.
 - A new number to watch is a `Measure` in `measures.ts`. A new system usually needs one habit and one scenario.
 - All variants play the same seeds. `UNCLEAR` means that chance could explain the result, so use more `--games`.
-- Build variants from the registries, such as `STAFF_CANDIDATES`, so that new content is measured without a change here.
+- Build variants from the registries, such as `STAFF_CANDIDATES`, so that new content is measured without a change here People come from `getJobSeekers`, which includes recruits.
 - The limits in the checks are opinions about good balance, not rules. A `PROBLEM` never fails `npm test`.
 - `src/` never imports from `balance/`. Only `run.js` knows Node. To compare two saved reports by machine, add an output format next to `formatReport`.
 

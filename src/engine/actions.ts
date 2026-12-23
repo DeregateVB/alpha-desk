@@ -53,8 +53,12 @@ import { clampPrice } from './market'
 import { getModifiers } from './modifiers'
 import {
   countFirmStaff,
+  countTooMany,
+  getFittingGear,
   getNextOfficeTier,
+  getOfficeRefund,
   getOwnedLevel,
+  getPreviousOfficeTier,
   getResaleValue,
   getSlotUsage,
   getStaffSlots,
@@ -63,6 +67,7 @@ import {
 import { getFreeHolding, releasePositions, SHARE_ROUNDING } from './positions'
 import { getJobSeekers, removeRecruit } from './recruits'
 import { cleanPlan, findBranch, followPlan, forgetBranch, getNextStep, getPointsIn, getResetCost, learnNext } from './skillTree'
+import { applyRescue, getRescueOffer } from './rescue'
 import { createStaffMember, isValidAssignment } from './staffMember'
 import { createInitialState } from './state'
 import { closeCompany, goPublic } from './stockMarket'
@@ -347,6 +352,36 @@ export function upgradeOffice(state: GameState): ActionResult {
   if (!paid.ok) return paid
   const moved = { ...paid.state, office: { ...state.office, tierId: next.id } }
   return ok(record(moved, { kind: 'officeMoved', subjectId: next.id, label: next.name }))
+}
+
+/**
+ * Moves down one tier and returns part of the price. Gear without a slot goes to
+ * storage. Nobody is sent away: the player decides who leaves first.
+ */
+export function downgradeOffice(state: GameState): ActionResult {
+  const previous = getPreviousOfficeTier(state)
+  if (!previous) return fail('This is already the smallest office.')
+  const tooMany = countTooMany(state, previous)
+  if (tooMany > 0) {
+    return fail(`The ${previous.name} has too few seats. ${tooMany} of your team must leave first.`)
+  }
+  const { firm } = state.accounts
+  const moved = {
+    ...setAccount(state, { ...firm, cash: firm.cash + getOfficeRefund(state) }),
+    office: {
+      ...state.office,
+      tierId: previous.id,
+      installedIds: getFittingGear(state, previous),
+    },
+  }
+  return ok(record(moved, { kind: 'officeMoved', subjectId: previous.id, label: previous.name }))
+}
+
+/** The way back for a firm that has nothing left. */
+export function takeRescueLoan(state: GameState): ActionResult {
+  const offer = getRescueOffer(state)
+  if (offer) return ok(applyRescue(state, offer))
+  return fail(state.rescue ? 'You already had a rescue loan.' : 'The bank only helps firms that are broke.')
 }
 
 /**

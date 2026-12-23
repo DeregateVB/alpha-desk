@@ -12,6 +12,7 @@ import {
   MAX_GROWTH,
   MAX_SKILL,
   MIN_SKILL,
+  ON_SITE_HANDLING,
   OUTSIDE_RIVALS,
   SHRINK_EFFORT,
   SHRINK_SPEED,
@@ -120,10 +121,16 @@ export function getDemand(state: GameState): (company: CompanyState, id: Company
 const getAgility = ({ revenueAnnual }: CompanyState): number =>
   1 + SMALL_AGILITY * Math.max(0, Math.log10(AGILE_BELOW / revenueAnnual))
 
+/** The growth per year that a company can take. In a factory it depends on the manager. */
+export const getHandledGrowth = (company: CompanyState): number =>
+  company.factory
+    ? readCurve(HANDLED_GROWTH, company.factory.manager?.skill ?? MIN_SKILL) * ON_SITE_HANDLING
+    : readCurve(HANDLED_GROWTH, company.leader?.skill ?? AVERAGE_SKILL) * getAgility(company)
+
 /** The change per year that the company goes for, as a log, and what it can handle. */
 export function getPace(company: CompanyState, demand: number): { pace: number; handled: number } {
   const { leader, revenueAnnual } = company
-  const handled = readCurve(HANDLED_GROWTH, leader?.skill ?? AVERAGE_SKILL) * getAgility(company)
+  const handled = getHandledGrowth(company)
   const gap = Math.log(demand / revenueAnnual)
   if (!Number.isFinite(gap)) return { pace: 0, handled }
   if (gap <= 0) return { pace: gap * SHRINK_SPEED, handled }

@@ -130,6 +130,20 @@ export const MIN_RULE_ORDER = 10
 // Office and equipment.
 /** Share of everything paid for an item that selling it returns. */
 export const EQUIPMENT_RESALE_SHARE = 0.5
+/** Share of the price of an office that comes back when moving to a smaller one. */
+export const OFFICE_REFUND_SHARE = 0.5
+
+// Rescue loan, once per game.
+/** Cash that the firm gets, on top of its overdue costs. */
+export const RESCUE_LOAN = 5_000
+/** Added to what the firm owes, as a share of it. */
+export const RESCUE_FEE = 0.2
+/** Only a firm worth less than this gets it, gear and office included. */
+export const RESCUE_LIMIT = 1_000
+/** The firm pays back only while it is worth more than this. */
+export const RESCUE_REPAY_FROM = 10_000
+/** Share of the worth above that limit that it pays per market day. */
+export const RESCUE_REPAY_SHARE = 0.1
 
 // Goods and companies.
 /** Goods never get further from their normal price than this many times, up or down. */
@@ -157,7 +171,7 @@ export const TRUST_STRENGTH = 1.5
  * How much more a company sells when the game's accounts hold all shares that can be
  * traded, as a log. A sought-after stock makes a name for the company.
  */
-export const STOCK_FAME_STRENGTH = 0.5
+export const STOCK_FAME_STRENGTH = 0.4
 /** Full strain in the long run leaves this much trust, as a log. */
 export const STRAIN_TRUST_LOSS = 0.8
 /** How fast customers change their minds, per year. */
@@ -219,6 +233,17 @@ export const COURSE_APPEAL = 1.5
 export const STARTING_ORDERS = 0.5
 /** Orders that come with every new line, as a share of what it makes. The rest is won over time. */
 export const NEW_LINE_ORDERS = 0.7
+/**
+ * Customers close by, as the number of lines they keep busy. A new line reaches them at
+ * once. With this many orders, the next line only brings half of what it could make.
+ */
+export const NEARBY_LINES = 4
+/** Growth per year from customers who hear of a company that delivers, in an empty market. */
+export const WORD_OF_MOUTH = 0.12
+/** Below this share of filled orders nobody recommends a company. At 1 everybody does. */
+export const MIN_DELIVERY = 0.8
+/** A manager on site handles this many times the growth that a leader far away does. */
+export const ON_SITE_HANDLING = 1.5
 export const LOAN_INTEREST_ANNUAL = 0.06
 /** Paces that a manager can run the lines at. */
 export const LINE_PACES: readonly number[] = [0.25, 0.5, 0.75, 1, 1.25, 1.5]
@@ -259,7 +284,7 @@ export const FLOAT_OPTIONS: readonly number[] = [0.1, 0.25, 0.45]
 /** What the banks keep of the money from investors. */
 export const LISTING_FEE = 0.07
 /** Smaller companies are not worth the effort to investors. */
-export const MIN_LISTING_PROFIT = 1_000_000
+export const MIN_LISTING_PROFIT = 750_000
 
 // Joining and leaving the stock market.
 /** First price of one share. The number of shares follows from the company's size. */

@@ -1,22 +1,19 @@
 import { DAYS_PER_YEAR, TICKS_PER_YEAR } from '../src/data/config'
 import type { GameState, JournalKind, OfficeTier } from '../src/types/game'
 import { getFactoryView } from '../src/engine/factoryView'
+import { getAccountWorth } from '../src/engine/accounts'
 import { getMarket } from '../src/engine/listings'
 import { getOfficeTier } from '../src/engine/office'
+import { getRescueDebt } from '../src/engine/rescue'
 import { count, dollars, percent, years } from './format'
 import { mean } from './statistics'
 import type { Measure } from './types'
 
 /** What can be measured. Add one here, then list it in a scenario. */
 
-/** Everything the trading firm has, less what it owes. */
-export function getWorth(state: GameState): number {
-  const { cash, holdings, upkeep } = state.accounts.firm
-  return Object.entries(holdings).reduce(
-    (sum, [id, { shares }]) => sum + shares * (state.assets[id]?.price ?? 0),
-    cash - upkeep.unpaid,
-  )
-}
+/** Everything the trading firm has, less what it owes, the rescue loan included. */
+export const getWorth = (state: GameState): number =>
+  getAccountWorth(state, state.accounts.firm) - getRescueDebt(state)
 
 const yearsSince = (start: GameState, state: GameState): number =>
   (state.tick - start.tick) / TICKS_PER_YEAR
@@ -108,6 +105,14 @@ export const daysInDebt: Measure = {
       read: () => (days > 0 ? inDebt / days : null),
     }
   },
+}
+
+/** What is left of the rescue loan. */
+export const loanLeft: Measure = {
+  id: 'loanLeft',
+  label: 'Loan left',
+  format: dollars,
+  start: () => ({ read: getRescueDebt }),
 }
 
 /** Counts a kind of moment. The journal forgets old ones, so it reads along. */
@@ -226,4 +231,23 @@ export const factoryLines: Measure = {
   label: 'Lines',
   format: count,
   start: () => ({ read: (state) => getFactoryView(state)?.lineCount ?? null }),
+}
+
+/** Null when investors never wanted it. */
+export const yearsToListing: Measure = {
+  id: 'yearsToListing',
+  label: 'Years until it can go public',
+  format: (value) => value.toFixed(1),
+  start: (start) => {
+    let reached: number | null = null
+    return {
+      watch: (state) => {
+        const stock = getFactoryView(state)?.stock
+        if (reached === null && stock && (stock.isListed || stock.options.length > 0)) {
+          reached = yearsSince(start, state)
+        }
+      },
+      read: () => reached,
+    }
+  },
 }

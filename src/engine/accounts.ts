@@ -32,5 +32,15 @@ export function setAccount(state: GameState, account: AccountState): GameState {
   return { ...state, accounts: { ...state.accounts, [account.id]: account } }
 }
 
+/** Cash and shares, less overdue costs. */
+export const getAccountWorth = (
+  state: GameState,
+  { cash, holdings, upkeep }: AccountState,
+): number =>
+  Object.entries(holdings).reduce(
+    (sum, [id, { shares }]) => sum + shares * (state.assets[id]?.price ?? 0),
+    cash - upkeep.unpaid,
+  )
+
 export const hasDrip = (account: AccountState, def: AssetDefinition): boolean =>
   account.drip[def.id] ?? def.dripEnabled
