@@ -7,14 +7,14 @@ import { Meter } from './Meter'
 
 /** How well liked the player's company is, why, and what is spent on it. */
 export function BrandCard({ brand }: { brand: BrandView }) {
-  const { kind, level, usual, deserved, premium, reasons, marketing } = brand
+  const { kind, level, usual, deserved, premium, word, reasons, marketing } = brand
   return (
     <div className="grid rounded border border-line bg-panel text-sm lg:grid-cols-2">
       <div className="flex flex-col gap-4 p-4">
         <p className="max-w-prose text-xs text-muted">
           {kind === 'brand'
             ? 'A strong brand wins customers and lets you ask higher prices. It grows slowly and is lost quickly, for example in a scandal.'
-            : 'You supply other companies, and they choose by facts. A good reputation wins customers. Good work is the only way to get it.'}
+            : 'You supply other companies, and they choose by facts. A good reputation wins customers, and the better it is, the faster word gets around. Good work is the only way to get it.'}
         </p>
         <Meter label="Level, up to 100" share={level / 100} text={String(Math.round(level))} tone="up" />
         <dl className="grid grid-cols-2 gap-x-6 gap-y-3 tabular-nums sm:grid-cols-3">
@@ -23,6 +23,11 @@ export function BrandCard({ brand }: { brand: BrandView }) {
           {premium !== null && (
             <Fact label="Your prices">
               {formatPercent(Math.abs(premium), 1)} {premium < 0 ? 'below' : 'above'} usual
+            </Fact>
+          )}
+          {word !== null && (
+            <Fact label="Word gets around">
+              {formatPercent(Math.abs(word), 0)} {word < 0 ? 'slower' : 'faster'}
             </Fact>
           )}
         </dl>

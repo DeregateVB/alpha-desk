@@ -3,6 +3,7 @@ import {
   BRAND_STRENGTH,
   MARKETING_SHARE,
   REPUTATION_STRENGTH,
+  REPUTATION_WORD,
   USUAL_BRAND,
 } from '../data/config'
 import { GOODS_BY_ID } from '../data/goods'
@@ -20,13 +21,15 @@ interface BrandKind {
   /** What a full level wins, as a log of sales, and as a share of the profit margin. */
   strength: number
   price: number
+  /** How much a good level speeds up word of mouth, see `getWordSpeed`. */
+  word: number
   /** Marketing does something, and the owner decides how much there is. */
   marketing: boolean
 }
 
 export const BRAND_KINDS = {
-  brand: { strength: BRAND_STRENGTH, price: BRAND_PRICE, marketing: true },
-  reputation: { strength: REPUTATION_STRENGTH, price: 0, marketing: false },
+  brand: { strength: BRAND_STRENGTH, price: BRAND_PRICE, word: 0, marketing: true },
+  reputation: { strength: REPUTATION_STRENGTH, price: 0, word: REPUTATION_WORD, marketing: false },
 } satisfies Record<string, BrandKind>
 
 export type BrandKindId = keyof typeof BRAND_KINDS
@@ -60,6 +63,13 @@ export const changeBrand = (company: CompanyState, mult: number): CompanyState =
 /** What makes customers prefer the company, as a log. Rivals are compared in `growth.ts`. */
 export const getBrandStrength = (company: CompanyState): number =>
   (BRAND_KINDS[getBrandKind(company)].strength * (getBrand(company).level - USUAL_BRAND)) / 100
+
+/**
+ * How fast customers tell each other about the company. 1 = usual. Few companies buy from
+ * suppliers and they all know each other, so there a good or bad name counts.
+ */
+export const getWordSpeed = (company: CompanyState): number =>
+  1 + (BRAND_KINDS[getBrandKind(company)].word * (getBrand(company).level - USUAL_BRAND)) / USUAL_BRAND
 
 /**
  * What it can ask above the usual price, or below 0 what it has to give up. It is

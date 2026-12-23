@@ -257,6 +257,8 @@ export interface DepartmentView {
 }
 
 export interface IndustryView extends IndustryDefinition {
+  /** Sells to other companies instead of to people. */
+  isSupplier: boolean
   /** What its costs are spent on, largest first. */
   inputs: { name: string; share: number }[]
 }
@@ -264,6 +266,7 @@ export interface IndustryView extends IndustryDefinition {
 export const getIndustryViews = (): IndustryView[] =>
   INDUSTRIES.map((industry) => ({
     ...industry,
+    isSupplier: !GOODS_BY_ID.get(industry.goodId)?.endProduct,
     inputs: [...(GOODS_BY_ID.get(industry.goodId)?.inputs ?? [])]
       .sort((a, b) => b.share - a.share)
       .map(({ goodId, share }) => ({ name: GOODS_BY_ID.get(goodId)?.name ?? goodId, share })),

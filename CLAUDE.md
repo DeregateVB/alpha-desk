@@ -203,6 +203,7 @@ Every company runs on the same model: the player's own, a subsidiary, a supplier
 - `listOwnCompany` takes it public once. Investors pay into the company's own account, never into the firm's. If more shares are ever sold later, leave the scarcity premium out of their price, or the firm could pay for the factory by bidding it up.
 - Fixed costs are in `getFactoryCosts`, which the effect source and the UI both read. A new cost is one entry there.
 - The skill of the manager sets how fast the company can grow. `LEADERSHIP` turns the skill into what workers get done.
+- Not built yet for suppliers: large customers with contracts of their own (a list on the company, read by `winCustomers`), and taking over a customer (a third `Relation` in `subsidiaries.ts`).
 - The `factory` scenario checks that every industry can live from its loan, and `key-people` that everyone is worth the wage in a large factory but not in a small one.
 
 **Working conditions.** `conditions.ts` holds the mood of the workers, cleanliness and what site upgrades do.
@@ -278,6 +279,7 @@ Every company runs on the same model: the player's own, a subsidiary, a supplier
 **Brands.** Every company has a level from 1 to 100. Makers of an `endProduct` have a brand, and everyone else a reputation as a supplier. `BRAND_KINDS` says what each brings.
 
 - Both win customers (`getBrandStrength` in `STRENGTH_SOURCES`). Only a brand changes prices (`premium` in `CompanyEffects`) and can be pushed by marketing.
+- A reputation also sets how fast word of mouth brings a factory new customers (`getWordSpeed`, by `word` in `BRAND_KINDS`). So a supplier lives from quality and filled orders, while an end product can use marketing.
 - The level moves slowly toward `getDeservedBrand`, which adds up `BRAND_SOURCES`: quality, marketing, filled orders and trust. A new cause is one entry, and the UI shows it by itself. Events hit the level at once with `brandMult`, and it comes back over time.
 - The premium compares with `usual`, the average for the same product, so brands move profit between companies and never lift the whole market. A company without `brand` counts as usual.
 - Usual marketing is part of `netMargin`, as with research. Leaders pick the `effort` with `decide`, and the player with `setMarketing`. More of it only helps products that are better than usual (`MARKETING_TRUTH`).
@@ -491,7 +493,7 @@ A bonus for a system that is not in the game yet is marked `dormant` in `BONUS_I
 
 **Good.** Append to `GOODS` in `src/data/goods.ts` with its recipe, and `endProduct` if people buy it, then use it in other recipes or as `product` of a stock. To remove one, take it out of all three.
 
-**Industry, site or factory manager.** Append to `INDUSTRIES`, `SITE_TIERS` or `MANAGER_CANDIDATES` in `src/data/`. The good of an industry must exist. Never rename or delete a shipped industry or site. Managers can go.
+**Industry, site or factory manager.** Append to `INDUSTRIES`, `SITE_TIERS` or `MANAGER_CANDIDATES` in `src/data/`. The good of an industry must exist. If it is no `endProduct`, the industry is a supplier start by itself, with a reputation instead of a brand. Never rename or delete a shipped industry or site. Managers can go.
 
 **Mine, farm or other source of a raw material.** Append to `MINES` in `src/data/mines.ts`. The good must be `raw`. One can be deleted at any time.
 

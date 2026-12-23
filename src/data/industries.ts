@@ -2,7 +2,8 @@ import type { IndustryDefinition } from '../types/game'
 
 /**
  * What the player's own company can make. The industries are different on purpose,
- * and some are simply better once they run. A new one needs a good from `GOODS`:
+ * and some are simply better once they run. A good that is no `endProduct` makes it a
+ * supplier, which lives from its reputation (`BRAND_KINDS`). A new one needs a good from `GOODS`:
  * its recipe decides which prices hurt, and how much work people do. Never rename
  * or remove a shipped id, because saved companies refer to it.
  *
@@ -44,6 +45,30 @@ export const INDUSTRIES: readonly [IndustryDefinition, ...IndustryDefinition[]] 
     dirtLoss: 0.08,
     permitTimeMult: 1,
     line: { name: 'Press line', cost: 420_000, revenueAnnual: 1_500_000, area: 250, upkeepAnnual: 30_000, buildDays: 12 },
+  },
+  {
+    id: 'paper',
+    name: 'Packaging',
+    description: 'Supplies nearly everyone with wood and paper. Cheap lines that need a lot of space, and trucks for bulky goods.',
+    goodId: 'paper',
+    netMargin: 0.19,
+    foundingLoan: 1_500_000,
+    marketAnnual: 300_000_000,
+    dirtLoss: 0.05,
+    permitTimeMult: 1,
+    line: { name: 'Paper line', cost: 260_000, revenueAnnual: 1_300_000, area: 450, upkeepAnnual: 25_000, buildDays: 8 },
+  },
+  {
+    id: 'chips',
+    name: 'Computer chips',
+    description: 'Supplies the makers of electronics. High margins, but the dearest lines for their size, and dirt ruins more than anywhere else.',
+    goodId: 'chips',
+    netMargin: 0.3,
+    foundingLoan: 9_000_000,
+    marketAnnual: 1_500_000_000,
+    dirtLoss: 0.45,
+    permitTimeMult: 1.5,
+    line: { name: 'Wafer line', cost: 3_200_000, revenueAnnual: 5_000_000, area: 400, upkeepAnnual: 220_000, buildDays: 35 },
   },
   {
     id: 'electronics',
