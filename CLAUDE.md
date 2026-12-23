@@ -124,6 +124,7 @@ Engine functions are pure: they return a new state and never mutate the one they
 | `src/engine/items.ts` | Personal items: what is counted for each person, and which items they have and use |
 | `src/engine/experience.ts`, `moments.ts` | What a level needs and brings, teaching, and rare special moments at work |
 | `src/engine/skillTree.ts` | Skill points, learning, resets and plans |
+| `src/engine/skillLines.ts` | The branch that a person only finds in themselves at work |
 | `src/engine/macro.ts` | Market regimes and the forecast of the next shift |
 | `src/engine/automation.ts` | The rule engine: cadence, triggers, sizing, orders, log |
 | `src/engine/automationRule.ts` | Checks and facts of one rule, shared by actions, saves and UI |
@@ -600,10 +601,24 @@ Levels run to 99 for everyone who learns: the staff, key people in a factory and
 - A step is a perk with a `cost`. `modifiers` change the person, `firmModifiers` count for the whole firm while they are at work, and `factoryModifiers` for the factory they work in.
 - `skillTree.ts` works for any `Learner`, and `SkillTree.tsx` for any tree view. Each kind of person only needs its own actions, reset price and place to keep the state.
 - The last step of a branch is a `mastery`. A plan learns it only after the ordinary steps of all its branches.
+- A `fork` in the data is a choice: steps in a row with the same `choice`, of which a person learns one. All ways of a fork cost the same. `getStages` groups them, and `getPaths` lists every way through a branch. Never loop over `steps` to see what someone could learn.
+- At a fork a plan goes the person's own way (`getOwnPath`), always the same for one person. Whoever plans for others asks for it too. The player can pick the other way by hand.
+- Points stay as rare as before, although the trees grow. More choice comes from more to pick from, not from more power.
 - Points are never saved. They follow from the level (`getPointsAt`), less the learned steps, so a deleted step gives its points back.
 - No branch may be the best everywhere. Give each a situation in its `description`, and a downside to its strongest steps. The `skill-trees` scenario checks this for traders, and `factory-trees` for a factory. `office-trees` does it for the others in the office.
 - A `skillPlan` lists branches, and `followPlan` spends points in that order. `state.skillPlans` holds the plan that new people of a role start with. A person that the player may not control, such as the staff of a subsidiary, only needs a plan that someone else picks.
 - `resetSkillBranch` is expensive on purpose, and switches the plan off.
+
+**Skill lines.** One more branch that everyone finds in themselves at work (`SKILL_LINES` in `src/data/skillLines.ts`). It is unknown when hiring, and shows between `LINE_LEVELS`.
+
+- Which line, and when, follows from the id of a person and their job (`skillLines.ts`). So nothing is saved before. Once found, it is written into `line`, and new lines change nobody.
+- `findOutLine` is the only place that uses the hidden part. The UI only says that there is something (`hasHiddenLine`).
+- `getOwnBranches` is the tree of the job plus the line. Ask it for a person, and `getSkillTree` for a job.
+- A line is an extra way to spend the same points, so nobody has to use it. Lines may do what no tree does, such as luck with special moments, or help beyond the own job.
+- Whoever becomes a CEO finds another line, because a new job brings out another side.
+- The `skill-lines` scenario checks that no line of a trader is a money machine. The other jobs have no such check yet.
+- To remove them, delete the two files, `line`, `findOutLine` in the stages, the `lineFound` journal kind, the scenario and what the compiler then finds.
+- Not built yet: personnel staff who get a guess of the line early, a price for known lines, news about lines of people in the factory, more than one line per person, and forks for the jobs in a factory other than the manager and the leaders.
 
 ## Born traits
 
@@ -824,6 +839,8 @@ Peter's rule: everything gets a hint on hover and a page in the wiki that also t
 **Something traders react to.** Append to `SIGNALS` in `src/engine/signals.ts`. For something new they can do, such as selling short, add an `OrderSource` to `ORDER_SOURCES` in `src/engine/desk.ts` and carry it out in `placeOrder`. Both can be deleted again without touching anything else.
 
 **Skill step or branch.** Append to a tree in `src/data/skillTrees.ts`. Both can be deleted at any time. For a new kind of effect, add a key to `PersonModifiers`, `BASE_PERSON_MODIFIERS` and `PERSON_BONUS_LABELS`, then use it where it counts. For a factory, that is `FactoryModifiers`, `BASE_FACTORY_MODIFIERS` and `FACTORY_BONUS_LABELS`. A new role or job gets its tree in `SKILL_TREES`, and a job also its situations in the `factory-trees` scenario.
+
+**Skill line.** Append to `SKILL_LINES` in `src/data/skillLines.ts`, with the jobs that can have it. One can be deleted at any time, and whoever had it finds another one.
 
 **Something that opens at a level.** Append to `LEVEL_REWARDS` in `src/data/experience.ts`. For a new kind of reward, add a field to `LevelReward` and read it in `experience.ts`. An entry can be deleted at any time.
 

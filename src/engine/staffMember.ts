@@ -38,6 +38,7 @@ export function createStaffMember(
     items: [],
     feats: {},
     skillPlan: [],
+    line: null,
     level: 1,
     xp: 0,
     studentId: null,

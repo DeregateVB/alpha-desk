@@ -64,7 +64,8 @@ export function getScoutSkill(member: StaffMember): number {
   for (const [key, weight] of Object.entries(SCOUT_SKILLS)) {
     skill += weight * (member.skills[key as keyof StaffSkills] ?? 0)
   }
-  const output = getOutput(member) * getPersonModifiers(member).researchMult
+  const { researchMult, scoutMult } = getPersonModifiers(member)
+  const output = getOutput(member) * researchMult * scoutMult
   return Math.min(MAX_SKILL, Math.max(MIN_SKILL, skill * output))
 }
 

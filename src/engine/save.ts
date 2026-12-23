@@ -151,6 +151,7 @@ import { createRecruits } from './recruits'
 import { getReserveError } from './reserve'
 import { LEADER_ROLE, LED_REGIONS } from './regions'
 import { saveStorage } from './saveStorage'
+import { readLine } from './skillLines'
 import { cleanPlan } from './skillTree'
 import { createStaffMember, isValidAssignment } from './staffMember'
 import { createInitialState, SAVE_VERSION } from './state'
@@ -369,7 +370,8 @@ function hydrateStaff(raw: unknown, accounts: Accounts, market: Market): StaffMe
       traits: readTraits(saved.traits, candidate),
       ...cleanItems(saved.items, hydratePerks(saved.perks), fresh.role, level),
       feats: hydrateFeats(saved.feats),
-      skillPlan: cleanPlan(saved.skillPlan, fresh.role),
+      line: readLine(saved.line),
+      skillPlan: cleanPlan(saved.skillPlan, { role: fresh.role, line: readLine(saved.line) }),
       level,
       xp: toNumber(saved.xp, 0, 0),
       studentId: typeof saved.studentId === 'string' ? saved.studentId : null,
@@ -408,7 +410,7 @@ function hydrateSkillPlans(raw: unknown): GameState['skillPlans'] {
   const saved = toRecord(raw)
   const plans: GameState['skillPlans'] = {}
   for (const { id } of Object.values(ROLES)) {
-    const plan = cleanPlan(saved[id], id)
+    const plan = cleanPlan(saved[id], { role: id })
     if (plan.length > 0) plans[id] = plan
   }
   return plans
@@ -1075,7 +1077,7 @@ function hydrateKeyPeople(
 
 /** People from before skill trees start at level 1. */
 function hydrateKeyPerson(raw: unknown, role: string): KeyPerson | null {
-  const { id, name, traits, skill, salaryAnnual, level, xp, perks, skillPlan, mind } = toRecord(raw)
+  const { id, name, traits, skill, salaryAnnual, level, xp, perks, line, skillPlan, mind } = toRecord(raw)
   if (typeof id !== 'string' || typeof name !== 'string') return null
   return {
     id,
@@ -1087,7 +1089,8 @@ function hydrateKeyPerson(raw: unknown, role: string): KeyPerson | null {
     xp: toNumber(xp, 0, 0),
     traits: readTraits(traits, { id, role }),
     perks: hydratePerks(perks),
-    skillPlan: cleanPlan(skillPlan, role),
+    line: readLine(line),
+    skillPlan: cleanPlan(skillPlan, { role, line: readLine(line) }),
     ...(isRecord(mind) && { mind: hydrateMind(mind) }),
   }
 }

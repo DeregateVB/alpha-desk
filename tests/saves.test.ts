@@ -19,6 +19,7 @@ import { SECTORS } from '../src/data/sectors'
 import { REGIONS } from '../src/data/regions'
 import { SITE_TIERS } from '../src/data/sites'
 import { SITE_UPGRADES } from '../src/data/siteUpgrades'
+import { SKILL_LINES } from '../src/data/skillLines'
 import { SKILL_TREES } from '../src/data/skillTrees'
 import { ARCHETYPES_BY_ID, STAFF_CANDIDATES } from '../src/data/staff'
 import { WISHES } from '../src/data/wishes'
@@ -115,7 +116,7 @@ const REGISTRIES: Record<string, readonly string[]> = {
   archetypes: [...ARCHETYPES_BY_ID.keys()],
   'staff candidates': getIds(STAFF_CANDIDATES),
   perks: getIds(PERKS),
-  'skill branches': Object.values(SKILL_TREES).flatMap(({ branches }) => getIds(branches)),
+  'skill branches': [...Object.values(SKILL_TREES).flatMap(({ branches }) => getIds(branches)), ...getIds(SKILL_LINES)],
   'office tiers': getIds(OFFICE_TIERS),
   equipment: getIds(EQUIPMENT),
   'rule triggers': Object.keys(TRIGGERS),

@@ -1,10 +1,9 @@
 import { OFFICE_TIERS } from '../../src/data/offices'
 import { ROLES } from '../../src/data/roles'
 import { createStaffMember } from '../../src/engine/staffMember'
-import { getSkillTree } from '../../src/engine/skillTree'
 import type { StaffRole } from '../../src/types/game'
 import { burnoutsPerYear, returnPerYear, worstFall } from '../measures'
-import { BRANCH_LEVEL, createGame, createTestPerson, pickTeam, withStaff } from '../setups'
+import { BRANCH_LEVEL, getWaysToLearn, createGame, createTestPerson, pickTeam, withStaff } from '../setups'
 import { isNumber, mean } from '../statistics'
 import type { Check, Scenario, Variant } from '../types'
 
@@ -32,16 +31,17 @@ const SITUATIONS: readonly Situation[] = [
 
 const groups = SITUATIONS.map((situation, i) => ({
   situation,
-  choices: [{ id: 'none', name: 'nothing learned', steps: [] }, ...getSkillTree(situation.role).branches].map(
-    ({ id, name, steps }) => ({ name, variant: createVariant(situation, `${i}-${id}`, name, steps) }),
-  ),
+  choices: getWaysToLearn(situation.role).map(({ id, branch, name, perks }) => ({
+    branch,
+    variant: createVariant(situation, `${i}-${id}`, name, perks),
+  })),
 }))
 
 function createVariant(
   { role, label, cash, skill, traders, officeId }: Situation,
   id: string,
   name: string,
-  steps: readonly { id: string }[],
+  perks: string[],
 ): Variant {
   return {
     id,
@@ -58,7 +58,7 @@ function createVariant(
       const person = {
         ...createTestPerson(role, skill),
         level: BRANCH_LEVEL,
-        perks: steps.map((step) => step.id),
+        perks,
       }
       return withStaff({ ...game, office: { ...game.office, tierId: officeId } }, ...team, person)
     },
@@ -72,7 +72,7 @@ const checks: Check[] = [...new Set(SITUATIONS.map(({ role }) => role))].map((ro
     const averages = choices.map(({ variant }) =>
       mean(results(variant.id, returnPerYear.id).filter(isNumber)),
     )
-    return choices[averages.indexOf(Math.max(...averages))]?.name ?? ''
+    return choices[averages.indexOf(Math.max(...averages))]?.branch ?? ''
   })
   const list = own.map(({ situation }, i) => `${winners[i]} (${situation.label})`).join(', ')
   return {

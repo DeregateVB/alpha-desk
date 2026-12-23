@@ -19,6 +19,7 @@ export const FEATURES = {
   hiddenSides: { name: 'Hidden perks and HR', whenOff: 'Nobody has secrets, and HR managers have nothing to do.' },
   wishes: { name: 'Wishes', whenOff: 'Nobody follows what the player asks for.' },
   skillTrees: { name: 'Skill trees', whenOff: 'Learned steps do nothing.' },
+  skillLines: { name: 'Skill lines', whenOff: 'Nobody finds a new side at work, and what was learned in one does nothing.' },
   equipment: { name: 'Office gear', whenOff: 'Gear gives no bonus and costs nothing.' },
   cleanliness: { name: 'Clean office', whenOff: 'The office stays as clean as usual, without cleaners.' },
   automation: { name: 'Automation', whenOff: 'Rules place no orders.' },

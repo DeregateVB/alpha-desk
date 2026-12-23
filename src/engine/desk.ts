@@ -485,7 +485,7 @@ function paySlip(
   const account = getAccount(state, accountId)
   if (!account) return state
   const execution = (trader.skills.execution ?? MIN_SKILL) * getOutput(trader)
-  const slip = Math.min(Math.max(0, account.cash), amount * readCurve(ORDER_SLIP, execution))
+  const slip = Math.min(Math.max(0, account.cash), amount * readCurve(ORDER_SLIP, execution) * getPersonModifiers(trader).slipMult)
   return slip > 0 ? setAccount(state, { ...account, cash: account.cash - slip }) : state
 }
 
