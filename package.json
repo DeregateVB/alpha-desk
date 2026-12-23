@@ -7,6 +7,7 @@
     "dev": "vite",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
+    "balance": "node balance/run.js",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview"
   },
