@@ -63,6 +63,7 @@ Engine functions are pure: they return a new state and never mutate the one they
 | `src/engine/staffMember.ts` | Facts about one person, shared by stages, actions and UI |
 | `src/engine/office.ts` | Facts about the office and gear: seats, slots, levels, resale |
 | `src/engine/accounts.ts` | Separate pots of money |
+| `src/engine/reserve.ts` | Cash that traders and rules leave alone |
 | `src/engine/worth.ts` | What an account has, stakes included |
 | `src/engine/scouting.ts`, `scoutingView.ts` | Hidden gems: how analysts find unknown companies, and derived values |
 | `src/engine/stakes.ts` | Parts of companies without a stock |
@@ -191,6 +192,7 @@ In AFK mode `runAfkTick` runs instead of all of these.
 - An account has its own cash, holdings, dividends, DRIP choices, debt and totals. Staff and automation rules name theirs in `accountId`.
 - `buyAsset`, `sellAsset` and `toggleDrip` take an account id and use the firm by default. The office, its gear and hiring belong to the firm.
 - `sellAsset` sells only what no trader looks after. Read the player's own part with `getFreeHolding`, never from `holdings`.
+- `reserve` is cash that nothing invests by itself. Whatever buys on its own reads `getInvestable(...).cash` in `reserve.ts`, never `account.cash`. Costs and the player's own purchases may use it. A reserve of 0 changes nothing. Not built yet: saving for one chosen upgrade (a third `unit` of `CashReserve`), and a reserve for the hedge fund in the UI (the engine has it for every account).
 - `getAccount` returns undefined for an unknown id. Never fall back to the firm, or money lands in the wrong pot.
 
 ## Market model
@@ -541,7 +543,7 @@ A bonus for a system that is not in the game yet is marked `dormant` in `BONUS_I
 - Signals say what is true, `ORDER_SOURCES` lists what a trader could do, `decide` picks, and `placeOrder` carries it out with `buyAsset` and `sellLot`.
 - Signals are forces seen from the other side. A force moves the price, and a signal says how far it still has to go. Traders ignore a force that has no signal.
 - `state.desk.positions` only says who looks after which shares. The shares are normal holdings, so dividends and net worth need not know. When a trader leaves, they become the player's.
-- A budget is a share of cash plus the trader's own positions, capped by `bookLimit` times level.
+- A budget is any share of the free cash plus the trader's own positions, capped by `bookLimit` times level. So traders share what is there, and none of them can use up the last dollar.
 - A clumsy order costs extra, by `execution` (`ORDER_SLIP`, paid in `paySlip`). Luck cannot hide it, so it is what makes low levels felt. To remove it, delete both.
 - `TRADER_STYLES` puts the skill curves into words for the trader card. Keep them true when a curve changes.
 - The skill curves and `DESK_...` constants were tuned together. `tests/desk.test.ts` checks that more skill makes clearly more money.

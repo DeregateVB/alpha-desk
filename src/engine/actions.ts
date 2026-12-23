@@ -36,6 +36,7 @@ import type {
   AssetDefinition,
   AssetId,
   AutomationRule,
+  CashReserve,
   ClientJob,
   ClientResult,
   CompanyId,
@@ -87,6 +88,7 @@ import {
 } from './factory'
 import { canServe, findJobOf, getClientAssignment, getPay, getStanding, isOver } from './clients'
 import { createFund, getBenchmarkPrice, getFundOffer, payFees } from './fund'
+import { getReserveError } from './reserve'
 import { record } from './journal'
 import {
   changeKeyPerson,
@@ -368,7 +370,7 @@ export function moveStaff(state: GameState, staffId: string, accountId: AccountI
   return updateStaff(releasePositions(state, staffId), staffId, (m) => ({ ...m, accountId }))
 }
 
-/** How much of the account's money a trader may invest. 0 = no new purchases. */
+/** Share of the cash outside the reserve, plus their own trades, that a trader may invest. 0 = no new purchases. */
 export function setTraderBudget(state: GameState, staffId: string, share: number): ActionResult {
   if (!Number.isFinite(share) || share < 0 || share > 1) return fail('Pick between 0% and 100%.')
   if (findJobOf(state, staffId)) return fail(ON_LOAN)
@@ -376,6 +378,14 @@ export function setTraderBudget(state: GameState, staffId: string, share: number
     ...member,
     mandate: { ...member.mandate, budgetShare: share },
   }))
+}
+
+/** Cash of an account that traders and rules leave alone. */
+export function setReserve(state: GameState, accountId: AccountId, reserve: CashReserve): ActionResult {
+  const account = getAccount(state, accountId)
+  if (!account) return fail('There is no such account.')
+  const error = getReserveError(reserve)
+  return error ? fail(error) : ok(setAccount(state, { ...account, reserve }))
 }
 
 export function toggleStaffRest(state: GameState, staffId: string): ActionResult {

@@ -11,7 +11,6 @@ import {
   toggleStaffRest,
 } from '../engine/actions'
 import {
-  BUDGET_OPTIONS,
   type AssignmentOption,
   type StaffStatus,
   type StaffView,
@@ -20,8 +19,9 @@ import {
 import { gameStore } from '../engine/store'
 import type { AssignmentScope } from '../types/game'
 import { ConfirmButton } from './ConfirmButton'
-import { formatMinuteRate, formatMoney, formatPercent, formatSigned } from './format'
+import { formatMinuteRate, formatMoney, formatSigned } from './format'
 import { Meter } from './Meter'
+import { NumberField } from './NumberField'
 import { PersonalItems } from './PersonalItems'
 import { Potential } from './Potential'
 import { SkillBars } from './SkillBars'
@@ -177,32 +177,21 @@ function AssignmentSelect({ member, value, options }: StaffCardProps & { value: 
 
 /** How much a trader may invest, and what they have made of it. */
 function TraderDesk({ member, desk }: { member: StaffView; desk: TraderDeskView }) {
-  const id = useId()
   return (
     <div className="flex flex-col gap-3 text-xs">
       <p>
         <span className="font-semibold">{desk.style.name}.</span>{' '}
         <span className="text-muted">{desk.style.description}</span>
       </p>
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-        <label htmlFor={id} className="w-28 shrink-0 text-muted">May invest</label>
-        <select
-          id={id}
-          value={desk.budgetShare}
-          onChange={(event) => {
-            const share = Number(event.target.value)
-            gameStore.dispatch((s) => setTraderBudget(s, member.id, share))
-          }}
-          className="rounded border border-line bg-raised px-2 py-1.5"
-        >
-          {BUDGET_OPTIONS.map((share) => (
-            <option key={share} value={share}>
-              {share === 0 ? 'Nothing new' : `${formatPercent(share, 0)} of cash`}
-            </option>
-          ))}
-        </select>
-        <span className="text-muted tabular-nums">
-          {formatMoney(desk.invested)} of {formatMoney(desk.limit)} invested
+      <div className="flex flex-wrap items-end gap-x-3 gap-y-1">
+        <NumberField
+          field={desk.budget}
+          onCommit={(percent) =>
+            gameStore.dispatch((s) => setTraderBudget(s, member.id, percent / 100))
+          }
+        />
+        <span className="leading-8 text-muted tabular-nums">
+          of free cash, {formatMoney(desk.invested)} of {formatMoney(desk.limit)} invested
           {desk.atBookLimit && ' (more with higher level)'}
         </span>
       </div>
