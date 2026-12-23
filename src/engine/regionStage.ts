@@ -31,6 +31,7 @@ import {
 } from './factory'
 import { getHandledGrowth } from './growth'
 import { record } from './journal'
+import { getInsight } from './insight'
 import { createKeyPerson, getKeyHireCost, getKeyPersonIn, MANAGER_SLOT } from './keyPeople'
 import { createMind, explain, followTrust, getLeanings } from './minds'
 import { getMainSite, getPlantName } from './plants'
@@ -39,6 +40,7 @@ import { getRegionSites, getRegionState, LED_REGIONS } from './regions'
 import { getSkillTree } from './skillTree'
 import { getYearlyWorth, withPerson } from './teamWorth'
 import { onlyOn } from './switches'
+import { getBornTraits, getKnownTraits } from './traits'
 
 /**
  * What the leader of a region does on their own: fills the jobs that nobody has in the
@@ -85,7 +87,10 @@ function fillSeat(
   )
   const highest = Math.max(0, ...candidates.map(({ salaryAnnual }) => salaryAnnual))
   const options = candidates.map((candidate): Option<FactoryManager> => {
-    const person = createKeyPerson(candidate, slot)
+    // Nobody can count on what a candidate does not say.
+    const born = { id: candidate.id, traits: getBornTraits({ ...candidate, role: slot }) }
+    const traits = getKnownTraits(born, getInsight(state, candidate.id)).map(({ id }) => id)
+    const person = createKeyPerson({ ...candidate, traits }, slot)
     const { salaryAnnual } = candidate
     const gain = getYearlyWorth(state, withPerson(company, factory, slot, siteId, person)) - today
     return {

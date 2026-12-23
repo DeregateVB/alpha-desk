@@ -379,11 +379,9 @@ function Candidates({ candidates, onHire }: CandidatesProps) {
                 </button>
               </td>
             </tr>
-            {traits.length > 0 && (
-              <tr>
-                <td colSpan={4} className="pb-3"><Traits traits={traits} /></td>
-              </tr>
-            )}
+            <tr>
+              <td colSpan={4} className="pb-3"><Traits traits={traits} /></td>
+            </tr>
             </Fragment>
           ))}
         </tbody>

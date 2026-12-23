@@ -1,6 +1,7 @@
 import { formatBonus, formatDays, formatPercent, formatWholeMoney } from '../components/format'
 import {
   BURNOUT_OUTPUT_LOSS,
+  INSIGHT_FULL_DAYS,
   MIN_MORALE_OUTPUT,
   PEOPLE_PER_CLEANER,
   RESEARCH_MAX_BOOST,
@@ -116,6 +117,27 @@ export const PEOPLE = {
     list: getSkills('officeManager'),
     tab: 'staff',
     related: ['cleanliness', 'burnout'],
+  },
+  hrManager: {
+    title: 'HR manager',
+    needs: 'role:hrManager',
+    short: 'Talks to your team and to people who look for a job, and finds out how good they really are.',
+    more: ['Every talk also brings an opinion of what is still unknown. It can be wrong, above all from a weak HR manager.'],
+    sums: ['One talk is worth many days of working together, and more with more skill.', ...getSpecials('hrManager')],
+    list: getSkills('hrManager'),
+    tab: 'staff',
+    related: ['knowing', 'potential', 'perks'],
+  },
+  knowing: {
+    title: 'How well you know someone',
+    needs: 'feature:hiddenSides',
+    short: 'People say what you want to hear. How good or bad they are at something may only show at work.',
+    sums: [
+      `Working together shows more with time. After ${formatDays(INSIGHT_FULL_DAYS)} you know everything about a person.`,
+      'The price follows only from what a person tells you. Whoever finds out more gets great people cheaply.',
+    ],
+    tab: 'staff',
+    related: ['hrManager', 'perks', 'potential'],
   },
   recruits: {
     title: 'People who look for a job',

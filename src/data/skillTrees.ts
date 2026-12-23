@@ -332,6 +332,12 @@ const CLEAN_HOUSE: SkillBranch = {
       modifiers: { cleaningMult: 1.6 },
       firmModifiers: { moraleOffset: -0.01 },
     }),
+    mastery({
+      id: 'hr-reads-the-room',
+      name: 'Reads the room',
+      description: 'Knows what someone is like before they sit down. That is hard to switch off.',
+      modifiers: { insightMult: 1.6, burnoutRateMult: 1.15 },
+    }),
   ],
 }
 
@@ -368,6 +374,71 @@ const GOOD_HOST: SkillBranch = {
       description: 'People come here to feel better, whatever the floor looks like.',
       modifiers: { cleaningMult: 0.8, salaryMult: 1.15 },
       firmModifiers: { moraleOffset: 0.04, burnoutRateMult: 0.88 },
+    }),
+  ],
+}
+
+/** Pays off while the player looks for new people. */
+const SHARP_QUESTIONS: SkillBranch = {
+  id: 'hr-sharp-questions',
+  name: 'Sharp questions',
+  description: 'More comes out of each talk. Best while you look for new people.',
+  steps: [
+    step(1, {
+      id: 'hr-second-question',
+      name: 'Second question',
+      description: 'The first answer was practised. The second one was not.',
+      modifiers: { insightMult: 1.2 },
+    }),
+    step(2, {
+      id: 'hr-old-bosses',
+      name: 'Calls old bosses',
+      description: 'Knows people in every firm in town, and calls them all.',
+      modifiers: { insightMult: 1.3, burnoutRateMult: 1.1 },
+    }),
+    step(3, {
+      id: 'hr-open-book',
+      name: 'Open book',
+      description: 'People leave the room and wonder why they said all that. The team is a bit careful now.',
+      modifiers: { insightMult: 1.5 },
+      firmModifiers: { moraleOffset: -0.01 },
+    }),
+  ],
+}
+
+/** Pays off once the team is complete. */
+const OPEN_DOOR: SkillBranch = {
+  id: 'hr-open-door',
+  name: 'Open door',
+  description: 'Looks after the people who are here already. Best once your team is complete.',
+  steps: [
+    step(1, {
+      id: 'hr-birthday-list',
+      name: 'Birthday list',
+      description: 'Nobody is forgotten.',
+      modifiers: {},
+      firmModifiers: { moraleOffset: 0.01 },
+    }),
+    step(2, {
+      id: 'hr-first-aid',
+      name: 'First aid talk',
+      description: 'Sees who is tired before they do. That leaves less time for candidates.',
+      modifiers: { insightMult: 0.9 },
+      firmModifiers: { burnoutRateMult: 0.94 },
+    }),
+    step(3, {
+      id: 'hr-good-place',
+      name: 'A good place to work',
+      description: 'People learn from each other, and stay longer in the evening than anyone asked for.',
+      modifiers: { salaryMult: 1.2, insightMult: 0.9 },
+      firmModifiers: { traderXpMult: 1.08, analystXpMult: 1.08, moraleOffset: 0.02 },
+    }),
+    mastery({
+      id: 'hr-one-big-family',
+      name: 'One big family',
+      description: 'The team looks after itself. Nobody likes to ask family the hard questions.',
+      modifiers: { insightMult: 0.8, salaryMult: 1.15 },
+      firmModifiers: { moraleOffset: 0.03, burnoutRateMult: 0.92 },
     }),
   ],
 }
@@ -1234,6 +1305,7 @@ export const SKILL_TREES: Readonly<Record<string, SkillTree>> = {
   analyst: { branches: [DEEP_RESEARCH, MENTOR, SYSTEMS] },
   riskOfficer: { branches: [SAFETY_NET, SHARP_EYE] },
   officeManager: { branches: [CLEAN_HOUSE, GOOD_HOST] },
+  hrManager: { branches: [SHARP_QUESTIONS, OPEN_DOOR] },
   manager: { branches: [EXPANSION, ALL_ROUNDER, LEAN_OFFICE] },
   leader: { branches: [NEW_FRONTIER, ONE_OF_US, TIGHT_BOOKS] },
   floor: { branches: [STRONG_TEAM, MACHINES] },

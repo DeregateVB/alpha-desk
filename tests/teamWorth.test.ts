@@ -1,10 +1,12 @@
 import { expect, test } from 'vitest'
 import { createTestFactory } from '../balance/setups'
 import { KEY_CANDIDATES, KEY_POSTS } from '../src/data/keyPeople'
+import { TRAITS } from '../src/data/traits'
 import { dismissKeyPerson, hireKeyPerson } from '../src/engine/actions'
 import { getMainCompany } from '../src/engine/factory'
 import { getFactoryView } from '../src/engine/factoryView'
-import { getKeySalary, getSeats, MANAGER_SLOT } from '../src/engine/keyPeople'
+import { createInsight, knowEveryone } from '../src/engine/insight'
+import { getKeySalary, changeKeyPerson, getSeats, MANAGER_SLOT } from '../src/engine/keyPeople'
 import { getPersonWork, getYearlyWorth } from '../src/engine/teamWorth'
 import type { GameState } from '../src/types/game'
 import { runDays } from './helpers'
@@ -26,7 +28,7 @@ function createCompany(lines: number): GameState {
 }
 
 test('what someone is worth is what the company loses without them', () => {
-  const state = createCompany(40)
+  const state = knowEveryone(createCompany(40))
   const main = getMainCompany(state)
   if (!main) throw new Error('No company')
   const seats = getSeats(main.factory)
@@ -59,4 +61,20 @@ test('the player sees it on every job that somebody has', () => {
       expect(salaryAnnual).toBeGreaterThan(0)
     }
   }
+})
+
+test('it does not give away what is hidden about a person', () => {
+  const secret = TRAITS.find(({ isSecret, roles, factoryModifiers }) =>
+    isSecret && factoryModifiers && (!roles || roles.includes('floor')))
+  const state = createCompany(40)
+  const main = getMainCompany(state)
+  if (!main || !secret) throw new Error('No company or secret')
+  const show = (traits: string[]) => {
+    const factory = changeKeyPerson(main.factory, 'floor', (person) => ({ ...person, traits }), 1)
+    const changed = { ...state, insight: createInsight(1), companies: { ...state.companies, [main.id]: { ...main.company, factory } } }
+    return [changed, knowEveryone(changed)].map((s) => getPersonWork(s, 'floor', 1))
+  }
+  const [stranger, friend] = show([secret.id])
+  expect(friend).not.toEqual(stranger)
+  expect(stranger).toEqual(show([])[0])
 })

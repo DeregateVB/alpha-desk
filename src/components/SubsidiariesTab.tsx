@@ -333,11 +333,9 @@ function Successors({ company }: { company: SubsidiaryView }) {
                   )}
                 </td>
               </tr>
-              {person.traits.length > 0 && (
-                <tr>
-                  <td colSpan={5} className="pb-3"><Traits traits={person.traits} /></td>
-                </tr>
-              )}
+              <tr>
+                <td colSpan={5} className="pb-3"><Traits traits={person.traits} /></td>
+              </tr>
               </Fragment>
             ))}
           </tbody>

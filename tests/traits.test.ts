@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { TICKS_PER_DAY, VISITOR_STAY_DAYS } from '../src/data/config'
+import { INSIGHT_FULL_DAYS, TICKS_PER_DAY, VISITOR_STAY_DAYS } from '../src/data/config'
 import { KEY_POSTS } from '../src/data/keyPeople'
 import { MANAGEMENT_POSTS } from '../src/data/management'
 import { ROLES } from '../src/data/roles'
@@ -22,7 +22,7 @@ import { migrateSave } from '../src/engine/save'
 import { getStaffTabView } from '../src/engine/selectors'
 import { forgetBranch, getSkillTree } from '../src/engine/skillTree'
 import { createInitialState } from '../src/engine/state'
-import { drawTraits, getBornTraits, findStarTrait, getPossibleTraits, getTraitPriceMult } from '../src/engine/traits'
+import { drawTraits, getBornTraits, findStarTrait, getPossibleTraits, getShowDay, getTraitPriceMult } from '../src/engine/traits'
 import type { GameState, StaffMember, TraitRarity } from '../src/types/game'
 import saveV4 from './save-v4.json'
 
@@ -156,8 +156,13 @@ test('people from an old save get traits, the same ones with every load', () => 
 })
 
 test('a better trait makes hiring dearer, and a flaw cheaper', () => {
-  const priceOf = (rarity: TraitRarity) =>
-    getTraitPriceMult({ traits: TRAITS.filter((t) => t.rarity === rarity).slice(0, 1).map(({ id }) => id) })
+  const priceOf = (rarity: TraitRarity) => {
+    const trait = TRAITS.find((t) => t.rarity === rarity)
+    if (!trait) throw new Error(rarity)
+    // Someone who talks about it, because the price only follows what a person tells.
+    const id = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'].find((name) => getShowDay({ id: name }, trait) === 0)
+    return getTraitPriceMult({ id: id ?? '', traits: [trait.id] })
+  }
   expect(priceOf('flaw')).toBeLessThan(1)
   expect(priceOf('common')).toBeGreaterThan(1)
   expect(priceOf('rare')).toBeGreaterThan(priceOf('common'))
@@ -184,7 +189,9 @@ test('a legendary recruit is news and stays long enough to be seen', () => {
 })
 
 test('the player sees the traits of candidates and staff', () => {
-  const view = getStaffTabView(hired(['rainmaker']))
-  expect(view.members[0]?.traits[0]).toMatchObject({ name: 'Rainmaker', rarityName: 'Legendary' })
-  for (const candidate of view.candidates) expect(candidate.traits.length).toBeGreaterThan(0)
+  const state = hired(['rainmaker'])
+  const known = { ...state, insight: { ...state.insight, days: { 'trader-mina-park': INSIGHT_FULL_DAYS } } }
+  const view = getStaffTabView(known)
+  expect(view.members[0]?.traits.traits[0]).toMatchObject({ name: 'Rainmaker', rarityName: 'Legendary' })
+  for (const candidate of view.candidates) expect(candidate.traits.known).toBe(0)
 })
