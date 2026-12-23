@@ -2,6 +2,7 @@ import { OFFICE_TIERS } from '../data/offices'
 import type { AssetId, AssetState, GameState } from '../types/game'
 import { createFirmAccount } from './accounts'
 import { createAutomationState } from './automationRule'
+import { createBriefing } from './briefing'
 import { createCompanies } from './company'
 import { createDeskState } from './positions'
 import { createEventsState } from './events'
@@ -28,7 +29,7 @@ export function createInitialState(seed: number = Date.now()): GameState {
   }
   for (const def of stocks) addAsset(def.id, clampPrice(def, def.price))
   for (const def of etfs) addAsset(def.id, computeEtfPrice(def, assets, byId))
-  const state: GameState = {
+  const state: Omit<GameState, 'briefing'> = {
     saveVersion: SAVE_VERSION,
     tick: 0,
     rngState: seed >>> 0,
@@ -55,5 +56,6 @@ export function createInitialState(seed: number = Date.now()): GameState {
     journal: [],
     automation: createAutomationState(),
   }
-  return foundStartingCompanies(state, seed)
+  const founded = foundStartingCompanies(state, seed)
+  return { ...founded, briefing: createBriefing(founded) }
 }

@@ -63,13 +63,13 @@ export function getFundOffer(state: GameState): FundOffer {
 }
 
 /** What belongs to the investors: everything in the fund, less the fees it owes. */
-export function getFundWorth(state: GameState): number {
+export function getFundWorth(state: Omit<GameState, 'briefing'>): number {
   const account = getAccount(state, FUND_ID)
   if (!account || !state.fund) return 0
   return Math.max(0, getAccountWorth(state, account) - state.fund.feesOwed)
 }
 
-export const getUnitPrice = (state: GameState): number =>
+export const getUnitPrice = (state: Omit<GameState, 'briefing'>): number =>
   state.fund && state.fund.units > 0 ? getFundWorth(state) / state.fund.units : 0
 
 /** What an account has to pay out to others soon. Only a fund ever owes anything. */

@@ -6,6 +6,7 @@ import {
 } from '../data/config'
 import type { GameState } from '../types/game'
 import type { ActionResult } from './actions'
+import { offerBriefing } from './briefing'
 import { loadGame, saveGame } from './save'
 import { createInitialState } from './state'
 import { runTick } from './tick'
@@ -32,10 +33,12 @@ export class GameStore {
   private listeners = new Set<() => void>()
   private accumulator = 0
   private lastFrameAt = 0
+  /** When the player last looked away from a running game. */
+  private leftTick: number | undefined
   private stopFn: (() => void) | null = null
 
   constructor() {
-    this.state = loadGame() ?? createInitialState()
+    this.state = offerBriefing(loadGame() ?? createInitialState())
     this.snapshot = { state: this.state, error: null, saveStatus: 'none', lastSavedAt: null }
   }
 
@@ -66,7 +69,15 @@ export class GameStore {
     const frameTimer = setInterval(this.frame, 1000 / UI_FPS)
     const saveTimer = setInterval(this.save, AUTOSAVE_INTERVAL_MS)
     const onVisibility = () => {
-      if (document.visibilityState === 'hidden') this.save()
+      // What a throttled timer still owes counts for both, so it runs first.
+      this.frame()
+      if (document.visibilityState === 'hidden') {
+        this.leftTick = this.state.tick
+        this.save()
+      } else {
+        this.state = offerBriefing(this.state, this.leftTick)
+        this.publish({})
+      }
     }
     document.addEventListener('visibilitychange', onVisibility)
     window.addEventListener('pagehide', this.save)
