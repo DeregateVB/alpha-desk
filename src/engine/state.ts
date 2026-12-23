@@ -11,6 +11,7 @@ import { createListings, getMarket } from './listings'
 import { createMacroState } from './macro'
 import { clampPrice, computeEtfPrice } from './market'
 import { createRecruits } from './recruits'
+import { createScouting } from './scouting'
 
 export const SAVE_VERSION = 5
 
@@ -41,6 +42,8 @@ export function createInitialState(seed: number = Date.now()): GameState {
     rescue: null,
     fund: null,
     desk: createDeskState(),
+    scouting: createScouting(seed),
+    stakes: [],
     office: { tierId: OFFICE_TIERS[0].id, owned: [], installedIds: [] },
     macro: createMacroState(0),
     events: createEventsState(),

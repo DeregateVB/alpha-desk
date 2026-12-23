@@ -66,6 +66,26 @@ export function getExpectedValue(
   return getValueOfProfit(def, profitAnnual + goodsShift) * hope * getScarcity(state, def)
 }
 
+/** What investors pay for a dollar of yearly profit in a sector. */
+export function getUsualPriceEarnings(
+  state: Pick<GameState, 'listings'>,
+  sector: string | undefined,
+): number {
+  const { stocks } = getMarket(state)
+  const peers = stocks.filter((def) => def.sector === sector)
+  return median(
+    (peers.length > 0 ? peers : stocks).map(
+      ({ basePrice, company }) =>
+        (basePrice * company.sharesOutstanding) / (company.revenueAnnual * company.netMargin),
+    ),
+  )
+}
+
+function median(values: readonly number[]): number {
+  const sorted = [...values].sort((a, b) => a - b)
+  return sorted[Math.floor(sorted.length / 2)] ?? 15
+}
+
 /** Companies report on different days, so that there is always some news. */
 export function getDaysToReport(state: GameState, def: StockDefinition): number {
   const last = state.reports[def.id]

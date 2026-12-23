@@ -129,6 +129,7 @@ const NEWS_KINDS: Partial<
     tone: 'mixed',
   }),
   bankrupt: ({ targetId }, state) => ({ targetName: getNameOfId(state, targetId), tone: 'down' }),
+  stakeLost: () => ({ targetName: 'Your stake is lost', tone: 'down' }),
   fundClosed: () => ({ targetName: null, tone: 'down' }),
   delisted: ({ targetId }, state) => ({
     targetName: getNameOfId(state, targetId),

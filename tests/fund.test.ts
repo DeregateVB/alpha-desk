@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest'
 import { FUND_QUARTER_DAYS } from '../src/data/config'
 import { STAFF_CANDIDATES } from '../src/data/staff'
-import { FIRM_ID, FUND_ID, getAccountWorth, setAccount } from '../src/engine/accounts'
+import { FIRM_ID, FUND_ID, setAccount } from '../src/engine/accounts'
 import { closeFund, fireStaff, hireStaff, moveStaff, openFund } from '../src/engine/actions'
 import type { ActionResult } from '../src/engine/actions'
 import { getFlowShare, getFundOffer, getFundWorth, getOwed, getUnitPrice } from '../src/engine/fund'
@@ -12,6 +12,7 @@ import { createInitialState } from '../src/engine/state'
 import { createStaffMember } from '../src/engine/staffMember'
 import type { FundReport, FundState, GameState } from '../src/types/game'
 import { runDays } from './helpers'
+import { getAccountWorth } from '../src/engine/worth'
 
 const unwrap = (result: ActionResult): GameState => {
   if (!result.ok) throw new Error(result.error)

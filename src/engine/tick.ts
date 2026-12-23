@@ -14,7 +14,9 @@ import { updateMarket } from './market'
 import { getModifiers } from './modifiers'
 import { updateRecruits } from './recruits'
 import { repayRescue } from './rescue'
+import { runScouting } from './scouting'
 import { processStaff } from './staff'
+import { updateStakes } from './stakes'
 import { processBankruptcies } from './stockMarket'
 import { processUpkeep } from './upkeep'
 
@@ -30,6 +32,8 @@ const STAGES: readonly TickStage[] = [
   runFactories,
   processBankruptcies,
   processFoundings,
+  updateStakes,
+  runScouting,
   publishReports,
   updateMarket,
   processDividends,

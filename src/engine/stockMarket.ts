@@ -20,6 +20,7 @@ import type {
 import type { ActionResult } from './actions'
 import { getLastingProfit, getResults } from './company'
 import { settlePositions } from './desk'
+import { getUsualPriceEarnings } from './investors'
 import { record } from './journal'
 import { getMarket } from './listings'
 import { computeEtfPrice } from './market'
@@ -57,13 +58,7 @@ export function goPublic(
     return { ok: false, error: `${company.name} has to earn a profit first.` }
   }
 
-  // Investors pay as much for a dollar of profit as in the rest of the sector.
-  const peers = market.stocks.filter((def) => def.sector === sector)
-  const ratios = (peers.length > 0 ? peers : market.stocks).map(
-    ({ basePrice, company: c }) =>
-      (basePrice * c.sharesOutstanding) / (c.revenueAnnual * c.netMargin),
-  )
-  const priceEarnings = median(ratios)
+  const priceEarnings = getUsualPriceEarnings(state, sector)
   // The base price belongs to the plain business, which may do better or worse now.
   const price = IPO_SHARE_PRICE
   const basePrice = (price * revenueAnnual * netMargin) / profit
@@ -97,11 +92,6 @@ export function goPublic(
       targetId: companyId,
     }),
   }
-}
-
-function median(values: readonly number[]): number {
-  const sorted = [...values].sort((a, b) => a - b)
-  return sorted[Math.floor(sorted.length / 2)] ?? 15
 }
 
 /** Four letters from the name. A number makes it unique, also among former stocks. */

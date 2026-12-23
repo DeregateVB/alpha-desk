@@ -15,8 +15,9 @@ import {
   DAYS_PER_YEAR,
 } from '../data/config'
 import type { AccountId, FundReport, FundState, GameState } from '../types/game'
-import { FUND_ID, getAccount, getAccountWorth, setAccount } from './accounts'
+import { FUND_ID, getAccount, setAccount } from './accounts'
 import { getRescueDebt } from './rescue'
+import { getAccountWorth } from './worth'
 
 /**
  * Facts about the player's hedge fund: what a unit is worth, what the firm earns, and

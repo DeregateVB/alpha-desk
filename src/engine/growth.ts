@@ -140,7 +140,8 @@ export function getPace(company: CompanyState, demand: number): { pace: number; 
   return { pace: Math.min(wanted, handled) + extra, handled }
 }
 
-function growCompany(company: CompanyState, demand: number): CompanyState {
+/** One market day. Scouting looks ahead with it too. */
+export function growCompany(company: CompanyState, demand: number): CompanyState {
   const { pace, handled } = getPace(company, demand)
   // Letting people go is easier than finding and teaching them, but not easy.
   const effort = pace > 0 ? pace : -pace * SHRINK_EFFORT

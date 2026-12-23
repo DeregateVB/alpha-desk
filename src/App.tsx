@@ -2,7 +2,9 @@ import { useState, type ReactNode } from 'react'
 import { AutomationTab } from './components/AutomationTab'
 import { CompaniesTab } from './components/CompaniesTab'
 import { FactoryTab } from './components/FactoryTab'
+import { FindNotice } from './components/FindNotice'
 import { FundTab } from './components/FundTab'
+import { GemsTab } from './components/GemsTab'
 import { MarketTab } from './components/MarketTab'
 import { NewsTab } from './components/NewsTab'
 import { NewsTicker } from './components/NewsTicker'
@@ -42,6 +44,7 @@ const TABS: readonly [Tab, ...Tab[]] = [
       <CompaniesTab snapshot={snapshot} companyId={companyId} onOpen={openCompany} />
     ),
   },
+  { id: 'gems', label: 'Hidden Gems', render: (snapshot) => <GemsTab snapshot={snapshot} /> },
   { id: 'factory', label: 'My Company', render: (snapshot, { openCompany }) => <FactoryTab snapshot={snapshot} onOpenCompany={openCompany} /> },
   { id: 'fund', label: 'My Fund', render: (snapshot) => <FundTab snapshot={snapshot} /> },
   { id: 'news', label: 'News', render: (snapshot) => <NewsTab snapshot={snapshot} /> },
@@ -69,6 +72,7 @@ export function App() {
       <TopHud snapshot={snapshot} />
       <div className="mx-auto max-w-7xl px-4 pb-10">
         <NewsTicker snapshot={snapshot} onOpen={() => setActiveId('news')} />
+        <FindNotice snapshot={snapshot} onOpen={() => setActiveId('gems')} />
         <RescueBanner snapshot={snapshot} />
         <nav aria-label="Sections" className="mb-5 flex overflow-x-auto border-b border-line">
           {TABS.map((tab) => (

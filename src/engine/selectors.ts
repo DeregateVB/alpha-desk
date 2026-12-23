@@ -43,7 +43,7 @@ import type {
   SkillPlan,
 } from '../types/game'
 import type { SpriteStateKey } from '../types/sprites'
-import { FIRM_ID, getAccount, getAccountWorth, hasDrip } from './accounts'
+import { FIRM_ID, getAccount, hasDrip } from './accounts'
 import { getCheckIntervalDays, planRule } from './automation'
 import { getRuleName, isSweeping } from './automationRule'
 import { getReasonLabel, getTraderBudget, getTraderStyle } from './desk'
@@ -77,6 +77,7 @@ import { getXpToNextLevel, isWorking } from './staffMember'
 import { getAvailableShares, getFloat } from './supply'
 import { maxAffordableShares } from './trading'
 import { getUpkeepBreakdown, type UpkeepBreakdown } from './upkeep'
+import { getAccountWorth } from './worth'
 
 /** Derived values for the UI, so that components never do game math. */
 

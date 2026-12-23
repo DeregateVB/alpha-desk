@@ -7,6 +7,7 @@ import {
   MAX_AUTOMATION_RULES,
   MAX_COMPANY_NAME_LENGTH,
   MIN_LISTING_PROFIT,
+  MIN_STAKE,
   STARTING_ORDERS,
   TICKS_PER_DAY,
 } from '../data/config'
@@ -34,6 +35,7 @@ import type {
   StaffAssignment,
   StaffMember,
   StaffRole,
+  Stake,
 } from '../types/game'
 import { createAccount, FIRM_ID, FUND_ID, getAccount, hasDrip, setAccount } from './accounts'
 import { getSettingsError, renumber } from './automationRule'
@@ -71,6 +73,8 @@ import { getFreeHolding, releasePositions, SHARE_ROUNDING } from './positions'
 import { getJobSeekers, removeRecruit } from './recruits'
 import { cleanPlan, findBranch, followPlan, forgetBranch, getNextStep, getPointsIn, getResetCost, learnNext } from './skillTree'
 import { applyRescue, getRescueOffer } from './rescue'
+import { getMaxStake } from './scouting'
+import { findStake, getStakeSaleValue } from './stakes'
 import { createStaffMember, isValidAssignment } from './staffMember'
 import { createInitialState } from './state'
 import { closeCompany, goPublic } from './stockMarket'
@@ -400,6 +404,71 @@ export function takeRescueLoan(state: GameState): ActionResult {
   const offer = getRescueOffer(state)
   if (offer) return ok(applyRescue(state, offer))
   return fail(state.rescue ? 'You already had a rescue loan.' : 'The bank only helps firms that are broke.')
+}
+
+/** Takes an analyst's advice and buys a part of an unknown company. */
+export function investInFind(state: GameState, findId: number, amount: number): ActionResult {
+  const { scouting, accounts } = state
+  const find = scouting.finds.find(({ id }) => id === findId)
+  const company = find && state.companies[find.companyId]
+  if (!find || !company) return fail('The owners no longer wait for an answer.')
+  if (findStake(state, find.companyId, FIRM_ID)) return fail(`You already own a part of ${company.name}.`)
+  if (!isValidQuantity(amount) || amount < MIN_STAKE) {
+    return fail(`The owners want at least $${MIN_STAKE}.`)
+  }
+  if (amount > accounts.firm.cash) return fail('Not enough cash.')
+  if (amount > getMaxStake(state, find)) return fail('That is too much for one unknown company.')
+
+  const stake: Stake = {
+    companyId: find.companyId,
+    name: company.name,
+    accountId: FIRM_ID,
+    share: amount / find.asked,
+    paid: amount,
+    boughtTick: state.tick,
+    foundBy: find.analystName,
+    history: [],
+  }
+  const paid = setAccount(state, { ...accounts.firm, cash: accounts.firm.cash - amount })
+  return ok({
+    ...paid,
+    stakes: [...state.stakes, stake],
+    scouting: { ...scouting, finds: scouting.finds.filter(({ id }) => id !== findId) },
+  })
+}
+
+/** Turns a find down for good. */
+export function declineFind(state: GameState, findId: number): ActionResult {
+  const { scouting } = state
+  const find = scouting.finds.find(({ id }) => id === findId)
+  if (!find) return fail('This offer is already gone.')
+  return ok({
+    ...state,
+    scouting: {
+      ...scouting,
+      finds: scouting.finds.filter(({ id }) => id !== findId),
+      declined: [...scouting.declined, find.companyId],
+    },
+  })
+}
+
+/** Sells a whole stake to other investors. */
+export function sellStake(
+  state: GameState,
+  companyId: CompanyId,
+  accountId: AccountId = FIRM_ID,
+): ActionResult {
+  const stake = findStake(state, companyId, accountId)
+  const account = getAccount(state, accountId)
+  if (!stake || !account) return fail('You own no part of this company.')
+  const received = getStakeSaleValue(state, stake)
+  if (received <= 0) return fail(`Nobody wants a part of ${stake.name} while it loses money.`)
+  const sold = setAccount(state, {
+    ...account,
+    cash: account.cash + received,
+    stats: { ...account.stats, realizedPnl: account.stats.realizedPnl + received - stake.paid },
+  })
+  return ok({ ...sold, stakes: state.stakes.filter((other) => other !== stake) })
 }
 
 /**
