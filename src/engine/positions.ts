@@ -5,6 +5,7 @@ import type {
   DeskState,
   GameState,
   Holding,
+  StaffMember,
 } from '../types/game'
 
 /**
@@ -19,8 +20,15 @@ export const SHARE_ROUNDING = 1e-9
 
 export const createDeskState = (): DeskState => ({ positions: [], trades: [] })
 
-export const getPositions = (state: HasPositions, traderId: string): DeskPosition[] =>
-  state.desk.positions.filter((position) => position.traderId === traderId)
+/**
+ * Open trades of a trader with the money they work with now. Someone on loan to a client
+ * leaves their trades for the firm as they are, and looks after them again once they are back.
+ */
+export const getPositions = (
+  state: HasPositions,
+  { id, accountId }: Pick<StaffMember, 'id' | 'accountId'>,
+): DeskPosition[] =>
+  state.desk.positions.filter((p) => p.traderId === id && p.accountId === accountId)
 
 /** The player's own part of a holding: what no trader looks after. */
 export function getFreeHolding(
