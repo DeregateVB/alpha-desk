@@ -1,6 +1,11 @@
 import { formatBonus, formatDays, formatPercent, formatWholeMoney } from '../components/format'
 import {
   BURNOUT_OUTPUT_LOSS,
+  HIDDEN_TRAIT_MIN_DAYS,
+  INSIGHT_FULL_DAYS,
+  INTERVIEW_DAYS,
+  INTERVIEW_INTERVAL_DAYS,
+  INTERVIEW_SKILL_DAYS,
   MIN_MORALE_OUTPUT,
   PEOPLE_PER_CLEANER,
   RESEARCH_MAX_BOOST,
@@ -117,6 +122,21 @@ export const PEOPLE = {
     tab: 'staff',
     related: ['cleanliness', 'burnout'],
   },
+  hrManager: {
+    title: 'HR manager',
+    needs: 'role:hrManager',
+    short: 'The only one who finds out what people do not say, before you hire them. One is enough.',
+    sums: [
+      `Talks to someone every ${formatDays(INTERVIEW_INTERVAL_DAYS)}: people who look for a job, and your team. One talk is worth ${formatDays(INTERVIEW_DAYS)} of working together, and up to ${formatDays(INTERVIEW_SKILL_DAYS)} more with skill.`,
+      'Then says what may still be hidden. Weak ones are often wrong, and great ones hardly ever.',
+      'The price does not follow from it. So a hidden talent costs no more than anyone else.',
+      ...getSpecials('hrManager'),
+    ],
+    more: ['In your company, the hiring manager does this for the people of the factory.'],
+    list: getSkills('hrManager'),
+    tab: 'staff',
+    related: ['hiddenSides', 'potential'],
+  },
   recruits: {
     title: 'People who look for a job',
     short: 'Some wait for you as long as it takes. Others find another job after a while, and new ones come.',
@@ -183,13 +203,26 @@ export const PEOPLE = {
           text: `${TRAIT_RARITIES[rarity].name}. ${description}`,
         })),
     },
-    related: ['skillTree', 'items'],
+    related: ['skillTree', 'items', 'hiddenSides'],
+  },
+  hiddenSides: {
+    title: 'How well you know someone',
+    needs: 'feature:hiddenSides',
+    short: 'People tell you what you want to hear. The longer they work for you, the more you see.',
+    more: ['Some perks never come up when people apply, good and bad ones. Until they show, they still count.'],
+    sums: [
+      `After ${formatDays(INSIGHT_FULL_DAYS)} of working together nobody has secrets any more. The first ones can show after ${formatDays(HIDDEN_TRAIT_MIN_DAYS)}.`,
+      `Chance that someone keeps quiet about a perk: ${Object.values(TRAIT_RARITIES).map(({ name, hideChance }) => `${name.toLowerCase()} ${percent(hideChance)}`).join(', ')}.`,
+      'What changes the wage is never hidden.',
+    ],
+    tab: 'staff',
+    related: ['perks', 'hrManager', 'potential'],
   },
   potential: {
     title: 'Potential',
-    short: 'The most that any skill of this person can reach. The guess gets better with each level.',
+    short: 'The most that any skill of this person can reach. The guess gets better the more you know about them.',
     tab: 'staff',
-    related: ['level', 'skill'],
+    related: ['level', 'skill', 'hiddenSides'],
   },
   skillTree: {
     title: 'Skill tree',
