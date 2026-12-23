@@ -54,6 +54,43 @@ export interface StockDefinition extends AssetBase {
   company: ListedCompanyProfile
 }
 
+/**
+ * A stock described the way people talk about it. `listStock` works out the rest.
+ * The stock list is written this way, and saves keep new stocks like this too.
+ */
+export interface StockListing {
+  id: string
+  ticker: string
+  name: string
+  /** From `SECTORS`. */
+  sector: string
+  /** What the company makes, from `GOODS`. Its costs follow from the recipe. */
+  product: GoodId
+  /** The long-run price. */
+  basePrice: number
+  /** Starting price, if it starts out cheap or expensive. */
+  price?: number
+  /** At the base price, in billions of dollars. */
+  marketCapBn: number
+  /** At the base price. */
+  priceEarnings: number
+  netMargin: number
+  /** See `StockDefinition`. */
+  volatility: number
+  beta: number
+  dividendYield: number
+}
+
+/** How the stock market differs from the registry it started with. */
+export interface ListingsState {
+  /** Companies that went public during the game. */
+  added: StockListing[]
+  /** Stocks that are gone, with what old news and logs still show. */
+  removed: Record<AssetId, { ticker: string; name: string }>
+  /** Funds that had to replace a stock, with everything they hold since. */
+  funds: Record<AssetId, Constituent[]>
+}
+
 /** Static registry entry. Its price and swings come from its constituents. */
 export interface EtfDefinition extends AssetBase {
   kind: 'etf'
@@ -94,6 +131,8 @@ export interface RecipeInput {
 export interface GoodDefinition {
   id: GoodId
   name: string
+  /** Where a company that mainly makes this is listed. None: nobody can. */
+  sector?: string
   /** The shares may sum to less than 1. The rest never changes its price. */
   inputs: readonly RecipeInput[]
   /** Share of a cost change that ends up in the price. Below 1, or chains never fade. */
@@ -169,6 +208,8 @@ export interface CompanyState {
   /** Null: there are always just enough. */
   workers: Workforce | null
   departments: Partial<Record<DepartmentId, DepartmentState>>
+  /** Market days with a loss. A good day takes one back. */
+  lossDays: number
 }
 
 export interface AssetState {
@@ -228,6 +269,7 @@ export interface GameState {
   tick: number
   rngState: number
   speed: GameSpeed
+  listings: ListingsState
   assets: Record<AssetId, AssetState>
   goods: GoodsState
   companies: Record<CompanyId, CompanyState>
@@ -352,6 +394,9 @@ export type JournalKind =
   | 'levelUp'
   | 'burnedOut'
   | 'officeMoved'
+  | 'listed'
+  | 'delisted'
+  | 'bankrupt'
 
 /** One notable moment. News, missions and diaries can all read these. */
 export interface JournalEntry {

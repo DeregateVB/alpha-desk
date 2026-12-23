@@ -1,4 +1,3 @@
-import { ASSETS_BY_ID } from '../data/assets'
 import {
   DAYS_PER_YEAR,
   DESK_HORIZON_DAYS,
@@ -9,6 +8,7 @@ import type { AssetDefinition, GameModifiers, GameState, StockDefinition } from 
 import { getFairValue } from './company'
 import { getNetYield } from './dividends'
 import { getPendingEventMove } from './events'
+import { getMarket } from './listings'
 import { getRegime, getRegimeForecast } from './macro'
 import { clampPrice } from './market'
 
@@ -39,12 +39,13 @@ function throughStocks(
   state: GameState,
   readStock: (def: StockDefinition) => number,
 ): (def: AssetDefinition) => number {
+  const { byId } = getMarket(state)
   return (def) => {
     if (def.kind === 'stock') return readStock(def)
     let sum = 0
     let total = 0
     for (const { assetId, weight } of def.constituents) {
-      const stock = ASSETS_BY_ID.get(assetId)
+      const stock = byId.get(assetId)
       if (stock?.kind !== 'stock') continue
       const size = weight * ((state.assets[assetId]?.price ?? stock.basePrice) / stock.basePrice)
       sum += size * readStock(stock)

@@ -1,4 +1,3 @@
-import { ASSETS, ASSETS_BY_ID } from '../data/assets'
 import {
   DAYS_PER_YEAR,
   DESK_HORIZON_DAYS,
@@ -26,6 +25,7 @@ import type {
 import { getAccount } from './accounts'
 import { buyAsset, sellLot } from './actions'
 import { decide, readCurve, type Option } from './decision'
+import { getMarket, type Market } from './listings'
 import { getModifiers } from './modifiers'
 import { getPersonModifiers } from './person'
 import { getPositions } from './positions'
@@ -78,6 +78,7 @@ type OrderSource = (view: TraderView) => Option<OrderPlan>[]
 const HUNCH = 'hunch'
 const HYPE = 'hype'
 const REASSIGNED = 'reassigned'
+const DELISTED = 'delisted'
 
 const HURDLE = (DESK_HURDLE_ANNUAL * DESK_HORIZON_DAYS) / DAYS_PER_YEAR
 
@@ -111,7 +112,7 @@ const findPurchases: OrderSource = (view) => {
   const { state, mods, trader, account, positions, budget } = view
   // Wages come before new shares.
   if (account.upkeep.unpaid > 0) return []
-  const covered = ASSETS.filter((def) => covers(trader.assignment, def))
+  const covered = getMarket(state).assets.filter((def) => covers(trader.assignment, def))
   const riskControl = (trader.skills.riskControl ?? MIN_SKILL) * getOutput(trader)
   // Someone who covers a single asset can put everything into it.
   const positionShare = Math.max(readCurve(POSITION_SHARE, riskControl), 1 / covered.length)
@@ -145,7 +146,7 @@ const findPurchases: OrderSource = (view) => {
 /** Closes a position that is no longer worth its money. */
 const findSales: OrderSource = ({ state, mods, positions, getOutlook, getInsight }) =>
   positions.flatMap((position) => {
-    const def = ASSETS_BY_ID.get(position.assetId)
+    const def = getMarket(state).byId.get(position.assetId)
     if (!def) return []
     const amount = position.shares * priceOf(state, def.id)
     const { expected, worst } = getOutlook(def)
@@ -170,14 +171,19 @@ export function getReasonLabel({ reason, actionType }: DeskTrade): string {
   if (reason === HUNCH) return 'A hunch'
   if (reason === HYPE) return actionType === 'buy' ? 'Chasing a rise' : 'Panic after a fall'
   if (reason === REASSIGNED) return 'No longer covers it'
+  if (reason === DELISTED) return 'Left the stock market'
   const signal = SIGNALS.find(({ id }) => id === reason)
   return (actionType === 'buy' ? signal?.buyReason : signal?.sellReason) ?? ''
 }
 
 /** Shares of a trader's new assignment come first, so the old ones have to go. */
-function findReassigned(trader: StaffMember, positions: readonly DeskPosition[]): OrderPlan | null {
+function findReassigned(
+  trader: StaffMember,
+  positions: readonly DeskPosition[],
+  { byId }: Market,
+): OrderPlan | null {
   const position = positions.find(({ assetId }) => {
-    const def = ASSETS_BY_ID.get(assetId)
+    const def = byId.get(assetId)
     return def && !covers(trader.assignment, def)
   })
   return position ? { order: { kind: 'sell', position }, reason: REASSIGNED } : null
@@ -221,7 +227,7 @@ function runTrader(
   const account = getAccount(state, trader.accountId)
   if (!account) return state
   const positions = getPositions(state, trader.id)
-  const reassigned = findReassigned(trader, positions)
+  const reassigned = findReassigned(trader, positions, getMarket(state))
   if (reassigned) return placeOrder(state, trader, reassigned)
 
   const view: TraderView = {
@@ -295,6 +301,32 @@ function closePosition(
     trader,
     { assetId, actionType: 'sell', shares, total, reason, profit: total - costBasis },
   )
+}
+
+/**
+ * Closes every position in a stock that leaves the market. Only the desk's side of
+ * it: the account settles the shares themselves, whoever looked after them.
+ */
+export function settlePositions(state: GameState, assetId: string, payout: number): GameState {
+  let next = state
+  for (const position of state.desk.positions) {
+    if (position.assetId !== assetId) continue
+    const { traderId, shares, costBasis, costs } = position
+    const total = shares * payout
+    next = creditResult(next, position, total - costBasis + costs, costs)
+    const trader = state.staff.find(({ id }) => id === traderId)
+    if (!trader) continue
+    next = logTrade(next, trader, {
+      assetId,
+      actionType: 'sell',
+      shares,
+      total,
+      reason: DELISTED,
+      profit: total - costBasis,
+    })
+  }
+  const positions = next.desk.positions.filter((position) => position.assetId !== assetId)
+  return { ...next, desk: { ...next.desk, positions } }
 }
 
 /** Splits a closed trade between the trader and the analyst who helped. */

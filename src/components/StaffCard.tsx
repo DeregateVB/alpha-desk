@@ -1,8 +1,8 @@
 import { useId } from 'react'
 import { assignStaff, fireStaff, setTraderBudget, toggleStaffRest } from '../engine/actions'
 import {
-  ASSIGNMENT_OPTIONS,
   BUDGET_OPTIONS,
+  type AssignmentOption,
   type StaffStatus,
   type StaffView,
   type TraderDeskView,
@@ -29,7 +29,13 @@ const SCOPES: readonly { scope: AssignmentScope; label: string }[] = [
 
 const BUTTON = 'rounded border border-line px-3 py-1.5 text-xs hover:bg-raised'
 
-export function StaffCard({ member }: { member: StaffView }) {
+interface StaffCardProps {
+  member: StaffView
+  /** What a person can be assigned to. */
+  options: readonly AssignmentOption[]
+}
+
+export function StaffCard({ member, options }: StaffCardProps) {
   const status = STATUS[member.status]
   return (
     <li className="flex flex-col gap-4 rounded border border-line bg-panel p-4 text-sm">
@@ -48,7 +54,7 @@ export function StaffCard({ member }: { member: StaffView }) {
         </div>
       </div>
 
-      <AssignmentSelect member={member} />
+      <AssignmentSelect member={member} options={options} />
       {member.desk && <TraderDesk member={member} desk={member.desk} />}
       <Results member={member} />
 
@@ -97,10 +103,10 @@ function FireButton({ member }: { member: StaffView }) {
   )
 }
 
-function AssignmentSelect({ member }: { member: StaffView }) {
+function AssignmentSelect({ member, options }: StaffCardProps) {
   const id = useId()
   const assign = (key: string) => {
-    const option = ASSIGNMENT_OPTIONS.find((o) => o.key === key)
+    const option = options.find((o) => o.key === key)
     if (option) gameStore.dispatch((s) => assignStaff(s, member.id, option.assignment))
   }
   return (
@@ -114,7 +120,7 @@ function AssignmentSelect({ member }: { member: StaffView }) {
       >
         {SCOPES.map(({ scope, label }) => (
           <optgroup key={scope} label={label}>
-            {ASSIGNMENT_OPTIONS.filter((o) => o.assignment.scope === scope).map((option) => (
+            {options.filter((o) => o.assignment.scope === scope).map((option) => (
               <option key={option.key} value={option.key}>{option.label}</option>
             ))}
           </optgroup>

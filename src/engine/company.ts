@@ -1,4 +1,3 @@
-import { STOCKS } from '../data/assets'
 import { GOOD_PRICE_PERSISTENCE } from '../data/config'
 import type {
   CompanyId,
@@ -17,8 +16,10 @@ import { getGoodPrice, getRecipe } from './goods'
  * `getResults`, so they always agree.
  */
 
-export function createCompanies(): Record<CompanyId, CompanyState> {
-  return Object.fromEntries(STOCKS.map((def) => [def.id, createCompany(def.name, def.company)]))
+export function createCompanies(
+  stocks: readonly StockDefinition[],
+): Record<CompanyId, CompanyState> {
+  return Object.fromEntries(stocks.map((def) => [def.id, createCompany(def.name, def.company)]))
 }
 
 /** Runs normally from the start: the right number of workers and no departments. */
@@ -32,6 +33,7 @@ export function createCompany(name: string, profile: CompanyProfile): CompanySta
     lines: [{ goodId: productId, share: 1, quality: 1, technology: 1, suppliers: {} }],
     workers: null,
     departments: {},
+    lossDays: 0,
   }
 }
 
@@ -76,7 +78,8 @@ export function getResults(
  */
 const lastingProfits = new WeakMap<CompanyState, { goods: GoodsState; profitAnnual: number }>()
 
-function getLastingProfit({ goods }: GameState, company: CompanyState): number {
+/** Per year, without what is unusual about today's prices of goods. */
+export function getLastingProfit({ goods }: Pick<GameState, 'goods'>, company: CompanyState): number {
   const known = lastingProfits.get(company)
   if (known?.goods === goods) return known.profitAnnual
   const { profitAnnual } = getResults({ goods }, company, GOOD_PRICE_PERSISTENCE)

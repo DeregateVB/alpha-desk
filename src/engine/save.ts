@@ -1,4 +1,4 @@
-import { ASSETS, ASSETS_BY_ID, ETFS } from '../data/assets'
+import { ETFS } from '../data/assets'
 import {
   AUTOMATION_LOG_LENGTH,
   DESK_LOG_LENGTH,
@@ -18,6 +18,7 @@ import { OFFICE_TIERS } from '../data/offices'
 import { PERKS_BY_ID } from '../data/perks'
 import { REGIMES_BY_ID } from '../data/regimes'
 import { ROLES } from '../data/roles'
+import { SECTORS } from '../data/sectors'
 import { ARCHETYPES_BY_ID, CANDIDATES_BY_ID } from '../data/staff'
 import { WORKER_TIERS } from '../data/workers'
 import type {
@@ -32,6 +33,7 @@ import type {
   AutomationState,
   CompanyId,
   CompanyState,
+  Constituent,
   DeskPosition,
   DeskState,
   DeskTrade,
@@ -42,6 +44,7 @@ import type {
   Holding,
   JournalEntry,
   JournalKind,
+  ListingsState,
   MacroState,
   OfficeState,
   OwnedEquipment,
@@ -51,6 +54,7 @@ import type {
   StaffMember,
   StaffRole,
   StaffSkills,
+  StockListing,
   Workforce,
 } from '../types/game'
 import { createAccount, createFirmAccount, FIRM_ID } from './accounts'
@@ -59,6 +63,7 @@ import { createCompanies } from './company'
 import { DEPARTMENTS } from './departments'
 import { getEventDefinition, isValidTarget } from './events'
 import { clampGoodPrice, createGoods } from './goods'
+import { getMarket, isKnownAsset, type Market } from './listings'
 import { createMacroState } from './macro'
 import { clampPrice, computeEtfPrice } from './market'
 import { dropBrokenOwners } from './ownership'
@@ -168,7 +173,7 @@ function getCandidate(saved: RawRecord): StaffCandidate | null {
 }
 
 /** Drops entries that describe nobody, and repeats of the same person. */
-function hydrateStaff(raw: unknown, accounts: Accounts): StaffMember[] {
+function hydrateStaff(raw: unknown, accounts: Accounts, market: Market): StaffMember[] {
   const staff = new Map<string, StaffMember>()
   for (const entry of Array.isArray(raw) ? raw : []) {
     const saved = toRecord(entry)
@@ -190,7 +195,7 @@ function hydrateStaff(raw: unknown, accounts: Accounts): StaffMember[] {
       burnout: toShare(saved.burnout, 0),
       resting: saved.resting === true,
       burnedOut: saved.burnedOut === true,
-      assignment: isValidAssignment(saved.assignment) ? saved.assignment : fresh.assignment,
+      assignment: isValidAssignment(saved.assignment, market) ? saved.assignment : fresh.assignment,
       mandate: { budgetShare: toShare(mandate.budgetShare, fresh.mandate.budgetShare) },
       record: {
         grossAlpha: toNumber(record.grossAlpha, 0),
@@ -203,16 +208,23 @@ function hydrateStaff(raw: unknown, accounts: Accounts): StaffMember[] {
 }
 
 /** Drops positions without a trader or without the shares: those are the player's. */
-function hydrateDesk(raw: unknown, tick: number, staff: StaffMember[], accounts: Accounts): DeskState {
+function hydrateDesk(
+  raw: unknown,
+  tick: number,
+  staff: StaffMember[],
+  accounts: Accounts,
+  listings: ListingsState,
+): DeskState {
   const saved = toRecord(raw)
   const toPastTick = (value: unknown) => Math.min(tick, toNumber(value, tick, 0))
 
+  const { byId } = getMarket({ listings })
   const positions: DeskPosition[] = []
   for (const entry of Array.isArray(saved.positions) ? saved.positions : []) {
     const { traderId, accountId, assetId, research, ...rest } = toRecord(entry)
     const account = Object.values(accounts).find(({ id }) => id === accountId)
     const shares = toNumber(rest.shares, 0, 0)
-    if (!account || typeof assetId !== 'string' || !ASSETS_BY_ID.has(assetId) || shares === 0) continue
+    if (!account || typeof assetId !== 'string' || !byId.has(assetId) || shares === 0) continue
     if (typeof traderId !== 'string' || !staff.some(({ id }) => id === traderId)) continue
     if (positions.some((p) => p.traderId === traderId && p.assetId === assetId)) continue
     const free = getFreeHolding({ desk: { positions } }, account, assetId)
@@ -233,7 +245,7 @@ function hydrateDesk(raw: unknown, tick: number, staff: StaffMember[], accounts:
   const trades = (Array.isArray(saved.trades) ? saved.trades : []).flatMap((entry): DeskTrade[] => {
     const { traderId, traderName, assetId, actionType, reason, profit, ...rest } = toRecord(entry)
     if (typeof traderId !== 'string' || typeof assetId !== 'string') return []
-    if (!ASSETS_BY_ID.has(assetId) || (actionType !== 'buy' && actionType !== 'sell')) return []
+    if (!isKnownAsset({ listings }, assetId) || (actionType !== 'buy' && actionType !== 'sell')) return []
     return [
       {
         tick: toPastTick(rest.tick),
@@ -293,7 +305,12 @@ function hydrateMacro(raw: unknown, tick: number): MacroState {
 }
 
 /** Drops rules that no longer make sense, such as one for an unknown asset. */
-function hydrateAutomation(raw: unknown, tick: number, accounts: Accounts): AutomationState {
+function hydrateAutomation(
+  raw: unknown,
+  tick: number,
+  accounts: Accounts,
+  listings: ListingsState,
+): AutomationState {
   const saved = toRecord(raw)
   const toPastTick = (value: unknown) =>
     typeof value === 'number' && value >= 0 ? Math.min(tick, value) : null
@@ -303,7 +320,9 @@ function hydrateAutomation(raw: unknown, tick: number, accounts: Accounts): Auto
     const rule = toRecord(entry)
     // Checked right below, before anything reads it.
     const settings = pickSettings(rule as unknown as RuleSettings)
-    if (typeof rule.id !== 'string' || rules.has(rule.id) || getSettingsError(settings)) continue
+    if (typeof rule.id !== 'string' || rules.has(rule.id) || getSettingsError(settings, getMarket({ listings }))) {
+      continue
+    }
     if (rules.size >= MAX_AUTOMATION_RULES) break
     rules.set(rule.id, {
       ...settings,
@@ -325,7 +344,7 @@ function hydrateAutomation(raw: unknown, tick: number, accounts: Accounts): Auto
       isTriggerType(triggerType) &&
       (actionType === 'buy' || actionType === 'sell') &&
       typeof assetId === 'string' &&
-      ASSETS_BY_ID.has(assetId)
+      isKnownAsset({ listings }, assetId)
     if (!isKnown) return []
     return [
       {
@@ -368,7 +387,7 @@ function hydrateAccount(
   const holdings: Record<AssetId, Holding> = {}
   const accruedDividends: Record<AssetId, number> = {}
   const drip: Record<AssetId, boolean> = {}
-  for (const { id } of ASSETS) {
+  for (const id of Object.keys(assets)) {
     const holding = toRecord(rawHoldings[id])
     const shares = toNumber(holding.shares, 0, 0)
     if (shares > 0) {
@@ -412,23 +431,75 @@ function hydrateAccounts(raw: unknown, assets: Readonly<Record<AssetId, AssetSta
   return accounts
 }
 
-function hydrateAssets(raw: unknown, fallbacks: GameState['assets']): Record<AssetId, AssetState> {
+/**
+ * Stocks that joined and left during this game. A listing that is not sound is
+ * dropped, and its company goes on without a stock.
+ */
+function hydrateListings(raw: unknown): ListingsState {
+  const saved = toRecord(raw)
+  const removed: ListingsState['removed'] = {}
+  for (const [id, entry] of Object.entries(toRecord(saved.removed))) {
+    const { ticker, name } = toRecord(entry)
+    removed[id] = {
+      ticker: typeof ticker === 'string' ? ticker : id,
+      name: typeof name === 'string' ? name : id,
+    }
+  }
+
+  const added: StockListing[] = []
+  for (const entry of Array.isArray(saved.added) ? saved.added : []) {
+    // Checked right here, before anything reads it.
+    const listing = toRecord(entry) as unknown as StockListing
+    if (!isSoundListing(listing)) continue
+    if (getMarket({ listings: { added, removed, funds: {} } }).byId.has(listing.id)) continue
+    added.push(listing)
+  }
+
+  const { byId } = getMarket({ listings: { added, removed, funds: {} } })
+  const funds: ListingsState['funds'] = {}
+  for (const { id } of ETFS) {
+    const entries = toRecord(saved.funds)[id]
+    if (!Array.isArray(entries)) continue
+    const constituents = entries.flatMap((entry): Constituent[] => {
+      const { assetId, weight } = toRecord(entry)
+      if (typeof assetId !== 'string' || byId.get(assetId)?.kind !== 'stock') return []
+      return toNumber(weight, 0, 0) > 0 ? [{ assetId, weight: Number(weight) }] : []
+    })
+    // An empty fund is one that lost its last stock.
+    if (constituents.length > 0 || entries.length === 0) funds[id] = constituents
+  }
+  return { added, removed, funds }
+}
+
+function isSoundListing(listing: StockListing): boolean {
+  const { id, ticker, name, sector, product, price, beta, dividendYield } = listing
+  const { basePrice, marketCapBn, priceEarnings, netMargin, volatility } = listing
+  return (
+    [id, ticker, name, product].every((text) => typeof text === 'string' && text !== '') &&
+    SECTORS.some((s) => s.id === sector) &&
+    [price ?? basePrice, basePrice, marketCapBn, priceEarnings, netMargin, volatility].every(
+      (value) => Number.isFinite(value) && value > 0,
+    ) &&
+    [beta, dividendYield].every((value) => Number.isFinite(value) && value >= 0)
+  )
+}
+
+function hydrateAssets(raw: unknown, { assets: all, etfs, byId }: Market): Record<AssetId, AssetState> {
   const saved = toRecord(raw)
   const assets: Record<AssetId, AssetState> = {}
-  for (const def of ASSETS) {
-    const fallback = fallbacks[def.id]
-    if (!fallback) continue
+  for (const def of all) {
+    const fallback = def.kind === 'stock' ? def.price : def.basePrice
     const asset = toRecord(saved[def.id])
-    const price = clampPrice(def, toNumber(asset.price, fallback.price))
+    const price = clampPrice(def, toNumber(asset.price, fallback))
     const history = (Array.isArray(asset.history) ? asset.history : [])
       .filter((p): p is number => typeof p === 'number' && Number.isFinite(p) && p > 0)
       .slice(-HISTORY_LENGTH)
     assets[def.id] = { price, history: history.length > 0 ? history : [price] }
   }
-  for (const def of ETFS) {
+  for (const def of etfs) {
     const asset = assets[def.id]
     if (!asset) continue
-    asset.price = computeEtfPrice(def, assets)
+    asset.price = computeEtfPrice(def, assets, byId)
     // A fund that is new to this save has no past prices.
     if (!isRecord(saved[def.id])) asset.history = [asset.price]
   }
@@ -476,11 +547,12 @@ function hydrateLines(raw: unknown, fallback: ProductLine[]): ProductLine[] {
  * Every stock has a company. Others, such as one the player founded, are described
  * by the save alone.
  */
-function hydrateCompanies(raw: unknown): Record<CompanyId, CompanyState> {
+function hydrateCompanies(raw: unknown, { stocks }: Market): Record<CompanyId, CompanyState> {
   const saved = toRecord(raw)
-  const companies = createCompanies()
+  const companies = createCompanies(stocks)
   for (const [id, entry] of Object.entries(saved)) {
-    const { name, ownerId, revenueAnnual, netMargin, lines, workers, departments } = toRecord(entry)
+    const { name, ownerId, revenueAnnual, netMargin, lines, workers, departments, lossDays } =
+      toRecord(entry)
     const listed = Object.hasOwn(companies, id) ? companies[id] : undefined
     if (!listed && typeof name !== 'string') continue
     companies[id] = {
@@ -491,6 +563,7 @@ function hydrateCompanies(raw: unknown): Record<CompanyId, CompanyState> {
       lines: hydrateLines(lines, listed?.lines ?? []),
       workers: isRecord(workers) ? hydrateWorkers(workers) : null,
       departments: hydrateDepartments(departments),
+      lossDays: Math.floor(toNumber(lossDays, 0, 0)),
     }
   }
   return dropBrokenOwners(companies)
@@ -522,14 +595,14 @@ function hydrateDepartments(raw: unknown): CompanyState['departments'] {
 }
 
 /** Drops events that are over, unknown or on an unknown target. */
-function hydrateEvents(raw: unknown, tick: number): EventsState {
+function hydrateEvents(raw: unknown, tick: number, { stocks }: Market): EventsState {
   const saved = toRecord(raw)
   const active = (Array.isArray(saved.active) ? saved.active : []).flatMap((entry): ActiveEvent[] => {
     const { id, eventId, target, strength, startedTick, endTick } = toRecord(entry)
     const start = Math.min(tick, toNumber(startedTick, tick, 0))
     const end = toNumber(endTick, 0, 0)
     if (typeof id !== 'number' || typeof eventId !== 'string') return []
-    if (!getEventDefinition(eventId) || !isValidTarget(target) || end <= tick) return []
+    if (!getEventDefinition(eventId) || !isValidTarget(target, stocks) || end <= tick) return []
     return [
       {
         id,
@@ -568,9 +641,11 @@ function hydrateJournal(raw: unknown): JournalEntry[] {
 function hydrate(save: RawRecord): GameState {
   const defaults = createInitialState()
   const tick = Math.floor(toNumber(save.tick, 0, 0))
-  const assets = hydrateAssets(save.assets, defaults.assets)
+  const listings = hydrateListings(save.listings)
+  const market = getMarket({ listings })
+  const assets = hydrateAssets(save.assets, market)
   const accounts = hydrateAccounts(save.accounts, assets)
-  const staff = hydrateStaff(save.staff, accounts)
+  const staff = hydrateStaff(save.staff, accounts, market)
   return {
     ...defaults,
     // Carries slices that have no validation here yet.
@@ -579,17 +654,18 @@ function hydrate(save: RawRecord): GameState {
     tick,
     rngState: toNumber(save.rngState, defaults.rngState) >>> 0,
     speed: GAME_SPEEDS.includes(save.speed as GameSpeed) ? (save.speed as GameSpeed) : defaults.speed,
+    listings,
     assets,
     goods: hydrateGoods(save.goods),
-    companies: hydrateCompanies(save.companies),
+    companies: hydrateCompanies(save.companies, market),
     accounts,
     staff,
-    desk: hydrateDesk(save.desk, tick, staff, accounts),
+    desk: hydrateDesk(save.desk, tick, staff, accounts, listings),
     office: hydrateOffice(save.office),
     macro: hydrateMacro(save.macro, tick),
-    events: hydrateEvents(save.events, tick),
+    events: hydrateEvents(save.events, tick, market),
     journal: hydrateJournal(save.journal),
-    automation: hydrateAutomation(save.automation, tick, accounts),
+    automation: hydrateAutomation(save.automation, tick, accounts, listings),
   }
 }
 

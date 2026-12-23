@@ -1,4 +1,3 @@
-import { ASSETS_BY_ID, STOCKS } from '../data/assets'
 import { NEWS_LENGTH, TICKS_PER_DAY } from '../data/config'
 import { REGIMES_BY_ID } from '../data/regimes'
 import type {
@@ -10,6 +9,7 @@ import type {
   JournalKind,
 } from '../types/game'
 import { getEventDefinition, isHit } from './events'
+import { getAssetLabel, getMarket } from './listings'
 
 /**
  * What the player gets to see of events. It shows who is hit and which way, but
@@ -51,17 +51,17 @@ export interface PastNews {
 const MARKET_NAME = 'Whole market'
 
 /** A target id of the journal: null, a sector or an asset. */
-const getNameOfId = (id: string | null): string =>
-  id === null ? MARKET_NAME : (ASSETS_BY_ID.get(id)?.name ?? id)
+const getNameOfId = (state: GameState, id: string | null): string =>
+  id === null ? MARKET_NAME : getAssetLabel(state, id).name
 
-function getTargetName(target: EventTarget): string {
+function getTargetName(state: GameState, target: EventTarget): string {
   switch (target.reach) {
     case 'market':
       return MARKET_NAME
     case 'sector':
       return target.sector
     case 'company':
-      return getNameOfId(target.assetId)
+      return getNameOfId(state, target.assetId)
   }
 }
 
@@ -86,16 +86,16 @@ export function getActiveNews(state: GameState): ActiveNews[] {
       id: event.id,
       title: definition.name,
       description: definition.description,
-      targetName: getTargetName(event.target),
+      targetName: getTargetName(state, event.target),
       tone: getStoryTone(definition),
       impacts: definition.effects.map((effect) => ({
-        targetName: getTargetName(effect.on ?? event.target),
+        targetName: getTargetName(state, effect.on ?? event.target),
         tone: getTone(effect),
         swingsMore: (effect.volatilityMult ?? 1) > 1,
         changesBusiness: (effect.revenueMult ?? 1) !== 1 || (effect.marginMult ?? 1) !== 1,
       })),
       daysLeft: Math.ceil((event.endTick - state.tick) / TICKS_PER_DAY),
-      held: STOCKS.flatMap((def) => {
+      held: getMarket(state).stocks.flatMap((def) => {
         const shares = holdings[def.id]?.shares ?? 0
         if (shares <= 0 || !targets.some((target) => isHit(target, def))) return []
         return { ticker: def.ticker, value: shares * (state.assets[def.id]?.price ?? 0) }
@@ -106,15 +106,21 @@ export function getActiveNews(state: GameState): ActiveNews[] {
 
 /** Which journal entries are news, and how each reads. Add a kind to report it. */
 const NEWS_KINDS: Partial<
-  Record<JournalKind, (entry: JournalEntry) => Pick<PastNews, 'targetName' | 'tone'>>
+  Record<JournalKind, (entry: JournalEntry, state: GameState) => Pick<PastNews, 'targetName' | 'tone'>>
 > = {
-  eventStarted: ({ subjectId, targetId }) => ({
-    targetName: getNameOfId(targetId),
+  eventStarted: ({ subjectId, targetId }, state) => ({
+    targetName: getNameOfId(state, targetId),
     tone: getStoryTone(getEventDefinition(subjectId)),
   }),
   regimeStarted: ({ subjectId }) => ({
     targetName: null,
     tone: REGIMES_BY_ID.get(subjectId)?.tone ?? 'mixed',
+  }),
+  listed: ({ targetId }, state) => ({ targetName: getNameOfId(state, targetId), tone: 'up' }),
+  bankrupt: ({ targetId }, state) => ({ targetName: getNameOfId(state, targetId), tone: 'down' }),
+  delisted: ({ targetId }, state) => ({
+    targetName: getNameOfId(state, targetId),
+    tone: 'mixed',
   }),
 }
 
@@ -130,7 +136,7 @@ export function getPastNews(state: GameState): PastNews[] {
         {
           key: `${kind}-${subjectId}-${targetId}-${tick}`,
           title: label,
-          ...read(entry),
+          ...read(entry, state),
           daysAgo: Math.floor((state.tick - tick) / TICKS_PER_DAY),
         },
       ]

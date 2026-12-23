@@ -1,4 +1,4 @@
-import { ASSETS, ASSETS_BY_ID } from '../data/assets'
+import { ASSET_SECTORS } from '../data/assets'
 import {
   RULE_TEMPLATES,
   SIZING_MODES,
@@ -44,6 +44,7 @@ import { getRuleName, isSweeping } from './automationRule'
 import { getCompanyFigures } from './company'
 import { getReasonLabel, getTraderBudget } from './desk'
 import { getNetYield } from './dividends'
+import { getAssetLabel, getMarket } from './listings'
 import { getRegime, getRegimeForecast } from './macro'
 import { getModifiers, getSourceModifiers } from './modifiers'
 import {
@@ -100,7 +101,7 @@ export function getHudView(state: GameState): HudView {
   const { firm } = state.accounts
   let holdingsValue = 0
   let dividendsPerMinute = 0
-  for (const def of ASSETS) {
+  for (const def of getMarket(state).assets) {
     const shares = firm.holdings[def.id]?.shares ?? 0
     const value = shares * (state.assets[def.id]?.price ?? 0)
     holdingsValue += value
@@ -120,7 +121,7 @@ export function getHudView(state: GameState): HudView {
 export function getMarketRows(state: GameState): MarketRow[] {
   const mods = getModifiers(state)
   const { firm } = state.accounts
-  return ASSETS.flatMap((def) => {
+  return getMarket(state).assets.flatMap((def) => {
     const asset = state.assets[def.id]
     if (!asset) return []
     const holding = firm.holdings[def.id]
@@ -269,6 +270,7 @@ export interface BonusView {
 
 export interface StaffTabView {
   members: StaffView[]
+  assignmentOptions: AssignmentOption[]
   candidates: CandidateView[]
   slots: number
   salariesPerMinute: number
@@ -290,18 +292,18 @@ export interface AssignmentOption {
 }
 
 /** Everything a person can be assigned to. The key identifies it in a form. */
-export const ASSIGNMENT_OPTIONS: readonly AssignmentOption[] = [
-  { scope: 'macro' } as const,
-  ...[...new Set(ASSETS.map((def) => def.sector))].map((sector) => ({
-    scope: 'sector' as const,
-    sector,
-  })),
-  ...ASSETS.map((def) => ({ scope: 'ticker' as const, assetId: def.id })),
-].map((assignment) => ({
-  key: getAssignmentKey(assignment),
-  label: getAssignmentLabel(assignment),
-  assignment,
-}))
+function getAssignmentOptions(state: GameState): AssignmentOption[] {
+  const assignments: StaffAssignment[] = [
+    { scope: 'macro' },
+    ...ASSET_SECTORS.map((sector) => ({ scope: 'sector' as const, sector })),
+    ...getMarket(state).assets.map((def) => ({ scope: 'ticker' as const, assetId: def.id })),
+  ]
+  return assignments.map((assignment) => ({
+    key: getAssignmentKey(assignment),
+    label: getAssignmentLabel(state, assignment),
+    assignment,
+  }))
+}
 
 function getAssignmentKey(assignment: StaffAssignment): string {
   switch (assignment.scope) {
@@ -314,14 +316,14 @@ function getAssignmentKey(assignment: StaffAssignment): string {
   }
 }
 
-function getAssignmentLabel(assignment: StaffAssignment): string {
+function getAssignmentLabel(state: GameState, assignment: StaffAssignment): string {
   switch (assignment.scope) {
     case 'macro':
       return 'Whole portfolio'
     case 'sector':
       return assignment.sector
     case 'ticker':
-      return ASSETS.find((def) => def.id === assignment.assetId)?.ticker ?? assignment.assetId
+      return getAssetLabel(state, assignment.assetId).ticker
   }
 }
 
@@ -333,6 +335,7 @@ export function getStaffTabView(state: GameState): StaffTabView {
 
   return {
     members,
+    assignmentOptions: getAssignmentOptions(state),
     candidates: STAFF_CANDIDATES.filter((candidate) => !hired.has(candidate.id)).map((candidate) =>
       getCandidateView(candidate, state.accounts.firm.cash, countFirmStaff(state) < slots),
     ),
@@ -344,7 +347,7 @@ export function getStaffTabView(state: GameState): StaffTabView {
       key: `${trade.tick}:${trade.traderId}`,
       traderName: trade.traderName,
       actionType: trade.actionType,
-      ticker: getTicker(trade.assetId),
+      ticker: getAssetLabel(state, trade.assetId).ticker,
       shares: trade.shares,
       total: trade.total,
       reason: getReasonLabel(trade),
@@ -389,13 +392,11 @@ function getCandidateView(candidate: StaffCandidate, cash: number, hasSeat: bool
   }
 }
 
-const getTicker = (assetId: string): string => ASSETS_BY_ID.get(assetId)?.ticker ?? assetId
-
 function getTraderDeskView(state: GameState, trader: StaffMember): TraderDeskView {
   const { invested, limit, bookLimit } = getTraderBudget(state, trader)
   const positions = getPositions(state, trader.id).map(({ assetId, shares, costBasis }) => {
     const value = shares * (state.assets[assetId]?.price ?? 0)
-    return { assetId, ticker: getTicker(assetId), value, result: value - costBasis }
+    return { assetId, ticker: getAssetLabel(state, assetId).ticker, value, result: value - costBasis }
   })
   return {
     budgetShare: trader.mandate.budgetShare,
@@ -682,6 +683,7 @@ export interface ExecutionView {
 
 export interface AutomationTabView {
   rules: RuleView[]
+  targetOptions: TargetOption[]
   maxRules: number
   checkIntervalDays: number
   /** Waiting for a sweep rule. Null when no such rule is on. */
@@ -696,10 +698,10 @@ export interface TargetOption {
 }
 
 /** Everything a rule can trade. The key identifies it in a form. */
-export const TARGET_OPTIONS: readonly TargetOption[] = ASSIGNMENT_OPTIONS.flatMap(
-  ({ key, label, assignment }) =>
+const getTargetOptions = (state: GameState): TargetOption[] =>
+  getAssignmentOptions(state).flatMap(({ key, label, assignment }) =>
     assignment.scope === 'macro' ? [] : { key, label, target: assignment },
-)
+  )
 
 export const REGIME_OPTIONS = REGIMES.map(({ id, name }) => ({ id, name }))
 export const TEMPLATE_OPTIONS = RULE_TEMPLATES.map(({ id, name, description }) => ({
@@ -715,6 +717,7 @@ export function getAutomationTabView(state: GameState): AutomationTabView {
   const { rules, log } = state.automation
   return {
     rules: rules.map((rule) => getRuleView(state, rule, mods)),
+    targetOptions: getTargetOptions(state),
     maxRules: MAX_AUTOMATION_RULES,
     checkIntervalDays: getCheckIntervalDays(mods),
     dividendCash: isSweeping(state, FIRM_ID) ? state.accounts.firm.sweepableDividends : null,
@@ -722,7 +725,7 @@ export function getAutomationTabView(state: GameState): AutomationTabView {
       key: `${entry.tick}:${entry.ruleId}`,
       ruleName: getRuleName(entry),
       actionType: entry.actionType,
-      ticker: ASSETS_BY_ID.get(entry.assetId)?.ticker ?? entry.assetId,
+      ticker: getAssetLabel(state, entry.assetId).ticker,
       shares: entry.shares,
       total: entry.total,
       costs: entry.costs,

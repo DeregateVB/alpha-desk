@@ -27,7 +27,7 @@ export function StaffTab({ snapshot }: { snapshot: GameSnapshot }) {
         {view.members.length > 0 ? (
           <ul className="grid gap-4 lg:grid-cols-2">
             {view.members.map((member) => (
-              <StaffCard key={member.id} member={member} />
+              <StaffCard key={member.id} member={member} options={view.assignmentOptions} />
             ))}
           </ul>
         ) : (

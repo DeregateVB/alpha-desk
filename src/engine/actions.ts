@@ -1,4 +1,3 @@
-import { ASSETS_BY_ID } from '../data/assets'
 import { RULE_TEMPLATES_BY_ID } from '../data/automation'
 import { GAME_SPEEDS, MAX_AUTOMATION_RULES } from '../data/config'
 import { EQUIPMENT_BY_ID } from '../data/equipment'
@@ -18,6 +17,7 @@ import type {
 import { FIRM_ID, getAccount, hasDrip, setAccount } from './accounts'
 import { getSettingsError, renumber } from './automationRule'
 import { record } from './journal'
+import { getMarket } from './listings'
 import { getModifiers } from './modifiers'
 import {
   countFirmStaff,
@@ -50,7 +50,7 @@ export function buyAsset(
   quantity: TradeQuantity,
   accountId: AccountId = FIRM_ID,
 ): ActionResult {
-  const def = ASSETS_BY_ID.get(assetId)
+  const def = getMarket(state).byId.get(assetId)
   const asset = state.assets[assetId]
   if (!def || !asset) return fail('Unknown asset.')
   const account = getAccount(state, accountId)
@@ -85,7 +85,7 @@ export function sellAsset(
   quantity: TradeQuantity,
   accountId: AccountId = FIRM_ID,
 ): ActionResult {
-  const def = ASSETS_BY_ID.get(assetId)
+  const def = getMarket(state).byId.get(assetId)
   const asset = state.assets[assetId]
   if (!def || !asset) return fail('Unknown asset.')
   const account = getAccount(state, accountId)
@@ -146,7 +146,7 @@ export function toggleDrip(
   assetId: AssetId,
   accountId: AccountId = FIRM_ID,
 ): ActionResult {
-  const def = ASSETS_BY_ID.get(assetId)
+  const def = getMarket(state).byId.get(assetId)
   if (!def) return fail('Unknown asset.')
   const account = getAccount(state, accountId)
   if (!account) return fail('Unknown account.')
@@ -195,7 +195,7 @@ export function assignStaff(
   staffId: string,
   assignment: StaffAssignment,
 ): ActionResult {
-  if (!isValidAssignment(assignment)) return fail('Unknown assignment.')
+  if (!isValidAssignment(assignment, getMarket(state))) return fail('Unknown assignment.')
   return updateStaff(state, staffId, (member) => ({ ...member, assignment }))
 }
 
@@ -363,7 +363,7 @@ export function updateAutomationRule(
   const rule = state.automation.rules.find((r) => r.id === ruleId)
   if (!rule) return fail('Unknown rule.')
   const changed = { ...rule, ...changes }
-  const error = getSettingsError(changed)
+  const error = getSettingsError(changed, getMarket(state))
   return error ? fail(error) : changeRule(state, ruleId, () => changed)
 }
 

@@ -1,4 +1,4 @@
-import { ASSETS, ASSETS_BY_ID } from '../data/assets'
+import { ASSET_SECTORS } from '../data/assets'
 import {
   BURNOUT_OUTPUT_LOSS,
   DEFAULT_BUDGET_SHARE,
@@ -19,6 +19,7 @@ import type {
   StaffSkill,
 } from '../types/game'
 import { FIRM_ID } from './accounts'
+import type { Market } from './listings'
 import { getPersonModifiers } from './person'
 
 /** Facts about one person, shared by the stages, actions, modifiers and UI. */
@@ -86,10 +87,10 @@ export function covers(assignment: StaffAssignment, def: AssetDefinition): boole
 }
 
 /** Takes unknown input, because saves are checked with it too. */
-export function isValidAssignment(value: unknown): value is StaffAssignment {
+export function isValidAssignment(value: unknown, market: Market): value is StaffAssignment {
   if (typeof value !== 'object' || value === null) return false
   const { scope, sector, assetId } = value as Record<string, unknown>
   if (scope === 'macro') return true
-  if (scope === 'sector') return ASSETS.some((def) => def.sector === sector)
-  return scope === 'ticker' && typeof assetId === 'string' && ASSETS_BY_ID.has(assetId)
+  if (scope === 'sector') return ASSET_SECTORS.includes(String(sector))
+  return scope === 'ticker' && typeof assetId === 'string' && market.byId.has(assetId)
 }

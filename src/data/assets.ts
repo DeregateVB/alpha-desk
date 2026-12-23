@@ -104,4 +104,7 @@ export const ASSETS_BY_ID: ReadonlyMap<AssetId, AssetDefinition> = new Map(
 )
 
 export const STOCKS: readonly StockDefinition[] = ASSETS.filter((def) => def.kind === 'stock')
+/** Everything a person or rule can cover as a group, funds included. */
+export const ASSET_SECTORS: readonly string[] = [...new Set(ASSETS.map((def) => def.sector))]
+
 export const ETFS: readonly EtfDefinition[] = ASSETS.filter((def) => def.kind === 'etf')

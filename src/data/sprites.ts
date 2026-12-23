@@ -19,8 +19,20 @@ const STOCK_SPRITES: readonly SpriteDefinition[] = LISTED_STOCKS.map((def) => {
   }
 })
 
+/** Logos of companies that go public during the game. */
+const SECTOR_SPRITES: readonly SpriteDefinition[] = SECTORS.map(({ id, iconPath, color }) => ({
+  id: `sector-${id}`,
+  category: 'assets',
+  alt: `${id} logo`,
+  states: { idle: { src: `sprites/sectors/${id.toLowerCase().replace(' ', '-')}.png` } },
+  fallback: { text: id.slice(0, 2), iconPath, color },
+  pixelated: true,
+}))
+
 /** Images are optional. Missing files show the fallback badge. */
 export const SPRITES: readonly SpriteDefinition[] = [
+  ...SECTOR_SPRITES,
+
   // Assets
   {
     id: 'asset-nova',
