@@ -1,4 +1,4 @@
-import type { SkillBranch, SkillTree, SkillStep, StaffRole } from '../types/game'
+import type { SkillBranch, SkillTree, SkillStep } from '../types/game'
 
 /**
  * What people can learn with their skill points. The skill level says how well
@@ -9,7 +9,8 @@ import type { SkillBranch, SkillTree, SkillStep, StaffRole } from '../types/game
  * back. Never reuse the id of a step or branch for something else.
  *
  * Keep every choice open: a branch should be the best one in some situation and
- * not in others. `npm run balance -- skill-trees` checks this for traders.
+ * not in others. `npm run balance -- skill-trees` checks this for traders, and
+ * `factory-trees` for the people who run a factory.
  */
 const step = (cost: number, perk: Omit<SkillStep, 'kind' | 'cost'>): SkillStep => ({
   kind: 'skill',
@@ -185,10 +186,287 @@ const SYSTEMS: SkillBranch = {
   ],
 }
 
-/** The tree of each role. A role without one, such as a new one, gets no points. */
-export const SKILL_TREES: Readonly<Partial<Record<StaffRole, SkillTree>>> = {
+/** Pays off while there are customers left to win. */
+const EXPANSION: SkillBranch = {
+  id: 'manager-expansion',
+  name: 'Expansion',
+  description: 'Wins customers faster and keeps up with them. Best while the company is small next to its market.',
+  steps: [
+    step(1, {
+      id: 'manager-ready-to-grow',
+      name: 'Ready to grow',
+      description: 'New people and lines cause less trouble.',
+      modifiers: {},
+      factoryModifiers: { growthMult: 1.2 },
+    }),
+    step(2, {
+      id: 'manager-good-name',
+      name: 'Good name',
+      description: 'Happy customers tell more people.',
+      modifiers: {},
+      factoryModifiers: { wordOfMouthMult: 1.25 },
+    }),
+    step(3, {
+      id: 'manager-empire',
+      name: 'Empire builder',
+      description: 'Thinks big, and wants to be paid like it.',
+      modifiers: { salaryMult: 1.4 },
+      factoryModifiers: { growthMult: 1.25, wordOfMouthMult: 1.3 },
+    }),
+  ],
+}
+
+/** Pays off without other key people. */
+const ALL_ROUNDER: SkillBranch = {
+  id: 'manager-all-rounder',
+  name: 'All-rounder',
+  description: 'Better at every job that nobody else has. Best in a small company, and worth nothing once all jobs are filled.',
+  steps: [
+    step(1, {
+      id: 'manager-hands-on',
+      name: 'Hands on',
+      description: 'Knows every corner of the factory.',
+      modifiers: {},
+      factoryModifiers: { sideJobMult: 1.15 },
+    }),
+    step(2, {
+      id: 'manager-many-hats',
+      name: 'Many hats',
+      description: 'Does two jobs before lunch.',
+      modifiers: {},
+      factoryModifiers: { sideJobMult: 1.2 },
+    }),
+    step(3, {
+      id: 'manager-does-it-all',
+      name: 'Does it all',
+      description: 'Runs everything alone, and has less time for new customers.',
+      modifiers: {},
+      factoryModifiers: { sideJobMult: 1.25, wordOfMouthMult: 0.9 },
+    }),
+  ],
+}
+
+/** Pays off with large sites and well-paid people. */
+const LEAN_OFFICE: SkillBranch = {
+  id: 'manager-lean-office',
+  name: 'Lean office',
+  description: 'Cuts what sites and key people cost. Best in a large company that has little left to win.',
+  steps: [
+    step(1, {
+      id: 'manager-tidy-halls',
+      name: 'Tidy halls',
+      description: 'Nothing is heated or lit for nobody.',
+      modifiers: {},
+      factoryModifiers: { siteUpkeepMult: 0.88 },
+    }),
+    step(2, {
+      id: 'manager-tough-contracts',
+      name: 'Tough contracts',
+      description: 'Talks the wages of all key people down.',
+      modifiers: {},
+      factoryModifiers: { keySalaryMult: 0.88 },
+    }),
+    step(3, {
+      id: 'manager-cost-hunter',
+      name: 'Cost hunter',
+      description: 'Finds savings everywhere, but the company grows more slowly.',
+      modifiers: {},
+      factoryModifiers: { siteUpkeepMult: 0.75, keySalaryMult: 0.85, wordOfMouthMult: 0.85 },
+    }),
+  ],
+}
+
+/** Pays off where wages are a large part of the costs. */
+const STRONG_TEAM: SkillBranch = {
+  id: 'floor-strong-team',
+  name: 'Strong team',
+  description: 'Workers get more done. Best where many hands do the work, such as clothing.',
+  steps: [
+    step(1, {
+      id: 'floor-clear-shifts',
+      name: 'Clear shifts',
+      description: 'Everyone knows what to do.',
+      modifiers: {},
+      factoryModifiers: { workMult: 1.02 },
+    }),
+    step(2, {
+      id: 'floor-team-leaders',
+      name: 'Team leaders',
+      description: 'The best workers help the others.',
+      modifiers: {},
+      factoryModifiers: { workMult: 1.03 },
+    }),
+    step(3, {
+      id: 'floor-role-model',
+      name: 'Role model',
+      description: 'People give everything for this boss, and are hard on the machines.',
+      modifiers: {},
+      factoryModifiers: { workMult: 1.04, lineUpkeepMult: 1.4 },
+    }),
+  ],
+}
+
+/** Pays off where lines are expensive to buy and to run. */
+const MACHINES: SkillBranch = {
+  id: 'floor-machines',
+  name: 'Machine expert',
+  description: 'Lines make more and wear out less. Best where lines are expensive, such as cars.',
+  steps: [
+    step(1, {
+      id: 'floor-fine-tuning',
+      name: 'Fine tuning',
+      description: 'Finds the right setting for every machine.',
+      modifiers: {},
+      factoryModifiers: { lineOutputMult: 1.08, lineUpkeepMult: 0.8 },
+    }),
+    step(2, {
+      id: 'floor-quick-change',
+      name: 'Quick change',
+      description: 'Lines hardly ever stand still.',
+      modifiers: {},
+      factoryModifiers: { lineOutputMult: 1.12, lineUpkeepMult: 0.7 },
+    }),
+    step(3, {
+      id: 'floor-machines-first',
+      name: 'Machines first',
+      description: 'Knows every screw, but hardly the names of the workers.',
+      modifiers: {},
+      factoryModifiers: { lineOutputMult: 1.2, lineUpkeepMult: 0.6, workMult: 0.99 },
+    }),
+  ],
+}
+
+/** Pays off while many people are hired. */
+const TALENT_SCOUT: SkillBranch = {
+  id: 'hiring-talent-scout',
+  name: 'Talent scout',
+  description: 'Finds more trained people, for less. Best while the company hires a lot.',
+  steps: [
+    step(1, {
+      id: 'hiring-good-eye',
+      name: 'Good eye',
+      description: 'Sees who has done this before.',
+      modifiers: {},
+      factoryModifiers: { trainedHiresMult: 1.4 },
+    }),
+    step(2, {
+      id: 'hiring-knows-everyone',
+      name: 'Knows everyone',
+      description: 'Hardly needs to advertise a job.',
+      modifiers: {},
+      factoryModifiers: { trainedHiresMult: 1.4, hireCostMult: 0.6 },
+    }),
+    step(3, {
+      id: 'hiring-head-hunter',
+      name: 'Head hunter',
+      description: 'Takes the best people from others, who want a little more.',
+      modifiers: {},
+      factoryModifiers: { trainedHiresMult: 1.8, workerWageMult: 1.01 },
+    }),
+  ],
+}
+
+/** Pays off with a large team that stays. */
+const LOYAL_CREW: SkillBranch = {
+  id: 'hiring-loyal-crew',
+  name: 'Loyal crew',
+  description: 'People stay for less money, but hiring and firing gets expensive. Best with a large, steady team.',
+  steps: [
+    step(1, {
+      id: 'hiring-long-contracts',
+      name: 'Long contracts',
+      description: 'A safe job is worth something.',
+      modifiers: {},
+      factoryModifiers: { workerWageMult: 0.99, hireCostMult: 1.6 },
+    }),
+    step(2, {
+      id: 'hiring-canteen',
+      name: 'Good canteen',
+      description: 'Costs less than a raise.',
+      modifiers: {},
+      factoryModifiers: { workerWageMult: 0.985, hireCostMult: 1.6 },
+    }),
+    step(3, {
+      id: 'hiring-family',
+      name: 'Like a family',
+      description: 'Nobody wants to leave, and nobody new gets in easily.',
+      modifiers: {},
+      factoryModifiers: { workerWageMult: 0.975, hireCostMult: 2, trainedHiresMult: 0.4 },
+    }),
+  ],
+}
+
+/** Pays off with many people to train and little money. */
+const GROUP_COURSES: SkillBranch = {
+  id: 'training-group-courses',
+  name: 'Group courses',
+  description: 'Trains more people for the same budget. Best with a small budget or many new people.',
+  steps: [
+    step(1, {
+      id: 'training-full-class',
+      name: 'Full class',
+      description: 'No seat stays empty.',
+      modifiers: {},
+      factoryModifiers: { coursePriceMult: 0.8 },
+    }),
+    step(2, {
+      id: 'training-own-teachers',
+      name: 'Own teachers',
+      description: 'Skilled workers teach the others.',
+      modifiers: {},
+      factoryModifiers: { coursePriceMult: 0.75 },
+    }),
+    step(3, {
+      id: 'training-night-school',
+      name: 'Night school',
+      description: 'Twice as many courses, by a very busy officer.',
+      modifiers: { salaryMult: 1.2 },
+      factoryModifiers: { coursePriceMult: 0.6 },
+    }),
+  ],
+}
+
+/** Pays off once most people are trained. */
+const CRAFT_SCHOOL: SkillBranch = {
+  id: 'training-craft-school',
+  name: 'Craft school',
+  description: 'Trained people get even more done, but courses cost more. Best once most of the team is trained.',
+  steps: [
+    step(1, {
+      id: 'training-practice',
+      name: 'Practice',
+      description: 'What people learn is used the next day.',
+      modifiers: {},
+      factoryModifiers: { trainedOutputMult: 1.015 },
+    }),
+    step(2, {
+      id: 'training-master-craft',
+      name: 'Master craft',
+      description: 'Fewer courses, but better ones.',
+      modifiers: {},
+      factoryModifiers: { trainedOutputMult: 1.025, coursePriceMult: 1.25 },
+    }),
+    step(3, {
+      id: 'training-pride',
+      name: 'Pride in the work',
+      description: 'The trained ones set the pace for all.',
+      modifiers: {},
+      factoryModifiers: { trainedOutputMult: 1.035, coursePriceMult: 1.25 },
+    }),
+  ],
+}
+
+/**
+ * One tree for each staff role, for the factory manager and for the jobs in
+ * `keyPeople.ts`, by their id. Whoever has no tree, such as a new role, gets no points.
+ */
+export const SKILL_TREES: Readonly<Record<string, SkillTree>> = {
   trader: { branches: [BIG_BOOK, DISCIPLINE, SPECIALIST] },
   analyst: { branches: [DEEP_RESEARCH, MENTOR, SYSTEMS] },
+  manager: { branches: [EXPANSION, ALL_ROUNDER, LEAN_OFFICE] },
+  floor: { branches: [STRONG_TEAM, MACHINES] },
+  hiring: { branches: [TALENT_SCOUT, LOYAL_CREW] },
+  training: { branches: [GROUP_COURSES, CRAFT_SCHOOL] },
 }
 
 export const SKILL_STEPS: readonly SkillStep[] = Object.values(SKILL_TREES).flatMap((tree) =>

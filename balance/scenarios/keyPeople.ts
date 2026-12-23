@@ -1,39 +1,17 @@
 import { KEY_CANDIDATES, KEY_POSTS } from '../../src/data/keyPeople'
-import {
-  foundCompany,
-  hireKeyPerson,
-  hireManager,
-  setDepartmentBudget,
-} from '../../src/engine/actions'
-import { getMainCompany } from '../../src/engine/factory'
-import { createInitialState } from '../../src/engine/state'
+import { hireKeyPerson } from '../../src/engine/actions'
 import type { GameState } from '../../src/types/game'
 import { beats } from '../checks'
 import { factoryCash, factoryProfit } from '../measures'
-import { unwrap, withoutEvents } from '../setups'
+import { createTestFactory, unwrap, withoutEvents } from '../setups'
 import type { Scenario, Variant } from '../types'
 
 const LARGE = { name: 'Large', lines: 60, budget: 250_000, managerId: 'manager-raul', tierId: 'plant' }
 const SMALL = { name: 'Small', lines: 4, budget: 10_000, managerId: 'manager-omar', tierId: 'workshop' }
 type Size = typeof LARGE
 
-/** Enough lines and customers from the first day, so only the people differ. */
-function createFactory(seed: number, { lines, budget, managerId, tierId }: Size): GameState {
-  let state = unwrap(foundCompany(createInitialState(seed), 'car-parts', 'Brightline'))
-  state = unwrap(hireManager(state, managerId))
-  state = unwrap(setDepartmentBudget(state, 'training', budget))
-  const main = getMainCompany(state)
-  if (!main) return state
-  const revenueAnnual = lines * 1_400_000
-  const site = { id: 1, tierId, status: 'open' as const, permitTick: 0, lines, building: [] }
-  const company = {
-    ...main.company,
-    revenueAnnual,
-    demandAnnual: revenueAnnual,
-    factory: { ...main.factory, sites: [site] },
-  }
-  return { ...state, companies: { ...state.companies, [main.id]: company } }
-}
+const createFactory = (seed: number, size: Size): GameState =>
+  createTestFactory(seed, { industryId: 'car-parts', ...size })
 
 const createVariants = (size: Size) => {
   const id = size.name.toLowerCase()

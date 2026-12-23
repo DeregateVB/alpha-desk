@@ -23,6 +23,7 @@ import type {
   GameState,
 } from '../types/game'
 import { getResults } from './company'
+import { getFactoryModifiers } from './keyPeople'
 import { decide, readCurve, type Option } from './decision'
 import { getDutySkill, getLineUpkeep } from './factory'
 import { changeWorkers, countWorkers, getWorkersNeeded } from './workforce'
@@ -78,14 +79,15 @@ const hiring: Department = {
     // A new factory has nobody yet, so steps also follow the people it needs.
     const size = Math.max(count, getWorkersNeeded(company))
     const { profitAnnual } = getResults(state, company)
-    const trainedShare = readCurve(TRAINED_HIRES, skill)
+    const { trainedHiresMult, hireCostMult } = getFactoryModifiers(company.factory)
+    const trainedShare = Math.min(1, readCurve(TRAINED_HIRES, skill) * trainedHiresMult)
     return HIRING_STEPS.flatMap((step) => {
       const people = Math.max(1, Math.round(size * step))
       return [people, -Math.min(people, count)].map((change) => {
         const next = changeWorkers(workers, change, trainedShare)
         const gain = getResults(state, { ...company, workers: next }).profitAnnual - profitAnnual
         const wages = Math.abs(change) * WORKER_WAGE_ANNUAL
-        const oneTime = wages * (change > 0 ? HIRE_COST : SEVERANCE_COST)
+        const oneTime = wages * (change > 0 ? HIRE_COST : SEVERANCE_COST) * hireCostMult
         return {
           choice: { company: { workers: next }, spend: 0, oneTimeCost: oneTime },
           value: gain * HIRING_HORIZON_YEARS - oneTime,
@@ -102,9 +104,10 @@ const training: Department = {
   name: 'Training',
   description: 'Spends the training budget on courses for workers.',
   everyDays: TRAINING_INTERVAL_DAYS,
-  getOptions: (_state, { workers }, { fund }, skill) => {
+  getOptions: (_state, { workers, factory }, { fund }, skill) => {
     if (!workers) return []
-    const priceLevel = readCurve(COURSE_PRICE, skill)
+    const { coursePriceMult } = getFactoryModifiers(factory)
+    const priceLevel = readCurve(COURSE_PRICE, skill) * coursePriceMult
     return WORKER_TIERS.slice(1).flatMap((tier, index) => {
       const from = WORKER_TIERS[index]
       if (!from) return []

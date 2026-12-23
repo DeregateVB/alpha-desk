@@ -36,6 +36,7 @@ import type {
 } from '../types/game'
 import { readCurve } from './decision'
 import { record } from './journal'
+import { getFactoryModifiers } from './keyPeople'
 import { getMarket } from './listings'
 import { getRegime } from './macro'
 import { getControl } from './ownership'
@@ -124,7 +125,9 @@ const getAgility = ({ revenueAnnual }: CompanyState): number =>
 /** The growth per year that a company can take. In a factory it depends on the manager. */
 export const getHandledGrowth = (company: CompanyState): number =>
   company.factory
-    ? readCurve(HANDLED_GROWTH, company.factory.manager?.skill ?? MIN_SKILL) * ON_SITE_HANDLING
+    ? readCurve(HANDLED_GROWTH, company.factory.manager?.skill ?? MIN_SKILL) *
+      ON_SITE_HANDLING *
+      getFactoryModifiers(company.factory).growthMult
     : readCurve(HANDLED_GROWTH, company.leader?.skill ?? AVERAGE_SKILL) * getAgility(company)
 
 /** The change per year that the company goes for, as a log, and what it can handle. */

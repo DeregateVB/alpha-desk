@@ -13,9 +13,12 @@ import {
   foundCompany,
   hireKeyPerson,
   hireManager,
+  learnKeySkill,
   openSite,
   repayLoan,
+  resetKeySkillBranch,
   setDepartmentBudget,
+  setKeySkillPlan,
   type ActionResult,
 } from '../src/engine/actions'
 import { getResults } from '../src/engine/company'
@@ -25,8 +28,10 @@ import { runFactories } from '../src/engine/factoryStage'
 import { getFactoryView } from '../src/engine/factoryView'
 import { getDutySkill, getFactoryCosts, getLeadership, getMainCompany } from '../src/engine/factory'
 import { getHandledGrowth } from '../src/engine/growth'
+import { getFactoryModifiers, MANAGER_SLOT } from '../src/engine/keyPeople'
 import { getModifiers } from '../src/engine/modifiers'
 import { migrateSave } from '../src/engine/save'
+import { getSkillTree } from '../src/engine/skillTree'
 import { createInitialState } from '../src/engine/state'
 import { changeWorkers, countWorkers, createWorkers } from '../src/engine/workforce'
 import type { CompanyState, GameState } from '../src/types/game'
@@ -195,6 +200,57 @@ test('a good hiring manager finds trained people, and a good training officer tr
   expect(trainedBy(90)).toBeGreaterThan(trainedBy(20) * 1.5)
 })
 
+const [lead, other] = getSkillTree('floor').branches
+if (!lead || !other) throw new Error('The tree of the floor manager needs two branches')
+
+/** With a floor manager of some level. */
+function employ(level: number): GameState {
+  const state = unwrap(hireKeyPerson(unwrap(hireManager(build(), 'manager-omar')), 'floor', 'floor-mei'))
+  const { id, company, factory } = main(state)
+  const floor = factory.keyPeople.floor
+  if (!floor) throw new Error('Nobody here')
+  const keyPeople = { ...factory.keyPeople, floor: { ...floor, level } }
+  return { ...state, companies: { ...state.companies, [id]: { ...company, factory: { ...factory, keyPeople } } } }
+}
+const floorOf = (state: GameState) => main(state).factory.keyPeople.floor
+
+test('key people gain levels at work, with more skill and a higher wage', () => {
+  const state = unwrap(hireManager(build(), 'manager-omar'))
+  const before = main(state).factory.manager
+  const after = main(runDays(state, 60)).factory.manager
+  if (!before || !after) throw new Error('No manager')
+  expect(after.level).toBeGreaterThan(before.level)
+  expect(after.skill).toBeGreaterThan(before.skill)
+  expect(after.salaryAnnual).toBeGreaterThan(before.salaryAnnual)
+})
+
+test('a learned step helps the whole factory, and the company pays to take it back', () => {
+  expect(learnKeySkill(employ(1), 'floor', lead.id).ok).toBe(false)
+  expect(learnKeySkill(employ(5), 'floor', 'no-such-branch').ok).toBe(false)
+  expect(learnKeySkill(employ(5), 'training', lead.id).ok).toBe(false)
+  const state = employ(5)
+  const learned = unwrap(learnKeySkill(state, 'floor', lead.id))
+  expect(getLeadership(main(learned).company)).toBeGreaterThan(getLeadership(main(state).company))
+  expect(getFactoryModifiers(main(state).factory).workMult).toBe(1)
+
+  expect(resetKeySkillBranch(learned, 'floor', lead.id).ok).toBe(false)
+  const { id } = main(learned)
+  const account = learned.accounts[id]
+  if (!account) throw new Error('No account')
+  const rich = { ...learned, accounts: { ...learned.accounts, [id]: { ...account, cash: 2_000_000 } } }
+  const reset = unwrap(resetKeySkillBranch(rich, 'floor', lead.id))
+  expect(floorOf(reset)?.perks).toEqual([])
+  expect(cashOf(reset)).toBe(cashOf(rich) - (floorOf(learned)?.salaryAnnual ?? NaN))
+  expect(reset.accounts.firm).toEqual(learned.accounts.firm)
+})
+
+test('a plan spends the points of key people by itself, also later', () => {
+  const planned = unwrap(setKeySkillPlan(employ(2), 'floor', [other.id, lead.id]))
+  expect(floorOf(planned)?.perks).toEqual([other.steps[0]?.id])
+  const state = unwrap(setKeySkillPlan(planned, MANAGER_SLOT, [getSkillTree(MANAGER_SLOT).branches[0]?.id ?? '']))
+  expect(main(runDays(state, 60)).factory.manager?.perks).toHaveLength(1)
+})
+
 /** One more day of the factory stage alone, with the company changed first. */
 function nextDay(state: GameState, change: Partial<CompanyState>): CompanyState {
   const { id, company } = main(state)
@@ -266,8 +322,13 @@ test('a factory survives a save, without what no longer exists', () => {
   sites.push({ id: 2, tierId: 'moon-base', status: 'open', lines: 9 })
   copy.companies[main(state).id].factory.manager.id = 'manager-gone'
   copy.companies[main(state).id].factory.keyPeople.juggler = { id: 'a', name: 'A', skill: 5, salaryAnnual: 1 }
+  // As in a save from before key people could learn, with one perk that is gone.
+  delete copy.companies[main(state).id].factory.manager.level
+  copy.companies[main(state).id].factory.keyPeople.hiring.perks = ['no-such-perk']
   const loaded = migrateSave(copy)
   if (!loaded) throw new Error('No save')
+  expect(main(loaded).factory.manager).toMatchObject({ level: 1, role: MANAGER_SLOT })
+  expect(main(loaded).factory.keyPeople.hiring?.perks).toEqual([])
   expect(main(loaded).factory.sites).toHaveLength(1)
   expect(main(loaded).factory.manager?.id).toBe('manager-gone')
   expect(Object.keys(main(loaded).factory.keyPeople)).toEqual(['hiring'])

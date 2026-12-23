@@ -1,5 +1,7 @@
 import { DAYS_PER_YEAR, TICKS_PER_YEAR } from '../src/data/config'
 import type { GameState, JournalKind, OfficeTier } from '../src/types/game'
+import { getPlainProfit } from '../src/engine/company'
+import { getMainCompany } from '../src/engine/factory'
 import { getFactoryView } from '../src/engine/factoryView'
 import { getFundWorth, getUnitPrice } from '../src/engine/fund'
 import { getMarket } from '../src/engine/listings'
@@ -292,6 +294,24 @@ export const yearsToListing: Measure = {
       read: () => reached,
     }
   },
+}
+
+/** What a buyer might pay for each dollar of profit. */
+const YEARS_OF_PROFIT = 5
+
+/** Counts growth too, which costs money first and pays later. */
+export const factoryWorth: Measure = {
+  id: 'factoryWorth',
+  label: 'Worth of the company',
+  format: dollars,
+  start: () => ({
+    read: (state) => {
+      const main = getMainCompany(state)
+      if (!main) return null
+      const cash = state.accounts[main.id]?.cash ?? 0
+      return cash - main.factory.loan + YEARS_OF_PROFIT * getPlainProfit(main.company)
+    },
+  }),
 }
 
 /** Counts the parts of unknown companies that the firm bought. */

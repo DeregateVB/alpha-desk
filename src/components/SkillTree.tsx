@@ -1,7 +1,5 @@
 import { useId } from 'react'
-import { learnSkill, resetSkillBranch, setRoleSkillPlan, setSkillPlan } from '../engine/actions'
-import type { SkillBranchView, SkillStepView, StaffView } from '../engine/selectors'
-import { gameStore } from '../engine/store'
+import type { SkillBranchView, SkillStepView, SkillTreeView } from '../engine/selectors'
 import { BonusList } from './BonusList'
 import { ConfirmButton } from './ConfirmButton'
 import { formatMoney } from './format'
@@ -11,8 +9,19 @@ const PLAN_SLOTS = ['Learns on their own', 'Then'] as const
 
 const BUTTON = 'rounded border border-line px-2 py-1 text-xs hover:bg-raised disabled:opacity-50'
 
-export function SkillTree({ member }: { member: StaffView }) {
-  const { branches, pointsFree, pointsTotal } = member.skillTree
+export interface SkillTreeProps {
+  /** Whose tree it is. */
+  name: string
+  tree: SkillTreeView
+  onLearn: (branchId: string) => void
+  onReset: (branchId: string) => void
+  onPlan: (plan: string[]) => void
+  /** Offers to give the plan to a whole group, such as all traders. */
+  forAll?: { label: string; onPlan: (plan: string[]) => void }
+}
+
+export function SkillTree(props: SkillTreeProps) {
+  const { branches, pointsFree, pointsTotal } = props.tree
   if (branches.length === 0) return null
   return (
     <details className="text-xs">
@@ -25,22 +34,22 @@ export function SkillTree({ member }: { member: StaffView }) {
         </span>
       </summary>
       <div className="mt-2 flex flex-col gap-3">
-        <PlanSelect member={member} />
+        <PlanSelect {...props} />
         {branches.map((branch) => (
-          <Branch key={branch.id} member={member} branch={branch} />
+          <Branch key={branch.id} {...props} branch={branch} />
         ))}
       </div>
     </details>
   )
 }
 
-function PlanSelect({ member }: { member: StaffView }) {
+function PlanSelect({ tree, onPlan, forAll }: SkillTreeProps) {
   const id = useId()
-  const { plan, branches, roleName } = member.skillTree
+  const { plan, branches } = tree
   const change = (slot: number, branchId: string) => {
     const next = PLAN_SLOTS.map((_, i) => (i === slot ? branchId : (plan[i] ?? '')))
     // Without a first branch there is no plan.
-    gameStore.dispatch((s) => setSkillPlan(s, member.id, next[0] ? next.filter(Boolean) : []))
+    onPlan(next[0] ? next.filter(Boolean) : [])
   }
   return (
     <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
@@ -65,19 +74,23 @@ function PlanSelect({ member }: { member: StaffView }) {
           </div>
         )
       })}
-      <button
-        type="button"
-        title="Also for everyone you hire later"
-        onClick={() => gameStore.dispatch((s) => setRoleSkillPlan(s, member.role, plan))}
-        className={BUTTON}
-      >
-        Use for all {roleName}
-      </button>
+      {forAll && (
+        <button
+          type="button"
+          title="Also for everyone you hire later"
+          onClick={() => forAll.onPlan(plan)}
+          className={BUTTON}
+        >
+          {forAll.label}
+        </button>
+      )}
     </div>
   )
 }
 
-function Branch({ member, branch }: { member: StaffView; branch: SkillBranchView }) {
+type BranchProps = Pick<SkillTreeProps, 'name' | 'onLearn' | 'onReset'> & { branch: SkillBranchView }
+
+function Branch({ name, branch, onLearn, onReset }: BranchProps) {
   return (
     <section aria-label={branch.name} className="rounded border border-line p-3">
       <div className="flex items-start justify-between gap-3">
@@ -88,8 +101,8 @@ function Branch({ member, branch }: { member: StaffView; branch: SkillBranchView
         {branch.resetCost !== null &&
           (branch.canReset ? (
             <ConfirmButton
-              label={`Reset ${branch.name} of ${member.name} for ${formatMoney(branch.resetCost)}`}
-              onConfirm={() => gameStore.dispatch((s) => resetSkillBranch(s, member.id, branch.id))}
+              label={`Reset ${branch.name} of ${name} for ${formatMoney(branch.resetCost)}`}
+              onConfirm={() => onReset(branch.id)}
               className={`${BUTTON} shrink-0`}
             >
               Reset {formatMoney(branch.resetCost)}
@@ -102,20 +115,19 @@ function Branch({ member, branch }: { member: StaffView; branch: SkillBranchView
       </div>
       <ol className="mt-2 divide-y divide-line">
         {branch.steps.map((step) => (
-          <Step key={step.id} member={member} branch={branch} step={step} />
+          <Step key={step.id} name={name} branch={branch} step={step} onLearn={onLearn} />
         ))}
       </ol>
     </section>
   )
 }
 
-interface StepProps {
-  member: StaffView
+interface StepProps extends Pick<SkillTreeProps, 'name' | 'onLearn'> {
   branch: SkillBranchView
   step: SkillStepView
 }
 
-function Step({ member, branch, step }: StepProps) {
+function Step({ name, branch, step, onLearn }: StepProps) {
   const price = `${step.cost} ${step.cost === 1 ? 'point' : 'points'}`
   return (
     <li className="flex items-start justify-between gap-3 py-2">
@@ -128,8 +140,8 @@ function Step({ member, branch, step }: StepProps) {
         <button
           type="button"
           disabled={!branch.canLearn}
-          aria-label={`Teach ${member.name} ${step.name} for ${price}`}
-          onClick={() => gameStore.dispatch((s) => learnSkill(s, member.id, branch.id))}
+          aria-label={`Teach ${name} ${step.name} for ${price}`}
+          onClick={() => onLearn(branch.id)}
           className={`${BUTTON} shrink-0 ${branch.canLearn ? 'border-amber text-amber' : ''}`}
         >
           {price}

@@ -1,5 +1,14 @@
 import { useId } from 'react'
-import { assignStaff, fireStaff, setTraderBudget, toggleStaffRest } from '../engine/actions'
+import {
+  assignStaff,
+  fireStaff,
+  learnSkill,
+  resetSkillBranch,
+  setRoleSkillPlan,
+  setSkillPlan,
+  setTraderBudget,
+  toggleStaffRest,
+} from '../engine/actions'
 import {
   BUDGET_OPTIONS,
   type AssignmentOption,
@@ -74,7 +83,17 @@ export function StaffCard({ member, options }: StaffCardProps) {
         <SkillBars skills={member.skills} />
         <Potential guess={member.potential} />
       </div>
-      <SkillTree member={member} />
+      <SkillTree
+        name={member.name}
+        tree={member.skillTree}
+        onLearn={(id) => gameStore.dispatch((s) => learnSkill(s, member.id, id))}
+        onReset={(id) => gameStore.dispatch((s) => resetSkillBranch(s, member.id, id))}
+        onPlan={(plan) => gameStore.dispatch((s) => setSkillPlan(s, member.id, plan))}
+        forAll={{
+          label: `Use for all ${member.roleName}`,
+          onPlan: (plan) => gameStore.dispatch((s) => setRoleSkillPlan(s, member.role, plan)),
+        }}
+      />
     </li>
   )
 }

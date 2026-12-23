@@ -61,6 +61,7 @@ Engine functions are pure: they return a new state and never mutate the one they
 | `src/engine/investors.ts` | Reports, public figures and what investors expect |
 | `src/engine/companyEffects.ts` | Combines everything that makes a company run better or worse |
 | `src/engine/factory.ts`, `factoryStage.ts` | Sites, lines, managers and loans, and what happens to them each day |
+| `src/engine/keyPeople.ts` | The people who run a factory: how they learn, and what their skill trees do for it |
 | `src/engine/factoryView.ts` | Derived values for the player's own company |
 | `src/engine/departments.ts`, `workforce.ts` | Officers who use a budget, and workers as numbers |
 | `src/engine/listings.ts`, `stockMarket.ts` | What can be traded now, and how companies join and leave |
@@ -175,12 +176,14 @@ Every company runs on the same model: the player's own, a subsidiary, a supplier
 - The player founds one main company with `foundCompany`. `getMainCompany` finds it. Industries, sites and managers are registries in `src/data/`.
 - Its only money is the founding loan. Nothing goes to or from the trading firm. Losses that cash cannot cover add to the loan, so the player can always go on, or close the company and start again.
 - The player gets permits, builds sites, buys lines, picks the manager and sets budgets. Workers and pace are never the player's choice, because the entries of `DEPARTMENTS` decide them.
-- `KEY_POSTS` are jobs beside the manager, such as the floor manager. Each has `duties`, and `getDutySkill` is the only place that knows who does one: the person with the job, or the manager on the side with less skill. They are a skill and a wage in `keyPeople`. To give them skill trees, change what `getDutySkill` returns.
+- `KEY_POSTS` are jobs beside the manager, such as the floor manager. Each has `duties`, and `getDutySkill` is the only place that knows who does one: the person with the job, or the manager on the side with less skill. Whoever has it is in `keyPeople`.
+- The manager and the key people learn (`keyPeople.ts`). They gain XP each day, and a level brings skill, a higher wage and a point. Their job is the id of their skill tree. Whoever is replaced takes it all along.
+- `factoryModifiers` of a skill step count for the whole factory. `getFactoryModifiers` is the only place that combines them, and nothing else may ask who learned what.
 - Three causes limit how fast it grows, all in `config.ts`. A finished line brings customers from close by, and fewer the more there are already (`NEARBY_LINES`). After that they come by `WORD_OF_MOUTH`, only while orders are filled (`MIN_DELIVERY`) and until `marketAnnual` is reached. And the manager's skill sets how much growth the factory can take (`getHandledGrowth`).
 - Money alone must not buy growth without end. Lines used to bring their own customers, and the own stock then beat every trader by far. The `own-stock` scenario watches it.
 - `listOwnCompany` takes it public once. Investors pay into the company's own account, never into the firm's. If more shares are ever sold later, leave the scarcity premium out of their price, or the firm could pay for the factory by bidding it up.
 - Fixed costs are in `getFactoryCosts`, which the effect source and the UI both read. A new cost is one entry there.
-- The manager is only a skill and a wage, and sets how fast the company can grow. `LEADERSHIP` turns the skill into what workers get done.
+- The skill of the manager sets how fast the company can grow. `LEADERSHIP` turns the skill into what workers get done.
 - The `factory` scenario checks that every industry can live from its loan, and `key-people` that everyone is worth the wage in a large factory but not in a small one.
 
 **Goods.** The inputs of a good are its recipe. Once a day its price follows its costs (`passOn`, `delayDays`) and the pushes in `goodsMarket.ts`. A stock only counts `GOOD_PRICE_PERSISTENCE` of an unusual price, because most of it passes. Events push goods with `goodPrices`.
@@ -303,10 +306,11 @@ A bonus for a system that is not in the game yet is marked `dormant` in `BONUS_I
 
 ## Skill trees
 
-- The skill level says how well someone works, and the tree decides how they work. `SKILL_TREES` in `src/data/skillTrees.ts` has one tree per role, made of branches with steps that are learned in order.
-- A step is a perk with a `cost`. `modifiers` change the person, and `firmModifiers` count for the whole firm while they are at work.
+- The skill level says how well someone works, and the tree decides how they work. `SKILL_TREES` in `src/data/skillTrees.ts` has one tree per role of the staff and per job in a factory, made of branches with steps that are learned in order.
+- A step is a perk with a `cost`. `modifiers` change the person, `firmModifiers` count for the whole firm while they are at work, and `factoryModifiers` for the factory they work in.
+- `skillTree.ts` works for any `Learner`, and `SkillTree.tsx` for any tree view. Each kind of person only needs its own actions, reset price and place to keep the state.
 - Points are never saved. They follow from the level, less the learned steps, so a deleted step gives its points back.
-- No branch may be the best everywhere. Give each a situation in its `description`, and a downside to its strongest steps. The `skill-trees` scenario checks this for traders. Analysts have no such check yet.
+- No branch may be the best everywhere. Give each a situation in its `description`, and a downside to its strongest steps. The `skill-trees` scenario checks this for traders, and `factory-trees` for a factory. Analysts have no such check yet.
 - A `skillPlan` lists branches, and `followPlan` spends points in that order. `state.skillPlans` holds the plan that new people of a role start with. A person that the player may not control, such as the staff of a subsidiary, only needs a plan that someone else picks.
 - `resetSkillBranch` is expensive on purpose, and switches the plan off.
 
@@ -383,7 +387,7 @@ A bonus for a system that is not in the game yet is marked `dormant` in `BONUS_I
 
 **Industry, site or factory manager.** Append to `INDUSTRIES`, `SITE_TIERS` or `MANAGER_CANDIDATES` in `src/data/`. The good of an industry must exist. Never rename or delete a shipped industry or site. Managers can go.
 
-**Key person or job in a factory.** Append people to `KEY_CANDIDATES` or a job to `KEY_POSTS` in `src/data/keyPeople.ts`, with a duty that no other job has. For a new kind of duty, extend `FactoryDuty` and read it with `getDutySkill`. A job can be deleted at any time.
+**Key person or job in a factory.** Append people to `KEY_CANDIDATES` or a job to `KEY_POSTS` in `src/data/keyPeople.ts`, with a duty that no other job has, and give the job a tree in `SKILL_TREES`. For a new kind of duty, extend `FactoryDuty` and read it with `getDutySkill`. A job can be deleted at any time.
 
 **Name of a new company.** Append to `NAME_STARTS` or `NAME_ENDS` in `src/data/companyNames.ts`.
 
@@ -395,7 +399,7 @@ A bonus for a system that is not in the game yet is marked `dormant` in `BONUS_I
 
 **Something traders react to.** Append to `SIGNALS` in `src/engine/signals.ts`. For something new they can do, such as selling short, add an `OrderSource` to `ORDER_SOURCES` in `src/engine/desk.ts` and carry it out in `placeOrder`. Both can be deleted again without touching anything else.
 
-**Skill step or branch.** Append to a tree in `src/data/skillTrees.ts`. Both can be deleted at any time. For a new kind of effect, add a key to `PersonModifiers`, `BASE_PERSON_MODIFIERS` and `PERSON_BONUS_LABELS`, then use it where it counts. A new role gets its tree in `SKILL_TREES`.
+**Skill step or branch.** Append to a tree in `src/data/skillTrees.ts`. Both can be deleted at any time. For a new kind of effect, add a key to `PersonModifiers`, `BASE_PERSON_MODIFIERS` and `PERSON_BONUS_LABELS`, then use it where it counts. For a factory, that is `FactoryModifiers`, `BASE_FACTORY_MODIFIERS` and `FACTORY_BONUS_LABELS`. A new role or job gets its tree in `SKILL_TREES`, and a job also its situations in the `factory-trees` scenario.
 
 **Perk or event.** Append to `PERKS` in `src/data/perks.ts` or `EVENTS` in `src/data/events.ts`. An event can be deleted at any time. News about it stays readable.
 

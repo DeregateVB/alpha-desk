@@ -7,10 +7,13 @@ import {
   dismissKeyPerson,
   hireKeyPerson,
   hireManager,
+  learnKeySkill,
   listOwnCompany,
   openSite,
   repayLoan,
+  resetKeySkillBranch,
   setDepartmentBudget,
+  setKeySkillPlan,
 } from '../engine/actions'
 import {
   getFactoryView,
@@ -18,6 +21,7 @@ import {
   type DepartmentView,
   type FactoryView,
   type IndustryView,
+  type KeyPersonView,
   type KeyPostView,
   type ManagerView,
   type SiteView,
@@ -28,6 +32,7 @@ import { ConfirmButton } from './ConfirmButton'
 import { Fact } from './Fact'
 import { formatMoney, formatPercent, formatSigned, formatWholeMoney } from './format'
 import { Meter } from './Meter'
+import { SkillTree } from './SkillTree'
 
 const BUTTON = 'rounded border border-line px-3 py-1.5 text-xs tabular-nums hover:bg-raised'
 const MAIN_BUTTON =
@@ -356,13 +361,14 @@ function People({ view }: { view: FactoryView }) {
           <h3 className="text-sm font-semibold">Factory manager</h3>
           <p className="mt-1 mb-2 text-xs text-muted">
             Decides how fast the company can grow, and does every job below that nobody has. Jobs
-            on the side are done worse.
+            on the side are done worse. Whoever is replaced takes their experience along.
           </p>
           <Candidates
             candidates={view.candidates}
             hiredLabel="Runs your factory"
             onHire={(id) => gameStore.dispatch((s) => hireManager(s, id))}
           />
+          {manager && <Learning person={manager} />}
         </div>
         <div className="flex flex-col gap-3 rounded border border-line bg-panel p-4 text-xs">
           <h3 className="text-sm font-semibold">Workers</h3>
@@ -421,7 +427,24 @@ function KeyPost({ entry, managerName }: { entry: KeyPostView; managerName: stri
         hiredLabel="Has the job"
         onHire={(id) => gameStore.dispatch((s) => hireKeyPerson(s, post.id, id))}
       />
+      {person && <Learning person={person} />}
     </li>
+  )
+}
+
+function Learning({ person }: { person: KeyPersonView }) {
+  const { slot, name, level, progress, skillTree } = person
+  return (
+    <div className="mt-2 flex flex-col gap-2 border-t border-line pt-3 text-xs">
+      <Meter label={`Level ${level}`} share={progress} text={progress < 1 ? formatPercent(progress, 0) : 'Highest'} tone="up" />
+      <SkillTree
+        name={name}
+        tree={skillTree}
+        onLearn={(id) => gameStore.dispatch((s) => learnKeySkill(s, slot, id))}
+        onReset={(id) => gameStore.dispatch((s) => resetKeySkillBranch(s, slot, id))}
+        onPlan={(plan) => gameStore.dispatch((s) => setKeySkillPlan(s, slot, plan))}
+      />
+    </div>
   )
 }
 
@@ -446,7 +469,7 @@ function Candidates({ candidates, hiredLabel, onHire }: CandidatesProps) {
           {candidates.map(({ manager, hireCost, status }) => (
             <tr key={manager.id} className="border-t border-line">
               <th scope="row" className="py-2 pr-3 text-left">{manager.name}</th>
-              <td className="py-2 pr-3">{manager.skill}</td>
+              <td className="py-2 pr-3">{Math.round(manager.skill)}</td>
               <td className="py-2 pr-3">{formatWholeMoney(manager.salaryAnnual)}</td>
               <td className="py-2 text-right">
                 {status === 'hired' ? (

@@ -10,6 +10,7 @@ import {
   fireStaff,
   buyLines,
   hireKeyPerson,
+  setKeySkillPlan,
   hireManager,
   investInFind,
   hireStaff,
@@ -211,7 +212,7 @@ export const hireFactoryManager =
       ) ?? MANAGER_CANDIDATES[0]
     if (!best || best.id === view.manager?.id) return state
     // Nobody changes managers because of one weak month.
-    if (view.manager && best.salaryAnnual < view.manager.salaryAnnual) return state
+    if (view.manager && best.skill <= view.manager.skill) return state
     return attempt(state, hireManager(state, best.id))
   }
 
@@ -233,6 +234,17 @@ export const fillKeyPosts =
       return best && best.skill > (skill ?? 0) ? attempt(next, hireKeyPerson(next, post.id, best.id)) : next
     }, state)
   }
+
+/** Lets the people in the factory spend their points, starting with the first branch. */
+export const planKeyTrees: Player = (state) => {
+  const view = getFactoryView(state)
+  const people = view ? [view.manager, ...view.keyPosts.map(({ person }) => person)] : []
+  return people.reduce((next, person) => {
+    if (!person || person.skillTree.plan.length > 0) return next
+    const plan = person.skillTree.branches.map(({ id }) => id)
+    return attempt(next, setKeySkillPlan(next, person.slot, plan))
+  }, state)
+}
 
 /** Takes the player's company public as soon as investors want it. */
 export const listCompany =

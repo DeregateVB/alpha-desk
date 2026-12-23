@@ -18,6 +18,7 @@ import { getResults } from './company'
 import { getCompanyEffects } from './companyEffects'
 import { countLines, getIndustry, getSiteTier, perDay } from './factory'
 import { record } from './journal'
+import { gainExperience, getFactoryModifiers } from './keyPeople'
 
 /**
  * Once per market day: customers come, permits arrive, lines get finished, and each
@@ -27,7 +28,7 @@ import { record } from './journal'
 export function runFactories(state: GameState, _dt: number, _mods: GameModifiers): GameState {
   if (state.tick % TICKS_PER_DAY !== 0) return state
   for (const [id, company] of Object.entries(state.companies)) {
-    if (company.factory) state = finishWork(state, id, winCustomers(company))
+    if (company.factory) state = finishWork(state, id, winCustomers(teachPeople(company)))
     if (Object.hasOwn(state.accounts, id)) state = payResult(state, id)
   }
   return state
@@ -37,6 +38,12 @@ const setCompany = (state: GameState, id: CompanyId, company: CompanyState): Gam
   ...state,
   companies: { ...state.companies, [id]: company },
 })
+
+/** People learn by running a factory, so there has to be a line. */
+const teachPeople = (company: CompanyState): CompanyState =>
+  company.factory && countLines(company.factory) > 0
+    ? { ...company, factory: gainExperience(company.factory) }
+    : company
 
 /** How much of the market is still open. 0 = everyone buys here already. */
 const getRoom = ({ demandAnnual }: CompanyState, marketAnnual: number): number =>
@@ -50,7 +57,9 @@ function winCustomers(company: CompanyState): CompanyState {
   if (!company.factory) return company
   const { capacity } = getCompanyEffects(company)
   const delivery = Math.max(0, (capacity - MIN_DELIVERY) / (1 - MIN_DELIVERY))
-  const growth = WORD_OF_MOUTH * delivery * getRoom(company, getIndustry(company.factory).marketAnnual)
+  const { wordOfMouthMult } = getFactoryModifiers(company.factory)
+  const growth =
+    WORD_OF_MOUTH * wordOfMouthMult * delivery * getRoom(company, getIndustry(company.factory).marketAnnual)
   if (growth === 0) return company
   return { ...company, demandAnnual: company.demandAnnual * Math.exp(growth / DAYS_PER_YEAR) }
 }

@@ -1,6 +1,7 @@
 import {
   FLOAT_OPTIONS,
   MANAGER_HIRE_COST,
+  MAX_STAFF_LEVEL,
   MIN_LISTING_PROFIT,
   STOCK_FAME_STRENGTH,
 } from '../data/config'
@@ -18,6 +19,7 @@ import type {
   FactoryState,
   GameState,
   IndustryDefinition,
+  KeyPerson,
   KeyPost,
   SiteTier,
 } from '../types/game'
@@ -41,7 +43,10 @@ import {
   getSiteTier,
 } from './factory'
 import { getGoodPrice } from './goods'
+import { getKeyResetCost, getKeySalary, MANAGER_SLOT } from './keyPeople'
 import { getMarket } from './listings'
+import { getSkillTreeView, type SkillTreeView } from './selectors'
+import { getXpToNextLevel } from './staffMember'
 import { getFloat, getHeldShare, getScarcity } from './supply'
 import { countWorkers, getPeopleNeeded } from './workforce'
 
@@ -81,7 +86,7 @@ export interface FactoryView {
   linesShare: number
   sites: SiteView[]
   permits: PermitView[]
-  manager: FactoryManager | null
+  manager: KeyPersonView | null
   candidates: ManagerView[]
   keyPosts: KeyPostView[]
   departments: DepartmentView[]
@@ -144,9 +149,22 @@ export interface ManagerView {
   status: 'hired' | 'available' | 'tooExpensive'
 }
 
+/** Someone who works here, with what they learned. */
+export interface KeyPersonView {
+  /** The job, for the actions. */
+  slot: string
+  id: string
+  name: string
+  skill: number
+  level: number
+  /** Share of the way to the next level. 1 at the highest. */
+  progress: number
+  skillTree: SkillTreeView
+}
+
 export interface KeyPostView {
   post: KeyPost
-  person: FactoryManager | null
+  person: KeyPersonView | null
   /** Skill that the work is done with now, by whoever does it. Null if nobody does. */
   skill: number | null
   candidates: ManagerView[]
@@ -231,7 +249,7 @@ export function getFactoryView(state: GameState): FactoryView | null {
       const days = getPermitDays(factory, tier)
       return { tier, days, slots, canApply: slots > 0 && cash >= tier.permitFee }
     }),
-    manager: factory.manager,
+    manager: factory.manager && getKeyPersonView(factory.manager, MANAGER_SLOT, cash),
     stock: getStockView(state, id, company, cash),
     candidates: MANAGER_CANDIDATES.map((manager) => getManagerView(manager, factory.manager, cash)),
     keyPosts: KEY_POSTS.map((post) => {
@@ -239,7 +257,7 @@ export function getFactoryView(state: GameState): FactoryView | null {
       const [duty] = post.duties
       return {
         post,
-        person,
+        person: person && getKeyPersonView(person, post.id, cash),
         skill: duty ? getDutySkill(factory, duty) : null,
         candidates: (KEY_CANDIDATES[post.id] ?? []).map((candidate) =>
           getManagerView(candidate, person, cash),
@@ -260,15 +278,29 @@ export function getFactoryView(state: GameState): FactoryView | null {
   }
 }
 
+function getKeyPersonView(person: KeyPerson, slot: string, cash: number): KeyPersonView {
+  return {
+    slot,
+    id: person.id,
+    name: person.name,
+    skill: person.skill,
+    level: person.level,
+    progress: person.level < MAX_STAFF_LEVEL ? person.xp / getXpToNextLevel(person.level) : 1,
+    skillTree: getSkillTreeView(person, cash, (branch) => getKeyResetCost(person, branch)),
+  }
+}
+
+/** A candidate, or how they are by now if they were hired. */
 function getManagerView(
-  manager: FactoryManager,
-  current: FactoryManager | null,
+  profile: FactoryManager,
+  current: KeyPerson | null,
   cash: number,
 ): ManagerView {
-  const hireCost = manager.salaryAnnual * MANAGER_HIRE_COST
-  const isHired = manager.id === current?.id
-  const status = isHired ? 'hired' : cash >= hireCost ? 'available' : 'tooExpensive'
-  return { manager, hireCost, status }
+  const hireCost = profile.salaryAnnual * MANAGER_HIRE_COST
+  if (current?.id === profile.id) {
+    return { manager: { ...current, salaryAnnual: getKeySalary(current) }, hireCost, status: 'hired' }
+  }
+  return { manager: profile, hireCost, status: cash >= hireCost ? 'available' : 'tooExpensive' }
 }
 
 function getStockView(state: GameState, id: string, company: CompanyState, cash: number): StockView {

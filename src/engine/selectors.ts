@@ -27,6 +27,7 @@ import type {
   AssetState,
   AutomationRule,
   EquipmentItem,
+  FactoryModifiers,
   GameModifiers,
   GameState,
   OfficeTier,
@@ -38,8 +39,10 @@ import type {
   StaffCandidate,
   StaffMember,
   StaffRole,
+  Learner,
   PersonModifiers,
   Perk,
+  SkillBranch,
   SkillPlan,
 } from '../types/game'
 import type { SpriteStateKey } from '../types/sprites'
@@ -279,6 +282,8 @@ export interface StaffView {
   burnoutWarning: boolean
   assignmentKey: string
   skillTree: SkillTreeView
+  /** Everyone of this role, such as "traders". */
+  roleName: string
   salaryPerMinute: number
   /** Traders only. */
   desk: TraderDeskView | null
@@ -295,8 +300,6 @@ export interface SkillTreeView {
   pointsTotal: number
   branches: SkillBranchView[]
   plan: SkillPlan
-  /** Everyone of this role, such as "traders". */
-  roleName: string
 }
 
 export interface SkillBranchView {
@@ -515,17 +518,20 @@ function getTraderDeskView(state: GameState, trader: StaffMember): TraderDeskVie
   }
 }
 
-function getSkillTreeView(state: GameState, member: StaffMember): SkillTreeView {
+/** The tree of anyone who can learn. `cash` and `priceOf` are for resets. */
+export function getSkillTreeView(
+  member: Learner,
+  cash: number,
+  priceOf: (branch: SkillBranch) => number,
+): SkillTreeView {
   const { free, total } = getSkillPoints(member)
-  const cash = getAccount(state, member.accountId)?.cash ?? 0
   return {
     pointsFree: free,
     pointsTotal: total,
     plan: member.skillPlan,
-    roleName: ROLES[member.role].plural.toLowerCase(),
     branches: getSkillTree(member.role).branches.map((branch) => {
       const next = getNextStep(member, branch)
-      const resetCost = getPointsIn(member, branch) > 0 ? getResetCost(member, branch) : null
+      const resetCost = getPointsIn(member, branch) > 0 ? priceOf(branch) : null
       return {
         id: branch.id,
         name: branch.name,
@@ -575,7 +581,12 @@ function getStaffView(state: GameState, member: StaffMember): StaffView {
     burnout: member.burnout,
     burnoutWarning,
     assignmentKey: getAssignmentKey(member.assignment),
-    skillTree: getSkillTreeView(state, member),
+    skillTree: getSkillTreeView(
+      member,
+      getAccount(state, member.accountId)?.cash ?? 0,
+      (branch) => getResetCost(member, branch),
+    ),
+    roleName: ROLES[member.role].plural.toLowerCase(),
     salaryPerMinute: getSalary(member),
     desk,
     netAlpha,
@@ -616,15 +627,37 @@ const PERSON_BONUS_LABELS: Readonly<Record<keyof PersonModifiers, string>> = {
   salaryMult: 'Salary',
 }
 
-/** Everything a perk does, for the person first and then for the firm. */
-function getPerkBonuses({ modifiers, firmModifiers = {} }: Perk): BonusView[] {
+/** Bonuses for a factory, in the order the UI shows them. */
+const FACTORY_BONUS_LABELS: Readonly<Record<keyof FactoryModifiers, string>> = {
+  growthMult: 'Growth it can take',
+  wordOfMouthMult: 'New customers',
+  sideJobMult: 'Skill in vacant jobs',
+  workMult: 'Work per person',
+  lineOutputMult: 'Output per line',
+  lineUpkeepMult: 'Upkeep of lines',
+  siteUpkeepMult: 'Upkeep of sites',
+  keySalaryMult: 'Wages of key people',
+  trainedHiresMult: 'Trained new people',
+  hireCostMult: 'Cost of hiring and firing',
+  workerWageMult: 'Wages of workers',
+  coursePriceMult: 'Price of courses',
+  trainedOutputMult: 'Work per trained person',
+}
+
+/** Everything a perk does: for the person, the firm and the factory. */
+function getPerkBonuses({ modifiers, firmModifiers = {}, factoryModifiers = {} }: Perk): BonusView[] {
+  const factory = (Object.keys(FACTORY_BONUS_LABELS) as (keyof FactoryModifiers)[]).flatMap((key) => {
+    const value = factoryModifiers[key]
+    if (value === undefined) return []
+    return { label: FACTORY_BONUS_LABELS[key], change: value - 1, seconds: null, dormant: false }
+  })
   const own = (Object.keys(PERSON_BONUS_LABELS) as (keyof PersonModifiers)[]).flatMap((key) => {
     const value = modifiers[key]
     if (value === undefined) return []
     return { label: PERSON_BONUS_LABELS[key], change: value - 1, seconds: null, dormant: false }
   })
   const firm = getBonusViews(firmModifiers).map((bonus) => ({ ...bonus, label: `Firm: ${bonus.label}` }))
-  return [...own, ...firm]
+  return [...factory, ...own, ...firm]
 }
 
 /** Skips the bonuses that `mods` does not name. */
