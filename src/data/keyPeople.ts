@@ -1,0 +1,56 @@
+import type { FactoryManager, KeyPost } from '../types/game'
+
+/**
+ * Jobs beside the factory manager, one entry each. Whoever has the job does its
+ * `duties` with their own skill. Until then the manager does them on the side, and
+ * worse. To add a job, append it here and give it a duty that nobody else has. To
+ * remove one, delete it: the manager takes over, and saves drop whoever had it.
+ *
+ * Wages rise far slower than what a good person brings to a large factory, but are too
+ * much for a small one. People who are gone from a list keep their job in a save.
+ */
+export const KEY_POSTS: readonly KeyPost[] = [
+  {
+    id: 'floor',
+    name: 'Floor manager',
+    description: 'Leads the workers, so they get more done, and sets the pace of the lines.',
+    duties: ['leadership', 'production'],
+  },
+  {
+    id: 'hiring',
+    name: 'Hiring manager',
+    description: 'Hires and fires workers as orders change. A good one finds people who are trained already.',
+    duties: ['hiring'],
+  },
+  {
+    id: 'training',
+    name: 'Training officer',
+    description: 'Picks the courses for workers. A good one trains more people for the same budget. Has nothing to do without a training budget.',
+    duties: ['training'],
+  },
+]
+
+export const KEY_CANDIDATES: Readonly<Record<string, readonly FactoryManager[]>> = {
+  floor: [
+    { id: 'floor-bruno', name: 'Bruno Saller', skill: 22, salaryAnnual: 30_000 },
+    { id: 'floor-nadia', name: 'Nadia Kowal', skill: 42, salaryAnnual: 60_000 },
+    { id: 'floor-jonas', name: 'Jonas Arvid', skill: 66, salaryAnnual: 170_000 },
+    { id: 'floor-mei', name: 'Mei Tanaka', skill: 90, salaryAnnual: 550_000 },
+  ],
+  hiring: [
+    { id: 'hiring-pia', name: 'Pia Lorenz', skill: 24, salaryAnnual: 20_000 },
+    { id: 'hiring-samuel', name: 'Samuel Adeyemi', skill: 45, salaryAnnual: 35_000 },
+    { id: 'hiring-clara', name: 'Clara Whitmore', skill: 68, salaryAnnual: 75_000 },
+    { id: 'hiring-idris', name: 'Idris Falk', skill: 91, salaryAnnual: 180_000 },
+  ],
+  training: [
+    { id: 'training-tom', name: 'Tom Beck', skill: 26, salaryAnnual: 20_000 },
+    { id: 'training-elena', name: 'Elena Marin', skill: 48, salaryAnnual: 35_000 },
+    { id: 'training-hugo', name: 'Hugo Lindberg', skill: 70, salaryAnnual: 65_000 },
+    { id: 'training-asha', name: 'Asha Raman', skill: 93, salaryAnnual: 120_000 },
+  ],
+}
+
+export const KEY_POSTS_BY_ID: ReadonlyMap<string, KeyPost> = new Map(
+  KEY_POSTS.map((post) => [post.id, post]),
+)

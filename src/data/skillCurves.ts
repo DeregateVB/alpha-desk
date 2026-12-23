@@ -74,6 +74,24 @@ export const LEADERSHIP: SkillCurve = [
   [99, 1.25],
 ]
 
+/** Share of newly hired workers who are trained already, by who picks them. */
+export const TRAINED_HIRES: SkillCurve = [
+  [1, 0],
+  [20, 0.05],
+  [50, 0.2],
+  [70, 0.5],
+  [99, 0.9],
+]
+
+/** What a course costs per person under a training officer. 1 = the normal price. */
+export const COURSE_PRICE: SkillCurve = [
+  [1, 1.6],
+  [20, 1.3],
+  [50, 1],
+  [70, 0.7],
+  [99, 0.4],
+]
+
 /**
  * Share of every order that a trader loses by clumsy timing, by execution. Luck
  * cannot hide it, so it is what makes the first levels felt.

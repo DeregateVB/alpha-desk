@@ -1,5 +1,3 @@
-import type { GameState } from '../../src/types/game'
-import { createEventsState } from '../../src/engine/events'
 import { beats, staysWithin } from '../checks'
 import {
   biggestMove,
@@ -9,7 +7,7 @@ import {
   stockSwings,
   worstFall,
 } from '../measures'
-import { createGame, createTestPerson, withStaff } from '../setups'
+import { createGame, createTestPerson, withoutEvents, withStaff } from '../setups'
 import type { Scenario, Variant } from '../types'
 
 const CASH = 15_000
@@ -17,21 +15,6 @@ const SKILLS = [10, 80]
 /** Good and bad news should cancel out, so prices may not drift further than this. */
 const MAX_DRIFT = 0.1
 const MAX_DAILY_MOVE = 0.35
-
-/**
- * Takes back every event and what it did to companies. An event is there for
- * the one tick in which it starts, which moves a price by far less than normal.
- */
-function withoutEvents(state: GameState, before: GameState): GameState {
-  if (state.events.active.length === 0) return state
-  const companies = Object.fromEntries(
-    Object.entries(state.companies).map(([id, company]) => {
-      const { revenueAnnual, netMargin } = before.companies[id] ?? company
-      return [id, { ...company, revenueAnnual, netMargin }]
-    }),
-  )
-  return { ...state, events: createEventsState(), companies }
-}
 
 const createPair = (id: string, label: string, create: Variant['create']) => ({
   lively: { id: `${id}-events`, label: `${label}, events`, create },

@@ -1,3 +1,4 @@
+import { createEventsState } from '../src/engine/events'
 import { STAFF_CANDIDATES } from '../src/data/staff'
 import { setAccount } from '../src/engine/accounts'
 import type { ActionResult } from '../src/engine/actions'
@@ -50,4 +51,19 @@ export function pickTeam(state: GameState, size: number): StaffCandidate[] {
     }
   }
   return team
+}
+
+/**
+ * Takes back every event and what it did to companies. An event is there for
+ * the one tick in which it starts, which moves a price by far less than normal.
+ */
+export function withoutEvents(state: GameState, before: GameState): GameState {
+  if (state.events.active.length === 0) return state
+  const companies = Object.fromEntries(
+    Object.entries(state.companies).map(([id, company]) => {
+      const { revenueAnnual, netMargin } = before.companies[id] ?? company
+      return [id, { ...company, revenueAnnual, netMargin }]
+    }),
+  )
+  return { ...state, events: createEventsState(), companies }
 }

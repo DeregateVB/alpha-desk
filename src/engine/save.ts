@@ -22,6 +22,7 @@ import { PERKS_BY_ID } from '../data/perks'
 import { REGIMES_BY_ID } from '../data/regimes'
 import { ROLES } from '../data/roles'
 import { SECTORS } from '../data/sectors'
+import { KEY_POSTS } from '../data/keyPeople'
 import { SITE_TIERS_BY_ID } from '../data/sites'
 import { ARCHETYPES_BY_ID, CANDIDATES_BY_ID } from '../data/staff'
 import { WORKER_TIERS } from '../data/workers'
@@ -676,9 +677,21 @@ function hydrateFactory(saved: RawRecord): FactoryState {
     ...fresh,
     sites,
     manager: hydrateManager(saved.manager),
+    keyPeople: hydrateKeyPeople(saved.keyPeople),
     loan: toNumber(saved.loan, fresh.loan, 0),
     pace: toNumber(saved.pace, fresh.pace, 0),
   }
+}
+
+/** Drops people whose job no longer exists. */
+function hydrateKeyPeople(raw: unknown): FactoryState['keyPeople'] {
+  const saved = toRecord(raw)
+  const keyPeople: FactoryState['keyPeople'] = {}
+  for (const { id } of KEY_POSTS) {
+    const person = Object.hasOwn(saved, id) ? hydrateManager(saved[id]) : null
+    if (person) keyPeople[id] = person
+  }
+  return keyPeople
 }
 
 function hydrateManager(raw: unknown): FactoryManager | null {

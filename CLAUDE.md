@@ -172,17 +172,18 @@ Every company runs on the same model: the player's own, a subsidiary, a supplier
 
 - The player founds one main company with `foundCompany`. `getMainCompany` finds it. Industries, sites and managers are registries in `src/data/`.
 - Its only money is the founding loan. Nothing goes to or from the trading firm. Losses that cash cannot cover add to the loan, so the player can always go on, or close the company and start again.
-- The player gets permits, builds sites, buys lines, picks the manager and sets budgets. The manager runs every entry of `DEPARTMENTS`, so workers and pace are never the player's choice.
+- The player gets permits, builds sites, buys lines, picks the manager and sets budgets. Workers and pace are never the player's choice, because the entries of `DEPARTMENTS` decide them.
+- `KEY_POSTS` are jobs beside the manager, such as the floor manager. Each has `duties`, and `getDutySkill` is the only place that knows who does one: the person with the job, or the manager on the side with less skill. They are a skill and a wage in `keyPeople`. To give them skill trees, change what `getDutySkill` returns.
 - Three causes limit how fast it grows, all in `config.ts`. A finished line brings customers from close by, and fewer the more there are already (`NEARBY_LINES`). After that they come by `WORD_OF_MOUTH`, only while orders are filled (`MIN_DELIVERY`) and until `marketAnnual` is reached. And the manager's skill sets how much growth the factory can take (`getHandledGrowth`).
 - Money alone must not buy growth without end. Lines used to bring their own customers, and the own stock then beat every trader by far. The `own-stock` scenario watches it.
 - `listOwnCompany` takes it public once. Investors pay into the company's own account, never into the firm's. If more shares are ever sold later, leave the scarcity premium out of their price, or the firm could pay for the factory by bidding it up.
 - Fixed costs are in `getFactoryCosts`, which the effect source and the UI both read. A new cost is one entry there.
-- The manager is only a skill and a wage. `LEADERSHIP` turns the skill into what workers get done.
-- The `factory` scenario checks that every industry can live from its loan.
+- The manager is only a skill and a wage, and sets how fast the company can grow. `LEADERSHIP` turns the skill into what workers get done.
+- The `factory` scenario checks that every industry can live from its loan, and `key-people` that everyone is worth the wage in a large factory but not in a small one.
 
 **Goods.** The inputs of a good are its recipe. Once a day its price follows its costs (`passOn`, `delayDays`) and the pushes in `goodsMarket.ts`. A stock only counts `GOOD_PRICE_PERSISTENCE` of an unusual price, because most of it passes. Events push goods with `goodPrices`.
 
-**Departments.** The owner sets a budget, an officer decides, a resource does the work. An officer picks from `getOptions` with `decide`. Officers are only a skill for now, and in a factory it is the manager's. When they become people with skill trees, change `getOfficerSkill`. A one-time cost of a choice goes in `oneTimeCost`.
+**Departments.** The owner sets a budget, an officer decides, a resource does the work. An officer picks from `getOptions` with `decide`. The skill also reaches `getOptions`, for what a good officer does better than others: `TRAINED_HIRES` and `COURSE_PRICE`. In a factory it comes from `getDutySkill`. A one-time cost of a choice goes in `oneTimeCost`.
 
 **Quality.** `getLineQuality` is the lowest of the aim, the technology and the worst key input plus `QUALITY_STEP`. `getQualityDemand` says which levels are wanted, and `shareOutSupply` lets better parts fill in for sold-out ones. Levels have no practical top (`MAX_QUALITY` is a safety net), so what keeps them apart is that each costs more research than the last. Nothing in the game sets a level above 1 yet.
 
@@ -368,6 +369,8 @@ A bonus for a system that is not in the game yet is marked `dormant` in `BONUS_I
 **Good.** Append to `GOODS` in `src/data/goods.ts` with its recipe, then use it in other recipes or as `product` of a stock. To remove one, take it out of all three.
 
 **Industry, site or factory manager.** Append to `INDUSTRIES`, `SITE_TIERS` or `MANAGER_CANDIDATES` in `src/data/`. The good of an industry must exist. Never rename or delete a shipped industry or site. Managers can go.
+
+**Key person or job in a factory.** Append people to `KEY_CANDIDATES` or a job to `KEY_POSTS` in `src/data/keyPeople.ts`, with a duty that no other job has. For a new kind of duty, extend `FactoryDuty` and read it with `getDutySkill`. A job can be deleted at any time.
 
 **Name of a new company.** Append to `NAME_STARTS` or `NAME_ENDS` in `src/data/companyNames.ts`.
 
