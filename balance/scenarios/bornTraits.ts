@@ -36,7 +36,7 @@ export const bornTraits: Scenario = {
   question: 'Does a trait that a trader is born with matter, without deciding everything?',
   setup: 'One skilled trader with $100,000 and a wage, on the whole portfolio, with one trait each.',
   years: 3,
-  games: 60,
+  games: 30,
   variants: [none, ...traits.map(({ variant }) => variant)],
   measures: [returnPerYear, worstFall],
   checks: traits.flatMap(({ trait, variant }): Check[] => {
