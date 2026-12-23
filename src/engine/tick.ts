@@ -3,7 +3,9 @@ import { runAutomation } from './automation'
 import { runDepartments } from './departments'
 import { processDividends } from './dividends'
 import { processEvents } from './events'
+import { growCompanies } from './growth'
 import { updateGoods } from './goodsMarket'
+import { publishReports } from './investors'
 import { updateMacro } from './macro'
 import { updateMarket } from './market'
 import { getModifiers } from './modifiers'
@@ -18,8 +20,10 @@ const STAGES: readonly TickStage[] = [
   updateMacro,
   processEvents,
   updateGoods,
+  growCompanies,
   runDepartments,
   processBankruptcies,
+  publishReports,
   updateMarket,
   processDividends,
   processStaff,

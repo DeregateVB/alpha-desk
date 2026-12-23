@@ -7,9 +7,10 @@ import type {
   GoodId,
   StockDefinition,
 } from '../types/game'
-import { createCompany, getCompanyFigures, type CompanyFigures } from './company'
+import { createCompany } from './company'
 import { getNetYield } from './dividends'
 import { getGoodPrice, getRecipe } from './goods'
+import { getCompanyFigures, type CompanyFigures } from './investors'
 import { getMarket } from './listings'
 import { getModifiers } from './modifiers'
 import { getActiveNews, getPastNews, type ActiveNews, type PastNews } from './news'
@@ -116,9 +117,17 @@ const FACTS: readonly FactSource[] = [
   {
     id: 'revenue',
     label: 'Revenue / year',
-    hint: 'What it sells in a year at the current pace',
+    hint: 'What it sells in a year, by its last report',
     format: 'money',
     read: ({ revenueAnnual }) => revenueAnnual,
+  },
+  {
+    id: 'growth',
+    label: 'Growth of sales / year',
+    hint: 'By its last report. Very fast growth can be more than a company can handle',
+    format: 'percent',
+    compare: true,
+    read: ({ growthAnnual }) => growthAnnual,
   },
   {
     id: 'profit',
@@ -145,8 +154,8 @@ const FACTS: readonly FactSource[] = [
   },
   {
     id: 'volatility',
-    label: 'Usual swing / year',
-    hint: 'How far the price typically moves in a year, up or down',
+    label: 'Swings',
+    hint: 'How jumpy the price is. Higher means larger moves, up or down',
     format: 'percent',
     compare: true,
     read: (_figures, def) => def.volatility,

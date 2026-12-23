@@ -41,6 +41,18 @@ export const TEMPTATION: SkillCurve = [
 ]
 
 /**
+ * How fast a leader can grow a company without trouble, per year. It counts for
+ * shrinking too.
+ */
+export const HANDLED_GROWTH: SkillCurve = [
+  [1, 0.03],
+  [20, 0.07],
+  [50, 0.15],
+  [70, 0.25],
+  [99, 0.45],
+]
+
+/**
  * Most of their budget that a trader puts into one asset, by risk control. Less
  * means steadier results.
  */
