@@ -5,6 +5,7 @@ import {
   getBrand,
   getBrandKind,
   getBrandPremium,
+  getWordSpeed,
 } from '../src/engine/brand'
 import { getDeservedBrand, updateBrands } from '../src/engine/brandStage'
 import { getResults } from '../src/engine/company'
@@ -15,6 +16,7 @@ import { getModifiers } from '../src/engine/modifiers'
 import { migrateSave } from '../src/engine/save'
 import { createInitialState } from '../src/engine/state'
 import type { BrandState, CompanyState, GameState } from '../src/types/game'
+import { createTestFactory } from '../balance/setups'
 import { runDays } from './helpers'
 
 const get = (state: GameState, id: string): CompanyState => {
@@ -126,4 +128,23 @@ test('the player decides about marketing, a supplier cannot, and saves keep it',
   const repaired = migrateSave(JSON.parse(JSON.stringify(broken)))
   expect(repaired?.companies[id]?.brand).toEqual({ level: USUAL_BRAND, usual: USUAL_BRAND, effort: 1 })
   expect(getMainCompany(found('food'))?.company.brand?.level).toBe(NEW_BRAND)
+})
+
+test('a good name brings a supplier customers faster, and an end product only by its brand', () => {
+  const company = get(createInitialState(1), findStock(createInitialState(1), 'reputation'))
+  const speed = (level: number) => getWordSpeed(withBrand(company, { level }))
+  expect(speed(USUAL_BRAND)).toBe(1)
+  expect(speed(90)).toBeGreaterThan(1.3)
+  expect(speed(NEW_BRAND)).toBeLessThan(0.8)
+  expect(speed(1)).toBeGreaterThan(0)
+
+  const start = (industryId: string, level: number) => {
+    const state = createTestFactory(3, { industryId, lines: 12, tierId: 'plant', managerId: 'manager-raul', budget: 0 })
+    const main = getMainCompany(state)
+    if (!main) throw new Error('No company')
+    const ready = { ...withBrand(main.company, { level }), workers: null }
+    return get(runDays(put(state, main.id, ready), 1), main.id).demandAnnual
+  }
+  expect(start('chips', 90)).toBeGreaterThan(start('chips', 20))
+  expect(start('cars', 90)).toBeCloseTo(start('cars', 20))
 })

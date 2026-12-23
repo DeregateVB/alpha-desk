@@ -253,7 +253,9 @@ export const NEW_BRAND = 25
 /** How much more a company at 100 sells than one at 0, as a log. Suppliers are chosen by facts. */
 export const BRAND_STRENGTH = 0.3
 export const REPUTATION_STRENGTH = 0.15
-/** What the same step adds to the price, as a share of the company's own profit margin. */
+/** How much faster word gets around about a supplier at 100 than about a usual one. 0.6 = 60%. */
+export const REPUTATION_WORD = 0.6
+/** What a full brand adds to the price, as a share of the company's own profit margin. */
 export const BRAND_PRICE = 0.5
 /** How fast a level rises and falls to what the company deserves. Names are lost faster. */
 export const BRAND_GAIN = 0.4

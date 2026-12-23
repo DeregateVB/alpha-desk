@@ -6,6 +6,7 @@ import {
   getBrandKind,
   getBrandPremium,
   getUsualMarketing,
+  getWordSpeed,
   type BrandKindId,
 } from './brand'
 import { BRAND_SOURCES, getDeservedBrand } from './brandStage'
@@ -20,6 +21,8 @@ export interface BrandView {
   deserved: number
   /** What it adds to the price. 0.02 = 2% more. Null for a supplier. */
   premium: number | null
+  /** How much faster word gets around. 0.1 = 10%. Null for an end product. */
+  word: number | null
   /** What counts, in points above or below the usual level. */
   reasons: { id: string; label: string; points: number }[]
   /** Null for a supplier. `annual` is what it costs on top of the usual amount. */
@@ -29,13 +32,14 @@ export interface BrandView {
 export function getBrandView({ goods }: GameState, company: CompanyState): BrandView {
   const kind = getBrandKind(company)
   const { level, usual, effort } = getBrand(company)
-  const { marketing, price } = BRAND_KINDS[kind]
+  const { marketing, price, word } = BRAND_KINDS[kind]
   return {
     kind,
     level,
     usual,
     deserved: getDeservedBrand(company, goods),
     premium: price > 0 ? getBrandPremium(company) : null,
+    word: word > 0 ? getWordSpeed(company) - 1 : null,
     reasons: Object.entries(BRAND_SOURCES)
       .filter(([id]) => marketing || id !== 'marketing')
       .map(([id, { label, read }]) => ({ id, label, points: read(company, goods) })),

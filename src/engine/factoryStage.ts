@@ -14,6 +14,7 @@ import type {
   GameState,
 } from '../types/game'
 import { getAccount, setAccount } from './accounts'
+import { getWordSpeed } from './brand'
 import { updateConditions } from './conditions'
 import { getResults } from './company'
 import { getCompanyEffects } from './companyEffects'
@@ -69,7 +70,7 @@ function winCustomers(company: CompanyState): CompanyState {
   const delivery = Math.max(0, (capacity - MIN_DELIVERY) / (1 - MIN_DELIVERY))
   const { wordOfMouthMult } = getFactoryModifiers(company.factory)
   const growth =
-    WORD_OF_MOUTH * wordOfMouthMult * delivery * getRoom(company, getIndustry(company.factory).marketAnnual)
+    WORD_OF_MOUTH * getWordSpeed(company) * wordOfMouthMult * delivery * getRoom(company, getIndustry(company.factory).marketAnnual)
   if (growth === 0) return company
   return { ...company, demandAnnual: company.demandAnnual * Math.exp(growth / DAYS_PER_YEAR) }
 }

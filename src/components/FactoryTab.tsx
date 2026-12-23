@@ -88,6 +88,7 @@ const ErrorLine = ({ error }: { error: string | null }) => (
 function Founding({ error }: { error: string | null }) {
   const [name, setName] = useState('')
   const id = useId()
+  const industries = getIndustryViews()
   return (
     <Section title="Found your own company">
       <p className="mb-4 max-w-prose text-xs text-muted">
@@ -104,12 +105,38 @@ function Founding({ error }: { error: string | null }) {
         className="w-64 rounded border border-line bg-raised px-2 py-1.5 text-sm"
       />
       <ErrorLine error={error} />
-      <ul className="mt-2 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-        {getIndustryViews().map((industry) => (
+      <Industries
+        title="Make an end product"
+        hint="You sell to people. A brand brings customers and higher prices, and marketing pushes it."
+        industries={industries.filter(({ isSupplier }) => !isSupplier)}
+        name={name}
+      />
+      <Industries
+        title="Start as a supplier"
+        hint="You sell to other companies. Marketing does nothing here. Quality and filled orders build your reputation, and word gets around faster the better it is."
+        industries={industries.filter(({ isSupplier }) => isSupplier)}
+        name={name}
+      />
+    </Section>
+  )
+}
+
+function Industries({ title, hint, industries, name }: {
+  title: string
+  hint: string
+  industries: IndustryView[]
+  name: string
+}) {
+  return (
+    <>
+      <h3 className="mt-6 text-sm font-semibold">{title}</h3>
+      <p className="mt-1 mb-3 max-w-prose text-xs text-muted">{hint}</p>
+      <ul className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+        {industries.map((industry) => (
           <IndustryCard key={industry.id} industry={industry} name={name} />
         ))}
       </ul>
-    </Section>
+    </>
   )
 }
 
@@ -117,7 +144,7 @@ function IndustryCard({ industry, name }: { industry: IndustryView; name: string
   const { line } = industry
   return (
     <li className="flex flex-col gap-3 rounded border border-line bg-panel p-4 text-sm">
-      <h3 className="font-semibold">{industry.name}</h3>
+      <h4 className="font-semibold">{industry.name}</h4>
       <p className="text-xs text-muted">{industry.description}</p>
       <dl className="grid grid-cols-2 gap-3 tabular-nums">
         <Fact label="Founding loan">{formatWholeMoney(industry.foundingLoan)}</Fact>
