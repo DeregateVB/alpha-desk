@@ -32,6 +32,7 @@ import { getPersonModifiers } from './person'
 import { getPositions } from './positions'
 import { findStop, getRoomReader, isStopped, reviewStops } from './riskOffice'
 import { getHype, getOutlooks, getRumour, SIGNALS, type Outlook } from './signals'
+import { capChance } from './stacking'
 import { covers, getEffectiveness, getOutput, isWorking } from './staffMember'
 import { getAvailableShares, getFloat } from './supply'
 import { getRoundTripCosts, getSharesFor, quoteSell } from './trading'
@@ -253,7 +254,7 @@ function findPayoutSales(view: TraderView): Option<OrderPlan>[] {
 }
 
 const getResearchStrength = (analyst: StaffMember): number =>
-  Math.min(1, getEffectiveness(analyst) * getPersonModifiers(analyst).researchMult)
+  capChance(getEffectiveness(analyst) * getPersonModifiers(analyst).researchMult)
 
 /** An analyst closes part of the gap between the trader and top skill. */
 function getInsightReader(state: GameState, trader: StaffMember): TraderView['getInsight'] {

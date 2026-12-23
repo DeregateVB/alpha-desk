@@ -389,7 +389,7 @@ export interface GroupIncome {
   swing: number
 }
 
-/** Bonuses for a subsidiary, from the skill trees of the people who run it. All multiply. */
+/** Bonuses for a subsidiary, from the skill trees of the people who run it. All are factors. */
 export interface CompanyModifiers {
   /** Everything that making its products costs. */
   costMult: number
@@ -990,7 +990,7 @@ export interface PersonModifiers {
  * Static registry entry: anything that changes how one person works. A step in
  * a skill tree, a personal item and a trait are all perks.
  */
-/** Bonuses for a factory, from the skill trees of the people who run it. All multiply. */
+/** Bonuses for a factory, from the skill trees of the people who run it. All are factors. */
 export interface FactoryModifiers {
   /** What each worker gets done. */
   workMult: number

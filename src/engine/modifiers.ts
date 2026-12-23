@@ -3,6 +3,7 @@ import type { GameModifiers, GameState } from '../types/game'
 import { getCleanlinessModifiers } from './housekeeping'
 import { getInstalledLevels, getOfficeTier } from './office'
 import { getFirmContributions } from './person'
+import { stackModifiers } from './stacking'
 import { getOutput, getSkillEntries, isWorking } from './staffMember'
 
 export const BASE_MODIFIERS: Readonly<GameModifiers> = {
@@ -17,8 +18,8 @@ export const BASE_MODIFIERS: Readonly<GameModifiers> = {
   automationTickSpeedMult: 1,
 }
 
-/** Offsets add up across sources. Every other key multiplies. */
-const OFFSET_KEYS: ReadonlySet<keyof GameModifiers> = new Set(['macroLeadTimeTicks', 'moraleOffset'])
+/** Plain sums, such as seconds. Every other key is a factor, stacked by `stacking.ts`. */
+export const OFFSET_KEYS: ReadonlySet<keyof GameModifiers> = new Set(['macroLeadTimeTicks', 'moraleOffset'])
 const MODIFIER_KEYS = Object.keys(BASE_MODIFIERS) as (keyof GameModifiers)[]
 
 /** Reads state and returns one contribution per bonus-giving item. */
@@ -69,16 +70,5 @@ export function getSourceModifiers(state: GameState, id: ModifierSourceId): Game
 }
 
 /** The only place where global bonuses are combined. */
-function combine(state: GameState, sources: readonly ModifierSource[]): GameModifiers {
-  const result: GameModifiers = { ...BASE_MODIFIERS }
-  for (const source of sources) {
-    for (const contribution of source(state)) {
-      for (const key of MODIFIER_KEYS) {
-        const value = contribution[key]
-        if (value === undefined || !Number.isFinite(value)) continue
-        result[key] = OFFSET_KEYS.has(key) ? result[key] + value : result[key] * value
-      }
-    }
-  }
-  return result
-}
+const combine = (state: GameState, sources: readonly ModifierSource[]): GameModifiers =>
+  stackModifiers(BASE_MODIFIERS, sources.flatMap((source) => source(state)), OFFSET_KEYS)

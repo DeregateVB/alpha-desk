@@ -36,6 +36,7 @@ import { getAppeal } from './quality'
 import { getResearchCost, getUsualResearch } from './research'
 import { nextGaussian, nextUniform } from './rng'
 import { getSkillTree } from './skillTree'
+import { stackModifiers } from './stacking'
 
 /**
  * The people who run a subsidiary. The CEO is the only one that the owner picks. They
@@ -62,8 +63,6 @@ const BASE_COMPANY_MODIFIERS: Readonly<CompanyModifiers> = {
   teamWageMult: 1,
 }
 
-const KEYS = Object.keys(BASE_COMPANY_MODIFIERS) as (keyof CompanyModifiers)[]
-
 /** Asked many times a day. The people are replaced when one changes, never edited. */
 const known = new WeakMap<ManagementState, Readonly<CompanyModifiers>>()
 
@@ -72,13 +71,10 @@ export function getManagementModifiers({ management }: CompanyState): Readonly<C
   if (!management) return BASE_COMPANY_MODIFIERS
   const before = known.get(management)
   if (before) return before
-  const result = { ...BASE_COMPANY_MODIFIERS }
-  for (const { perks } of getManagers(management)) {
-    for (const id of perks) {
-      const modifiers = PERKS_BY_ID.get(id)?.companyModifiers ?? {}
-      for (const key of KEYS) result[key] *= modifiers[key] ?? 1
-    }
-  }
+  const parts = getManagers(management).flatMap(({ perks }) =>
+    perks.flatMap((id) => PERKS_BY_ID.get(id)?.companyModifiers ?? []),
+  )
+  const result = stackModifiers(BASE_COMPANY_MODIFIERS, parts)
   known.set(management, result)
   return result
 }
