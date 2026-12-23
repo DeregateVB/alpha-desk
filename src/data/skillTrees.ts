@@ -1142,12 +1142,100 @@ const SIMPLE_DESIGN: SkillBranch = {
  * One tree for each staff role, for the factory manager and for the jobs in
  * `keyPeople.ts`, by their id. Whoever has no tree, such as a new role, gets no points.
  */
+const NEW_FRONTIER: SkillBranch = {
+  id: 'leader-new-frontier',
+  name: 'New frontier',
+  description: 'Lets the whole region grow faster. Best while there are customers left to win.',
+  steps: [
+    step(1, {
+      id: 'leader-local-friends',
+      name: 'Local friends',
+      description: 'Knows everyone in the region who might order something.',
+      modifiers: {},
+      factoryModifiers: { wordOfMouthMult: 1.15 },
+    }),
+    step(2, {
+      id: 'leader-steady-hand',
+      name: 'Steady hand',
+      description: 'New lines and new people fit in without trouble.',
+      modifiers: {},
+      factoryModifiers: { growthMult: 1.2 },
+    }),
+    step(3, {
+      id: 'leader-pioneer',
+      name: 'Pioneer',
+      description: 'Every plant wants to be the largest. That costs some care with the machines.',
+      modifiers: {},
+      factoryModifiers: { growthMult: 1.25, wordOfMouthMult: 1.2, lineUpkeepMult: 1.08 },
+    }),
+  ],
+}
+
+const ONE_OF_US: SkillBranch = {
+  id: 'leader-one-of-us',
+  name: 'One of us',
+  description: 'Is always on the floor, so people get more done. Best where many people work, and where jobs are vacant.',
+  steps: [
+    step(1, {
+      id: 'leader-helping-hand',
+      name: 'Helping hand',
+      description: 'Knows every job in the plant well enough to do it.',
+      modifiers: {},
+      factoryModifiers: { sideJobMult: 1.12 },
+    }),
+    step(2, {
+      id: 'leader-first-names',
+      name: 'First names',
+      description: 'Knows what each worker is good at.',
+      modifiers: {},
+      factoryModifiers: { workMult: 1.05 },
+    }),
+    step(3, {
+      id: 'leader-role-model',
+      name: 'Role model',
+      description: 'People go the extra mile. Key people hear that too, and ask for more.',
+      modifiers: {},
+      factoryModifiers: { workMult: 1.08, keySalaryMult: 1.12 },
+    }),
+  ],
+}
+
+const TIGHT_BOOKS: SkillBranch = {
+  id: 'leader-tight-books',
+  name: 'Tight books',
+  description: 'Cuts what plants, lines and key people cost. Best in a region that has grown up.',
+  steps: [
+    step(1, {
+      id: 'leader-shared-orders',
+      name: 'Shared orders',
+      description: 'All plants buy power and repairs together.',
+      modifiers: {},
+      factoryModifiers: { siteUpkeepMult: 0.9 },
+    }),
+    step(2, {
+      id: 'leader-own-mechanics',
+      name: 'Own mechanics',
+      description: 'One repair team drives from plant to plant.',
+      modifiers: {},
+      factoryModifiers: { lineUpkeepMult: 0.88 },
+    }),
+    step(3, {
+      id: 'leader-penny-counter',
+      name: 'Penny counter',
+      description: 'Signs every bill in person. Nothing is wasted, and nothing happens fast.',
+      modifiers: {},
+      factoryModifiers: { siteUpkeepMult: 0.8, keySalaryMult: 0.85, lineUpkeepMult: 0.92, growthMult: 0.85 },
+    }),
+  ],
+}
+
 export const SKILL_TREES: Readonly<Record<string, SkillTree>> = {
   trader: { branches: [BIG_BOOK, DISCIPLINE, SPECIALIST] },
   analyst: { branches: [DEEP_RESEARCH, MENTOR, SYSTEMS] },
   riskOfficer: { branches: [SAFETY_NET, SHARP_EYE] },
   officeManager: { branches: [CLEAN_HOUSE, GOOD_HOST] },
   manager: { branches: [EXPANSION, ALL_ROUNDER, LEAN_OFFICE] },
+  leader: { branches: [NEW_FRONTIER, ONE_OF_US, TIGHT_BOOKS] },
   floor: { branches: [STRONG_TEAM, MACHINES] },
   hiring: { branches: [TALENT_SCOUT, LOYAL_CREW] },
   training: { branches: [GROUP_COURSES, CRAFT_SCHOOL] },

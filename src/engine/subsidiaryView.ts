@@ -12,6 +12,7 @@ import { getGoodName } from './goods'
 import { getKeyResetCost, getKeySalary, getSeats, MANAGER_SLOT } from './keyPeople'
 import { getMarket } from './listings'
 import { getDutySkill, getManagementModifiers, getManagementWages, getReviewDays } from './management'
+import { getSlotRegion } from './regions'
 import { getSkillTreeView, type SkillTreeView } from './selectors'
 import { getXpToNextLevel } from './experience'
 import {
@@ -299,6 +300,12 @@ function viewCandidate(
   }
 }
 
+const getJobName = (slot: string): string => {
+  const region = getSlotRegion(slot)
+  if (region) return `Leader of the ${region.name}`
+  return slot === MANAGER_SLOT ? 'Factory manager' : (KEY_POSTS_BY_ID.get(slot)?.name ?? slot)
+}
+
 const getOwnPeople = (factory: FactoryState): SubsidiaryView['ownPeople'] =>
   getSeats(factory).map(({ slot, siteId, person: { name, skill } }) => ({
     slot,
@@ -306,6 +313,6 @@ const getOwnPeople = (factory: FactoryState): SubsidiaryView['ownPeople'] =>
     name,
     skill,
     job:
-      (slot === MANAGER_SLOT ? 'Factory manager' : (KEY_POSTS_BY_ID.get(slot)?.name ?? slot)) +
+      getJobName(slot) +
       (siteId !== null && factory.sites.length > 1 ? `, plant ${siteId}` : ''),
   }))

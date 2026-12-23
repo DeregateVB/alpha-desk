@@ -94,6 +94,18 @@ export const LEADERSHIP: SkillCurve = [
   [99, 1.25],
 ]
 
+/**
+ * How much work gets done in all plants of a region, by who leads it. This comes on top of
+ * the bosses in each plant, so a better leader always counts.
+ */
+export const REGION_LEADERSHIP: SkillCurve = [
+  [1, 1],
+  [30, 1.01],
+  [50, 1.03],
+  [70, 1.055],
+  [99, 1.1],
+]
+
 /** Share of newly hired workers who are trained already, by who picks them. */
 export const TRAINED_HIRES: SkillCurve = [
   [1, 0],

@@ -139,6 +139,7 @@ const HIGHLIGHT_KINDS: readonly {
   { kind: 'clientPaid', read: ({ label }) => ({ text: `A client paid: ${label}`, tone: 'up' }) },
   { kind: 'milestone', read: ({ label }) => ({ text: `Milestone: ${label}`, tone: 'up' }) },
   { kind: 'permitGranted', read: ({ label }) => ({ text: label, tone: 'up' }) },
+  { kind: 'leaderHired', read: ({ label }) => ({ text: label, tone: 'up' }) },
   { kind: 'burnedOut', read: ({ label }) => ({ text: `${label} burned out`, tone: 'down' }) },
   {
     kind: 'eventStarted',

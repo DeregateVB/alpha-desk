@@ -68,23 +68,24 @@ function Plants({ plants, chosenId, onChoose }: PlantsProps) {
     <div className="overflow-x-auto rounded border border-line bg-panel px-4 py-2">
       <p className="my-2 max-w-prose text-xs text-muted">
         Each plant can have its own team, and what the team learns counts there. Without a manager,
-        people from the main plant look after it. They do it worse from far away, and worse still
-        the more plants they have to look after.
+        the leader of the region or people from the main plant look after it. They do it worse from
+        far away, and worse still the more plants they have to look after.
       </p>
       <table className="w-full text-xs tabular-nums">
         <thead className="text-muted">
           <tr>
-            {['Plant', 'Lines', 'Run by', 'Skill there', 'Work per person', ''].map((label) => (
+            {['Plant', 'Region', 'Lines', 'Run by', 'Skill there', 'Work per person', ''].map((label) => (
               <th key={label} scope="col" className="py-1.5 pr-4 text-left font-normal">{label}</th>
             ))}
           </tr>
         </thead>
         <tbody>
-          {plants.map(({ siteId, name, siteName, isMain, lines, lead, leadership, learners }) => (
+          {plants.map(({ siteId, name, siteName, regionName, isMain, lines, lead, leadership, learners }) => (
             <tr key={siteId} className="border-t border-line">
               <th scope="row" className="py-2 pr-4 text-left">
                 {name} <span className="font-normal text-muted">{isMain ? 'Main plant' : siteName}</span>
               </th>
+              <td className="py-2 pr-4">{regionName}</td>
               <td className="py-2 pr-4">{lines}</td>
               <td className="py-2 pr-4">{describeHolder(lead)}</td>
               <td className={`py-2 pr-4 ${lead?.how === 'away' ? 'text-amber' : ''}`}>
@@ -116,6 +117,7 @@ function Plants({ plants, chosenId, onChoose }: PlantsProps) {
 const HOW: Readonly<Record<HolderView['how'], string>> = {
   job: '',
   side: ', on the side',
+  region: ', leads the region',
   away: ', from the main plant',
 }
 
@@ -130,7 +132,7 @@ const Seats = ({ seats }: { seats: SeatView[] }) => (
   </ul>
 )
 
-function Seat({ seat }: { seat: SeatView }) {
+export function Seat({ seat }: { seat: SeatView }) {
   const { slot, siteId, name, description, person, holder, candidates } = seat
   const isManager = slot === MANAGER_SLOT
   const hiring = (
@@ -315,13 +317,16 @@ function Candidates({ candidates, onHire }: CandidatesProps) {
           </tr>
         </thead>
         <tbody>
-          {candidates.map(({ manager, hireCost, status }) => (
+          {candidates.map(({ manager, hireCost, note, status }) => (
             <tr key={manager.id} className="border-t border-line">
-              <th scope="row" className="py-2 pr-3 text-left">{manager.name}</th>
+              <th scope="row" className="py-2 pr-3 text-left">
+                {manager.name}
+                {note && <div className="font-normal text-muted">{note}</div>}
+              </th>
               <td className="py-2 pr-3">{Math.round(manager.skill)}</td>
               <td className="py-2 pr-3">{formatRate(manager.salaryAnnual)}</td>
               <td className="py-2 text-right">
-                                <button
+                <button
                   type="button"
                   aria-label={`Hire ${manager.name}`}
                   disabled={status === 'tooExpensive'}

@@ -27,6 +27,7 @@ import { KEY_POSTS_BY_ID } from '../data/keyPeople'
 import { CEO_CANDIDATES } from '../data/management'
 import { MINES_BY_ID } from '../data/mines'
 import { ROLES } from '../data/roles'
+import { REGIONS_BY_ID } from '../data/regions'
 import { SITE_TIERS_BY_ID } from '../data/sites'
 import { SITE_UPGRADES_BY_ID } from '../data/siteUpgrades'
 import type {
@@ -78,6 +79,7 @@ import {
   getMainCompany,
   getPermitDays,
   getSiteTier,
+  getSiteCost,
   getUpgradeCost,
 } from './factory'
 import { canServe, findJobOf, getClientAssignment, getPay, getStanding, isOver } from './clients'
@@ -118,6 +120,7 @@ import {
 } from './office'
 import { getFreeHolding, releasePositions, SHARE_ROUNDING } from './positions'
 import { getJobSeekers, removeRecruit } from './recruits'
+import { getRegion, getRegionSites, getSlotRegion, HOME_REGION, LEADER_ROLE } from './regions'
 import { cleanPlan, findBranch, followPlan, forgetBranch, getNextStep, getPointsIn, getResetCost, learnNext } from './skillTree'
 import { parseSave } from './save'
 import { withOfferedSpeed } from './devMode'
@@ -806,16 +809,22 @@ function getListingValue(state: GameState, id: CompanyId): number {
   return def ? getFloat(def) * (state.assets[id]?.price ?? 0) : 0
 }
 
-export function applyForPermit(state: GameState, tierId: string): ActionResult {
+export function applyForPermit(
+  state: GameState,
+  tierId: string,
+  regionId: string = HOME_REGION.id,
+): ActionResult {
   const tier = SITE_TIERS_BY_ID.get(tierId)
-  if (!tier) return fail('Unknown site.')
+  const region = REGIONS_BY_ID.get(regionId)
+  if (!tier || !region) return fail('Unknown site or region.')
   return changeFactory(state, tier.permitFee, (factory) => {
     if (getLineSlots(factory, tier) < 1) return `A ${tier.name} is too small for your lines.`
     const site: FactorySite = {
       id: Math.max(0, ...factory.sites.map(({ id }) => id)) + 1,
       tierId,
+      regionId,
       status: 'applied',
-      permitTick: state.tick + getPermitDays(factory, tier) * TICKS_PER_DAY,
+      permitTick: state.tick + getPermitDays(factory, tier, region) * TICKS_PER_DAY,
       lines: 0,
       building: [],
       upgrades: [],
@@ -829,7 +838,7 @@ export function applyForPermit(state: GameState, tierId: string): ActionResult {
 export function openSite(state: GameState, siteId: number): ActionResult {
   const site = findSite(state, siteId)
   if (!site) return fail('Unknown site.')
-  return changeFactory(state, getSiteTier(site).cost, (factory) =>
+  return changeFactory(state, getSiteCost(getSiteTier(site), getRegion(site)), (factory) =>
     site.status === 'permitted'
       ? changeSite(factory, { ...site, status: 'open' })
       : 'This site is not waiting to be built.',
@@ -899,7 +908,7 @@ export function hireManager(state: GameState, managerId: string, siteId?: number
   })
 }
 
-/** Gives a job to someone, who takes the place of whoever had it. */
+/** Gives a job to someone, who takes the place of whoever had it. Leaders of regions too. */
 export function hireKeyPerson(
   state: GameState,
   postId: string,
@@ -907,6 +916,12 @@ export function hireKeyPerson(
   siteId?: number,
 ): ActionResult {
   const main = getMainCompany(state)
+  const region = getSlotRegion(postId)
+  if (main && region) {
+    return getRegionSites(main.factory, region).some(({ status }) => status === 'open')
+      ? employ(state, postId, personId)
+      : fail(`Build a plant in the ${region.name} first.`)
+  }
   const post = KEY_POSTS_BY_ID.get(postId)
   if (!main || !post) return fail('Unknown job.')
   const site = findSeatSite(main.factory, siteId)
@@ -926,11 +941,11 @@ function employ(state: GameState, slot: string, personId: string, siteId?: numbe
   const person = getKeyCandidates(state, slot, siteId).find(({ id }) => id === personId)
   if (!person) return fail('Unknown candidate.')
   return changeFactory(state, person.salaryAnnual * MANAGER_HIRE_COST, (factory) =>
-    setKeyPerson(factory, slot, siteId, createKeyPerson(person, slot)),
+    setKeyPerson(factory, slot, siteId, createKeyPerson(person, getSlotRegion(slot) ? LEADER_ROLE : slot)),
   )
 }
 
-/** From then on the factory manager does the job on the side again. */
+/** From then on the factory manager does the job on the side again. A region goes on without a leader. */
 export function dismissKeyPerson(state: GameState, slot: string, siteId?: number): ActionResult {
   return changeFactory(state, 0, (factory) =>
     slot !== MANAGER_SLOT && getKeyPersonIn(factory, slot, siteId)

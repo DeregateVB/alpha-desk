@@ -13,6 +13,7 @@ import { PERKS } from '../src/data/perks'
 import { REGIMES } from '../src/data/regimes'
 import { ROLES } from '../src/data/roles'
 import { SECTORS } from '../src/data/sectors'
+import { REGIONS } from '../src/data/regions'
 import { SITE_TIERS } from '../src/data/sites'
 import { SITE_UPGRADES } from '../src/data/siteUpgrades'
 import { SKILL_TREES } from '../src/data/skillTrees'
@@ -116,6 +117,7 @@ const REGISTRIES: Record<string, readonly string[]> = {
   'rule sizes': Object.keys(SIZING_MODES),
   industries: getIds(INDUSTRIES),
   'site tiers': getIds(SITE_TIERS),
+  regions: getIds(REGIONS),
   'site upgrades': getIds(SITE_UPGRADES),
   'worker tiers': getIds(WORKER_TIERS),
   departments: getIds(DEPARTMENTS),
