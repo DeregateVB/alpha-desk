@@ -202,7 +202,7 @@ export interface WorkerTier {
 /** Head count per tier. */
 export type Workforce = Record<WorkerTier['id'], number>
 
-export type DepartmentId = 'hiring' | 'training' | 'production' | 'logistics' | 'research'
+export type DepartmentId = 'hiring' | 'training' | 'production' | 'cleaning' | 'logistics' | 'research'
 
 /** The owner sets the budget, an officer decides, and a resource does the work. */
 export interface DepartmentState {
@@ -386,6 +386,8 @@ export interface IndustryDefinition {
   foundingLoan: number
   /** Sales per year at which no new customers are left for one company alone. */
   marketAnnual: number
+  /** Share of the output that is lost if nobody ever cleans. */
+  dirtLoss: number
   /** How strict the authorities are. 2 = every permit takes twice as long. */
   permitTimeMult: number
   line: {
@@ -414,6 +416,26 @@ export interface SiteTier {
   upkeepAnnual: number
 }
 
+/** Static registry entry: something that a site can have once. */
+export interface SiteUpgrade {
+  id: string
+  name: string
+  description: string
+  /** Space it takes, as a share of the site. Below 0 it makes room. */
+  areaShare: number
+  /** Price and upkeep, as shares of what the site itself costs. */
+  costShare: number
+  upkeepShare: number
+  /** For the lines on the site and the people at them. */
+  effects: {
+    /** Added to the mood, which runs from 0 to 1. */
+    mood?: number
+    /** Cleaners it takes. */
+    dirtMult?: number
+    lineUpkeepMult?: number
+  }
+}
+
 /** Counts up from the application for a permit to a site that is in use. */
 export interface FactorySite {
   /** Unique within the factory. */
@@ -427,6 +449,7 @@ export interface FactorySite {
   lines: number
   /** When each line that is being built is finished. */
   building: number[]
+  upgrades: SiteUpgrade['id'][]
 }
 
 /** Runs the departments of a factory. */
@@ -481,6 +504,13 @@ export interface FactoryState {
   keyPeople: Record<KeyPost['id'], KeyPerson>
   /** Owed to the bank. */
   loan: number
+  /** How much the workers like it here, from 0 to 1. */
+  mood: number
+  /** From 0 to 1. */
+  cleanliness: number
+  cleaners: number
+  /** Part of a person who will quit, saved up from day to day. */
+  leaving: number
   /** Running contracts with the shipping partner. */
   freight: FreightContract[]
   /** How fast the lines run. 1 = normal. Whoever runs production sets it. */

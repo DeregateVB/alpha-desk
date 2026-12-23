@@ -3,6 +3,7 @@ import { career } from './career'
 import { events } from './events'
 import { factory } from './factory'
 import { factoryTrees } from './factoryTrees'
+import { siteUpgrades } from './siteUpgrades'
 import { hedgeFund } from './hedgeFund'
 import { hiddenGems } from './hiddenGems'
 import { keyPeople } from './keyPeople'
@@ -34,6 +35,7 @@ export const SCENARIOS: readonly Scenario[] = [
   factory,
   keyPeople,
   factoryTrees,
+  siteUpgrades,
   subsidiaries,
   takeovers,
   minesScenario,
