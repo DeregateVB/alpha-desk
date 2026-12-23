@@ -7,7 +7,7 @@ import {
   type ExecutionView,
 } from '../engine/selectors'
 import { gameStore, type GameSnapshot } from '../engine/store'
-import { formatDays, formatMoney, formatShares } from './format'
+import { formatAgo, formatDays, formatMoney, formatShares } from './format'
 import { RegimeBar } from './RegimeBar'
 import { RuleCard } from './RuleCard'
 
@@ -116,7 +116,7 @@ function Execution({ execution }: { execution: ExecutionView }) {
           {early && ', ahead of the shift'}
         </span>
         <span className="shrink-0">
-          costs {formatMoney(costs)}, {daysAgo === 0 ? 'today' : `${daysAgo}d ago`}
+          costs {formatMoney(costs)}, {formatAgo(daysAgo)}
         </span>
       </div>
     </li>

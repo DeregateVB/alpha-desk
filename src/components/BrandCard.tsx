@@ -2,7 +2,7 @@ import { setMarketing } from '../engine/actions'
 import type { BrandView } from '../engine/brandView'
 import { gameStore } from '../engine/store'
 import { Fact } from './Fact'
-import { formatPercent, formatSigned, formatWholeMoney } from './format'
+import { formatPercent, formatRate, formatSigned, PER } from './format'
 import { Meter } from './Meter'
 
 /** How well liked the player's company is, why, and what is spent on it. */
@@ -70,7 +70,7 @@ export function BrandCard({ brand }: { brand: BrandView }) {
                 <option key={effort} value={effort}>
                   {effort === 1
                     ? 'Usual amount'
-                    : `${effort === 0 ? 'None' : formatPercent(effort, 0)}, ${annual < 0 ? 'saves' : 'costs'} ${formatWholeMoney(Math.abs(annual))} / year`}
+                    : `${effort === 0 ? 'None' : formatPercent(effort, 0)}, ${annual < 0 ? 'saves' : 'costs'} ${formatRate(Math.abs(annual))} ${PER}`}
                 </option>
               ))}
             </select>

@@ -23,7 +23,17 @@ import {
 import { Quality } from './CompanyPage'
 import { ConfirmButton } from './ConfirmButton'
 import { Fact } from './Fact'
-import { formatMoney, formatPercent, formatSigned, formatWholeMoney } from './format'
+import {
+  formatDays,
+  formatGrowth,
+  formatMoney,
+  formatPercent,
+  formatRate,
+  formatSigned,
+  formatWholeMoney,
+  PER,
+  PER_LONG,
+} from './format'
 import { Meter } from './Meter'
 import { SkillTree } from './SkillTree'
 
@@ -71,8 +81,9 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
   )
 }
 
-function Money({ value }: { value: number }) {
-  const { text, className } = formatSigned(value, formatWholeMoney)
+/** Money per period of time, from a yearly amount. */
+function Rate({ annual }: { annual: number }) {
+  const { text, className } = formatSigned(annual, formatRate)
   return <span className={className}>{text}</span>
 }
 
@@ -88,8 +99,8 @@ function Overview({ view, error }: { view: GroupView; error: string | null }) {
         <dl className="grid grid-cols-2 gap-3 tabular-nums sm:grid-cols-4">
           <Fact label="Company cash">{formatWholeMoney(view.cash)}</Fact>
           <Fact label="Subsidiaries">{view.companies.length}</Fact>
-          <Fact label="They earn / year"><Money value={view.profitAnnual} /></Fact>
-          <Fact label="Saved on supplies / year"><Money value={view.savedAnnual} /></Fact>
+          <Fact label={`They earn ${PER}`}><Rate annual={view.profitAnnual} /></Fact>
+          <Fact label={`Saved on supplies ${PER}`}><Rate annual={view.savedAnnual} /></Fact>
         </dl>
       </div>
       <p role="alert" className="mt-2 min-h-5 text-sm text-down">{error}</p>
@@ -104,9 +115,9 @@ function Subsidiary({ company }: { company: SubsidiaryView }) {
       <div className="grid items-start gap-4 lg:grid-cols-2">
         <div className="flex min-w-0 flex-col gap-4 rounded border border-line bg-panel p-4 text-sm">
           <dl className="grid grid-cols-2 gap-3 tabular-nums sm:grid-cols-3">
-            <Fact label="Sales / year">{formatWholeMoney(company.revenueAnnual)}</Fact>
-            <Fact label="Profit / year"><Money value={company.profitAnnual} /></Fact>
-            <Fact label="Wages of the managers">{formatWholeMoney(company.wagesAnnual)}</Fact>
+            <Fact label={`Sales ${PER}`}>{formatRate(company.revenueAnnual)}</Fact>
+            <Fact label={`Profit ${PER}`}><Rate annual={company.profitAnnual} /></Fact>
+            <Fact label={`Wages of the managers ${PER}`}>{formatRate(company.wagesAnnual)}</Fact>
           </dl>
           {company.products.map((product) => (
             <div key={product.name} className="text-xs">
@@ -143,7 +154,7 @@ function Subsidiary({ company }: { company: SubsidiaryView }) {
       </div>
       <p className="mt-4 mb-2 text-xs text-muted">
         {ceo.name} chooses these people and what they learn, and looks at the team again{' '}
-        {company.reviewDays > 0 ? `in ${company.reviewDays} days` : 'tomorrow'}.
+        {company.reviewDays > 0 ? `in ${formatDays(company.reviewDays)}` : 'very soon'}.
       </p>
       <ul className="grid items-start gap-4 md:grid-cols-3">
         {company.posts.map((post) => (
@@ -174,7 +185,7 @@ function Person({ person, note }: { person: ManagerView; note?: string }) {
     <div className="flex flex-col gap-3">
       <dl className="grid grid-cols-3 gap-3 text-sm tabular-nums">
         <Fact label="Skill">{Math.round(skill)}</Fact>
-        <Fact label="Wage / year">{formatWholeMoney(wageAnnual)}</Fact>
+        <Fact label={`Wage ${PER}`}>{formatRate(wageAnnual)}</Fact>
         {note && <Fact label="Style">{note}</Fact>}
       </dl>
       <Meter
@@ -230,7 +241,7 @@ function Supply({ companyId, supply }: { companyId: string; supply: SupplyView }
         </div>
         <p className="text-muted tabular-nums">
           {neededAnnual > 0
-            ? `It can deliver ${formatPercent(deliveredAnnual / neededAnnual, 0)} of what you need, which ${savedAnnual >= 0 ? 'saves' : 'costs'} ${formatWholeMoney(Math.abs(savedAnnual))} per year.`
+            ? `It can deliver ${formatPercent(deliveredAnnual / neededAnnual, 0)} of what you need, which ${savedAnnual >= 0 ? 'saves' : 'costs'} ${formatRate(Math.abs(savedAnnual))} ${PER_LONG}.`
             : 'Your factory does not make anything yet, so it needs none.'}
           {supply.lowersQuality && ' Its quality is too low, so your own products get worse.'}
         </p>
@@ -270,7 +281,7 @@ function ExtraMoney({ company }: { company: SubsidiaryView }) {
         >
           {options.map((option) => (
             <option key={option.share} value={option.share}>
-              {option.share === 0 ? 'None' : `${formatWholeMoney(option.annual)} / year`}
+              {option.share === 0 ? 'None' : `${formatRate(option.annual)} ${PER}`}
             </option>
           ))}
         </select>
@@ -278,7 +289,7 @@ function ExtraMoney({ company }: { company: SubsidiaryView }) {
       {(share > 0 || fund > 0 || lastUse) && (
         <dl className="grid grid-cols-2 gap-3 text-sm tabular-nums sm:grid-cols-3">
           <Fact label="Not spent yet">{formatWholeMoney(fund)}</Fact>
-          <Fact label="Courses save / year">{formatWholeMoney(saved)}</Fact>
+          <Fact label={`Courses save ${PER}`}>{formatRate(saved)}</Fact>
           <Fact label="Last used for">
             {lastUse ? `${lastUse.label}, ${formatWholeMoney(lastUse.amount)}` : 'Nothing yet'}
           </Fact>
@@ -298,7 +309,7 @@ function Successors({ company }: { company: SubsidiaryView }) {
         <table className="w-full tabular-nums">
           <thead className="text-muted">
             <tr>
-              {['Name', 'Skill', 'Style', 'Wage / year', ''].map((label) => (
+              {['Name', 'Skill', 'Style', `Wage ${PER}`, ''].map((label) => (
                 <th key={label} scope="col" className="py-1.5 pr-3 text-left font-normal whitespace-nowrap">{label}</th>
               ))}
             </tr>
@@ -309,7 +320,7 @@ function Successors({ company }: { company: SubsidiaryView }) {
                 <th scope="row" className="py-2 pr-3 text-left">{person.name}</th>
                 <td className="py-2 pr-3">{Math.round(person.skill)}</td>
                 <td className="py-2 pr-3">{person.style}</td>
-                <td className="py-2 pr-3">{formatWholeMoney(person.wageAnnual)}</td>
+                <td className="py-2 pr-3">{formatRate(person.wageAnnual)}</td>
                 <td className="py-2 text-right">
                   {person.status === 'hired' && <span className="text-amber">Is the CEO</span>}
                   {person.status === 'busy' && <span className="text-muted">Runs another company</span>}
@@ -366,7 +377,7 @@ function Offers({ entries }: { entries: readonly OfferView[] }) {
       <table className="w-full text-xs tabular-nums">
         <thead className="text-muted">
           <tr>
-            {['Company', 'Makes', 'Quality', 'Sales / year', 'Growth', 'Profit / year', ''].map((label) => (
+            {['Company', 'Makes', 'Quality', `Sales ${PER}`, `Growth ${PER}`, `Profit ${PER}`, ''].map((label) => (
               <th key={label} scope="col" className="py-1.5 pr-4 text-left font-normal whitespace-nowrap">{label}</th>
             ))}
           </tr>
@@ -380,9 +391,9 @@ function Offers({ entries }: { entries: readonly OfferView[] }) {
               </th>
               <td className="py-2 pr-4">{offer.productName}</td>
               <td className="py-2 pr-4">{offer.quality}</td>
-              <td className="py-2 pr-4">{formatWholeMoney(offer.revenueAnnual)}</td>
-              <td className="py-2 pr-4">{formatPercent(Math.round(offer.growth * 100) / 100 || 0, 0)}</td>
-              <td className="py-2 pr-4"><Money value={offer.profitAnnual} /></td>
+              <td className="py-2 pr-4">{formatRate(offer.revenueAnnual)}</td>
+              <td className="py-2 pr-4">{formatGrowth(offer.growth).text}</td>
+              <td className="py-2 pr-4"><Rate annual={offer.profitAnnual} /></td>
               <td className="py-2 text-right">
                 {offer.canPay ? (
                   <ConfirmButton

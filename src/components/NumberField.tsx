@@ -2,7 +2,7 @@ import { useId, useState } from 'react'
 import type { RuleField } from '../engine/selectors'
 
 const PREFIX: Partial<Record<RuleField['unit'], string>> = { money: '$' }
-const SUFFIX: Partial<Record<RuleField['unit'], string>> = { percent: '%', days: 'days' }
+const SUFFIX: Partial<Record<RuleField['unit'], string>> = { percent: '%', days: 's' }
 
 interface NumberFieldProps {
   field: RuleField

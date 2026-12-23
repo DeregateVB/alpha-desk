@@ -41,7 +41,7 @@ const getReturnsToday = (state: GameState, member: StaffMember): number[] =>
 /** A new feat is one entry here and in `FeatId`. */
 export const FEATS: Readonly<Record<FeatId, Feat>> = {
   downturnDays: {
-    label: 'Days at work in a falling market',
+    label: 'Seconds at work in a falling market',
     count: (state, member, before) =>
       before +
       (isWorking(member) && REGIMES_BY_ID.get(state.macro.regimeId)?.tone === 'down' ? 1 : 0),
@@ -82,7 +82,7 @@ export const FEATS: Readonly<Record<FeatId, Feat>> = {
     count: (_, member) => member.record.goodTrades,
   },
   cleanDays: {
-    label: 'Days at work in a clean office',
+    label: 'Seconds at work in a clean office',
     count: (state, member, before) =>
       before +
       (isWorking(member) && state.office.housekeeping.cleanliness >= USUAL_CLEANLINESS ? 1 : 0),

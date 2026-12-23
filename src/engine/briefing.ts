@@ -3,6 +3,7 @@ import type { BriefingLook, BriefingState, GameState, StaffMember } from '../typ
 import { getResults } from './company'
 import { getMainCompany } from './factory'
 import { getUnitPrice } from './fund'
+import { RATE_PERIOD } from './realTime'
 import { getRescueDebt } from './rescue'
 import { getAccountWorth } from './worth'
 
@@ -16,8 +17,11 @@ type ReadableState = Omit<GameState, 'briefing'>
 
 export interface BriefingFigure {
   label: string
-  /** `money` shows the amount and its change. `growth` shows only the change, in percent. */
-  kind: 'money' | 'growth'
+  /**
+   * `money` shows the amount and its change. `growth` shows only the change, in percent.
+   * `rate` is a yearly amount, shown for the time that all rates are shown for.
+   */
+  kind: 'money' | 'rate' | 'growth'
   /** Null while the player has no such thing. */
   read: (state: ReadableState) => number | null
 }
@@ -30,8 +34,8 @@ export const FIGURES: Readonly<Record<string, BriefingFigure>> = {
     read: (state) => getAccountWorth(state, state.accounts.firm) - getRescueDebt(state),
   },
   company: {
-    label: 'My company, profit per year',
-    kind: 'money',
+    label: `My company, profit ${RATE_PERIOD.long}`,
+    kind: 'rate',
     read: (state) => {
       const main = getMainCompany(state)
       return main && getResults(state, main.company).profitAnnual

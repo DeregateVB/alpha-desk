@@ -17,6 +17,7 @@ import { getMarket } from './listings'
 import { getModifiers } from './modifiers'
 import { getActiveNews, getPastNews, type ActiveNews, type PastNews } from './news'
 import { getControl } from './ownership'
+import { RATE_PERIOD } from './realTime'
 import { getBestLevel, getNeededLevel, getPressure, getUsualLevel } from './quality'
 
 /**
@@ -65,7 +66,7 @@ export interface CompanyFact {
   /** What it means, for someone new to the market. */
   hint: string
   value: number | null
-  format: 'money' | 'percent' | 'ratio' | 'shares' | 'points'
+  format: 'money' | 'rate' | 'percent' | 'shareRate' | 'growth' | 'ratio' | 'shares' | 'points'
   /** The usual value among its rivals. Null where comparing says nothing. */
   sectorValue: number | null
 }
@@ -112,46 +113,46 @@ const FACTS: readonly FactSource[] = [
   {
     id: 'priceEarnings',
     label: 'P/E',
-    hint: 'Price divided by yearly earnings per share. Lower is cheaper',
+    hint: 'How dear the stock is for what the company earns. Lower is cheaper',
     format: 'ratio',
     compare: true,
     read: ({ priceEarnings }) => priceEarnings,
   },
   {
     id: 'earningsPerShare',
-    label: 'Earnings per share',
-    hint: 'Yearly profit that belongs to one share',
-    format: 'money',
+    label: `Earnings per share ${RATE_PERIOD.short}`,
+    hint: 'Profit that belongs to one share',
+    format: 'rate',
     read: ({ earningsPerShare }) => earningsPerShare,
   },
   {
     id: 'dividendYield',
-    label: 'Dividend yield',
-    hint: 'Yearly dividends compared to the price, with your bonuses',
-    format: 'percent',
+    label: `Dividend yield ${RATE_PERIOD.short}`,
+    hint: 'Dividends compared to the price, with your bonuses',
+    format: 'shareRate',
     compare: true,
     read: (_figures, def, state) => getNetYield(def, getModifiers(state)),
   },
   {
     id: 'revenue',
-    label: 'Revenue / year',
-    hint: 'What it sells in a year, by its last report',
-    format: 'money',
+    label: `Revenue ${RATE_PERIOD.short}`,
+    hint: 'What it sells, by its last report',
+    format: 'rate',
     read: ({ revenueAnnual }) => revenueAnnual,
   },
   {
     id: 'growth',
-    label: 'Growth of sales / year',
+    label: `Growth of sales ${RATE_PERIOD.short}`,
     hint: 'By its last report. Very fast growth can be more than a company can handle',
-    format: 'percent',
+    format: 'growth',
     compare: true,
     read: ({ growthAnnual }) => growthAnnual,
   },
   {
     id: 'profit',
-    label: 'Profit / year',
+    label: `Profit ${RATE_PERIOD.short}`,
     hint: 'What is left of the revenue after all costs',
-    format: 'money',
+    format: 'rate',
     read: ({ profitAnnual }) => profitAnnual,
   },
   {

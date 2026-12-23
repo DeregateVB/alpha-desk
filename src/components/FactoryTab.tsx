@@ -40,7 +40,18 @@ import { BrandCard } from './BrandCard'
 import { Quality } from './CompanyPage'
 import { ConfirmButton } from './ConfirmButton'
 import { Fact } from './Fact'
-import { formatMoney, formatPercent, formatSigned, formatWholeMoney } from './format'
+import {
+  formatDays,
+  formatMoney,
+  formatPercent,
+  formatRate,
+  formatShareRate,
+  formatSigned,
+  formatWholeMoney,
+  formatYears,
+  PER,
+  PER_LONG,
+} from './format'
 import { Meter } from './Meter'
 import { SkillTree } from './SkillTree'
 
@@ -151,7 +162,7 @@ function IndustryCard({ industry, name }: { industry: IndustryView; name: string
         <Fact label="Margin before fixed costs">{formatPercent(industry.netMargin, 0)}</Fact>
         <Fact label="Price of one line">{formatWholeMoney(line.cost)}</Fact>
         <Fact label="Space for one line">{formatArea(line.area)}</Fact>
-        <Fact label="Customers in reach / year">{formatWholeMoney(industry.marketAnnual)}</Fact>
+        <Fact label={`Customers in reach ${PER}`}>{formatRate(industry.marketAnnual)}</Fact>
       </dl>
       <p className="text-xs text-muted">
         Spends most on{' '}
@@ -223,20 +234,20 @@ function Company({ view, error, onOpenCompany }: CompanyProps) {
 }
 
 function Overview({ view }: { view: FactoryView }) {
-  const profit = formatSigned(view.profitAnnual, formatWholeMoney)
+  const profit = formatSigned(view.profitAnnual, formatRate)
   return (
     <div className="grid rounded border border-line bg-panel text-sm lg:grid-cols-[3fr_2fr]">
       <div className="flex flex-col gap-4 p-4">
         <p className="text-amber">{view.advice}</p>
         <dl className="grid grid-cols-2 gap-x-6 gap-y-3 tabular-nums sm:grid-cols-3">
           <Fact label="Company cash">{formatWholeMoney(view.cash)}</Fact>
-          <Fact label="Orders / year">{formatWholeMoney(view.ordersAnnual)}</Fact>
-          <Fact label="Sales / year">{formatWholeMoney(view.revenueAnnual)}</Fact>
-          <Fact label="Profit / year">
+          <Fact label={`Orders ${PER}`}>{formatRate(view.ordersAnnual)}</Fact>
+          <Fact label={`Sales ${PER}`}>{formatRate(view.revenueAnnual)}</Fact>
+          <Fact label={`Profit ${PER}`}>
             <span className={profit.className}>{profit.text}</span>
           </Fact>
           {view.groupIncome !== null && (
-            <Fact label="From subsidiaries / year">{formatWholeMoney(view.groupIncome)}</Fact>
+            <Fact label={`From subsidiaries ${PER}`}>{formatRate(view.groupIncome)}</Fact>
           )}
           <Fact label={`Price of ${view.productName.toLowerCase()}`}>
             {formatPercent(view.productPrice, 0)} of normal
@@ -282,14 +293,14 @@ function Overview({ view }: { view: FactoryView }) {
           <thead className="text-muted">
             <tr>
               <th scope="col" className="py-1.5 text-left font-normal">Fixed costs</th>
-              <th scope="col" className="py-1.5 text-right font-normal">Per year</th>
+              <th scope="col" className="py-1.5 text-right font-normal">{PER}</th>
             </tr>
           </thead>
           <tbody>
             {view.costs.map(({ label, annual }) => (
               <tr key={label} className="border-t border-line">
                 <th scope="row" className="py-1.5 text-left font-normal">{label}</th>
-                <td className="py-1.5 text-right">{formatWholeMoney(annual)}</td>
+                <td className="py-1.5 text-right">{formatRate(annual)}</td>
               </tr>
             ))}
           </tbody>
@@ -313,7 +324,7 @@ function Sites({ view }: { view: FactoryView }) {
         <table className="w-full text-xs tabular-nums">
           <thead className="text-muted">
             <tr>
-              {['New site', 'Space', 'Room for', 'Permit', 'Then to build', 'Upkeep / year', ''].map((label) => (
+              {['New site', 'Space', 'Room for', 'Permit', 'Then to build', `Upkeep ${PER}`, ''].map((label) => (
                 <th key={label} scope="col" className="py-1.5 pr-4 text-left font-normal">{label}</th>
               ))}
             </tr>
@@ -324,9 +335,9 @@ function Sites({ view }: { view: FactoryView }) {
                 <th scope="row" className="py-2 pr-4 text-left">{tier.name}</th>
                 <td className="py-2 pr-4">{formatArea(tier.area)}</td>
                 <td className="py-2 pr-4">{slots > 0 ? `${slots} lines` : 'Too small'}</td>
-                <td className="py-2 pr-4">{days} days</td>
+                <td className="py-2 pr-4">{formatDays(days)}</td>
                 <td className="py-2 pr-4">{formatWholeMoney(tier.cost)}</td>
-                <td className="py-2 pr-4">{formatWholeMoney(tier.upkeepAnnual)}</td>
+                <td className="py-2 pr-4">{formatRate(tier.upkeepAnnual)}</td>
                 <td className="py-2 text-right">
                   <button
                     type="button"
@@ -355,7 +366,7 @@ function SiteCard({ site, line }: { site: SiteView; line: FactoryView['industry'
         <div className="text-xs text-muted">{formatArea(site.area)}</div>
       </div>
       {site.status === 'applied' && (
-        <p className="text-xs">Permit arrives in {site.daysLeft} days.</p>
+        <p className="text-xs">Permit arrives in {formatDays(site.daysLeft)}.</p>
       )}
       {site.status === 'permitted' && (
         <button
@@ -376,7 +387,7 @@ function SiteCard({ site, line }: { site: SiteView; line: FactoryView['industry'
           />
           <p className="min-h-4 text-xs text-muted">
             {site.nextLineDays !== null &&
-              `${site.building} being built, the next is ready in ${site.nextLineDays} days.`}
+              `${site.building} being built, the next is ready in ${formatDays(site.nextLineDays)}.`}
           </p>
           <div className="flex flex-wrap items-center gap-2">
             <span className="mr-1 text-xs tabular-nums">
@@ -423,7 +434,7 @@ function Upgrade({ siteId, entry }: { siteId: number; entry: SiteUpgradeView }) 
       <span className={isOwned ? 'text-amber' : ''}>{name}</span>
       <span className="text-muted">{description}</span>
       <span className="tabular-nums">
-        {formatWholeMoney(upkeepAnnual)} per year
+        {formatRate(upkeepAnnual)} {PER_LONG}
         {lines > 0 && `, takes the space of ${count}`}
         {lines < 0 && `, room for ${count} more`}
       </span>
@@ -467,7 +478,7 @@ function Conditions({ conditions }: { conditions: ConditionsView }) {
         </div>
         <dl className="grid grid-cols-2 gap-x-6 gap-y-3 tabular-nums">
           <Fact label="Cleaners">{cleaners.toLocaleString('en-US')}</Fact>
-          <Fact label="Workers who quit / year">{formatPercent(quitRate, 0)}</Fact>
+          <Fact label={`Workers who quit ${PER}`}>{formatShareRate(quitRate, 1)}</Fact>
         </dl>
       </div>
       <div className="border-t border-line p-4 text-xs lg:border-t-0 lg:border-l">
@@ -500,12 +511,12 @@ function Freight({ freight }: { freight: FreightView }) {
       <div className="flex flex-col gap-4 p-4">
         <p className="max-w-prose text-xs text-muted">
           A partner ships what your own trucks do not. Dearer oil makes trucks dearer. Booked
-          trucks keep their price and are paid even if they stand still. Trucks booked on the day
-          cost more. Whoever runs your logistics decides.
+          trucks keep their price and are paid even if they stand still. Trucks booked at
+          the last minute cost more. Whoever runs your logistics decides.
         </p>
         <dl className="grid grid-cols-2 gap-x-6 gap-y-3 tabular-nums">
           <Fact label="Price of transport">{formatPercent(price, 0)} of normal</Fact>
-          <Fact label="Shipping / year">{formatWholeMoney(costAnnual)}</Fact>
+          <Fact label={`Shipping ${PER}`}>{formatRate(costAnnual)}</Fact>
         </dl>
         <Meter
           label="Trucks"
@@ -517,16 +528,16 @@ function Freight({ freight }: { freight: FreightView }) {
           {own} own, {booked} booked by contract
           {covered > needed
             ? `. ${covered - needed} more than needed.`
-            : spot > 0 && `, ${spot} booked on the day.`}
+            : spot > 0 && `, ${spot} booked at the last minute.`}
         </p>
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-3 text-xs">
           <div className="max-w-prose">
             <div className="font-semibold">Own trucks</div>
             <p className="text-muted">
               {formatWholeMoney(fleet.truckPrice)} each. Cheaper to run than booked ones, but
-              drivers are always paid, and the yard costs {formatWholeMoney(fleet.yardAnnual)} per
-              year. That is too much for a few trucks. If you allow fewer, the others wear out in
-              about {fleet.lifeYears} years.
+              drivers are always paid, and the yard costs {formatRate(fleet.yardAnnual)}{' '}
+              {PER_LONG}. That is too much for a few trucks. If you allow fewer, the others wear out in
+              about {formatYears(fleet.lifeYears)}.
             </p>
           </div>
           <select
@@ -556,7 +567,7 @@ function Freight({ freight }: { freight: FreightView }) {
               <p className="mt-1">{firm.problem}</p>
             ) : (
               <p className="mt-1 tabular-nums">
-                Starts with sales of {formatWholeMoney(firm.salesAnnual)} per year. Customers want{' '}
+                Starts with sales of {formatRate(firm.salesAnnual)} {PER_LONG}. Customers want{' '}
                 {formatPercent(firm.demand, 0)} of that.
               </p>
             )}
@@ -588,7 +599,7 @@ function Freight({ freight }: { freight: FreightView }) {
                   <tr key={index} className="border-t border-line">
                     <td className="py-1.5">{trucks}</td>
                     <td className="py-1.5 text-right">{formatPercent(rate, 0)}</td>
-                    <td className="py-1.5 text-right">{daysLeft} days</td>
+                    <td className="py-1.5 text-right">{formatDays(daysLeft)}</td>
                   </tr>
                 ))}
               </tbody>
@@ -716,7 +727,7 @@ function Candidates({ candidates, hiredLabel, onHire }: CandidatesProps) {
       <table className="w-full text-xs tabular-nums">
         <thead className="text-muted">
           <tr>
-            {['Name', 'Skill', 'Wage / year', ''].map((label) => (
+            {['Name', 'Skill', `Wage ${PER}`, ''].map((label) => (
               <th key={label} scope="col" className="py-1.5 pr-3 text-left font-normal whitespace-nowrap">{label}</th>
             ))}
           </tr>
@@ -726,7 +737,7 @@ function Candidates({ candidates, hiredLabel, onHire }: CandidatesProps) {
             <tr key={manager.id} className="border-t border-line">
               <th scope="row" className="py-2 pr-3 text-left">{manager.name}</th>
               <td className="py-2 pr-3">{Math.round(manager.skill)}</td>
-              <td className="py-2 pr-3">{formatWholeMoney(manager.salaryAnnual)}</td>
+              <td className="py-2 pr-3">{formatRate(manager.salaryAnnual)}</td>
               <td className="py-2 text-right">
                 {status === 'hired' ? (
                   <span className="text-amber">{hiredLabel}</span>
@@ -775,7 +786,7 @@ function Stock({ stock, onOpenCompany }: { stock: StockView } & Pick<FactoryTabP
           </div>
         ) : (
           <p className="text-xs">
-            Investors want to see a profit of {formatWholeMoney(stock.minProfit)} per year first.
+            Investors want to see a profit of {formatRate(stock.minProfit)} {PER_LONG} first.
           </p>
         )}
       </div>
@@ -826,7 +837,7 @@ function Department({ department }: { department: DepartmentView }) {
         >
           {budgetOptions.map((budget) => (
             <option key={budget} value={budget}>
-              {budget === 0 ? 'No budget' : `${formatWholeMoney(budget)} / year`}
+              {budget === 0 ? 'No budget' : `${formatRate(budget)} ${PER}`}
             </option>
           ))}
         </select>
@@ -845,7 +856,7 @@ function Department({ department }: { department: DepartmentView }) {
             <option key={value} value={value}>
               {value === 1
                 ? 'Usual amount'
-                : `${value === 0 ? 'None' : formatPercent(value, 0)}, ${annual < 0 ? 'saves' : 'costs'} ${formatWholeMoney(Math.abs(annual))} / year`}
+                : `${value === 0 ? 'None' : formatPercent(value, 0)}, ${annual < 0 ? 'saves' : 'costs'} ${formatRate(Math.abs(annual))} ${PER}`}
             </option>
           ))}
         </select>

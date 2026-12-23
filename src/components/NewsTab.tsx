@@ -7,10 +7,8 @@ import {
   type PastNews,
 } from '../engine/news'
 import type { GameSnapshot } from '../engine/store'
-import { formatMoney } from './format'
+import { formatAgo, formatDays, formatMoney } from './format'
 import { NewsTone } from './NewsTone'
-
-const countDays = (days: number) => `${days} ${days === 1 ? 'day' : 'days'}`
 
 export function NewsTab({ snapshot }: { snapshot: GameSnapshot }) {
   const active = getActiveNews(snapshot.state)
@@ -21,7 +19,7 @@ export function NewsTab({ snapshot }: { snapshot: GameSnapshot }) {
       <section aria-labelledby="news-now">
         <h2 id="news-now" className="mb-3 text-sm font-semibold">Moving the market now</h2>
         {active.length === 0 && (
-          <p className="text-sm text-muted">Nothing right now. News comes up as the days pass.</p>
+          <p className="text-sm text-muted">Nothing right now. News comes up all the time.</p>
         )}
         <ul className="grid gap-3">
           {active.map((news) => (
@@ -29,7 +27,7 @@ export function NewsTab({ snapshot }: { snapshot: GameSnapshot }) {
           ))}
         </ul>
         <p className="mt-4 max-w-prose text-sm text-muted">
-          Prices react hardest in the first days, then the effect fades. How strong a story really
+          Prices react hardest at first, then the effect fades. How strong a story really
           is stays open, but an analyst who covers it can give you an opinion.
         </p>
         <h2 className="mt-6 mb-3 text-sm font-semibold">Heard by your analysts</h2>
@@ -65,7 +63,7 @@ function EarlyNewsCard({ news }: { news: EarlyNews }) {
           <NewsTone tone={news.tone}>{news.targetName}</NewsTone>: {news.title}?
         </h3>
         <span className="text-xs whitespace-nowrap text-muted tabular-nums">
-          {news.daysAgo === 0 ? 'today' : `${countDays(news.daysAgo)} ago`}
+          {formatAgo(news.daysAgo)}
         </span>
       </div>
       <p className="mt-1 text-sm">
@@ -93,7 +91,7 @@ export function PastNewsList({ past }: { past: readonly PastNews[] }) {
             </div>
           </div>
           <span className="text-xs whitespace-nowrap text-muted tabular-nums">
-            {countDays(news.daysAgo)} ago
+            {formatAgo(news.daysAgo)}
           </span>
         </li>
       ))}
@@ -109,7 +107,7 @@ export function NewsCard({ news }: { news: ActiveNews }) {
           {news.targetName}: {news.title}
         </h3>
         <span className="text-xs whitespace-nowrap text-muted tabular-nums">
-          {countDays(news.daysLeft)} left
+          {formatDays(news.daysLeft)} left
         </span>
       </div>
       <p className="mt-1 text-sm text-muted">{news.description}</p>

@@ -159,7 +159,7 @@ const MOVE_LABELS: Record<MoveCause, string> = {
   earnings: 'Company results',
   market: 'Whole market',
   sector: 'Sector',
-  chance: 'Daily trading',
+  chance: 'Ordinary trading',
   regime: 'Market mood',
   events: 'News',
 }
