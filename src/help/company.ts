@@ -190,6 +190,18 @@ export const COMPANY = {
     tab: 'factory',
     related: ['workers', 'skillTree', 'regions'],
   },
+  jobEffects: {
+    title: 'What someone changes',
+    needs: 'feature:ownCompany',
+    short: 'Your company as it is, compared with the same one if nobody had this job. Then whoever is next in line would do it.',
+    sums: [
+      'Both sides use the normal rules, so skill, perks and learned steps all count.',
+      'The money is what the work brings before the wage. Growth that is possible now counts too.',
+      'Research and courses pay off later. Until then you only see what they change.',
+    ],
+    tab: 'factory',
+    related: ['plantTeam', 'skillTree', 'teamwork'],
+  },
   workers: {
     title: 'Workers and training',
     short: 'Your managers hire and fire them. Trained workers get more done than they cost more.',

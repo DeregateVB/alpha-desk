@@ -219,9 +219,7 @@ function Work({ person: { work, salaryAnnual } }: { person: KeyPersonView }) {
   const worth = formatSigned(worthAnnual, formatRate)
   return (
     <div className="tabular-nums">
-      <h5 className="mb-1 text-muted" title="Compared with the same company if nobody had this job">
-        What their work changes now
-      </h5>
+      <h5 className="mb-1 text-muted"><Term id="jobEffects">What their work changes now</Term></h5>
       <ul className="flex flex-wrap gap-x-4 gap-y-1">
         {effects.map(({ label, change, isGood }) => (
           <li key={label}>
