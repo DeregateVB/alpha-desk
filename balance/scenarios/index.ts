@@ -37,6 +37,7 @@ import { richStrategies, strategies } from './strategies'
 import { subsidiaries } from './subsidiaries'
 import { takeovers } from './takeovers'
 import { wages } from './wages'
+import { without } from './without'
 
 /** Every question the tool can answer. Nothing else names a scenario. */
 export const SCENARIOS: readonly Scenario[] = [
@@ -79,4 +80,5 @@ export const SCENARIOS: readonly Scenario[] = [
   richStrategies,
   afk,
   longGame,
+  without,
 ]

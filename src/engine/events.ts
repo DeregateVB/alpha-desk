@@ -27,6 +27,7 @@ import type { ForceSource } from './forces'
 import { record } from './journal'
 import { getMarket } from './listings'
 import { nextUniform } from './rng'
+import { isFeatureOn, isOn } from './switches'
 
 /** Things that happen in the world, and what they do to stocks and companies. */
 
@@ -191,6 +192,8 @@ export function processEvents(state: GameState, _dt: number, _mods: GameModifier
     const chance = nextUniform(next.rngState)
     next = { ...next, rngState: chance.rngState }
     if (chance.value >= definition.timesPerYear / DAYS_PER_YEAR) continue
+    // After the draw, so that the luck of all others stays the same.
+    if (!isOn('event', definition.id)) continue
 
     const roll = nextUniform(next.rngState)
     const strength = nextUniform(roll.rngState)
@@ -290,10 +293,14 @@ const getTimeLeft = ({ startedTick, endTick }: ActiveEvent, tick: number): numbe
 const getMoveLeft = (event: ActiveEvent, tick: number): number =>
   getTimeLeft(event, tick) ** (EVENT_FRONT_LOAD + 1)
 
+/** What an event does. Nothing while it is switched off. */
+const getEffects = (id: string) =>
+  isFeatureOn('events') && isOn('event', id) ? (getEventDefinition(id)?.effects ?? []) : []
+
 /** Every effect of the running events, with what it hits. */
 const getRunningEffects = (state: GameState) =>
   state.events.active.flatMap((event) =>
-    (getEventDefinition(event.eventId)?.effects ?? []).map((effect) => ({
+    getEffects(event.eventId).map((effect) => ({
       event,
       effect,
       on: effect.on ?? event.target,
@@ -343,7 +350,7 @@ export function getWholeMove(
   stories: readonly Pick<UpcomingEvent, 'eventId' | 'target' | 'strength'>[],
 ): (def: StockDefinition) => number {
   const moves = stories.flatMap(({ eventId, target, strength }) =>
-    (getEventDefinition(eventId)?.effects ?? []).map((effect) => ({
+    getEffects(eventId).map((effect) => ({
       on: effect.on ?? target,
       move: (effect.priceMove ?? 0) * strength,
     })),

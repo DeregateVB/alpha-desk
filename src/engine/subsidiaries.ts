@@ -29,6 +29,7 @@ import { getLineQuality } from './quality'
 import { getAskedPrice, getPrivateWorth } from './stakes'
 import { getAvailableShares, getFloat } from './supply'
 import { getAverageImpact } from './trading'
+import { isFeatureOn } from './switches'
 
 /**
  * Companies that belong to the player's company. They run like all others, and their
@@ -259,6 +260,7 @@ export function runSubsidiaries(state: GameState, _dt: number, _mods: GameModifi
   const incomes = new Map<CompanyId, GroupIncome>()
   for (const [id, before] of Object.entries(state.companies)) {
     if (!before.management && before.ownerId === null) continue
+    if (!isFeatureOn('subsidiaries')) break
     if (getControl(state.companies, id) !== 'subsidiary') {
       const { management: _gone, ...free } = before
       if (before.management) changed[id] = free
@@ -281,7 +283,7 @@ export function runSubsidiaries(state: GameState, _dt: number, _mods: GameModifi
     })
   }
   for (const [id, company] of Object.entries(state.companies)) {
-    if (!company.contracts) continue
+    if (!company.contracts || !isFeatureOn('materials')) continue
     const { contracts, swing } = getContractIncome(state, company)
     const sum = incomes.get(id) ?? NO_INCOME
     incomes.set(id, { ...sum, contracts, swing: sum.swing + swing })

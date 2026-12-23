@@ -3,6 +3,7 @@ import { AfkPanel } from './components/AfkPanel'
 import { AutomationTab } from './components/AutomationTab'
 import { Briefing } from './components/Briefing'
 import { CompaniesTab } from './components/CompaniesTab'
+import { DevSwitches } from './components/DevSwitches'
 import { FactoryTab } from './components/FactoryTab'
 import { FindNotice } from './components/FindNotice'
 import { FirstHire } from './components/FirstHire'
@@ -19,6 +20,9 @@ import { StaffTab } from './components/StaffTab'
 import { SubsidiariesTab } from './components/SubsidiariesTab'
 import { TopHud } from './components/TopHud'
 import { getAfkView } from './engine/afk'
+import { isDevMode } from './engine/devMode'
+import { isFeatureOn } from './engine/switches'
+import type { FeatureId } from './data/features'
 import type { GameSnapshot } from './engine/store'
 import { useGame } from './hooks/useGame'
 import type { TabId } from './types/game'
@@ -34,6 +38,8 @@ interface Navigation {
 interface Tab {
   id: TabId
   label: string
+  /** Hidden while this is switched off. */
+  feature?: FeatureId
   render: (snapshot: GameSnapshot, navigation: Navigation) => ReactNode
 }
 
@@ -53,15 +59,16 @@ const TABS: readonly [Tab, ...Tab[]] = [
     ),
   },
   { id: 'firm', label: 'My Firm', render: (snapshot) => <FirmTab snapshot={snapshot} /> },
-  { id: 'gems', label: 'Hidden Gems', render: (snapshot) => <GemsTab snapshot={snapshot} /> },
-  { id: 'factory', label: 'My Company', render: (snapshot, { openCompany }) => <FactoryTab snapshot={snapshot} onOpenCompany={openCompany} /> },
-  { id: 'subsidiaries', label: 'Subsidiaries', render: (snapshot) => <SubsidiariesTab snapshot={snapshot} /> },
-  { id: 'materials', label: 'Materials', render: (snapshot) => <MaterialsTab snapshot={snapshot} /> },
-  { id: 'fund', label: 'My Fund', render: (snapshot) => <FundTab snapshot={snapshot} /> },
+  { id: 'gems', feature: 'hiddenGems', label: 'Hidden Gems', render: (snapshot) => <GemsTab snapshot={snapshot} /> },
+  { id: 'factory', feature: 'ownCompany', label: 'My Company', render: (snapshot, { openCompany }) => <FactoryTab snapshot={snapshot} onOpenCompany={openCompany} /> },
+  { id: 'subsidiaries', feature: 'subsidiaries', label: 'Subsidiaries', render: (snapshot) => <SubsidiariesTab snapshot={snapshot} /> },
+  { id: 'materials', feature: 'materials', label: 'Materials', render: (snapshot) => <MaterialsTab snapshot={snapshot} /> },
+  { id: 'fund', feature: 'hedgeFund', label: 'My Fund', render: (snapshot) => <FundTab snapshot={snapshot} /> },
   { id: 'news', label: 'News', render: (snapshot) => <NewsTab snapshot={snapshot} /> },
   { id: 'staff', label: 'Staff', render: (snapshot) => <StaffTab snapshot={snapshot} /> },
   {
     id: 'automation',
+    feature: 'automation',
     label: 'Automation',
     render: (snapshot) => <AutomationTab snapshot={snapshot} />,
   },
@@ -78,7 +85,8 @@ export function App() {
     setCompanyId(id)
     setActiveId('companies')
   }
-  const active = TABS.find((tab) => tab.id === activeId) ?? TABS[0]
+  const tabs = TABS.filter(({ feature }) => !feature || isFeatureOn(feature))
+  const active = tabs.find((tab) => tab.id === activeId) ?? TABS[0]
 
   const afk = getAfkView(snapshot.state)
   if (afk) {
@@ -100,7 +108,7 @@ export function App() {
         <FirstHire snapshot={snapshot} />
         <Briefing snapshot={snapshot} tabLabels={TAB_LABELS} onOpenTab={setActiveId} />
         <nav aria-label="Sections" className="mb-5 flex overflow-x-auto border-b border-line">
-          {TABS.map((tab) => (
+          {tabs.map((tab) => (
             <button
               key={tab.id}
               type="button"
@@ -117,6 +125,7 @@ export function App() {
           ))}
         </nav>
         <main>{active.render(snapshot, { companyId, openCompany })}</main>
+        {isDevMode() && <DevSwitches />}
       </div>
     </>
   )

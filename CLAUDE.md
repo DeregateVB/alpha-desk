@@ -107,6 +107,7 @@ Engine functions are pure: they return a new state and never mutate the one they
 | `src/engine/briefing.ts`, `briefingView.ts` | The report for a player who comes back: when it opens and what it compares with, and what it says |
 | `src/engine/afk.ts` | AFK mode: what goes on while the player is away, and what it brings |
 | `src/engine/devMode.ts` | Dev mode, and the speeds that the player can pick |
+| `src/engine/switches.ts`, `switchList.ts` | Turns features and single entries off, and the names of all that can be |
 | `src/engine/tips.ts` | Analysts who follow the news: early tips, opinions and rumours |
 | `src/engine/companyPage.ts` | What the player can look up about a company |
 | `src/engine/decision.ts` | How skill turns options into a choice |
@@ -655,6 +656,19 @@ The player calls them perks. In the code, a perk is anything that changes how a 
 - Drift times average length should cancel out over a full cycle.
 - `state.macro.shiftTick` is the hidden truth. Rules and the UI must go through `getRegimeForecast`, which shows a shift only within `macroLeadTimeTicks`.
 
+## Switches
+
+Everything can be switched off without deleting it, to test the balance or because it is not good enough yet. What players have of it stays in their save, does nothing, and works again later.
+
+- `FEATURES` in `src/data/features.ts` lists whole features, and `SWITCHED_OFF` beside it is what is off for everyone. A key is `feature:clients`, or `perk:old-umbrella` for one entry.
+- In dev mode (`?dev`), a list at the bottom of the page turns them off and on while the game runs. It never counts in a normal game.
+- `npm run balance -- strategies --off feature:clients,job:floor` plays any scenario without them, `off` on a `Variant` does it for one variant, and the scenario `without` compares the game with and without each feature.
+- Ask as close to the source as possible: `partOf` for a stage in `tick.ts`, `whenOn` for an entry in a list of sources, `onlyOn` where a registry is offered, and `isFeatureOn` in the action that starts something. Never ask in `save.ts`, or a save would lose what is off.
+- An event is drawn before its switch is asked, so the luck of everything else stays the same.
+- Switches belong to the program, like the numbers in `config.ts`, and are not in `GameState`. No stage and no action may set one.
+- `tests/switches.test.ts` plays without each feature and without all entries of each kind, and checks that the switch does something.
+- Not built yet: a switch for research, quality and stakes, which other systems lean on. A department can be switched off instead.
+
 ## Automation
 
 - Rules are checked every `AUTOMATION_CHECK_INTERVAL_TICKS`, divided by `automationTickSpeedMult`. Cooldowns count normal ticks.
@@ -696,6 +710,8 @@ The player calls them perks. In the code, a perk is anything that changes how a 
 - `src/` never imports from `balance/`. Only `run.js` knows Node. To compare two saved reports by machine, add an output format next to `formatReport`.
 
 ## How to add things
+
+**Feature.** Append it to `FEATURES`, then ask for it as described in "Switches". A new registry gets a word in `SwitchKind` and a group in `SWITCH_GROUPS`.
 
 **Stock.** Append one line to `LISTED_STOCKS` in `src/data/stocks.ts`. It needs a sector from `SECTORS` and a `product` from `GOODS`. The logo comes from the sector until `public/sprites/assets/<id>.png` exists.
 

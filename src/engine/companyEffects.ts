@@ -7,6 +7,7 @@ import { getFreightEffects } from './freight'
 import { getManagementCosts } from './management'
 import { getExtraResearch } from './research'
 import { getWorkerUse } from './workforce'
+import { whenOn } from './switches'
 
 /**
  * Everything that makes a company run better or worse than its plain business.
@@ -82,7 +83,7 @@ const EFFECT_SOURCES = {
   workers: workerEffects,
   budgets: budgetEffects,
   research: researchEffects,
-  brand: brandEffects,
+  brand: whenOn('brands', brandEffects, () => ({})),
   trouble: troubleEffects,
   fixedCosts: fixedCostEffects,
   factory: getFactoryEffects,

@@ -13,6 +13,7 @@ import {
   RAW_GOODS,
 } from './materials'
 import { getSubsidiaries, getSupplies } from './subsidiaries'
+import { onlyOn } from './switches'
 
 /** Derived values for raw materials, contracts and mines. Only reads. */
 
@@ -141,7 +142,7 @@ export function getMaterialsView(state: GameState): MaterialsView | null {
     contractDays: CONTRACT_DAYS,
     materials,
     mines,
-    types: MINES.map((type) => {
+    types: onlyOn('mine', MINES).map((type) => {
       const claim = claims.find(({ typeId }) => typeId === type.id)
       const cost = getMineCost(state, type)
       const isGranted = claim !== undefined && claim.permitTick <= state.tick

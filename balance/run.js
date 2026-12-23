@@ -12,6 +12,7 @@ const HELP = `Usage: npm run balance -- [scenario ...] [options]
 
   --games <n>   Games per variant. More games give more certain results.
   --years <n>   Market years per game.
+  --off <keys>  Switches things off in all games, such as feature:clients,job:floor.
   --list        Show all scenarios.
 
 Without a scenario, all of them run.`
@@ -29,7 +30,7 @@ async function main() {
   const { values, positionals } = readArguments()
   if (values.help) return console.log(HELP)
   const bundle = await buildBundle()
-  const { SCENARIOS, planJobs, formatReport } = await import(bundle)
+  const { SCENARIOS, SWITCH_KEYS, planJobs, formatReport } = await import(bundle)
   if (values.list) {
     for (const { id, question } of SCENARIOS) console.log(`${id.padEnd(10)} ${question}`)
     return
@@ -38,12 +39,17 @@ async function main() {
   if (unknown.length > 0) stop(`Unknown scenario: ${unknown.join(', ')}. See --list.`)
   const chosen = SCENARIOS.filter(({ id }) => positionals.length === 0 || positionals.includes(id))
 
+  const off = values.off?.split(',')
+  const wrong = off?.filter((key) => !SWITCH_KEYS.includes(key)) ?? []
+  if (wrong.length > 0) stop(`Unknown switch: ${wrong.join(', ')}. Known: ${SWITCH_KEYS.join(', ')}`)
+  if (off) console.log(`Switched off in all games: ${off.join(', ')}\n`)
+
   const pool = createPool(bundle)
   for (const scenario of chosen) {
     const games = readNumber('games', values.games) ?? scenario.games
     const years = readNumber('years', values.years) ?? scenario.years
     const started = Date.now()
-    const results = await pool.run(planJobs(scenario, games, years))
+    const results = await pool.run(planJobs(scenario, games, years, off))
     console.error(`${scenario.id}: ${results.length} games in ${((Date.now() - started) / 1000).toFixed(0)} s`)
     console.log(formatReport(scenario, results, games, years))
   }
@@ -57,6 +63,7 @@ function readArguments() {
       options: {
         games: { type: 'string' },
         years: { type: 'string' },
+        off: { type: 'string' },
         list: { type: 'boolean' },
         help: { type: 'boolean', short: 'h' },
       },
