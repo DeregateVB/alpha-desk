@@ -1,6 +1,6 @@
-import { STOCKS } from '../src/data/assets'
 import { DAYS_PER_YEAR, TICKS_PER_YEAR } from '../src/data/config'
 import type { GameState, JournalKind, OfficeTier } from '../src/types/game'
+import { getMarket } from '../src/engine/listings'
 import { getOfficeTier } from '../src/engine/office'
 import { count, dollars, percent, years } from './format'
 import { mean } from './statistics'
@@ -21,6 +21,13 @@ const yearsSince = (start: GameState, state: GameState): number =>
   (state.tick - start.tick) / TICKS_PER_YEAR
 
 const priceOf = (state: GameState, id: string): number => state.assets[id]?.price ?? 0
+
+/** New price by old price of every stock that was there both times. */
+const getPriceRatios = (before: GameState, state: GameState): number[] =>
+  getMarket(state).stocks.flatMap(({ id }) => {
+    const [old, now] = [priceOf(before, id), priceOf(state, id)]
+    return old > 0 && now > 0 ? [now / old] : []
+  })
 
 export const worth: Measure = {
   id: 'worth',
@@ -134,7 +141,7 @@ export const priceLevel: Measure = {
     const levels: number[] = []
     return {
       watch: (state) =>
-        levels.push(mean(STOCKS.map((def) => Math.log(priceOf(state, def.id) / def.basePrice)))),
+        levels.push(mean(getMarket(state).stocks.map((def) => Math.log(priceOf(state, def.id) / def.basePrice)))),
       read: () => (levels.length > 0 ? Math.exp(mean(levels)) - 1 : null),
     }
   },
@@ -150,9 +157,7 @@ export const stockSwings: Measure = {
     const squares: number[] = []
     return {
       watch: (state) => {
-        for (const { id } of STOCKS) {
-          squares.push(Math.log(priceOf(state, id) / priceOf(last, id)) ** 2)
-        }
+        for (const ratio of getPriceRatios(last, state)) squares.push(Math.log(ratio) ** 2)
         last = state
       },
       read: () => (squares.length > 0 ? Math.sqrt(mean(squares) * DAYS_PER_YEAR) : null),
@@ -170,8 +175,8 @@ export const biggestMove: Measure = {
     let biggest = 0
     return {
       watch: (state) => {
-        for (const { id } of STOCKS) {
-          biggest = Math.max(biggest, Math.abs(priceOf(state, id) / priceOf(last, id) - 1))
+        for (const ratio of getPriceRatios(last, state)) {
+          biggest = Math.max(biggest, Math.abs(ratio - 1))
         }
         last = state
       },
