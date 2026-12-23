@@ -24,7 +24,7 @@ const COMPUTERS: readonly [ProductBranch, ...ProductBranch[]] = [
     description: 'The largest group of buyers. Difficult to build, so the lines are expensive.',
     netMargin: 0.23,
     marketAnnual: 1_200_000_000,
-    line: { name: 'Laptop line', cost: 950_000, revenueAnnual: 2_400_000, area: 160, upkeepAnnual: 80_000, buildDays: 16 },
+    line: { name: 'Laptop line', cost: 780_000, revenueAnnual: 2_500_000, area: 160, upkeepAnnual: 60_000, buildDays: 16 },
   },
   {
     goodId: 'workstations',

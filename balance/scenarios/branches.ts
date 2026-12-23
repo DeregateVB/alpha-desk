@@ -45,8 +45,8 @@ export const branches: Scenario = {
   id: 'branches',
   question: 'Is every kind of computer worth making, and is adding another one a real choice?',
   setup: 'A new maker of computers that buys lines while there are customers, with what its new sites make as the only difference.',
-  years: 8,
-  games: 8,
+  years: 6,
+  games: 6,
   variants: [...specialists, everything, opportunist],
   measures: [factoryProfit, factoryCash, factoryLines, factoryWorth, yearsToListing],
   checks: [

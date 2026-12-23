@@ -128,7 +128,6 @@ Engine functions are pure: they return a new state and never mutate the one they
 1. `updateMacro`: starts the next market regime when the current one is over
 2. `processEvents`: ends and starts events that are due, and draws new ones once per market day
 3. `followNews`: analysts hear of news and rumours, and old tips turn out true or false, once per market day
-<<<<<<< HEAD
 4. `updateProductMarkets`: how many buyers there are for goods with a market of their own, once per market day
 5. `updateGoods`: prices of goods, once per market day
 6. `growCompanies`: companies win and lose customers, and boards pick leaders, once per market day
@@ -154,35 +153,9 @@ Engine functions are pure: they return a new state and never mutate the one they
 26. `processUpkeep`: each account pays its salaries, rent, cleaners and gear upkeep from built-up dividends, then cash, then `upkeep.unpaid`
 27. `runFund`: the hedge fund pays fees and investors who leave, once per market day, and reports each quarter
 28. `repayRescue`: a recovered firm pays back its rescue loan, once per market day
-=======
-4. `updateGoods`: prices of goods, once per market day
-5. `growCompanies`: companies win and lose customers, and boards pick leaders, once per market day
-6. `planResearch`: companies decide how much research they want, every few weeks
-7. `runDepartments`: officers of companies decide, once per market day
-8. `updateQuality`: what every line makes and who wants it, once per market day
-9. `updateBrands`: levels move toward what companies deserve, and leaders decide about marketing, once per market day
-10. `runMaterials`: permits for mines arrive, contracts end, and mines get emptier, once per market day
-11. `runSubsidiaries`: CEOs run their companies, and owners hear what they earn, once per market day
-12. `runFactories`: customers come, permits arrive, lines get finished, and companies with an account are paid their result, once per market day
-13. `processBankruptcies`: closes companies that lost money for too long, once per market day
-14. `processFoundings`: new companies start, and good ones go public, once per market day
-15. `updateStakes`: stakes follow companies that went public or closed, once per market day
-16. `runScouting`: analysts bring companies that nobody knows, once per market day
-17. `publishReports`: companies whose turn it is report to investors, once per market day
-18. `updateMarket`: stock prices, then ETF prices from their constituents
-19. `processDividends`: builds up dividends, then pays cash or reinvests (DRIP)
-20. `runHousekeeping`: cleaners come and go, and the office gets cleaner or dirtier, once per market day
-21. `processStaff`: XP, levels, skill plans, burnout and morale, then risk officers and at most one trade per trader per market day
-22. `awardItems`: counts what people went through, and hands out personal items, once per market day
-23. `updateRecruits`: recruits leave and arrive, once per market day
-24. `runAutomation`: checks the rules by priority and places their orders
-25. `processUpkeep`: each account pays its salaries, rent, cleaners and gear upkeep from built-up dividends, then cash, then `upkeep.unpaid`
-26. `runFund`: the hedge fund pays fees and investors who leave, once per market day, and reports each quarter
-27. `repayRescue`: a recovered firm pays back its rescue loan, once per market day
-28. `trackPace`: remembers what each person earns lately, for AFK mode, once per market day
+29. `trackPace`: remembers what each person earns lately, for AFK mode, once per market day
 
 In AFK mode `runAfkTick` runs instead of all of these.
->>>>>>> origin/main
 
 - Each stage is `(state, dt, mods) => GameState`.
 - `dt` is always `TICK_DT` (1/20 s). Game speed runs more ticks and never changes `dt`.
