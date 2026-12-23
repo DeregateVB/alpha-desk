@@ -44,6 +44,7 @@ import type {
   CompanyId,
   CompanyLeader,
   CompanyState,
+  DepartmentState,
   Constituent,
   DeskPosition,
   DeskState,
@@ -64,6 +65,7 @@ import type {
   GameSpeed,
   GameState,
   GoodQuality,
+  GoodState,
   GoodsState,
   Holding,
   AfkState,
@@ -219,6 +221,19 @@ const toNumber = (value: unknown, fallback: number, min = -Infinity): number =>
 
 const toShare = (value: unknown, fallback: number) => Math.min(1, toNumber(value, fallback, 0))
 
+/** Every field of `T` has to be named, and an optional one may be undefined. */
+type Complete<T> = { [K in Exclude<keyof T, never>]: T[K] }
+
+/**
+ * Builds everything that has optional fields or defaults. A field that was added to the
+ * type but not here is a type error, or loading a game would lose it without a word.
+ * Fields that are undefined are left out, as in a save.
+ */
+function complete<T extends object>(fields: Complete<T>): T {
+  const entries = Object.entries(fields).filter(([, value]) => value !== undefined)
+  return Object.fromEntries(entries) as T
+}
+
 /** The skills of the role, and no others. */
 function hydrateSkills(raw: unknown, role: StaffRole, defaults: StaffSkills): StaffSkills {
   const saved = toRecord(raw)
@@ -265,13 +280,16 @@ function hydrateRecruits(raw: unknown, tick: number, seed: number): RecruitsStat
     const candidate = getCandidate(saved)
     if (!candidate || CANDIDATES_BY_ID.has(candidate.id)) continue
     pool.set(candidate.id, {
-      person: {
-        ...candidate,
+      person: complete<StaffCandidate>({
+        id: candidate.id,
+        name: candidate.name,
+        role: candidate.role,
+        archetypeId: candidate.archetypeId,
         skills: hydrateSkills(saved.skills, candidate.role, {}),
         hireCost: toNumber(saved.hireCost, 0, 0),
         salaryPerMinute: toNumber(saved.salaryPerMinute, 0, 0),
         potential: hydratePotential(saved.potential),
-      },
+      }),
       leavesTick: toNumber(leavesTick, tick, 0),
     })
   }
@@ -295,8 +313,11 @@ function hydrateStaff(raw: unknown, accounts: Accounts, market: Market): StaffMe
     const record = toRecord(saved.record)
     const mandate = toRecord(saved.mandate)
     const level = Math.min(MAX_STAFF_LEVEL, Math.floor(toNumber(saved.level, 1, 1)))
-    staff.set(fresh.id, {
-      ...fresh,
+    staff.set(fresh.id, complete<StaffMember>({
+      id: fresh.id,
+      name: fresh.name,
+      role: fresh.role,
+      archetypeId: fresh.archetypeId,
       accountId: toAccountId(saved.accountId, accounts),
       skills: hydrateSkills(saved.skills, fresh.role, fresh.skills),
       potential: hydratePotential(saved.potential),
@@ -319,7 +340,7 @@ function hydrateStaff(raw: unknown, accounts: Accounts, market: Market): StaffMe
         goodTrades: toNumber(record.goodTrades, 0, 0),
         salary: toNumber(record.salary, 0, 0),
       },
-    })
+    }))
   }
   return [...staff.values()]
 }
@@ -686,11 +707,15 @@ function hydrateGoods(raw: unknown): GoodsState {
   const goods = createGoods()
   for (const [id, good] of Object.entries(goods)) {
     const { price, quality, buyers } = toRecord(saved[id])
-    good.price = clampGoodPrice(toNumber(price, good.price))
-    if (isRecord(quality)) good.quality = hydrateQuality(quality)
-    if (isRecord(buyers) && toNumber(buyers.annual, 0, 0) > 0) {
-      good.buyers = { annual: toNumber(buyers.annual, 0, 0), shortage: toNumber(buyers.shortage, 0) }
-    }
+    const { annual, shortage } = toRecord(buyers)
+    goods[id] = complete<GoodState>({
+      price: clampGoodPrice(toNumber(price, good.price)),
+      quality: isRecord(quality) ? hydrateQuality(quality) : undefined,
+      buyers:
+        toNumber(annual, 0, 0) > 0
+          ? { annual: toNumber(annual, 0, 0), shortage: toNumber(shortage, 0) }
+          : good.buyers,
+    })
   }
   return goods
 }
@@ -714,20 +739,20 @@ function hydrateLines(raw: unknown, fallback: ProductLine[]): ProductLine[] {
     const { goodId, share, quality, aim, technology, suppliers, demandShare, netMargin } = toRecord(entry)
     if (typeof goodId !== 'string' || !GOODS_BY_ID.has(goodId)) return []
     return [
-      {
+      complete<ProductLine>({
         goodId,
         share: toNumber(share, 0, 0),
         quality: toLevel(quality, 1),
-        ...(Number.isFinite(aim) && { aim: toLevel(aim, 1) }),
+        aim: Number.isFinite(aim) ? toLevel(aim, 1) : undefined,
         technology: toLevel(technology, 1),
-        ...(Number.isFinite(demandShare) && { demandShare: toNumber(demandShare, 0, 0) }),
-        ...(Number.isFinite(netMargin) && { netMargin: Number(netMargin) }),
+        demandShare: Number.isFinite(demandShare) ? toNumber(demandShare, 0, 0) : undefined,
+        netMargin: Number.isFinite(netMargin) ? Number(netMargin) : undefined,
         suppliers: Object.fromEntries(
           Object.entries(toRecord(suppliers)).filter(
             (link): link is [string, string] => typeof link[1] === 'string',
           ),
         ),
-      },
+      }),
     ]
   })
   const total = lines.reduce((sum, { share }) => sum + share, 0)
@@ -748,11 +773,10 @@ function hydrateCompanies(raw: unknown, { stocks }: Market): Record<CompanyId, C
     const { name, ownerId, revenueAnnual, netMargin, demandAnnual, leader, strain, trust } = toRecord(entry)
     const { lines, workers, departments, lossDays, fixedCostsAnnual, factory } = toRecord(entry)
     const { management, groupIncome, mine, claims, contracts, brand } = toRecord(entry)
-    const team = hydrateManagement(management)
     const listed = Object.hasOwn(companies, id) ? companies[id] : undefined
     if (!listed && typeof name !== 'string') continue
     const revenue = toNumber(revenueAnnual, listed?.revenueAnnual ?? 0, 0)
-    companies[id] = {
+    companies[id] = complete<CompanyState>({
       name: listed?.name ?? String(name),
       ownerId: typeof ownerId === 'string' ? ownerId : null,
       revenueAnnual: revenue,
@@ -765,25 +789,25 @@ function hydrateCompanies(raw: unknown, { stocks }: Market): Record<CompanyId, C
       workers: isRecord(workers) ? hydrateWorkers(workers) : null,
       departments: hydrateDepartments(departments, isRecord(factory) && hasManager(hydrateFactory(factory))),
       lossDays: Math.floor(toNumber(lossDays, 0, 0)),
-      ...(toNumber(fixedCostsAnnual, 0, 0) > 0 && { fixedCostsAnnual: Number(fixedCostsAnnual) }),
-      ...(isRecord(factory) && { factory: hydrateFactory(factory) }),
-      ...(team && { management: team }),
-      ...(isRecord(groupIncome) && {
-        groupIncome: {
-          profit: toNumber(groupIncome.profit, 0),
-          supply: toNumber(groupIncome.supply, 0),
-          contracts: toNumber(groupIncome.contracts, 0),
-          swing: toNumber(groupIncome.swing, 0),
-        },
-      }),
-      ...(isRecord(mine) &&
-        typeof mine.typeId === 'string' && {
-          mine: { typeId: mine.typeId, left: mine.left === null ? null : toNumber(mine.left, 0, 0) },
-        }),
-      ...(isRecord(brand) && { brand: hydrateBrand(brand) }),
-      ...(Array.isArray(claims) && { claims: hydrateClaims(claims) }),
-      ...(Array.isArray(contracts) && { contracts: hydrateContracts(contracts) }),
-    }
+      fixedCostsAnnual: toNumber(fixedCostsAnnual, 0, 0) || undefined,
+      factory: isRecord(factory) ? hydrateFactory(factory) : undefined,
+      management: hydrateManagement(management),
+      groupIncome: isRecord(groupIncome)
+        ? {
+            profit: toNumber(groupIncome.profit, 0),
+            supply: toNumber(groupIncome.supply, 0),
+            contracts: toNumber(groupIncome.contracts, 0),
+            swing: toNumber(groupIncome.swing, 0),
+          }
+        : undefined,
+      mine:
+        isRecord(mine) && typeof mine.typeId === 'string'
+          ? { typeId: mine.typeId, left: mine.left === null ? null : toNumber(mine.left, 0, 0) }
+          : undefined,
+      brand: isRecord(brand) ? hydrateBrand(brand) : undefined,
+      claims: Array.isArray(claims) ? hydrateClaims(claims) : undefined,
+      contracts: Array.isArray(contracts) ? hydrateContracts(contracts) : undefined,
+    })
   }
   return dropBrokenOwners(companies)
 }
@@ -811,8 +835,8 @@ function hydrateFactory(saved: RawRecord): FactoryState {
       },
     ]
   })
-  return {
-    ...fresh,
+  return complete<FactoryState>({
+    industryId: fresh.industryId,
     sites,
     keyPeople: hydrateKeyPeople(saved.keyPeople, KEY_POSTS.filter(({ scope }) => scope === 'company')),
     loan: toNumber(saved.loan, fresh.loan, 0),
@@ -823,7 +847,7 @@ function hydrateFactory(saved: RawRecord): FactoryState {
     freight: hydrateFreight(saved.freight),
     fleet: hydrateFleet(saved.fleet),
     pace: toNumber(saved.pace, fresh.pace, 0),
-  }
+  })
 }
 
 function hydrateTeam(raw: unknown): PlantTeam {
@@ -874,18 +898,18 @@ function hydrateContracts(raw: unknown[]): SupplyContract[] {
 }
 
 /** Without a sound CEO there is no team. */
-function hydrateManagement(raw: unknown): ManagementState | null {
+function hydrateManagement(raw: unknown): ManagementState | undefined {
   const { ceo: savedCeo, team, reviewTick, rngState, paidMultiple, extraMoney } = toRecord(raw)
   const ceo = hydrateKeyPerson(savedCeo, CEO_ROLE)
-  if (!ceo) return null
-  return {
+  if (!ceo) return undefined
+  return complete<ManagementState>({
     ceo,
     team: hydrateKeyPeople(team, MANAGEMENT_POSTS),
     reviewTick: toNumber(reviewTick, 0, 0),
     rngState: toNumber(rngState, 1, 0) >>> 0,
-    ...(toNumber(paidMultiple, 0, 0) > 0 && { paidMultiple: Number(paidMultiple) }),
-    ...(isRecord(extraMoney) && { extraMoney: hydrateExtraMoney(extraMoney) }),
-  }
+    paidMultiple: toNumber(paidMultiple, 0, 0) || undefined,
+    extraMoney: isRecord(extraMoney) ? hydrateExtraMoney(extraMoney) : undefined,
+  })
 }
 
 function hydrateExtraMoney({ share, fund, knowHow, lastUse }: RawRecord): ExtraMoneyState {
@@ -962,7 +986,6 @@ function hydrateWorkers(saved: RawRecord): Workforce {
   return workers
 }
 
-/** A factory with a manager has every department, also those added after the save. */
 function hydrateBrand({ level, usual, effort }: Record<string, unknown>): BrandState {
   const plain = createBrand()
   return {
@@ -972,18 +995,19 @@ function hydrateBrand({ level, usual, effort }: Record<string, unknown>): BrandS
   }
 }
 
+/** A factory with a manager has every department, also those added after the save. */
 function hydrateDepartments(raw: unknown, isComplete: boolean): CompanyState['departments'] {
   const saved = toRecord(raw)
   const departments: CompanyState['departments'] = {}
   for (const { id } of DEPARTMENTS) {
     if (!isRecord(saved[id]) && !isComplete) continue
     const { skill, budgetAnnual, fund, effort } = toRecord(saved[id])
-    departments[id] = {
+    departments[id] = complete<DepartmentState>({
       skill: Math.min(MAX_SKILL, toNumber(skill, MIN_SKILL, MIN_SKILL)),
       budgetAnnual: toNumber(budgetAnnual, 0, 0),
       fund: toNumber(fund, 0, 0),
-      ...(Number.isFinite(effort) && { effort: toNumber(effort, 1, 0) }),
-    }
+      effort: Number.isFinite(effort) ? toNumber(effort, 1, 0) : undefined,
+    })
   }
   return departments
 }
@@ -1198,7 +1222,7 @@ function hydrateFund(
 }
 
 /** A save without a briefing starts one now, so that it does not compare with nothing. */
-function hydrateBriefing(raw: unknown, state: GameState): BriefingState {
+function hydrateBriefing(raw: unknown, state: Omit<GameState, 'briefing'>): BriefingState {
   const { isOpen, look } = toRecord(raw)
   if (!isRecord(look)) return createBriefing(state)
   const toNumbers = (value: unknown): Record<string, number> =>
@@ -1254,10 +1278,7 @@ function hydrate(save: RawRecord): GameState {
   const goods = hydrateGoods(save.goods)
   const companies = hydrateCompanies(save.companies, market)
   const stakes = hydrateStakes(save.stakes, tick, accounts, companies)
-  const state: GameState = {
-    ...defaults,
-    // Carries slices that have no validation here yet.
-    ...save,
+  const state = complete<Omit<GameState, 'briefing'>>({
     saveVersion: SAVE_VERSION,
     tick,
     rngState: toNumber(save.rngState, defaults.rngState) >>> 0,
@@ -1284,7 +1305,7 @@ function hydrate(save: RawRecord): GameState {
     journal: hydrateJournal(save.journal),
     automation: hydrateAutomation(save.automation, tick, accounts, listings),
     afk: hydrateAfk(save.afk),
-  }
+  })
   return { ...state, briefing: hydrateBriefing(save.briefing, state) }
 }
 

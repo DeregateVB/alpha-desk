@@ -5,11 +5,11 @@ import {
   SCOUT_INTERVAL_DAYS,
   TICKS_PER_DAY,
 } from '../data/config'
-import { GOODS_BY_ID } from '../data/goods'
 import { JUDGMENT_ERROR } from '../data/skillCurves'
 import type { CompanyState, GameState } from '../types/game'
 import { getResults } from './company'
 import { readCurve } from './decision'
+import { getGoodName, getMainGood } from './goods'
 import { getDemand, getPace } from './growth'
 import { ARGUMENTS, canScout, getScoutSkill, getStakeOptions } from './scouting'
 import { getStakeSaleValue, getStakeWorth } from './stakes'
@@ -145,7 +145,7 @@ function readCompanies(state: GameState): Pick<ScoutingView, 'finds' | 'stakes'>
   }
 }
 
-const getProductName = ({ lines }: CompanyState): string => {
-  const main = lines.toSorted((a, b) => b.share - a.share)[0]
-  return GOODS_BY_ID.get(main?.goodId ?? '')?.name ?? 'Nothing'
+const getProductName = (company: CompanyState): string => {
+  const goodId = getMainGood(company)
+  return goodId ? getGoodName(goodId) : 'Nothing'
 }

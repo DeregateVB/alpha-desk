@@ -63,7 +63,7 @@ import {
   getUpgradeCost,
 } from './factory'
 import { getFreight } from './freight'
-import { getGoodPrice, getMainGood } from './goods'
+import { getGoodName, getGoodPrice, getMainGood } from './goods'
 import { getMarket } from './listings'
 import { getPlantName, hasManager } from './plants'
 import { getCompanySeats, getPlantViews, type PlantView, type SeatView } from './plantView'
@@ -263,7 +263,7 @@ export const getIndustryViews = (): IndustryView[] =>
       ...branch,
       inputs: [...(GOODS_BY_ID.get(branch.goodId)?.inputs ?? [])]
         .sort((a, b) => b.share - a.share)
-        .map(({ goodId, share }) => ({ name: GOODS_BY_ID.get(goodId)?.name ?? goodId, share })),
+        .map(({ goodId, share }) => ({ name: getGoodName(goodId), share })),
     })),
   }))
 
@@ -289,10 +289,10 @@ export function getFactoryView(state: GameState): FactoryView | null {
   return {
     name: company.name,
     industry,
-    productName: GOODS_BY_ID.get(mainGood)?.name ?? mainGood,
+    productName: getGoodName(mainGood),
     productPrice: getGoodPrice(state, mainGood),
     products: company.lines.map((line) => ({
-      name: GOODS_BY_ID.get(line.goodId)?.name ?? line.goodId,
+      name: getGoodName(line.goodId),
       quality: viewProduct(state, line),
     })),
     groupIncome: company.groupIncome
