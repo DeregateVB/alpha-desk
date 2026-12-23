@@ -652,9 +652,39 @@ export interface GameState {
   tips: TipsState
   journal: JournalEntry[]
   automation: AutomationState
+  /** The report for a player who comes back. */
+  briefing: BriefingState
 
   // Future slices. Nothing reads or writes these yet.
   prestige?: PrestigeState
+}
+
+/** A section of the game, for whatever sends the player there. */
+export type TabId =
+  | 'market'
+  | 'companies'
+  | 'gems'
+  | 'factory'
+  | 'subsidiaries'
+  | 'materials'
+  | 'fund'
+  | 'news'
+  | 'staff'
+  | 'automation'
+  | 'office'
+
+export interface BriefingState {
+  isOpen: boolean
+  /** How things stood when the player closed the last briefing. */
+  look: BriefingLook
+}
+
+export interface BriefingLook {
+  tick: number
+  /** By id of a figure in `briefing.ts`. */
+  figures: Record<string, number>
+  /** What each person had earned by then, by id. */
+  people: Record<string, number>
 }
 
 /** Global multipliers and offsets, produced only by `getModifiers(state)`. */

@@ -24,7 +24,7 @@ export const createFirmAccount = (): AccountState =>
   createAccount(FIRM_ID, 'Trading firm', STARTING_CASH)
 
 /** Undefined for an unknown id, so that money can never land in the wrong pot. */
-export function getAccount(state: GameState, id: AccountId): AccountState | undefined {
+export function getAccount(state: Pick<GameState, 'accounts'>, id: AccountId): AccountState | undefined {
   return Object.hasOwn(state.accounts, id) ? state.accounts[id] : undefined
 }
 

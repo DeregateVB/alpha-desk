@@ -65,6 +65,7 @@ import type {
   GoodQuality,
   GoodsState,
   Holding,
+  BriefingState,
   JournalEntry,
   JournalKind,
   NewsTip,
@@ -90,6 +91,7 @@ import type {
   StockListing,
   Workforce,
 } from '../types/game'
+import { createBriefing } from './briefing'
 import { createAccount, createFirmAccount, FIRM_ID, FUND_ID } from './accounts'
 import { getSettingsError, isTriggerType, pickSettings, renumber } from './automationRule'
 import { createCompanies } from './company'
@@ -410,10 +412,9 @@ function hydrateOffice(raw: unknown, defaults: OfficeState): OfficeState {
   }
 }
 
-/** Stops of unknown accounts, assets or people are dropped. */
+/** Stops of unknown accounts or assets are dropped. */
 function hydrateRisk(
   raw: unknown,
-  staff: readonly StaffMember[],
   accounts: Accounts,
   { byId }: Market,
 ): RiskState {
@@ -423,10 +424,10 @@ function hydrateRisk(
       const { accountId, assetId, officerId, price, endsTick } = toRecord(entry)
       if (typeof accountId !== 'string' || !accounts[accountId]) return []
       if (typeof assetId !== 'string' || !byId.has(assetId)) return []
-      const officer = staff.find(({ id }) => id === officerId)
-      if (!officer) return []
+      // A stop holds until it ends, also when the officer has left.
+      if (typeof officerId !== 'string') return []
       return [
-        { accountId, assetId, officerId: officer.id, price: toNumber(price, 0, 0), endsTick: toNumber(endsTick, 0, 0) },
+        { accountId, assetId, officerId, price: toNumber(price, 0, 0), endsTick: toNumber(endsTick, 0, 0) },
       ]
     }),
   }
@@ -1153,6 +1154,26 @@ function hydrateFund(
   }
 }
 
+/** A save without a briefing starts one now, so that it does not compare with nothing. */
+function hydrateBriefing(raw: unknown, state: GameState): BriefingState {
+  const { isOpen, look } = toRecord(raw)
+  if (!isRecord(look)) return createBriefing(state)
+  const toNumbers = (value: unknown): Record<string, number> =>
+    Object.fromEntries(
+      Object.entries(toRecord(value)).filter(
+        (entry): entry is [string, number] => Number.isFinite(entry[1]),
+      ),
+    )
+  return {
+    isOpen: isOpen === true,
+    look: {
+      tick: Math.min(state.tick, toNumber(look.tick, state.tick, 0)),
+      figures: toNumbers(look.figures),
+      people: toNumbers(look.people),
+    },
+  }
+}
+
 /** Fills gaps with defaults and replaces invalid values. */
 function hydrate(save: RawRecord): GameState {
   const defaults = createInitialState()
@@ -1165,7 +1186,7 @@ function hydrate(save: RawRecord): GameState {
   const goods = hydrateGoods(save.goods)
   const companies = hydrateCompanies(save.companies, market)
   const stakes = hydrateStakes(save.stakes, tick, accounts, companies)
-  return {
+  const state: GameState = {
     ...defaults,
     // Carries slices that have no validation here yet.
     ...save,
@@ -1187,7 +1208,7 @@ function hydrate(save: RawRecord): GameState {
     desk: hydrateDesk(save.desk, tick, staff, accounts, listings),
     scouting: hydrateScouting(save.scouting, tick, defaults.scouting, companies),
     stakes,
-    risk: hydrateRisk(save.risk, staff, accounts, market),
+    risk: hydrateRisk(save.risk, accounts, market),
     office: hydrateOffice(save.office, defaults.office),
     macro: hydrateMacro(save.macro, tick),
     events: hydrateEvents(save.events, tick, market),
@@ -1195,6 +1216,7 @@ function hydrate(save: RawRecord): GameState {
     journal: hydrateJournal(save.journal),
     automation: hydrateAutomation(save.automation, tick, accounts, listings),
   }
+  return { ...state, briefing: hydrateBriefing(save.briefing, state) }
 }
 
 /**

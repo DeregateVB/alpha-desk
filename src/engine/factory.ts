@@ -1,6 +1,7 @@
 import {
   CLEANER_WAGE_ANNUAL,
   DAYS_PER_YEAR,
+  LISTING_PROFIT_OF_LOAN,
   LOAN_INTEREST_ANNUAL,
   MAX_SKILL,
   MIN_SKILL,
@@ -53,6 +54,10 @@ export const createFactory = ({ id, foundingLoan }: IndustryDefinition): Factory
 
 export const getIndustry = ({ industryId }: FactoryState): IndustryDefinition =>
   INDUSTRIES_BY_ID.get(industryId) ?? INDUSTRIES[0]
+
+/** The yearly profit from which on investors want a part of the company. */
+export const getListingProfit = (factory: FactoryState): number =>
+  getIndustry(factory).foundingLoan * LISTING_PROFIT_OF_LOAN
 
 export const getSiteTier = ({ tierId }: FactorySite): SiteTier =>
   SITE_TIERS_BY_ID.get(tierId) ?? SITE_TIERS[0]
@@ -161,12 +166,27 @@ export const daysUntil = (state: Pick<GameState, 'tick'>, tick: number): number 
 
 export const perDay = (annual: number): number => annual / DAYS_PER_YEAR
 
+interface MainCompany {
+  id: CompanyId
+  company: CompanyState
+  factory: FactoryState
+}
+
+/** Many ask for it, some of them once per company, so it is looked for only once. */
+const mainCompanies = new WeakMap<GameState['companies'], MainCompany | null>()
+
 /** The company that the player runs in detail, with its factory. Null before it is founded. */
-export function getMainCompany(
-  state: Pick<GameState, 'companies'>,
-): { id: CompanyId; company: CompanyState; factory: FactoryState } | null {
-  for (const [id, company] of Object.entries(state.companies)) {
-    if (company.factory && getControl(state.companies, id) === 'main') {
+export function getMainCompany({ companies }: Pick<GameState, 'companies'>): MainCompany | null {
+  const known = mainCompanies.get(companies)
+  if (known !== undefined) return known
+  const main = findMainCompany(companies)
+  mainCompanies.set(companies, main)
+  return main
+}
+
+function findMainCompany(companies: GameState['companies']): MainCompany | null {
+  for (const [id, company] of Object.entries(companies)) {
+    if (company.factory && getControl(companies, id) === 'main') {
       return { id, company, factory: company.factory }
     }
   }

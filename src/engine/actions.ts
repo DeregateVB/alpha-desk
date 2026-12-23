@@ -8,7 +8,6 @@ import {
   MANAGER_HIRE_COST,
   MAX_AUTOMATION_RULES,
   MAX_COMPANY_NAME_LENGTH,
-  MIN_LISTING_PROFIT,
   MIN_STAKE,
   STARTING_ORDERS,
   FOUNDER_TALENT,
@@ -60,6 +59,7 @@ import {
   getIndustry,
   getLineSlots,
   getSiteSlots,
+  getListingProfit,
   getMainCompany,
   getPermitDays,
   getSiteTier,
@@ -104,6 +104,7 @@ import { findStake, getStakeSaleValue } from './stakes'
 import { createStaffMember, isValidAssignment } from './staffMember'
 import { createInitialState } from './state'
 import { createLogisticsFirm, getLogisticsFirmPlan } from './logisticsFirm'
+import { createBriefing } from './briefing'
 import { createBrand, getBrandKind } from './brand'
 import { createExtraMoney } from './extraMoney'
 import { createContract, createMine, getContractOffers, getMineCost } from './materials'
@@ -738,7 +739,7 @@ export function listOwnCompany(state: GameState, share: number): ActionResult {
   const account = main && getAccount(state, main.id)
   if (!main || !account) return fail(NO_COMPANY)
   if (!FLOAT_OPTIONS.includes(share)) return fail('Pick how much of the company to sell.')
-  if (getLastingProfit(state, main.company) < MIN_LISTING_PROFIT) {
+  if (getLastingProfit(state, main.company) < getListingProfit(main.factory)) {
     return fail('Investors want to see more profit first.')
   }
   const listed = goPublic(state, main.id, share)
@@ -1218,6 +1219,11 @@ export function setGameSpeed(state: GameState, speed: GameSpeed): ActionResult {
 
 export function resetGame(_state: GameState): ActionResult {
   return ok(createInitialState())
+}
+
+/** The player has read the briefing. The next one starts from here. */
+export function closeBriefing(state: GameState): ActionResult {
+  return ok({ ...state, briefing: createBriefing(state) })
 }
 
 // Raw materials ---------------------------------------------------------------
