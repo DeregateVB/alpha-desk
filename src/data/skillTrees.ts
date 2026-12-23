@@ -547,7 +547,7 @@ const CRAFT_SCHOOL: SkillBranch = {
     step(1, {
       id: 'training-practice',
       name: 'Practice',
-      description: 'What people learn is used the next day.',
+      description: 'What people learn is used right away.',
       modifiers: {},
       factoryModifiers: { trainedOutputMult: 1.015 },
     }),
@@ -590,8 +590,8 @@ const FULL_TRUCKS: SkillBranch = {
     }),
     step(3, {
       id: 'logistics-fixed-days',
-      name: 'Fixed days',
-      description: 'Ships twice a week, and customers have to wait.',
+      name: 'Fixed routes',
+      description: 'Trucks only leave when they are full, and customers have to wait.',
       modifiers: {},
       factoryModifiers: { freightNeedMult: 0.88, wordOfMouthMult: 0.9 },
     }),
@@ -613,8 +613,8 @@ const FAST_DELIVERY: SkillBranch = {
     }),
     step(2, {
       id: 'logistics-next-day',
-      name: 'Next day',
-      description: 'Ordered today, there tomorrow.',
+      name: 'Express',
+      description: 'Ordered now, there in no time.',
       modifiers: {},
       factoryModifiers: { wordOfMouthMult: 1.2, freightNeedMult: 1.05 },
     }),
@@ -808,7 +808,7 @@ const FLEXIBLE_LINES: SkillBranch = {
     step(1, {
       id: 'group-quick-setup',
       name: 'Quick setup',
-      description: 'New machines run within days.',
+      description: 'New machines run almost at once.',
       modifiers: {},
       companyModifiers: { growthMult: 1.15 },
     }),
@@ -837,7 +837,7 @@ const FAST_HIRING: SkillBranch = {
     step(3, {
       id: 'group-own-school',
       name: 'Own school',
-      description: 'New people are ready on their first day.',
+      description: 'New people are ready from the start.',
       modifiers: {},
       companyModifiers: { growthMult: 1.35, costMult: 1.002 },
     }),
@@ -859,7 +859,7 @@ const LOYAL_STAFF: SkillBranch = {
     step(3, {
       id: 'group-family-firm',
       name: 'Family firm',
-      description: 'Everyone stays for years, so few new people come in.',
+      description: 'Hardly anyone ever leaves, so few new people come in.',
       modifiers: {},
       companyModifiers: { costMult: 0.996, teamWageMult: 0.85, growthMult: 0.9 },
     }),

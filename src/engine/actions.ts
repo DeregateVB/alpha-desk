@@ -3,7 +3,7 @@ import {
   FLEET_LIMITS,
   LOGISTICS_FIRM_FEE,
   FLOAT_OPTIONS,
-  GAME_SPEEDS,
+  DEV_GAME_SPEEDS,
   LISTING_FEE,
   MANAGER_HIRE_COST,
   MAX_AUTOMATION_RULES,
@@ -28,6 +28,7 @@ import { SITE_TIERS_BY_ID } from '../data/sites'
 import { SITE_UPGRADES_BY_ID } from '../data/siteUpgrades'
 import type {
   AccountId,
+  AfkRun,
   AssetDefinition,
   AssetId,
   AutomationRule,
@@ -50,6 +51,7 @@ import type {
   Stake,
 } from '../types/game'
 import { createAccount, FIRM_ID, FUND_ID, getAccount, hasDrip, setAccount } from './accounts'
+import { beginAfk, finishAfk } from './afk'
 import { getSettingsError, renumber } from './automationRule'
 import { createCompany, getLastingProfit } from './company'
 import { DEPARTMENTS } from './departments'
@@ -1213,12 +1215,21 @@ export function sellUnmanaged(state: GameState, accountId: AccountId): GameState
 }
 
 export function setGameSpeed(state: GameState, speed: GameSpeed): ActionResult {
-  if (!GAME_SPEEDS.includes(speed)) return fail('Unknown speed.')
+  if (!DEV_GAME_SPEEDS.includes(speed)) return fail('Unknown speed.')
   return ok({ ...state, speed })
 }
 
 export function resetGame(_state: GameState): ActionResult {
   return ok(createInitialState())
+}
+
+/** The game goes on without the player, who earns less but loses nothing. */
+export function startAfk(state: GameState, startedBy: AfkRun['startedBy'] = 'player'): ActionResult {
+  return state.afk.run ? fail('AFK mode is on already.') : ok(beginAfk(state, startedBy))
+}
+
+export function endAfk(state: GameState): ActionResult {
+  return state.afk.run ? ok(finishAfk(state, state.afk.run)) : fail('AFK mode is not on.')
 }
 
 /** The player has read the briefing. The next one starts from here. */

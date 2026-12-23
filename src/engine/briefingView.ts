@@ -58,7 +58,7 @@ function getFigures(state: GameState): BriefingView['figures'] {
     const value = read(state)
     const before = Object.hasOwn(figures, id) ? figures[id] : undefined
     if (value === null) return []
-    if (kind === 'money') {
+    if (kind !== 'growth') {
       return [{ id, label, kind, value, change: before === undefined ? null : value - before }]
     }
     return before ? [{ id, label, kind, value, change: value / before - 1 }] : []
@@ -120,6 +120,7 @@ const HIGHLIGHT_KINDS: readonly {
   onlyLast?: true
   read: (entry: JournalEntry, state: GameState) => Omit<Highlight, 'key'> | null
 }[] = [
+  { kind: 'afk', onlyLast: true, read: ({ label }) => ({ text: label, tone: 'up' }) },
   { kind: 'subsidiaryClosed', read: ({ label }) => ({ text: label, tone: 'down' }) },
   { kind: 'stakeLost', read: ({ label }) => ({ text: label, tone: 'down' }) },
   {

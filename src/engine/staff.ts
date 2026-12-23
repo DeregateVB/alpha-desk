@@ -36,6 +36,21 @@ export function processStaff(state: GameState, dt: number, mods: GameModifiers):
   return runDesk(recordProgress({ ...state, staff }, state.staff))
 }
 
+/** XP, levels and skill plans, and rest for those who need it. For AFK mode, where nobody tires. */
+export function learnAtWork(
+  state: GameState,
+  workSeconds: number,
+  restSeconds: number,
+  mods: GameModifiers,
+): GameState {
+  const staff = state.staff.map((member) =>
+    isWorking(member)
+      ? followPlan(stepXp(member, workSeconds, mods))
+      : stepBurnout(member, restSeconds, mods),
+  )
+  return recordProgress({ ...state, staff }, state.staff)
+}
+
 /** Writes down who reached a new level or burned out in this tick. */
 function recordProgress(state: GameState, before: readonly StaffMember[]): GameState {
   let next = state

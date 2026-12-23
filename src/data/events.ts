@@ -385,7 +385,7 @@ export const EVENTS: readonly GameEventDefinition[] = [
   {
     id: 'big-contract',
     name: 'Big contract',
-    description: 'A major customer signs for years.',
+    description: 'A major customer signs a long contract.',
     reach: 'company',
     timesPerYear: 1.2,
     durationDays: 12,
@@ -580,7 +580,7 @@ export const EVENTS: readonly GameEventDefinition[] = [
   {
     id: 'trial-failure',
     name: 'Drug trial fails',
-    description: 'The medicine does not work. Years of research are lost.',
+    description: 'The medicine does not work. All the research is lost.',
     reach: 'company',
     sectors: ['Healthcare'],
     timesPerYear: 0,

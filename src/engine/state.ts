@@ -1,6 +1,7 @@
 import { OFFICE_TIERS } from '../data/offices'
 import type { AssetId, AssetState, GameState } from '../types/game'
 import { createFirmAccount } from './accounts'
+import { createAfk } from './afk'
 import { createAutomationState } from './automationRule'
 import { createBriefing } from './briefing'
 import { createCompanies } from './company'
@@ -55,6 +56,7 @@ export function createInitialState(seed: number = Date.now()): GameState {
     tips: createTips(seed),
     journal: [],
     automation: createAutomationState(),
+    afk: createAfk(),
   }
   const founded = foundStartingCompanies(state, seed)
   return { ...founded, briefing: createBriefing(founded) }

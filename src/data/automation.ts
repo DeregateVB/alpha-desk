@@ -30,7 +30,7 @@ const TRADE_SIZES: readonly RuleSizingMode[] = ['percent', 'amount', 'shares']
 export const TRIGGERS: Readonly<Record<RuleTriggerType, TriggerDefinition>> = {
   dip: {
     names: { buy: 'Buy the dip', sell: 'Trailing stop' },
-    label: 'Below 60-day high by',
+    label: 'Below recent high by',
     unit: 'percent',
     threshold: { min: 1, max: 90, step: 1 },
     sizingModes: TRADE_SIZES,

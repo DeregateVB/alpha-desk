@@ -13,7 +13,7 @@ import { BonusList, DORMANT_HINT } from './BonusList'
 import { ConfirmButton } from './ConfirmButton'
 import { EquipmentCard } from './EquipmentCard'
 import { Fact } from './Fact'
-import { formatBonus, formatMoney, formatPercent } from './format'
+import { formatBonus, formatMinuteRate, formatMoney, formatPercent, PER } from './format'
 import { Meter } from './Meter'
 import { SlotBar } from './SlotBar'
 import { Sprite } from './Sprite'
@@ -124,7 +124,7 @@ function Downgrade({ downgrade }: { downgrade: OfficeDowngradeView }) {
   return (
     <div className="mt-auto flex flex-col items-start gap-2 border-t border-line pt-4">
       <p className="text-xs text-muted tabular-nums">
-        Short of money? The {name} lowers running costs to {formatMoney(upkeepPerMinute)} / min.
+        Short of money? The {name} lowers running costs to {formatMinuteRate(upkeepPerMinute)} {PER}.
         {toStorage > 0 && ` ${toStorage} of your gear would go to storage.`}
       </p>
       {canMove ? (
@@ -155,11 +155,11 @@ function Upgrade({ next, upgrade }: { next: OfficeTierView; upgrade: OfficeUpgra
       <dl className="flex flex-wrap gap-x-6 gap-y-3 tabular-nums">
         <Fact label="Staff seats">{next.staffSlots}</Fact>
         <Fact label="Gear slots">{next.equipmentSlots}</Fact>
-        <Fact label="Rent / min">{formatMoney(next.rentPerMinute)}</Fact>
+        <Fact label={`Rent ${PER}`}>{formatMinuteRate(next.rentPerMinute)}</Fact>
       </dl>
       <BonusList bonuses={next.bonuses} />
       <p className="text-xs text-muted tabular-nums">
-        After the move, running costs are {formatMoney(upgrade.upkeepPerMinute)} / min. Dividends
+        After the move, running costs are {formatMinuteRate(upgrade.upkeepPerMinute)} {PER}. Dividends
         cover{' '}
         <span className={upgrade.overheadCoverage < 1 ? 'text-down' : 'text-up'}>
           {formatPercent(upgrade.overheadCoverage, 0)}
@@ -199,7 +199,7 @@ function CostTable({ view }: { view: OfficeTabView }) {
           <CostRow label="Gear upkeep" value={formatMoney(upkeep.equipment)} />
           <CostRow label="Cleaners" value={formatMoney(upkeep.cleaning)} />
           <CostRow label="Total" value={formatMoney(upkeep.total)} strong />
-          <CostRow label="Dividends" value={formatMoney(view.dividendsPerMinute)} />
+          <CostRow label="Dividends" value={formatMinuteRate(view.dividendsPerMinute)} />
           <CostRow
             label="Overhead coverage"
             value={
@@ -282,7 +282,7 @@ function TierRow({ tier }: { tier: OfficeTierView }) {
         <div className="font-semibold">{tier.name}</div>
         <div className="text-xs text-muted tabular-nums">
           {tier.staffSlots} seats, {tier.equipmentSlots} gear slots, rent{' '}
-          {formatMoney(tier.rentPerMinute)} / min
+          {formatMinuteRate(tier.rentPerMinute)} {PER}
         </div>
         <BonusList bonuses={tier.bonuses} />
       </div>

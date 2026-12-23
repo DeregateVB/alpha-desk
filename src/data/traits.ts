@@ -49,7 +49,7 @@ export const TRAITS: readonly Trait[] = [
     rarity: 'flaw',
     theme: 'energy',
     name: 'Thin-skinned',
-    description: 'A bad day stays with them for a week.',
+    description: 'Remembers every harsh word, and who said it.',
     modifiers: { burnoutRateMult: 1.25 },
   },
   {
@@ -130,7 +130,7 @@ export const TRAITS: readonly Trait[] = [
     rarity: 'rare',
     theme: 'learning',
     name: 'Prodigy',
-    description: 'Learns in a week what takes others a month.',
+    description: 'Asks one question, and then knows more than the teacher.',
     modifiers: { xpMult: 1.4 },
   },
   {
@@ -354,7 +354,7 @@ export const TRAITS: readonly Trait[] = [
     theme: 'order',
     roles: ['officeManager'],
     name: 'Good listener',
-    description: 'Knows who needs a day off before they do.',
+    description: 'Knows who needs a break before they do.',
     modifiers: {},
     firmModifiers: { burnoutRateMult: 0.92, moraleOffset: 0.01 },
   },

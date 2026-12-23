@@ -95,7 +95,7 @@ interface FundFee {
 const FUND_FEES: readonly FundFee[] = [
   {
     id: 'management',
-    label: 'Of the money, per year',
+    label: 'Of the money',
     getDue: ({ units }, unitPrice) => (units * unitPrice * FUND_MANAGEMENT_FEE) / QUARTERS_PER_YEAR,
   },
   {
@@ -108,6 +108,13 @@ const FUND_FEES: readonly FundFee[] = [
 
 export const getFeesDue = (fund: FundState, unitPrice: number): number =>
   FUND_FEES.reduce((sum, fee) => sum + fee.getDue(fund, unitPrice), 0)
+
+/** What the firm usually earns with the fund per market day, from its last reports. */
+export function getAverageFees({ fund }: Pick<GameState, 'fund'>): number {
+  if (!fund || fund.reports.length === 0) return 0
+  const total = fund.reports.reduce((sum, { fees }) => sum + fees, 0)
+  return total / (fund.reports.length * FUND_QUARTER_DAYS)
+}
 
 /** Pays the firm as much of its fees as the fund has cash. The only way money goes between them. */
 export function payFees(state: GameState): GameState {

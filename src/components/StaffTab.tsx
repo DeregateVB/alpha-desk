@@ -9,7 +9,7 @@ import { gameStore, type GameSnapshot } from '../engine/store'
 import type { StaffRole } from '../types/game'
 import { DeskTrades } from './DeskTrades'
 import { Fact } from './Fact'
-import { formatBonus, formatMoney, formatSigned } from './format'
+import { formatBonus, formatDays, formatMinuteRate, formatMoney, formatSigned, PER } from './format'
 import { Potential } from './Potential'
 import { SkillBars } from './SkillBars'
 import { Sprite } from './Sprite'
@@ -60,7 +60,7 @@ function TeamSummary({ view }: { view: StaffTabView }) {
   return (
     <div className="rounded border border-line bg-panel p-4 text-sm">
       <dl className="flex flex-wrap gap-x-8 gap-y-3 tabular-nums">
-        <Fact label="Salaries / min">{formatMoney(view.salariesPerMinute)}</Fact>
+        <Fact label={`Salaries ${PER}`}>{formatMinuteRate(view.salariesPerMinute)}</Fact>
         <Fact label="Invested by traders">{formatMoney(view.invested)}</Fact>
         <Fact label="Open trades">
           <span className={open.className}>{open.text}</span>
@@ -125,8 +125,7 @@ function Candidate({ candidate }: { candidate: CandidateView }) {
           <div className="mt-1 text-xs text-muted">{candidate.description}</div>
           {candidate.leavesInDays !== null && (
             <div className="mt-1 text-xs text-muted tabular-nums">
-              New recruit, takes another job in {candidate.leavesInDays}{' '}
-              {candidate.leavesInDays === 1 ? 'day' : 'days'}
+              New recruit, takes another job in {formatDays(candidate.leavesInDays)}
             </div>
           )}
         </div>
@@ -140,7 +139,7 @@ function Candidate({ candidate }: { candidate: CandidateView }) {
           >
             Hire {formatMoney(candidate.hireCost)}
           </button>
-          <div className="mt-1 text-xs text-muted">{formatMoney(candidate.salaryPerMinute)} / min</div>
+          <div className="mt-1 text-xs text-muted">{formatMinuteRate(candidate.salaryPerMinute)} {PER}</div>
           <div className="min-h-4 text-xs text-muted">{candidate.blockedReason}</div>
         </div>
       </div>

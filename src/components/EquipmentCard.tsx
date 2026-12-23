@@ -3,7 +3,7 @@ import type { EquipmentView } from '../engine/selectors'
 import { gameStore } from '../engine/store'
 import { BonusList } from './BonusList'
 import { ConfirmButton } from './ConfirmButton'
-import { formatMoney } from './format'
+import { formatMinuteRate, formatMoney, PER } from './format'
 import { Sprite } from './Sprite'
 
 const BUTTON =
@@ -102,7 +102,7 @@ function Level({ title, upkeep, bonuses }: LevelProps) {
     <div className="border-t border-line pt-2">
       <div className="mb-1 flex justify-between text-xs text-muted tabular-nums">
         <span>{title}</span>
-        <span>{formatMoney(upkeep)} / min</span>
+        <span>{formatMinuteRate(upkeep)} {PER}</span>
       </div>
       <BonusList bonuses={bonuses} />
     </div>
