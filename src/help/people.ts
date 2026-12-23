@@ -120,6 +120,16 @@ export const PEOPLE = {
     tab: 'staff',
     related: ['cleanliness', 'burnout'],
   },
+  hrManager: {
+    title: 'HR manager',
+    needs: 'role:hrManager',
+    short: 'The only one who finds out what people hide, good or bad, before they show it at work. One is enough.',
+    more: ['Everyone shows their hidden perks after a while at work. An HR manager only finds them sooner.'],
+    sums: [...getSpecials('hrManager')],
+    list: getSkills('hrManager'),
+    tab: 'staff',
+    related: ['perks', 'recruits'],
+  },
   recruits: {
     title: 'People who look for a job',
     short: 'Some wait for you as long as it takes. Others find another job after a while, and new ones come.',
