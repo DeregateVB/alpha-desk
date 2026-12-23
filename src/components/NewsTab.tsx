@@ -1,4 +1,11 @@
-import { getActiveNews, getPastNews, type ActiveNews, type PastNews } from '../engine/news'
+import {
+  getActiveNews,
+  getEarlyNews,
+  getPastNews,
+  type ActiveNews,
+  type EarlyNews,
+  type PastNews,
+} from '../engine/news'
 import type { GameSnapshot } from '../engine/store'
 import { formatMoney } from './format'
 import { NewsTone } from './NewsTone'
@@ -7,6 +14,7 @@ const countDays = (days: number) => `${days} ${days === 1 ? 'day' : 'days'}`
 
 export function NewsTab({ snapshot }: { snapshot: GameSnapshot }) {
   const active = getActiveNews(snapshot.state)
+  const early = getEarlyNews(snapshot.state)
   const past = getPastNews(snapshot.state)
   return (
     <div className="grid gap-6 lg:grid-cols-[2fr_1fr]">
@@ -22,8 +30,21 @@ export function NewsTab({ snapshot }: { snapshot: GameSnapshot }) {
         </ul>
         <p className="mt-4 max-w-prose text-sm text-muted">
           Prices react hardest in the first days, then the effect fades. How strong a story really
-          is stays open.
+          is stays open, but an analyst who covers it can give you an opinion.
         </p>
+        <h2 className="mt-6 mb-3 text-sm font-semibold">Heard by your analysts</h2>
+        {early.length === 0 && (
+          <p className="max-w-prose text-sm text-muted">
+            Nothing at the moment. Analysts sometimes hear a story before it is public. An analyst
+            with one sector hears more about it than one who watches everything. Weak ones also
+            fall for rumours.
+          </p>
+        )}
+        <ul className="grid gap-3">
+          {early.map((news) => (
+            <EarlyNewsCard key={news.key} news={news} />
+          ))}
+        </ul>
       </section>
       <section aria-labelledby="news-past">
         <h2 id="news-past" className="mb-3 text-sm font-semibold">Earlier</h2>
@@ -31,6 +52,32 @@ export function NewsTab({ snapshot }: { snapshot: GameSnapshot }) {
         <PastNewsList past={past} />
       </section>
     </div>
+  )
+}
+
+function EarlyNewsCard({ news }: { news: EarlyNews }) {
+  const { opinion, record } = news
+  const total = record.right + record.wrong
+  return (
+    <li className="rounded border border-dashed border-line px-4 py-3">
+      <div className="flex items-baseline gap-3">
+        <h3 className="grow font-semibold">
+          <NewsTone tone={news.tone}>{news.targetName}</NewsTone>: {news.title}?
+        </h3>
+        <span className="text-xs whitespace-nowrap text-muted tabular-nums">
+          {news.daysAgo === 0 ? 'today' : `${countDays(news.daysAgo)} ago`}
+        </span>
+      </div>
+      <p className="mt-1 text-sm">
+        {opinion.analystName} heard this and thinks it is {opinion.verdict}.
+      </p>
+      <p className="mt-1 text-xs text-muted tabular-nums">
+        Not confirmed.{' '}
+        {total > 0
+          ? `Right about ${record.right} of ${total} early stories so far.`
+          : 'No track record yet.'}
+      </p>
+    </li>
   )
 }
 
@@ -75,6 +122,12 @@ export function NewsCard({ news }: { news: ActiveNews }) {
           </li>
         ))}
       </ul>
+      {news.opinions.map(({ analystId, analystName, verdict }) => (
+        <p key={analystId} className="mt-2 text-xs">
+          <span className="text-muted">{analystName}: </span>
+          {verdict}
+        </p>
+      ))}
       {news.held.length > 0 && (
         <p className="mt-2 text-xs tabular-nums">
           <span className="text-muted">You hold: </span>

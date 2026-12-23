@@ -7,7 +7,9 @@ import type {
   GameState,
   JournalEntry,
   JournalKind,
+  NewsTip,
   StockDefinition,
+  TipRecord,
 } from '../types/game'
 import { getEventDefinition, isHit } from './events'
 import { getReportTone } from './investors'
@@ -15,8 +17,8 @@ import { getAssetLabel, getMarket } from './listings'
 
 /**
  * What the player gets to see of events. It shows who is hit and which way, but
- * never how strong an event is or how much of it is still to come: that is for
- * people to judge.
+ * never how strong an event is or how much of it is still to come. For that there is
+ * only the opinion of the player's analysts, who can be wrong.
  */
 
 export type NewsTone = 'up' | 'down' | 'mixed'
@@ -39,6 +41,26 @@ export interface ActiveNews {
   daysLeft: number
   /** Stocks the firm holds that this hits. */
   held: { ticker: string; value: number }[]
+  opinions: NewsOpinion[]
+}
+
+/** What an analyst thinks of a story. */
+export interface NewsOpinion {
+  analystId: string
+  analystName: string
+  verdict: string
+}
+
+/** A story that only the player's analysts talk about. Nobody can know yet if it is true. */
+export interface EarlyNews {
+  key: string
+  title: string
+  targetName: string
+  tone: NewsTone
+  daysAgo: number
+  opinion: NewsOpinion
+  /** How often this analyst was right about such stories. */
+  record: TipRecord
 }
 
 export interface PastNews {
@@ -77,6 +99,44 @@ function getTone({ priceMove = 0, revenueMult = 1, marginMult = 1 }: EventEffect
 const getStoryTone = (definition: GameEventDefinition | undefined): NewsTone =>
   definition?.effects[0] ? getTone(definition.effects[0]) : 'mixed'
 
+/** Below or above these, a story is unusual. Strength 1 is normal. */
+const USUAL_STRENGTH = [0.85, 1.15] as const
+
+function getOpinion(state: GameState, { analystId, strength }: NewsTip): NewsOpinion {
+  const [low, high] = USUAL_STRENGTH
+  return {
+    analystId,
+    analystName: state.staff.find(({ id }) => id === analystId)?.name ?? '',
+    verdict:
+      strength < low
+        ? 'smaller than it sounds'
+        : strength > high
+          ? 'bigger than it sounds'
+          : 'about as big as it sounds',
+  }
+}
+
+/** What analysts hear before everyone else, newest first. True or not, it reads the same. */
+export function getEarlyNews(state: GameState): EarlyNews[] {
+  return state.tips.tips
+    .filter((tip) => !tip.isPublic)
+    .toReversed()
+    .flatMap((tip) => {
+      const definition = getEventDefinition(tip.eventId)
+      if (!definition) return []
+      const targetName = getTargetName(state, tip.target)
+      return {
+        key: `${tip.analystId}-${tip.eventId}-${targetName}-${tip.heardTick}`,
+        title: definition.name,
+        targetName,
+        tone: getStoryTone(definition),
+        daysAgo: Math.floor((state.tick - tip.heardTick) / TICKS_PER_DAY),
+        opinion: getOpinion(state, tip),
+        record: state.tips.records[tip.analystId] ?? { right: 0, wrong: 0 },
+      }
+    })
+}
+
 /** Events that run now, newest first. With `about`, only those that hit that stock. */
 export function getActiveNews(state: GameState, about?: StockDefinition): ActiveNews[] {
   const { holdings } = state.accounts.firm
@@ -103,6 +163,9 @@ export function getActiveNews(state: GameState, about?: StockDefinition): Active
         if (shares <= 0 || !targets.some((target) => isHit(target, def))) return []
         return { ticker: def.ticker, value: shares * (state.assets[def.id]?.price ?? 0) }
       }),
+      opinions: state.tips.tips
+        .filter((tip) => tip.storyId === event.id)
+        .map((tip) => getOpinion(state, tip)),
     }
   })
 }
@@ -129,6 +192,10 @@ const NEWS_KINDS: Partial<
     tone: 'mixed',
   }),
   bankrupt: ({ targetId }, state) => ({ targetName: getNameOfId(state, targetId), tone: 'down' }),
+  falseRumour: ({ targetId }, state) => ({
+    targetName: getNameOfId(state, targetId),
+    tone: 'mixed',
+  }),
   stakeLost: () => ({ targetName: 'Your stake is lost', tone: 'down' }),
   fundClosed: () => ({ targetName: null, tone: 'down' }),
   delisted: ({ targetId }, state) => ({

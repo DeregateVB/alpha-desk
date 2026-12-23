@@ -56,6 +56,12 @@ export const EVENT_MAX_STRENGTH = 1.5
 export const EVENT_FRONT_LOAD = 3
 /** Events cannot push revenue or margin past this many times its start, or below 1 / this. */
 export const EVENT_COMPANY_RANGE = 2
+/** Events are decided this long before they happen, so that analysts can hear of them. */
+export const EVENT_LEAD_DAYS = 10
+/** False stories that go around in the whole world. Only some analysts hear and believe them. */
+export const RUMOURS_PER_YEAR = 60
+/** How good a rumour sounds, compared with what believing it costs. */
+export const RUMOUR_APPEAL = 2.5
 export const JOURNAL_LENGTH = 200
 /** Older stories that the news page lists. */
 export const NEWS_LENGTH = 30

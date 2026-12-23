@@ -10,6 +10,7 @@ import type {
   AccountState,
   AssetId,
   CompanyId,
+  EventTarget,
   CompanyState,
   Constituent,
   EtfDefinition,
@@ -227,15 +228,16 @@ const settleRules: LeavingStep = (state, { assetId, sector }) => ({
   },
 })
 
-const settleEvents: LeavingStep = (state, { assetId }) => ({
-  ...state,
-  events: {
-    ...state.events,
-    active: state.events.active.filter(
-      ({ target }) => target.reach !== 'company' || target.assetId !== assetId,
-    ),
-  },
-})
+const settleEvents: LeavingStep = (state, { assetId }) => {
+  const stays = ({ target }: { target: EventTarget }) =>
+    target.reach !== 'company' || target.assetId !== assetId
+  const { active, upcoming } = state.events
+  return {
+    ...state,
+    events: { ...state.events, active: active.filter(stays), upcoming: upcoming.filter(stays) },
+    tips: { ...state.tips, tips: state.tips.tips.filter(stays) },
+  }
+}
 
 const settleReports: LeavingStep = (state, { assetId }) => {
   const { [assetId]: _gone, ...reports } = state.reports

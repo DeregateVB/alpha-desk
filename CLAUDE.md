@@ -70,6 +70,7 @@ Engine functions are pure: they return a new state and never mutate the one they
 | `src/engine/forces.ts` | Combines everything that pushes a stock |
 | `src/engine/events.ts`, `journal.ts` | Things that happen, and the record of notable moments |
 | `src/engine/news.ts` | What the player sees of events |
+| `src/engine/tips.ts` | Analysts who follow the news: early tips, opinions and rumours |
 | `src/engine/companyPage.ts` | What the player can look up about a company |
 | `src/engine/decision.ts` | How skill turns options into a choice |
 | `src/engine/person.ts` | Bonuses of one person |
@@ -93,24 +94,25 @@ Engine functions are pure: they return a new state and never mutate the one they
 `runTick(state, dt)` computes the modifiers once, then runs:
 
 1. `updateMacro`: starts the next market regime when the current one is over
-2. `processEvents`: ends events that are over and draws new ones once per market day
-3. `updateGoods`: prices of goods, once per market day
-4. `growCompanies`: companies win and lose customers, and boards pick leaders, once per market day
-5. `runDepartments`: officers of companies decide, once per market day
-6. `runFactories`: customers come, permits arrive, lines get finished, and companies with an account are paid their result, once per market day
-7. `processBankruptcies`: closes companies that lost money for too long, once per market day
-8. `processFoundings`: new companies start, and good ones go public, once per market day
-9. `updateStakes`: stakes follow companies that went public or closed, once per market day
-10. `runScouting`: analysts bring companies that nobody knows, once per market day
-11. `publishReports`: companies whose turn it is report to investors, once per market day
-12. `updateMarket`: stock prices, then ETF prices from their constituents
-13. `processDividends`: builds up dividends, then pays cash or reinvests (DRIP)
-14. `processStaff`: XP, levels, skill plans, burnout and morale, then at most one trade per trader per market day
-15. `updateRecruits`: recruits leave and arrive, once per market day
-16. `runAutomation`: checks the rules by priority and places their orders
-17. `processUpkeep`: each account pays its salaries, rent and gear upkeep from built-up dividends, then cash, then `upkeep.unpaid`
-18. `runFund`: the hedge fund pays fees and investors who leave, once per market day, and reports each quarter
-19. `repayRescue`: a recovered firm pays back its rescue loan, once per market day
+2. `processEvents`: ends and starts events that are due, and draws new ones once per market day
+3. `followNews`: analysts hear of news and rumours, and old tips turn out true or false, once per market day
+4. `updateGoods`: prices of goods, once per market day
+5. `growCompanies`: companies win and lose customers, and boards pick leaders, once per market day
+6. `runDepartments`: officers of companies decide, once per market day
+7. `runFactories`: customers come, permits arrive, lines get finished, and companies with an account are paid their result, once per market day
+8. `processBankruptcies`: closes companies that lost money for too long, once per market day
+9. `processFoundings`: new companies start, and good ones go public, once per market day
+10. `updateStakes`: stakes follow companies that went public or closed, once per market day
+11. `runScouting`: analysts bring companies that nobody knows, once per market day
+12. `publishReports`: companies whose turn it is report to investors, once per market day
+13. `updateMarket`: stock prices, then ETF prices from their constituents
+14. `processDividends`: builds up dividends, then pays cash or reinvests (DRIP)
+15. `processStaff`: XP, levels, skill plans, burnout and morale, then at most one trade per trader per market day
+16. `updateRecruits`: recruits leave and arrive, once per market day
+17. `runAutomation`: checks the rules by priority and places their orders
+18. `processUpkeep`: each account pays its salaries, rent and gear upkeep from built-up dividends, then cash, then `upkeep.unpaid`
+19. `runFund`: the hedge fund pays fees and investors who leave, once per market day, and reports each quarter
+20. `repayRescue`: a recovered firm pays back its rescue loan, once per market day
 
 - Each stage is `(state, dt, mods) => GameState`.
 - `dt` is always `TICK_DT` (1/20 s). Game speed runs more ticks and never changes `dt`.
@@ -236,9 +238,20 @@ Where the next parts go:
 - `priceMove` comes mostly in the first days (`EVENT_FRONT_LOAD`). `revenueMult` and `marginMult` last, within `EVENT_COMPANY_RANGE`.
 - Good and bad events must cancel out for every stock, or prices drift away. The content test checks it, so add events in pairs.
 - `getPendingEventMove` is the hidden truth about what is still to come. Staff may only get an estimate of it.
-- `news.ts` turns events and journal entries into news. It never shows the strength. To report another `JournalKind`, add it to `NEWS_KINDS`.
-- `startEvent` is the only way to start one, so other systems can make news too.
+- `news.ts` turns events and journal entries into news. It never shows the strength, only what an analyst thinks of it. To report another `JournalKind`, add it to `NEWS_KINDS`.
+- `startEvent` starts one now, so other systems can make news too. Events drawn by chance wait in `events.upcoming` for `EVENT_LEAD_DAYS` first, and follow-ups are drawn when a story starts.
 - `record` in `journal.ts` writes down notable moments. News, missions, achievements and diaries read `state.journal`. Add a `JournalKind` for a new kind of moment. It keeps the last `JOURNAL_LENGTH` entries, so never count lifetime totals from it.
+
+## News analysts
+
+- What happens is decided by `events.upcoming`. An analyst's skill only sets who hears of it early (`EARLY_NEWS_CHANCE`), how well they judge its strength (`judge`), and who believes a false story (`decide`). The skills that count are in `NEWS_SKILLS`.
+- A `NewsTip` is what one person believes about one story. `storyId: null` marks a rumour. The player must never see that, so `getEarlyNews` reads the same for both.
+- Someone with one field hears more about it than someone who watches everything (`EARLY_NEWS_REACH`).
+- Traders of the same account use tips. The true part is the `tips` signal, and the wrong part is a temptation, through `getRumour`. So a good trader sees through a bad analyst.
+- `tips.records` counts how often a person was right, and the News tab shows it.
+- Tips have their own random numbers. The `news-tips` scenario checks what they are worth.
+- To remove it, delete `tips.ts`, its slice, stage, signal and `getRumour`.
+- Not built yet: a skill step or bonus for news (`getNewsSkill`), an automation trigger on a tip, tips about company reports, and rumours that someone spreads on purpose (a tip without a story).
 
 ## Decisions
 

@@ -12,6 +12,7 @@ import { createMacroState } from './macro'
 import { clampPrice, computeEtfPrice } from './market'
 import { createRecruits } from './recruits'
 import { createScouting } from './scouting'
+import { createTips } from './tips'
 
 export const SAVE_VERSION = 5
 
@@ -47,6 +48,7 @@ export function createInitialState(seed: number = Date.now()): GameState {
     office: { tierId: OFFICE_TIERS[0].id, owned: [], installedIds: [] },
     macro: createMacroState(0),
     events: createEventsState(),
+    tips: createTips(seed),
     journal: [],
     automation: createAutomationState(),
   }

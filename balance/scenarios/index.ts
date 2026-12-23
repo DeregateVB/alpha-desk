@@ -5,6 +5,7 @@ import { factory } from './factory'
 import { hedgeFund } from './hedgeFund'
 import { hiddenGems } from './hiddenGems'
 import { keyPeople } from './keyPeople'
+import { newsTips } from './newsTips'
 import { officeTiers } from './offices'
 import { ownStock } from './ownStock'
 import { recovery } from './recovery'
@@ -26,4 +27,5 @@ export const SCENARIOS: readonly Scenario[] = [
   ownStock,
   hedgeFund,
   hiddenGems,
+  newsTips,
 ]

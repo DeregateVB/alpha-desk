@@ -56,6 +56,9 @@ import type {
   Holding,
   JournalEntry,
   JournalKind,
+  NewsTip,
+  TipsState,
+  UpcomingEvent,
   ListingsState,
   MacroState,
   OfficeState,
@@ -773,8 +776,55 @@ function hydrateEvents(raw: unknown, tick: number, { stocks }: Market): EventsSt
       },
     ]
   })
-  const lastId = Math.max(0, ...active.map((event) => event.id))
-  return { active, nextId: Math.max(lastId + 1, toNumber(saved.nextId, 1, 1)) }
+  const upcoming = (Array.isArray(saved.upcoming) ? saved.upcoming : []).flatMap(
+    (entry): UpcomingEvent[] => {
+      const { id, eventId, target, strength, startTick } = toRecord(entry)
+      if (typeof id !== 'number' || typeof eventId !== 'string') return []
+      if (!getEventDefinition(eventId) || !isValidTarget(target, stocks)) return []
+      return [
+        { id, eventId, target, strength: toNumber(strength, 1, 0), startTick: toNumber(startTick, tick, 0) },
+      ]
+    },
+  )
+  const lastId = Math.max(0, ...[...active, ...upcoming].map((event) => event.id))
+  return { upcoming, active, nextId: Math.max(lastId + 1, toNumber(saved.nextId, 1, 1)) }
+}
+
+/** Tips of people who left and about unknown events are dropped. */
+function hydrateTips(
+  raw: unknown,
+  tick: number,
+  defaults: TipsState,
+  staff: readonly StaffMember[],
+  { stocks }: Market,
+): TipsState {
+  const saved = toRecord(raw)
+  const team = new Set(staff.map(({ id }) => id))
+  const tips = (Array.isArray(saved.tips) ? saved.tips : []).flatMap((entry): NewsTip[] => {
+    const { analystId, storyId, eventId, target, strength, heardTick, dueTick, isPublic } =
+      toRecord(entry)
+    if (typeof analystId !== 'string' || !team.has(analystId)) return []
+    if (typeof eventId !== 'string' || !getEventDefinition(eventId)) return []
+    if (!isValidTarget(target, stocks)) return []
+    return [
+      {
+        analystId,
+        storyId: typeof storyId === 'number' ? storyId : null,
+        eventId,
+        target,
+        strength: toNumber(strength, 1, 0),
+        heardTick: Math.min(tick, toNumber(heardTick, tick, 0)),
+        dueTick: toNumber(dueTick, 0, 0),
+        isPublic: isPublic === true,
+      },
+    ]
+  })
+  const records: TipsState['records'] = {}
+  for (const [id, entry] of Object.entries(toRecord(saved.records))) {
+    const { right, wrong } = toRecord(entry)
+    if (team.has(id)) records[id] = { right: toNumber(right, 0, 0), wrong: toNumber(wrong, 0, 0) }
+  }
+  return { rngState: toNumber(saved.rngState, defaults.rngState, 0), tips, records }
 }
 
 /** Kinds from a removed feature stay: readers pick the kinds they know. */
@@ -952,6 +1002,7 @@ function hydrate(save: RawRecord): GameState {
     office: hydrateOffice(save.office),
     macro: hydrateMacro(save.macro, tick),
     events: hydrateEvents(save.events, tick, market),
+    tips: hydrateTips(save.tips, tick, defaults.tips, staff, market),
     journal: hydrateJournal(save.journal),
     automation: hydrateAutomation(save.automation, tick, accounts, listings),
   }

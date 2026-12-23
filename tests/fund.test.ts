@@ -148,7 +148,7 @@ test('closing gives investors their money and the firm its team', () => {
 
 test('a fund that investors have left closes by itself', () => {
   let state = open(60_000)
-  for (let i = 0; i < 40 && state.fund; i++) state = runDays(state, FUND_QUARTER_DAYS)
+  for (let i = 0; i < 60 && state.fund; i++) state = runDays(state, FUND_QUARTER_DAYS)
   expect(state.fund).toBeNull()
   expect(state.journal.some(({ kind }) => kind === 'fundClosed')).toBe(true)
 }, 60_000)

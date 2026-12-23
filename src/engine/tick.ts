@@ -18,6 +18,7 @@ import { runScouting } from './scouting'
 import { processStaff } from './staff'
 import { updateStakes } from './stakes'
 import { processBankruptcies } from './stockMarket'
+import { followNews } from './tips'
 import { processUpkeep } from './upkeep'
 
 export type TickStage = (state: GameState, dt: number, mods: GameModifiers) => GameState
@@ -26,6 +27,7 @@ export type TickStage = (state: GameState, dt: number, mods: GameModifiers) => G
 const STAGES: readonly TickStage[] = [
   updateMacro,
   processEvents,
+  followNews,
   updateGoods,
   growCompanies,
   runDepartments,
