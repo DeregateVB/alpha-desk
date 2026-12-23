@@ -70,8 +70,8 @@ export const KEY_CANDIDATES: Readonly<Record<string, readonly FactoryManager[]>>
   technology: [
     { id: 'technology-lena', name: 'Lena Brandt', skill: 28, salaryAnnual: 30_000 },
     { id: 'technology-kofi', name: 'Kofi Mensah', skill: 50, salaryAnnual: 60_000 },
-    { id: 'technology-yara', name: 'Yara Nilsen', skill: 71, salaryAnnual: 150_000 },
-    { id: 'technology-rafe', name: 'Rafe Okoro', skill: 94, salaryAnnual: 400_000 },
+    { id: 'technology-yara', name: 'Yara Nilsen', skill: 71, salaryAnnual: 90_000 },
+    { id: 'technology-rafe', name: 'Rafe Okoro', skill: 94, salaryAnnual: 200_000 },
   ],
 }
 

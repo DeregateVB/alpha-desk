@@ -8,7 +8,6 @@ import {
   MANAGER_HIRE_COST,
   MAX_AUTOMATION_RULES,
   MAX_COMPANY_NAME_LENGTH,
-  MIN_LISTING_PROFIT,
   MIN_STAKE,
   STARTING_ORDERS,
   FOUNDER_TALENT,
@@ -60,6 +59,7 @@ import {
   getIndustry,
   getLineSlots,
   getSiteSlots,
+  getListingProfit,
   getMainCompany,
   getPermitDays,
   getSiteTier,
@@ -728,7 +728,7 @@ export function listOwnCompany(state: GameState, share: number): ActionResult {
   const account = main && getAccount(state, main.id)
   if (!main || !account) return fail(NO_COMPANY)
   if (!FLOAT_OPTIONS.includes(share)) return fail('Pick how much of the company to sell.')
-  if (getLastingProfit(state, main.company) < MIN_LISTING_PROFIT) {
+  if (getLastingProfit(state, main.company) < getListingProfit(main.factory)) {
     return fail('Investors want to see more profit first.')
   }
   const listed = goPublic(state, main.id, share)

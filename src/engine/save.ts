@@ -402,10 +402,9 @@ function hydrateOffice(raw: unknown, defaults: OfficeState): OfficeState {
   }
 }
 
-/** Stops of unknown accounts, assets or people are dropped. */
+/** Stops of unknown accounts or assets are dropped. */
 function hydrateRisk(
   raw: unknown,
-  staff: readonly StaffMember[],
   accounts: Accounts,
   { byId }: Market,
 ): RiskState {
@@ -415,10 +414,10 @@ function hydrateRisk(
       const { accountId, assetId, officerId, price, endsTick } = toRecord(entry)
       if (typeof accountId !== 'string' || !accounts[accountId]) return []
       if (typeof assetId !== 'string' || !byId.has(assetId)) return []
-      const officer = staff.find(({ id }) => id === officerId)
-      if (!officer) return []
+      // A stop holds until it ends, also when the officer has left.
+      if (typeof officerId !== 'string') return []
       return [
-        { accountId, assetId, officerId: officer.id, price: toNumber(price, 0, 0), endsTick: toNumber(endsTick, 0, 0) },
+        { accountId, assetId, officerId, price: toNumber(price, 0, 0), endsTick: toNumber(endsTick, 0, 0) },
       ]
     }),
   }
@@ -1199,7 +1198,7 @@ function hydrate(save: RawRecord): GameState {
     desk: hydrateDesk(save.desk, tick, staff, accounts, listings),
     scouting: hydrateScouting(save.scouting, tick, defaults.scouting, companies),
     stakes,
-    risk: hydrateRisk(save.risk, staff, accounts, market),
+    risk: hydrateRisk(save.risk, accounts, market),
     office: hydrateOffice(save.office, defaults.office),
     macro: hydrateMacro(save.macro, tick),
     events: hydrateEvents(save.events, tick, market),

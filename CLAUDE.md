@@ -22,6 +22,15 @@ No mechanic is ever finished in one go. Before anything else, build it so that a
 - Unknown ids in a save are dropped or shown as they are. They never break a load.
 - Leave out what nobody needs yet, but say in this file where it would go.
 
+## Second goal: a game for months
+
+Peter's rule: this is a long-term idle game, like NGU Idle, Trimps or Evolve Idle, that people can play for months. Keep that in mind for every feature and every balance decision.
+
+- A new system should still give the player something to reach long after the first hours. Say where its next steps would go.
+- Prefer a next goal that is always in sight to a number that only gets larger, and a new decision to a longer wait.
+- Nothing may run out for good or reach a limit without something that follows it.
+- How the long-term progression works is still being planned. Until then, do not stretch numbers only to make things last longer.
+
 ## Architectural laws
 
 1. **No game math, timers or business logic in React components.** The UI reads snapshots with `useGame()`, takes derived values from `src/engine/selectors.ts`, and changes the game with `gameStore.dispatch((s) => someAction(s, ...))`. View-only state, such as the open tab, may stay in React.
@@ -201,7 +210,7 @@ Every company runs on the same model: the player's own, a subsidiary, a supplier
 - `factoryModifiers` of a skill step count for the whole factory. `getFactoryModifiers` is the only place that combines them, and nothing else may ask who learned what.
 - Three causes limit how fast it grows, all in `config.ts`. A finished line brings customers from close by, and fewer the more there are already (`NEARBY_LINES`). After that they come by `WORD_OF_MOUTH`, only while orders are filled (`MIN_DELIVERY`) and until `marketAnnual` is reached. And the manager's skill sets how much growth the factory can take (`getHandledGrowth`).
 - Money alone must not buy growth without end. Lines used to bring their own customers, and the own stock then beat every trader by far. The `own-stock` scenario watches it.
-- `listOwnCompany` takes it public once. Investors pay into the company's own account, never into the firm's. If more shares are ever sold later, leave the scarcity premium out of their price, or the firm could pay for the factory by bidding it up.
+- `listOwnCompany` takes it public once, when its yearly profit is `LISTING_PROFIT_OF_LOAN` founding loans (`getListingProfit`). A fixed sum would be nothing for a maker of cars. The `industries` scenario checks that the own stock is no money machine in any of them. Investors pay into the company's own account, never into the firm's. If more shares are ever sold later, leave the scarcity premium out of their price, or the firm could pay for the factory by bidding it up.
 - Fixed costs are in `getFactoryCosts`, which the effect source and the UI both read. A new cost is one entry there.
 - The skill of the manager sets how fast the company can grow. `LEADERSHIP` turns the skill into what workers get done.
 - Not built yet for suppliers: large customers with contracts of their own (a list on the company, read by `winCustomers`), and taking over a customer (a third `Relation` in `subsidiaries.ts`).
@@ -424,7 +433,7 @@ A bonus for a system that is not in the game yet is marked `dormant` in `BONUS_I
 - A step is a perk with a `cost`. `modifiers` change the person, `firmModifiers` count for the whole firm while they are at work, and `factoryModifiers` for the factory they work in.
 - `skillTree.ts` works for any `Learner`, and `SkillTree.tsx` for any tree view. Each kind of person only needs its own actions, reset price and place to keep the state.
 - Points are never saved. They follow from the level, less the learned steps, so a deleted step gives its points back.
-- No branch may be the best everywhere. Give each a situation in its `description`, and a downside to its strongest steps. The `skill-trees` scenario checks this for traders, and `factory-trees` for a factory. Analysts, risk officers and office managers have no such check yet.
+- No branch may be the best everywhere. Give each a situation in its `description`, and a downside to its strongest steps. The `skill-trees` scenario checks this for traders, and `factory-trees` for a factory. `office-trees` does it for the others in the office.
 - A `skillPlan` lists branches, and `followPlan` spends points in that order. `state.skillPlans` holds the plan that new people of a role start with. A person that the player may not control, such as the staff of a subsidiary, only needs a plan that someone else picks.
 - `resetSkillBranch` is expensive on purpose, and switches the plan off.
 
