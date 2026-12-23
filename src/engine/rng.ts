@@ -30,3 +30,7 @@ export function forkRng(rngState: number): { own: number; rngState: number } {
   const next = nextUniform(rngState)
   return { own: Math.floor(next.value * 4294967296) >>> 0, rngState: next.rngState }
 }
+
+/** FNV-1a: the same number for the same text, always. */
+export const hashText = (text: string): number =>
+  [...text].reduce((hash, char) => Math.imul(hash ^ char.charCodeAt(0), 0x01000193) >>> 0, 0x811c9dc5)

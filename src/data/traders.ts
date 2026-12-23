@@ -95,6 +95,7 @@ export const TRADER_CANDIDATES: readonly StaffCandidate[] = [
     hireCost: 1_800,
     salaryPerMinute: 16,
     potential: { limit: 72, guessAt: 0.3 },
+    traits: ['quick-learner'],
   },
   {
     id: 'trader-tomas-reyes',
@@ -105,6 +106,7 @@ export const TRADER_CANDIDATES: readonly StaffCandidate[] = [
     hireCost: 2_500,
     salaryPerMinute: 20,
     potential: { limit: 66, guessAt: 0.7 },
+    traits: ['night-owl'],
   },
   {
     id: 'trader-ingrid-voss',
@@ -115,6 +117,7 @@ export const TRADER_CANDIDATES: readonly StaffCandidate[] = [
     hireCost: 6_500,
     salaryPerMinute: 42,
     potential: { limit: 84, guessAt: 0.4 },
+    traits: ['big-picture'],
   },
   {
     id: 'trader-dev-anand',
@@ -125,5 +128,6 @@ export const TRADER_CANDIDATES: readonly StaffCandidate[] = [
     hireCost: 14_000,
     salaryPerMinute: 75,
     potential: { limit: 91, guessAt: 0.6 },
+    traits: ['sceptic'],
   },
 ]

@@ -111,6 +111,7 @@ Engine functions are pure: they return a new state and never mutate the one they
 | `src/engine/companyPage.ts` | What the player can look up about a company |
 | `src/engine/decision.ts` | How skill turns options into a choice |
 | `src/engine/person.ts` | Bonuses of one person |
+| `src/engine/traits.ts` | What people are born with: how it is drawn, what it costs and what the player may see |
 | `src/engine/potential.ts` | How far a person can grow, and what others may guess of it |
 | `src/engine/recruits.ts` | Who can be hired now, and the recruits who come and go |
 | `src/engine/items.ts` | Personal items: what is counted for each person, and which items they have and use |
@@ -269,7 +270,7 @@ Every company runs on the same model: the player's own, a subsidiary, a supplier
 - The main plant is the largest one with a manager, at home if there is one (`getMainSite`).
 - `getDutySkill`, `getFactoryModifiers`, `getLeadership` and `getHandledGrowth` give an average over the plants, where each line counts the same. Use `getDutyHolder` and `getPlantModifiers` for a single plant, and `averageOverPlants` for anything new.
 - A plant without lines teaches nobody. `moveKeyPerson` swaps two people between plants, and they keep all they have learned.
-- `getKeyCandidates` offers one person per grade. Once someone works for the player, it makes up another one of the same grade from a number, so nothing is saved and nobody runs out. Traits for new people would be drawn there.
+- `getKeyCandidates` offers one person per grade. Once someone works for the player, it makes up another one of the same grade from a number, so nothing is saved and nobody runs out. `getVisitor` adds one person per job who moves on after `VISITOR_STAY_DAYS`, also from a number. `getApplicants` is everyone who can be hired.
 - The `plant-teams` scenario checks that large plants need their own team, and that small ones do better with a shared manager.
 - Not built yet: a main plant that the player picks (`getMainSite`), workers, mood, dirt and pace per plant (they are on the factory now, so an officer decides for all plants with the average skill), and promoting someone to another job.
 
@@ -490,7 +491,7 @@ A bonus for a system that is not in the game yet is marked `dormant` in `BONUS_I
 ## Staff
 
 - Skills run from 1 to 99. A role in `ROLES` lists its skills and which count on each scope.
-- `getPersonModifiers` combines the perks of one person. Skill tree steps, items and traits are all perks. Read a wage with `getSalary`, never from `salaryPerMinute`.
+- `getPersonModifiers` combines the perks of one person. Skill tree steps, items in use and born traits are all perks. Read a wage with `getSalary`, never from `salaryPerMinute`.
 - A person who is not in the candidate list is valid as long as the archetype exists, so generated people can be saved.
 - An analyst raises the skill of traders on the assets both cover. Each asset uses only its best analyst. They get that part of the result when the trade is closed.
 - `mandate` holds the limits that the player sets for a person. New limits go there.
@@ -545,6 +546,22 @@ Levels run to 99 for everyone who learns: the staff, key people in a factory and
 - No branch may be the best everywhere. Give each a situation in its `description`, and a downside to its strongest steps. The `skill-trees` scenario checks this for traders, and `factory-trees` for a factory. `office-trees` does it for the others in the office.
 - A `skillPlan` lists branches, and `followPlan` spends points in that order. `state.skillPlans` holds the plan that new people of a role start with. A person that the player may not control, such as the staff of a subsidiary, only needs a plan that someone else picks.
 - `resetSkillBranch` is expensive on purpose, and switches the plan off.
+
+## Born traits
+
+The player calls them perks. In the code, a perk is anything that changes how a person works, and a trait is the kind that they are born with.
+
+- Traits never change. They are in `traits` of a person, apart from `perks`, which holds what a person got later: skill steps and items in use. So no reset, new job or full drawer can touch them.
+- `getPerks` in `person.ts` puts both together, and every pipeline asks it. Never read `traits` or `perks` for a bonus elsewhere.
+- `TRAIT_RARITIES` says how often each rarity is drawn, what it does to the price of hiring, and how long such a person looks for a job. Building a team of people with rare traits is a goal for months, so keep `legendary` rare instead of making it weaker.
+- Two traits with the same `theme` never come together.
+- `getKnownTraits` is what the player may see. The UI, news and prices use only that.
+- Recruits draw theirs with `drawTraits`. Everyone who is made up from an id, in a factory or as a CEO, gets them from it by `getBornTraits`, so old saves agree with new ones. Only the team that a CEO picks has none.
+- `roles` of a trait says who can have it. A trait that does nothing in the present job, such as after `sendAsCeo`, stays and is shown as idle.
+- Not every trait has a downside, because its price and rarity are the downside. The `born-traits` scenario checks how much each one is worth for traders, and `factory-traits` for the jobs in a factory. The other roles have no such check yet.
+- People from before traits existed draw them from their id, so nobody is left without.
+- To remove them, delete `src/data/traits.ts`, `traits.ts`, `Traits.tsx`, both scenarios, the `traits` fields and the `starRecruit` journal kind.
+- Not built yet: traits that stay hidden until someone has worked (leave them out in `getKnownTraits`), and personnel staff who see them earlier.
 
 ## Personal items
 
@@ -709,7 +726,9 @@ Levels run to 99 for everyone who learns: the staff, key people in a factory and
 
 **Personal item.** Append to `PERSONAL_ITEMS` in `src/data/items.ts`, with a downside. For something new to count, add an id to `FeatId` and an entry to `FEATS`. An item can be deleted at any time.
 
-**Perk or event.** Append to `PERKS` in `src/data/perks.ts` or `EVENTS` in `src/data/events.ts`. An event can be deleted at any time. News about it stays readable.
+**Born trait.** Append to `TRAITS` in `src/data/traits.ts`. A trait can be deleted at any time.
+
+**Event.** Append to `EVENTS` in `src/data/events.ts`. An event can be deleted at any time. News about it stays readable.
 
 **Office or equipment.** Append to `OFFICE_TIERS` (cheapest first) or `EQUIPMENT` with its `modifiers`, and add its sprite. Never rename or delete a shipped id. Do not give an item only dormant bonuses, because buying it would do nothing.
 

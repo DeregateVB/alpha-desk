@@ -182,6 +182,7 @@ const NEWS_KINDS: Partial<
     targetName: null,
     tone: REGIMES_BY_ID.get(subjectId)?.tone ?? 'mixed',
   }),
+  starRecruit: () => ({ targetName: null, tone: 'up' }),
   listed: ({ targetId }, state) => ({ targetName: getNameOfId(state, targetId), tone: 'up' }),
   report: ({ subjectId, targetId }, state) => ({
     targetName: getNameOfId(state, targetId),

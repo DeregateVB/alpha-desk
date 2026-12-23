@@ -29,6 +29,7 @@ import { Potential } from './Potential'
 import { SkillBars } from './SkillBars'
 import { SkillTree } from './SkillTree'
 import { Sprite } from './Sprite'
+import { Traits } from './Traits'
 
 const STATUS: Readonly<Record<StaffStatus, { text: string; className: string }>> = {
   working: { text: 'Working', className: 'text-up' },
@@ -72,6 +73,8 @@ export function StaffCard({ member, options }: StaffCardProps) {
           <FireButton member={member} />
         </div>
       </div>
+
+      <Traits traits={member.traits} />
 
       {member.assignmentKey !== null && (
         <AssignmentSelect member={member} value={member.assignmentKey} options={options} />

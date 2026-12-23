@@ -28,7 +28,7 @@ import { runFactories } from '../src/engine/factoryStage'
 import { getFactoryView } from '../src/engine/factoryView'
 import { getFactoryCosts, getLeadership, getMainCompany } from '../src/engine/factory'
 import { getHandledGrowth } from '../src/engine/growth'
-import { changeKeyPerson, getFactoryModifiers, getKeyPersonIn, MANAGER_SLOT } from '../src/engine/keyPeople'
+import { changeKeyPerson, getFactoryModifiers, getKeyHireCost, getKeyPersonIn, MANAGER_SLOT } from '../src/engine/keyPeople'
 import { getModifiers } from '../src/engine/modifiers'
 import { getDutySkill } from '../src/engine/plants'
 import { migrateSave } from '../src/engine/save'
@@ -169,17 +169,19 @@ test('every job has its own duties and people', () => {
 
 test('a key person takes over from the manager, costs a wage, and can go again', () => {
   expect(hireKeyPerson(build(), 'floor', 'floor-mei')).toMatchObject({ ok: false })
-  const alone = unwrap(hireManager(build(), 'manager-omar'))
+  const alone = unwrap(hireManager(build(), 'manager-raul'))
   const helped = unwrap(hireKeyPerson(alone, 'floor', 'floor-mei'))
   const skillOf = (state: GameState, duty: 'leadership' | 'hiring') =>
     getDutySkill(main(state).factory, duty) ?? NaN
   // Jobs on the side are done worse than the manager's own.
-  expect(skillOf(alone, 'leadership')).toBeLessThan(18)
+  expect(skillOf(alone, 'leadership')).toBeLessThan(50)
   expect(skillOf(helped, 'leadership')).toBe(90)
   expect(skillOf(helped, 'hiring')).toBe(skillOf(alone, 'hiring'))
   expect(getLeadership(main(helped).company)).toBeGreaterThan(getLeadership(main(alone).company))
   expect(getFactoryCosts(main(helped).factory).keyPeople).toBe(550_000)
-  expect(cashOf(helped)).toBe(cashOf(alone) - 55_000)
+  const mei = KEY_CANDIDATES.floor?.find(({ id }) => id === 'floor-mei')
+  if (!mei) throw new Error('No Mei')
+  expect(cashOf(helped)).toBeCloseTo(cashOf(alone) - getKeyHireCost(mei, 'floor'))
 
   expect(hireKeyPerson(helped, 'floor', 'floor-mei').ok).toBe(false)
   expect(hireKeyPerson(helped, 'floor', 'hiring-pia').ok).toBe(false)
@@ -232,7 +234,8 @@ test('a learned step helps the whole factory, and the company pays to take it ba
   const state = employ(5)
   const learned = unwrap(learnKeySkill(state, 'floor', lead.id))
   expect(getLeadership(main(learned).company)).toBeGreaterThan(getLeadership(main(state).company))
-  expect(getFactoryModifiers(main(state).factory).workMult).toBe(1)
+  const plain = getFactoryModifiers(main(state).factory).workMult
+  expect(getFactoryModifiers(main(learned).factory).workMult).toBeGreaterThan(plain)
 
   expect(resetKeySkillBranch(learned, 'floor', lead.id).ok).toBe(false)
   const { id } = main(learned)

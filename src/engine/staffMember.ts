@@ -32,6 +32,7 @@ export function createStaffMember(
   const fresh = {
     potential: person.potential ?? null,
     accountId,
+    traits: person.traits ?? [],
     perks: [],
     items: [],
     feats: {},

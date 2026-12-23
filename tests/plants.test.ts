@@ -12,7 +12,7 @@ import { getKeyCandidates } from '../src/engine/candidates'
 import { getFactoryCosts, getMainCompany, getPlantLeadership } from '../src/engine/factory'
 import { getFactoryView } from '../src/engine/factoryView'
 import { getHandledGrowth } from '../src/engine/growth'
-import { changeKeyPerson, getFactoryModifiers, getKeyPersonIn, MANAGER_SLOT } from '../src/engine/keyPeople'
+import { changeKeyPerson, getFactoryModifiers, getKeyPersonIn, getStartingSalary, MANAGER_SLOT } from '../src/engine/keyPeople'
 import { createTeam, getDutyHolder, getMainSite, getPlantLead } from '../src/engine/plants'
 import { migrateSave } from '../src/engine/save'
 import { getSkillTree } from '../src/engine/skillTree'
@@ -81,7 +81,7 @@ test('a second manager helps the second plant alone, and costs a wage', () => {
   expect(at(led, 1)).toBe(at(alone, 1))
   expect(getHandledGrowth(main(led).company)).toBeGreaterThan(getHandledGrowth(main(alone).company))
   const wages = (state: GameState) => getFactoryCosts(main(state).factory).managers
-  expect(wages(led)).toBe(wages(alone) + best.salaryAnnual)
+  expect(wages(led)).toBe(wages(alone) + getStartingSalary(best, MANAGER_SLOT))
   expect(hireManager(led, best.id, 1).ok).toBe(false)
   expect(hireManager(led, best.id, 99).ok).toBe(false)
 })
