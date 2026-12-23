@@ -12,6 +12,7 @@ import {
   MAX_RULE_COOLDOWN_TICKS,
   MAX_SKILL,
   MAX_STAFF_LEVEL,
+  RESCUE_REPAY_FROM,
   SECONDS_PER_YEAR,
   TICKS_PER_DAY,
   TICKS_PER_SECOND,
@@ -42,7 +43,7 @@ import type {
   SkillPlan,
 } from '../types/game'
 import type { SpriteStateKey } from '../types/sprites'
-import { FIRM_ID, getAccount, hasDrip } from './accounts'
+import { FIRM_ID, getAccount, getAccountWorth, hasDrip } from './accounts'
 import { getCheckIntervalDays, planRule } from './automation'
 import { getRuleName, isSweeping } from './automationRule'
 import { getReasonLabel, getTraderBudget } from './desk'
@@ -70,6 +71,7 @@ import { getSalary } from './person'
 import { getFreeHolding, getPositions } from './positions'
 import { getPotentialGuess, type PotentialGuess } from './potential'
 import { getJobSeekers } from './recruits'
+import { getRescueDebt, getRescueOffer, type RescueOffer } from './rescue'
 import { getNextStep, getPointsIn, getResetCost, getSkillPoints, getSkillTree, hasLearned } from './skillTree'
 import { getXpToNextLevel, isWorking } from './staffMember'
 import { getAvailableShares, getFloat } from './supply'
@@ -88,6 +90,8 @@ export interface HudView {
   upkeepPerMinute: number
   /** Overdue costs. Already taken off net worth. */
   unpaid: number
+  /** What is left of the rescue loan. Already taken off net worth. */
+  loan: number
 }
 
 export interface MarketRow {
@@ -114,23 +118,30 @@ export interface MarketRow {
 export function getHudView(state: GameState): HudView {
   const mods = getModifiers(state)
   const { firm } = state.accounts
-  let holdingsValue = 0
   let dividendsPerMinute = 0
   for (const def of getMarket(state).assets) {
     const shares = firm.holdings[def.id]?.shares ?? 0
     const value = shares * (state.assets[def.id]?.price ?? 0)
-    holdingsValue += value
     dividendsPerMinute += (value * getNetYield(def, mods) * 60) / SECONDS_PER_YEAR
   }
   const upkeep = getUpkeepBreakdown(state).total
   return {
-    netWorth: firm.cash + holdingsValue - firm.upkeep.unpaid,
+    netWorth: getAccountWorth(state, firm) - getRescueDebt(state),
     cash: firm.cash,
     dividendsPerMinute,
     overheadCoverage: upkeep > 0 ? dividendsPerMinute / upkeep : 1,
     upkeepPerMinute: upkeep,
     unpaid: firm.upkeep.unpaid,
+    loan: getRescueDebt(state),
   }
+}
+
+/** The offer is null unless the firm can take the loan now. */
+export function getRescueView(state: GameState): {
+  offer: (RescueOffer & { repayFrom: number }) | null
+} {
+  const offer = getRescueOffer(state)
+  return { offer: offer && { ...offer, repayFrom: RESCUE_REPAY_FROM } }
 }
 
 /** How each cause of a price move is called. A cause without a name is not shown. */

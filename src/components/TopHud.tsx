@@ -42,6 +42,13 @@ export function TopHud({ snapshot }: { snapshot: GameSnapshot }) {
               warn
             />
           )}
+          {hud.loan > 0 && (
+            <Stat
+              label="Loan left"
+              value={formatMoney(hud.loan)}
+              title="Your rescue loan. It is paid back by itself once your firm has recovered."
+            />
+          )}
         </dl>
 
         <div className="flex flex-wrap items-center gap-3">

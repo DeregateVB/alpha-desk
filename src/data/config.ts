@@ -133,6 +133,18 @@ export const EQUIPMENT_RESALE_SHARE = 0.5
 /** Share of the price of an office that comes back when moving to a smaller one. */
 export const OFFICE_REFUND_SHARE = 0.5
 
+// Rescue loan, once per game.
+/** Cash that the firm gets, on top of its overdue costs. */
+export const RESCUE_LOAN = 5_000
+/** Added to what the firm owes, as a share of it. */
+export const RESCUE_FEE = 0.2
+/** Only a firm worth less than this gets it, gear and office included. */
+export const RESCUE_LIMIT = 1_000
+/** The firm pays back only while it is worth more than this. */
+export const RESCUE_REPAY_FROM = 10_000
+/** Share of the worth above that limit that it pays per market day. */
+export const RESCUE_REPAY_SHARE = 0.1
+
 // Goods and companies.
 /** Goods never get further from their normal price than this many times, up or down. */
 export const GOOD_PRICE_RANGE = 5

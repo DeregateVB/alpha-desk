@@ -394,6 +394,8 @@ export interface GameState {
   recruits: RecruitsState
   /** The plan that new people of a role start with. */
   skillPlans: Partial<Record<StaffRole, SkillPlan>>
+  /** Null until the firm takes the loan. Stays at 0 owed once it is paid back. */
+  rescue: RescueState | null
   desk: DeskState
   office: OfficeState
   macro: MacroState
@@ -768,6 +770,10 @@ export interface DeskState {
   positions: DeskPosition[]
   /** Newest first, up to `DESK_LOG_LENGTH`. */
   trades: DeskTrade[]
+}
+
+export interface RescueState {
+  owed: number
 }
 
 export interface UpkeepState {

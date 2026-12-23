@@ -797,6 +797,7 @@ function hydrate(save: RawRecord): GameState {
     staff,
     recruits: hydrateRecruits(save.recruits, tick, toNumber(save.rngState, defaults.rngState)),
     skillPlans: hydrateSkillPlans(save.skillPlans),
+    rescue: isRecord(save.rescue) ? { owed: toNumber(save.rescue.owed, 0, 0) } : null,
     desk: hydrateDesk(save.desk, tick, staff, accounts, listings),
     office: hydrateOffice(save.office),
     macro: hydrateMacro(save.macro, tick),

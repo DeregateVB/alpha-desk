@@ -11,6 +11,7 @@ import { updateMacro } from './macro'
 import { updateMarket } from './market'
 import { getModifiers } from './modifiers'
 import { updateRecruits } from './recruits'
+import { repayRescue } from './rescue'
 import { processStaff } from './staff'
 import { processBankruptcies } from './stockMarket'
 import { processUpkeep } from './upkeep'
@@ -33,6 +34,7 @@ const STAGES: readonly TickStage[] = [
   updateRecruits,
   runAutomation,
   processUpkeep,
+  repayRescue,
 ]
 
 /**
