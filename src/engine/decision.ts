@@ -1,4 +1,4 @@
-import { JUDGMENT_ERROR, NOTICE_CHANCE, type SkillCurve } from '../data/skillCurves'
+import { JUDGMENT_ERROR, NOTICE_CHANCE, TEMPTATION, type SkillCurve } from '../data/skillCurves'
 import { nextGaussian, nextUniform } from './rng'
 
 /**
@@ -14,6 +14,10 @@ export interface Option<T> {
   value: number
   /** How large the amounts involved are. A guess is off by a share of this. */
   scale: number
+  /** What it wrongly seems to be worth on top. Skill sees through it. */
+  temptation?: number
+  /** Overrides the person's own skill, for example when research helps here. */
+  skill?: number
 }
 
 export interface Decision<T> {
@@ -61,11 +65,12 @@ export function decide<T>(
   skill: number,
 ): Decision<T> {
   let picked: Decision<T>['picked'] = null
-  for (const { choice, value, scale } of options) {
+  for (const { choice, value, scale, temptation = 0, skill: ownSkill = skill } of options) {
     const luck = nextUniform(rngState)
     rngState = luck.rngState
-    if (luck.value >= readCurve(NOTICE_CHANCE, skill)) continue
-    const guess = judge(rngState, value, scale, skill)
+    if (luck.value >= readCurve(NOTICE_CHANCE, ownSkill)) continue
+    const seeming = value + temptation * readCurve(TEMPTATION, ownSkill)
+    const guess = judge(rngState, seeming, scale, ownSkill)
     rngState = guess.rngState
     if (guess.estimate > (picked?.estimate ?? 0)) picked = { choice, estimate: guess.estimate }
   }

@@ -25,3 +25,28 @@ export const NOTICE_CHANCE: SkillCurve = [
   [70, 0.8],
   [99, 0.98],
 ]
+
+/**
+ * How far someone falls for a temptation, such as a stock that everyone talks
+ * about. 1 = takes it at face value.
+ */
+export const TEMPTATION: SkillCurve = [
+  [1, 1],
+  [10, 0.7],
+  [20, 0.45],
+  [30, 0.3],
+  [50, 0.12],
+  [70, 0.04],
+  [99, 0],
+]
+
+/**
+ * Most of their budget that a trader puts into one asset, by risk control. Less
+ * means steadier results.
+ */
+export const POSITION_SHARE: SkillCurve = [
+  [1, 0.5],
+  [20, 0.35],
+  [50, 0.2],
+  [99, 0.15],
+]

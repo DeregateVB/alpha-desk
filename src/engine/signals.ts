@@ -8,6 +8,7 @@ import {
 import type { AssetDefinition, GameModifiers, GameState, StockDefinition } from '../types/game'
 import { createCompany, getFairValue } from './company'
 import { getNetYield } from './dividends'
+import { getPendingEventMove } from './events'
 import { getRegime, getRegimeForecast } from './macro'
 import { clampPrice } from './market'
 
@@ -83,11 +84,14 @@ const readMarket: Signal['read'] = (state, mods) => {
   return throughStocks(state, () => move)
 }
 
+const readNews: Signal['read'] = (state) => throughStocks(state, getPendingEventMove(state))
+
 const readIncome: Signal['read'] = (_state, mods) => (def) => getNetYield(def, mods) * HORIZON_YEARS
 
 export const SIGNALS: readonly Signal[] = [
   { id: 'value', buyReason: 'Looks cheap', sellReason: 'Looks expensive', read: readValue },
   { id: 'market', buyReason: 'Market is rising', sellReason: 'Market is falling', read: readMarket },
+  { id: 'news', buyReason: 'Good news', sellReason: 'Bad news', read: readNews },
   { id: 'income', buyReason: 'Pays well', sellReason: 'Pays little', read: readIncome },
 ]
 

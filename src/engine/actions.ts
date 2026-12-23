@@ -28,6 +28,7 @@ import {
   getStaffSlots,
   isInstalled,
 } from './office'
+import { getFreeHolding, releasePositions, SHARE_ROUNDING } from './positions'
 import { createStaffMember, isValidAssignment } from './staffMember'
 import { createInitialState } from './state'
 import { maxAffordableShares, quoteBuy, quoteSell } from './trading'
@@ -77,6 +78,7 @@ export function buyAsset(
   )
 }
 
+/** Sells the player's own shares. Those of a trader are not the player's to sell. */
 export function sellAsset(
   state: GameState,
   assetId: AssetId,
@@ -89,17 +91,41 @@ export function sellAsset(
   const account = getAccount(state, accountId)
   if (!account) return fail('Unknown account.')
 
-  const held = account.holdings[assetId]
+  const held = getFreeHolding(state, account, assetId)
   if (!held) return fail(`You hold no ${def.ticker}.`)
   const shares = quantity === 'max' ? held.shares : quantity
   if (!isValidQuantity(shares)) return fail('Enter a quantity above zero.')
   if (shares > held.shares) return fail(`You hold fewer than ${shares} ${def.ticker}.`)
 
+  return sellLot(state, assetId, shares, held.costBasis * (shares / held.shares), accountId)
+}
+
+/**
+ * Sells shares with a known cost, whoever they belong to. For the desk: the
+ * caller makes sure that they are its own.
+ */
+export function sellLot(
+  state: GameState,
+  assetId: AssetId,
+  shares: number,
+  costSold: number,
+  accountId: AccountId,
+): ActionResult {
+  const account = getAccount(state, accountId)
+  const asset = state.assets[assetId]
+  const held = account?.holdings[assetId]
+  if (!account || !asset || !held || !isValidQuantity(shares)) return fail('Nothing to sell.')
+  if (shares > held.shares + SHARE_ROUNDING) return fail('There are not that many shares.')
+
   const quote = quoteSell(asset.price, shares, getModifiers(state))
-  const costSold = held.costBasis * (shares / held.shares)
   const holdings = { ...account.holdings }
-  if (shares === held.shares) delete holdings[assetId]
-  else holdings[assetId] = { shares: held.shares - shares, costBasis: held.costBasis - costSold }
+  if (held.shares - shares < SHARE_ROUNDING) delete holdings[assetId]
+  else {
+    holdings[assetId] = {
+      shares: held.shares - shares,
+      costBasis: Math.max(0, held.costBasis - costSold),
+    }
+  }
 
   return ok(
     setAccount(state, {
@@ -150,11 +176,17 @@ export function hireStaff(state: GameState, candidateId: string): ActionResult {
   return ok(record(next, { kind: 'hired', subjectId: candidate.id, label: candidate.name }))
 }
 
-/** Unpaid costs stay on the books, so firing someone does not cancel their wages. */
+/**
+ * Unpaid costs stay on the books, so firing someone does not cancel their wages.
+ * The shares a trader bought stay too, and are the player's from then on.
+ */
 export function fireStaff(state: GameState, staffId: string): ActionResult {
   const member = state.staff.find((m) => m.id === staffId)
   if (!member) return fail('Nobody by that name works here.')
-  const next = { ...state, staff: state.staff.filter((m) => m !== member) }
+  const next = releasePositions(
+    { ...state, staff: state.staff.filter((m) => m !== member) },
+    staffId,
+  )
   return ok(record(next, { kind: 'left', subjectId: member.id, label: member.name }))
 }
 
@@ -165,6 +197,15 @@ export function assignStaff(
 ): ActionResult {
   if (!isValidAssignment(assignment)) return fail('Unknown assignment.')
   return updateStaff(state, staffId, (member) => ({ ...member, assignment }))
+}
+
+/** How much of the account's money a trader may invest. 0 = no new purchases. */
+export function setTraderBudget(state: GameState, staffId: string, share: number): ActionResult {
+  if (!Number.isFinite(share) || share < 0 || share > 1) return fail('Pick between 0% and 100%.')
+  return updateStaff(state, staffId, (member) => ({
+    ...member,
+    mandate: { ...member.mandate, budgetShare: share },
+  }))
 }
 
 export function toggleStaffRest(state: GameState, staffId: string): ActionResult {

@@ -7,6 +7,7 @@ import {
 } from '../engine/selectors'
 import { gameStore, type GameSnapshot } from '../engine/store'
 import type { StaffRole } from '../types/game'
+import { DeskTrades } from './DeskTrades'
 import { Fact } from './Fact'
 import { formatBonus, formatMoney, formatSigned } from './format'
 import { SkillBars } from './SkillBars'
@@ -31,11 +32,13 @@ export function StaffTab({ snapshot }: { snapshot: GameSnapshot }) {
           </ul>
         ) : (
           <p className="max-w-prose text-sm text-muted">
-            Nobody works here yet. Traders earn on the shares you already hold, so buy some on the
-            market first. Analysts make the traders who cover the same assets better.
+            Nobody works here yet. Traders pick, buy and sell on their own with part of your cash.
+            Analysts make the traders who cover the same assets better.
           </p>
         )}
       </section>
+
+      <DeskTrades trades={view.trades} />
 
       <section aria-labelledby="hire-heading">
         <h2 id="hire-heading" className="mb-2 text-sm font-semibold">Candidates</h2>
@@ -50,13 +53,14 @@ export function StaffTab({ snapshot }: { snapshot: GameSnapshot }) {
 }
 
 function TeamSummary({ view }: { view: StaffTabView }) {
-  const alpha = formatSigned(view.alphaPerMinute, formatMoney)
+  const open = formatSigned(view.openResult, formatMoney)
   return (
     <div className="rounded border border-line bg-panel p-4 text-sm">
       <dl className="flex flex-wrap gap-x-8 gap-y-3 tabular-nums">
         <Fact label="Salaries / min">{formatMoney(view.salariesPerMinute)}</Fact>
-        <Fact label="Expected net alpha / min">
-          <span className={alpha.className}>{alpha.text}</span>
+        <Fact label="Invested by traders">{formatMoney(view.invested)}</Fact>
+        <Fact label="Open trades">
+          <span className={open.className}>{open.text}</span>
         </Fact>
         <Fact label="Costs paid by dividends">{formatMoney(view.paidFromDividends)}</Fact>
         <Fact label="Costs paid by cash">{formatMoney(view.paidFromCash)}</Fact>

@@ -4,6 +4,7 @@ import type { AssetId, AssetState, GameState } from '../types/game'
 import { createFirmAccount } from './accounts'
 import { createAutomationState } from './automationRule'
 import { createCompanies } from './company'
+import { createDeskState } from './positions'
 import { createEventsState } from './events'
 import { createMacroState } from './macro'
 import { clampPrice, computeEtfPrice } from './market'
@@ -27,6 +28,7 @@ export function createInitialState(seed: number = Date.now()): GameState {
     companies: createCompanies(),
     accounts: { firm: createFirmAccount() },
     staff: [],
+    desk: createDeskState(),
     office: { tierId: OFFICE_TIERS[0].id, owned: [], installedIds: [] },
     macro: createMacroState(0),
     events: createEventsState(),

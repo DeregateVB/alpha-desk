@@ -1,6 +1,7 @@
 import { ASSETS, ASSETS_BY_ID } from '../data/assets'
 import {
   BURNOUT_OUTPUT_LOSS,
+  DEFAULT_BUDGET_SHARE,
   MAX_SKILL,
   MIN_MORALE_OUTPUT,
   STARTING_MORALE,
@@ -37,6 +38,7 @@ export function createStaffMember(
     resting: false,
     burnedOut: false,
     assignment: { scope: 'macro' as const },
+    mandate: { budgetShare: DEFAULT_BUDGET_SHARE },
     record: { grossAlpha: 0, tradingCosts: 0, salary: 0 },
   }
   return { ...person, ...fresh, skills: { ...person.skills } }

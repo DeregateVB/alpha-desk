@@ -1,3 +1,5 @@
+import { useState } from 'react'
+import { SECTORS } from '../data/sectors'
 import { buyAsset, sellAsset, toggleDrip, type TradeQuantity } from '../engine/actions'
 import { getMarketRows, getRegimeView, type MarketRow } from '../engine/selectors'
 import { gameStore, type GameSnapshot } from '../engine/store'
@@ -7,15 +9,38 @@ import { Sparkline } from './Sparkline'
 import { Sprite } from './Sprite'
 
 const QUANTITIES: readonly TradeQuantity[] = [1, 10, 'max']
+/** What the list can be narrowed to, besides a sector. */
+const VIEWS: readonly { id: string; label: string; shows: (row: MarketRow) => boolean }[] = [
+  { id: 'all', label: 'All assets', shows: () => true },
+  { id: 'owned', label: 'Owned', shows: (row) => row.shares > 0 },
+  { id: 'funds', label: 'Funds', shows: (row) => row.def.kind === 'etf' },
+  ...SECTORS.map(({ id }) => ({ id, label: id, shows: (row: MarketRow) => row.def.sector === id })),
+]
 const HEAD = 'px-3 py-2 font-normal'
 const CELL = 'px-3 py-3'
 
 export function MarketTab({ snapshot }: { snapshot: GameSnapshot }) {
+  const [viewId, setViewId] = useState('all')
+  const shows = VIEWS.find(({ id }) => id === viewId)?.shows ?? (() => true)
+  const rows = getMarketRows(snapshot.state).filter(shows)
   return (
     <section aria-label="Market and ETFs">
       <RegimeBar regime={getRegimeView(snapshot.state)} />
+      <label className="mb-3 flex items-center gap-3 text-xs text-muted">
+        Show
+        <select
+          value={viewId}
+          onChange={(event) => setViewId(event.target.value)}
+          className="rounded border border-line bg-raised px-2 py-1.5 text-text"
+        >
+          {VIEWS.map(({ id, label }) => (
+            <option key={id} value={id}>{label}</option>
+          ))}
+        </select>
+        <span className="tabular-nums">{rows.length} listed</span>
+      </label>
       <div className="overflow-x-auto rounded border border-line bg-panel">
-        <table className="w-full min-w-[1080px] text-sm tabular-nums">
+        <table className="w-full min-w-[1180px] text-sm tabular-nums">
           <thead className="border-b border-line text-left text-xs text-muted">
             <tr>
               <th scope="col" className={HEAD}>Asset</th>
@@ -23,17 +48,19 @@ export function MarketTab({ snapshot }: { snapshot: GameSnapshot }) {
               <th scope="col" className={`${HEAD} text-right`}>60-day change</th>
               <th scope="col" className={HEAD}>60 days</th>
               <th scope="col" className={`${HEAD} text-right`}>Yield / year</th>
+              <th scope="col" className={`${HEAD} text-right`}>Company</th>
               <th scope="col" className={`${HEAD} text-right`}>Position</th>
               <th scope="col" className={HEAD}>DRIP</th>
               <th scope="col" className={HEAD}>Trade</th>
             </tr>
           </thead>
           <tbody>
-            {getMarketRows(snapshot.state).map((row) => (
+            {rows.map((row) => (
               <AssetRow key={row.def.id} row={row} />
             ))}
           </tbody>
         </table>
+        {rows.length === 0 && <p className="px-3 py-4 text-sm text-muted">You own nothing yet.</p>}
       </div>
       <p role="alert" className="mt-3 min-h-5 text-sm text-down">{snapshot.error}</p>
       <p className="max-w-prose text-sm text-muted">
@@ -67,11 +94,26 @@ function AssetRow({ row }: { row: MarketRow }) {
         <Sparkline points={row.history} label={`${def.ticker} price`} />
       </td>
       <td className={`${CELL} text-right`}>{formatPercent(row.netYield)}</td>
+      <td className={`${CELL} text-right whitespace-nowrap`}>
+        {row.company && (
+          <>
+            <div title="Market cap: the price of the whole company">{formatMoney(row.company.marketCap)}</div>
+            <div className="text-xs text-muted" title="Price divided by yearly earnings per share">
+              P/E {row.company.priceEarnings?.toFixed(1) ?? 'none'}
+            </div>
+          </>
+        )}
+      </td>
       <td className={`${CELL} min-w-36 text-right`}>
         {row.shares > 0 ? (
           <>
             <div>{formatMoney(row.value)}</div>
             <div className="text-xs text-muted">{formatShares(row.shares)} shares</div>
+            {row.freeShares < row.shares && (
+              <div className="text-xs text-muted">
+                {formatShares(row.shares - row.freeShares)} held by traders
+              </div>
+            )}
             <div className={`text-xs ${pnl.className}`}>{pnl.text}</div>
           </>
         ) : (
@@ -103,7 +145,7 @@ function AssetRow({ row }: { row: MarketRow }) {
           <TradeButtons
             label="Sell"
             ticker={def.ticker}
-            limit={row.shares}
+            limit={row.freeShares}
             onTrade={(quantity) => gameStore.dispatch((s) => sellAsset(s, def.id, quantity))}
           />
         </div>

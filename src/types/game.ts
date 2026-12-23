@@ -137,6 +137,7 @@ export interface GameState {
   companies: Record<AssetId, CompanyState>
   accounts: Accounts
   staff: StaffMember[]
+  desk: DeskState
   office: OfficeState
   macro: MacroState
   events: EventsState
@@ -307,7 +308,7 @@ export interface StaffArchetype {
   spriteId: string
   /** Grows fastest on a level up. */
   primarySkill: StaffSkill
-  /** Traders only: portfolio value they can work at level 1. Grows with level. */
+  /** Traders only: money they can work with at level 1. Grows with level. */
   bookLimit?: number
 }
 
@@ -343,9 +344,15 @@ export interface Perk {
   modifiers: Partial<PersonModifiers>
 }
 
+/** What the player lets a person do. A future limit, such as on risk, goes here. */
+export interface StaffMandate {
+  /** Traders only: share of the account's money they may invest. 0 to 1. */
+  budgetShare: number
+}
+
 /** Lifetime totals of one person. */
 export interface StaffRecord {
-  /** Trading result before costs. For an analyst, what their research added. */
+  /** Result of closed trades before costs. For an analyst, their part of it. */
   grossAlpha: number
   /** Trading fees and slippage. Always 0 for analysts. */
   tradingCosts: number
@@ -376,7 +383,52 @@ export interface StaffMember {
   /** Forced rest. Ends without the player once they have recovered. */
   burnedOut: boolean
   assignment: StaffAssignment
+  mandate: StaffMandate
   record: StaffRecord
+}
+
+// ---------------------------------------------------------------------------
+// Trading desk
+// ---------------------------------------------------------------------------
+
+/**
+ * Shares that a trader bought. They lie in the account like all others, and this
+ * only says who may sell them. Without it they are simply the player's.
+ */
+export interface DeskPosition {
+  traderId: string
+  accountId: AccountId
+  assetId: AssetId
+  shares: number
+  /** Cash paid, costs included. */
+  costBasis: number
+  /** Fee and slippage of the purchase. */
+  costs: number
+  openedTick: number
+  /** Whose research helped to pick it, and their share of the result. */
+  research: { analystId: string; share: number } | null
+}
+
+/** One order placed by a trader. Stays readable after they have left. */
+export interface DeskTrade {
+  tick: number
+  traderId: string
+  traderName: string
+  assetId: AssetId
+  actionType: 'buy' | 'sell'
+  shares: number
+  /** Cash paid or received, costs included. */
+  total: number
+  /** What spoke for it: a signal id, or one of the reasons in `desk.ts`. */
+  reason: string
+  /** Result after costs. Null for a purchase. */
+  profit: number | null
+}
+
+export interface DeskState {
+  positions: DeskPosition[]
+  /** Newest first, up to `DESK_LOG_LENGTH`. */
+  trades: DeskTrade[]
 }
 
 export interface UpkeepState {

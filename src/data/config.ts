@@ -80,17 +80,22 @@ export const BURNOUT_WARNING_LEVEL = 0.7
 export const MIN_MORALE_OUTPUT = 0.6
 export const BURNOUT_OUTPUT_LOSS = 0.5
 
-// Trading desk. Each trader makes one round trip per market day.
-/** Share of a trader's book that is traded each day. */
-export const DESK_DAILY_TURNOVER = 0.02
-/** Profit per round trip, before costs, at top skill. */
-export const DESK_MAX_EDGE = 0.04
-/** Standard deviation of one round trip without risk control. */
-export const DESK_TRADE_VOLATILITY = 0.04
-/** Share of that swing removed at top risk control. */
-export const RISK_CONTROL_EFFECT = 0.7
-/** Extra edge from an analyst at top skill, as a share of the trader's own. */
-export const RESEARCH_MAX_BOOST = 1.5
+// Trading desk. Each trader makes at most one trade per market day.
+/** How far ahead traders look, in market days. */
+export const DESK_HORIZON_DAYS = 60
+/** Yearly return that idle money is worth. Below it, they would rather sell. */
+export const DESK_HURDLE_ANNUAL = 0.1
+/** A guess of an expected move is off by a share of this, set by skill. */
+export const DESK_JUDGMENT_SCALE = 0.6
+/** How tempting a recent rise is. 1 = a 10% rise looks like 10% more to come. */
+export const DESK_HYPE_SCALE = 4
+/** Share of an account's money that a new trader may invest. */
+export const DEFAULT_BUDGET_SHARE = 0.5
+/** Smallest purchase, in dollars. */
+export const MIN_DESK_ORDER = 100
+export const DESK_LOG_LENGTH = 40
+/** Share of the gap to top skill that a top analyst closes for a trader. */
+export const RESEARCH_MAX_BOOST = 0.5
 
 // Automation.
 /** Ticks between two checks of the rules at normal automation speed. */
