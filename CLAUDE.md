@@ -58,6 +58,7 @@ Engine functions are pure: they return a new state and never mutate the one they
 | `src/engine/factoryView.ts` | Derived values for the player's own company |
 | `src/engine/departments.ts`, `workforce.ts` | Officers who use a budget, and workers as numbers |
 | `src/engine/listings.ts`, `stockMarket.ts` | What can be traded now, and how companies join and leave |
+| `src/engine/supply.ts` | How many shares are left to buy, and what scarcity does to the price |
 | `src/engine/quality.ts`, `ownership.ts` | Quality levels of products, and who owns a company |
 | `src/engine/goods.ts`, `goodsMarket.ts` | Goods, their recipes and prices |
 | `src/engine/forces.ts` | Combines everything that pushes a stock |
@@ -125,7 +126,8 @@ Engine functions are pure: they return a new state and never mutate the one they
 - Only `PRICE_NOISE` of a stock's `volatility` is pure chance. Do not raise it to make the market livelier. Add a cause.
 - `asset.moves` remembers what moved a price lately, by `MoveCause`. A new force source is included by itself and only needs a name in `MOVE_LABELS`.
 - Its swings are the sum of a market move (times `beta`), a sector move and its own. `volatility` is the total, so the own part is what is left. `PRICE_NOISE` scales all of it.
-- Anything else that pushes a stock is a `ForceSource` in `forces.ts`. Regimes and events are sources. Large orders will be.
+- Anything else that pushes a stock is a `ForceSource` in `forces.ts`. Regimes and events are sources.
+- Shares are limited. `supply.ts` compares what all accounts hold with the shares that can be traded, and `getExpectedValue` includes the premium. An order moves the price at once by the same curve (`getOrderImpact`), so buying and selling again never makes money.
 - To change a business for good, change `state.companies`. The price follows by itself.
 
 ## Companies
@@ -142,7 +144,7 @@ Every company runs on the same model: the player's own, a subsidiary, a supplier
 **Growth.** Once a day `growCompanies` compares what a company could sell with its revenue, which follows.
 
 - `demandAnnual` is what it could sell if it was as good as its rivals. Events change it for good, and so will new sites and markets. The regime scales it for everyone.
-- `STRENGTH_SOURCES` say what wins customers from the other companies of the same industry: the leader's skill and boldness, and trust. Quality, prices and a brand are one entry each.
+- `STRENGTH_SOURCES` say what wins customers from the other companies of the same industry: the leader's skill and boldness, and trust. Quality, prices and a brand are one entry each. `stockStrength` counts the held shares of a listed company, and never its price. Otherwise stock and orders would push each other up without end.
 - A team can handle only so much change per year (`HANDLED_GROWTH`, by skill). Anything above adds `strain`, and `trust` follows it with a delay. Lost trust costs money and customers. So fast growth looks great at first, then takes itself back.
 - `leader` is only a skill and a boldness for now. A board replaces its leader now and then, and much sooner when there is trouble. Later this is where the CEO goes. With `null` a company is average and never overdoes it.
 - The leader of a company that belongs to the player is never replaced by itself.
@@ -154,7 +156,7 @@ Every company runs on the same model: the player's own, a subsidiary, a supplier
 - The world has room for `COMPANY_ROOM` companies and `LISTING_ROOM` stocks. The fuller it is, the rarer new ones get. More rooms, such as one per industry, would replace these two numbers.
 - A new game starts with `STARTING_COMPANIES` of all sizes. An older save fills up over the first years.
 - Measured over 60 years: about 200 companies in the background, 10 to 15 new ones a year, about as many failures, a new stock every 3 years, and a listed company that fails every 10 to 20 years.
-- Events hit only listed companies so far. Going public brings the company no money yet.
+- Events hit only listed companies so far. The money from going public is not modelled for them yet.
 
 **Factories.** `factory` on a company holds its sites, lines, manager, loan and pace. Without it a company always has enough of them, so a subsidiary or a rival can get one at any time.
 
@@ -162,6 +164,7 @@ Every company runs on the same model: the player's own, a subsidiary, a supplier
 - Its only money is the founding loan. Nothing goes to or from the trading firm. Losses that cash cannot cover add to the loan, so the player can always go on, or close the company and start again.
 - The player gets permits, builds sites, buys lines, picks the manager and sets budgets. The manager runs every entry of `DEPARTMENTS`, so workers and pace are never the player's choice.
 - A finished line brings `NEW_LINE_ORDERS` at once and raises `demandAnnual`, less and less as the company nears `marketAnnual`. `growth.ts` does the rest.
+- `listOwnCompany` takes it public once. Investors pay into the company's own account, never into the firm's. If more shares are ever sold later, leave the scarcity premium out of their price, or the firm could pay for the factory by bidding it up.
 - Fixed costs are in `getFactoryCosts`, which the effect source and the UI both read. A new cost is one entry there.
 - The manager is only a skill and a wage. `LEADERSHIP` turns the skill into what workers get done.
 - The `factory` scenario checks that every industry can live from its loan.
@@ -177,7 +180,7 @@ Every company runs on the same model: the player's own, a subsidiary, a supplier
 - `goPublic` lists an existing company. `delist` takes a stock off the market for a payout per share, and the company goes on. `closeCompany` ends it, and its shares are worth nothing.
 - A system that holds or watches a stock needs one entry in `LEAVING_STEPS`. Nothing else knows about it.
 - A fund loses what its shares lost, then buys the next largest stock, from the same sector if it can. Its price does not jump from the swap.
-- `goPublic` moves no money yet. Who gets the money for sold shares, and how many are sold, is a step of its own.
+- `goPublic` moves no money. The caller does, as `listOwnCompany` shows. `floatShare` is the part of the shares that can be traded, and all of them if it is missing.
 - `processFoundings` calls `goPublic` for a background company that is large and sound.
 - The player's main company never closes by itself.
 

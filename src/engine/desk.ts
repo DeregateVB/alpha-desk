@@ -31,7 +31,8 @@ import { getPersonModifiers } from './person'
 import { getPositions } from './positions'
 import { getHype, getOutlooks, SIGNALS, type Outlook } from './signals'
 import { covers, getEffectiveness, getOutput, isWorking } from './staffMember'
-import { getRoundTripCosts, quoteBuy, quoteSell } from './trading'
+import { getAvailableShares, getFloat } from './supply'
+import { getRoundTripCosts, getSharesFor, quoteSell } from './trading'
 
 /**
  * The trading desk. Once per market day each trader looks at everything they
@@ -126,7 +127,9 @@ const findPurchases: OrderSource = (view) => {
   return covered.flatMap((def) => {
     if (positions.some((position) => position.assetId === def.id)) return []
     const price = priceOf(state, def.id)
-    const shares = Math.floor(money / quoteBuy(price, 1, mods).total)
+    const shares = Math.floor(
+      Math.min(getAvailableShares(state, def), getSharesFor(price, money, mods, getFloat(def))),
+    )
     if (!Number.isFinite(shares) || shares < 1) return []
     const amount = shares * price
     const { expected, best } = view.getOutlook(def)
@@ -155,7 +158,8 @@ const findSales: OrderSource = ({ state, mods, trader, positions, getOutlook, ge
     const amount = position.shares * priceOf(state, def.id)
     const { expected, worst } = getOutlook(def)
     const hype = getHype(state, def)
-    const costs = amount - quoteSell(priceOf(state, def.id), position.shares, mods).total
+    const costs =
+      amount - quoteSell(priceOf(state, def.id), position.shares, mods, getFloat(def)).total
     return {
       choice: {
         order: { kind: 'sell', position },

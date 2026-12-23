@@ -1,0 +1,37 @@
+import { SCARCITY } from '../data/config'
+import type { AssetDefinition, AssetId, GameState } from '../types/game'
+
+/**
+ * Shares are limited. The accounts of the game hold some of the shares that can be
+ * traded, and all other investors have the rest. The fewer they have left, the more
+ * each one costs.
+ *
+ * The premium only depends on how much is held right now. So buying and selling the
+ * same shares moves the price up and back down the same way, and nobody can make
+ * money by pushing a price alone.
+ */
+
+type HasAccounts = Pick<GameState, 'accounts'>
+
+/** Shares that can be traded. No limit for funds, which issue new ones as needed. */
+export const getFloat = (def: AssetDefinition): number =>
+  def.kind === 'stock' ? def.company.sharesOutstanding * (def.floatShare ?? 1) : Infinity
+
+/** Held by all accounts together, whoever looks after them. */
+export function getHeldShares({ accounts }: HasAccounts, id: AssetId): number {
+  let held = 0
+  for (const { holdings } of Object.values(accounts)) held += holdings[id]?.shares ?? 0
+  return held
+}
+
+/** What is left to buy from other investors. */
+export const getAvailableShares = (state: HasAccounts, def: AssetDefinition): number =>
+  Math.max(0, getFloat(def) - getHeldShares(state, def.id))
+
+/** 0 = nobody in the game holds any, 1 = other investors have none left. */
+export const getHeldShare = (state: HasAccounts, def: AssetDefinition): number =>
+  Math.min(1, getHeldShares(state, def.id) / getFloat(def))
+
+/** How much more investors pay because shares are scarce. 1 = nothing. */
+export const getScarcity = (state: HasAccounts, def: AssetDefinition): number =>
+  Math.exp(SCARCITY * getHeldShare(state, def))

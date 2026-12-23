@@ -1,9 +1,12 @@
 import { RULE_TEMPLATES_BY_ID } from '../data/automation'
 import {
+  FLOAT_OPTIONS,
   GAME_SPEEDS,
+  LISTING_FEE,
   MANAGER_HIRE_COST,
   MAX_AUTOMATION_RULES,
   MAX_COMPANY_NAME_LENGTH,
+  MIN_LISTING_PROFIT,
   STARTING_ORDERS,
   TICKS_PER_DAY,
 } from '../data/config'
@@ -13,6 +16,7 @@ import { MANAGER_CANDIDATES } from '../data/managers'
 import { SITE_TIERS_BY_ID } from '../data/sites'
 import type {
   AccountId,
+  AssetDefinition,
   AssetId,
   AutomationRule,
   CompanyId,
@@ -32,7 +36,7 @@ import type {
 } from '../types/game'
 import { createAccount, FIRM_ID, getAccount, hasDrip, setAccount } from './accounts'
 import { getSettingsError, renumber } from './automationRule'
-import { createCompany } from './company'
+import { createCompany, getLastingProfit } from './company'
 import { DEPARTMENTS } from './departments'
 import {
   countAllLines,
@@ -45,6 +49,7 @@ import {
 } from './factory'
 import { record } from './journal'
 import { getMarket } from './listings'
+import { clampPrice } from './market'
 import { getModifiers } from './modifiers'
 import {
   countFirmStaff,
@@ -60,8 +65,9 @@ import { getJobSeekers, removeRecruit } from './recruits'
 import { cleanPlan, findBranch, followPlan, forgetBranch, getNextStep, getPointsIn, getResetCost, learnNext } from './skillTree'
 import { createStaffMember, isValidAssignment } from './staffMember'
 import { createInitialState } from './state'
-import { closeCompany } from './stockMarket'
-import { maxAffordableShares, quoteBuy, quoteSell } from './trading'
+import { closeCompany, goPublic } from './stockMarket'
+import { getAvailableShares, getFloat } from './supply'
+import { getOrderImpact, maxAffordableShares, quoteBuy, quoteSell } from './trading'
 import { createWorkers } from './workforce'
 import { PLAYER_ID } from './ownership'
 
@@ -89,16 +95,25 @@ export function buyAsset(
   if (!account) return fail('Unknown account.')
 
   const mods = getModifiers(state)
-  const shares = quantity === 'max' ? maxAffordableShares(asset.price, account.cash, mods) : quantity
+  const float = getFloat(def)
+  const available = getAvailableShares(state, def)
+  if (available < SHARE_ROUNDING) return fail(`Nobody sells ${def.ticker} any more.`)
+  const shares =
+    quantity === 'max'
+      ? Math.min(Math.floor(available), maxAffordableShares(asset.price, account.cash, mods, float))
+      : quantity
   if (quantity === 'max' && shares === 0) return fail(`Not enough cash for 1 ${def.ticker}.`)
   if (!isValidQuantity(shares)) return fail('Enter a quantity above zero.')
 
-  const quote = quoteBuy(asset.price, shares, mods)
+  if (shares > available + SHARE_ROUNDING) {
+    return fail(`Only ${Math.floor(available).toLocaleString('en-US')} ${def.ticker} are left to buy.`)
+  }
+  const quote = quoteBuy(asset.price, shares, mods, float)
   if (quote.total > account.cash) return fail(`Not enough cash for ${shares} ${def.ticker}.`)
 
   const held: Holding = account.holdings[assetId] ?? { shares: 0, costBasis: 0 }
   return ok(
-    setAccount(state, {
+    setAccount(movePrice(state, def, shares), {
       ...account,
       cash: account.cash - quote.total,
       holdings: {
@@ -144,12 +159,13 @@ export function sellLot(
   accountId: AccountId,
 ): ActionResult {
   const account = getAccount(state, accountId)
+  const def = getMarket(state).byId.get(assetId)
   const asset = state.assets[assetId]
   const held = account?.holdings[assetId]
-  if (!account || !asset || !held || !isValidQuantity(shares)) return fail('Nothing to sell.')
+  if (!def || !account || !asset || !held || !isValidQuantity(shares)) return fail('Nothing to sell.')
   if (shares > held.shares + SHARE_ROUNDING) return fail('There are not that many shares.')
 
-  const quote = quoteSell(asset.price, shares, getModifiers(state))
+  const quote = quoteSell(asset.price, shares, getModifiers(state), getFloat(def))
   const holdings = { ...account.holdings }
   if (held.shares - shares < SHARE_ROUNDING) delete holdings[assetId]
   else {
@@ -160,7 +176,7 @@ export function sellLot(
   }
 
   return ok(
-    setAccount(state, {
+    setAccount(movePrice(state, def, -shares), {
       ...account,
       cash: account.cash + quote.total,
       holdings,
@@ -171,6 +187,15 @@ export function sellLot(
       },
     }),
   )
+}
+
+/** What an order leaves behind. Hardly anything for a large company. */
+function movePrice(state: GameState, def: AssetDefinition, shares: number): GameState {
+  const asset = state.assets[def.id]
+  const impact = getOrderImpact(shares, getFloat(def))
+  if (!asset || impact === 1) return state
+  const price = clampPrice(def, asset.price * impact)
+  return { ...state, assets: { ...state.assets, [def.id]: { ...asset, price } } }
 }
 
 export function toggleDrip(
@@ -511,6 +536,32 @@ export function closeOwnCompany(state: GameState): ActionResult {
   const accounts = { ...closed.accounts }
   delete accounts[main.id]
   return ok({ ...closed, accounts })
+}
+
+/**
+ * Lists the player's company and sells a part of it to investors. They pay into the
+ * company's own account. It happens once, at the price that its results are worth. If
+ * more shares are ever sold later, leave out what scarcity adds to the price, or the
+ * trading firm could pay for the factory by bidding it up.
+ */
+export function listOwnCompany(state: GameState, share: number): ActionResult {
+  const main = getMainCompany(state)
+  const account = main && getAccount(state, main.id)
+  if (!main || !account) return fail(NO_COMPANY)
+  if (!FLOAT_OPTIONS.includes(share)) return fail('Pick how much of the company to sell.')
+  if (getLastingProfit(state, main.company) < MIN_LISTING_PROFIT) {
+    return fail('Investors want to see more profit first.')
+  }
+  const listed = goPublic(state, main.id, share)
+  if (!listed.ok) return listed
+  const cash = account.cash + getListingValue(listed.state, main.id) * (1 - LISTING_FEE)
+  return ok(setAccount(listed.state, { ...account, cash }))
+}
+
+/** What all shares of a stock that can be traded cost together. */
+function getListingValue(state: GameState, id: CompanyId): number {
+  const def = getMarket(state).byId.get(id)
+  return def ? getFloat(def) * (state.assets[id]?.price ?? 0) : 0
 }
 
 export function applyForPermit(state: GameState, tierId: string): ActionResult {

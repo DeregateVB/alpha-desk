@@ -35,9 +35,15 @@ export const PRICE_MOVES_DAYS = 60
 /** Annualised volatility of the moves that all stocks share, at beta 1. */
 export const MARKET_VOLATILITY = 0.12
 export const PRICE_FLOOR_MULT = 0.05
-export const PRICE_CEILING_MULT = 20
+/** Only a safety net, because a young company can grow a lot. */
+export const PRICE_CEILING_MULT = 500
 export const HISTORY_INTERVAL_TICKS = TICKS_PER_DAY
 export const HISTORY_LENGTH = 60
+/**
+ * How much dearer a stock gets when the game's accounts hold every share, as a log.
+ * An order pays for the part of that way that it goes.
+ */
+export const SCARCITY = 0.6
 
 // Events and journal.
 /** Each event draws its strength evenly between the two. */
@@ -147,6 +153,11 @@ export const LEADER_STRENGTH = 0.8
 export const BOLD_STRENGTH = 0.65
 /** How much more a fully trusted company sells than one that nobody trusts, as a log. */
 export const TRUST_STRENGTH = 1.5
+/**
+ * How much more a company sells when the game's accounts hold all shares that can be
+ * traded, as a log. A sought-after stock makes a name for the company.
+ */
+export const STOCK_FAME_STRENGTH = 0.5
 /** Full strain in the long run leaves this much trust, as a log. */
 export const STRAIN_TRUST_LOSS = 0.8
 /** How fast customers change their minds, per year. */
@@ -241,6 +252,14 @@ export const LISTING_MIN_TRUST = 0.85
 /** How many go public per year when there are enough good ones. It falls to 0 at `LISTING_ROOM`. */
 export const LISTING_RATE = 3
 export const LISTING_ROOM = 80
+
+// Taking the player's company public.
+/** Parts of the company that the player can sell. Above half, it would no longer be theirs. */
+export const FLOAT_OPTIONS: readonly number[] = [0.1, 0.25, 0.45]
+/** What the banks keep of the money from investors. */
+export const LISTING_FEE = 0.07
+/** Smaller companies are not worth the effort to investors. */
+export const MIN_LISTING_PROFIT = 1_000_000
 
 // Joining and leaving the stock market.
 /** First price of one share. The number of shares follows from the company's size. */
