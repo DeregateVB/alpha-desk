@@ -113,3 +113,12 @@ export const ORDER_SLIP: SkillCurve = [
   [50, 0.0002],
   [70, 0],
 ]
+
+/** How much research gets out of its money. 1 = normal. */
+export const RESEARCH_SPEED: SkillCurve = [
+  [1, 0.6],
+  [20, 0.75],
+  [50, 1],
+  [70, 1.2],
+  [99, 1.5],
+]

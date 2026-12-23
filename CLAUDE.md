@@ -66,7 +66,9 @@ Engine functions are pure: they return a new state and never mutate the one they
 | `src/engine/departments.ts`, `workforce.ts` | Officers who use a budget, and workers as numbers |
 | `src/engine/listings.ts`, `stockMarket.ts` | What can be traded now, and how companies join and leave |
 | `src/engine/supply.ts` | How many shares are left to buy, and what scarcity does to the price |
-| `src/engine/quality.ts`, `ownership.ts` | Quality levels of products, and who owns a company |
+| `src/engine/quality.ts`, `ownership.ts` | Facts about quality levels, and who owns a company |
+| `src/engine/qualityMarket.ts` | What every line makes, and which levels buyers want |
+| `src/engine/research.ts` | What a level of technology costs, and how much companies spend on it |
 | `src/engine/goods.ts`, `goodsMarket.ts` | Goods, their recipes and prices |
 | `src/engine/forces.ts` | Combines everything that pushes a stock |
 | `src/engine/events.ts`, `journal.ts` | Things that happen, and the record of notable moments |
@@ -99,21 +101,23 @@ Engine functions are pure: they return a new state and never mutate the one they
 3. `followNews`: analysts hear of news and rumours, and old tips turn out true or false, once per market day
 4. `updateGoods`: prices of goods, once per market day
 5. `growCompanies`: companies win and lose customers, and boards pick leaders, once per market day
-6. `runDepartments`: officers of companies decide, once per market day
-7. `runFactories`: customers come, permits arrive, lines get finished, and companies with an account are paid their result, once per market day
-8. `processBankruptcies`: closes companies that lost money for too long, once per market day
-9. `processFoundings`: new companies start, and good ones go public, once per market day
-10. `updateStakes`: stakes follow companies that went public or closed, once per market day
-11. `runScouting`: analysts bring companies that nobody knows, once per market day
-12. `publishReports`: companies whose turn it is report to investors, once per market day
-13. `updateMarket`: stock prices, then ETF prices from their constituents
-14. `processDividends`: builds up dividends, then pays cash or reinvests (DRIP)
-15. `processStaff`: XP, levels, skill plans, burnout and morale, then at most one trade per trader per market day
-16. `updateRecruits`: recruits leave and arrive, once per market day
-17. `runAutomation`: checks the rules by priority and places their orders
-18. `processUpkeep`: each account pays its salaries, rent and gear upkeep from built-up dividends, then cash, then `upkeep.unpaid`
-19. `runFund`: the hedge fund pays fees and investors who leave, once per market day, and reports each quarter
-20. `repayRescue`: a recovered firm pays back its rescue loan, once per market day
+6. `planResearch`: companies decide how much research they want, every few weeks
+7. `runDepartments`: officers of companies decide, once per market day
+8. `updateQuality`: what every line makes and who wants it, once per market day
+9. `runFactories`: customers come, permits arrive, lines get finished, and companies with an account are paid their result, once per market day
+10. `processBankruptcies`: closes companies that lost money for too long, once per market day
+11. `processFoundings`: new companies start, and good ones go public, once per market day
+12. `updateStakes`: stakes follow companies that went public or closed, once per market day
+13. `runScouting`: analysts bring companies that nobody knows, once per market day
+14. `publishReports`: companies whose turn it is report to investors, once per market day
+15. `updateMarket`: stock prices, then ETF prices from their constituents
+16. `processDividends`: builds up dividends, then pays cash or reinvests (DRIP)
+17. `processStaff`: XP, levels, skill plans, burnout and morale, then at most one trade per trader per market day
+18. `updateRecruits`: recruits leave and arrive, once per market day
+19. `runAutomation`: checks the rules by priority and places their orders
+20. `processUpkeep`: each account pays its salaries, rent and gear upkeep from built-up dividends, then cash, then `upkeep.unpaid`
+21. `runFund`: the hedge fund pays fees and investors who leave, once per market day, and reports each quarter
+22. `repayRescue`: a recovered firm pays back its rescue loan, once per market day
 
 - Each stage is `(state, dt, mods) => GameState`.
 - `dt` is always `TICK_DT` (1/20 s). Game speed runs more ticks and never changes `dt`.
@@ -190,7 +194,20 @@ Every company runs on the same model: the player's own, a subsidiary, a supplier
 
 **Departments.** The owner sets a budget, an officer decides, a resource does the work. An officer picks from `getOptions` with `decide`. The skill also reaches `getOptions`, for what a good officer does better than others: `TRAINED_HIRES` and `COURSE_PRICE`. In a factory it comes from `getDutySkill`. A one-time cost of a choice goes in `oneTimeCost`.
 
-**Quality.** `getLineQuality` is the lowest of the aim, the technology and the worst key input plus `QUALITY_STEP`. `getQualityDemand` says which levels are wanted, and `shareOutSupply` lets better parts fill in for sold-out ones. Levels have no practical top (`MAX_QUALITY` is a safety net), so what keeps them apart is that each costs more research than the last. Nothing in the game sets a level above 1 yet.
+**Quality.** A level from 1 without a practical top (`MAX_QUALITY` is a safety net). Once a day `updateQuality` works out what each line makes and who wants it.
+
+- `getLineQuality` is the lowest of the owner's `aim`, the technology and the worst key input plus `QUALITY_STEP`. The result is `line.quality`. `aim` is missing for everyone now, so all make the best they can. A choice of the level goes there, as an option of an officer.
+- `getNeeds` says who wants which level: companies what they can make use of, and everyone else evenly from the simplest to one level above the best. `shareOutSupply` lets better products fill in for sold-out ones.
+- What comes out is `pressure` per level in `state.goods[id].quality`. Its average over all sales is 0, so quality moves customers and profit between companies and never lifts the whole market.
+- A level sells more by `getQualityStrength`: how good it is next to the usual level (`QUALITY_STRENGTH`), and whether buyers wait for it (`WANTED_STRENGTH`). It also changes the price a little (`QUALITY_PRICE`). Keep that small: shortages last long, traders see them coming, and at 0.5 even beginners got rich.
+- `reportBreakthroughs` makes the first listed company at a new level news.
+
+**Research.** Every company with someone to lead it has the `research` department.
+
+- `getUsualResearch` follows size and margin, and is already part of `netMargin`. Only the difference costs or saves money (`getExtraResearch`). The owner picks the `effort`: leaders by their boldness, the player with `setDepartmentEffort`.
+- `getResearchCost` counts in years of usual research, so size hardly matters: large companies pay a little more (`RESEARCH_SIZE_COST`). Each level is harder than the last, and what others know already is cheaper (`RESEARCH_CATCH_UP`). Better officers pay less (`RESEARCH_SPEED`), and in a factory their skill tree counts too.
+- New companies start at `getEntryLevel`, below or at the usual level.
+- Measured over 60 years: usual level about 5 after 5 years, 12 after 20 and 23 after 60, with companies from 11 to 31. The input rule has not held anyone back on the open market so far. It matters with fixed `suppliers`.
 
 **Listings.** Stocks join and leave during a game. `ASSETS` and `STOCKS` are only where a new game starts, so engine and UI ask `getMarket(state)`, and `getAssetLabel` for logs that may name a stock that is gone.
 
@@ -209,14 +226,12 @@ Where the next parts go:
 
 | Part | Place |
 |---|---|
-| Logistics, research, repairs | A department each, and an effect source if it changes the results |
-| Research speed by company size | The value of the options in the research department |
+| Logistics, repairs | A department each, and an effect source if it changes the results |
 | Upgrades of a site | `getLineSlots` for room, or an effect source |
 | More customers for a full company | Whatever raises `marketAnnual`, such as regions or a brand |
 | Brand | A field on the company, a source in `STRENGTH_SOURCES`, and an effect that raises prices. Add that key to `CompanyEffects` |
 | CEO and style | `leader` on the company. The CEO's skill picks the officers |
 | Limited workers per region | A limit in the options of the hiring department |
-| Price per quality level | `GoodState`, read through `getGoodPrice` |
 | Demand of companies for goods | A push source in `goodsMarket.ts` |
 | Contracts with a supplier | `suppliers` of a product line |
 

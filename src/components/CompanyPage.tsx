@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import type { CompanyFact, CompanyPage, GoodView } from '../engine/companyPage'
+import type { CompanyFact, CompanyPage, GoodView, QualityView } from '../engine/companyPage'
 import { CompanyLink } from './CompanyLink'
 import { Fact } from './Fact'
 import { formatMoney, formatPercent, formatShares, formatSigned } from './format'
@@ -99,7 +99,7 @@ function Figures({ page }: SectionProps) {
 function Products({ page, onOpen }: SectionProps) {
   return (
     <>
-      <GoodList goods={page.products} shareOf="of its business" makersLabel="Also made by" onOpen={onOpen} />
+      <GoodList goods={page.products} shareOf="of its business" makersLabel="Also made by" qualityLabel="Quality" onOpen={onOpen} />
       {page.customers.length > 0 && (
         <>
           <h4 className="mt-4 mb-1 text-xs text-muted">
@@ -115,7 +115,7 @@ function Products({ page, onOpen }: SectionProps) {
 function Inputs({ page, onOpen }: SectionProps) {
   return (
     <>
-      <GoodList goods={page.inputs} shareOf="of its costs" makersLabel="Made by" onOpen={onOpen} />
+      <GoodList goods={page.inputs} shareOf="of its costs" makersLabel="Made by" qualityLabel="Needs quality" onOpen={onOpen} />
       <p className="mt-3 text-xs text-muted">
         The rest of its costs has a steady price. When an input gets more expensive, profit falls.
       </p>
@@ -127,10 +127,11 @@ interface GoodListProps {
   goods: readonly GoodView[]
   shareOf: string
   makersLabel: string
+  qualityLabel: string
   onOpen: (id: string) => void
 }
 
-function GoodList({ goods, shareOf, makersLabel, onOpen }: GoodListProps) {
+function GoodList({ goods, shareOf, makersLabel, qualityLabel, onOpen }: GoodListProps) {
   return (
     <ul className="text-sm">
       {goods.map((good) => (
@@ -142,6 +143,7 @@ function GoodList({ goods, shareOf, makersLabel, onOpen }: GoodListProps) {
             </span>
             <PriceLevel change={good.priceChange} />
           </div>
+          {good.quality && <Quality quality={good.quality} label={qualityLabel} />}
           {good.makers.length > 0 && (
             <div className="mt-1 flex flex-wrap items-baseline gap-x-3 text-xs text-muted">
               {makersLabel}
@@ -151,6 +153,30 @@ function GoodList({ goods, shareOf, makersLabel, onOpen }: GoodListProps) {
         </li>
       ))}
     </ul>
+  )
+}
+
+const DEMAND_LABELS: Record<QualityView['demand'], string | null> = {
+  soldOut: 'More buyers than sellers',
+  normal: null,
+  unwanted: 'More on sale than anyone needs',
+}
+
+export function Quality({ quality, label }: { quality: QualityView; label: string }) {
+  const { level, usual, best, demand, waitsForInputs } = quality
+  const notes = [
+    `average ${usual.toFixed(1)}`,
+    `best ${best}`,
+    DEMAND_LABELS[demand],
+    waitsForInputs && 'Could be better with better inputs',
+  ]
+  return (
+    <div className="mt-1 text-xs text-muted tabular-nums">
+      <span className="font-semibold text-text">
+        {label} {level}
+      </span>
+      {notes.filter(Boolean).map((note) => ` · ${note}`)}
+    </div>
   )
 }
 

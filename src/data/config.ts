@@ -191,6 +191,39 @@ export const GOOD_PRICE_PERSISTENCE = 0.15
 export const QUALITY_STEP = 1
 /** Only a safety net for broken saves. Research should get so hard that nobody comes near it. */
 export const MAX_QUALITY = 1_000
+/**
+ * How much customers care about quality, and how many levels a product is already good
+ * for without any. Together they say that level 2 sells 20% more than level 1, and
+ * level 11 sells 6% more than level 10.
+ */
+export const QUALITY_STRENGTH = 0.8
+export const QUALITY_BASE = 3
+/** How much more a level sells that buyers wait for, as a log. The same less if nobody wants it. */
+export const WANTED_STRENGTH = 0.3
+/** What a wanted level adds to the price, as a share of the usual profit margin. */
+export const QUALITY_PRICE = 0.1
+/** Days that buyers and prices take to follow a change of what is on sale. */
+export const QUALITY_DELAY_DAYS = 100
+/** Most of a good that companies buy. The rest goes to people, who all want something else. */
+export const MAX_BUSINESS_DEMAND = 0.7
+
+// Research. Its costs are counted in years of what is usual for the size of a company.
+/** What companies usually spend on research, as a share of their normal profit. */
+export const RESEARCH_SHARE = 0.2
+/** Years for the step from level 1 to 2, and how fast that rises: level to this power. */
+export const RESEARCH_YEARS = 0.6
+export const RESEARCH_HARDER = 0.6
+/** What others know already costs less to learn, down to this share. */
+export const RESEARCH_CATCH_UP = 0.25
+/** A company ten times as large pays this much more for each level, for its size. */
+export const RESEARCH_SIZE_COST = 0.1
+/** Days between two decisions of the officer, and between two of the owner about the effort. */
+export const RESEARCH_INTERVAL_DAYS = 10
+export const RESEARCH_PLAN_DAYS = 21
+/** What the player can pick. 1 = usual. */
+export const RESEARCH_EFFORTS: readonly number[] = [0, 0.5, 1, 1.5, 2, 3]
+/** How far ahead an officer counts what a new level brings. */
+export const RESEARCH_HORIZON_YEARS = 5
 /** Yearly wage of a newly hired worker at normal wages. It sets how many a company needs. */
 export const WORKER_WAGE_ANNUAL = 50_000
 
@@ -294,6 +327,8 @@ export const KEY_RESET_COST_YEARS = 1
 /** Paid once to hire a manager or another key person, as a share of the yearly wage. */
 export const MANAGER_HIRE_COST = 0.1
 export const MAX_COMPANY_NAME_LENGTH = 24
+/** How much the player's new company knows, from 0 to 1. See `getEntryLevel`. */
+export const FOUNDER_TALENT = 0.5
 
 // New companies.
 /** Founded per year in an empty world. It falls to 0 at `COMPANY_ROOM`. */

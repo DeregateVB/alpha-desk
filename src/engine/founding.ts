@@ -31,6 +31,7 @@ import { getGoodPrice } from './goods'
 import { findLeader } from './growth'
 import { getMarket } from './listings'
 import { getControl } from './ownership'
+import { getEntryLevel } from './research'
 import { forkRng, nextUniform } from './rng'
 import { goPublic } from './stockMarket'
 
@@ -107,8 +108,11 @@ export function foundCompany<T extends World>(
   const [cheap, dear] = FOUNDING_FIXED_COSTS
   const found = findLeader(rngState)
   rngState = found.rngState
+  const plain = createCompany(name, { productId: good.id, revenueAnnual, netMargin })
+  const level = getEntryLevel(state.goods, good.id, roll())
   const company: CompanyState = {
-    ...createCompany(name, { productId: good.id, revenueAnnual, netMargin }),
+    ...plain,
+    lines: plain.lines.map((line) => ({ ...line, quality: level, technology: level })),
     demandAnnual: Math.max(revenueAnnual, low * idea),
     fixedCostsAnnual: (revenueAnnual / growth) * netMargin * (cheap + roll() * (dear - cheap)),
     leader: found.leader,

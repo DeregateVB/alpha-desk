@@ -12,8 +12,10 @@ import { publishReports } from './investors'
 import { updateMacro } from './macro'
 import { updateMarket } from './market'
 import { getModifiers } from './modifiers'
+import { updateQuality } from './qualityMarket'
 import { updateRecruits } from './recruits'
 import { repayRescue } from './rescue'
+import { planResearch } from './research'
 import { runScouting } from './scouting'
 import { processStaff } from './staff'
 import { updateStakes } from './stakes'
@@ -30,7 +32,9 @@ const STAGES: readonly TickStage[] = [
   followNews,
   updateGoods,
   growCompanies,
+  planResearch,
   runDepartments,
+  updateQuality,
   runFactories,
   processBankruptcies,
   processFoundings,

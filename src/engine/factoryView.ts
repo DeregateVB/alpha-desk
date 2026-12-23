@@ -3,6 +3,7 @@ import {
   MANAGER_HIRE_COST,
   MAX_STAFF_LEVEL,
   MIN_LISTING_PROFIT,
+  RESEARCH_EFFORTS,
   STOCK_FAME_STRENGTH,
 } from '../data/config'
 import { GOODS_BY_ID } from '../data/goods'
@@ -27,6 +28,7 @@ import { getAccount } from './accounts'
 import { listOwnCompany } from './actions'
 import { getLastingProfit, getResults } from './company'
 import { getBottleneck, getCompanyEffects, type CompanyEffectSourceId } from './companyEffects'
+import { viewProduct, type QualityView } from './companyPage'
 import { DEPARTMENTS } from './departments'
 import {
   countAllLines,
@@ -45,6 +47,7 @@ import {
 import { getGoodPrice } from './goods'
 import { getKeyResetCost, getKeySalary, MANAGER_SLOT } from './keyPeople'
 import { getMarket } from './listings'
+import { getExtraResearch } from './research'
 import { getSkillTreeView, type SkillTreeView } from './selectors'
 import { getXpToNextLevel } from './staffMember'
 import { getFloat, getHeldShare, getScarcity } from './supply'
@@ -58,6 +61,8 @@ export interface FactoryView {
   productName: string
   /** Of the product now. 1 = normal. */
   productPrice: number
+  /** What its lines make, with how good each product is. */
+  products: { name: string; quality: QualityView }[]
   cash: number
   loan: number
   /** What a click on repay would pay. */
@@ -177,6 +182,8 @@ export interface DepartmentView {
   budgetAnnual: number
   /** Null for a department that works without a budget. */
   budgetOptions: readonly number[] | null
+  /** For a department that follows the size of the company. `annual` is on top of the normal costs. */
+  effort: { value: number; options: { value: number; annual: number }[] } | null
 }
 
 export interface IndustryView extends IndustryDefinition {
@@ -211,6 +218,10 @@ export function getFactoryView(state: GameState): FactoryView | null {
     industry,
     productName: GOODS_BY_ID.get(industry.goodId)?.name ?? industry.goodId,
     productPrice,
+    products: company.lines.map((line) => ({
+      name: GOODS_BY_ID.get(line.goodId)?.name ?? line.goodId,
+      quality: viewProduct(state, line),
+    })),
     cash,
     loan: factory.loan,
     repayable: Math.min(factory.loan, Math.max(0, cash)),
@@ -224,6 +235,7 @@ export function getFactoryView(state: GameState): FactoryView | null {
       { label: 'Manager', annual: costs.manager },
       { label: 'Other key people', annual: costs.keyPeople },
       { label: 'Interest', annual: costs.interest },
+      { label: 'Extra research', annual: getExtraResearch(company) },
       ...DEPARTMENTS.map(({ id: departmentId, name }) => ({
         label: `${name} budget`,
         annual: company.departments[departmentId]?.budgetAnnual ?? 0,
@@ -264,7 +276,7 @@ export function getFactoryView(state: GameState): FactoryView | null {
         ),
       }
     }),
-    departments: DEPARTMENTS.flatMap(({ id: departmentId, name, description }) => {
+    departments: DEPARTMENTS.flatMap(({ id: departmentId, name, description, getUsualBudget }) => {
       const department = company.departments[departmentId]
       if (!department) return []
       return {
@@ -273,6 +285,15 @@ export function getFactoryView(state: GameState): FactoryView | null {
         description,
         budgetAnnual: department.budgetAnnual,
         budgetOptions: BUDGETS[departmentId] ?? null,
+        effort: getUsualBudget
+          ? {
+              value: department.effort ?? 1,
+              options: RESEARCH_EFFORTS.map((value) => ({
+                value,
+                annual: (value - 1) * getUsualBudget(company),
+              })),
+            }
+          : null,
       }
     }),
   }

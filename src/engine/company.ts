@@ -9,6 +9,7 @@ import type {
 } from '../types/game'
 import { getCompanyEffects } from './companyEffects'
 import { getGoodPrice, getRecipe } from './goods'
+import { getLevelPremium, getNeededLevel } from './quality'
 
 /**
  * The one model behind every company, listed or not, whoever owns it. A company
@@ -61,10 +62,14 @@ export function getResults(
   // that does not add up to 1, counts as normal instead of breaking the figures.
   let priceLevel = 1
   let costLevel = output
-  for (const { goodId, share } of company.lines) {
-    priceLevel += share * persistence * (getGoodPrice(state, goodId) - 1)
+  for (const { goodId, share, quality } of company.lines) {
+    const premium = getLevelPremium(state.goods, goodId, quality)
+    priceLevel += share * (persistence * (getGoodPrice(state, goodId) - 1) + premium)
     for (const input of getRecipe(goodId)) {
-      const price = 1 + persistence * (getGoodPrice(state, input.goodId) - 1)
+      const extra = input.key
+        ? getLevelPremium(state.goods, input.goodId, getNeededLevel(quality))
+        : 0
+      const price = 1 + persistence * (getGoodPrice(state, input.goodId) - 1) + extra
       const use = inputUse[input.goodId] ?? output
       costLevel += share * input.share * (price * use - output)
     }
@@ -81,7 +86,7 @@ export function getResults(
  * change, never edited, so the same objects always give the same answer.
  */
 const lastingProfits = new WeakMap<CompanyState, { goods: GoodsState; profitAnnual: number }>()
-const plainProfits = new WeakMap<CompanyState, number>()
+const plainProfits = new WeakMap<CompanyState, { goods: GoodsState; profitAnnual: number }>()
 
 /** Per year, without what is unusual about today's prices of goods. */
 export function getLastingProfit({ goods }: Pick<GameState, 'goods'>, company: CompanyState): number {
@@ -92,16 +97,14 @@ export function getLastingProfit({ goods }: Pick<GameState, 'goods'>, company: C
   return profitAnnual
 }
 
-/** Per year, with every good at its normal price. */
-export function getPlainProfit(company: CompanyState): number {
+/** Per year, with every good at its normal price. How wanted its quality is counts. */
+export function getPlainProfit({ goods }: Pick<GameState, 'goods'>, company: CompanyState): number {
   const known = plainProfits.get(company)
-  if (known !== undefined) return known
-  const { profitAnnual } = getResults(NORMAL_PRICES, company)
-  plainProfits.set(company, profitAnnual)
+  if (known?.goods === goods) return known.profitAnnual
+  const { profitAnnual } = getResults({ goods }, company, 0)
+  plainProfits.set(company, { goods, profitAnnual })
   return profitAnnual
 }
-
-const NORMAL_PRICES = { goods: {} }
 
 export const getStockCompany = (state: GameState, def: StockDefinition): CompanyState =>
   state.companies[def.id] ?? createCompany(def.name, def.company)

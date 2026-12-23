@@ -13,6 +13,7 @@ import {
   repayLoan,
   resetKeySkillBranch,
   setDepartmentBudget,
+  setDepartmentEffort,
   setKeySkillPlan,
 } from '../engine/actions'
 import {
@@ -28,6 +29,7 @@ import {
   type StockView,
 } from '../engine/factoryView'
 import { gameStore, type GameSnapshot } from '../engine/store'
+import { Quality } from './CompanyPage'
 import { ConfirmButton } from './ConfirmButton'
 import { Fact } from './Fact'
 import { formatMoney, formatPercent, formatSigned, formatWholeMoney } from './format'
@@ -371,7 +373,7 @@ function People({ view }: { view: FactoryView }) {
           {manager && <Learning person={manager} />}
         </div>
         <div className="flex flex-col gap-3 rounded border border-line bg-panel p-4 text-xs">
-          <h3 className="text-sm font-semibold">Workers</h3>
+          <h3 className="text-sm font-semibold">Workers and research</h3>
           <p className="text-muted">
             {manager
               ? 'Your key people hire, train and lead them. You only set the budget.'
@@ -384,10 +386,16 @@ function People({ view }: { view: FactoryView }) {
             ))}
           </dl>
           {view.departments
-            .filter(({ budgetOptions }) => budgetOptions)
+            .filter(({ budgetOptions, effort }) => budgetOptions || effort)
             .map((department) => (
               <Department key={department.id} department={department} />
             ))}
+          {view.products.map(({ name, quality }) => (
+            <div key={name}>
+              <div className="font-semibold">{name}</div>
+              <Quality quality={quality} label="Quality" />
+            </div>
+          ))}
         </div>
       </div>
       {manager && (
@@ -551,7 +559,7 @@ function Stock({ stock, onOpenCompany }: { stock: StockView } & Pick<FactoryTabP
 }
 
 function Department({ department }: { department: DepartmentView }) {
-  const { id, name, description, budgetAnnual, budgetOptions } = department
+  const { id, name, description, budgetAnnual, budgetOptions, effort } = department
   return (
     <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3">
       <div>
@@ -571,6 +579,25 @@ function Department({ department }: { department: DepartmentView }) {
           {budgetOptions.map((budget) => (
             <option key={budget} value={budget}>
               {budget === 0 ? 'No budget' : `${formatWholeMoney(budget)} / year`}
+            </option>
+          ))}
+        </select>
+      )}
+      {effort && (
+        <select
+          aria-label={`${name} effort`}
+          value={effort.value}
+          onChange={(event) => {
+            const value = Number(event.target.value)
+            gameStore.dispatch((s) => setDepartmentEffort(s, id, value))
+          }}
+          className="rounded border border-line bg-raised px-2 py-1.5"
+        >
+          {effort.options.map(({ value, annual }) => (
+            <option key={value} value={value}>
+              {value === 1
+                ? 'Usual amount'
+                : `${value === 0 ? 'None' : formatPercent(value, 0)}, ${annual < 0 ? 'saves' : 'costs'} ${formatWholeMoney(Math.abs(annual))} / year`}
             </option>
           ))}
         </select>

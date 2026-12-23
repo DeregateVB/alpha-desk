@@ -40,6 +40,7 @@ import { getFactoryModifiers } from './keyPeople'
 import { getMarket } from './listings'
 import { getRegime } from './macro'
 import { getControl } from './ownership'
+import { getQualityStrength } from './quality'
 import { forkRng, nextGaussian, nextUniform } from './rng'
 import { getHeldShare } from './supply'
 
@@ -52,7 +53,7 @@ import { getHeldShare } from './supply'
 
 /**
  * What makes customers prefer a company, as a log: 0.1 = about 10% more sales. To let
- * quality, prices or a brand win customers, add a source.
+ * prices or a brand win customers, add a source.
  */
 type StrengthSource = (company: CompanyState, id: CompanyId, state: GameState) => number
 
@@ -76,7 +77,12 @@ const stockStrength: StrengthSource = (_company, id, state) => {
   return def ? STOCK_FAME_STRENGTH * getHeldShare(state, def) : 0
 }
 
+/** Compared with others who make the same, so industries with several goods stay fair. */
+const qualityStrength: StrengthSource = ({ lines }, _id, { goods }) =>
+  lines.reduce((sum, line) => sum + line.share * getQualityStrength(goods, line), 0)
+
 const STRENGTH_SOURCES: readonly StrengthSource[] = [
+  qualityStrength,
   leaderStrength,
   salesStrength,
   trustStrength,

@@ -52,6 +52,7 @@ import type {
   FactoryState,
   GameSpeed,
   GameState,
+  GoodQuality,
   GoodsState,
   Holding,
   JournalEntry,
@@ -597,9 +598,22 @@ function hydrateGoods(raw: unknown): GoodsState {
   const saved = toRecord(raw)
   const goods = createGoods()
   for (const [id, good] of Object.entries(goods)) {
-    good.price = clampGoodPrice(toNumber(toRecord(saved[id]).price, good.price))
+    const { price, quality } = toRecord(saved[id])
+    good.price = clampGoodPrice(toNumber(price, good.price))
+    if (isRecord(quality)) good.quality = hydrateQuality(quality)
   }
   return goods
+}
+
+function hydrateQuality({ usual, margin, record, pressure }: RawRecord): GoodQuality {
+  return {
+    usual: Math.min(MAX_QUALITY, toNumber(usual, 1, 1)),
+    margin: Math.min(1, toNumber(margin, 0, 0)),
+    record: Math.min(MAX_QUALITY, Math.floor(toNumber(record, 1, 1))),
+    pressure: (Array.isArray(pressure) ? pressure : [])
+      .slice(0, MAX_QUALITY)
+      .map((value) => Math.min(1, toNumber(value, 0, -1))),
+  }
 }
 
 /** Drops products that no longer exist. A company left without any keeps its default. */
@@ -607,13 +621,14 @@ function hydrateLines(raw: unknown, fallback: ProductLine[]): ProductLine[] {
   const toLevel = (value: unknown, or: number) =>
     Math.min(MAX_QUALITY, Math.floor(toNumber(value, or, 1)))
   const lines = (Array.isArray(raw) ? raw : []).flatMap((entry): ProductLine[] => {
-    const { goodId, share, quality, technology, suppliers } = toRecord(entry)
+    const { goodId, share, quality, aim, technology, suppliers } = toRecord(entry)
     if (typeof goodId !== 'string' || !GOODS_BY_ID.has(goodId)) return []
     return [
       {
         goodId,
         share: toNumber(share, 0, 0),
         quality: toLevel(quality, 1),
+        ...(Number.isFinite(aim) && { aim: toLevel(aim, 1) }),
         technology: toLevel(technology, 1),
         suppliers: Object.fromEntries(
           Object.entries(toRecord(suppliers)).filter(
@@ -757,11 +772,12 @@ function hydrateDepartments(raw: unknown): CompanyState['departments'] {
   const departments: CompanyState['departments'] = {}
   for (const { id } of DEPARTMENTS) {
     if (!isRecord(saved[id])) continue
-    const { skill, budgetAnnual, fund } = saved[id]
+    const { skill, budgetAnnual, fund, effort } = saved[id]
     departments[id] = {
       skill: Math.min(MAX_SKILL, toNumber(skill, MIN_SKILL, MIN_SKILL)),
       budgetAnnual: toNumber(budgetAnnual, 0, 0),
       fund: toNumber(fund, 0, 0),
+      ...(Number.isFinite(effort) && { effort: toNumber(effort, 1, 0) }),
     }
   }
   return departments

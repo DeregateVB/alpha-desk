@@ -215,7 +215,7 @@ test('quality is limited by the aim, the technology and the worst key input', ()
     parts: makeCompany('electronics', { lines: [makeLine('electronics', 4)] }),
   }
   expect(getLineQuality(companies, machines)).toBe(5)
-  expect(getLineQuality(companies, { ...machines, quality: 3 })).toBe(3)
+  expect(getLineQuality(companies, { ...machines, aim: 3 })).toBe(3)
   // Great parts do not help someone who cannot make more of them.
   expect(getLineQuality(companies, { ...machines, technology: 1 })).toBe(1)
   // Bound to the own, weaker subsidiary.
@@ -226,7 +226,7 @@ test('quality is limited by the aim, the technology and the worst key input', ()
 test('nobody asks for parts that are better than anyone can use', () => {
   const companies = {
     simple: makeCompany('machines', { lines: [makeLine('machines', 1)] }),
-    good: makeCompany('machines', { lines: [makeLine('machines', 5, 3)] }),
+    good: makeCompany('machines', { lines: [makeLine('machines', 3, 5)] }),
   }
   const demand = getQualityDemand(companies, 'metals')
   expect(demand[0]).toBeGreaterThan(0)

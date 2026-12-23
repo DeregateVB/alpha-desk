@@ -456,6 +456,66 @@ const CRAFT_SCHOOL: SkillBranch = {
   ],
 }
 
+/** Pays off once a company is ahead of the others. */
+const OWN_LAB: SkillBranch = {
+  id: 'technology-own-lab',
+  name: 'Own lab',
+  description: 'Makes every new level cheaper. Best for a company that wants to lead the market.',
+  steps: [
+    step(1, {
+      id: 'technology-clear-goals',
+      name: 'Clear goals',
+      description: 'Everyone knows what the next product has to do.',
+      modifiers: {},
+      factoryModifiers: { researchPriceMult: 0.93 },
+    }),
+    step(2, {
+      id: 'technology-prototypes',
+      name: 'Quick prototypes',
+      description: 'Mistakes show up while they are still cheap.',
+      modifiers: {},
+      factoryModifiers: { researchPriceMult: 0.9 },
+    }),
+    step(3, {
+      id: 'technology-star-team',
+      name: 'Star team',
+      description: 'The best minds in the industry, and a leader who knows their price.',
+      modifiers: { salaryMult: 1.3 },
+      factoryModifiers: { researchPriceMult: 0.82 },
+    }),
+  ],
+}
+
+/** Pays off for a newcomer, and brings nothing at the top. */
+const FAST_FOLLOWER: SkillBranch = {
+  id: 'technology-fast-follower',
+  name: 'Fast follower',
+  description: 'Learns from what others know already. Best for a new company below the average quality.',
+  steps: [
+    step(1, {
+      id: 'technology-trade-fairs',
+      name: 'Trade fairs',
+      description: 'Looks closely at what others show.',
+      modifiers: {},
+      factoryModifiers: { catchUpPriceMult: 0.8 },
+    }),
+    step(2, {
+      id: 'technology-take-apart',
+      name: 'Take it apart',
+      description: 'Buys the best product and finds out how it works.',
+      modifiers: {},
+      factoryModifiers: { catchUpPriceMult: 0.75 },
+    }),
+    step(3, {
+      id: 'technology-licences',
+      name: 'Licences',
+      description: 'Buys what is known instead of inventing it. The own lab gets slower.',
+      modifiers: {},
+      factoryModifiers: { catchUpPriceMult: 0.55, researchPriceMult: 1.1 },
+    }),
+  ],
+}
+
 /**
  * One tree for each staff role, for the factory manager and for the jobs in
  * `keyPeople.ts`, by their id. Whoever has no tree, such as a new role, gets no points.
@@ -467,6 +527,7 @@ export const SKILL_TREES: Readonly<Record<string, SkillTree>> = {
   floor: { branches: [STRONG_TEAM, MACHINES] },
   hiring: { branches: [TALENT_SCOUT, LOYAL_CREW] },
   training: { branches: [GROUP_COURSES, CRAFT_SCHOOL] },
+  technology: { branches: [OWN_LAB, FAST_FOLLOWER] },
 }
 
 export const SKILL_STEPS: readonly SkillStep[] = Object.values(SKILL_TREES).flatMap((tree) =>
