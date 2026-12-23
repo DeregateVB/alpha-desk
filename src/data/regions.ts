@@ -1,0 +1,68 @@
+import type { LeaderCandidate, RegionDefinition } from '../types/game'
+
+/**
+ * Where a plant can stand. The first one is the home region, where the player looks after
+ * everything and there is no leader. `modifiers` count for every plant in the region, like
+ * something that everyone there has learned. No region may be the best at everything. Never
+ * rename or remove a shipped id: plants there would move home.
+ */
+export const REGIONS: readonly [RegionDefinition, ...RegionDefinition[]] = [
+  {
+    id: 'home',
+    name: 'Home region',
+    description: 'Where it all began. Everything costs what it usually costs.',
+    siteCostMult: 1,
+    permitTimeMult: 1,
+    modifiers: {},
+  },
+  {
+    id: 'north-coast',
+    name: 'North coast',
+    description: 'The wind brings cheap power for the lines, but building there is hard.',
+    siteCostMult: 1.3,
+    permitTimeMult: 1,
+    modifiers: { lineUpkeepMult: 0.85 },
+  },
+  {
+    id: 'old-valley',
+    name: 'Old industrial valley',
+    description: 'Empty halls are cheap and people know the work. The halls leak, and the authorities take their time.',
+    siteCostMult: 0.6,
+    permitTimeMult: 1.5,
+    modifiers: { workMult: 1.05, siteUpkeepMult: 1.35 },
+  },
+  {
+    id: 'capital',
+    name: 'Capital area',
+    description: 'The best workers and quick permits, at the highest prices in the country.',
+    siteCostMult: 1.7,
+    permitTimeMult: 0.5,
+    modifiers: { workMult: 1.1, siteUpkeepMult: 1.5 },
+  },
+  {
+    id: 'southern-plains',
+    name: 'Southern plains',
+    description: 'A lot of cheap land, but few people who have worked in a factory before.',
+    siteCostMult: 0.7,
+    permitTimeMult: 0.8,
+    modifiers: { siteUpkeepMult: 0.7, workMult: 0.95 },
+  },
+]
+
+export const REGIONS_BY_ID: ReadonlyMap<string, RegionDefinition> = new Map(
+  REGIONS.map((region) => [region.id, region]),
+)
+
+/**
+ * People who can lead a region, one per grade. `wageTaste` is a habit in hiring: above 0
+ * they think that expensive people must be good, below 0 they hate to pay. It fools the
+ * weak ones, and the best hardly notice it. People can be added and deleted at any time.
+ */
+export const LEADER_CANDIDATES: readonly LeaderCandidate[] = [
+  { id: 'leader-petra', name: 'Petra Winkler', skill: 22, salaryAnnual: 70_000, wageTaste: -2 },
+  { id: 'leader-tomas', name: 'Tomas Reyes', skill: 36, salaryAnnual: 120_000, wageTaste: 3 },
+  { id: 'leader-aisha', name: 'Aisha Karimi', skill: 50, salaryAnnual: 210_000, wageTaste: 0 },
+  { id: 'leader-bjorn', name: 'Björn Ekdahl', skill: 64, salaryAnnual: 340_000, wageTaste: -3 },
+  { id: 'leader-lucia', name: 'Lucia Ferrante', skill: 78, salaryAnnual: 520_000, wageTaste: 3 },
+  { id: 'leader-kwame', name: 'Kwame Asante', skill: 92, salaryAnnual: 800_000, wageTaste: 0 },
+]

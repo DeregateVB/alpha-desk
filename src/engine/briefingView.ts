@@ -134,6 +134,7 @@ const HIGHLIGHT_KINDS: readonly {
     }),
   },
   { kind: 'permitGranted', read: ({ label }) => ({ text: label, tone: 'up' }) },
+  { kind: 'leaderHired', read: ({ label }) => ({ text: label, tone: 'up' }) },
   { kind: 'burnedOut', read: ({ label }) => ({ text: `${label} burned out`, tone: 'down' }) },
   {
     kind: 'eventStarted',

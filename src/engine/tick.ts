@@ -19,6 +19,7 @@ import { runMaterials } from './materials'
 import { getModifiers } from './modifiers'
 import { updateQuality } from './qualityMarket'
 import { updateRecruits } from './recruits'
+import { runRegions } from './regionStage'
 import { repayRescue } from './rescue'
 import { planResearch } from './research'
 import { runScouting } from './scouting'
@@ -45,6 +46,7 @@ const STAGES: readonly TickStage[] = [
   runMaterials,
   runSubsidiaries,
   runFactories,
+  runRegions,
   processBankruptcies,
   processFoundings,
   updateStakes,

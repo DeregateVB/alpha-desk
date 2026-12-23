@@ -20,6 +20,7 @@ import { officeManager } from './officeManager'
 import { ownStock } from './ownStock'
 import { personalItems } from './personalItems'
 import { plantTeams } from './plantTeams'
+import { regionLeaders } from './regionLeaders'
 import { recovery } from './recovery'
 import { riskOfficer } from './riskOfficer'
 import { skill } from './skill'
@@ -45,6 +46,7 @@ export const SCENARIOS: readonly Scenario[] = [
   factory,
   keyPeople,
   plantTeams,
+  regionLeaders,
   factoryTrees,
   siteUpgrades,
   logistics,
