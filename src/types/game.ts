@@ -362,6 +362,19 @@ export interface ManagementState {
   rngState: number
   /** What the owner paid for each dollar of yearly profit. Missing if there was none. */
   paidMultiple?: number
+  /** Missing: the owner never gave any. */
+  extraMoney?: ExtraMoneyState
+}
+
+/** What the owner gives a subsidiary on top, and what became of it. */
+export interface ExtraMoneyState {
+  /** Of its sales per year. */
+  share: number
+  /** Not spent yet. */
+  fund: number
+  /** Money that was well spent on courses, less what was forgotten. */
+  knowHow: number
+  lastUse: { useId: string; amount: number } | null
 }
 
 /** At normal prices, apart from `swing`. */

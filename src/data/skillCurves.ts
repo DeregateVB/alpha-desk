@@ -166,3 +166,12 @@ export const SUPPLY_SAVING: SkillCurve = [
   [70, 0.06],
   [99, 0.1],
 ]
+
+/** The part of extra money that does what it should, by the skill of the CEO who spends it. */
+export const MONEY_WELL_SPENT: SkillCurve = [
+  [1, 0.3],
+  [30, 0.5],
+  [50, 0.7],
+  [70, 0.85],
+  [99, 1],
+]

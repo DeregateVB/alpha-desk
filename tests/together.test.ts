@@ -3,6 +3,7 @@ import {
   buyGear,
   fillPosts,
   fillKeyPosts,
+  giveExtraMoney,
   growFactory,
   hireFactoryManager,
   hirePeople,
@@ -50,6 +51,7 @@ const useEverything = withHabits(
   ownMine('farm'),
   ownLogistics,
   takeOver(false),
+  giveExtraMoney(0.01),
 )
 
 function start(state: GameState): GameState {

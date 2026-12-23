@@ -1,6 +1,7 @@
 import { TROUBLE_PROFIT_COST, TROUBLE_REVENUE_COST } from '../data/config'
 import type { CompanyState, DepartmentState, GoodId } from '../types/game'
 import { getBrandPremium, getExtraMarketing } from './brand'
+import { getExtraMoneyCosts } from './extraMoney'
 import { getFactoryEffects } from './factory'
 import { getFreightEffects } from './freight'
 import { getManagementCosts } from './management'
@@ -62,6 +63,10 @@ const managementEffects: CompanyEffectSource = (company) => ({
   overheadAnnual: getManagementCosts(company),
 })
 
+const extraMoneyEffects: CompanyEffectSource = (company) => ({
+  overheadAnnual: getExtraMoneyCosts(company),
+})
+
 /** Money that comes in counts as costs below zero, so results and stock prices include it. */
 const groupEffects: CompanyEffectSource = ({ groupIncome }) => ({
   overheadAnnual: groupIncome ? -groupIncome.profit - groupIncome.supply - groupIncome.contracts : 0,
@@ -82,6 +87,7 @@ const EFFECT_SOURCES = {
   fixedCosts: fixedCostEffects,
   factory: getFactoryEffects,
   management: managementEffects,
+  extraMoney: extraMoneyEffects,
   group: groupEffects,
 } satisfies Record<string, CompanyEffectSource>
 

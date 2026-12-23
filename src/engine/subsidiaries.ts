@@ -15,6 +15,7 @@ import { FIRM_ID, getAccount } from './accounts'
 import { getLastingProfit, getPlainProfit, getResults } from './company'
 import { getCompanyEffects } from './companyEffects'
 import { readCurve } from './decision'
+import { runExtraMoney, withoutExtraMoney } from './extraMoney'
 import { getMainCompany } from './factory'
 import { getOwnFreightAnnual } from './freight'
 import { getNeed } from './goods'
@@ -153,7 +154,8 @@ export function getTakeoverOffers(state: GameState, relation: Relation): Takeove
  * What selling a subsidiary brings now. Buyers pay no more for its profit than the owner
  * did, or it would be free money to buy a stock that is cheap for its sector.
  */
-export function getSaleValue(state: GameState, company: CompanyState): number {
+export function getSaleValue(state: GameState, sold: CompanyState): number {
+  const company = withoutExtraMoney(sold)
   const profit = getLastingProfit(state, company)
   // A mine only earns until it is empty.
   const multiple = Math.min(
@@ -265,7 +267,7 @@ export function runSubsidiaries(state: GameState, _dt: number, _mods: GameModifi
     // Only a broken save has a subsidiary without anyone to run it.
     const management =
       before.management ?? createManagement(id, before.leader, state.tick, state.tick)
-    const company = runManagement(state, { ...before, management })
+    const company = runExtraMoney(state, runManagement(state, { ...before, management }))
     changed[id] = company
     const owner = before.ownerId === null ? undefined : state.companies[before.ownerId]
     if (!owner || before.ownerId === null) continue

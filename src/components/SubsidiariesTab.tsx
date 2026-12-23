@@ -6,6 +6,7 @@ import {
   sellSubsidiary,
   sendAsCeo,
   setCeoSkillPlan,
+  setExtraMoney,
   setSupplier,
   takeOverCompany,
 } from '../engine/actions'
@@ -116,6 +117,7 @@ function Subsidiary({ company }: { company: SubsidiaryView }) {
           {company.supplies.map((supply) => (
             <Supply key={supply.goodId} companyId={id} supply={supply} />
           ))}
+          <ExtraMoney company={company} />
           <ConfirmButton
             label={`Sell ${name}`}
             onConfirm={() => gameStore.dispatch((s) => sellSubsidiary(s, id))}
@@ -240,6 +242,48 @@ function Supply({ companyId, supply }: { companyId: string; supply: SupplyView }
       >
         {isUsed ? 'Buy from others' : 'Buy here'}
       </button>
+    </div>
+  )
+}
+
+function ExtraMoney({ company }: { company: SubsidiaryView }) {
+  const { id, name, extraMoney, ceo } = company
+  const { share, options, fund, saved, lastUse } = extraMoney
+  return (
+    <div className="flex flex-col gap-3 border-t border-line pt-3 text-xs">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="max-w-prose">
+          <div className="font-semibold">Extra money</div>
+          <p className="text-muted">
+            {ceo.name} decides what it is used for, such as courses or research. A weak CEO wastes
+            a part of it.
+          </p>
+        </div>
+        <select
+          aria-label={`Extra money for ${name}`}
+          value={share}
+          onChange={(event) => {
+            const value = Number(event.target.value)
+            gameStore.dispatch((s) => setExtraMoney(s, id, value))
+          }}
+          className="rounded border border-line bg-raised px-2 py-1.5"
+        >
+          {options.map((option) => (
+            <option key={option.share} value={option.share}>
+              {option.share === 0 ? 'None' : `${formatWholeMoney(option.annual)} / year`}
+            </option>
+          ))}
+        </select>
+      </div>
+      {(share > 0 || fund > 0 || lastUse) && (
+        <dl className="grid grid-cols-2 gap-3 text-sm tabular-nums sm:grid-cols-3">
+          <Fact label="Not spent yet">{formatWholeMoney(fund)}</Fact>
+          <Fact label="Courses save / year">{formatWholeMoney(saved)}</Fact>
+          <Fact label="Last used for">
+            {lastUse ? `${lastUse.label}, ${formatWholeMoney(lastUse.amount)}` : 'Nothing yet'}
+          </Fact>
+        </dl>
+      )}
     </div>
   )
 }
