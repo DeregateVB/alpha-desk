@@ -271,7 +271,7 @@ export type StaffSkill =
   | 'valuation'
   | 'quantResearch'
 
-/** Exactly the skills that the role lists, each up to `MAX_SKILL`. */
+/** Exactly the skills that the role lists, from `MIN_SKILL` to `MAX_SKILL`. */
 export type StaffSkills = Partial<Record<StaffSkill, number>>
 
 /** Static registry entry: a kind of job. */

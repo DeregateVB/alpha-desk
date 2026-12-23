@@ -5,6 +5,7 @@ import {
   LOW_MORALE_BURNOUT,
   MAX_SKILL,
   MAX_STAFF_LEVEL,
+  MIN_SKILL,
   MORALE_BURNOUT_PENALTY,
   MORALE_DRIFT_RATE,
   MORALE_TARGET_RESTING,
@@ -62,7 +63,7 @@ function levelUp(member: StaffMember): StaffMember {
   const skills = { ...member.skills }
   for (const skill of ROLES[member.role].skills) {
     const gain = skill === primary ? PRIMARY_SKILL_GAIN_PER_LEVEL : SKILL_GAIN_PER_LEVEL
-    skills[skill] = Math.min(MAX_SKILL, (skills[skill] ?? 0) + gain)
+    skills[skill] = Math.min(MAX_SKILL, (skills[skill] ?? MIN_SKILL) + gain)
   }
   return {
     ...member,

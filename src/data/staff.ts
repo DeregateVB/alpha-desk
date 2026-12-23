@@ -38,7 +38,7 @@ export const SKILL_LABELS: Readonly<Record<StaffSkill, string>> = {
 }
 
 /**
- * Global bonus of one person at skill 100 and full output. For `...Mult` keys
+ * Global bonus of one person at top skill and full output. For `...Mult` keys
  * this is the change from 1, so -0.15 means 15% less. Offsets are absolute.
  */
 export const SKILL_BUFFS: Readonly<Record<StaffSkill, Partial<GameModifiers>>> = {

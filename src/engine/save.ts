@@ -7,6 +7,7 @@ import {
   MAX_AUTOMATION_RULES,
   MAX_SKILL,
   MAX_STAFF_LEVEL,
+  MIN_SKILL,
   TICKS_PER_DAY,
 } from '../data/config'
 import { EQUIPMENT_BY_ID } from '../data/equipment'
@@ -129,7 +130,8 @@ function hydrateSkills(raw: unknown, role: StaffRole, defaults: StaffSkills): St
   const saved = toRecord(raw)
   const skills: StaffSkills = {}
   for (const skill of ROLES[role].skills) {
-    skills[skill] = Math.min(MAX_SKILL, toNumber(saved[skill], defaults[skill] ?? 0, 0))
+    const value = toNumber(saved[skill], defaults[skill] ?? MIN_SKILL)
+    skills[skill] = Math.min(MAX_SKILL, Math.max(MIN_SKILL, value))
   }
   return skills
 }

@@ -39,7 +39,8 @@ export const EVENT_MAX_STRENGTH = 1.5
 export const JOURNAL_LENGTH = 200
 
 // Staff.
-export const MAX_SKILL = 100
+export const MIN_SKILL = 1
+export const MAX_SKILL = 99
 export const MAX_STAFF_LEVEL = 10
 export const STAFF_XP_PER_SECOND = 1
 /** XP from level n to n + 1 is this times n ^ XP_LEVEL_EXPONENT. */
@@ -73,13 +74,13 @@ export const BURNOUT_OUTPUT_LOSS = 0.5
 // Trading desk. Each trader makes one round trip per market day.
 /** Share of a trader's book that is traded each day. */
 export const DESK_DAILY_TURNOVER = 0.02
-/** Profit per round trip, before costs, at skill 100. */
+/** Profit per round trip, before costs, at top skill. */
 export const DESK_MAX_EDGE = 0.04
 /** Standard deviation of one round trip without risk control. */
 export const DESK_TRADE_VOLATILITY = 0.04
-/** Share of that swing removed at risk control 100. */
+/** Share of that swing removed at top risk control. */
 export const RISK_CONTROL_EFFECT = 0.7
-/** Extra edge from an analyst at skill 100, as a share of the trader's own. */
+/** Extra edge from an analyst at top skill, as a share of the trader's own. */
 export const RESEARCH_MAX_BOOST = 1.5
 
 // Automation.
