@@ -21,9 +21,9 @@ import { FREIGHT_NEED } from '../data/skillCurves'
 import type { CompanyState, FactoryState, FreightContract, GameState } from '../types/game'
 import type { CompanyEffects } from './companyEffects'
 import { readCurve, type Option } from './decision'
-import { getDutySkill } from './factory'
 import { getGoodPrice, getRecipe } from './goods'
 import { getFactoryModifiers } from './keyPeople'
+import { getDutySkill } from './plants'
 
 /**
  * How a factory gets its goods to the customers. A partner has as many trucks as

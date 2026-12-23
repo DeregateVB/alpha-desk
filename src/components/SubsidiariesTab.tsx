@@ -347,14 +347,14 @@ function Successors({ company }: { company: SubsidiaryView }) {
             Or send someone from your own factory. Their job there is free then.
           </p>
           <ul>
-            {company.ownPeople.map(({ slot, name, skill, job }) => (
-              <li key={slot} className="flex items-center justify-between gap-3 border-t border-line py-2">
+            {company.ownPeople.map(({ slot, siteId, name, skill, job }) => (
+              <li key={`${slot}-${siteId}`} className="flex items-center justify-between gap-3 border-t border-line py-2">
                 <span>
                   {name}, {job.toLowerCase()}, skill {Math.round(skill)}
                 </span>
                 <ConfirmButton
                   label={`Send ${name}`}
-                  onConfirm={() => gameStore.dispatch((s) => sendAsCeo(s, company.id, slot))}
+                  onConfirm={() => gameStore.dispatch((s) => sendAsCeo(s, company.id, slot, siteId))}
                   className={BUTTON}
                 >
                   Send

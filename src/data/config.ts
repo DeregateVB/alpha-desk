@@ -480,6 +480,13 @@ export const PACE_WEAR = 3
 export const PRODUCTION_INTERVAL_DAYS = 5
 /** Skill of a manager in a job on the side, as a share of their own. A person for it does better. */
 export const SIDE_JOB_SKILL = 0.9
+/** Skill of people from the main plant in a plant without a manager, as a share of their own. */
+export const AWAY_SKILL = 0.8
+/** The same again for each further plant they look after, because they have less time for each. */
+export const AWAY_STRETCH = 0.9
+/** How far the skill of someone else of the same grade can be off, and what one point does to the wage. */
+export const STAND_IN_SKILL_SPREAD = 4
+export const STAND_IN_WAGE_PER_SKILL = 0.04
 /** Experience of the people who run a factory, once it has a line. They need as much as staff. */
 export const KEY_XP_PER_DAY = 2
 export const KEY_SKILL_GAIN_PER_LEVEL = 1.5

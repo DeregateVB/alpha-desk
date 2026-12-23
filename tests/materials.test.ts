@@ -20,6 +20,7 @@ import { getControl } from '../src/engine/ownership'
 import { migrateSave } from '../src/engine/save'
 import { createInitialState } from '../src/engine/state'
 import { closeCompany } from '../src/engine/stockMarket'
+import { createTeam } from '../src/engine/plants'
 import type { CompanyState, GameState } from '../src/types/game'
 import { runDays } from './helpers'
 
@@ -47,7 +48,7 @@ const withPrice = (state: GameState, goodId: string, price: number): GameState =
 function start(cash = 1e9): GameState {
   const state = unwrap(foundCompany(createInitialState(7), 'cars', 'Peak'))
   const { id, company } = getMain(state)
-  const site = { id: 1, tierId: 'plant', status: 'open' as const, permitTick: 0, lines: 10, building: [], upgrades: [] }
+  const site = { id: 1, tierId: 'plant', status: 'open' as const, permitTick: 0, lines: 10, building: [], upgrades: [], team: createTeam() }
   const account = getAccount(state, id)
   if (!account) throw new Error('No account')
   return setAccount(
