@@ -112,8 +112,9 @@ function changeCompanies(
       const company = companies[def.id] ?? createCompany(def.name, def.company)
       companies[def.id] = {
         ...company,
-        revenueAnnual: changeFigure(
-          company.revenueAnnual,
+        // What it can sell. Its revenue follows as customers come and go.
+        demandAnnual: changeFigure(
+          company.demandAnnual,
           def.company.revenueAnnual,
           revenueMult ** event.strength,
         ),

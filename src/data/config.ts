@@ -23,8 +23,15 @@ export const BASE_FEE_RATE = 0.001
 export const BASE_SLIPPAGE_RATE = 0.0005
 
 // Market.
-/** Pull toward basePrice per year. Higher = shorter swings. */
-export const MEAN_REVERSION_PER_YEAR = 2
+/** Pull toward what investors think a stock is worth, per year. Higher = shorter swings. */
+export const MEAN_REVERSION_PER_YEAR = 5
+/**
+ * How much of a stock's volatility is pure chance. The rest has to come from causes,
+ * such as reports, events and regimes.
+ */
+export const PRICE_NOISE = 0.5
+/** Moves are remembered for about this many days, to tell what moved a price. */
+export const PRICE_MOVES_DAYS = 60
 /** Annualised volatility of the moves that all stocks share, at beta 1. */
 export const MARKET_VOLATILITY = 0.12
 export const PRICE_FLOOR_MULT = 0.05
@@ -128,6 +135,48 @@ export const QUALITY_STEP = 1
 export const MAX_QUALITY = 1_000
 /** Yearly wage of a newly hired worker at normal wages. It sets how many a company needs. */
 export const WORKER_WAGE_ANNUAL = 50_000
+
+// Growth of companies. All rates are per year.
+/** How much more the best leader sells than an average one, as a log. The worst sells less. */
+export const LEADER_STRENGTH = 0.8
+/** The same for the boldest leader, who sells more than the team may be able to deliver. */
+export const BOLD_STRENGTH = 0.65
+/** How much more a fully trusted company sells than one that nobody trusts, as a log. */
+export const TRUST_STRENGTH = 1.5
+/** Full strain in the long run leaves this much trust, as a log. */
+export const STRAIN_TRUST_LOSS = 0.8
+/** How fast customers change their minds, per year. */
+export const TRUST_SPEED = 1
+/** Average rivals that every company has besides the ones in the game. */
+export const OUTSIDE_RIVALS = 2
+/** How fast a company closes the gap to what it could sell, without a limit. */
+export const GROWTH_SPEED = 0.9
+/** Customers leave faster than new ones come. */
+export const SHRINK_SPEED = 1
+/** Shrinking causes strain too, but only this share of what growing does. */
+export const SHRINK_EFFORT = 0.3
+/** Strain from one year of growing 100% faster than the team can handle. */
+export const STRAIN_GAIN = 5
+export const STRAIN_RECOVERY = 0.6
+/** What it costs to have no trust left, as a share of the normal profit and of revenue. */
+export const TROUBLE_PROFIT_COST = 1.2
+export const TROUBLE_REVENUE_COST = 0.03
+/** Chance per year that a leader goes, plus what each year of losses or full strain adds. */
+export const LEADER_CHANGE_RATE = 0.08
+export const LEADER_FAILURE_RATE = 0.6
+/** For a company without one. Not at once, or a new game would start with one big jolt. */
+export const FIRST_LEADER_RATE = 1
+export const LEADER_SKILL_MEAN = 50
+export const LEADER_SKILL_SPREAD = 20
+
+// Reports and investors.
+export const REPORT_INTERVAL_DAYS = 63
+/** Investors expect growth to go on for this many years. That is often too hopeful. */
+export const GROWTH_HOPE_YEARS = 0.4
+/** Growth beyond this looks like a one-time thing to them. */
+export const GROWTH_HOPE_LIMIT = 0.5
+/** A report that changes the expected value by this much is news. */
+export const REPORT_NEWS_SIZE = 0.12
 
 // Officers.
 /** Days between two decisions of a department. */

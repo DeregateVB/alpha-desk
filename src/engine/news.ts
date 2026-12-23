@@ -10,6 +10,7 @@ import type {
   StockDefinition,
 } from '../types/game'
 import { getEventDefinition, isHit } from './events'
+import { getReportTone } from './investors'
 import { getAssetLabel, getMarket } from './listings'
 
 /**
@@ -119,6 +120,14 @@ const NEWS_KINDS: Partial<
     tone: REGIMES_BY_ID.get(subjectId)?.tone ?? 'mixed',
   }),
   listed: ({ targetId }, state) => ({ targetName: getNameOfId(state, targetId), tone: 'up' }),
+  report: ({ subjectId, targetId }, state) => ({
+    targetName: getNameOfId(state, targetId),
+    tone: getReportTone(subjectId),
+  }),
+  leaderChanged: ({ targetId }, state) => ({
+    targetName: getNameOfId(state, targetId),
+    tone: 'mixed',
+  }),
   bankrupt: ({ targetId }, state) => ({ targetName: getNameOfId(state, targetId), tone: 'down' }),
   delisted: ({ targetId }, state) => ({
     targetName: getNameOfId(state, targetId),

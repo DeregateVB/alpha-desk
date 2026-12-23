@@ -12,6 +12,11 @@ export interface StockForces {
   volatilityMult: number
 }
 
+export interface CombinedForces extends StockForces {
+  /** The drift of each source, to tell what moved a price. */
+  drifts: Partial<Record<ForceSourceId, number>>
+}
+
 /** Reads the state once per tick, then answers for each stock. */
 export type ForceSource = (
   state: GameState,
@@ -24,18 +29,29 @@ const regimeForces: ForceSource = (state) => {
 }
 
 /** Plug supply and demand from large orders, or the factory company, in here. */
-const FORCE_SOURCES: readonly ForceSource[] = [regimeForces, eventForces]
+const FORCE_SOURCES = {
+  regime: regimeForces,
+  events: eventForces,
+} satisfies Record<string, ForceSource>
+
+export type ForceSourceId = keyof typeof FORCE_SOURCES
+export const FORCE_SOURCE_IDS = Object.keys(FORCE_SOURCES) as ForceSourceId[]
 
 /** The only place where forces are combined. */
-export function getForces(state: GameState): (def: StockDefinition) => StockForces {
-  const sources = FORCE_SOURCES.map((source) => source(state))
+export function getForces(state: GameState): (def: StockDefinition) => CombinedForces {
+  const sources = Object.entries<ForceSource>(FORCE_SOURCES).map(
+    ([id, source]) => [id as ForceSourceId, source(state)] as const,
+  )
   return (def) => {
-    const result: StockForces = { driftAnnual: 0, volatilityMult: 1 }
-    for (const source of sources) {
+    const result: CombinedForces = { driftAnnual: 0, volatilityMult: 1, drifts: {} }
+    for (const [id, source] of sources) {
+      let drift = 0
       for (const { driftAnnual = 0, volatilityMult = 1 } of source(def)) {
-        if (Number.isFinite(driftAnnual)) result.driftAnnual += driftAnnual
+        if (Number.isFinite(driftAnnual)) drift += driftAnnual
         if (Number.isFinite(volatilityMult)) result.volatilityMult *= volatilityMult
       }
+      if (drift !== 0) result.drifts[id] = drift
+      result.driftAnnual += drift
     }
     return result
   }

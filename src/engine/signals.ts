@@ -2,12 +2,13 @@ import {
   DAYS_PER_YEAR,
   DESK_HORIZON_DAYS,
   MEAN_REVERSION_PER_YEAR,
+  PRICE_NOISE,
   TICKS_PER_DAY,
 } from '../data/config'
 import type { AssetDefinition, GameModifiers, GameState, StockDefinition } from '../types/game'
-import { getFairValue } from './company'
 import { getNetYield } from './dividends'
 import { getPendingEventMove } from './events'
+import { getDaysToReport, getExpectedValue, getNextReport } from './investors'
 import { getMarket } from './listings'
 import { getRegime, getRegimeForecast } from './macro'
 import { clampPrice } from './market'
@@ -56,20 +57,33 @@ function throughStocks(
   }
 }
 
-/** What swings around the fair value add on average: a rise gains more than a fall loses. */
+/** What swings around the expected value add on average: a rise gains more than a fall loses. */
 const getSwingGain = ({ volatility }: StockDefinition) =>
-  (volatility ** 2 * getClosedShare(2 * HORIZON_YEARS)) / (4 * MEAN_REVERSION_PER_YEAR)
+  ((PRICE_NOISE * volatility) ** 2 * getClosedShare(2 * HORIZON_YEARS)) / (4 * MEAN_REVERSION_PER_YEAR)
 
-/** A price that is off its fair value comes back over time. */
+/** A price that is off what investors expect comes back over time. */
 const readValue: Signal['read'] = (state) => {
   const readStock = (def: StockDefinition) => {
     const price = state.assets[def.id]?.price ?? def.basePrice
-    const fairValue = clampPrice(def, getFairValue(state, def))
-    return Math.log(fairValue / price) * getClosedShare(HORIZON_YEARS)
+    const expected = clampPrice(def, getExpectedValue(state, def))
+    return Math.log(expected / price) * getClosedShare(HORIZON_YEARS)
   }
   const read = throughStocks(state, readStock)
   return (def) => read(def) + (def.kind === 'stock' ? getSwingGain(def) : 0)
 }
+
+/**
+ * The next report corrects what investors think. Whoever knows the company well sees
+ * it coming, such as growth that is about to end.
+ */
+const readReports: Signal['read'] = (state) =>
+  throughStocks(state, (def) => {
+    const yearsLeft = HORIZON_YEARS - getDaysToReport(state, def) / DAYS_PER_YEAR
+    if (yearsLeft <= 0) return 0
+    const now = clampPrice(def, getExpectedValue(state, def))
+    const next = clampPrice(def, getExpectedValue(state, def, getNextReport(state, def)))
+    return Math.log(next / now) * getClosedShare(yearsLeft)
+  })
 
 /** The mood of the market lifts or drags every stock. A shift counts once in sight. */
 const readMarket: Signal['read'] = (state, mods) => {
@@ -91,6 +105,7 @@ const readIncome: Signal['read'] = (_state, mods) => (def) => getNetYield(def, m
 
 export const SIGNALS: readonly Signal[] = [
   { id: 'value', buyReason: 'Looks cheap', sellReason: 'Looks expensive', read: readValue },
+  { id: 'reports', buyReason: 'Expects a strong report', sellReason: 'Expects a weak report', read: readReports },
   { id: 'market', buyReason: 'Market is rising', sellReason: 'Market is falling', read: readMarket },
   { id: 'news', buyReason: 'Good news', sellReason: 'Bad news', read: readNews },
   { id: 'income', buyReason: 'Pays well', sellReason: 'Pays little', read: readIncome },

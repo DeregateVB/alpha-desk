@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import { STOCKS } from '../src/data/assets'
-import { getCompanyFigures } from '../src/engine/company'
+import { getCompanyFigures } from '../src/engine/investors'
 import { getCompanyDirectory, getCompanyPage } from '../src/engine/companyPage'
 import { startEvent } from '../src/engine/events'
 import { createInitialState } from '../src/engine/state'

@@ -80,7 +80,7 @@ export function goPublic(state: GameState, companyId: CompanyId): ActionResult {
   const next: GameState = {
     ...state,
     listings: { ...state.listings, added: [...state.listings.added, listing] },
-    assets: { ...state.assets, [companyId]: { price, history: [price] } },
+    assets: { ...state.assets, [companyId]: { price, history: [price], moves: {} } },
   }
   return {
     ok: true,
@@ -241,6 +241,11 @@ const settleEvents: LeavingStep = (state, { assetId }) => ({
   },
 })
 
+const settleReports: LeavingStep = (state, { assetId }) => {
+  const { [assetId]: _gone, ...reports } = state.reports
+  return { ...state, reports }
+}
+
 /** Runs last, because the other steps still need to look the stock up. */
 const removeListing: LeavingStep = (state, { assetId }) => {
   const { [assetId]: _gone, ...assets } = state.assets
@@ -265,6 +270,7 @@ const LEAVING_STEPS: readonly LeavingStep[] = [
   settleStaff,
   settleRules,
   settleEvents,
+  settleReports,
   removeListing,
 ]
 

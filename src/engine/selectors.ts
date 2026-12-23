@@ -23,6 +23,7 @@ import { ROLES } from '../data/roles'
 import { ARCHETYPES_BY_ID, SKILL_LABELS, STAFF_CANDIDATES } from '../data/staff'
 import type {
   AssetDefinition,
+  AssetState,
   AutomationRule,
   EquipmentItem,
   GameModifiers,
@@ -44,11 +45,12 @@ import type { SpriteStateKey } from '../types/sprites'
 import { FIRM_ID, getAccount, hasDrip } from './accounts'
 import { getCheckIntervalDays, planRule } from './automation'
 import { getRuleName, isSweeping } from './automationRule'
-import { getCompanyFigures } from './company'
 import { getReasonLabel, getTraderBudget } from './desk'
 import { getNetYield } from './dividends'
+import { getCompanyFigures } from './investors'
 import { getAssetLabel, getMarket } from './listings'
 import { getRegime, getRegimeForecast } from './macro'
+import type { MoveCause } from './market'
 import { getModifiers, getSourceModifiers } from './modifiers'
 import {
   countFirmStaff,
@@ -89,7 +91,9 @@ export interface MarketRow {
   history: readonly number[]
   netYield: number
   /** Null for funds. */
-  company: { marketCap: number; priceEarnings: number | null } | null
+  company: { marketCap: number; priceEarnings: number | null; growthAnnual: number } | null
+  /** What moved the price lately, the biggest cause first. */
+  reasons: readonly PriceReason[]
   dripEnabled: boolean
   shares: number
   /** Shares that no trader looks after. Only these can be sold here. */
@@ -122,6 +126,32 @@ export function getHudView(state: GameState): HudView {
   }
 }
 
+/** How each cause of a price move is called. A cause without a name is not shown. */
+const MOVE_LABELS: Record<MoveCause, string> = {
+  earnings: 'Company results',
+  market: 'Whole market',
+  sector: 'Sector',
+  chance: 'Daily trading',
+  regime: 'Market mood',
+  events: 'News',
+}
+/** Smaller moves are not worth a line. */
+const MIN_SHOWN_MOVE = 0.01
+
+export interface PriceReason {
+  label: string
+  /** 0.05 = it lifted the price by about 5%. */
+  change: number
+}
+
+/** What moved a stock lately, the biggest cause first. Funds have none of their own. */
+function getPriceReasons({ moves }: AssetState): PriceReason[] {
+  return Object.entries(MOVE_LABELS)
+    .map(([cause, label]) => ({ label, change: Math.expm1(moves[cause] ?? 0) }))
+    .filter(({ change }) => Math.abs(change) >= MIN_SHOWN_MOVE)
+    .sort((a, b) => Math.abs(b.change) - Math.abs(a.change))
+}
+
 export function getMarketRows(state: GameState): MarketRow[] {
   const mods = getModifiers(state)
   const { firm } = state.accounts
@@ -137,6 +167,7 @@ export function getMarketRows(state: GameState): MarketRow[] {
       price: asset.price,
       change: asset.price / start - 1,
       history: [...asset.history, asset.price],
+      reasons: getPriceReasons(asset),
       netYield: getNetYield(def, mods),
       company: def.kind === 'stock' ? getCompanyFigures(state, def) : null,
       dripEnabled: hasDrip(firm, def),

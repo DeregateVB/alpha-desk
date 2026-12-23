@@ -192,6 +192,14 @@ export interface DepartmentState {
   fund: number
 }
 
+/** Who runs a company, as long as nobody needs to know more about them. */
+export interface CompanyLeader {
+  /** 1 to 99. */
+  skill: number
+  /** 0 = never grows faster than the team can handle, 1 = takes every order. */
+  boldness: number
+}
+
 /**
  * Any company: the player's own, a subsidiary, a supplier or a rival. They all
  * work the same. How much detail one has depends only on what is filled in, and
@@ -204,6 +212,17 @@ export interface CompanyState {
   /** The lasting business, at normal prices and with everything running well. */
   revenueAnnual: number
   netMargin: number
+  /**
+   * What customers would buy from it per year if it was as good as its rivals. Its
+   * revenue follows, by `engine/growth.ts`.
+   */
+  demandAnnual: number
+  /** Null: nobody special. It is as good as its rivals, and never overdoes it. */
+  leader: CompanyLeader | null
+  /** Trouble from changing faster than the team can handle. 0 = none, 1 = a lot. */
+  strain: number
+  /** How much customers rely on it. 1 = fully. It follows the strain with a delay. */
+  trust: number
   lines: ProductLine[]
   /** Null: there are always just enough. */
   workers: Workforce | null
@@ -216,6 +235,18 @@ export interface AssetState {
   price: number
   /** Sampled prices, oldest first, for sparkline and % change. */
   history: number[]
+  /** What moved the price lately, as log moves by cause. Older moves fade out. */
+  moves: Record<string, number>
+}
+
+/** What a company said in its last report. Investors know no more than this. */
+export interface CompanyReport {
+  tick: number
+  revenueAnnual: number
+  /** Lasting profit at normal prices of goods, which everyone can look up. */
+  profitAnnual: number
+  /** Yearly growth of the revenue since the report before, as a log. 0.1 = about 10%. */
+  growthAnnual: number
 }
 
 export interface Holding {
@@ -273,6 +304,8 @@ export interface GameState {
   assets: Record<AssetId, AssetState>
   goods: GoodsState
   companies: Record<CompanyId, CompanyState>
+  /** By stock. One without a report yet is seen as it is. */
+  reports: Record<AssetId, CompanyReport>
   accounts: Accounts
   staff: StaffMember[]
   /** The plan that new people of a role start with. */
@@ -316,6 +349,8 @@ export interface MarketRegime {
   /** Added to the yearly log return of every stock. */
   driftAnnual: number
   volatilityMult: number
+  /** What all companies can sell, compared with normal. A little above 1 on average, because some always have trouble. */
+  demandMult: number
   /** Length in market days, drawn evenly between the two. */
   minDays: number
   maxDays: number
@@ -345,7 +380,7 @@ export interface EventEffect {
   /** Total push on the price over the whole event. -0.2 = about 20% down. */
   priceMove?: number
   volatilityMult?: number
-  /** Changes the business for good, and with it the fair value of the stock. */
+  /** Changes the business for good: what it can sell, and what it keeps of that. */
   revenueMult?: number
   marginMult?: number
   /** Pushes prices of goods while the event lasts, whatever it hits. 1.2 = 20% up. */
@@ -399,6 +434,8 @@ export type JournalKind =
   | 'listed'
   | 'delisted'
   | 'bankrupt'
+  | 'report'
+  | 'leaderChanged'
 
 /** One notable moment. News, missions and diaries can all read these. */
 export interface JournalEntry {

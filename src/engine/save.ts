@@ -32,6 +32,7 @@ import type {
   AutomationRule,
   AutomationState,
   CompanyId,
+  CompanyLeader,
   CompanyState,
   Constituent,
   DeskPosition,
@@ -506,7 +507,10 @@ function hydrateAssets(raw: unknown, { assets: all, etfs, byId }: Market): Recor
     const history = (Array.isArray(asset.history) ? asset.history : [])
       .filter((p): p is number => typeof p === 'number' && Number.isFinite(p) && p > 0)
       .slice(-HISTORY_LENGTH)
-    assets[def.id] = { price, history: history.length > 0 ? history : [price] }
+    const moves = Object.fromEntries(
+      Object.entries(toRecord(asset.moves)).filter(([, move]) => Number.isFinite(move)),
+    ) as AssetState['moves']
+    assets[def.id] = { price, history: history.length > 0 ? history : [price], moves }
   }
   for (const def of etfs) {
     const asset = assets[def.id]
@@ -563,15 +567,20 @@ function hydrateCompanies(raw: unknown, { stocks }: Market): Record<CompanyId, C
   const saved = toRecord(raw)
   const companies = createCompanies(stocks)
   for (const [id, entry] of Object.entries(saved)) {
-    const { name, ownerId, revenueAnnual, netMargin, lines, workers, departments, lossDays } =
-      toRecord(entry)
+    const { name, ownerId, revenueAnnual, netMargin, demandAnnual, leader, strain, trust } = toRecord(entry)
+    const { lines, workers, departments, lossDays } = toRecord(entry)
     const listed = Object.hasOwn(companies, id) ? companies[id] : undefined
     if (!listed && typeof name !== 'string') continue
+    const revenue = toNumber(revenueAnnual, listed?.revenueAnnual ?? 0, 0)
     companies[id] = {
       name: listed?.name ?? String(name),
       ownerId: typeof ownerId === 'string' ? ownerId : null,
-      revenueAnnual: toNumber(revenueAnnual, listed?.revenueAnnual ?? 0, 0),
+      revenueAnnual: revenue,
       netMargin: toNumber(netMargin, listed?.netMargin ?? 0),
+      demandAnnual: toNumber(demandAnnual, revenue, 0),
+      leader: isRecord(leader) ? hydrateLeader(leader) : null,
+      strain: toNumber(strain, 0, 0),
+      trust: Math.min(1, toNumber(trust, 1, 0)),
       lines: hydrateLines(lines, listed?.lines ?? []),
       workers: isRecord(workers) ? hydrateWorkers(workers) : null,
       departments: hydrateDepartments(departments),
@@ -579,6 +588,29 @@ function hydrateCompanies(raw: unknown, { stocks }: Market): Record<CompanyId, C
     }
   }
   return dropBrokenOwners(companies)
+}
+
+const hydrateLeader = ({ skill, boldness }: RawRecord): CompanyLeader => ({
+  skill: Math.min(MAX_SKILL, toNumber(skill, MIN_SKILL, MIN_SKILL)),
+  boldness: Math.min(1, toNumber(boldness, 0, 0)),
+})
+
+/** A stock without a sound report is seen as it is until the next one. */
+function hydrateReports(raw: unknown, now: number, { stocks }: Market): GameState['reports'] {
+  const saved = toRecord(raw)
+  const reports: GameState['reports'] = {}
+  for (const { id } of stocks) {
+    const { tick, revenueAnnual, profitAnnual, growthAnnual } = toRecord(saved[id])
+    const numbers = [tick, revenueAnnual, profitAnnual, growthAnnual]
+    if (!numbers.every((n) => Number.isFinite(n)) || Number(tick) > now) continue
+    reports[id] = {
+      tick: Number(tick),
+      revenueAnnual: Number(revenueAnnual),
+      profitAnnual: Number(profitAnnual),
+      growthAnnual: Number(growthAnnual),
+    }
+  }
+  return reports
 }
 
 /** People of a tier that no longer exists count as newly hired. */
@@ -670,6 +702,7 @@ function hydrate(save: RawRecord): GameState {
     assets,
     goods: hydrateGoods(save.goods),
     companies: hydrateCompanies(save.companies, market),
+    reports: hydrateReports(save.reports, tick, market),
     accounts,
     staff,
     skillPlans: hydrateSkillPlans(save.skillPlans),

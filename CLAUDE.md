@@ -49,7 +49,9 @@ Engine functions are pure: they return a new state and never mutate the one they
 | `src/engine/staffMember.ts` | Facts about one person, shared by stages, actions and UI |
 | `src/engine/office.ts` | Facts about the office and gear: seats, slots, levels, resale |
 | `src/engine/accounts.ts` | Separate pots of money |
-| `src/engine/company.ts` | The one model of every company: results, figures and fair value |
+| `src/engine/company.ts` | The one model of every company: results and fair value |
+| `src/engine/growth.ts` | Why companies grow and shrink: demand, rivals, leaders and strain |
+| `src/engine/investors.ts` | Reports, public figures and what investors expect |
 | `src/engine/companyEffects.ts` | Combines everything that makes a company run better or worse |
 | `src/engine/departments.ts`, `workforce.ts` | Officers who use a budget, and workers as numbers |
 | `src/engine/listings.ts`, `stockMarket.ts` | What can be traded now, and how companies join and leave |
@@ -81,13 +83,15 @@ Engine functions are pure: they return a new state and never mutate the one they
 1. `updateMacro`: starts the next market regime when the current one is over
 2. `processEvents`: ends events that are over and draws new ones once per market day
 3. `updateGoods`: prices of goods, once per market day
-4. `runDepartments`: officers of companies decide, once per market day
-5. `processBankruptcies`: closes companies that lost money for too long, once per market day
-6. `updateMarket`: stock prices, then ETF prices from their constituents
-7. `processDividends`: builds up dividends, then pays cash or reinvests (DRIP)
-8. `processStaff`: XP, levels, skill plans, burnout and morale, then at most one trade per trader per market day
-9. `runAutomation`: checks the rules by priority and places their orders
-10. `processUpkeep`: each account pays its salaries, rent and gear upkeep from built-up dividends, then cash, then `upkeep.unpaid`
+4. `growCompanies`: companies win and lose customers, and boards pick leaders, once per market day
+5. `runDepartments`: officers of companies decide, once per market day
+6. `processBankruptcies`: closes companies that lost money for too long, once per market day
+7. `publishReports`: companies whose turn it is report to investors, once per market day
+8. `updateMarket`: stock prices, then ETF prices from their constituents
+9. `processDividends`: builds up dividends, then pays cash or reinvests (DRIP)
+10. `processStaff`: XP, levels, skill plans, burnout and morale, then at most one trade per trader per market day
+11. `runAutomation`: checks the rules by priority and places their orders
+12. `processUpkeep`: each account pays its salaries, rent and gear upkeep from built-up dividends, then cash, then `upkeep.unpaid`
 
 - Each stage is `(state, dt, mods) => GameState`.
 - `dt` is always `TICK_DT` (1/20 s). Game speed runs more ticks and never changes `dt`.
@@ -106,8 +110,13 @@ Engine functions are pure: they return a new state and never mutate the one they
 
 ## Market model
 
-- A stock is pulled toward `getFairValue`, which follows from the company's revenue, margin and shares. All figures come from these, so they always agree. The fair value is hidden: the UI and staff may only see estimates of it.
-- Its swings are the sum of a market move (times `beta`), a sector move and its own. `volatility` is the total, so the own part is what is left.
+- Peter's rule: prices are dynamic, but never random. A fall needs a calculated cause, and a good year alone is no reason for a bad one. `tests/growth.test.ts` checks both.
+- A price moves in steps, each worked out from the one before: business (`growth.ts`), results (`company.ts`), reports and expectation (`investors.ts`), then the price (`market.ts`).
+- A stock is pulled toward `getExpectedValue`: the last report, plus growth that investors expect to go on. `getFairValue` is what the company really earns today. It is hidden: the UI shows reports, and staff may only see estimates.
+- Every company reports each `REPORT_INTERVAL_DAYS`, on different days. A surprise is news, and `HEADLINES` picks its cause.
+- Only `PRICE_NOISE` of a stock's `volatility` is pure chance. Do not raise it to make the market livelier. Add a cause.
+- `asset.moves` remembers what moved a price lately, by `MoveCause`. A new force source is included by itself and only needs a name in `MOVE_LABELS`.
+- Its swings are the sum of a market move (times `beta`), a sector move and its own. `volatility` is the total, so the own part is what is left. `PRICE_NOISE` scales all of it.
 - Anything else that pushes a stock is a `ForceSource` in `forces.ts`. Regimes and events are sources. Large orders will be.
 - To change a business for good, change `state.companies`. The price follows by itself.
 
@@ -121,6 +130,15 @@ Every company runs on the same model: the player's own, a subsidiary, a supplier
 - Whatever makes a company better or worse is a `CompanyEffectSource` in `companyEffects.ts`. The lowest `capacity` sets the output, and `getBottleneck` names it.
 - `ownerId` is the only thing a takeover changes. Use `changeOwner` and `getControl`, and never compare owners by hand.
 - Results do not reach an account yet, because nobody owns a company in the game. The stage that pays them out goes after `runDepartments`, and pays into the company's own account.
+
+**Growth.** Once a day `growCompanies` compares what a company could sell with its revenue, which follows.
+
+- `demandAnnual` is what it could sell if it was as good as its rivals. Events change it for good, and so will new sites and markets. The regime scales it for everyone.
+- `STRENGTH_SOURCES` say what wins customers from the other companies of the same industry: the leader's skill and boldness, and trust. Quality, prices and a brand are one entry each.
+- A team can handle only so much change per year (`HANDLED_GROWTH`, by skill). Anything above adds `strain`, and `trust` follows it with a delay. Lost trust costs money and customers. So fast growth looks great at first, then takes itself back.
+- `leader` is only a skill and a boldness for now. A board replaces its leader now and then, and much sooner when there is trouble. Later this is where the CEO goes. With `null` a company is average and never overdoes it.
+- The leader of a company that belongs to the player is never replaced by itself.
+- Nothing founds companies yet, so failures are tuned to be rare: about one listed company in 150 market years. Make them more common once new ones appear.
 
 **Goods.** The inputs of a good are its recipe. Once a day its price follows its costs (`passOn`, `delayDays`) and the pushes in `goodsMarket.ts`. A stock only counts `GOOD_PRICE_PERSISTENCE` of an unusual price, because most of it passes. Events push goods with `goodPrices`.
 
@@ -148,8 +166,8 @@ Where the next parts go:
 | Logistics, research, repairs | A department each, and an effect source if it changes the results |
 | Research speed by company size | The value of the options in the research department |
 | Machines, sites, night shifts | An effect source with a `capacity` |
-| Brand | A field on the company and an effect that raises prices. Add that key to `CompanyEffects` |
-| CEO and style | A field on the company. The CEO's skill picks the officers |
+| Brand | A field on the company, a source in `STRENGTH_SOURCES`, and an effect that raises prices. Add that key to `CompanyEffects` |
+| CEO and style | `leader` on the company. The CEO's skill picks the officers |
 | Limited workers per region | A limit in the options of the hiring department |
 | Price per quality level | `GoodState`, read through `getGoodPrice` |
 | Demand of companies for goods | A push source in `goodsMarket.ts` |
@@ -233,7 +251,7 @@ A bonus for a system that is not in the game yet is marked `dormant` in `BONUS_I
 
 ## Market regimes
 
-- `REGIMES` in `src/data/regimes.ts` is a cycle: each regime names the next. It sets a drift and a volatility multiplier for all stocks.
+- `REGIMES` in `src/data/regimes.ts` is a cycle: each regime names the next. It sets a drift and a volatility multiplier for all stocks, and how much all companies can sell.
 - Drift times average length should cancel out over a full cycle.
 - `state.macro.shiftTick` is the hidden truth. Rules and the UI must go through `getRegimeForecast`, which shows a shift only within `macroLeadTimeTicks`.
 
