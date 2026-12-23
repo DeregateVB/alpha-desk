@@ -56,6 +56,7 @@ Engine functions are pure: they return a new state and never mutate the one they
 | `src/engine/market.ts`, `dividends.ts`, `staff.ts`, `upkeep.ts` | Working stages |
 | `src/engine/realTime.ts` | Turns market time into the real time that the player sees |
 | `src/engine/desk.ts` | Trades that traders make on their own, called by `processStaff` |
+| `src/engine/focus.ts` | What traders and analysts work on, which they choose themselves |
 | `src/engine/signals.ts` | What there is to know about an asset before trading it |
 | `src/engine/positions.ts` | Which shares a trader looks after, and which are the player's |
 | `src/engine/riskOffice.ts` | The risk officer: which trades to close, and what may not be bought again for a while |
@@ -107,10 +108,12 @@ Engine functions are pure: they return a new state and never mutate the one they
 | `src/engine/briefing.ts`, `briefingView.ts` | The report for a player who comes back: when it opens and what it compares with, and what it says |
 | `src/engine/afk.ts` | AFK mode: what goes on while the player is away, and what it brings |
 | `src/engine/devMode.ts` | Dev mode, and the speeds that the player can pick |
+| `src/engine/worlds.ts` | Which worlds and tabs there are, and which tab belongs where |
 | `src/engine/switches.ts`, `switchList.ts` | Turns features and single entries off, and the names of all that can be |
 | `src/engine/tips.ts` | Analysts who follow the news: early tips, opinions and rumours |
 | `src/engine/companyPage.ts` | What the player can look up about a company |
 | `src/engine/influence.ts`, `happenings.ts` | Who had a part in what somebody else did, and the line about what just happened |
+| `src/engine/teamWorth.ts` | What the people of a factory are worth to it, for leaders who hire and for the player |
 | `src/engine/decision.ts` | How skill turns options into a choice |
 | `src/engine/minds.ts` | People with minds of their own: what the player asks them for, and how far they trust the player |
 | `src/engine/person.ts` | Bonuses of one person |
@@ -163,17 +166,18 @@ Engine functions are pure: they return a new state and never mutate the one they
 20. `updateMarket`: stock prices, then ETF prices from their constituents
 21. `processDividends`: builds up dividends, then pays cash or reinvests (DRIP)
 22. `runHousekeeping`: cleaners come and go, and the office gets cleaner or dirtier, once per market day
-23. `processStaff`: XP, levels, skill plans, burnout and morale, lessons and good days, then risk officers and at most one trade per trader per market day
-24. `awardItems`: counts what people went through, and hands out personal items, once per market day
-25. `updateRecruits`: recruits leave and arrive, once per market day
-26. `updateInsight`: people at work show more of themselves, and HR talks to someone, once per market day
-27. `runAutomation`: checks the rules by priority and places their orders
-28. `processUpkeep`: each account pays its salaries, rent, cleaners and gear upkeep from built-up dividends, then cash, then `upkeep.unpaid`
-29. `runFund`: the hedge fund pays fees and investors who leave, once per market day, and reports each quarter
-30. `runClients`: jobs for clients end, and clients come and go, once per market day
-31. `followPath`: notes which milestones and stages the firm has reached, once per market day
-32. `repayRescue`: a recovered firm pays back its rescue loan, once per market day
-33. `trackPace`: remembers what each person earns lately, for AFK mode, once per market day
+23. `chooseFocus`: traders and analysts pick what they work on, once per market day
+24. `processStaff`: XP, levels, skill plans, burnout and morale, lessons and good days, then risk officers and at most one trade per trader per market day
+25. `awardItems`: counts what people went through, and hands out personal items, once per market day
+26. `updateRecruits`: recruits leave and arrive, once per market day
+27. `updateInsight`: people at work show more of themselves, and HR talks to someone, once per market day
+28. `runAutomation`: checks the rules by priority and places their orders
+29. `processUpkeep`: each account pays its salaries, rent, cleaners and gear upkeep from built-up dividends, then cash, then `upkeep.unpaid`
+30. `runFund`: the hedge fund pays fees and investors who leave, once per market day, and reports each quarter
+31. `runClients`: jobs for clients end, and clients come and go, once per market day
+32. `followPath`: notes which milestones and stages the firm has reached, once per market day
+33. `repayRescue`: a recovered firm pays back its rescue loan, once per market day
+34. `trackPace`: remembers what each person earns lately, for AFK mode, once per market day
 
 In AFK mode `runAfkTick` runs instead of all of these.
 
@@ -193,6 +197,17 @@ In AFK mode `runAfkTick` runs instead of all of these.
 - P/E stays the usual number, because players know it from real markets.
 - Rules keep market days in the save, and the fields show them as seconds. That only works while a market day is one second.
 - `tests/realTime.test.ts` looks for calendar words in the code of the game.
+
+## Worlds and tabs
+
+- Peter's rule: the trading firm and the company are two worlds that share no money. The player looks at one at a time and sees only its tabs, people and numbers.
+- `src/data/tabs.ts` is the only list of worlds and tabs. `src/components/screens.tsx` says what each tab shows, and `src/engine/worlds.ts` answers which tab belongs where. `App.tsx` names no tab except those that a notice opens.
+- What belongs to nobody, such as news and the companies to look up, has `EVERYWHERE` as its worlds.
+- `openTab` of `Navigation` also changes the world if it has to, so anything can send the player to any tab.
+- The header shows the numbers of the open world, from `STATS` in `TopHud.tsx`. Never show money of one world in the other.
+- A tab of every world gets `world` and shows only what belongs to it, such as the news without the firm's analysts.
+- The briefing speaks about the open world: `world` on `FIGURES` and `HIGHLIGHT_KINDS`, and the tab of a decision. It only counts what waits in the other one.
+- A third world is one entry in `WORLDS` and one in `STATS`.
 
 ## Accounts
 
@@ -433,7 +448,7 @@ Where the next parts go:
 - A closed game stands still, and a background tab goes on. So the briefing covers the time since the player closed the last one (`briefing.look`). It opens after `BRIEFING_MIN_DAYS`: in a new visit since that look, and in a background tab since the player left.
 - It only reads the game. Each part is a list: `FIGURES` for the numbers, `HIGHLIGHT_KINDS` for journal entries and `DECISIONS` for what needs the player, both in order of importance. A new system adds one entry. A decision names the tab to open, and goes away by itself once it is done.
 - Highlights come from the journal, which keeps `JOURNAL_LENGTH` entries. After a very long time they only cover the end of it, while figures and people cover all of it.
-- To remove it, delete the two files, `Briefing.tsx`, the slice, `hydrateBriefing`, `closeBriefing`, `offerBriefing` in `store.ts` and the `BRIEFING_...` constants. `TabId` can stay.
+- To remove it, delete the two files, `Briefing.tsx`, the slice, `hydrateBriefing`, `closeBriefing`, `offerBriefing` in `store.ts` and the `BRIEFING_...` constants.
 - Peter decided that no time passes while the game is closed. AFK mode takes that place, and its end opens the briefing.
 
 ## AFK mode
@@ -479,7 +494,8 @@ Where the next parts go:
 - Another way to help is an id in `ContributionKind`, an entry in `CONTRIBUTIONS` in `src/data/contributions.ts`, and a call where it happens. It can be deleted again: saves drop unknown kinds.
 - The line on every tab shows what mattered most in the last `HAPPENING_DAYS`. Another part of the game joins with one entry in `HAPPENING_SOURCES`.
 - To remove it, delete both engine files, the registry, `Contributions.tsx`, `JustHappened.tsx`, the slice and `parts`.
-- Not built yet: people outside `state.staff` (`hydrateInfluence` and `getTeamwork` look names up there), the risk officer's stops, trades that an analyst talked someone out of (they leave no trade behind), and the factory.
+- Not built yet: people outside `state.staff` (`hydrateInfluence` and `getTeamwork` look names up there), the risk officer's stops, trades that an analyst talked someone out of (they leave no trade behind), and moments in the factory for the line on every tab.
+- In a factory people work all the time instead of making single choices. So `getPersonWork` in `teamWorth.ts` compares the company with and without each person, by the normal rules, and the job card shows what changes. It counts only the traits that the player knows of, or it would give hidden sides away. A new effect is one entry in `WORK_EFFECTS`. Money alone would hide people such as the head of research, whose work pays off later.
 
 ## Minds and wishes
 
@@ -555,6 +571,18 @@ Levels run to 99 for everyone who learns: the staff, key people in a factory and
 - To remove one of them, delete its file, slice, role and people. For the risk officer, also the calls in `desk.ts`. For cleanliness, also the stage, the cost and the modifiers.
 - The `risk-officer` and `office-manager` scenarios check this: the first helps weak traders and costs strong ones some of their return, the second is worth the seat only in a large office.
 - Not built yet: rules of the player for the risk officer (a `mandate`), and investors who like small losses (`MOOD_SOURCES`).
+
+## Focus
+
+- Peter's rule: people choose themselves whether they work on one stock, an industry or the whole market, and better people choose better. The player only says what they would like (`suggestFocus`), which is the leaning `asked`.
+- `chooseFocus` lets each person look at it again after about `FOCUS_DAYS`. `JUDGES` says for each role what an assignment is worth. A role without an entry has no focus.
+- For a trader that is today's best chances, new ones that only a wide field brings (`FOCUS_FRESH_CHANCES`), their skill there, the risk of having few shares, and what it costs to move. For an analyst it is what traders learn from them where nobody helps yet, and the chance to find hidden gems.
+- `state.focus` holds the wish, the reason and the date. The assignment itself is on the person, so everything goes on without this file.
+- Focus has its own random numbers. On loan, the client decides.
+- `assignStaff` holds someone on one thing for good. Only tests and the balance tool use it.
+- The `focus` scenario compares the choice with staying on one thing. Good traders choose about as well as the best of these, and beginners often get lost in single stocks.
+- To remove it, delete `focus.ts`, its slice, stage, action and scenario, `asked`, and the box on the card.
+- Not built yet: character that pulls at the choice, and a desk leader who divides the market between people.
 
 ## Potential and recruits
 
@@ -753,6 +781,8 @@ Peter's rule: everything gets a hint on hover and a page in the wiki that also t
 
 ## How to add things
 
+**Tab.** Append to `TABS` in `src/data/tabs.ts` with its `worlds`, and add its screen to `SCREENS` in `src/components/screens.tsx`. To remove one, delete both, and what the compiler then finds.
+
 **Feature.** Append it to `FEATURES`, then ask for it as described in "Switches". A new registry gets a word in `SwitchKind` and a group in `SWITCH_GROUPS`.
 
 **Stock.** Append one line to `LISTED_STOCKS` in `src/data/stocks.ts`. It needs a sector from `SECTORS` and a `product` from `GOODS`. The logo comes from the sector until `public/sprites/assets/<id>.png` exists.
@@ -824,7 +854,8 @@ Peter's rule: everything gets a hint on hover and a page in the wiki that also t
 - Work on a short-lived branch: `feat/...`, `fix/...` or `chore/...`. Keep `main` playable.
 - Use Conventional Commits, such as `feat: add trader hiring`. One logical change per commit, and explain why in the body when it is not obvious.
 - Run all checks before committing, and review `git diff --staged`.
-- Right before a merge, merge `origin/main` into the branch, run `npm run build` on a clean `git status`, and wait for the `build` check on GitHub. Several people merge at the same time, and a file that was never committed only breaks the build for everyone else.
+- Right before a merge, merge the latest `origin/main` into the branch, then run `npm run build` and `npm test` on that with a clean `git status`, and wait for the `build` check on GitHub. Check the balance of whatever changes numbers. If `main` moves meanwhile, start again: two branches that each pass alone can break the build together.
+- After a merge, check that the production deployment of `alpha-desk` on Vercel is ready. If it failed, fix that before anything else, because players only get the newest version from there.
 - Keep balance changes apart from engine changes.
 - Never commit `node_modules`, `dist`, `.env` or secrets. Commit `package-lock.json`.
 - Never force-push `main`.

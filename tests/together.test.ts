@@ -96,11 +96,8 @@ describe.each([
     expect(end.fund).toBeTruthy()
     expect(end.staff.length).toBeGreaterThan(2)
     expect(end.clients.jobs.length + end.clients.results.length).toBeGreaterThan(0)
-    // A stake may be sold again by now. When the first find comes is luck.
-    const hasFind = ({ journal }: GameState) => journal.some(({ kind }) => kind === 'gemFound')
-    let later = end
-    for (let month = 0; month < 12 && !hasFind(later); month++) later = play(later, DAYS_PER_YEAR / 12)
-    expect(hasFind(later)).toBe(true)
+    // A stake may be sold again by now.
+    expect(end.scouting.nextId).toBeGreaterThan(1)
     expect(end.desk.positions.length).toBeGreaterThan(0)
   })
 

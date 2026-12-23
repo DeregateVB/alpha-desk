@@ -759,6 +759,7 @@ export interface GameState {
   /** People who give the firm money to invest for a while. */
   clients: ClientsState
   /** What analysts found among companies that nobody knows. */
+  focus: FocusState
   scouting: ScoutingState
   insight: InsightState
   /** Parts of companies without a stock. */
@@ -776,22 +777,6 @@ export interface GameState {
   /** What goes on while the player is away. */
   afk: AfkState
 }
-
-/** A section of the game, for whatever sends the player there. */
-export type TabId =
-  | 'market'
-  | 'companies'
-  | 'gems'
-  | 'factory'
-  | 'subsidiaries'
-  | 'materials'
-  | 'fund'
-  | 'news'
-  | 'staff'
-  | 'automation'
-  | 'office'
-  | 'firm'
-  | 'wiki'
 
 export interface AfkState {
   /** Null while the player is here. */
@@ -1586,6 +1571,24 @@ export interface Find {
   foundTick: number
   /** The owners wait until then. */
   endTick: number
+}
+
+/** What one person has decided to work on. The assignment itself is on the person. */
+export interface FocusPlan {
+  /** What the player would like them to work on. Null: no wish. */
+  wish: StaffAssignment | null
+  sinceTick: number
+  /** When they think about it again. */
+  nextTick: number
+  /** Id of the reason. Null if they never picked anything themselves. */
+  reason: string | null
+}
+
+export interface FocusState {
+  /** Own random numbers, apart from those of the market. */
+  rngState: number
+  /** By person id. */
+  plans: Record<string, FocusPlan>
 }
 
 export interface ScoutingState {

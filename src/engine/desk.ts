@@ -166,6 +166,14 @@ export const getDeskCapacity = (state: GameState, accountId: AccountId): number 
     .filter((member) => member.role === 'trader' && member.accountId === accountId)
     .reduce((sum, trader) => sum + getHandledMoney(trader), 0)
 
+/** The largest part of the budget that goes into one of so many assets. */
+export function getPositionShare(trader: StaffMember, assetCount: number): number {
+  const riskControl = (trader.skills.riskControl ?? MIN_SKILL) * getOutput(trader)
+  const share = readCurve(POSITION_SHARE, riskControl) * getPersonModifiers(trader).positionShareMult
+  // Someone who covers a single asset can put everything into it.
+  return Math.min(1, Math.max(share, 1 / assetCount))
+}
+
 /** Opens a position in anything the trader covers and does not hold yet. */
 const findPurchases: OrderSource = (view) => {
   const { state, mods, trader, account, positions, budget } = view
@@ -173,12 +181,7 @@ const findPurchases: OrderSource = (view) => {
   if (account.upkeep.unpaid > 0 || getOwed(state, account.id) > 0) return []
   const covered = getMarket(state).assets.filter((def) => covers(trader.assignment, def))
   const personal = getPersonModifiers(trader)
-  const riskControl = (trader.skills.riskControl ?? MIN_SKILL) * getOutput(trader)
-  // Someone who covers a single asset can put everything into it.
-  const positionShare = Math.min(
-    1,
-    Math.max(readCurve(POSITION_SHARE, riskControl) * personal.positionShareMult, 1 / covered.length),
-  )
+  const positionShare = getPositionShare(trader, covered.length)
   const money = Math.min(
     budget.limit * positionShare,
     budget.limit - budget.invested,
@@ -250,7 +253,7 @@ const findSales: OrderSource = ({
 /**
  * Sells shares of the firm that nobody looks after: those of people who left, reinvested
  * dividends, and what players of older versions bought themselves. What an automation rule
- * trades is left to the rule.
+ * trades is left to the rule. It is nobody's focus, so everybody may do it.
  */
 const findLeftovers: OrderSource = (view) => {
   const { state, account, trader } = view
@@ -259,7 +262,7 @@ const findLeftovers: OrderSource = (view) => {
   const leftovers = Object.keys(account.holdings).flatMap((assetId): DeskPosition[] => {
     const def = getMarket(state).byId.get(assetId)
     const free = getFreeHolding(state, account, assetId)
-    if (!def || !free || !covers(trader.assignment, def)) return []
+    if (!def || !free) return []
     if (free.shares * priceOf(state, assetId) < MIN_DESK_ORDER) return []
     if (state.automation.rules.some((rule) => isTradedBy(rule, account.id, def))) return []
     const { shares, costBasis } = free
@@ -329,7 +332,7 @@ function findPayoutSales(view: TraderView): Option<OrderPlan>[] {
   }))
 }
 
-const getResearchStrength = (analyst: StaffMember): number =>
+export const getResearchStrength = (analyst: StaffMember): number =>
   capChance(getEffectiveness(analyst) * getPersonModifiers(analyst).researchMult)
 
 /** An analyst closes part of the gap between the trader and top skill. */

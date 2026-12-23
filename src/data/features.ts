@@ -24,6 +24,7 @@ export const FEATURES = {
   automation: { name: 'Automation', whenOff: 'Rules place no orders.' },
   rescueLoan: { name: 'Rescue loan', whenOff: 'A broke firm gets no loan.' },
   hedgeFund: { name: 'Hedge fund', whenOff: 'No fund can be opened. An open one pays no fees and nobody joins or leaves.' },
+  ownFocus: { name: 'Own focus', whenOff: 'People stay with what they work on.' },
   clients: { name: 'Clients', whenOff: 'No new clients ask for a trader, and running jobs pause.' },
   ownCompany: { name: 'My company', whenOff: 'No company can be founded, and an own one stands still.' },
   subsidiaries: { name: 'Subsidiaries', whenOff: 'Nobody can be taken over. Subsidiaries bring their owner nothing.' },

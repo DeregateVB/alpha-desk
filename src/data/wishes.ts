@@ -38,6 +38,11 @@ export const WISHES_BY_ID: ReadonlyMap<string, WishDefinition> = new Map(
 export const LEANING_WORDS: Readonly<
   Record<LeaningId, Record<'more' | 'less', { trait: string; reason: string }>>
 > = {
+  // Always a wish of the player, never a character.
+  asked: {
+    more: { trait: 'Does what you ask', reason: 'You asked for it' },
+    less: { trait: 'Does the opposite', reason: 'You asked for it' },
+  },
   bold: {
     more: { trait: 'Takes risks', reason: 'It was a chance I had to take' },
     less: { trait: 'Is careful', reason: 'It was the safe choice' },
