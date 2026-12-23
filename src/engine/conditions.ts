@@ -17,6 +17,7 @@ import {
 import { SITE_UPGRADES_BY_ID } from '../data/siteUpgrades'
 import type { CompanyState, FactorySite, FactoryState, SiteUpgrade } from '../types/game'
 import { getDutySkill, getIndustry } from './factory'
+import { stackModifiers } from './stacking'
 import { countWorkers, getPeopleNeeded, loseWorkers } from './workforce'
 
 /**
@@ -32,18 +33,19 @@ export const getSiteUpgrades = ({ upgrades }: FactorySite): SiteUpgrade[] =>
 
 type UpgradeEffects = Required<SiteUpgrade['effects']>
 
+const NO_EFFECTS: Readonly<UpgradeEffects> = { mood: 0, dirtMult: 1, lineUpkeepMult: 1 }
+
 /** Upgrades serve the lines on their own site, so this is an average over all lines. */
 function getUpgradeEffects({ sites }: FactoryState): UpgradeEffects {
   const lines = sites.reduce((sum, site) => sum + site.lines, 0)
-  const average: UpgradeEffects = { mood: 0, dirtMult: 1, lineUpkeepMult: 1 }
+  const average = { ...NO_EFFECTS }
   if (lines === 0) return average
   for (const site of sites) {
-    let [mood, dirtMult, lineUpkeepMult] = [0, 1, 1]
-    for (const { effects } of getSiteUpgrades(site)) {
-      mood += effects.mood ?? 0
-      dirtMult *= effects.dirtMult ?? 1
-      lineUpkeepMult *= effects.lineUpkeepMult ?? 1
-    }
+    const { mood, dirtMult, lineUpkeepMult } = stackModifiers(
+      NO_EFFECTS,
+      getSiteUpgrades(site).map(({ effects }) => effects),
+      new Set(['mood'] as const),
+    )
     const share = site.lines / lines
     average.mood += share * mood
     average.dirtMult += share * (dirtMult - 1)

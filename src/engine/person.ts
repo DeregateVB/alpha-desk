@@ -1,5 +1,6 @@
 import { PERKS_BY_ID } from '../data/perks'
 import type { GameModifiers, PersonModifiers, StaffMember } from '../types/game'
+import { stackModifiers } from './stacking'
 
 /** The modifier pipeline of one person. Firm-wide bonuses are combined in `modifiers.ts`. */
 
@@ -20,17 +21,11 @@ export const BASE_PERSON_MODIFIERS: Readonly<PersonModifiers> = {
   tickerFocusMult: 1,
 }
 
-const KEYS = Object.keys(BASE_PERSON_MODIFIERS) as (keyof PersonModifiers)[]
-
 /** The only place where personal bonuses are combined. */
 export function getPersonModifiers(member: StaffMember): Readonly<PersonModifiers> {
   if (member.perks.length === 0) return BASE_PERSON_MODIFIERS
-  const result = { ...BASE_PERSON_MODIFIERS }
-  for (const id of member.perks) {
-    const modifiers = PERKS_BY_ID.get(id)?.modifiers ?? {}
-    for (const key of KEYS) result[key] *= modifiers[key] ?? 1
-  }
-  return result
+  const parts = member.perks.flatMap((id) => PERKS_BY_ID.get(id)?.modifiers ?? [])
+  return stackModifiers(BASE_PERSON_MODIFIERS, parts)
 }
 
 /** What the perks of one person do for the whole firm. */

@@ -606,3 +606,7 @@ export const SCOUT_HORIZON_YEARS = 3
 export const SCOUT_HURDLE = 0.2
 /** How good fast growing sales look. 1 = sales that grow by 50% look like 50% more to win. */
 export const SCOUT_HYPE_SCALE = 3
+
+// Bonuses. How they stack is in `stacking.ts`.
+/** Bonuses never raise a chance or a share of people above this. */
+export const MAX_CHANCE = 0.9
