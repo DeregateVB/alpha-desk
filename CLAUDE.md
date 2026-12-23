@@ -420,7 +420,10 @@ Where the next parts go:
 - `judge` is one guess, such as an analyst's price target.
 - `temptation` on an option is what it wrongly seems to be worth on top, such as a stock that just ran up. Beginners fall for it, and the best see through it.
 - `skill` on an option replaces the person's own, for example where an analyst helps.
-- Traders are the first to use it. See "Trading desk".
+- `Leanings` are what a person is drawn to, whatever it is worth. An option says in `leans` which way it goes, and `decide` takes the leanings of the person. Character and what the player asks for are both leanings, joined by `addLeanings`. So the player nudges people and never forces them.
+- `picked.reason` says what spoke for a choice most, so that people can tell why they did it.
+- Nobody has leanings yet. The first ones belong in one list of sources in a file of their own (character, and what the player asks for), so that no stage knows where a leaning comes from. A new direction is one word in `LeaningId`.
+- Everyone who decides uses this: traders, risk officers, office managers, analysts, officers of companies and CEOs. A new kind of leader does too.
 
 ## Modifier pipeline
 
@@ -588,6 +591,8 @@ A bonus for a system that is not in the game yet is marked `dormant` in `BONUS_I
 **Stock.** Append one line to `LISTED_STOCKS` in `src/data/stocks.ts`. It needs a sector from `SECTORS` and a `product` from `GOODS`. The logo comes from the sector until `public/sprites/assets/<id>.png` exists.
 
 **Fund.** Append to `ASSETS` in `src/data/assets.ts` and add its sprite. Set `kind: 'etf'` and `constituents` with weights that sum to 1 and refer to stocks only, not other ETFs. `inverse: true` makes it rise when they fall. `dividendYieldAnnual` is before the expense ratio. Existing saves pick the asset up on load. Never rename or delete a shipped id, because players would lose that holding.
+
+**Facts about what a company makes.** `getMainGood`, `getSector` and `getGoodName` in `goods.ts` are the only answers. Never sort the lines or look the industry up yourself.
 
 **Good.** Append to `GOODS` in `src/data/goods.ts` with its recipe, and `endProduct` if people buy it, then use it in other recipes or as `product` of a stock. To remove one, take it out of all three.
 
