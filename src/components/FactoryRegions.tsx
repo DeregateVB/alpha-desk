@@ -6,6 +6,7 @@ import { BonusList } from './BonusList'
 import { Seat } from './FactoryPeople'
 import { formatArea, formatDays, formatPercent, formatRate, formatWholeMoney, PER } from './format'
 import { Meter } from './Meter'
+import { Term } from './Term'
 
 const TAB =
   'rounded border border-line px-3 py-1.5 text-xs hover:bg-raised aria-pressed:border-amber aria-pressed:text-amber'
@@ -80,7 +81,7 @@ function Wishes({ regionId, mind }: { regionId: string; mind: MindView }) {
   const trend = Math.abs(deserved - trust) < 0.02 ? '' : deserved > trust ? ', rising' : ', falling'
   return (
     <li className="flex flex-col gap-3 rounded border border-line bg-panel p-4 text-xs">
-      <h4 className="text-sm font-semibold">What you ask for</h4>
+      <h4 className="text-sm font-semibold"><Term id="wishes">What you ask for</Term></h4>
       {character && <p className="text-muted">{character}.</p>}
       <div className="flex flex-wrap gap-2">
         {[{ id: null, name: 'Decide yourself' }, ...wishes].map(({ id, name }) => (
@@ -98,7 +99,7 @@ function Wishes({ regionId, mind }: { regionId: string; mind: MindView }) {
       <p className="text-muted">
         {current?.description ?? 'A free hand builds trust.'} Each new wish costs a little trust.
       </p>
-      <Meter label="Trusts you" share={trust} text={`${formatPercent(trust, 0)}${trend}`} tone="up" />
+      <Meter label="Trusts you" help="wishes" share={trust} text={`${formatPercent(trust, 0)}${trend}`} tone="up" />
       {reasons.length > 0 && (
         <ul className="flex flex-wrap gap-x-4 gap-y-1">
           {reasons.map(({ label, change }) => (

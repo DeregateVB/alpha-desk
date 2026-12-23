@@ -16,6 +16,7 @@ import {
   EXTRA_MONEY_DAYS,
   FLOAT_OPTIONS,
   LEADER_REVIEW_DAYS,
+  LEANING_STRENGTH,
   LISTING_FEE,
   LISTING_PROFIT_OF_LOAN,
   LOAN_INTEREST_ANNUAL,
@@ -44,6 +45,7 @@ import { REGIONS } from '../data/regions'
 import { SITE_TIERS } from '../data/sites'
 import { SITE_UPGRADES } from '../data/siteUpgrades'
 import { HANDLED_GROWTH, LEADERSHIP, MONEY_WELL_SPENT, RESEARCH_SPEED, SUPPLY_SAVING } from '../data/skillCurves'
+import { WISHES } from '../data/wishes'
 import { WORKER_TIERS } from '../data/workers'
 import { getMoodNotes } from '../engine/conditions'
 import { yearlyToGrowth } from '../engine/realTime'
@@ -157,7 +159,19 @@ export const COMPANY = {
     ],
     list: describe('All regions', REGIONS),
     tab: 'factory',
-    related: ['sites', 'plantTeam', 'decisions'],
+    related: ['sites', 'wishes', 'plantTeam', 'decisions'],
+  },
+  wishes: {
+    title: 'What you ask for',
+    short: 'You can ask the leader of a region for something. They keep their own mind, but the more they trust you, the more it counts.',
+    sums: [
+      'Their character and your wish both pull at every choice. A much better option still wins.',
+      `In each direction they add at most ${percent(LEANING_STRENGTH)} of what is at stake. Your wish counts only as far as they trust you.`,
+      'Trust grows if the wish suits them, or if you let them decide. It falls if the wish goes against their nature, or if you change your mind all the time.',
+    ],
+    list: describe('What you can ask for', WISHES),
+    tab: 'factory',
+    related: ['regions', 'decisions'],
   },
   plantTeam: {
     title: 'People of a factory',
