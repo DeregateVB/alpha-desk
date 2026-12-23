@@ -513,6 +513,13 @@ export interface FreightContract {
   endTick: number
 }
 
+/** Trucks that a factory bought. Those that it does not need any more wear out, so there can be a part of one. */
+export interface Fleet {
+  trucks: number
+  /** Share of the trucks needed that the officer may cover with own ones. The owner decides. */
+  limit: number
+}
+
 export interface FactoryState {
   industryId: IndustryDefinition['id']
   sites: FactorySite[]
@@ -531,6 +538,7 @@ export interface FactoryState {
   leaving: number
   /** Running contracts with the shipping partner. */
   freight: FreightContract[]
+  fleet: Fleet
   /** How fast the lines run. 1 = normal. Whoever runs production sets it. */
   pace: number
 }

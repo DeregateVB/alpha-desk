@@ -1,5 +1,7 @@
 import { RULE_TEMPLATES_BY_ID } from '../data/automation'
 import {
+  FLEET_LIMITS,
+  LOGISTICS_FIRM_FEE,
   FLOAT_OPTIONS,
   GAME_SPEEDS,
   LISTING_FEE,
@@ -99,6 +101,7 @@ import { forkRng } from './rng'
 import { findStake, getStakeSaleValue } from './stakes'
 import { createStaffMember, isValidAssignment } from './staffMember'
 import { createInitialState } from './state'
+import { createLogisticsFirm, getLogisticsFirmPlan } from './logisticsFirm'
 import { createBrand, getBrandKind } from './brand'
 import { createContract, createMine, getContractOffers, getMineCost } from './materials'
 import { closeCompany, delist, goPublic } from './stockMarket'
@@ -934,6 +937,12 @@ export function repayLoan(state: GameState, amount: number): ActionResult {
   return changeFactory(state, paid, (factory) => ({ ...factory, loan: factory.loan - paid }))
 }
 
+/** How much of its shipping the company may do with own trucks. The officer buys them. */
+export function setFleetLimit(state: GameState, limit: number): ActionResult {
+  if (!FLEET_LIMITS.includes(limit)) return fail('Pick one of the shares.')
+  return changeFactory(state, 0, (factory) => ({ ...factory, fleet: { ...factory.fleet, limit } }))
+}
+
 const NO_COMPANY = 'You do not run a company yet.'
 
 const findSite = (state: GameState, siteId: number): FactorySite | undefined =>
@@ -1221,6 +1230,17 @@ export function applyForMine(state: GameState, typeId: string): ActionResult {
   }))
 }
 
+/** Buys from a new subsidiary what nobody else is chosen for yet. */
+const buyFromNew = (main: CompanyState, id: CompanyId, company: CompanyState): CompanyState =>
+  getSupplies(main, company).reduce(
+    (owner, { goodId }) =>
+      owner.lines.some(({ suppliers }) => Object.hasOwn(suppliers, goodId)) ||
+      owner.contracts?.some((contract) => contract.goodId === goodId)
+        ? owner
+        : withSupplier(owner, goodId, id),
+    main,
+  )
+
 /** Builds what a permit allows. It is a subsidiary from the first day, with a CEO of its own. */
 export function openMine(state: GameState, claimId: number): ActionResult {
   const main = getMainCompany(state)
@@ -1236,15 +1256,27 @@ export function openMine(state: GameState, claimId: number): ActionResult {
   const mine = createMine(state, type, id, getMineCost(state, type))
   const claims = before.filter((entry) => entry !== claim)
   const { claims: _before, ...rest } = main.company
-  const linked = getSupplies(rest, mine).reduce(
-    (owner, { goodId }) =>
-      owner.lines.some(({ suppliers }) => Object.hasOwn(suppliers, goodId)) ||
-      owner.contracts?.some((contract) => contract.goodId === goodId)
-        ? owner
-        : withSupplier(owner, goodId, id),
-    rest as CompanyState,
-  )
+  const linked = buyFromNew(rest, id, mine)
   const owner = claims.length > 0 ? { ...linked, claims } : linked
   const companies = { ...paid.state.companies, [id]: { ...mine, ownerId: main.id } }
   return changeMain({ ...paid.state, companies }, () => owner)
+}
+
+// Own logistics firm ------------------------------------------------------------
+
+/** Turns all own trucks into a subsidiary that also ships for others. */
+export function foundLogisticsFirm(state: GameState): ActionResult {
+  const main = getMainCompany(state)
+  if (!main) return fail(NO_COMPANY)
+  const { trucks, problem } = getLogisticsFirmPlan(state)
+  if (problem) return fail(problem)
+  const paid = changeFactory(state, LOGISTICS_FIRM_FEE, (factory) => ({
+    ...factory,
+    fleet: { trucks: 0, limit: 0 },
+  }))
+  if (!paid.ok) return paid
+  const id = `logistics-${state.tick}`
+  const firm = createLogisticsFirm(state, id, trucks)
+  const companies = { ...paid.state.companies, [id]: { ...firm, ownerId: main.id } }
+  return changeMain({ ...paid.state, companies }, (company) => buyFromNew(company, id, firm))
 }

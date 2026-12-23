@@ -9,6 +9,7 @@ import {
   buyEquipment,
   downgradeOffice,
   fireStaff,
+  foundLogisticsFirm,
   buyLines,
   hireKeyPerson,
   setKeySkillPlan,
@@ -21,6 +22,7 @@ import {
   listOwnCompany,
   openSite,
   setRoleSkillPlan,
+  setFleetLimit,
   setDepartmentEffort,
   setMarketing,
   signContract,
@@ -303,6 +305,14 @@ export const ownMine =
     if (entry.canOpen && entry.claimId !== null) return attempt(state, openMine(state, entry.claimId))
     return entry.canApply ? attempt(state, applyForMine(state, typeId)) : state
   }
+
+/** Lets the officer buy trucks for everything, and founds a firm with them once that is possible. */
+export const ownLogistics: Player = (state) => {
+  const freight = getFactoryView(state)?.freight
+  if (!freight) return state
+  if (!freight.firm.problem) return attempt(state, foundLogisticsFirm(state))
+  return freight.fleet.limit < 1 ? attempt(state, setFleetLimit(state, 1)) : state
+}
 
 /** Always buys raw materials at a fixed price, from whoever asks for the least. */
 export const signContracts: Player = (state) =>

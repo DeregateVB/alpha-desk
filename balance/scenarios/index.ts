@@ -8,6 +8,7 @@ import { siteUpgrades } from './siteUpgrades'
 import { hedgeFund } from './hedgeFund'
 import { hiddenGems } from './hiddenGems'
 import { keyPeople } from './keyPeople'
+import { logistics } from './logistics'
 import { minesScenario } from './mines'
 import { newsTips } from './newsTips'
 import { officeTiers } from './offices'
@@ -37,6 +38,7 @@ export const SCENARIOS: readonly Scenario[] = [
   keyPeople,
   factoryTrees,
   siteUpgrades,
+  logistics,
   brands,
   subsidiaries,
   takeovers,

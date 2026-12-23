@@ -4,7 +4,6 @@ import {
   CONTRACT_OFFERS,
   CONTRACT_PRICE_WEIGHT,
   CONTRACT_SUPPLIER_SHARE,
-  FOUNDER_TALENT,
   MINE_COST_RISE,
   TICKS_PER_DAY,
 } from '../data/config'
@@ -20,15 +19,11 @@ import type {
   MineType,
   SupplyContract,
 } from '../types/game'
-import { createCompany } from './company'
 import { getCompanyEffects } from './companyEffects'
 import { getMainCompany, perDay } from './factory'
-import { findCompanyName } from './founding'
 import { getGoodPrice, getNeed } from './goods'
 import { record } from './journal'
-import { createManagement } from './management'
-import { getEntryLevel } from './research'
-import { forkRng, nextUniform } from './rng'
+import { createSubsidiary } from './newSubsidiary'
 import { closeCompany } from './stockMarket'
 
 /**
@@ -125,30 +120,16 @@ export function getMineCost(state: Pick<GameState, 'companies'>, type: MineType)
   return type.cost * (1 + MINE_COST_RISE * owned)
 }
 
-/** It starts with someone usual at the top. Has its own random numbers. */
 export function createMine(
   state: GameState,
   type: MineType,
   id: CompanyId,
   cost: number,
 ): CompanyState {
-  const { goodId, revenueAnnual, netMargin, years } = type
-  const { own } = forkRng((state.rngState ^ state.tick) >>> 0)
-  const rolls = [nextUniform(own)]
-  while (rolls.length < 3) rolls.push(nextUniform(rolls.at(-1)?.rngState ?? own))
-  const sector = GOODS.find((good) => good.id === goodId)?.sector ?? 'other'
-  const name = findCompanyName(state, sector, rolls.map(({ value }) => value)) ?? type.name
-  const plain = createCompany(name, { productId: goodId, revenueAnnual, netMargin })
-  const level = getEntryLevel(state.goods, goodId, FOUNDER_TALENT)
+  const { goodId, revenueAnnual, netMargin, years, name } = type
   return {
-    ...plain,
-    lines: plain.lines.map((line) => ({ ...line, quality: level, technology: level })),
+    ...createSubsidiary(state, id, name, { productId: goodId, revenueAnnual, netMargin }, cost),
     mine: { typeId: type.id, left: years === null ? null : years * revenueAnnual },
-    management: {
-      ...createManagement(id, null, state.tick, rolls.at(-1)?.rngState ?? own),
-      // Or building one just to sell it would be free money.
-      paidMultiple: cost / (revenueAnnual * netMargin),
-    },
   }
 }
 

@@ -1,5 +1,8 @@
 import {
+  FLEET_LIMITS,
   FLOAT_OPTIONS,
+  LOGISTICS_FIRM_DEMAND,
+  LOGISTICS_FIRM_FEE,
   MANAGER_HIRE_COST,
   MAX_STAFF_LEVEL,
   MIN_LISTING_PROFIT,
@@ -7,6 +10,10 @@ import {
   RESEARCH_EFFORTS,
   STOCK_FAME_STRENGTH,
   TRUCK_COST_ANNUAL,
+  TRUCK_FUEL,
+  TRUCK_LIFE_YEARS,
+  TRUCK_PRICE,
+  TRUCK_YARD_ANNUAL,
 } from '../data/config'
 import { GOODS_BY_ID, TRANSPORT_ID } from '../data/goods'
 import { INDUSTRIES } from '../data/industries'
@@ -30,7 +37,7 @@ import type {
 } from '../types/game'
 import { getBrandView, type BrandView } from './brandView'
 import { getAccount } from './accounts'
-import { buySiteUpgrade, listOwnCompany, removeSiteUpgrade } from './actions'
+import { buySiteUpgrade, foundLogisticsFirm, listOwnCompany, removeSiteUpgrade } from './actions'
 import { getLastingProfit, getResults } from './company'
 import { getBottleneck, getCompanyEffects, type CompanyEffectSourceId } from './companyEffects'
 import { viewProduct, type QualityView } from './companyPage'
@@ -166,10 +173,20 @@ export interface FreightView {
   price: number
   /** Trucks, as whole numbers. */
   needed: number
+  own: number
   booked: number
   spot: number
   /** For all trucks, with and without a contract. */
   costAnnual: number
+  fleet: {
+    limit: number
+    limits: readonly number[]
+    truckPrice: number
+    lifeYears: number
+    yardAnnual: number
+  }
+  /** What it takes to turn the own trucks into a firm. */
+  firm: { fee: number; salesAnnual: number; demand: number; problem: string | null }
   /** Running contracts, the next one to end first. */
   contracts: { trucks: number; rate: number; daysLeft: number }[]
 }
@@ -295,6 +312,7 @@ export function getFactoryView(state: GameState): FactoryView | null {
       { label: 'Other key people', annual: costs.keyPeople },
       { label: 'Interest', annual: costs.interest },
       { label: 'Shipping contracts', annual: freight.contractsAnnual },
+      { label: 'Own trucks', annual: freight.fleetAnnual },
       { label: 'Extra research', annual: getExtraResearch(company) },
       ...DEPARTMENTS.map(({ id: departmentId, name }) => ({
         label: `${name} budget`,
@@ -369,16 +387,39 @@ export function getFactoryView(state: GameState): FactoryView | null {
   }
 }
 
+function getFirmProblem(state: GameState): string | null {
+  const result = foundLogisticsFirm(state)
+  return result.ok ? null : result.error
+}
+
 function getFreightView(state: GameState, company: CompanyState, factory: FactoryState): FreightView {
   const price = getGoodPrice(state, TRANSPORT_ID)
   const freight = getFreight(company, factory, getCompanyEffects(company).capacity)
   return {
     price,
     needed: Math.ceil(freight.needed),
+    own: Math.round(freight.own),
     booked: freight.booked,
     spot: Math.ceil(freight.spot),
     costAnnual:
-      freight.contractsAnnual + freight.spot * SPOT_FREIGHT_PRICE * price * TRUCK_COST_ANNUAL,
+      freight.contractsAnnual +
+      freight.fleetAnnual +
+      TRUCK_COST_ANNUAL *
+        price *
+        (freight.spot * SPOT_FREIGHT_PRICE + Math.min(freight.own, freight.needed) * TRUCK_FUEL),
+    fleet: {
+      limit: factory.fleet.limit,
+      limits: FLEET_LIMITS,
+      truckPrice: TRUCK_PRICE,
+      lifeYears: TRUCK_LIFE_YEARS,
+      yardAnnual: TRUCK_YARD_ANNUAL,
+    },
+    firm: {
+      fee: LOGISTICS_FIRM_FEE,
+      salesAnnual: freight.own * TRUCK_COST_ANNUAL,
+      demand: LOGISTICS_FIRM_DEMAND,
+      problem: getFirmProblem(state),
+    },
     contracts: [...factory.freight]
       .sort((a, b) => a.endTick - b.endTick)
       .map(({ trucks, rate, endTick }) => ({ trucks, rate, daysLeft: daysUntil(state, endTick) })),
