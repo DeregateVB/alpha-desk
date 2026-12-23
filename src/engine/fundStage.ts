@@ -7,6 +7,7 @@ import {
 import type { FundReport, FundState, GameState } from '../types/game'
 import { FUND_ID, getAccount, setAccount } from './accounts'
 import { closeFund, sellUnmanaged } from './actions'
+import { getDeskCapacity } from './desk'
 import {
   getBenchmarkPrice,
   getFeesDue,
@@ -54,7 +55,9 @@ function endQuarter(state: GameState, fund: FundState): GameState {
   // Those who are already leaving have made up their minds.
   const staying = fund.units - fund.unitsLeaving
   const flow = getFlowShare([report, ...fund.reports]) * staying
-  const joining = Math.max(0, flow)
+  // Nobody pays fees for money that would only lie around.
+  const room = Math.max(0, getDeskCapacity(state, FUND_ID) / unitPrice - staying)
+  const joining = Math.min(room, Math.max(0, flow))
   const leaving = Math.max(0, -flow)
   report.joined = joining * unitPrice
   report.left = leaving * unitPrice

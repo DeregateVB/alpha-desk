@@ -51,7 +51,7 @@ export const hedgeFund: Scenario = {
   checks: [
     beats(third, alone, worth, 0, 'A good team earns more with a fund'),
     staysWithin(third, fundReturn, FUND_EXPECTED_RETURN, Infinity, 'Investors of a good team are happy'),
-    staysWithin(third, fundSize, CASH, CASH * 20, 'A good fund grows, but not without limit'),
+    staysWithin(third, fundSize, CASH, CASH * 30, 'A good fund grows, but not without limit'),
     staysWithin(empty, fundSize, -Infinity, CASH / 2, 'Investors leave a fund without people'),
     staysWithin(beginner, fundSize, -Infinity, CASH, 'A beginner cannot make a fund grow'),
     beats(alone, empty, worth, 0, 'An empty fund is not free money'),

@@ -27,7 +27,7 @@ import type {
 import { getAccount, setAccount } from './accounts'
 import { buyAsset, sellLot } from './actions'
 import { decide, readCurve, type Option } from './decision'
-import { getOwed } from './fund'
+import { getBookMult, getOwed } from './fund'
 import { getMarket, type Market } from './listings'
 import { getModifiers } from './modifiers'
 import { getPersonModifiers } from './person'
@@ -110,7 +110,11 @@ export interface TraderBudget {
 
 export function getTraderBudget(state: GameState, trader: StaffMember): TraderBudget {
   const base = ARCHETYPES_BY_ID.get(trader.archetypeId)?.bookLimit ?? 0
-  const bookLimit = base * trader.level * getPersonModifiers(trader).bookLimitMult
+  const bookLimit = 
+    base *
+    trader.level *
+    getPersonModifiers(trader).bookLimitMult *
+    getBookMult(trader.accountId)
   const invested = getPositions(state, trader.id).reduce(
     (sum, { assetId, shares }) => sum + shares * priceOf(state, assetId),
     0,
@@ -121,6 +125,12 @@ export function getTraderBudget(state: GameState, trader: StaffMember): TraderBu
   const limit = Math.min(bookLimit, trader.mandate.budgetShare * (cash + invested))
   return { invested, limit, bookLimit }
 }
+
+/** How much money of an account its traders could invest at most. */
+export const getDeskCapacity = (state: GameState, accountId: AccountId): number =>
+  state.staff
+    .filter((member) => member.role === 'trader' && member.accountId === accountId)
+    .reduce((sum, trader) => sum + getTraderBudget(state, trader).bookLimit, 0)
 
 /** Opens a position in anything the trader covers and does not hold yet. */
 const findPurchases: OrderSource = (view) => {

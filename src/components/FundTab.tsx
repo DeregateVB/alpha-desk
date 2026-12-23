@@ -115,6 +115,7 @@ function Fund({ view, error }: { view: FundView; error: string | null }) {
           <dl className="flex flex-wrap gap-x-8 gap-y-3 tabular-nums">
             <Fact label="Money of investors">{formatMoney(view.worth)}</Fact>
             <Fact label="Not invested">{formatMoney(view.cash)}</Fact>
+            <Fact label="Its traders can handle">{formatMoney(view.capacity)}</Fact>
             <Fact label="Return since opening"><Signed value={view.totalReturn} /></Fact>
             <Fact label="This quarter, before fees"><Signed value={view.quarterReturn} /></Fact>
             <Fact label="Next report">
@@ -152,7 +153,8 @@ function Team({ view }: { view: FundView }) {
       <p className="mb-3 max-w-prose text-xs text-muted">
         The fund pays the wages of its people, which lowers its return. Analysts only help traders
         of the same side. When a trader changes sides, their shares stay behind: your firm keeps
-        its shares, and the fund sells its own.
+        its shares, and the fund sells its own. A trader may handle {view.traderMoneyMult} times as
+        much money here as for your firm, because investors carry the losses.
       </p>
       {!view.hasTrader && (
         <p className="mb-3 text-sm text-down">
@@ -212,6 +214,7 @@ function Mood({ view: { mood } }: { view: FundView }) {
       <div className={PANEL}>
         <p className="mb-3 max-w-prose text-xs text-muted">
           How much money each reason brings or drives away per quarter, as a part of the fund.
+          Nobody joins while the fund has more money than its traders can handle.
         </p>
         {mood ? (
           <dl className="flex flex-wrap gap-x-8 gap-y-3 tabular-nums">

@@ -162,6 +162,11 @@ export const FUND_MANAGEMENT_FEE = 0.02
 /** Share of the gains above the best value so far. */
 export const FUND_PERFORMANCE_FEE = 0.2
 export const FUND_QUARTER_DAYS = 63
+/**
+ * How much more money a trader may handle in the fund. The firm limits what one person can
+ * lose of its own money, but investors carry the loss themselves.
+ */
+export const FUND_BOOK_MULT = 10
 /** After fees. Investors who get less look for something better. */
 export const FUND_EXPECTED_RETURN = 0.06
 /** How much beating the index fund counts, compared with the return itself. */

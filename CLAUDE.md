@@ -355,6 +355,8 @@ A bonus for a system that is not in the game yet is marked `dormant` in `BONUS_I
 - The fund's traders are normal staff with `accountId: FUND_ID`, and the desk trades for them as for the firm. The player never buys or sells here. `moveStaff` lets people change sides, and their shares stay behind. The fund sells what nobody looks after.
 - The fund pays its people's wages. They sit in the same office (`OFFICE_ACCOUNTS`).
 - Once per `FUND_QUARTER_DAYS` the firm charges every entry of `FUND_FEES`, investors get a `FundReport`, and `getFlowShare` says how much money joins or leaves. It adds up `MOOD_SOURCES`, which read the reports alone. A new fee or a new reason to join is one entry.
+- One person can handle only so much money. In the fund it is `FUND_BOOK_MULT` times as much as for the firm, because investors carry the losses. Without that, a person in the fund would bring the firm far less than at its own desk.
+- Investors never bring more than the traders can handle (`getDeskCapacity`), so the team limits how large the fund gets.
 - `getOwed` is what must be paid out. While it is more than the cash, traders of that account sell and pick what goes themselves, even at rest.
 - A good person in the fund is missing in the firm. The `hedge-fund` scenario checks that a fund pays off for a firm that gives it some of its people, and that nobody gets paid for an empty one for long.
 - Not built yet: several funds (make the slice a record by account id), fund types with their own fees and investors (a registry that `createFund` reads), and single large investors.

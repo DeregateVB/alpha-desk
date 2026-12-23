@@ -1,4 +1,5 @@
 import {
+  FUND_BOOK_MULT,
   FUND_EXPECTED_RETURN,
   FUND_MANAGEMENT_FEE,
   FUND_MIN_FIRM_WORTH,
@@ -19,6 +20,7 @@ import {
   type FundOffer,
   type MoodPart,
 } from './fund'
+import { getDeskCapacity } from './desk'
 import { getPositions } from './positions'
 import { isWorking } from './staffMember'
 
@@ -69,6 +71,8 @@ export interface FundView {
   name: string
   worth: number
   cash: number
+  /** What its traders can invest at most. Investors bring no more than that. */
+  capacity: number
   /** Of a unit since the fund opened, after wages and fees. */
   totalReturn: number
   /** So far in this quarter, before fees. */
@@ -83,6 +87,8 @@ export interface FundView {
   /** People of the firm who could work for the fund. */
   others: FundPersonView[]
   hasTrader: boolean
+  /** How much more than for the firm a trader may invest here. */
+  traderMoneyMult: number
   /** Newest first. */
   reports: FundReportView[]
 }
@@ -104,6 +110,7 @@ export function getFundView(state: GameState): FundView | null {
     name: account.name,
     worth: getFundWorth(state),
     cash: account.cash,
+    capacity: getDeskCapacity(state, FUND_ID),
     totalReturn: unitPrice - 1,
     quarterReturn: quarter.unitPrice > 0 ? unitPrice / quarter.unitPrice - 1 : 0,
     daysToReport: Math.max(0, FUND_QUARTER_DAYS - daysRun),
@@ -115,6 +122,7 @@ export function getFundView(state: GameState): FundView | null {
         : null,
     team,
     others: getPeople(FIRM_ID),
+    traderMoneyMult: FUND_BOOK_MULT,
     hasTrader: team.some(({ isTrader }) => isTrader),
     reports: reports.map(({ tick, ...report }) => ({
       ...report,
