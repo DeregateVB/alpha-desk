@@ -14,9 +14,11 @@ import { ConfirmButton } from './ConfirmButton'
 import { EquipmentCard } from './EquipmentCard'
 import { Fact } from './Fact'
 import { formatBonus, formatMinuteRate, formatMoney, formatPercent, PER } from './format'
+import { hint } from './hints'
 import { Meter } from './Meter'
 import { SlotBar } from './SlotBar'
 import { Sprite } from './Sprite'
+import { Term } from './Term'
 
 export function OfficeTab({ snapshot }: { snapshot: GameSnapshot }) {
   const view = getOfficeTabView(snapshot.state)
@@ -30,17 +32,17 @@ export function OfficeTab({ snapshot }: { snapshot: GameSnapshot }) {
 
       <div className="grid items-start gap-x-4 gap-y-8 lg:grid-cols-2">
         <section aria-labelledby="costs-heading">
-          <h2 id="costs-heading" className="mb-2 text-sm font-semibold">Running costs</h2>
+          <h2 id="costs-heading" className="mb-2 text-sm font-semibold"><Term id="runningCosts">Running costs</Term></h2>
           <CostTable view={view} />
         </section>
         <section aria-labelledby="bonuses-heading">
-          <h2 id="bonuses-heading" className="mb-2 text-sm font-semibold">Bonuses</h2>
+          <h2 id="bonuses-heading" className="mb-2 text-sm font-semibold"><Term id="bonuses">Bonuses</Term></h2>
           <BonusTable rows={view.bonusRows} />
         </section>
       </div>
 
       <section aria-labelledby="gear-heading">
-        <h2 id="gear-heading" className="mb-2 text-sm font-semibold">Gear</h2>
+        <h2 id="gear-heading" className="mb-2 text-sm font-semibold"><Term id="gear">Gear</Term></h2>
         <p className="mb-3 max-w-prose text-xs text-muted">
           Only installed gear gives bonuses and costs upkeep. Gear in storage is free to keep.
         </p>
@@ -52,7 +54,7 @@ export function OfficeTab({ snapshot }: { snapshot: GameSnapshot }) {
       </section>
 
       <section aria-labelledby="offices-heading">
-        <h2 id="offices-heading" className="mb-2 text-sm font-semibold">All offices</h2>
+        <h2 id="offices-heading" className="mb-2 text-sm font-semibold"><Term id="office">All offices</Term></h2>
         <ol className="divide-y divide-line rounded border border-line bg-panel">
           {view.tiers.map((tier) => (
             <TierRow key={tier.id} tier={tier} />
@@ -94,7 +96,7 @@ function CurrentOffice({ view }: { view: OfficeTabView }) {
         </div>
         <div>
           <Meter
-            label="Cleanliness"
+            label="Cleanliness" help="cleanliness"
             share={view.cleanliness}
             tone={view.cleanliness < 0.5 ? 'down' : 'up'}
           />
@@ -238,7 +240,7 @@ function BonusTable({ rows }: { rows: readonly BonusRow[] }) {
           {rows.map((row) => (
             <tr
               key={row.label}
-              title={row.dormant ? DORMANT_HINT : undefined}
+              {...hint(row.dormant ? DORMANT_HINT : undefined)}
               className={`border-t border-line ${row.dormant ? 'text-muted' : ''}`}
             >
               <th scope="row" className="py-1.5 text-left font-normal">

@@ -4,6 +4,7 @@ import { gameStore } from '../engine/store'
 import { BonusList } from './BonusList'
 import { ConfirmButton } from './ConfirmButton'
 import { formatMinuteRate, formatMoney, PER } from './format'
+import { hint } from './hints'
 import { Sprite } from './Sprite'
 
 const BUTTON =
@@ -52,7 +53,7 @@ export function EquipmentCard({ item }: { item: EquipmentView }) {
           <button
             type="button"
             disabled={!item.next.canBuy}
-            title={item.next.canBuy ? undefined : 'Not enough cash'}
+            {...hint(item.next.canBuy ? undefined : 'Not enough cash')}
             aria-label={`${owned ? 'Upgrade' : 'Buy'} ${item.name} for ${formatMoney(item.next.cost)}`}
             onClick={() => gameStore.dispatch((s) => buyEquipment(s, item.id))}
             className={BUY_BUTTON}
@@ -67,7 +68,7 @@ export function EquipmentCard({ item }: { item: EquipmentView }) {
             <button
               type="button"
               disabled={!item.installed && !item.fits}
-              title={!item.installed && !item.fits ? 'Not enough free slots' : undefined}
+              {...hint(!item.installed && !item.fits ? 'Not enough free slots' : undefined)}
               aria-label={`${item.installed ? 'Store' : 'Install'} ${item.name}`}
               onClick={() => gameStore.dispatch((s) => toggleEquipmentInstalled(s, item.id))}
               className={BUTTON}

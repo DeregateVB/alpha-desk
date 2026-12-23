@@ -22,7 +22,7 @@ import { EQUIPMENT } from '../data/equipment'
 import { OFFICE_TIERS } from '../data/offices'
 import { REGIMES } from '../data/regimes'
 import { ROLES } from '../data/roles'
-import { ARCHETYPES_BY_ID, SKILL_LABELS } from '../data/staff'
+import { ARCHETYPES_BY_ID, SKILL_LABELS, SKILL_NOTES } from '../data/staff'
 import { INTERNS } from '../data/traders'
 import type {
   AccountId,
@@ -264,6 +264,8 @@ export interface SkillView {
   share: number
   /** Grows fastest. */
   primary: boolean
+  /** What it is good for. */
+  note: string
 }
 
 export interface CandidateView {
@@ -541,6 +543,7 @@ function getSkillViews(person: StaffCandidate | StaffMember): SkillView[] {
       value,
       share: value / MAX_SKILL,
       primary: skill === primary,
+      note: SKILL_NOTES[skill],
     }),
   )
 }
@@ -951,7 +954,7 @@ function getPerkBonuses(perk: Perk): BonusView[] {
 }
 
 /** Skips the bonuses that `mods` does not name. */
-function getBonusViews(mods: Partial<GameModifiers>): BonusView[] {
+export function getBonusViews(mods: Partial<GameModifiers>): BonusView[] {
   return BONUS_INFO.flatMap(({ key, label, inSeconds = false, isOffset = false, dormant = false }) => {
     const value = mods[key]
     if (value === undefined) return []

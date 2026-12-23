@@ -18,10 +18,12 @@ import {
   type TraderDeskView,
 } from '../engine/selectors'
 import { gameStore } from '../engine/store'
+import { getTopic } from '../help'
 import type { AssignmentScope } from '../types/game'
 import { ConfirmButton } from './ConfirmButton'
 import { Teamwork } from './Contributions'
 import { formatMinuteRate, formatMoney, formatSigned } from './format'
+import { hint } from './hints'
 import { Growth } from './Growth'
 import { Meter } from './Meter'
 import { NumberField } from './NumberField'
@@ -30,6 +32,7 @@ import { Potential } from './Potential'
 import { SkillBars } from './SkillBars'
 import { SkillTree } from './SkillTree'
 import { Sprite } from './Sprite'
+import { Term } from './Term'
 import { Traits } from './Traits'
 
 const STATUS: Readonly<Record<StaffStatus, { text: string; className: string }>> = {
@@ -61,7 +64,7 @@ export function StaffCard({ member, options }: StaffCardProps) {
         <div className="min-w-0 grow">
           <h3 className="font-semibold">{member.name}</h3>
           <div className="text-xs text-muted">
-            {member.title}, level {member.level}
+            <Term id={getTopic(member.role)?.id}>{member.title}</Term>, <Term id="level">level {member.level}</Term>
             {member.employer && `, works for ${member.employer}`}
           </div>
           {member.personalItems.inUse.length > 0 && (
@@ -94,11 +97,12 @@ export function StaffCard({ member, options }: StaffCardProps) {
       <div className="flex flex-col gap-1.5">
         <Meter
           label="XP"
+          help="level"
           share={member.xpShare ?? 1}
           text={member.xpShare === null ? 'Max' : undefined}
         />
-        <Meter label="Morale" share={member.morale} tone="up" />
-        <Meter label="Burnout" share={member.burnout} tone={member.burnoutWarning ? 'down' : 'muted'} />
+        <Meter label="Morale" help="morale" share={member.morale} tone="up" />
+        <Meter label="Burnout" help="burnout" share={member.burnout} tone={member.burnoutWarning ? 'down' : 'muted'} />
       </div>
       <Growth
         name={member.name}
@@ -139,7 +143,7 @@ function RestToggle({ member }: { member: StaffView }) {
       aria-checked={resting}
       aria-label={`Rest ${member.name}`}
       disabled={burnedOut}
-      title={burnedOut ? 'Returns to work once recovered' : undefined}
+      {...hint(burnedOut ? 'Returns to work once recovered' : undefined)}
       onClick={() => gameStore.dispatch((s) => toggleStaffRest(s, member.id))}
       className={`${BUTTON} disabled:opacity-50 ${resting ? 'border-amber text-amber' : ''}`}
     >
@@ -192,7 +196,7 @@ function TraderDesk({ member, desk }: { member: StaffView; desk: TraderDeskView 
   return (
     <div className="flex flex-col gap-3 text-xs">
       <p>
-        <span className="font-semibold">{desk.style.name}.</span>{' '}
+        <span className="font-semibold"><Term id="style">{desk.style.name}</Term>.</span>{' '}
         <span className="text-muted">{desk.style.description}</span>
       </p>
       <div className="flex flex-wrap items-end gap-x-3 gap-y-1">
@@ -203,7 +207,7 @@ function TraderDesk({ member, desk }: { member: StaffView; desk: TraderDeskView 
           }
         />
         <span className="leading-8 text-muted tabular-nums">
-          of free cash, {formatMoney(desk.invested)} of {formatMoney(desk.limit)} invested
+          of <Term id="budget">free cash</Term>, {formatMoney(desk.invested)} of {formatMoney(desk.limit)} invested
           {desk.atBookLimit && ' (more with higher level)'}
         </span>
       </div>
@@ -261,7 +265,7 @@ function Results({ member }: { member: StaffView }) {
         )}
         {member.desk && (
           <tr className="border-t border-line text-muted">
-            <th scope="row" className="py-1 text-left font-normal">Fees, slippage and clumsy orders, included above</th>
+            <th scope="row" className="py-1 text-left font-normal"><Term id="tradingCosts">Fees, slippage and clumsy orders</Term>, included above</th>
             <td />
             <td className="py-1 text-right">{formatMoney(member.tradingCosts)}</td>
           </tr>

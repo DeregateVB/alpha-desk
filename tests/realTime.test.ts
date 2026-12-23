@@ -4,7 +4,7 @@ import { formatDays, formatGrowth, formatRate, formatYears } from '../src/compon
 import { daysToSeconds } from '../src/engine/realTime'
 
 const sources = import.meta.glob<string>(
-  ['../src/components/*.tsx', '../src/engine/*.ts', '../src/data/*.ts'],
+  ['../src/components/*.tsx', '../src/engine/*.ts', '../src/data/*.ts', '../src/help/*.ts'],
   { query: '?raw', import: 'default', eager: true },
 )
 

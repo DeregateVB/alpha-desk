@@ -196,6 +196,9 @@ const FACTS: readonly FactSource[] = [
   },
 ]
 
+/** What each figure means, for the wiki. */
+export const getFactList = () => FACTS.map(({ label, hint }) => ({ name: label, text: `${hint}.` }))
+
 /**
  * Who has a page. Today that is every company with a stock. When there are
  * companies in the background, choose here which of them can be looked up.

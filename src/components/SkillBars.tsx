@@ -11,6 +11,7 @@ export function SkillBars({ skills }: { skills: readonly SkillView[] }) {
           label={skill.label}
           share={skill.share}
           text={skill.value.toFixed(0)}
+          note={skill.note}
           tone={skill.primary ? 'amber' : 'muted'}
         />
       ))}

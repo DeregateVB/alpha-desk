@@ -1,0 +1,145 @@
+import { formatDays, formatWholeMoney, formatShareRate, PER_LONG } from '../components/format'
+import {
+  CLIENT_DISAPPOINTED_DAYS,
+  CLIENT_MONEY_PER_REPUTATION,
+  EQUIPMENT_RESALE_SHARE,
+  FIND_OPEN_DAYS,
+  FUND_BOOK_MULT,
+  FUND_MANAGEMENT_FEE,
+  FUND_MIN_FIRM_WORTH,
+  FUND_PERFORMANCE_FEE,
+  FUND_QUARTER_DAYS,
+  MAX_STAKE_OF_WORTH,
+  OFFICE_REFUND_SHARE,
+  STAKE_SALE_COST,
+} from '../data/config'
+import { CLIENT_TYPES } from '../data/clients'
+import { FIRM_MILESTONES, FIRM_STAGES } from '../data/firmStages'
+import { OFFICE_TIERS } from '../data/offices'
+import { getReputation } from '../engine/firmPath'
+import { onlyOn } from '../engine/switches'
+import { percent } from './text'
+import type { Topic } from './types'
+
+/** How the trading firm grows. */
+export const FIRM = {
+  stages: {
+    title: 'Stages of your firm',
+    short: 'The long path of your firm. Each stage opens something new, and nothing you reached is ever lost.',
+    sums: ['You move up as soon as all goals of the next stage are true at the same time.'],
+    list: {
+      title: 'All stages',
+      entries: () =>
+        FIRM_STAGES.map(({ name, description, opens }) => ({
+          name,
+          text: [description, ...opens.map((text) => `Opens: ${text}.`)].join(' '),
+        })),
+    },
+    tab: 'firm',
+    related: ['reputation', 'clients'],
+  },
+  reputation: {
+    title: 'Reputation',
+    short: 'How well known your firm is. It comes from milestones, and brings clients with more money.',
+    sums: [
+      'The points of all milestones that you have reached. Each counts once.',
+      `Every point brings clients with ${percent(CLIENT_MONEY_PER_REPUTATION)} more money.`,
+    ],
+    now: (state) => [{ label: 'Reputation', value: String(getReputation(state)) }],
+    list: {
+      title: 'All milestones',
+      entries: () =>
+        FIRM_MILESTONES.map(({ name, reputation }) => ({
+          name,
+          text: `${reputation} ${reputation === 1 ? 'point' : 'points'}`,
+        })),
+    },
+    tab: 'firm',
+    related: ['stages', 'clients'],
+  },
+  clients: {
+    title: 'Clients',
+    needs: 'feature:clients',
+    short: 'They lend you money for one trader to invest. If the trader does what they want, they pay you.',
+    more: [
+      'You pick the trader, and nothing else until the end. That trader does not trade for your firm in the meantime.',
+      'A loss is the loss of the client, not yours. But without a gain there is no pay.',
+    ],
+    sums: [`After a disappointed client the next one takes ${formatDays(CLIENT_DISAPPOINTED_DAYS)} longer to come.`],
+    list: {
+      title: 'Who comes',
+      entries: () => onlyOn('client', CLIENT_TYPES).map(({ name, description }) => ({ name, text: description })),
+    },
+    tab: 'firm',
+    related: ['reputation', 'trader'],
+  },
+  office: {
+    title: 'Office',
+    short: 'Its size sets how many people and how much gear fit in. A larger one costs more rent.',
+    sums: [`If you move to a smaller one, you get ${percent(OFFICE_REFUND_SHARE)} of the price of the old one back.`],
+    list: {
+      title: 'All offices',
+      entries: () =>
+        OFFICE_TIERS.map(({ name, staffSlots, equipmentSlots, rentPerMinute }) => ({
+          name,
+          text: `${staffSlots} seats, ${equipmentSlots} slots for gear, ${formatWholeMoney(rentPerMinute)} rent ${PER_LONG}`,
+        })),
+    },
+    tab: 'office',
+    related: ['gear', 'runningCosts', 'cleanliness'],
+  },
+  gear: {
+    title: 'Gear',
+    needs: 'feature:equipment',
+    short: 'Equipment that helps the whole firm. It only works while it stands in the office, and takes slots there.',
+    sums: [
+      'Each level shows its full effect, not what it adds to the one before.',
+      `In storage it does nothing and costs nothing. Selling returns ${percent(EQUIPMENT_RESALE_SHARE)} of what you paid.`,
+    ],
+    tab: 'office',
+    related: ['bonuses', 'office'],
+  },
+  fund: {
+    title: 'Hedge fund',
+    needs: 'feature:hedgeFund',
+    short: 'Your traders invest the money of others. The investors carry the losses, and your firm earns fees.',
+    more: [
+      `Investors trust you once your firm is worth ${formatWholeMoney(FUND_MIN_FIRM_WORTH)}.`,
+      `One trader can handle ${FUND_BOOK_MULT} times as much money here as in the firm. But a good trader in the fund is missing at your own desk.`,
+    ],
+    sums: [
+      `You get ${formatShareRate(FUND_MANAGEMENT_FEE)} of the money ${PER_LONG}, and ${percent(FUND_PERFORMANCE_FEE)} of all gains above the best value so far.`,
+      'So after a loss you earn nothing from gains until the loss is made up.',
+    ],
+    tab: 'fund',
+    related: ['investors', 'budget'],
+  },
+  investors: {
+    title: 'What investors think',
+    needs: 'feature:hedgeFund',
+    short: 'Good results bring new money into the fund, and bad ones make investors leave.',
+    sums: [
+      `They get a report every ${formatDays(FUND_QUARTER_DAYS)}. Newer reports count more.`,
+      'They look at your return after fees, and at how it compares with the index fund.',
+      'They never bring more than your traders in the fund can handle.',
+    ],
+    tab: 'fund',
+    related: ['fund'],
+  },
+  gems: {
+    title: 'Hidden gems',
+    needs: 'feature:hiddenGems',
+    short: 'Small companies that are not on the stock market. Your analysts find them, and you decide whether to invest.',
+    more: [
+      `The owners wait ${formatDays(FIND_OPEN_DAYS)} for your answer.`,
+      'You own a part until you sell it, or until the company goes public or closes.',
+    ],
+    sums: [
+      'The analyst guesses how far the company will grow. Better analysts guess better.',
+      'The trap: sales that shoot up look great, but often the team cannot keep up.',
+      `At most ${percent(MAX_STAKE_OF_WORTH)} of what your firm is worth goes into one of them. Selling costs ${percent(STAKE_SALE_COST)}.`,
+    ],
+    tab: 'gems',
+    related: ['analyst', 'growth'],
+  },
+} satisfies Record<string, Topic>

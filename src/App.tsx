@@ -10,6 +10,7 @@ import { FirstHire } from './components/FirstHire'
 import { FirmTab } from './components/FirmTab'
 import { FundTab } from './components/FundTab'
 import { GemsTab } from './components/GemsTab'
+import { HintLayer } from './components/HintLayer'
 import { JustHappened } from './components/JustHappened'
 import { MarketTab } from './components/MarketTab'
 import { MaterialsTab } from './components/MaterialsTab'
@@ -20,11 +21,13 @@ import { RescueBanner } from './components/RescueBanner'
 import { StaffTab } from './components/StaffTab'
 import { SubsidiariesTab } from './components/SubsidiariesTab'
 import { TopHud } from './components/TopHud'
+import { WikiTab } from './components/WikiTab'
 import { getAfkView } from './engine/afk'
 import { isDevMode } from './engine/devMode'
 import { isFeatureOn } from './engine/switches'
 import type { FeatureId } from './data/features'
 import type { GameSnapshot } from './engine/store'
+import type { TopicId } from './help'
 import { useGame } from './hooks/useGame'
 import type { TabId } from './types/game'
 
@@ -34,6 +37,10 @@ interface Navigation {
   companyId: string | null
   /** Shows the page of a company from anywhere, or the list for null. */
   openCompany: (id: string | null) => void
+  /** The page of the wiki. Null: the first one. */
+  topicId: TopicId | null
+  openTopic: (id: TopicId) => void
+  openTab: (id: TabId) => void
 }
 
 interface Tab {
@@ -74,6 +81,13 @@ const TABS: readonly [Tab, ...Tab[]] = [
     render: (snapshot) => <AutomationTab snapshot={snapshot} />,
   },
   { id: 'office', label: 'Office & Gear', render: (snapshot) => <OfficeTab snapshot={snapshot} /> },
+  {
+    id: 'wiki',
+    label: 'Wiki',
+    render: (snapshot, { topicId, openTopic, openTab }) => (
+      <WikiTab snapshot={snapshot} topicId={topicId} tabLabels={TAB_LABELS} onOpen={openTopic} onOpenTab={openTab} />
+    ),
+  },
 ]
 
 const TAB_LABELS = Object.fromEntries(TABS.map(({ id, label }) => [id, label])) as Record<TabId, string>
@@ -86,6 +100,12 @@ export function App() {
     setCompanyId(id)
     setActiveId('companies')
   }
+  const [topicId, setTopicId] = useState<TopicId | null>(null)
+  const openTopic = (id: TopicId) => {
+    setTopicId(id)
+    setActiveId('wiki')
+    window.scrollTo(0, 0)
+  }
   const tabs = TABS.filter(({ feature }) => !feature || isFeatureOn(feature))
   const active = tabs.find((tab) => tab.id === activeId) ?? TABS[0]
 
@@ -95,13 +115,14 @@ export function App() {
       <>
         <TopHud snapshot={snapshot} />
         <AfkPanel view={afk} />
+        <HintLayer />
       </>
     )
   }
 
   return (
     <>
-      <TopHud snapshot={snapshot} />
+      <TopHud snapshot={snapshot} onOpenWiki={() => setActiveId('wiki')} />
       <div className="mx-auto max-w-7xl px-4 pb-10">
         <NewsTicker snapshot={snapshot} onOpen={() => setActiveId('news')} />
         <JustHappened snapshot={snapshot} onOpenTab={setActiveId} />
@@ -126,9 +147,10 @@ export function App() {
             </button>
           ))}
         </nav>
-        <main>{active.render(snapshot, { companyId, openCompany })}</main>
+        <main>{active.render(snapshot, { companyId, openCompany, topicId, openTopic, openTab: setActiveId })}</main>
         {isDevMode() && <DevSwitches />}
       </div>
+      <HintLayer onOpenTopic={openTopic} />
     </>
   )
 }

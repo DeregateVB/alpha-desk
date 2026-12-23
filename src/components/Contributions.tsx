@@ -1,5 +1,6 @@
 import type { ContributionView, TeamworkView } from '../engine/influence'
 import { formatMoney, formatSigned } from './format'
+import { Term } from './Term'
 
 function Money({ value }: { value: number }) {
   const { text, className } = formatSigned(value, formatMoney)
@@ -21,11 +22,8 @@ export function Teamwork({ links }: { links: readonly TeamworkView[] }) {
   if (links.length === 0) return null
   return (
     <div className="text-xs tabular-nums">
-      <h4
-        className="mb-1 text-muted"
-        title="Changed: without the help, the trader would have missed it or decided otherwise"
-      >
-        Teamwork
+      <h4 className="mb-1 text-muted">
+        <Term id="teamwork">Teamwork</Term>
       </h4>
       <ul className="flex flex-col gap-1">
         {links.map(({ key, name, isHelped, verb, times, decisive, money }) => (
