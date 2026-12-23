@@ -6,6 +6,7 @@ import {
   HIRING_INTERVAL_DAYS,
   HIRING_STEPS,
   LINE_PACES,
+  LOGISTICS_INTERVAL_DAYS,
   PRODUCTION_INTERVAL_DAYS,
   RESEARCH_HORIZON_YEARS,
   RESEARCH_INTERVAL_DAYS,
@@ -25,9 +26,11 @@ import type {
   GameState,
 } from '../types/game'
 import { getResults } from './company'
+import { getCompanyEffects } from './companyEffects'
 import { getFactoryModifiers } from './keyPeople'
 import { decide, readCurve, type Option } from './decision'
 import { getDutySkill, getLineUpkeep } from './factory'
+import { getFreightOptions } from './freight'
 import { getDutySkill as getManagerSkill } from './management'
 import { getLineQuality, getQualityStrength } from './quality'
 import { getResearchCost, getUsualResearch } from './research'
@@ -174,6 +177,19 @@ const production: Department = {
   },
 }
 
+/** Books trucks with the shipping partner. Contracts are paid as they run, so it needs no budget. */
+const logistics: Department = {
+  id: 'logistics',
+  name: 'Logistics',
+  description: 'Ships the goods, with trucks of a partner.',
+  everyDays: LOGISTICS_INTERVAL_DAYS,
+  getOptions: (state, company) =>
+    getFreightOptions(state, company, getCompanyEffects(company).capacity).map((option) => ({
+      ...option,
+      choice: { company: { factory: option.choice }, spend: 0 },
+    })),
+}
+
 /** Saves up for the next level of technology, and decides which product gets it. */
 const research: Department = {
   id: 'research',
@@ -197,7 +213,7 @@ const research: Department = {
   },
 }
 
-export const DEPARTMENTS: readonly Department[] = [hiring, training, production, research]
+export const DEPARTMENTS: readonly Department[] = [hiring, training, production, logistics, research]
 
 /**
  * How well a department is led. In a factory that follows from who has the job, and

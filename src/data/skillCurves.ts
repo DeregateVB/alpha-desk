@@ -92,6 +92,17 @@ export const TRAINED_HIRES: SkillCurve = [
   [99, 0.9],
 ]
 
+/** Trucks that a logistics officer needs for the same goods. 1 = as planned. */
+export const FREIGHT_NEED: SkillCurve = [
+  [1, 1.35],
+  [10, 1.22],
+  [20, 1.1],
+  [30, 1.03],
+  [50, 0.96],
+  [70, 0.87],
+  [99, 0.75],
+]
+
 /** What a course costs per person under a training officer. 1 = the normal price. */
 export const COURSE_PRICE: SkillCurve = [
   [1, 1.6],

@@ -21,6 +21,7 @@ import {
   getIndustryViews,
   type DepartmentView,
   type FactoryView,
+  type FreightView,
   type IndustryView,
   type KeyPersonView,
   type KeyPostView,
@@ -154,6 +155,9 @@ function Company({ view, error, onOpenCompany }: CompanyProps) {
       </Section>
       <Section title="Sites and lines">
         <Sites view={view} />
+      </Section>
+      <Section title="Shipping">
+        <Freight freight={view.freight} />
       </Section>
       <Section title="People">
         <People view={view} />
@@ -357,6 +361,62 @@ function SiteCard({ site, line }: { site: SiteView; line: FactoryView['industry'
   )
 }
 
+function Freight({ freight }: { freight: FreightView }) {
+  const { price, needed, booked, spot, costAnnual, contracts } = freight
+  return (
+    <div className="grid rounded border border-line bg-panel text-sm lg:grid-cols-2">
+      <div className="flex flex-col gap-4 p-4">
+        <p className="max-w-prose text-xs text-muted">
+          A partner ships your goods. Dearer oil makes trucks dearer. Booked trucks keep their
+          price and are paid even if they stand still. Trucks booked on the day cost more. Whoever
+          runs your logistics decides.
+        </p>
+        <dl className="grid grid-cols-2 gap-x-6 gap-y-3 tabular-nums">
+          <Fact label="Price of transport">{formatPercent(price, 0)} of normal</Fact>
+          <Fact label="Shipping / year">{formatWholeMoney(costAnnual)}</Fact>
+        </dl>
+        <Meter
+          label="Booked trucks"
+          share={needed > 0 ? booked / needed : 0}
+          text={`${booked} / ${needed}`}
+          tone={booked > needed ? 'amber' : 'up'}
+        />
+        <p className="min-h-4 text-xs text-muted">
+          {booked > needed
+            ? `${booked - needed} more than needed.`
+            : spot > 0 && `${spot} booked on the day.`}
+        </p>
+      </div>
+      <div className="border-t border-line p-4 lg:border-t-0 lg:border-l">
+        {contracts.length > 0 ? (
+          <div className="max-h-48 overflow-y-auto">
+            <table className="w-full text-xs tabular-nums">
+              <thead className="text-muted">
+                <tr>
+                  <th scope="col" className="py-1.5 text-left font-normal">Trucks</th>
+                  <th scope="col" className="py-1.5 text-right font-normal">Price</th>
+                  <th scope="col" className="py-1.5 text-right font-normal">Ends in</th>
+                </tr>
+              </thead>
+              <tbody>
+                {contracts.map(({ trucks, rate, daysLeft }, index) => (
+                  <tr key={index} className="border-t border-line">
+                    <td className="py-1.5">{trucks}</td>
+                    <td className="py-1.5 text-right">{formatPercent(rate, 0)}</td>
+                    <td className="py-1.5 text-right">{daysLeft} days</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <p className="text-xs text-muted">No contracts yet.</p>
+        )}
+      </div>
+    </div>
+  )
+}
+
 function People({ view }: { view: FactoryView }) {
   const { manager, workers } = view
   return (
@@ -402,7 +462,7 @@ function People({ view }: { view: FactoryView }) {
         </div>
       </div>
       {manager && (
-        <ul className="grid items-start gap-4 lg:grid-cols-3">
+        <ul className="grid items-start gap-4 lg:grid-cols-2">
           {view.keyPosts.map((entry) => (
             <KeyPost key={entry.post.id} entry={entry} managerName={manager.name} />
           ))}

@@ -74,6 +74,7 @@ const BASE_FACTORY_MODIFIERS: Readonly<FactoryModifiers> = {
   trainedHiresMult: 1,
   coursePriceMult: 1,
   trainedOutputMult: 1,
+  freightNeedMult: 1,
   researchPriceMult: 1,
   catchUpPriceMult: 1,
 }

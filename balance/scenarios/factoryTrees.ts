@@ -73,6 +73,8 @@ const SITUATIONS: readonly Situation[] = [
   { slot: 'hiring', label: 'steady', factory: { ...LARGE, industryId: 'clothing', lines: 160 }, change: (company) => withTrained(fillMarket(company)) },
   { slot: 'training', label: 'new workers', factory: { ...LARGE, budget: 100_000 } },
   { slot: 'training', label: 'trained workers', factory: { ...LARGE, budget: 100_000 }, change: withTrained },
+  { slot: 'logistics', label: 'food, full market', factory: { ...LARGE, industryId: 'food', lines: 240 }, change: fillMarket },
+  { slot: 'logistics', label: 'medicine, open market', factory: { ...LARGE, industryId: 'medicine', lines: 20 } },
   { slot: 'technology', label: 'ahead of all', factory: LARGE, change: withQuality(4) },
   { slot: 'technology', label: 'far behind', factory: LARGE, change: withQuality(4), worldQuality: 12 },
 ]
