@@ -8,6 +8,7 @@ import {
 } from '../data/automation'
 import {
   BURNOUT_WARNING_LEVEL,
+  ITEM_SLOT_LEVELS,
   MAX_AUTOMATION_RULES,
   MAX_RULE_COOLDOWN_TICKS,
   MAX_SKILL,
@@ -17,6 +18,7 @@ import {
   TICKS_PER_DAY,
   TICKS_PER_SECOND,
 } from '../data/config'
+import { ITEMS_BY_ID } from '../data/items'
 import { EQUIPMENT } from '../data/equipment'
 import { OFFICE_TIERS } from '../data/offices'
 import { REGIMES } from '../data/regimes'
@@ -53,6 +55,7 @@ import { getRuleName, isSweeping } from './automationRule'
 import { getReasonLabel, getTraderBudget, getTraderStyle } from './desk'
 import { getNetYield } from './dividends'
 import { getCompanyFigures } from './investors'
+import { FEATS, getItemsInUse, getItemSlots, getPossibleItems, isInUse } from './items'
 import { getAssetLabel, getMarket } from './listings'
 import { getRegime, getRegimeForecast } from './macro'
 import type { MoveCause } from './market'
@@ -288,6 +291,7 @@ export interface StaffView {
   /** For such a job: what they do now, one line each. */
   postReport: string[]
   skillTree: SkillTreeView
+  personalItems: ItemsView
   /** Everyone of this role, such as "traders". */
   roleName: string
   salaryPerMinute: number
@@ -558,6 +562,46 @@ export function getSkillTreeView(
   }
 }
 
+/** Personal items: those the person has, and how far they are with the others. */
+export interface ItemsView {
+  /** Names of the items in use. */
+  inUse: string[]
+  slots: number
+  /** The level that brings another place. Null when there is none. */
+  nextSlotLevel: number | null
+  items: ItemView[]
+}
+
+export interface ItemView {
+  id: string
+  name: string
+  description: string
+  bonuses: BonusView[]
+  status: 'inUse' | 'stored' | 'locked'
+  /** What to do for it, and how much of it is done. */
+  task: string
+  count: number
+  goal: number
+}
+
+function getItemsView(member: StaffMember): ItemsView {
+  return {
+    inUse: getItemsInUse(member).flatMap((id) => ITEMS_BY_ID.get(id)?.name ?? []),
+    slots: getItemSlots(member.level),
+    nextSlotLevel: ITEM_SLOT_LEVELS.find((level) => level > member.level) ?? null,
+    items: getPossibleItems(member.role).map((item) => ({
+      id: item.id,
+      name: item.name,
+      description: item.description,
+      bonuses: getPerkBonuses(item),
+      status: isInUse(member, item.id) ? 'inUse' : member.items.includes(item.id) ? 'stored' : 'locked',
+      task: FEATS[item.feat].label,
+      count: Math.min(item.goal, member.feats[item.feat] ?? 0),
+      goal: item.goal,
+    })),
+  }
+}
+
 function getStaffView(state: GameState, member: StaffMember): StaffView {
   const desk = member.role === 'trader' ? getTraderDeskView(state, member) : null
   const archetype = ARCHETYPES_BY_ID.get(member.archetypeId)
@@ -593,6 +637,7 @@ function getStaffView(state: GameState, member: StaffMember): StaffView {
       getAccount(state, member.accountId)?.cash ?? 0,
       (branch) => getResetCost(member, branch),
     ),
+    personalItems: getItemsView(member),
     roleName: ROLES[member.role].plural.toLowerCase(),
     salaryPerMinute: getSalary(member),
     desk,

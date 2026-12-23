@@ -35,6 +35,8 @@ export function createStaffMember(
     potential: person.potential ?? null,
     accountId,
     perks: [],
+    items: [],
+    feats: {},
     skillPlan: [],
     level: 1,
     xp: 0,

@@ -100,6 +100,7 @@ import { DEPARTMENTS } from './departments'
 import { getEventDefinition, isValidTarget } from './events'
 import { createFactory } from './factory'
 import { CEO_ROLE } from './management'
+import { cleanItems, FEAT_IDS } from './items'
 import { MANAGER_SLOT } from './keyPeople'
 import { createFund } from './fund'
 import { clampGoodPrice, createGoods } from './goods'
@@ -264,14 +265,16 @@ function hydrateStaff(raw: unknown, accounts: Accounts, market: Market): StaffMe
     const fresh = createStaffMember(candidate)
     const record = toRecord(saved.record)
     const mandate = toRecord(saved.mandate)
+    const level = Math.min(MAX_STAFF_LEVEL, Math.floor(toNumber(saved.level, 1, 1)))
     staff.set(fresh.id, {
       ...fresh,
       accountId: toAccountId(saved.accountId, accounts),
       skills: hydrateSkills(saved.skills, fresh.role, fresh.skills),
       potential: hydratePotential(saved.potential),
-      perks: hydratePerks(saved.perks),
+      ...cleanItems(saved.items, hydratePerks(saved.perks), fresh.role, level),
+      feats: hydrateFeats(saved.feats),
       skillPlan: cleanPlan(saved.skillPlan, fresh.role),
-      level: Math.min(MAX_STAFF_LEVEL, Math.floor(toNumber(saved.level, 1, 1))),
+      level,
       xp: toNumber(saved.xp, 0, 0),
       salaryPerMinute: toNumber(saved.salaryPerMinute, fresh.salaryPerMinute, 0),
       morale: toShare(saved.morale, fresh.morale),
@@ -296,6 +299,13 @@ const hydratePerks = (raw: unknown): string[] =>
   [...new Set(Array.isArray(raw) ? raw : [])].filter(
     (id): id is string => typeof id === 'string' && PERKS_BY_ID.has(id),
   )
+
+function hydrateFeats(raw: unknown): StaffMember['feats'] {
+  const saved = toRecord(raw)
+  return Object.fromEntries(
+    FEAT_IDS.filter((id) => id in saved).map((id) => [id, toNumber(saved[id], 0, 0)]),
+  )
+}
 
 function hydrateSkillPlans(raw: unknown): GameState['skillPlans'] {
   const saved = toRecord(raw)

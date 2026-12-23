@@ -1035,6 +1035,29 @@ export interface Perk {
   companyModifiers?: Partial<CompanyModifiers>
 }
 
+/** Something at work that is counted for each person. `FEATS` in `items.ts` says how. */
+export type FeatId =
+  | 'downturnDays'
+  | 'burnouts'
+  | 'level'
+  | 'profit'
+  | 'closedTrades'
+  | 'bigWins'
+  | 'bigLosses'
+  | 'rightStories'
+  | 'rightStops'
+  | 'cleanDays'
+
+/** Static registry entry: something a person gets for what they went through. */
+export interface PersonalItem extends Perk {
+  kind: 'item'
+  /** Who can earn it. Everyone if it is missing. */
+  roles?: readonly StaffRole[]
+  /** It is earned once this feat has been counted `goal` times. */
+  feat: FeatId
+  goal: number
+}
+
 /** One step of a skill tree. */
 export interface SkillStep extends Perk {
   kind: 'skill'
@@ -1104,6 +1127,10 @@ export interface StaffMember {
   potential: StaffPotential | null
   /** Ids of the perks they have. */
   perks: string[]
+  /** Ids of all personal items they have earned. Those in use are also in `perks`. */
+  items: string[]
+  /** How often each feat happened. */
+  feats: Partial<Record<FeatId, number>>
   /** How they spend skill points on their own. */
   skillPlan: SkillPlan
   level: number

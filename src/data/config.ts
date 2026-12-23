@@ -79,6 +79,11 @@ export const NEWS_LENGTH = 30
 export const MIN_SKILL = 1
 export const MAX_SKILL = 99
 export const MAX_STAFF_LEVEL = 10
+/** Each level listed here brings a place for one more personal item. */
+export const ITEM_SLOT_LEVELS: readonly number[] = [1, 4]
+/** Return of a trade that counts as a big win or a big loss. */
+export const BIG_WIN = 0.2
+export const BIG_LOSS = 0.1
 export const STAFF_XP_PER_SECOND = 1
 /** XP from level n to n + 1 is this times n ^ XP_LEVEL_EXPONENT. */
 export const XP_BASE = 90

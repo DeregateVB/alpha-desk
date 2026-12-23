@@ -74,6 +74,7 @@ import {
   getKeyResetCost,
   MANAGER_SLOT,
 } from './keyPeople'
+import { hasFreeItemSlot, isInUse, putAway, putToUse } from './items'
 import { getMarket } from './listings'
 import { CEO_ROLE, createManagement, replaceCeo } from './management'
 import { getEntryLevel } from './research'
@@ -344,6 +345,16 @@ export function toggleStaffRest(state: GameState, staffId: string): ActionResult
   const member = state.staff.find((m) => m.id === staffId)
   if (member?.burnedOut) return fail(`${member.name} is burned out and has to recover first.`)
   return updateStaff(state, staffId, (m) => ({ ...m, resting: !m.resting }))
+}
+
+/** Puts a personal item to use, or back in the drawer. */
+export function toggleItem(state: GameState, staffId: string, itemId: string): ActionResult {
+  const member = state.staff.find((m) => m.id === staffId)
+  if (!member) return fail('Nobody by that name works here.')
+  if (!member.items.includes(itemId)) return fail(`${member.name} does not have this item.`)
+  if (isInUse(member, itemId)) return updateStaff(state, staffId, (m) => putAway(m, itemId))
+  if (!hasFreeItemSlot(member)) return fail(`${member.name} has no free place for another item.`)
+  return updateStaff(state, staffId, (m) => putToUse(m, itemId))
 }
 
 /** Learns the next step of a branch. */
