@@ -20,6 +20,7 @@ import {
 import { gameStore } from '../engine/store'
 import type { AssignmentScope } from '../types/game'
 import { ConfirmButton } from './ConfirmButton'
+import { Teamwork } from './Contributions'
 import { formatMinuteRate, formatMoney, formatSigned } from './format'
 import { Growth } from './Growth'
 import { Meter } from './Meter'
@@ -88,6 +89,7 @@ export function StaffCard({ member, options }: StaffCardProps) {
       )}
       {member.desk && <TraderDesk member={member} desk={member.desk} />}
       <Results member={member} />
+      <Teamwork links={member.teamwork} />
 
       <div className="flex flex-col gap-1.5">
         <Meter

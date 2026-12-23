@@ -109,6 +109,7 @@ Engine functions are pure: they return a new state and never mutate the one they
 | `src/engine/devMode.ts` | Dev mode, and the speeds that the player can pick |
 | `src/engine/tips.ts` | Analysts who follow the news: early tips, opinions and rumours |
 | `src/engine/companyPage.ts` | What the player can look up about a company |
+| `src/engine/influence.ts`, `happenings.ts` | Who had a part in what somebody else did, and the line about what just happened |
 | `src/engine/decision.ts` | How skill turns options into a choice |
 | `src/engine/person.ts` | Bonuses of one person |
 | `src/engine/traits.ts` | What people are born with: how it is drawn, what it costs and what the player may see |
@@ -460,6 +461,17 @@ Where the next parts go:
 - `picked.reason` says what spoke for a choice most, so that people can tell why they did it.
 - Only leaders of regions have leanings so far (`getLeaderLeanings`). More belong in one list of sources in a file of their own (character, and what the player asks for), so that no stage knows where a leaning comes from. A new direction is one word in `LeaningId`.
 - Everyone who decides uses this: traders, risk officers, office managers, analysts, officers of companies and CEOs. A new kind of leader does too.
+
+## Who helped whom
+
+- Peter's rule: the player must see what just happened, why, and who caused it. Only real numbers count. Never make up an effect to have something to show.
+- `decide` also works out what the person would have done with only their own skill and the same luck. `picked.help` says what the help did: `found`, `convinced` or `agreed`. It uses no extra random numbers, so it never changes the game.
+- A `Contribution` is one person's part in something that somebody else did. The stage keeps it with what happened, such as `parts` of a trade, and `noteContribution` adds it to `state.influence`, one entry per pair and kind. So it never grows with time.
+- An analyst's part in the money is the same share that `creditResult` gives them.
+- Another way to help is an id in `ContributionKind`, an entry in `CONTRIBUTIONS` in `src/data/contributions.ts`, and a call where it happens. It can be deleted again: saves drop unknown kinds.
+- The line on every tab shows what mattered most in the last `HAPPENING_DAYS`. Another part of the game joins with one entry in `HAPPENING_SOURCES`.
+- To remove it, delete both engine files, the registry, `Contributions.tsx`, `JustHappened.tsx`, the slice and `parts`.
+- Not built yet: people outside `state.staff` (`hydrateInfluence` and `getTeamwork` look names up there), the risk officer's stops, trades that an analyst talked someone out of (they leave no trade behind), and the factory.
 
 ## Modifier pipeline
 

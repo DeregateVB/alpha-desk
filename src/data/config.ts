@@ -172,6 +172,8 @@ export const DEFAULT_BUDGET_SHARE = 0.5
 /** Smallest purchase, in dollars. */
 export const MIN_DESK_ORDER = 100
 export const DESK_LOG_LENGTH = 40
+/** Market days for which the line about what just happened shows the same thing. */
+export const HAPPENING_DAYS = 6
 /** Share of the gap to top skill that a top analyst closes for a trader. */
 export const RESEARCH_MAX_BOOST = 0.5
 

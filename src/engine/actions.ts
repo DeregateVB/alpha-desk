@@ -88,6 +88,7 @@ import {
 import { canServe, findJobOf, getClientAssignment, getPay, getStanding, isOver } from './clients'
 import { createFund, getBenchmarkPrice, getFundOffer, payFees } from './fund'
 import { getReserveError } from './reserve'
+import { forgetInfluence } from './influence'
 import { record } from './journal'
 import {
   changeKeyPerson,
@@ -340,7 +341,7 @@ export function fireStaff(state: GameState, staffId: string): ActionResult {
     { ...free, staff: cleanLessons(free.staff.filter(({ id }) => id !== staffId)) },
     staffId,
   )
-  return ok(record(next, { kind: 'left', subjectId: member.id, label: member.name }))
+  return ok(record(forgetInfluence(next, staffId), { kind: 'left', subjectId: member.id, label: member.name }))
 }
 
 export function assignStaff(
