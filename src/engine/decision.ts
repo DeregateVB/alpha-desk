@@ -1,5 +1,6 @@
 import { LEANING_STRENGTH } from '../data/config'
 import { JUDGMENT_ERROR, NOTICE_CHANCE, TEMPTATION, type SkillCurve } from '../data/skillCurves'
+import type { HelpEffect } from '../types/game'
 import { nextGaussian, nextUniform } from './rng'
 
 /**
@@ -47,6 +48,8 @@ export interface Decision<T> {
     estimate: number
     /** What spoke for it most, so that people can tell why they did it. */
     reason: Reason
+    /** What the help behind the option's own `skill` did. Null if there was none. */
+    help: HelpEffect | null
   } | null
 }
 
@@ -105,6 +108,10 @@ export function decide<T>(
   leanings: Leanings = {},
 ): Decision<T> {
   let picked: Decision<T>['picked'] = null
+  // The same person with the same luck, but only their own skill. Help never makes anyone
+  // overlook something, so everything they see alone is among what they see with it.
+  let alone: { choice: T; estimate: number } | null = null
+  let sawAlone = false
   for (const { choice, value, scale, temptation = 0, leans = {}, skill: ownSkill = skill } of options) {
     const luck = nextUniform(rngState)
     rngState = luck.rngState
@@ -112,14 +119,25 @@ export function decide<T>(
     const tempted = temptation * readCurve(TEMPTATION, ownSkill)
     const pulls = getPulls(leans, leanings, scale)
     const guess = judge(rngState, value + tempted, scale, ownSkill)
+    const pull = pulls.reduce((sum, [, amount]) => sum + amount, 0)
+    const estimate = guess.estimate + pull
+    const isHelped = ownSkill > skill
+    const seesAlone = !isHelped || luck.value < readCurve(NOTICE_CHANCE, skill)
+    if (seesAlone) {
+      const unaided = isHelped
+        ? judge(rngState, value + temptation * readCurve(TEMPTATION, skill), scale, skill).estimate + pull
+        : estimate
+      if (unaided > (alone?.estimate ?? 0)) alone = { choice, estimate: unaided }
+    }
     rngState = guess.rngState
-    const estimate = pulls.reduce((sum, [, pull]) => sum + pull, guess.estimate)
     if (estimate <= (picked?.estimate ?? 0)) continue
     let reason: Reason = 'worth'
     let most = guess.estimate - tempted
     const others: [Reason, number][] = [['temptation', tempted], ...pulls]
-    for (const [id, pull] of others) if (pull > most) [reason, most] = [id, pull]
-    picked = { choice, estimate, reason }
+    for (const [id, amount] of others) if (amount > most) [reason, most] = [id, amount]
+    picked = { choice, estimate, reason, help: isHelped ? 'agreed' : null }
+    sawAlone = seesAlone
   }
+  if (picked?.help && alone?.choice !== picked.choice) picked.help = sawAlone ? 'convinced' : 'found'
   return { rngState, picked }
 }

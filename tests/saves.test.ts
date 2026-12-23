@@ -1,3 +1,4 @@
+import { CONTRIBUTIONS } from '../src/data/contributions'
 import { describe, expect, it, test } from 'vitest'
 import { ASSETS } from '../src/data/assets'
 import { SIZING_MODES, TRIGGERS } from '../src/data/automation'
@@ -110,6 +111,7 @@ const REGISTRIES: Record<string, readonly string[]> = {
   regimes: getIds(REGIMES),
   events: getIds(EVENTS),
   roles: Object.keys(ROLES),
+  contributions: Object.keys(CONTRIBUTIONS),
   archetypes: [...ARCHETYPES_BY_ID.keys()],
   'staff candidates': getIds(STAFF_CANDIDATES),
   perks: getIds(PERKS),

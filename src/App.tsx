@@ -10,6 +10,7 @@ import { FirstHire } from './components/FirstHire'
 import { FirmTab } from './components/FirmTab'
 import { FundTab } from './components/FundTab'
 import { GemsTab } from './components/GemsTab'
+import { JustHappened } from './components/JustHappened'
 import { MarketTab } from './components/MarketTab'
 import { MaterialsTab } from './components/MaterialsTab'
 import { NewsTab } from './components/NewsTab'
@@ -103,6 +104,7 @@ export function App() {
       <TopHud snapshot={snapshot} />
       <div className="mx-auto max-w-7xl px-4 pb-10">
         <NewsTicker snapshot={snapshot} onOpen={() => setActiveId('news')} />
+        <JustHappened snapshot={snapshot} onOpenTab={setActiveId} />
         <FindNotice snapshot={snapshot} onOpen={() => setActiveId('gems')} />
         <RescueBanner snapshot={snapshot} />
         <FirstHire snapshot={snapshot} />

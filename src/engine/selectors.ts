@@ -66,6 +66,7 @@ import {
   getXpToNextLevel,
 } from './experience'
 import { getMomentChance, MOMENT_IDS } from './moments'
+import { getTeamwork, viewContributions, type ContributionView, type TeamworkView } from './influence'
 import { getReasonLabel, getTraderBudget, getTraderStyle } from './desk'
 import { getNetYield } from './dividends'
 import { getCompanyFigures } from './investors'
@@ -318,6 +319,8 @@ export interface StaffView {
   salaryPerMinute: number
   /** Traders only. */
   desk: TraderDeskView | null
+  /** Whom they helped, and who helped them. */
+  teamwork: TeamworkView[]
   /** Lifetime result of closed trades after trading costs. */
   netAlpha: number
   tradingCosts: number
@@ -417,6 +420,8 @@ export interface TradeView {
   /** What a critical trade brought on top. 0 for a usual one. */
   critical: number
   profit: number | null
+  /** Who helped, and what it did. */
+  parts: ContributionView[]
   daysAgo: number
 }
 
@@ -519,6 +524,7 @@ export function getStaffTabView(state: GameState): StaffTabView {
       reason: getReasonLabel(trade),
       critical: trade.critical ?? 0,
       profit: trade.profit,
+      parts: viewContributions(trade.parts ?? [], trade.traderName),
       daysAgo: Math.floor((state.tick - trade.tick) / TICKS_PER_DAY),
     })),
     bonuses: getBonusViews(mods),
@@ -813,6 +819,7 @@ function getStaffView(state: GameState, member: StaffMember): StaffView {
     roleName: ROLES[member.role].plural.toLowerCase(),
     salaryPerMinute: getSalary(member),
     desk,
+    teamwork: getTeamwork(state, member.id),
     netAlpha,
     tradingCosts: record.tradingCosts,
     salaryTotal: record.salary,
