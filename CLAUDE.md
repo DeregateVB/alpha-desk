@@ -8,6 +8,7 @@ npx tsc --noEmit   # type check
 npm test           # content checks and engine tests
 npm run build      # type check + production build
 npm run balance    # play many games without the screen and report on the balance
+npm run desktop    # play in the desktop app (once: npm --prefix desktop install)
 ```
 
 All three checks must pass before every commit.
@@ -113,10 +114,12 @@ Engine functions are pure: they return a new state and never mutate the one they
 | `src/engine/stacking.ts` | How bonuses of one kind stack, for every pipeline |
 | `src/engine/actions.ts`, `trading.ts` | Player actions, trade pricing |
 | `src/engine/state.ts`, `save.ts` | New game, persistence |
+| `src/engine/saveStorage.ts` | Where saves are kept: in the browser, or as files of the desktop app |
 | `src/engine/store.ts` | Live state, game loop, autosave, snapshots |
 | `src/engine/selectors.ts` | Derived values for the UI |
 | `tests/` | Vitest. `content.test.ts` checks every registry |
 | `balance/` | Balance tool for developers. Never part of the game |
+| `desktop/` | The Windows app around the web build. Never part of the game |
 | `src/components/` | UI. `Sprite.tsx` is the only way to show a game image |
 
 ## Tick pipeline
@@ -538,6 +541,23 @@ A bonus for a system that is not in the game yet is marked `dormant` in `BONUS_I
 - Thresholds and sizes are stored in the unit the player sees: whole percents, dollars, days or shares.
 - A regime rule acts once per regime (`lastRegimeTick`). Once the next shift is in sight, the current regime no longer counts.
 - `sweepableDividends` of an account collects dividends paid as cash, only while a sweep rule is on.
+
+## Browser and desktop app
+
+- There is one game. Vercel builds `main` for the browser, and `desktop/` puts the same `dist` into an Electron window. Never write a feature for only one of them.
+- `window.alphaDeskApp` is all that the app offers the game, and `preload.cjs` is its only source. It holds `saves` for now. Everything else must work without it. More of it, such as Steam achievements, would be one entry there and one place in `src/` that reads it.
+- Electron, because it is the only one that lets a minimized or covered window run at full speed on Windows (`backgroundThrottling: false`). Tauri has no such switch there. `desktop/check.js` tests this with the packaged app.
+- The page therefore never counts as hidden in the app, so `visibilitychange` does not tell when the player looks away. AFK mode does not need it.
+- A save in the app is a file in `%APPDATA%/Alpha Desk/saves`. The one from before the last start is next to it, as `.previous`.
+- `Export` and `Import` move a game between the two. They are separate copies after that.
+- To release an app, raise `version` in `desktop/package.json`. The workflow `desktop.yml` builds and checks it on Windows, and puts the installer on the releases page once it is on `main`.
+- The app loads nothing from the internet (`CONTENT_POLICY`). A font or a service from outside would need an entry there.
+- To remove the app, delete `desktop/`, the workflow and two scripts in `package.json`, and use `localStorage` in `save.ts` again.
+- Not built yet: updates that install themselves (`electron-updater`, which needs a public place for the installers), a signature that stops the warning of Windows, and saves that follow the player by themselves.
+
+**Speed.** Measured on 2026-12-23, per second of play in milliseconds: 29 with 226 companies in year 20, 43 with 1,000 and 66 with 2,000. Most of it is the one tick per day that all companies share. That tick took at most 37, 69 and 99 ms. Below about 50 nobody sees it.
+
+- First split the work of the day over its 20 ticks, since a stage can take a part of the companies each time. Move the game to a worker when that is not enough: `GameStore` is the only place that would change, because actions are plain functions and `GameState` is plain JSON. Each snapshot is then copied to the page, so send less than everything.
 
 ## Balance tool
 
