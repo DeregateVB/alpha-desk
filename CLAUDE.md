@@ -5,10 +5,11 @@ A stock market and fund management idle game. Vite, React, TypeScript (strict), 
 ```
 npm run dev        # play locally
 npx tsc --noEmit   # type check
+npm test           # content checks and engine tests
 npm run build      # type check + production build
 ```
 
-Both checks must pass before every commit.
+All three checks must pass before every commit.
 
 ## Architectural laws
 
@@ -18,6 +19,8 @@ Both checks must pass before every commit.
 4. **One tick pipeline.** Anything that happens over time is a stage in `src/engine/tick.ts`. No other timers may change the game.
 5. **Changes by the player are actions.** They live in `src/engine/actions.ts`, validate their input, and return `{ ok, state }` or `{ ok, error }`.
 6. **Saves are versioned.** Old saves must always load.
+7. **Money stays in its account.** A stage or action names the account it works on. Nothing moves cash from one account to another.
+8. **Staff decide through `decision.ts`.** A person's choice is made by `decide`, then carried out with a normal action.
 
 Engine functions are pure: they return a new state and never mutate the one they get. `src/engine/` never imports from React or `src/components/`. `GameState` is plain JSON (no `Map`, `Date`, class or function). Use the seeded generator in `src/engine/rng.ts` inside ticks, never `Math.random()`.
 
@@ -32,6 +35,12 @@ Engine functions are pure: they return a new state and never mutate the one they
 | `src/engine/desk.ts` | Daily trading by staff, called by `processStaff` |
 | `src/engine/staffMember.ts` | Facts about one person, shared by stages, actions and UI |
 | `src/engine/office.ts` | Facts about the office and gear: seats, slots, levels, resale |
+| `src/engine/accounts.ts` | Separate pots of money |
+| `src/engine/company.ts` | The business behind a stock: figures and fair value |
+| `src/engine/forces.ts` | Combines everything that pushes a stock |
+| `src/engine/events.ts`, `journal.ts` | Things that happen, and the record of notable moments |
+| `src/engine/decision.ts` | How skill turns options into a choice |
+| `src/engine/person.ts` | Bonuses of one person |
 | `src/engine/macro.ts` | Market regimes and the forecast of the next shift |
 | `src/engine/automation.ts` | The rule engine: cadence, triggers, sizing, orders, log |
 | `src/engine/automationRule.ts` | Checks and facts of one rule, shared by actions, saves and UI |
@@ -40,6 +49,7 @@ Engine functions are pure: they return a new state and never mutate the one they
 | `src/engine/state.ts`, `save.ts` | New game, persistence |
 | `src/engine/store.ts` | Live state, game loop, autosave, snapshots |
 | `src/engine/selectors.ts` | Derived values for the UI |
+| `tests/` | Vitest. `content.test.ts` checks every registry |
 | `src/components/` | UI. `Sprite.tsx` is the only way to show a game image |
 
 ## Tick pipeline
@@ -47,11 +57,12 @@ Engine functions are pure: they return a new state and never mutate the one they
 `runTick(state, dt)` computes the modifiers once, then runs:
 
 1. `updateMacro`: starts the next market regime when the current one is over
-2. `updateMarket`: stock prices, then ETF prices from their constituents
-3. `processDividends`: builds up dividends, then pays cash or reinvests (DRIP)
-4. `processStaff`: XP, levels, burnout and morale, then one desk trade per trader per market day
-5. `runAutomation`: checks the rules by priority and places their orders
-6. `processUpkeep`: takes salaries, rent and gear upkeep from built-up dividends, then cash, then `upkeep.unpaid`
+2. `processEvents`: ends events that are over and draws new ones once per market day
+3. `updateMarket`: stock prices, then ETF prices from their constituents
+4. `processDividends`: builds up dividends, then pays cash or reinvests (DRIP)
+5. `processStaff`: XP, levels, burnout and morale, then one desk trade per trader per market day
+6. `runAutomation`: checks the rules by priority and places their orders
+7. `processUpkeep`: each account pays its salaries, rent and gear upkeep from built-up dividends, then cash, then `upkeep.unpaid`
 
 - Each stage is `(state, dt, mods) => GameState`.
 - `dt` is always `TICK_DT` (1/20 s). Game speed runs more ticks and never changes `dt`.
@@ -59,6 +70,32 @@ Engine functions are pure: they return a new state and never mutate the one they
 - One market day is 20 ticks, and one market year is 252 days (252 s at 1x). Rates named `...Annual` use market years.
 - Prices always pass through `clampPrice`, which removes `NaN` and `Infinity` and applies the floor and ceiling.
 - The loop catches up after a throttled background tab, up to 120 s. There is no offline progress yet.
+
+## Accounts
+
+- `state.accounts` holds separate pots of money. `firm` is the trading firm and always exists. A hedge fund or factory company is another entry made with `createAccount`.
+- An account has its own cash, holdings, dividends, DRIP choices, debt and totals. Staff and automation rules name theirs in `accountId`.
+- `buyAsset`, `sellAsset` and `toggleDrip` take an account id and use the firm by default. The office, its gear and hiring belong to the firm.
+- `getAccount` returns undefined for an unknown id. Never fall back to the firm, or money lands in the wrong pot.
+
+## Market model
+
+- A stock is pulled toward `getFairValue`, which follows from the company's revenue, margin and shares. All figures come from these, so they always agree. The fair value is hidden: the UI and staff may only see estimates of it.
+- Its swings are the sum of a market move (times `beta`), a sector move and its own. `volatility` is the total, so the own part is what is left.
+- Anything else that pushes a stock is a `ForceSource` in `forces.ts`. Regimes and events are sources. Large orders and the factory company will be.
+- To change a business for good, change `state.companies`. The price follows by itself.
+
+## Events and journal
+
+- `EVENTS` in `src/data/events.ts` is empty until the first events are designed. An event hits the market, a sector or a company, with a strength, a length and a fade-out. `revenueMult` and `marginMult` last.
+- `startEvent` is the only way to start one, so other systems can make news too.
+- `record` in `journal.ts` writes down notable moments. News, missions, achievements and diaries read `state.journal`. Add a `JournalKind` for a new kind of moment. It keeps the last `JOURNAL_LENGTH` entries, so never count lifetime totals from it.
+
+## Decisions
+
+- A stage lists the options with their real value and calls `decide(rngState, options, skill)`. Doing nothing is worth 0. Skill decides how many options a person notices and how far off they judge them, by the curves in `src/data/skillCurves.ts`.
+- `judge` is one guess, such as an analyst's price target.
+- Nobody uses it yet. Desk trading is still a dice roll on skill, and is the first thing to replace.
 
 ## Modifier pipeline
 
@@ -81,6 +118,9 @@ A bonus for a system that is not in the game yet is marked `dormant` in `BONUS_I
 
 ## Staff
 
+- Skills run from 1 to 99. A role in `ROLES` lists its skills and which count on each scope.
+- `getPersonModifiers` combines the perks of one person. Skill tree steps, items and traits are all perks. Read a wage with `getSalary`, never from `salaryPerMinute`.
+- A person who is not in the candidate list is valid as long as the archetype exists, so generated people can be saved.
 - Traders work the shares the player holds. Each trades a slice of their book out and back once per market day. Holdings do not change, and the result goes to cash.
 - No value is worked by two traders, and each asset uses only its best analyst. Narrow assignments choose first. A trader's book is capped by `bookLimit` times level.
 - An analyst's alpha is the extra edge they give the traders who cover the same assets.
@@ -109,13 +149,15 @@ A bonus for a system that is not in the game yet is marked `dormant` in `BONUS_I
 - Orders go through `buyAsset` and `sellAsset`. Each asset is traded by at most one rule per check.
 - Thresholds and sizes are stored in the unit the player sees: whole percents, dollars, days or shares.
 - A regime rule acts once per regime (`lastRegimeTick`). Once the next shift is in sight, the current regime no longer counts.
-- `automation.dividendCash` collects dividends paid as cash, only while a sweep rule is on.
+- `sweepableDividends` of an account collects dividends paid as cash, only while a sweep rule is on.
 
 ## How to add things
 
-**Asset.** Append to `ASSETS` in `src/data/assets.ts` and add its sprite. For an ETF: set `kind: 'etf'`, `volatility: 0`, and `constituents` with weights that sum to 1 and refer to stocks only, not other ETFs. `inverse: true` makes it rise when they fall. `dividendYieldAnnual` is before the expense ratio. Existing saves pick the asset up on load. Never rename or delete a shipped id, because players would lose that holding.
+**Asset.** Append to `ASSETS` in `src/data/assets.ts` and add its sprite. A stock needs a sector from `SECTORS`, a `beta` and a profitable `company`. For an ETF: set `kind: 'etf'` and `constituents` with weights that sum to 1 and refer to stocks only, not other ETFs. `inverse: true` makes it rise when they fall. `dividendYieldAnnual` is before the expense ratio. Existing saves pick the asset up on load. Never rename or delete a shipped id, because players would lose that holding.
 
-**Staff.** Append people to `TRADER_CANDIDATES` or `ANALYST_CANDIDATES` and job types to the archetype arrays beside them. Skill bonuses are in `SKILL_BUFFS` and scope weights beside it, in `src/data/staff.ts`. Never rename or delete a shipped id. For a new role, extend `StaffRole` and the `StaffMember` union, and add a group in `StaffTab`.
+**Staff.** Append people to `TRADER_CANDIDATES` or `ANALYST_CANDIDATES` and job types to the archetype arrays beside them. Skill bonuses are in `SKILL_BUFFS` and scope weights beside it, in `src/data/staff.ts`. Never rename or delete a shipped id. For a new role, add its id to `StaffRole`, its skills to `StaffSkill`, an entry to `ROLES`, and labels and buffs in `src/data/staff.ts`. Then write what it does in a stage.
+
+**Perk or event.** Append to `PERKS` in `src/data/perks.ts` or `EVENTS` in `src/data/events.ts`. Both files have an example.
 
 **Office or equipment.** Append to `OFFICE_TIERS` (cheapest first) or `EQUIPMENT` with its `modifiers`, and add its sprite. Never rename or delete a shipped id. Do not give an item only dormant bonuses, because buying it would do nothing.
 
@@ -131,7 +173,7 @@ A bonus for a system that is not in the game yet is marked `dormant` in `BONUS_I
 
 - Work on a short-lived branch: `feat/...`, `fix/...` or `chore/...`. Keep `main` playable.
 - Use Conventional Commits, such as `feat: add trader hiring`. One logical change per commit, and explain why in the body when it is not obvious.
-- Run both checks before committing, and review `git diff --staged`.
+- Run all checks before committing, and review `git diff --staged`.
 - Keep balance changes apart from engine changes.
 - Never commit `node_modules`, `dist`, `.env` or secrets. Commit `package-lock.json`.
 - Never force-push `main`.
