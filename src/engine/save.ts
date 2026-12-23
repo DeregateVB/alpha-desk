@@ -15,6 +15,7 @@ import {
   MIN_SKILL,
   STAKE_HISTORY_LENGTH,
   TICKS_PER_DAY,
+  USUAL_LEADER_SPENDING,
 } from '../data/config'
 import { CLIENT_TYPES_BY_ID } from '../data/clients'
 import { EQUIPMENT_BY_ID } from '../data/equipment'
@@ -30,6 +31,7 @@ import { KEY_POSTS } from '../data/keyPeople'
 import { MANAGEMENT_POSTS } from '../data/management'
 import { MINES_BY_ID } from '../data/mines'
 import { REGIONS_BY_ID } from '../data/regions'
+import { WISHES_BY_ID } from '../data/wishes'
 import { SITE_TIERS_BY_ID } from '../data/sites'
 import { SITE_UPGRADES_BY_ID } from '../data/siteUpgrades'
 import { ARCHETYPES_BY_ID, CANDIDATES_BY_ID } from '../data/staff'
@@ -69,6 +71,7 @@ import type {
   SupplyContract,
   FactorySite,
   RegionState,
+  Mind,
   Fleet,
   FreightContract,
   Find,
@@ -127,6 +130,7 @@ import { CEO_ROLE } from './management'
 import { cleanItems, FEAT_IDS } from './items'
 import { MANAGER_SLOT } from './keyPeople'
 import { catchUp } from './firmPath'
+import { createMind } from './minds'
 import { hasManager } from './plants'
 import { createFund } from './fund'
 import { clampGoodPrice, createGoods } from './goods'
@@ -893,13 +897,14 @@ function hydrateRegions(raw: unknown): FactoryState['regions'] {
   const saved = toRecord(raw)
   return Object.fromEntries(
     LED_REGIONS.filter(({ id }) => Object.hasOwn(saved, id)).map(({ id }): [string, RegionState] => {
-      const { leader, reviewTick, rngState } = toRecord(saved[id])
+      const { leader, reviewTick, rngState, spending } = toRecord(saved[id])
       return [
         id,
         complete<RegionState>({
           leader: hydrateKeyPerson(leader, LEADER_ROLE),
           reviewTick: toNumber(reviewTick, 0, 0),
           rngState: typeof rngState === 'number' ? toNumber(rngState, 1, 0) >>> 0 : null,
+          spending: Math.min(1, toNumber(spending, USUAL_LEADER_SPENDING, 0)),
         }),
       ]
     }),
@@ -994,7 +999,7 @@ function hydrateKeyPeople(
 
 /** People from before skill trees start at level 1. */
 function hydrateKeyPerson(raw: unknown, role: string): KeyPerson | null {
-  const { id, name, traits, skill, salaryAnnual, level, xp, perks, skillPlan } = toRecord(raw)
+  const { id, name, traits, skill, salaryAnnual, level, xp, perks, skillPlan, mind } = toRecord(raw)
   if (typeof id !== 'string' || typeof name !== 'string') return null
   return {
     id,
@@ -1007,7 +1012,16 @@ function hydrateKeyPerson(raw: unknown, role: string): KeyPerson | null {
     traits: readTraits(traits, { id, role }),
     perks: hydratePerks(perks),
     skillPlan: cleanPlan(skillPlan, role),
+    ...(isRecord(mind) && { mind: hydrateMind(mind) }),
   }
+}
+
+function hydrateMind({ wishId, trust }: RawRecord): Mind {
+  const fresh = createMind()
+  return complete<Mind>({
+    wishId: typeof wishId === 'string' && WISHES_BY_ID.has(wishId) ? wishId : null,
+    trust: Math.min(1, toNumber(trust, fresh.trust, 0)),
+  })
 }
 
 const hydrateLeader = ({ skill, boldness }: RawRecord): CompanyLeader => ({
