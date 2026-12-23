@@ -51,6 +51,7 @@ Engine functions are pure: they return a new state and never mutate the one they
 | `src/engine/company.ts` | The one model of every company: results, figures and fair value |
 | `src/engine/companyEffects.ts` | Combines everything that makes a company run better or worse |
 | `src/engine/departments.ts`, `workforce.ts` | Officers who use a budget, and workers as numbers |
+| `src/engine/listings.ts`, `stockMarket.ts` | What can be traded now, and how companies join and leave |
 | `src/engine/quality.ts`, `ownership.ts` | Quality levels of products, and who owns a company |
 | `src/engine/goods.ts`, `goodsMarket.ts` | Goods, their recipes and prices |
 | `src/engine/forces.ts` | Combines everything that pushes a stock |
@@ -77,11 +78,12 @@ Engine functions are pure: they return a new state and never mutate the one they
 2. `processEvents`: ends events that are over and draws new ones once per market day
 3. `updateGoods`: prices of goods, once per market day
 4. `runDepartments`: officers of companies decide, once per market day
-5. `updateMarket`: stock prices, then ETF prices from their constituents
-6. `processDividends`: builds up dividends, then pays cash or reinvests (DRIP)
-7. `processStaff`: XP, levels, burnout and morale, then at most one trade per trader per market day
-8. `runAutomation`: checks the rules by priority and places their orders
-9. `processUpkeep`: each account pays its salaries, rent and gear upkeep from built-up dividends, then cash, then `upkeep.unpaid`
+5. `processBankruptcies`: closes companies that lost money for too long, once per market day
+6. `updateMarket`: stock prices, then ETF prices from their constituents
+7. `processDividends`: builds up dividends, then pays cash or reinvests (DRIP)
+8. `processStaff`: XP, levels, burnout and morale, then at most one trade per trader per market day
+9. `runAutomation`: checks the rules by priority and places their orders
+10. `processUpkeep`: each account pays its salaries, rent and gear upkeep from built-up dividends, then cash, then `upkeep.unpaid`
 
 - Each stage is `(state, dt, mods) => GameState`.
 - `dt` is always `TICK_DT` (1/20 s). Game speed runs more ticks and never changes `dt`.
@@ -121,6 +123,15 @@ Every company runs on the same model: the player's own, a subsidiary, a supplier
 **Departments.** The owner sets a budget, an officer decides, a resource does the work. An officer picks from `getOptions` with `decide`. Officers are only a skill for now. When they become people with skill trees, change `getOfficerSkill`.
 
 **Quality.** `getLineQuality` is the lowest of the aim, the technology and the worst key input plus `QUALITY_STEP`. `getQualityDemand` says which levels are wanted, and `shareOutSupply` lets better parts fill in for sold-out ones. Levels have no practical top (`MAX_QUALITY` is a safety net), so what keeps them apart is that each costs more research than the last. Nothing in the game sets a level above 1 yet.
+
+**Listings.** Stocks join and leave during a game. `ASSETS` and `STOCKS` are only where a new game starts, so engine and UI ask `getMarket(state)`, and `getAssetLabel` for logs that may name a stock that is gone.
+
+- `goPublic` lists an existing company. `delist` takes a stock off the market for a payout per share, and the company goes on. `closeCompany` ends it, and its shares are worth nothing.
+- A system that holds or watches a stock needs one entry in `LEAVING_STEPS`. Nothing else knows about it.
+- A fund loses what its shares lost, then buys the next largest stock, from the same sector if it can. Its price does not jump from the swap.
+- `goPublic` moves no money yet. Who gets the money for sold shares, and how many are sold, is a step of its own.
+- Nothing founds companies yet, so nothing calls `goPublic` in the game. The stage for new companies goes next to `processBankruptcies`.
+- The player's main company never closes by itself.
 
 **Many companies.** Plan for a thousand and more. Look at all of them once and remember the result, as `getBestOffers` does, and never loop over all companies for each company. Measured on 2026-12-23: 1,000 companies with officers and workers take 4.5 ms per market day and 0.5 MB in the save, 5,000 take 25 ms and 2 MB. Browsers allow about 5 MB.
 

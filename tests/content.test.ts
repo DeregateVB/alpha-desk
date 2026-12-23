@@ -69,12 +69,12 @@ test('every asset and archetype has a sprite', () => {
 })
 
 test.each(EVENTS.map((event) => [event.id, event] as const))('%s is a sound event', (_, event) => {
-  const targets = getPossibleTargets(event)
+  const targets = getPossibleTargets(event, STOCKS)
   expect(targets.length).toBeGreaterThan(0)
   for (const sector of event.sectors ?? []) expect(SECTORS.map((s) => s.id)).toContain(sector)
   expect(event.durationDays).toBeGreaterThan(0)
   for (const effect of event.effects) {
-    expect(isValidTarget(effect.on ?? targets[0])).toBe(true)
+    expect(isValidTarget(effect.on ?? targets[0], STOCKS)).toBe(true)
     for (const mult of [effect.volatilityMult, effect.revenueMult, effect.marginMult]) {
       expect(mult ?? 1).toBeGreaterThan(0)
     }
@@ -126,7 +126,7 @@ test.each(STOCKS.map((def) => [def.ticker, def] as const))('news about %s cancel
     Object.assign(price, { net: 0, gross: 0 })
     Object.assign(business, { net: 0, gross: 0 })
     for (const event of EVENTS.filter((e) => e.reach === reach)) {
-      const targets = getPossibleTargets(event)
+      const targets = getPossibleTargets(event, STOCKS)
       for (const target of targets) follow(event, target, event.timesPerYear / targets.length)
     }
     // Net news may be at most a small part of all news.

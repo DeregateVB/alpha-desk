@@ -1,4 +1,3 @@
-import { ASSETS_BY_ID, ETFS, STOCKS } from '../data/assets'
 import {
   HISTORY_INTERVAL_TICKS,
   HISTORY_LENGTH,
@@ -20,6 +19,7 @@ import type {
 } from '../types/game'
 import { getFairValue } from './company'
 import { getForces } from './forces'
+import { getMarket, type Market } from './listings'
 import { nextGaussian } from './rng'
 
 /** Always returns a finite price between the asset's floor and ceiling. */
@@ -37,10 +37,11 @@ export function clampPrice(def: AssetDefinition, price: number): number {
 export function computeEtfPrice(
   def: EtfDefinition,
   assets: Readonly<Record<AssetId, AssetState>>,
+  byId: Market['byId'],
 ): number {
   let level = 0
   for (const { assetId, weight } of def.constituents) {
-    const underlying = ASSETS_BY_ID.get(assetId)
+    const underlying = byId.get(assetId)
     const price = assets[assetId]?.price
     if (!underlying || price === undefined) continue
     level += weight * (price / underlying.basePrice)
@@ -58,10 +59,6 @@ const SECTOR_VOLATILITY: ReadonlyMap<string, number> = new Map(
   SECTORS.map((sector) => [sector.id, sector.volatility]),
 )
 
-const OWN_VOLATILITY: ReadonlyMap<AssetId, number> = new Map(
-  STOCKS.map((def) => [def.id, getOwnVolatility(def, SECTOR_VOLATILITY.get(def.sector) ?? 0)]),
-)
-
 /**
  * One step of a random walk in log price that is pulled toward the fair value of
  * the company. The walk is the sum of a move that all stocks share, one that the
@@ -71,6 +68,7 @@ export function updateMarket(state: GameState, dt: number, _mods: GameModifiers)
   const assets: Record<AssetId, AssetState> = { ...state.assets }
   const sampleHistory = state.tick % HISTORY_INTERVAL_TICKS === 0
   const years = dt / SECONDS_PER_YEAR
+  const market = getMarket(state)
   const getStockForces = getForces(state)
   let rngState = state.rngState
 
@@ -90,7 +88,7 @@ export function updateMarket(state: GameState, dt: number, _mods: GameModifiers)
   const sectorMoves = new Map(SECTORS.map(({ id, volatility }) => [id, volatility * drawNoise()]))
 
   // Stocks first: ETF prices are computed from the new stock prices.
-  for (const def of STOCKS) {
+  for (const def of market.stocks) {
     const asset = assets[def.id]
     if (!asset) continue
     const fairValue = clampPrice(def, getFairValue(state, def))
@@ -99,13 +97,13 @@ export function updateMarket(state: GameState, dt: number, _mods: GameModifiers)
     const move =
       def.beta * marketMove +
       (sectorMoves.get(def.sector) ?? 0) +
-      (OWN_VOLATILITY.get(def.id) ?? 0) * drawNoise()
+      getOwnVolatility(def, SECTOR_VOLATILITY.get(def.sector) ?? 0) * drawNoise()
     const change = (pull + driftAnnual) * years + move * volatilityMult * Math.sqrt(years)
     setPrice(def.id, asset, clampPrice(def, asset.price * Math.exp(change)))
   }
-  for (const def of ETFS) {
+  for (const def of market.etfs) {
     const asset = assets[def.id]
-    if (asset) setPrice(def.id, asset, computeEtfPrice(def, assets))
+    if (asset) setPrice(def.id, asset, computeEtfPrice(def, assets, market.byId))
   }
 
   return { ...state, assets, rngState }

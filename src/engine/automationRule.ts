@@ -2,6 +2,7 @@ import { SIZING_MODES, TRIGGERS } from '../data/automation'
 import { MAX_RULE_COOLDOWN_TICKS } from '../data/config'
 import { REGIMES_BY_ID } from '../data/regimes'
 import type { AccountId, AutomationRule, AutomationState, GameState, RuleSettings, RuleTarget, RuleTriggerType } from '../types/game'
+import type { Market } from './listings'
 import { isValidAssignment } from './staffMember'
 
 /** Facts about one rule, shared by the actions, saves and the UI. */
@@ -38,20 +39,20 @@ export function pickSettings(source: RuleSettings): RuleSettings {
   return { triggerType, target, threshold, regimeId, actionType, sizingMode, size, cooldownTicks }
 }
 
-const isValidTarget = (value: unknown): value is RuleTarget =>
-  isValidAssignment(value) && value.scope !== 'macro'
+const isValidTarget = (value: unknown, market: Market): value is RuleTarget =>
+  isValidAssignment(value, market) && value.scope !== 'macro'
 
 const isWithin = (value: unknown, { min, max }: { min: number; max: number }) =>
   typeof value === 'number' && value >= min && value <= max
 
 /** Why the settings cannot work, or null. Also checks settings from a save. */
-export function getSettingsError(settings: RuleSettings): string | null {
+export function getSettingsError(settings: RuleSettings, market: Market): string | null {
   const { triggerType, actionType, sizingMode, target, regimeId } = settings
   if (!isTriggerType(triggerType)) return 'Unknown trigger.'
   const trigger = TRIGGERS[triggerType]
   if (!Object.hasOwn(trigger.names, actionType)) return 'This trigger cannot do that.'
   if (!trigger.sizingModes.includes(sizingMode)) return 'This trigger cannot use that size.'
-  if (!isValidTarget(target)) return 'Unknown asset or sector.'
+  if (!isValidTarget(target, market)) return 'Unknown asset or sector.'
   if (triggerType === 'regime' && !REGIMES_BY_ID.has(String(regimeId))) return 'Unknown market regime.'
 
   const { min, max } = trigger.threshold

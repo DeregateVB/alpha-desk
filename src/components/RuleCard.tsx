@@ -9,9 +9,9 @@ import {
 import {
   daysToTicks,
   REGIME_OPTIONS,
-  TARGET_OPTIONS,
   type RuleStatus,
   type RuleView,
+  type TargetOption,
 } from '../engine/selectors'
 import { gameStore } from '../engine/store'
 import type { RuleActionType, RuleSettings, RuleSizingMode } from '../types/game'
@@ -29,11 +29,16 @@ const TARGET_GROUPS = [
   { scope: 'sector', label: 'Best match in sector' },
 ] as const
 
-export function RuleCard({ rule }: { rule: RuleView }) {
+interface RuleCardProps {
+  rule: RuleView
+  targetOptions: readonly TargetOption[]
+}
+
+export function RuleCard({ rule, targetOptions }: RuleCardProps) {
   const change = (changes: Partial<Omit<RuleSettings, 'triggerType'>>) =>
     gameStore.dispatch((s) => updateAutomationRule(s, rule.id, changes))
   const setTarget = (key: string) => {
-    const option = TARGET_OPTIONS.find((o) => o.key === key)
+    const option = targetOptions.find((o) => o.key === key)
     if (option) change({ target: option.target })
   }
 
@@ -92,7 +97,7 @@ export function RuleCard({ rule }: { rule: RuleView }) {
           <SelectField label="Asset or sector" value={rule.targetKey} onChange={setTarget}>
             {TARGET_GROUPS.map(({ scope, label }) => (
               <optgroup key={scope} label={label}>
-                {TARGET_OPTIONS.filter((o) => o.target.scope === scope).map((option) => (
+                {targetOptions.filter((o) => o.target.scope === scope).map((option) => (
                   <option key={option.key} value={option.key}>{option.label}</option>
                 ))}
               </optgroup>

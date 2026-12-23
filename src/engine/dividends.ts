@@ -1,8 +1,8 @@
-import { ASSETS } from '../data/assets'
 import { SECONDS_PER_YEAR } from '../data/config'
 import type { AccountState, AssetDefinition, GameModifiers, GameState } from '../types/game'
 import { hasDrip } from './accounts'
 import { isSweeping } from './automationRule'
+import { getMarket } from './listings'
 
 /** Annual yield after bonuses and, for funds, after the expense ratio. */
 export function getNetYield(def: AssetDefinition, mods: GameModifiers): number {
@@ -34,7 +34,7 @@ function stepDividends(
   let paid = 0
   let paidInCash = 0
 
-  for (const def of ASSETS) {
+  for (const def of getMarket(state).assets) {
     const asset = state.assets[def.id]
     if (!asset) continue
     const holding = holdings[def.id]

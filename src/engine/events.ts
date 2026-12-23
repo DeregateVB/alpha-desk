@@ -1,4 +1,3 @@
-import { STOCKS } from '../data/assets'
 import {
   DAYS_PER_YEAR,
   EVENT_COMPANY_RANGE,
@@ -22,6 +21,7 @@ import type {
 import { createCompany } from './company'
 import type { ForceSource } from './forces'
 import { record } from './journal'
+import { getMarket } from './listings'
 import { nextUniform } from './rng'
 
 /** Things that happen in the world, and what they do to stocks and companies. */
@@ -49,12 +49,15 @@ export function isHit(target: EventTarget, def: StockDefinition): boolean {
 }
 
 /** Takes unknown input, because saves are checked with it too. */
-export function isValidTarget(value: unknown): value is EventTarget {
+export function isValidTarget(
+  value: unknown,
+  stocks: readonly StockDefinition[],
+): value is EventTarget {
   if (typeof value !== 'object' || value === null) return false
   const { reach, sector, assetId } = value as Record<string, unknown>
   if (reach === 'market') return true
   if (reach === 'sector') return SECTORS.some((s) => s.id === sector)
-  return reach === 'company' && STOCKS.some((def) => def.id === assetId)
+  return reach === 'company' && stocks.some((def) => def.id === assetId)
 }
 
 /**
@@ -70,7 +73,9 @@ export function startEvent(
 ): GameState {
   const definition = getEventDefinition(eventId)
   const { active, nextId } = state.events
-  if (!definition || definition.reach !== target.reach || !isValidTarget(target)) return state
+  if (!definition || definition.reach !== target.reach || !isValidTarget(target, getMarket(state).stocks)) {
+    return state
+  }
   if (active.some((e) => e.eventId === eventId && isSameTarget(e.target, target))) return state
 
   const event: ActiveEvent = {
@@ -102,7 +107,7 @@ function changeCompanies(
   const companies = { ...state.companies }
   for (const { on = event.target, revenueMult = 1, marginMult = 1 } of definition.effects) {
     if (revenueMult === 1 && marginMult === 1) continue
-    for (const def of STOCKS) {
+    for (const def of getMarket(state).stocks) {
       if (!isHit(on, def)) continue
       const company = companies[def.id] ?? createCompany(def.name, def.company)
       companies[def.id] = {
@@ -152,7 +157,7 @@ export function processEvents(state: GameState, _dt: number, _mods: GameModifier
 
     const roll = nextUniform(next.rngState)
     const strength = nextUniform(roll.rngState)
-    const picked = pickTarget(definition, roll.value)
+    const picked = pickTarget(definition, getMarket(next).stocks, roll.value)
     if (!picked) continue
     next = startEvent(
       { ...next, rngState: strength.rngState },
@@ -200,7 +205,10 @@ function continueStory(state: GameState, { eventId, target, strength }: ActiveEv
 }
 
 /** Everything a random event can hit. Each has the same chance. */
-export function getPossibleTargets({ reach, sectors }: GameEventDefinition): EventTarget[] {
+export function getPossibleTargets(
+  { reach, sectors }: GameEventDefinition,
+  stocks: readonly StockDefinition[],
+): EventTarget[] {
   const isAllowed = (sector: string) => !sectors || sectors.includes(sector)
   switch (reach) {
     case 'market':
@@ -208,13 +216,17 @@ export function getPossibleTargets({ reach, sectors }: GameEventDefinition): Eve
     case 'sector':
       return SECTORS.filter((s) => isAllowed(s.id)).map((s) => ({ reach, sector: s.id }))
     case 'company':
-      return STOCKS.filter((def) => isAllowed(def.sector)).map((def) => ({ reach, assetId: def.id }))
+      return stocks.filter((def) => isAllowed(def.sector)).map((def) => ({ reach, assetId: def.id }))
   }
 }
 
 /** `roll` is uniform in [0, 1). */
-function pickTarget(definition: GameEventDefinition, roll: number): EventTarget | undefined {
-  const targets = getPossibleTargets(definition)
+function pickTarget(
+  definition: GameEventDefinition,
+  stocks: readonly StockDefinition[],
+  roll: number,
+): EventTarget | undefined {
+  const targets = getPossibleTargets(definition, stocks)
   return targets[Math.floor(roll * targets.length)]
 }
 

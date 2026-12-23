@@ -8,6 +8,7 @@ import { updateMacro } from './macro'
 import { updateMarket } from './market'
 import { getModifiers } from './modifiers'
 import { processStaff } from './staff'
+import { processBankruptcies } from './stockMarket'
 import { processUpkeep } from './upkeep'
 
 export type TickStage = (state: GameState, dt: number, mods: GameModifiers) => GameState
@@ -18,6 +19,7 @@ const STAGES: readonly TickStage[] = [
   processEvents,
   updateGoods,
   runDepartments,
+  processBankruptcies,
   updateMarket,
   processDividends,
   processStaff,
