@@ -58,6 +58,7 @@ Engine functions are pure: they return a new state and never mutate the one they
 | `src/engine/forces.ts` | Combines everything that pushes a stock |
 | `src/engine/events.ts`, `journal.ts` | Things that happen, and the record of notable moments |
 | `src/engine/news.ts` | What the player sees of events |
+| `src/engine/companyPage.ts` | What the player can look up about a company |
 | `src/engine/decision.ts` | How skill turns options into a choice |
 | `src/engine/person.ts` | Bonuses of one person |
 | `src/engine/skillTree.ts` | Skill points, learning, resets and plans |
@@ -137,6 +138,8 @@ Every company runs on the same model: the player's own, a subsidiary, a supplier
 - The player's main company never closes by itself.
 
 **Many companies.** Plan for a thousand and more. Look at all of them once and remember the result, as `getBestOffers` does, and never loop over all companies for each company. Measured on 2026-12-23: 1,000 companies with officers and workers take 4.5 ms per market day and 0.5 MB in the save, 5,000 take 25 ms and 2 MB. Browsers allow about 5 MB.
+
+**Pages.** `getCompanyPage` gathers what anyone can look up, and only reads. A figure is one entry in `FACTS`, and a block on the page is one entry in `SECTIONS` in `CompanyPage.tsx`. `getVisibleStocks` decides who has a page: background companies stay hidden there until they matter. Never show the fair value. An analyst's estimate would be a new fact.
 
 Where the next parts go:
 

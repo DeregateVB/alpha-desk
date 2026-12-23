@@ -19,7 +19,12 @@ const VIEWS: readonly { id: string; label: string; shows: (row: MarketRow) => bo
 const HEAD = 'px-3 py-2 font-normal'
 const CELL = 'px-3 py-3'
 
-export function MarketTab({ snapshot }: { snapshot: GameSnapshot }) {
+interface MarketTabProps {
+  snapshot: GameSnapshot
+  onOpenCompany: (id: string) => void
+}
+
+export function MarketTab({ snapshot, onOpenCompany }: MarketTabProps) {
   const [viewId, setViewId] = useState('all')
   const shows = VIEWS.find(({ id }) => id === viewId)?.shows ?? (() => true)
   const rows = getMarketRows(snapshot.state).filter(shows)
@@ -56,7 +61,7 @@ export function MarketTab({ snapshot }: { snapshot: GameSnapshot }) {
           </thead>
           <tbody>
             {rows.map((row) => (
-              <AssetRow key={row.def.id} row={row} />
+              <AssetRow key={row.def.id} row={row} onOpenCompany={onOpenCompany} />
             ))}
           </tbody>
         </table>
@@ -71,7 +76,12 @@ export function MarketTab({ snapshot }: { snapshot: GameSnapshot }) {
   )
 }
 
-function AssetRow({ row }: { row: MarketRow }) {
+interface AssetRowProps {
+  row: MarketRow
+  onOpenCompany: (id: string) => void
+}
+
+function AssetRow({ row, onOpenCompany }: AssetRowProps) {
   const { def } = row
   const change = formatSigned(row.change, formatPercent)
   const pnl = formatSigned(row.unrealizedPnl, formatMoney)
@@ -83,7 +93,17 @@ function AssetRow({ row }: { row: MarketRow }) {
           <Sprite id={def.spriteId} size={36} state={row.shares > 0 ? 'active' : 'idle'} />
           <div>
             <div className="font-semibold">{def.ticker}</div>
-            <div className="text-xs text-muted">{def.name}</div>
+            {row.company ? (
+              <button
+                type="button"
+                onClick={() => onOpenCompany(def.id)}
+                className="text-left text-xs text-muted underline decoration-line underline-offset-4 hover:text-text"
+              >
+                {def.name}
+              </button>
+            ) : (
+              <div className="text-xs text-muted">{def.name}</div>
+            )}
             <div className="text-xs text-muted">{def.sector}</div>
           </div>
         </div>
