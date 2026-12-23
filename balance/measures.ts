@@ -10,6 +10,8 @@ import { getRescueDebt } from '../src/engine/rescue'
 import { count, dollars, percent, years } from './format'
 import { mean } from './statistics'
 import type { Measure } from './types'
+import { getAccount } from '../src/engine/accounts'
+import { getSubsidiaries } from '../src/engine/subsidiaries'
 import { getAccountWorth } from '../src/engine/worth'
 
 /** What can be measured. Add one here, then list it in a scenario. */
@@ -356,4 +358,26 @@ export const groupProfit: Measure = {
   label: 'Profit and savings per year at the end',
   format: dollars,
   start: () => ({ read: getGroupIncome }),
+}
+
+/** What subsidiaries bring per year for each dollar that was paid for them. */
+export const takeoverReturn: Measure = {
+  id: 'takeoverReturn',
+  label: 'Per year for each dollar paid',
+  format: percent,
+  start: (first) => {
+    let spent = 0
+    let before = first
+    const getCash = (state: GameState) =>
+      getAccount(state, getMainCompany(state)?.id ?? '')?.cash ?? 0
+    return {
+      watch: (state) => {
+        if (getSubsidiaries(state).length > getSubsidiaries(before).length) {
+          spent += getCash(before) - getCash(state)
+        }
+        before = state
+      },
+      read: (state) => (spent > 0 ? getGroupIncome(state) / spent : null),
+    }
+  },
 }

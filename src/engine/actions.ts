@@ -10,7 +10,6 @@ import {
   MIN_STAKE,
   STARTING_ORDERS,
   FOUNDER_TALENT,
-  STAKE_SALE_COST,
   RESEARCH_EFFORTS,
   TICKS_PER_DAY,
 } from '../data/config'
@@ -90,14 +89,15 @@ import { cleanPlan, findBranch, followPlan, forgetBranch, getNextStep, getPoints
 import { applyRescue, getRescueOffer } from './rescue'
 import { getMaxStake } from './scouting'
 import { forkRng } from './rng'
-import { findStake, getPrivateWorth, getStakeSaleValue } from './stakes'
+import { findStake, getStakeSaleValue } from './stakes'
 import { createStaffMember, isValidAssignment } from './staffMember'
 import { createInitialState } from './state'
-import { closeCompany, goPublic } from './stockMarket'
+import { closeCompany, delist, goPublic } from './stockMarket'
 import {
   buysFrom,
   getSubsidiaries,
   getSupplies,
+  getSaleValue,
   getTakeoverOffer,
   lowersQuality,
   withSupplier,
@@ -923,7 +923,8 @@ function changeMain(state: GameState, change: (company: CompanyState) => Company
 // Subsidiaries ----------------------------------------------------------------
 
 /**
- * Buys all of a small company with the money of the player's own. Whoever ran it stays
+ * Buys all of a company with the money of the player's own. If it has a stock, everyone
+ * who holds shares gets paid, and the stock leaves the market. Whoever ran it stays
  * as CEO. The owner buys from it at once, unless its own products would get worse.
  */
 export function takeOverCompany(state: GameState, id: CompanyId): ActionResult {
@@ -933,10 +934,18 @@ export function takeOverCompany(state: GameState, id: CompanyId): ActionResult {
   if (!offer) return fail('This company is not for sale.')
   const paid = pay(state, main.id, offer.price, 'Your company does not have enough cash.')
   if (!paid.ok) return paid
-  const owned = changeOwner(paid.state.companies, id, main.id)
+  const { tender } = offer
+  const settled = tender
+    ? delist(paid.state, id, tender.payout, tender.exceptions)
+    : paid.state
+  const owned = changeOwner(settled.companies, id, main.id)
   if (!owned) return fail('This company is not for sale.')
   const seed = forkRng((state.rngState ^ state.tick) >>> 0).own
-  const management = createManagement(id, offer.company.leader, state.tick, seed)
+  const profit = getLastingProfit(state, offer.company)
+  const management = {
+    ...createManagement(id, offer.company.leader, state.tick, seed),
+    ...(profit > 0 && { paidMultiple: offer.price / profit }),
+  }
   const companies = { ...owned, [id]: { ...offer.company, ownerId: main.id, management } }
   const linked = getSupplies(main.company, offer.company).reduce(
     (owner, { goodId }) =>
@@ -946,7 +955,7 @@ export function takeOverCompany(state: GameState, id: CompanyId): ActionResult {
         : withSupplier(owner, goodId, id),
     main.company,
   )
-  const next = { ...paid.state, companies: { ...companies, [main.id]: linked } }
+  const next = { ...settled, companies: { ...companies, [main.id]: linked } }
   return ok(record(next, { kind: 'takenOver', subjectId: id, label: offer.company.name }))
 }
 
@@ -960,7 +969,7 @@ export function sellSubsidiary(state: GameState, id: CompanyId): ActionResult {
   const owner = getSupplies(main.company, company)
     .filter(({ goodId }) => buysFrom(main.company, goodId, id))
     .reduce((next, { goodId }) => withSupplier(next, goodId, null), main.company)
-  const cash = account.cash + getPrivateWorth(state, company) * (1 - STAKE_SALE_COST)
+  const cash = account.cash + getSaleValue(state, company)
   const companies = { ...state.companies, [id]: { ...free, ownerId: null }, [main.id]: owner }
   return ok(setAccount({ ...state, companies }, { ...account, cash }))
 }

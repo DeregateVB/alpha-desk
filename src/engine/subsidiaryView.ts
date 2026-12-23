@@ -1,4 +1,4 @@
-import { MANAGER_HIRE_COST, MAX_STAFF_LEVEL, STAKE_SALE_COST } from '../data/config'
+import { MANAGER_HIRE_COST, MAX_STAFF_LEVEL } from '../data/config'
 import { GOODS_BY_ID } from '../data/goods'
 import { KEY_POSTS_BY_ID } from '../data/keyPeople'
 import { CEO_CANDIDATES, MANAGEMENT_POSTS } from '../data/management'
@@ -6,14 +6,17 @@ import type { CeoCandidate, CompanyId, CompanyState, GameState, GoodId, KeyPerso
 import { getAccount } from './accounts'
 import { getResults } from './company'
 import { viewProduct, type QualityView } from './companyPage'
+import { getExposure, type Exposure } from './exposure'
 import { getMainCompany } from './factory'
 import { getKeyResetCost, getKeySalary, MANAGER_SLOT } from './keyPeople'
+import { getMarket } from './listings'
 import { getDutySkill, getManagementModifiers, getManagementWages, getReviewDays } from './management'
 import { getSkillTreeView, type SkillTreeView } from './selectors'
 import { getXpToNextLevel } from './staffMember'
-import { getPrivateWorth } from './stakes'
 import {
   buysFrom,
+  getRelation,
+  getSaleValue,
   getSubsidiaries,
   getSupplies,
   getTakeoverOffers,
@@ -30,6 +33,17 @@ export interface GroupView {
   savedAnnual: number
   companies: SubsidiaryView[]
   offers: { relation: Relation; title: string; hint: string; entries: OfferView[] }[]
+  interests: InterestView[]
+}
+
+/** Money that the player's accounts have in a rival or a supplier on the stock market. */
+export interface InterestView {
+  id: CompanyId
+  name: string
+  ticker: string
+  relation: Relation
+  accounts: ({ id: string; name: string } & Exposure)[]
+  total: number
 }
 
 export interface ManagerView {
@@ -96,6 +110,13 @@ export interface OfferView {
   growth: number
   price: number
   canPay: boolean
+  /** Null for a company without a stock. */
+  stock: {
+    ticker: string
+    payout: number
+    /** What the player's other accounts get for their shares. */
+    received: { id: string; name: string; amount: number }[]
+  } | null
 }
 
 /** Null before the player has founded a company. */
@@ -108,16 +129,25 @@ export function getGroupView(state: GameState): GroupView | null {
   const { profit = 0, supply = 0 } = main.company.groupIncome ?? {}
   const getEntries = (relation: Relation) =>
     getTakeoverOffers(state, relation).map(
-      ({ id, company, price, growth }): OfferView => ({
+      ({ id, company, price, revenueAnnual, profitAnnual, growth, tender }): OfferView => ({
         id,
         name: company.name,
         productName: getProductNames(company),
         quality: Math.max(...company.lines.map(({ quality }) => quality)),
-        revenueAnnual: company.revenueAnnual,
-        profitAnnual: getResults(state, company).profitAnnual,
-        growth: Math.exp(growth) - 1,
+        revenueAnnual,
+        profitAnnual,
+        growth,
         price,
         canPay: price <= cash,
+        stock: tender && {
+          ticker: getMarket(state).byId.get(id)?.ticker ?? '',
+          payout: tender.payout,
+          received: Object.values(state.accounts).flatMap((account) => {
+            const shares = account.holdings[id]?.shares ?? 0
+            const amount = shares * (tender.exceptions[account.id] ?? tender.payout)
+            return amount > 0 ? { id: account.id, name: account.name, amount } : []
+          }),
+        },
       }),
     )
   return {
@@ -137,7 +167,7 @@ export function getGroupView(state: GameState): GroupView | null {
         })),
         ...getResults(state, company),
         wagesAnnual: getManagementWages(company),
-        saleValue: getPrivateWorth(state, company) * (1 - STAKE_SALE_COST),
+        saleValue: getSaleValue(state, company),
         supplies: getSupplies(main.company, company).map((entry) => ({
           ...entry,
           name: getGoodName(entry.goodId),
@@ -177,7 +207,30 @@ export function getGroupView(state: GameState): GroupView | null {
         entries: getEntries('rival'),
       },
     ],
+    interests: getInterests(state, main.company),
   }
+}
+
+/** The most money first. */
+function getInterests(state: GameState, owner: CompanyState): InterestView[] {
+  const exposures = Object.values(state.accounts).map((account) => ({
+    id: account.id,
+    name: account.name,
+    companies: getExposure(state, account),
+  }))
+  return getMarket(state)
+    .stocks.flatMap(({ id, name, ticker }): InterestView[] => {
+      const company = state.companies[id]
+      const relation = company?.ownerId === null ? getRelation(owner, company) : null
+      const accounts = exposures.flatMap(({ companies, ...account }) => {
+        const exposure = companies.get(id)
+        return exposure ? { ...account, ...exposure } : []
+      })
+      if (!relation || accounts.length === 0) return []
+      const total = accounts.reduce((sum, { shares, throughFunds }) => sum + shares + throughFunds, 0)
+      return [{ id, name, ticker, relation, accounts, total }]
+    })
+    .sort((a, b) => Math.abs(b.total) - Math.abs(a.total))
 }
 
 const getGoodName = (goodId: GoodId): string => GOODS_BY_ID.get(goodId)?.name ?? goodId

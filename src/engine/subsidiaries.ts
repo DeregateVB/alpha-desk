@@ -1,25 +1,30 @@
-import { TAKEOVER_CHOICES, TAKEOVER_PREMIUM, TICKS_PER_DAY } from '../data/config'
+import { STAKE_SALE_COST, TAKEOVER_CHOICES, TAKEOVER_PREMIUM, TICKS_PER_DAY } from '../data/config'
 import { SUPPLY_SAVING } from '../data/skillCurves'
 import type {
+  AccountId,
   CompanyId,
   CompanyState,
   GameModifiers,
   GameState,
   GoodId,
   GroupIncome,
+  StockDefinition,
 } from '../types/game'
-import { getAccount } from './accounts'
-import { getLastingProfit } from './company'
+import { FIRM_ID, getAccount } from './accounts'
+import { getLastingProfit, getResults } from './company'
 import { getCompanyEffects } from './companyEffects'
 import { readCurve } from './decision'
 import { getMainCompany } from './factory'
 import { getRecipe } from './goods'
 import { getDemand, getPace } from './growth'
+import { getCompanyFigures } from './investors'
 import { getMarket } from './listings'
 import { createManagement, getManagementModifiers, runManagement } from './management'
 import { getControl } from './ownership'
 import { getLineQuality } from './quality'
-import { getAskedPrice } from './stakes'
+import { getAskedPrice, getPrivateWorth } from './stakes'
+import { getAvailableShares, getFloat } from './supply'
+import { getAverageImpact } from './trading'
 
 /**
  * Companies that belong to the player's company. They run like all others, and their
@@ -51,15 +56,48 @@ export interface TakeoverOffer {
   company: CompanyState
   relation: Relation
   price: number
-  /** How fast its sales grow per year, as a log. */
+  /** What everyone can see: its last report if it has a stock. */
+  revenueAnnual: number
+  profitAnnual: number
+  /** Change of its sales per year. 0.05 = +5%. */
   growth: number
+  /** What the shareholders get. Null for a company without a stock. */
+  tender: Tender | null
+}
+
+/** An offer to everyone who holds shares of a company. */
+export interface Tender {
+  /** What each share costs. */
+  payout: number
+  /** What each share of these accounts costs instead. */
+  exceptions: Record<AccountId, number>
+  /** For all shares together. */
+  cost: number
+}
+
+/**
+ * Everyone gets the same: the average price of buying all shares that are left, one by
+ * one. Only the trading firm gets what selling its shares would bring, because it knows
+ * of the plan. Otherwise it could buy first and take the premium out of the company.
+ */
+export function getTender(state: GameState, def: StockDefinition): Tender {
+  const price = state.assets[def.id]?.price ?? def.basePrice
+  const float = getFloat(def)
+  const own = getAccount(state, FIRM_ID)?.holdings[def.id]?.shares ?? 0
+  const payout = price * getAverageImpact(getAvailableShares(state, def), float)
+  const ownPayout = price * getAverageImpact(-own, float)
+  return {
+    payout,
+    exceptions: { [FIRM_ID]: ownPayout },
+    cost: (def.company.sharesOutstanding - own) * payout + own * ownPayout,
+  }
 }
 
 type ReadDemand = ReturnType<typeof getDemand>
 
 /**
- * Null for a company that is not for sale. Only small ones without a stock are. To buy
- * listed ones too, make an offer to everyone who holds shares, and then `delist` it.
+ * Null for a company that is not for sale. The owners of one without a stock name a price,
+ * and shareholders sell to whoever offers enough.
  */
 export function getTakeoverOffer(
   state: GameState,
@@ -68,18 +106,30 @@ export function getTakeoverOffer(
 ): TakeoverOffer | null {
   const main = getMainCompany(state)
   const company = Object.hasOwn(state.companies, id) ? state.companies[id] : undefined
-  if (!main || !company || company.ownerId !== null || getMarket(state).byId.has(id)) return null
+  if (!main || !company || company.ownerId !== null) return null
   // Nobody can buy all of a company while a part of it belongs to someone else.
   if (state.stakes.some(({ companyId }) => companyId === id)) return null
   const relation = getRelation(main.company, company)
   if (!relation) return null
+  const offer = { id, company, relation }
+  const def = getMarket(state).byId.get(id)
+  if (def?.kind === 'stock') {
+    const { revenueAnnual, profitAnnual, growthAnnual } = getCompanyFigures(state, def)
+    const tender = getTender(state, def)
+    return { ...offer, price: tender.cost, revenueAnnual, profitAnnual, growth: growthAnnual, tender }
+  }
   const { pace } = getPace(company, readDemand(company, id))
   // What everyone can see. A price that knew more would give away how good the company is.
   const price = getAskedPrice(state, company, pace) * TAKEOVER_PREMIUM
-  return price > 0 ? { id, company, relation, price, growth: pace } : null
+  if (price <= 0) return null
+  const { revenueAnnual, profitAnnual } = getResults(state, company)
+  return { ...offer, price, revenueAnnual, profitAnnual, growth: Math.expm1(pace), tender: null }
 }
 
-/** The largest ones that the company can pay for, and the next one to save for. */
+/**
+ * The largest ones that the company can pay for, and the next one to save for. The
+ * cheapest one with a stock is always there, as a goal for later.
+ */
 export function getTakeoverOffers(state: GameState, relation: Relation): TakeoverOffer[] {
   const main = getMainCompany(state)
   if (!main) return []
@@ -91,7 +141,18 @@ export function getTakeoverOffers(state: GameState, relation: Relation): Takeove
     .sort((a, b) => a.price - b.price)
   const affordable = offers.filter(({ price }) => price <= cash).length
   const start = Math.min(affordable + 1 - TAKEOVER_CHOICES, offers.length - TAKEOVER_CHOICES)
-  return offers.slice(Math.max(0, start)).slice(0, TAKEOVER_CHOICES)
+  const listed = offers.find(({ tender }) => tender)
+  const choices = offers.slice(Math.max(0, start)).slice(0, TAKEOVER_CHOICES)
+  return !listed || choices.some(({ tender }) => tender) ? choices : [...choices, listed]
+}
+
+/**
+ * What selling a subsidiary brings now. Buyers pay no more for its profit than the owner
+ * did, or it would be free money to buy a stock that is cheap for its sector.
+ */
+export function getSaleValue(state: GameState, company: CompanyState): number {
+  const limit = getLastingProfit(state, company) * (company.management?.paidMultiple ?? Infinity)
+  return Math.max(0, Math.min(getPrivateWorth(state, company), limit)) * (1 - STAKE_SALE_COST)
 }
 
 // Buying from them ------------------------------------------------------------------------

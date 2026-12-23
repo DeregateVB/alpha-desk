@@ -65,6 +65,7 @@ Engine functions are pure: they return a new state and never mutate the one they
 | `src/engine/freight.ts` | How a factory ships its goods: trucks, contracts and what they cost |
 | `src/engine/factoryView.ts` | Derived values for the player's own company |
 | `src/engine/subsidiaries.ts`, `subsidiaryView.ts` | Takeovers, what subsidiaries bring their owner, and derived values |
+| `src/engine/exposure.ts` | How much money an account has in each company, ETFs included |
 | `src/engine/management.ts` | The CEO and the team of a subsidiary: what they do, and whom the CEO picks |
 | `src/engine/departments.ts`, `workforce.ts` | Officers who use a budget, and workers as numbers |
 | `src/engine/listings.ts`, `stockMarket.ts` | What can be traded now, and how companies join and leave |
@@ -202,9 +203,13 @@ Every company runs on the same model: the player's own, a subsidiary, a supplier
 - `OUTPUT_EFFECT_SOURCES` in `companyEffects.ts` is for effects that depend on how much is made in the end, such as this one. They cannot limit the output. A company without a factory ships at normal cost.
 - An own fleet is one more part of the need that `getFreight` covers before the trucks of the day. An own logistics firm would be a company that makes `transport`, with contracts that name it.
 
-**Subsidiaries.** The player's company can take over small companies without a stock that make one of its inputs, or the same product. They run on the same model as before.
+**Subsidiaries.** The player's company can take over companies that make one of its inputs, or the same product. They run on the same model as before.
 
 - `takeOverCompany` is paid from the company's own account, never by the firm. `TAKEOVER_PREMIUM` keeps buying and selling again, or buying before going public, from being free money.
+- For a company with a stock, `getTender` makes an offer to all shareholders, and `delist` pays them. Each share costs what buying all shares that are left would cost on average. The more of them the game's accounts hold, the more that is.
+- Only the trading firm gets less: what selling its shares would bring. It knows of the plan, so with the full price it could buy first and take money out of the company. ETFs get the full price, a small gain for whoever holds them.
+- `paidMultiple` limits what a sale brings, or buying stocks that are cheap for their sector would be free money.
+- `getExposure` says how much money an account has in each company, also through ETFs. The Subsidiaries tab shows it for rivals and suppliers.
 - `management` holds the CEO and the team. The CEO is the only person that the player picks and teaches (`hireCeo`, `sendAsCeo`, `learnCeoSkill`). The rest is only shown. Without `management` a company simply has its `leader`.
 - The CEO reviews the team every `TEAM_REVIEW_DAYS` with `decide`, and plans what they learn. `getYearlyWorth` compares teams by the normal rules, so a new effect counts by itself.
 - `MANAGEMENT_POSTS` has one `duty` per job, and `getDutySkill` in `management.ts` says how well it is done. A vacant job is done by the CEO on the side. `companyModifiers` of a skill step are combined only by `getManagementModifiers`.
@@ -212,8 +217,8 @@ Every company runs on the same model: the player's own, a subsidiary, a supplier
 - `SUPPLY_SAVING` by the CEO's skill sets what a supplier saves its owner. A fixed supplier also limits the quality (`suppliers`), so the player can switch back to the open market with `setSupplier`.
 - Subsidiaries have their own random numbers and never change the luck of the market.
 - To remove them, delete `subsidiaries.ts`, `management.ts`, the view, the tab, the actions, the stage and the two effect sources.
-- The `subsidiaries` scenario checks that a good CEO pays off, and that each branch of the CEO is best somewhere: the talent magnet in a large rich company, the cost cutter with thin margins, the group player in a supplier.
-- Not built yet: subsidiaries that buy companies, several suppliers for one input, and orders of the owner as demand for its supplier.
+- The `subsidiaries` scenario checks that a good CEO pays off, and that each branch of the CEO is best somewhere: the talent magnet in a large rich company, the cost cutter with thin margins, the group player in a supplier. `takeovers` checks what buying stocks brings for the money.
+- Not built yet: subsidiaries that buy companies, buying only a part of one, shareholders who refuse, several suppliers for one input, and orders of the owner as demand for its supplier.
 
 **Goods.** The inputs of a good are its recipe. Once a day its price follows its costs (`passOn`, `delayDays`) and the pushes in `goodsMarket.ts`. A stock only counts `GOOD_PRICE_PERSISTENCE` of an unusual price, because most of it passes. Events push goods with `goodPrices`.
 
@@ -256,7 +261,7 @@ Where the next parts go:
 | Upgrades of a site | `getLineSlots` for room, or an effect source |
 | More customers for a full company | Whatever raises `marketAnnual`, such as regions or a brand |
 | Brand | A field on the company, a source in `STRENGTH_SOURCES`, and an effect that raises prices. Add that key to `CompanyEffects` |
-| Buying listed companies, or parts of one | `getTakeoverOffer`, then `delist` |
+| Buying only parts of a company, or a board that fights back | `getTender` and `getTakeoverOffer` |
 | Mergers, or a rival's know-how for the owner | An action that changes both companies, or a factor in `getResearchCost` |
 | Extra money for a subsidiary | A budget in `management`, read by `getManagementCosts` |
 | Limited workers per region | A limit in the options of the hiring department |
