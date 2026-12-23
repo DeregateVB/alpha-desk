@@ -161,12 +161,27 @@ export const daysUntil = (state: Pick<GameState, 'tick'>, tick: number): number 
 
 export const perDay = (annual: number): number => annual / DAYS_PER_YEAR
 
+interface MainCompany {
+  id: CompanyId
+  company: CompanyState
+  factory: FactoryState
+}
+
+/** Many ask for it, some of them once per company, so it is looked for only once. */
+const mainCompanies = new WeakMap<GameState['companies'], MainCompany | null>()
+
 /** The company that the player runs in detail, with its factory. Null before it is founded. */
-export function getMainCompany(
-  state: Pick<GameState, 'companies'>,
-): { id: CompanyId; company: CompanyState; factory: FactoryState } | null {
-  for (const [id, company] of Object.entries(state.companies)) {
-    if (company.factory && getControl(state.companies, id) === 'main') {
+export function getMainCompany({ companies }: Pick<GameState, 'companies'>): MainCompany | null {
+  const known = mainCompanies.get(companies)
+  if (known !== undefined) return known
+  const main = findMainCompany(companies)
+  mainCompanies.set(companies, main)
+  return main
+}
+
+function findMainCompany(companies: GameState['companies']): MainCompany | null {
+  for (const [id, company] of Object.entries(companies)) {
+    if (company.factory && getControl(companies, id) === 'main') {
       return { id, company, factory: company.factory }
     }
   }

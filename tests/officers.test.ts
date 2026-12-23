@@ -84,3 +84,9 @@ test('stops and cleaners survive a save, and broken ones are dropped', () => {
   const { risk: _risk, ...old } = save
   expect(migrateSave({ ...old, office: { tierId: 'home-office' } })?.risk.stops).toEqual([])
 })
+
+test('a stop holds until it ends, also after a reload when the officer has left', () => {
+  const state = playToStop()
+  const alone = { ...state, staff: state.staff.filter(({ role }) => role !== 'riskOfficer') }
+  expect(migrateSave(JSON.parse(JSON.stringify(alone)))?.risk.stops).toEqual(state.risk.stops)
+})
