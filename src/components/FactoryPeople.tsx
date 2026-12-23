@@ -12,12 +12,12 @@ import {
 } from '../engine/actions'
 import type { DepartmentView, FactoryView } from '../engine/factoryView'
 import { MANAGER_SLOT } from '../engine/keyPeople'
-import type { HolderView, ManagerView, PlantView, SeatView } from '../engine/plantView'
+import type { HolderView, KeyPersonView, ManagerView, PlantView, SeatView } from '../engine/plantView'
 import { gameStore } from '../engine/store'
 import { Quality } from './CompanyPage'
 import { ConfirmButton } from './ConfirmButton'
 import { Fact } from './Fact'
-import { formatDays, formatPercent, formatRate, formatWholeMoney, PER } from './format'
+import { formatDays, formatPercent, formatRate, formatSigned, formatWholeMoney, PER } from './format'
 import { Meter } from './Meter'
 import { SkillTree } from './SkillTree'
 import { Traits } from './Traits'
@@ -53,7 +53,7 @@ export function FactoryPeople({ view }: { view: FactoryView }) {
           <Seats seats={view.companySeats} />
         </div>
       )}
-      <Work view={view} />
+      <Workers view={view} />
     </div>
   )
 }
@@ -206,10 +206,47 @@ function Moves({ seat: { slot, siteId, person, moves } }: { seat: SeatView }) {
   )
 }
 
+/** Several times as much is easier to read than hundreds of percent. */
+const formatChange = (change: number): string =>
+  change >= 1
+    ? `${(1 + change).toFixed(1)} times as much`
+    : `${change < 0 ? '−' : '+'}${formatPercent(Math.abs(change), 0)}`
+
+/** What changes because of them, next to their wage. */
+function Work({ person: { work, salaryAnnual } }: { person: KeyPersonView }) {
+  const { effects, worthAnnual } = work
+  const worth = formatSigned(worthAnnual, formatRate)
+  return (
+    <div className="tabular-nums">
+      <h5 className="mb-1 text-muted" title="Compared with the same company if nobody had this job">
+        What their work changes now
+      </h5>
+      <ul className="flex flex-wrap gap-x-4 gap-y-1">
+        {effects.map(({ label, change, isGood }) => (
+          <li key={label}>
+            {label}{' '}
+            <span className={isGood ? 'text-up' : 'text-down'}>
+              {formatChange(change)}
+            </span>
+          </li>
+        ))}
+        {effects.length === 0 && <li>Nothing yet that you could measure</li>}
+      </ul>
+      <p className="mt-1">
+        {Math.abs(worthAnnual) >= 1 && (
+          <>Worth <span className={worth.className}>{worth.text}</span> {PER} already. </>
+        )}
+        <span className="text-muted">Wage {formatRate(salaryAnnual)} {PER}</span>
+      </p>
+    </div>
+  )
+}
+
 function Learning({ seat: { slot, siteId }, person }: { seat: SeatView; person: NonNullable<SeatView['person']> }) {
   const { name, level, progress, traits, skillTree } = person
   return (
     <div className="mt-2 flex flex-col gap-2 border-t border-line pt-3 text-xs">
+      <Work person={person} />
       <Traits traits={traits} />
       <Meter label={`Level ${level}`} share={progress} text={progress < 1 ? formatPercent(progress, 0) : 'Highest'} tone="up" />
       <SkillTree
@@ -223,7 +260,7 @@ function Learning({ seat: { slot, siteId }, person }: { seat: SeatView; person: 
   )
 }
 
-function Work({ view }: { view: FactoryView }) {
+function Workers({ view }: { view: FactoryView }) {
   const { workers } = view
   return (
     <div className="flex flex-col gap-3 rounded border border-line bg-panel p-4 text-xs">

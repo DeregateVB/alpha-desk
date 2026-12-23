@@ -17,6 +17,7 @@ import { getSkillTreeView, getTraitViews, type SkillTreeView, type TraitView } f
 import { canLearn } from './skillTree'
 import { onlyOn } from './switches'
 import { getXpToNextLevel } from './experience'
+import { getPersonWork, type PersonWork } from './teamWorth'
 import { getBornTraits } from './traits'
 
 /** Derived values for the people of the player's factory. Only reads. */
@@ -81,6 +82,9 @@ export interface KeyPersonView {
   level: number
   /** Share of the way to the next level. 1 at the highest. */
   progress: number
+  /** What changes because of them, compared with nobody in the job. */
+  work: PersonWork
+  salaryAnnual: number
   traits: TraitView[]
   skillTree: SkillTreeView
 }
@@ -141,7 +145,10 @@ export function viewSeat(
     siteId: site?.id,
     name,
     description,
-    person: person && viewKeyPerson(person, cash),
+    person: person && {
+      ...viewKeyPerson(person, cash),
+      work: getPersonWork(state, slot, site?.id) ?? { worthAnnual: 0, effects: [] },
+    },
     holder: viewHolder(holder),
     candidates: [
       ...getKeyCandidates(state, slot, site?.id).map((candidate) =>
@@ -163,7 +170,8 @@ export function viewSeat(
 const viewHolder = (holder: DutyHolder | null): HolderView | null =>
   holder && { name: holder.person.name, skill: holder.skill, how: holder.how }
 
-const viewKeyPerson = (person: KeyPerson, cash: number): KeyPersonView => ({
+const viewKeyPerson = (person: KeyPerson, cash: number): Omit<KeyPersonView, 'work'> => ({
+  salaryAnnual: getKeySalary(person),
   id: person.id,
   name: person.name,
   skill: person.skill,
