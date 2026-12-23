@@ -17,6 +17,7 @@ import type {
 } from '../types/game'
 import { FIRM_ID, getAccount, hasDrip, setAccount } from './accounts'
 import { getSettingsError, renumber } from './automationRule'
+import { record } from './journal'
 import { getModifiers } from './modifiers'
 import {
   getNextOfficeTier,
@@ -144,14 +145,16 @@ export function hireStaff(state: GameState, candidateId: string): ActionResult {
   }
   const paid = payFromFirm(state, candidate.hireCost, `Not enough cash to hire ${candidate.name}.`)
   if (!paid.ok) return paid
-  return ok({ ...paid.state, staff: [...state.staff, createStaffMember(candidate)] })
+  const next = { ...paid.state, staff: [...state.staff, createStaffMember(candidate)] }
+  return ok(record(next, { kind: 'hired', subjectId: candidate.id, label: candidate.name }))
 }
 
 /** Unpaid costs stay on the books, so firing someone does not cancel their wages. */
 export function fireStaff(state: GameState, staffId: string): ActionResult {
-  const staff = state.staff.filter((member) => member.id !== staffId)
-  if (staff.length === state.staff.length) return fail('Nobody by that name works here.')
-  return ok({ ...state, staff })
+  const member = state.staff.find((m) => m.id === staffId)
+  if (!member) return fail('Nobody by that name works here.')
+  const next = { ...state, staff: state.staff.filter((m) => m !== member) }
+  return ok(record(next, { kind: 'left', subjectId: member.id, label: member.name }))
 }
 
 export function assignStaff(
@@ -189,7 +192,8 @@ export function upgradeOffice(state: GameState): ActionResult {
   if (!next) return fail('You already have the best office.')
   const paid = payFromFirm(state, next.cost, `Not enough cash for the ${next.name}.`)
   if (!paid.ok) return paid
-  return ok({ ...paid.state, office: { ...state.office, tierId: next.id } })
+  const moved = { ...paid.state, office: { ...state.office, tierId: next.id } }
+  return ok(record(moved, { kind: 'officeMoved', subjectId: next.id, label: next.name }))
 }
 
 /**

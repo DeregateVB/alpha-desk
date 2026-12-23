@@ -1,8 +1,9 @@
-import { ASSETS, ASSETS_BY_ID } from '../data/assets'
+import { ASSETS, ASSETS_BY_ID, ETFS, STOCKS } from '../data/assets'
 import {
   AUTOMATION_LOG_LENGTH,
   GAME_SPEEDS,
   HISTORY_LENGTH,
+  JOURNAL_LENGTH,
   MAX_AUTOMATION_RULES,
   MAX_SKILL,
   MAX_STAFF_LEVEL,
@@ -13,6 +14,7 @@ import { OFFICE_TIERS } from '../data/offices'
 import { REGIMES_BY_ID } from '../data/regimes'
 import { CANDIDATES_BY_ID } from '../data/staff'
 import type {
+  ActiveEvent,
   AccountId,
   AccountState,
   Accounts,
@@ -21,9 +23,13 @@ import type {
   AutomationLogEntry,
   AutomationRule,
   AutomationState,
+  CompanyState,
+  EventsState,
   GameSpeed,
   GameState,
   Holding,
+  JournalEntry,
+  JournalKind,
   MacroState,
   OfficeState,
   OwnedEquipment,
@@ -32,6 +38,8 @@ import type {
 } from '../types/game'
 import { createAccount, createFirmAccount, FIRM_ID } from './accounts'
 import { getSettingsError, isTriggerType, pickSettings, renumber } from './automationRule'
+import { createCompany } from './company'
+import { getEventDefinition, isValidTarget } from './events'
 import { createMacroState } from './macro'
 import { clampPrice, computeEtfPrice } from './market'
 import { createStaffMember, isValidAssignment } from './staffMember'
@@ -329,14 +337,74 @@ function hydrateAssets(raw: unknown, fallbacks: GameState['assets']): Record<Ass
       .slice(-HISTORY_LENGTH)
     assets[def.id] = { price, history: history.length > 0 ? history : [price] }
   }
-  for (const def of ASSETS) {
+  for (const def of ETFS) {
     const asset = assets[def.id]
-    if (def.kind !== 'etf' || !asset) continue
+    if (!asset) continue
     asset.price = computeEtfPrice(def, assets)
     // A fund that is new to this save has no past prices.
     if (!isRecord(saved[def.id])) asset.history = [asset.price]
   }
   return assets
+}
+
+function hydrateCompanies(raw: unknown): Record<AssetId, CompanyState> {
+  const saved = toRecord(raw)
+  return Object.fromEntries(
+    STOCKS.map((def) => {
+      const fresh = createCompany(def)
+      const company = toRecord(saved[def.id])
+      return [
+        def.id,
+        {
+          revenueAnnual: toNumber(company.revenueAnnual, fresh.revenueAnnual, 0),
+          netMargin: toNumber(company.netMargin, fresh.netMargin),
+        },
+      ]
+    }),
+  )
+}
+
+/** Drops events that are over, unknown or on an unknown target. */
+function hydrateEvents(raw: unknown, tick: number): EventsState {
+  const saved = toRecord(raw)
+  const active = (Array.isArray(saved.active) ? saved.active : []).flatMap((entry): ActiveEvent[] => {
+    const { id, eventId, target, strength, startedTick, endTick } = toRecord(entry)
+    const start = Math.min(tick, toNumber(startedTick, tick, 0))
+    const end = toNumber(endTick, 0, 0)
+    if (typeof id !== 'number' || typeof eventId !== 'string') return []
+    if (!getEventDefinition(eventId) || !isValidTarget(target) || end <= tick) return []
+    return [
+      {
+        id,
+        eventId,
+        target,
+        strength: toNumber(strength, 1, 0),
+        startedTick: start,
+        endTick: end,
+      },
+    ]
+  })
+  const lastId = Math.max(0, ...active.map((event) => event.id))
+  return { active, nextId: Math.max(lastId + 1, toNumber(saved.nextId, 1, 1)) }
+}
+
+/** Kinds from a removed feature stay: readers pick the kinds they know. */
+function hydrateJournal(raw: unknown): JournalEntry[] {
+  return (Array.isArray(raw) ? raw : [])
+    .flatMap((entry): JournalEntry[] => {
+      const { tick, kind, subjectId, label, targetId } = toRecord(entry)
+      if (typeof kind !== 'string' || typeof subjectId !== 'string') return []
+      return [
+        {
+          tick: toNumber(tick, 0, 0),
+          kind: kind as JournalKind,
+          subjectId,
+          label: typeof label === 'string' ? label : subjectId,
+          targetId: typeof targetId === 'string' ? targetId : null,
+        },
+      ]
+    })
+    .slice(0, JOURNAL_LENGTH)
 }
 
 /** Fills gaps with defaults and replaces invalid values. */
@@ -354,10 +422,13 @@ function hydrate(save: RawRecord): GameState {
     rngState: toNumber(save.rngState, defaults.rngState) >>> 0,
     speed: GAME_SPEEDS.includes(save.speed as GameSpeed) ? (save.speed as GameSpeed) : defaults.speed,
     assets,
+    companies: hydrateCompanies(save.companies),
     accounts,
     staff: hydrateStaff(save.staff, accounts),
     office: hydrateOffice(save.office),
     macro: hydrateMacro(save.macro, tick),
+    events: hydrateEvents(save.events, tick),
+    journal: hydrateJournal(save.journal),
     automation: hydrateAutomation(save.automation, tick, accounts),
   }
 }

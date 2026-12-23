@@ -10,30 +10,67 @@ export interface Constituent {
   weight: number
 }
 
-/** Static registry entry. Runtime values live in `AssetState`. */
-export interface AssetDefinition {
+interface AssetBase {
   id: AssetId
   ticker: string
   name: string
-  kind: AssetKind
   sector: string
   spriteId: string
-  /** Starting price of a new game. ETFs ignore it: their price is computed. */
-  price: number
-  /** Long-run anchor that prices revert toward. For an ETF, its index base. */
+  /**
+   * The long-run price of a stock while its business is as in the registry, and
+   * the starting level of an ETF. Price limits are relative to it.
+   */
   basePrice: number
-  /** Annualised volatility, e.g. 0.3 = 30%. ETFs inherit theirs, so use 0. */
-  volatility: number
-  /** ETFs only. */
-  constituents?: readonly Constituent[]
-  /** ETFs only. The price moves against the constituents. */
-  inverse?: boolean
   /** Annual fund fee, taken out of the dividend yield. 0 for stocks. */
   expenseRatioAnnual: number
   dividendYieldAnnual: number
   payoutIntervalTicks: number
   /** Initial DRIP setting. The player's choice lives in `AccountState`. */
   dripEnabled: boolean
+}
+
+/** The business behind a stock on day one. */
+export interface CompanyProfile {
+  sharesOutstanding: number
+  revenueAnnual: number
+  /** Profit as a share of revenue. Must be above 0 here, but can fall below later. */
+  netMargin: number
+}
+
+/** Static registry entry. Runtime values live in `AssetState` and `CompanyState`. */
+export interface StockDefinition extends AssetBase {
+  kind: 'stock'
+  /** Starting price of a new game. */
+  price: number
+  /** Total annualised volatility, e.g. 0.3 = 30%, including market and sector. */
+  volatility: number
+  /** How strongly it moves with the whole market. 1 = just like it. */
+  beta: number
+  company: CompanyProfile
+}
+
+/** Static registry entry. Its price and swings come from its constituents. */
+export interface EtfDefinition extends AssetBase {
+  kind: 'etf'
+  constituents: readonly Constituent[]
+  /** The price moves against the constituents. */
+  inverse?: boolean
+}
+
+export type AssetDefinition = StockDefinition | EtfDefinition
+
+/** Static registry entry: stocks of one sector move together. */
+export interface SectorDefinition {
+  /** Also the name on screen, and what `sector` of a stock refers to. */
+  id: string
+  /** Annualised volatility of the moves that all its stocks share. */
+  volatility: number
+}
+
+/** The business behind a stock now. Its figures are in `engine/company.ts`. */
+export interface CompanyState {
+  revenueAnnual: number
+  netMargin: number
 }
 
 export interface AssetState {
@@ -94,10 +131,13 @@ export interface GameState {
   rngState: number
   speed: GameSpeed
   assets: Record<AssetId, AssetState>
+  companies: Record<AssetId, CompanyState>
   accounts: Accounts
   staff: StaffMember[]
   office: OfficeState
   macro: MacroState
+  events: EventsState
+  journal: JournalEntry[]
   automation: AutomationState
 
   // Future slices. Nothing reads or writes these yet.
@@ -142,6 +182,78 @@ export interface MacroState {
   startedTick: number
   /** When the next regime starts. The UI may only show it as a forecast. */
   shiftTick: number
+}
+
+// ---------------------------------------------------------------------------
+// Events and journal
+// ---------------------------------------------------------------------------
+
+/** What an event hits. */
+export type EventTarget =
+  | { reach: 'market' }
+  | { reach: 'sector'; sector: string }
+  | { reach: 'company'; assetId: AssetId }
+
+/** Every number is at strength 1. */
+export interface EventEffect {
+  /** Defaults to what the event itself hits. */
+  on?: EventTarget
+  /** Total push on the price over the whole event. -0.2 = about 20% down. */
+  priceMove?: number
+  volatilityMult?: number
+  /** Changes the business for good, and with it the fair value of the stock. */
+  revenueMult?: number
+  marginMult?: number
+}
+
+/** Static registry entry: something that can happen. */
+export interface GameEventDefinition {
+  id: string
+  name: string
+  description: string
+  /** The sector or company is drawn at random. */
+  reach: EventTarget['reach']
+  /** How often it happens on average. 0 = only when something starts it. */
+  timesPerYear: number
+  durationDays: number
+  effects: readonly EventEffect[]
+}
+
+export interface ActiveEvent {
+  /** Counts up over the whole game. */
+  id: number
+  eventId: string
+  target: EventTarget
+  strength: number
+  startedTick: number
+  endTick: number
+}
+
+export interface EventsState {
+  active: ActiveEvent[]
+  nextId: number
+}
+
+export type JournalKind =
+  | 'regimeStarted'
+  | 'eventStarted'
+  | 'eventEnded'
+  | 'hired'
+  | 'left'
+  | 'levelUp'
+  | 'burnedOut'
+  | 'officeMoved'
+
+/** One notable moment. News, missions and diaries can all read these. */
+export interface JournalEntry {
+  tick: number
+  kind: JournalKind
+  /** Registry or person id of what it is about. */
+  subjectId: string
+  /** Its name at that time, because people leave. */
+  label: string
+  /** The sector or asset an event hit. Null for the whole market and the rest. */
+  targetId: string | null
 }
 
 // ---------------------------------------------------------------------------

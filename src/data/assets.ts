@@ -1,4 +1,4 @@
-import type { AssetDefinition, AssetId } from '../types/game'
+import type { AssetDefinition, AssetId, EtfDefinition, StockDefinition } from '../types/game'
 
 /**
  * Append to add content. Never rename or remove an id that has shipped:
@@ -15,6 +15,8 @@ export const ASSETS: readonly AssetDefinition[] = [
     price: 120,
     basePrice: 120,
     volatility: 0.42,
+    beta: 1.3,
+    company: { sharesOutstanding: 500_000_000, revenueAnnual: 10_000_000_000, netMargin: 0.2 },
     expenseRatioAnnual: 0,
     dividendYieldAnnual: 0.01,
     payoutIntervalTicks: 1260,
@@ -30,6 +32,8 @@ export const ASSETS: readonly AssetDefinition[] = [
     price: 64,
     basePrice: 64,
     volatility: 0.28,
+    beta: 0.9,
+    company: { sharesOutstanding: 400_000_000, revenueAnnual: 20_000_000_000, netMargin: 0.08 },
     expenseRatioAnnual: 0,
     dividendYieldAnnual: 0.045,
     payoutIntervalTicks: 1260,
@@ -45,6 +49,8 @@ export const ASSETS: readonly AssetDefinition[] = [
     price: 38,
     basePrice: 38,
     volatility: 0.2,
+    beta: 0.7,
+    company: { sharesOutstanding: 200_000_000, revenueAnnual: 2_500_000_000, netMargin: 0.16 },
     expenseRatioAnnual: 0,
     dividendYieldAnnual: 0.03,
     payoutIntervalTicks: 1260,
@@ -57,9 +63,7 @@ export const ASSETS: readonly AssetDefinition[] = [
     kind: 'etf',
     sector: 'Index ETF',
     spriteId: 'asset-adx',
-    price: 100,
     basePrice: 100,
-    volatility: 0,
     constituents: [
       { assetId: 'nova', weight: 0.5 },
       { assetId: 'helio', weight: 0.3 },
@@ -78,9 +82,7 @@ export const ASSETS: readonly AssetDefinition[] = [
     kind: 'etf',
     sector: 'Inverse ETF',
     spriteId: 'asset-adxi',
-    price: 100,
     basePrice: 100,
-    volatility: 0,
     inverse: true,
     constituents: [
       { assetId: 'nova', weight: 0.5 },
@@ -97,3 +99,6 @@ export const ASSETS: readonly AssetDefinition[] = [
 export const ASSETS_BY_ID: ReadonlyMap<AssetId, AssetDefinition> = new Map(
   ASSETS.map((asset) => [asset.id, asset]),
 )
+
+export const STOCKS: readonly StockDefinition[] = ASSETS.filter((def) => def.kind === 'stock')
+export const ETFS: readonly EtfDefinition[] = ASSETS.filter((def) => def.kind === 'etf')

@@ -25,10 +25,18 @@ export const BASE_SLIPPAGE_RATE = 0.0005
 // Market.
 /** Pull toward basePrice per year. Higher = shorter swings. */
 export const MEAN_REVERSION_PER_YEAR = 2
+/** Annualised volatility of the moves that all stocks share, at beta 1. */
+export const MARKET_VOLATILITY = 0.12
 export const PRICE_FLOOR_MULT = 0.05
 export const PRICE_CEILING_MULT = 20
 export const HISTORY_INTERVAL_TICKS = TICKS_PER_DAY
 export const HISTORY_LENGTH = 60
+
+// Events and journal.
+/** Each event draws its strength evenly between the two. */
+export const EVENT_MIN_STRENGTH = 0.5
+export const EVENT_MAX_STRENGTH = 1.5
+export const JOURNAL_LENGTH = 200
 
 // Staff.
 export const MAX_SKILL = 100

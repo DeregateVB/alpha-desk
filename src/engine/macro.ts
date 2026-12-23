@@ -1,6 +1,7 @@
 import { TICKS_PER_DAY } from '../data/config'
 import { REGIMES, REGIMES_BY_ID } from '../data/regimes'
 import type { GameModifiers, GameState, MacroState, MarketRegime } from '../types/game'
+import { record } from './journal'
 import { nextUniform } from './rng'
 
 /** The market cycle: which regime rules now, and when the next one starts. */
@@ -37,7 +38,7 @@ export function updateMacro(state: GameState, _dt: number, _mods: GameModifiers)
   const regime = REGIMES_BY_ID.get(getRegime(state).nextId) ?? REGIMES[0]
   const roll = nextUniform(state.rngState)
   const days = regime.minDays + roll.value * (regime.maxDays - regime.minDays)
-  return {
+  const next: GameState = {
     ...state,
     rngState: roll.rngState,
     macro: {
@@ -46,4 +47,5 @@ export function updateMacro(state: GameState, _dt: number, _mods: GameModifiers)
       shiftTick: state.tick + Math.round(days * TICKS_PER_DAY),
     },
   }
+  return record(next, { kind: 'regimeStarted', subjectId: regime.id, label: regime.name })
 }

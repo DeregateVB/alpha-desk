@@ -19,6 +19,7 @@ import { ARCHETYPES_BY_ID } from '../data/staff'
 import type { GameModifiers, GameState, StaffMember } from '../types/game'
 import { getAccount } from './accounts'
 import { runDesk } from './desk'
+import { record } from './journal'
 import { getXpToNextLevel, isWorking } from './staffMember'
 
 /** XP, levels, burnout and morale for everyone, then the day's trading. */
@@ -28,7 +29,20 @@ export function processStaff(state: GameState, dt: number, mods: GameModifiers):
     const unpaid = (getAccount(state, member.accountId)?.upkeep.unpaid ?? 0) > 0
     return stepMorale(stepBurnout(stepXp(member, dt, mods), dt, mods), dt, unpaid)
   })
-  return runDesk({ ...state, staff }, mods)
+  return runDesk(recordProgress({ ...state, staff }, state.staff), mods)
+}
+
+/** Writes down who reached a new level or burned out in this tick. */
+function recordProgress(state: GameState, before: readonly StaffMember[]): GameState {
+  let next = state
+  state.staff.forEach((member, i) => {
+    const old = before[i]
+    if (!old) return
+    const about = { subjectId: member.id, label: member.name }
+    if (member.level > old.level) next = record(next, { kind: 'levelUp', ...about })
+    if (member.burnedOut && !old.burnedOut) next = record(next, { kind: 'burnedOut', ...about })
+  })
+  return next
 }
 
 function stepXp(member: StaffMember, dt: number, mods: GameModifiers): StaffMember {
