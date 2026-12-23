@@ -1,6 +1,7 @@
 import { ASSETS, ASSETS_BY_ID, ETFS, STOCKS } from '../data/assets'
 import {
   AUTOMATION_LOG_LENGTH,
+  DESK_LOG_LENGTH,
   GAME_SPEEDS,
   HISTORY_LENGTH,
   JOURNAL_LENGTH,
@@ -27,6 +28,9 @@ import type {
   AutomationRule,
   AutomationState,
   CompanyState,
+  DeskPosition,
+  DeskState,
+  DeskTrade,
   EventsState,
   GameSpeed,
   GameState,
@@ -48,6 +52,7 @@ import { createCompany } from './company'
 import { getEventDefinition, isValidTarget } from './events'
 import { createMacroState } from './macro'
 import { clampPrice, computeEtfPrice } from './market'
+import { getFreeHolding, SHARE_ROUNDING } from './positions'
 import { createStaffMember, isValidAssignment } from './staffMember'
 import { createInitialState, SAVE_VERSION } from './state'
 
@@ -160,6 +165,7 @@ function hydrateStaff(raw: unknown, accounts: Accounts): StaffMember[] {
     if (!candidate || staff.has(candidate.id)) continue
     const fresh = createStaffMember(candidate)
     const record = toRecord(saved.record)
+    const mandate = toRecord(saved.mandate)
     const perks = Array.isArray(saved.perks) ? saved.perks : []
     staff.set(fresh.id, {
       ...fresh,
@@ -174,6 +180,7 @@ function hydrateStaff(raw: unknown, accounts: Accounts): StaffMember[] {
       resting: saved.resting === true,
       burnedOut: saved.burnedOut === true,
       assignment: isValidAssignment(saved.assignment) ? saved.assignment : fresh.assignment,
+      mandate: { budgetShare: toShare(mandate.budgetShare, fresh.mandate.budgetShare) },
       record: {
         grossAlpha: toNumber(record.grossAlpha, 0),
         tradingCosts: toNumber(record.tradingCosts, 0, 0),
@@ -182,6 +189,55 @@ function hydrateStaff(raw: unknown, accounts: Accounts): StaffMember[] {
     })
   }
   return [...staff.values()]
+}
+
+/** Drops positions without a trader or without the shares: those are the player's. */
+function hydrateDesk(raw: unknown, tick: number, staff: StaffMember[], accounts: Accounts): DeskState {
+  const saved = toRecord(raw)
+  const toPastTick = (value: unknown) => Math.min(tick, toNumber(value, tick, 0))
+
+  const positions: DeskPosition[] = []
+  for (const entry of Array.isArray(saved.positions) ? saved.positions : []) {
+    const { traderId, accountId, assetId, research, ...rest } = toRecord(entry)
+    const account = Object.values(accounts).find(({ id }) => id === accountId)
+    const shares = toNumber(rest.shares, 0, 0)
+    if (!account || typeof assetId !== 'string' || !ASSETS_BY_ID.has(assetId) || shares === 0) continue
+    if (typeof traderId !== 'string' || !staff.some(({ id }) => id === traderId)) continue
+    if (positions.some((p) => p.traderId === traderId && p.assetId === assetId)) continue
+    const free = getFreeHolding({ desk: { positions } }, account, assetId)
+    if (!free || free.shares < shares - SHARE_ROUNDING) continue
+    const { analystId, share } = toRecord(research)
+    positions.push({
+      traderId,
+      accountId: account.id,
+      assetId,
+      shares,
+      costBasis: toNumber(rest.costBasis, free.costBasis * (shares / free.shares), 0),
+      costs: toNumber(rest.costs, 0, 0),
+      openedTick: toPastTick(rest.openedTick),
+      research: typeof analystId === 'string' ? { analystId, share: toShare(share, 0) } : null,
+    })
+  }
+
+  const trades = (Array.isArray(saved.trades) ? saved.trades : []).flatMap((entry): DeskTrade[] => {
+    const { traderId, traderName, assetId, actionType, reason, profit, ...rest } = toRecord(entry)
+    if (typeof traderId !== 'string' || typeof assetId !== 'string') return []
+    if (!ASSETS_BY_ID.has(assetId) || (actionType !== 'buy' && actionType !== 'sell')) return []
+    return [
+      {
+        tick: toPastTick(rest.tick),
+        traderId,
+        traderName: typeof traderName === 'string' ? traderName : traderId,
+        assetId,
+        actionType,
+        shares: toNumber(rest.shares, 0, 0),
+        total: toNumber(rest.total, 0, 0),
+        reason: typeof reason === 'string' ? reason : '',
+        profit: typeof profit === 'number' ? profit : null,
+      },
+    ]
+  })
+  return { positions, trades: trades.slice(0, DESK_LOG_LENGTH) }
 }
 
 /** Drops unknown items and repeats. Installed items that do not fit go to storage. */
@@ -434,6 +490,7 @@ function hydrate(save: RawRecord): GameState {
   const tick = Math.floor(toNumber(save.tick, 0, 0))
   const assets = hydrateAssets(save.assets, defaults.assets)
   const accounts = hydrateAccounts(save.accounts, assets)
+  const staff = hydrateStaff(save.staff, accounts)
   return {
     ...defaults,
     // Carries slices that have no validation here yet.
@@ -445,7 +502,8 @@ function hydrate(save: RawRecord): GameState {
     assets,
     companies: hydrateCompanies(save.companies),
     accounts,
-    staff: hydrateStaff(save.staff, accounts),
+    staff,
+    desk: hydrateDesk(save.desk, tick, staff, accounts),
     office: hydrateOffice(save.office),
     macro: hydrateMacro(save.macro, tick),
     events: hydrateEvents(save.events, tick),

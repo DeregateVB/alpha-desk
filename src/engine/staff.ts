@@ -32,7 +32,7 @@ export function processStaff(state: GameState, dt: number, mods: GameModifiers):
     const unpaid = (getAccount(state, member.accountId)?.upkeep.unpaid ?? 0) > 0
     return stepMorale(stepBurnout(stepXp(member, dt, mods), dt, mods), dt, unpaid)
   })
-  return runDesk(recordProgress({ ...state, staff }, state.staff), mods)
+  return runDesk(recordProgress({ ...state, staff }, state.staff))
 }
 
 /** Writes down who reached a new level or burned out in this tick. */

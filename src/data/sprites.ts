@@ -1,4 +1,23 @@
 import type { SpriteDefinition } from '../types/sprites'
+import { SECTORS } from './sectors'
+import { LISTED_STOCKS } from './stocks'
+
+/** Logos of the stock list. The look comes from the sector until there is an image. */
+const STOCK_SPRITES: readonly SpriteDefinition[] = LISTED_STOCKS.map((def) => {
+  const sector = SECTORS.find(({ id }) => id === def.sector)
+  return {
+    id: def.spriteId,
+    category: 'assets',
+    alt: `${def.name} logo`,
+    states: { idle: { src: `sprites/assets/${def.id}.png` } },
+    fallback: {
+      text: def.ticker.slice(0, 2),
+      iconPath: sector?.iconPath,
+      color: sector?.color ?? '#8fa199',
+    },
+    pixelated: true,
+  }
+})
 
 /** Images are optional. Missing files show the fallback badge. */
 export const SPRITES: readonly SpriteDefinition[] = [
@@ -47,6 +66,7 @@ export const SPRITES: readonly SpriteDefinition[] = [
     fallback: { text: 'IV', iconPath: 'M3 6l6 6 4-4 8 9M21 11v6h-6', color: '#ff8078' },
     pixelated: true,
   },
+  ...STOCK_SPRITES,
 
   // Staff
   {

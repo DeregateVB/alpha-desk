@@ -18,6 +18,7 @@ import { getAccount, setAccount } from './accounts'
 import { buyAsset, sellAsset } from './actions'
 import { getRegime, getRegimeForecast } from './macro'
 import { getModifiers } from './modifiers'
+import { getFreeHolding } from './positions'
 import { covers } from './staffMember'
 import { quoteBuy, quoteSell } from './trading'
 
@@ -143,7 +144,7 @@ function readTrigger(
     case 'loss': {
       // Measured on what a sale would bring in now, so costs cannot turn a
       // profit into a loss.
-      const held = account.holdings[def.id]
+      const held = getFreeHolding(state, account, def.id)
       if (!held || held.costBasis <= 0) return null
       const gain = (quoteSell(asset.price, held.shares, mods).total / held.costBasis - 1) * 100
       return rule.triggerType === 'profit' ? gain : -gain
@@ -172,7 +173,7 @@ function sizeOrder(
   if (price <= 0) return `${def.ticker} has no price`
   return rule.actionType === 'buy'
     ? sizeBuy(account, rule, def, quoteBuy(price, 1, mods).total)
-    : sizeSell(account, rule, def, quoteSell(price, 1, mods).total)
+    : sizeSell(getFreeHolding(state, account, def.id)?.shares ?? 0, rule, def, quoteSell(price, 1, mods).total)
 }
 
 /** `unitCost` is the price of one share with fee and slippage. */
@@ -196,12 +197,11 @@ function sizeBuy(
 
 /** `unitProceeds` is what one share brings in after fee and slippage. */
 function sizeSell(
-  account: AccountState,
+  held: number,
   rule: AutomationRule,
   def: AssetDefinition,
   unitProceeds: number,
 ): number | string {
-  const held = account.holdings[def.id]?.shares ?? 0
   if (held <= 0) return `You hold no ${def.ticker}`
   let shares = rule.size
   if (rule.sizingMode === 'percent') shares = (held * rule.size) / 100

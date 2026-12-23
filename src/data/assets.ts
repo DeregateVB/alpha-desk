@@ -1,7 +1,9 @@
 import type { AssetDefinition, AssetId, EtfDefinition, StockDefinition } from '../types/game'
+import { LISTED_STOCKS } from './stocks'
 
 /**
- * Append to add content. Never rename or remove an id that has shipped:
+ * Everything that can be traded: the first three stocks, the stock list and the
+ * funds. New stocks go in `stocks.ts`, new funds here. Never rename or remove an id that has shipped:
  * saves refer to assets by id.
  */
 export const ASSETS: readonly AssetDefinition[] = [
@@ -56,6 +58,7 @@ export const ASSETS: readonly AssetDefinition[] = [
     payoutIntervalTicks: 1260,
     dripEnabled: false,
   },
+  ...LISTED_STOCKS,
   {
     id: 'adx',
     ticker: 'ADX3',

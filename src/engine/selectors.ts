@@ -41,7 +41,8 @@ import type { SpriteStateKey } from '../types/sprites'
 import { FIRM_ID, hasDrip } from './accounts'
 import { getCheckIntervalDays, planRule } from './automation'
 import { getRuleName, isSweeping } from './automationRule'
-import { getBookLimit, planDesk } from './desk'
+import { getCompanyFigures } from './company'
+import { getReasonLabel, getTraderBudget } from './desk'
 import { getNetYield } from './dividends'
 import { getRegime, getRegimeForecast } from './macro'
 import { getModifiers, getSourceModifiers } from './modifiers'
@@ -56,6 +57,7 @@ import {
   isInstalled,
 } from './office'
 import { getSalary } from './person'
+import { getFreeHolding, getPositions } from './positions'
 import { getXpToNextLevel, isWorking } from './staffMember'
 import { maxAffordableShares } from './trading'
 import { getUpkeepBreakdown, type UpkeepBreakdown } from './upkeep'
@@ -81,8 +83,12 @@ export interface MarketRow {
   change: number
   history: readonly number[]
   netYield: number
+  /** Null for funds. */
+  company: { marketCap: number; priceEarnings: number | null } | null
   dripEnabled: boolean
   shares: number
+  /** Shares that no trader looks after. Only these can be sold here. */
+  freeShares: number
   value: number
   unrealizedPnl: number
   /** Most whole shares the player can buy now. */
@@ -127,8 +133,10 @@ export function getMarketRows(state: GameState): MarketRow[] {
       change: asset.price / start - 1,
       history: [...asset.history, asset.price],
       netYield: getNetYield(def, mods),
+      company: def.kind === 'stock' ? getCompanyFigures(state, def) : null,
       dripEnabled: hasDrip(firm, def),
       shares,
+      freeShares: getFreeHolding(state, firm, def.id)?.shares ?? 0,
       value,
       unrealizedPnl: value - (holding?.costBasis ?? 0),
       maxBuy: maxAffordableShares(asset.price, firm.cash, mods),
@@ -206,17 +214,49 @@ export interface StaffView {
   burnoutWarning: boolean
   assignmentKey: string
   salaryPerMinute: number
-  /** Traders only: portfolio value worked now, and the most they can work. */
-  book: { value: number; limit: number } | null
-  /** Expected at 1x after trading costs, before salary. */
-  alphaPerMinute: number
-  /** Lifetime alpha after trading costs. */
+  /** Traders only. */
+  desk: TraderDeskView | null
+  /** Lifetime result of closed trades after trading costs. */
   netAlpha: number
   tradingCosts: number
   salaryTotal: number
-  /** Net alpha less salary. */
+  /** Net alpha and open trades less salary. */
   contribution: number
 }
+
+export interface TraderDeskView {
+  budgetShare: number
+  invested: number
+  /** Most they may have invested now. */
+  limit: number
+  /** Their experience holds them back, not the budget. */
+  atBookLimit: boolean
+  positions: PositionView[]
+  /** Result of the open positions if they were valued now. */
+  openResult: number
+}
+
+export interface PositionView {
+  assetId: string
+  ticker: string
+  value: number
+  result: number
+}
+
+export interface TradeView {
+  key: string
+  traderName: string
+  actionType: 'buy' | 'sell'
+  ticker: string
+  shares: number
+  total: number
+  reason: string
+  profit: number | null
+  daysAgo: number
+}
+
+/** What a player can let a trader invest, as shares of the firm's money. */
+export const BUDGET_OPTIONS: readonly number[] = [0, 0.1, 0.25, 0.5, 0.75, 1]
 
 export interface BonusView {
   label: string
@@ -232,7 +272,10 @@ export interface StaffTabView {
   candidates: CandidateView[]
   slots: number
   salariesPerMinute: number
-  alphaPerMinute: number
+  /** Money in open trades, and how they stand. */
+  invested: number
+  openResult: number
+  trades: TradeView[]
   bonuses: BonusView[]
   paidFromDividends: number
   paidFromCash: number
@@ -284,23 +327,7 @@ function getAssignmentLabel(assignment: StaffAssignment): string {
 
 export function getStaffTabView(state: GameState): StaffTabView {
   const mods = getModifiers(state)
-  const alphaPerDay = new Map<string, number>()
-  const books = new Map<string, number>()
-  for (const trade of planDesk(state, mods)) {
-    books.set(trade.traderId, trade.book)
-    alphaPerDay.set(trade.traderId, trade.expectedGross - trade.costs.fee - trade.costs.slippage)
-    for (const { analystId, amount } of trade.research) {
-      alphaPerDay.set(analystId, (alphaPerDay.get(analystId) ?? 0) + amount)
-    }
-  }
-  const daysPerMinute = (60 * TICKS_PER_SECOND) / TICKS_PER_DAY
-  const members = state.staff.map((member) =>
-    getStaffView(
-      member,
-      (alphaPerDay.get(member.id) ?? 0) * daysPerMinute,
-      books.get(member.id) ?? 0,
-    ),
-  )
+  const members = state.staff.map((member) => getStaffView(state, member))
   const slots = getStaffSlots(state)
   const hired = new Set(state.staff.map((member) => member.id))
 
@@ -311,7 +338,19 @@ export function getStaffTabView(state: GameState): StaffTabView {
     ),
     slots,
     salariesPerMinute: members.reduce((sum, member) => sum + member.salaryPerMinute, 0),
-    alphaPerMinute: members.reduce((sum, member) => sum + member.alphaPerMinute, 0),
+    invested: members.reduce((sum, { desk }) => sum + (desk?.invested ?? 0), 0),
+    openResult: members.reduce((sum, { desk }) => sum + (desk?.openResult ?? 0), 0),
+    trades: state.desk.trades.map((trade) => ({
+      key: `${trade.tick}:${trade.traderId}`,
+      traderName: trade.traderName,
+      actionType: trade.actionType,
+      ticker: getTicker(trade.assetId),
+      shares: trade.shares,
+      total: trade.total,
+      reason: getReasonLabel(trade),
+      profit: trade.profit,
+      daysAgo: Math.floor((state.tick - trade.tick) / TICKS_PER_DAY),
+    })),
     bonuses: getBonusViews(mods),
     paidFromDividends: state.accounts.firm.upkeep.paidFromDividends,
     paidFromCash: state.accounts.firm.upkeep.paidFromCash,
@@ -350,7 +389,26 @@ function getCandidateView(candidate: StaffCandidate, cash: number, hasSeat: bool
   }
 }
 
-function getStaffView(member: StaffMember, alphaPerMinute: number, book: number): StaffView {
+const getTicker = (assetId: string): string => ASSETS_BY_ID.get(assetId)?.ticker ?? assetId
+
+function getTraderDeskView(state: GameState, trader: StaffMember): TraderDeskView {
+  const { invested, limit, bookLimit } = getTraderBudget(state, trader)
+  const positions = getPositions(state, trader.id).map(({ assetId, shares, costBasis }) => {
+    const value = shares * (state.assets[assetId]?.price ?? 0)
+    return { assetId, ticker: getTicker(assetId), value, result: value - costBasis }
+  })
+  return {
+    budgetShare: trader.mandate.budgetShare,
+    invested,
+    limit,
+    atBookLimit: limit >= bookLimit,
+    positions,
+    openResult: positions.reduce((sum, { result }) => sum + result, 0),
+  }
+}
+
+function getStaffView(state: GameState, member: StaffMember): StaffView {
+  const desk = member.role === 'trader' ? getTraderDeskView(state, member) : null
   const archetype = ARCHETYPES_BY_ID.get(member.archetypeId)
   const { record } = member
   const netAlpha = record.grossAlpha - record.tradingCosts
@@ -376,12 +434,11 @@ function getStaffView(member: StaffMember, alphaPerMinute: number, book: number)
     burnoutWarning,
     assignmentKey: getAssignmentKey(member.assignment),
     salaryPerMinute: getSalary(member),
-    book: member.role === 'trader' ? { value: book, limit: getBookLimit(member) } : null,
-    alphaPerMinute,
+    desk,
     netAlpha,
     tradingCosts: record.tradingCosts,
     salaryTotal: record.salary,
-    contribution: netAlpha - record.salary,
+    contribution: netAlpha + (desk?.openResult ?? 0) - record.salary,
   }
 }
 

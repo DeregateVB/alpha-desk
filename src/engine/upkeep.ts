@@ -83,6 +83,9 @@ function charge(account: AccountState, costs: number): AccountState {
 /** Takes the same share from every asset, so none is drained first. */
 function takeShare(amounts: Readonly<Record<string, number>>, share: number): Record<string, number> {
   const next: Record<string, number> = {}
-  for (const [id, amount] of Object.entries(amounts)) next[id] = amount * (1 - share)
+  for (const [id, amount] of Object.entries(amounts)) {
+    const left = amount * (1 - share)
+    if (left > 0) next[id] = left
+  }
   return next
 }

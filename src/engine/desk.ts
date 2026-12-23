@@ -1,192 +1,340 @@
-import { ASSETS } from '../data/assets'
+import { ASSETS, ASSETS_BY_ID } from '../data/assets'
 import {
-  DESK_DAILY_TURNOVER,
-  DESK_MAX_EDGE,
-  DESK_TRADE_VOLATILITY,
+  DAYS_PER_YEAR,
+  DESK_HORIZON_DAYS,
+  DESK_HURDLE_ANNUAL,
+  DESK_HYPE_SCALE,
+  DESK_JUDGMENT_SCALE,
+  DESK_LOG_LENGTH,
   MAX_SKILL,
+  MIN_DESK_ORDER,
+  MIN_SKILL,
   RESEARCH_MAX_BOOST,
-  RISK_CONTROL_EFFECT,
   TICKS_PER_DAY,
 } from '../data/config'
+import { POSITION_SHARE } from '../data/skillCurves'
 import { ARCHETYPES_BY_ID } from '../data/staff'
 import type {
-  AccountId,
   AccountState,
-  AssetId,
-  AssignmentScope,
+  AssetDefinition,
+  DeskPosition,
+  DeskTrade,
   GameModifiers,
   GameState,
   StaffMember,
-  StaffRecord,
 } from '../types/game'
-import { getAccount, setAccount } from './accounts'
+import { getAccount } from './accounts'
+import { buyAsset, sellLot } from './actions'
+import { decide, readCurve, type Option } from './decision'
+import { getModifiers } from './modifiers'
 import { getPersonModifiers } from './person'
-import { nextGaussian } from './rng'
-import { covers, getEffectiveness, isWorking } from './staffMember'
-import { getRoundTripCosts, type TradingCosts } from './trading'
+import { getPositions } from './positions'
+import { getHype, getOutlooks, SIGNALS, type Outlook } from './signals'
+import { covers, getEffectiveness, getOutput, isWorking } from './staffMember'
+import { getRoundTripCosts, quoteBuy, quoteSell } from './trading'
 
 /**
- * The trading desk. Traders work the shares the player already holds: once per
- * market day each trades a slice of their book out and back. The holdings stay
- * as they are, and the profit or loss goes to cash.
+ * The trading desk. Once per market day each trader looks at everything they
+ * could do, and does what they believe is best, or nothing. The steps are kept
+ * apart so that each can change alone:
+ *
+ *   signals.ts       what is true about each asset
+ *   ORDER_SOURCES    what a trader could do about it
+ *   decision.ts      which of it they pick, given their skill
+ *   placeOrder       carries it out with the same actions as the player
  */
 
-/** One trader's expected market day. */
-export interface DeskTrade {
-  traderId: string
-  /** Where the profit or loss goes. */
-  accountId: AccountId
-  /** Portfolio value the trader works. */
-  book: number
-  /** Value traded today. */
-  notional: number
-  /** Expected profit from the trader's own skill, before costs. */
-  expectedGross: number
-  /** Standard deviation of the profit. */
-  risk: number
-  costs: TradingCosts
-  /** Expected extra profit, credited to the analyst who found it. */
-  research: { analystId: string; amount: number }[]
+type Order =
+  | { kind: 'buy'; def: AssetDefinition; shares: number; research: DeskPosition['research'] }
+  | { kind: 'sell'; position: DeskPosition }
+
+interface OrderPlan {
+  order: Order
+  reason: string
 }
 
-/** Specialists choose their share of the portfolio before generalists. */
-const SCOPE_ORDER: Readonly<Record<AssignmentScope, number>> = { ticker: 0, sector: 1, macro: 2 }
+/** Everything a trader knows when they look for something to do. */
+interface TraderView {
+  trader: StaffMember
+  account: AccountState
+  state: GameState
+  mods: GameModifiers
+  positions: readonly DeskPosition[]
+  budget: TraderBudget
+  getOutlook: (def: AssetDefinition) => Outlook
+  /** Their skill on one asset, with the help of the best analyst who covers it. */
+  getInsight: (def: AssetDefinition) => Insight
+}
 
-export function getBookLimit(trader: StaffMember): number {
+interface Insight {
+  skill: number
+  research: DeskPosition['research']
+}
+
+/** What a trader could do now, with the real worth of each. Doing nothing is worth 0. */
+type OrderSource = (view: TraderView) => Option<OrderPlan>[]
+
+/** Reasons that are not a signal. */
+const HUNCH = 'hunch'
+const HYPE = 'hype'
+const REASSIGNED = 'reassigned'
+
+const HURDLE = (DESK_HURDLE_ANNUAL * DESK_HORIZON_DAYS) / DAYS_PER_YEAR
+
+const priceOf = (state: GameState, assetId: string): number => state.assets[assetId]?.price ?? 0
+
+export interface TraderBudget {
+  /** Value of their open positions. */
+  invested: number
+  /** Most they may have invested now. */
+  limit: number
+  /** What experience allows, however large the account is. */
+  bookLimit: number
+}
+
+export function getTraderBudget(state: GameState, trader: StaffMember): TraderBudget {
   const base = ARCHETYPES_BY_ID.get(trader.archetypeId)?.bookLimit ?? 0
-  return base * trader.level * getPersonModifiers(trader).bookLimitMult
+  const bookLimit = base * trader.level * getPersonModifiers(trader).bookLimitMult
+  const invested = getPositions(state, trader.id).reduce(
+    (sum, { assetId, shares }) => sum + shares * priceOf(state, assetId),
+    0,
+  )
+  // Of cash and their own positions, so that several traders share what is there
+  // and none of them can use up the last dollar.
+  const cash = Math.max(0, getAccount(state, trader.accountId)?.cash ?? 0)
+  const limit = Math.min(bookLimit, trader.mandate.budgetShare * (cash + invested))
+  return { invested, limit, bookLimit }
 }
 
-/**
- * Plans one market day. No value is worked by two traders, and each asset uses
- * only its best analyst, so extra staff on the same assets do not stack.
- */
-export function planDesk(state: GameState, mods: GameModifiers): DeskTrade[] {
-  const working = state.staff.filter(isWorking)
-  const traders = working
-    .filter((m) => m.role === 'trader')
-    .sort((a, b) => SCOPE_ORDER[a.assignment.scope] - SCOPE_ORDER[b.assignment.scope])
-  if (traders.length === 0) return []
+/** Opens a position in anything the trader covers and does not hold yet. */
+const findPurchases: OrderSource = (view) => {
+  const { state, mods, trader, account, positions, budget } = view
+  // Wages come before new shares.
+  if (account.upkeep.unpaid > 0) return []
+  const covered = ASSETS.filter((def) => covers(trader.assignment, def))
+  const riskControl = (trader.skills.riskControl ?? MIN_SKILL) * getOutput(trader)
+  // Someone who covers a single asset can put everything into it.
+  const positionShare = Math.max(readCurve(POSITION_SHARE, riskControl), 1 / covered.length)
+  const money = Math.min(budget.limit * positionShare, budget.limit - budget.invested, account.cash)
+  if (money < MIN_DESK_ORDER) return []
 
-  const analysts = working
-    .filter((m) => m.role === 'analyst')
-    .map((member) => ({ member, strength: getEffectiveness(member) }))
-    .sort((a, b) => b.strength - a.strength)
-
-  // Value not yet taken by a trader. Everyone works only their own account's shares.
-  const freeByAccount = new Map<AccountId, Map<AssetId, number>>()
-  for (const { id, holdings } of Object.values(state.accounts)) {
-    const values = ASSETS.map((def): [AssetId, number] => [
-      def.id,
-      (holdings[def.id]?.shares ?? 0) * (state.assets[def.id]?.price ?? 0),
-    ])
-    freeByAccount.set(id, new Map(values))
-  }
-
-  return traders.map((trader) => {
-    const edge = DESK_MAX_EDGE * getEffectiveness(trader)
-    const limit = getBookLimit(trader)
-    const research = new Map<string, number>()
-    const free = freeByAccount.get(trader.accountId) ?? new Map<AssetId, number>()
-    let book = 0
-
-    for (const def of ASSETS) {
-      if (!covers(trader.assignment, def)) continue
-      const available = free.get(def.id) ?? 0
-      const taken = Math.min(available, limit - book)
-      if (taken <= 0) continue
-      free.set(def.id, available - taken)
-      book += taken
-
-      const best = analysts.find(({ member }) => covers(member.assignment, def))
-      if (!best) continue
-      const extra = taken * DESK_DAILY_TURNOVER * edge * RESEARCH_MAX_BOOST * best.strength
-      research.set(best.member.id, (research.get(best.member.id) ?? 0) + extra)
-    }
-
-    const notional = book * DESK_DAILY_TURNOVER
-    const calm = 1 - RISK_CONTROL_EFFECT * ((trader.skills.riskControl ?? 0) / MAX_SKILL)
+  return covered.flatMap((def) => {
+    if (positions.some((position) => position.assetId === def.id)) return []
+    const price = priceOf(state, def.id)
+    const shares = Math.floor(money / quoteBuy(price, 1, mods).total)
+    if (!Number.isFinite(shares) || shares < 1) return []
+    const amount = shares * price
+    const { expected, best } = view.getOutlook(def)
+    const hype = getHype(state, def)
+    const { fee, slippage } = getRoundTripCosts(amount, mods)
+    const { skill, research } = view.getInsight(def)
     return {
-      traderId: trader.id,
-      accountId: trader.accountId,
-      book,
-      notional,
-      expectedGross: notional * edge,
-      risk: notional * DESK_TRADE_VOLATILITY * calm,
-      costs: getRoundTripCosts(notional, mods),
-      research: [...research].map(([analystId, amount]) => ({ analystId, amount })),
+      choice: {
+        order: { kind: 'buy', def, shares, research },
+        // Nothing speaks for it, so they were wrong about something.
+        reason: expected > HURDLE && best ? best : hype > 0 ? HYPE : HUNCH,
+      },
+      value: amount * (expected - HURDLE) - fee - slippage,
+      temptation: amount * DESK_HYPE_SCALE * hype,
+      scale: amount * DESK_JUDGMENT_SCALE,
+      skill,
     }
   })
 }
 
-/** Trades once per market day. Other ticks change nothing. */
-export function runDesk(state: GameState, mods: GameModifiers): GameState {
-  if (state.tick % TICKS_PER_DAY !== 0) return state
-  const trades = planDesk(state, mods).filter((trade) => trade.notional > 0)
-  if (trades.length === 0) return state
+/** Closes a position that is no longer worth its money. */
+const findSales: OrderSource = ({ state, mods, positions, getOutlook, getInsight }) =>
+  positions.flatMap((position) => {
+    const def = ASSETS_BY_ID.get(position.assetId)
+    if (!def) return []
+    const amount = position.shares * priceOf(state, def.id)
+    const { expected, worst } = getOutlook(def)
+    const hype = getHype(state, def)
+    const costs = amount - quoteSell(priceOf(state, def.id), position.shares, mods).total
+    return {
+      choice: {
+        order: { kind: 'sell', position },
+        reason: expected < HURDLE && worst ? worst : hype < 0 ? HYPE : HUNCH,
+      },
+      value: amount * (HURDLE - expected) - costs,
+      temptation: -amount * DESK_HYPE_SCALE * hype,
+      scale: amount * DESK_JUDGMENT_SCALE,
+      skill: getInsight(def).skill,
+    }
+  })
 
-  let rngState = state.rngState
-  const totals = new Map<AccountId, { net: number; fees: number }>()
-  const results = new Map<string, Pick<StaffRecord, 'grossAlpha' | 'tradingCosts'>>()
-  const credit = (id: string, grossAlpha: number, tradingCosts: number) => {
-    const sum = results.get(id) ?? { grossAlpha: 0, tradingCosts: 0 }
-    results.set(id, {
-      grossAlpha: sum.grossAlpha + grossAlpha,
-      tradingCosts: sum.tradingCosts + tradingCosts,
-    })
-  }
+/** Short selling, hedging or adding to a position would each be one more entry. */
+const ORDER_SOURCES: readonly OrderSource[] = [findPurchases, findSales]
 
-  for (const trade of trades) {
-    const luck = nextGaussian(rngState)
-    rngState = luck.rngState
-    const gross = trade.expectedGross + trade.risk * luck.value
-    const costs = trade.costs.fee + trade.costs.slippage
-    const total = totals.get(trade.accountId) ?? { net: 0, fees: 0 }
-    totals.set(trade.accountId, total)
-    total.net += gross - costs
-    total.fees += trade.costs.fee
-    credit(trade.traderId, gross, costs)
-    for (const { analystId, amount } of trade.research) {
-      total.net += amount
-      credit(analystId, amount, 0)
+export function getReasonLabel({ reason, actionType }: DeskTrade): string {
+  if (reason === HUNCH) return 'A hunch'
+  if (reason === HYPE) return actionType === 'buy' ? 'Chasing a rise' : 'Panic after a fall'
+  if (reason === REASSIGNED) return 'No longer covers it'
+  const signal = SIGNALS.find(({ id }) => id === reason)
+  return (actionType === 'buy' ? signal?.buyReason : signal?.sellReason) ?? ''
+}
+
+/** Shares of a trader's new assignment come first, so the old ones have to go. */
+function findReassigned(trader: StaffMember, positions: readonly DeskPosition[]): OrderPlan | null {
+  const position = positions.find(({ assetId }) => {
+    const def = ASSETS_BY_ID.get(assetId)
+    return def && !covers(trader.assignment, def)
+  })
+  return position ? { order: { kind: 'sell', position }, reason: REASSIGNED } : null
+}
+
+/** An analyst closes part of the gap between the trader and top skill. */
+function getInsightReader(state: GameState, trader: StaffMember): TraderView['getInsight'] {
+  const own = getEffectiveness(trader)
+  const analysts = state.staff
+    .filter((m) => m.role === 'analyst' && m.accountId === trader.accountId && isWorking(m))
+    .map((member) => ({ member, strength: Math.min(1, getEffectiveness(member)) }))
+    .sort((a, b) => b.strength - a.strength)
+  return (def) => {
+    const best = analysts.find(({ member }) => covers(member.assignment, def))
+    const help = best ? Math.max(0, 1 - own) * RESEARCH_MAX_BOOST * best.strength : 0
+    const total = own + help
+    return {
+      skill: Math.min(MAX_SKILL, Math.max(MIN_SKILL, total * MAX_SKILL)),
+      research: best && help > 0 ? { analystId: best.member.id, share: help / total } : null,
     }
   }
+}
 
-  let next: GameState = { ...state, rngState }
-  for (const [accountId, { net, fees }] of totals) {
-    const account = getAccount(state, accountId)
-    if (account) next = setAccount(next, settle(account, net, fees))
+/** Trades once per market day. Other ticks change nothing. */
+export function runDesk(state: GameState): GameState {
+  if (state.tick % TICKS_PER_DAY !== 0) return state
+  const traders = state.staff.filter((m) => m.role === 'trader' && isWorking(m))
+  if (traders.length === 0) return state
+  // The actions price orders with fresh modifiers, so the plans do too.
+  const mods = getModifiers(state)
+  const getOutlook = getOutlooks(state, mods)
+  return traders.reduce((next, trader) => runTrader(next, trader, mods, getOutlook), state)
+}
+
+function runTrader(
+  state: GameState,
+  trader: StaffMember,
+  mods: GameModifiers,
+  getOutlook: TraderView['getOutlook'],
+): GameState {
+  const account = getAccount(state, trader.accountId)
+  if (!account) return state
+  const positions = getPositions(state, trader.id)
+  const reassigned = findReassigned(trader, positions)
+  if (reassigned) return placeOrder(state, trader, reassigned)
+
+  const view: TraderView = {
+    trader,
+    account,
+    state,
+    mods,
+    positions,
+    budget: getTraderBudget(state, trader),
+    getOutlook,
+    getInsight: getInsightReader(state, trader),
   }
+  const options = ORDER_SOURCES.flatMap((source) => source(view))
+  const { rngState, picked } = decide(state.rngState, options, getEffectiveness(trader) * MAX_SKILL)
+  const next = { ...state, rngState }
+  return picked ? placeOrder(next, trader, picked.choice) : next
+}
+
+function placeOrder(state: GameState, trader: StaffMember, { order, reason }: OrderPlan): GameState {
+  return order.kind === 'buy'
+    ? openPosition(state, trader, order, reason)
+    : closePosition(state, trader, order.position, reason)
+}
+
+function openPosition(
+  state: GameState,
+  trader: StaffMember,
+  { def, shares, research }: Extract<Order, { kind: 'buy' }>,
+  reason: string,
+): GameState {
+  const { accountId } = trader
+  const result = buyAsset(state, def.id, shares, accountId)
+  if (!result.ok) return state
+  const before = getAccount(state, accountId)?.cash ?? 0
+  const total = before - (getAccount(result.state, accountId)?.cash ?? 0)
+  const position: DeskPosition = {
+    traderId: trader.id,
+    accountId,
+    assetId: def.id,
+    shares,
+    costBasis: total,
+    costs: total - shares * priceOf(state, def.id),
+    openedTick: state.tick,
+    research,
+  }
+  const next = {
+    ...result.state,
+    desk: { ...result.state.desk, positions: [...result.state.desk.positions, position] },
+  }
+  return logTrade(next, trader, { assetId: def.id, actionType: 'buy', shares, total, reason, profit: null })
+}
+
+function closePosition(
+  state: GameState,
+  trader: StaffMember,
+  position: DeskPosition,
+  reason: string,
+): GameState {
+  const { accountId, assetId, shares, costBasis } = position
+  const result = sellLot(state, assetId, shares, costBasis, accountId)
+  if (!result.ok) return state
+  const before = getAccount(state, accountId)?.cash ?? 0
+  const total = (getAccount(result.state, accountId)?.cash ?? 0) - before
+  const costs = position.costs + shares * priceOf(state, assetId) - total
+  const next = creditResult(result.state, position, total - costBasis + costs, costs)
+  return logTrade(
+    {
+      ...next,
+      desk: { ...next.desk, positions: next.desk.positions.filter((p) => p !== position) },
+    },
+    trader,
+    { assetId, actionType: 'sell', shares, total, reason, profit: total - costBasis },
+  )
+}
+
+/** Splits a closed trade between the trader and the analyst who helped. */
+function creditResult(
+  state: GameState,
+  { traderId, research }: DeskPosition,
+  gross: number,
+  costs: number,
+): GameState {
+  // An analyst who has left leaves the whole result to the trader.
+  const analystId = state.staff.find((m) => m.id === research?.analystId)?.id
+  const helped = analystId ? gross * (research?.share ?? 0) : 0
   return {
-    ...next,
+    ...state,
     staff: state.staff.map((member) => {
-      const result = results.get(member.id)
-      if (!result) return member
-      const { record } = member
+      const { id, record } = member
+      if (id === analystId) {
+        return { ...member, record: { ...record, grossAlpha: record.grossAlpha + helped } }
+      }
+      if (id !== traderId) return member
       return {
         ...member,
         record: {
           ...record,
-          grossAlpha: record.grossAlpha + result.grossAlpha,
-          tradingCosts: record.tradingCosts + result.tradingCosts,
+          grossAlpha: record.grossAlpha + gross - helped,
+          tradingCosts: record.tradingCosts + costs,
         },
       }
     }),
   }
 }
 
-/** Books one day's result. A loss that cash cannot cover becomes a debt. */
-function settle(account: AccountState, net: number, fees: number): AccountState {
-  const { upkeep, stats } = account
-  const cash = account.cash + net
+function logTrade(
+  state: GameState,
+  trader: StaffMember,
+  trade: Omit<DeskTrade, 'tick' | 'traderId' | 'traderName'>,
+): GameState {
+  const entry = { tick: state.tick, traderId: trader.id, traderName: trader.name, ...trade }
   return {
-    ...account,
-    cash: Math.max(0, cash),
-    upkeep: { ...upkeep, unpaid: upkeep.unpaid + Math.max(0, -cash) },
-    stats: {
-      ...stats,
-      totalFees: stats.totalFees + fees,
-      realizedPnl: stats.realizedPnl + net,
-    },
+    ...state,
+    desk: { ...state.desk, trades: [entry, ...state.desk.trades].slice(0, DESK_LOG_LENGTH) },
   }
 }

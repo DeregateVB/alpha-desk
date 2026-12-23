@@ -1,10 +1,16 @@
 import { useId } from 'react'
-import { assignStaff, fireStaff, toggleStaffRest } from '../engine/actions'
-import { ASSIGNMENT_OPTIONS, type StaffStatus, type StaffView } from '../engine/selectors'
+import { assignStaff, fireStaff, setTraderBudget, toggleStaffRest } from '../engine/actions'
+import {
+  ASSIGNMENT_OPTIONS,
+  BUDGET_OPTIONS,
+  type StaffStatus,
+  type StaffView,
+  type TraderDeskView,
+} from '../engine/selectors'
 import { gameStore } from '../engine/store'
 import type { AssignmentScope } from '../types/game'
 import { ConfirmButton } from './ConfirmButton'
-import { formatMoney, formatSigned } from './format'
+import { formatMoney, formatPercent, formatSigned } from './format'
 import { Meter } from './Meter'
 import { SkillBars } from './SkillBars'
 import { Sprite } from './Sprite'
@@ -43,6 +49,7 @@ export function StaffCard({ member }: { member: StaffView }) {
       </div>
 
       <AssignmentSelect member={member} />
+      {member.desk && <TraderDesk member={member} desk={member.desk} />}
       <Results member={member} />
 
       <div className="flex flex-col gap-1.5">
@@ -113,17 +120,58 @@ function AssignmentSelect({ member }: { member: StaffView }) {
           </optgroup>
         ))}
       </select>
-      {member.book && (
-        <span className="text-muted tabular-nums" title="Value of your holdings this trader works, and the most they can handle">
-          Works {formatMoney(member.book.value)} of {formatMoney(member.book.limit)}
+    </div>
+  )
+}
+
+/** How much a trader may invest, and what they have made of it. */
+function TraderDesk({ member, desk }: { member: StaffView; desk: TraderDeskView }) {
+  const id = useId()
+  return (
+    <div className="flex flex-col gap-3 text-xs">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+        <label htmlFor={id} className="w-28 shrink-0 text-muted">May invest</label>
+        <select
+          id={id}
+          value={desk.budgetShare}
+          onChange={(event) => {
+            const share = Number(event.target.value)
+            gameStore.dispatch((s) => setTraderBudget(s, member.id, share))
+          }}
+          className="rounded border border-line bg-raised px-2 py-1.5"
+        >
+          {BUDGET_OPTIONS.map((share) => (
+            <option key={share} value={share}>
+              {share === 0 ? 'Nothing new' : `${formatPercent(share, 0)} of cash`}
+            </option>
+          ))}
+        </select>
+        <span className="text-muted tabular-nums">
+          {formatMoney(desk.invested)} of {formatMoney(desk.limit)} invested
+          {desk.atBookLimit && ' (more with higher level)'}
         </span>
+      </div>
+      {desk.positions.length > 0 ? (
+        <ul className="flex flex-wrap gap-2 tabular-nums">
+          {desk.positions.map((position) => {
+            const result = formatSigned(position.result, formatMoney)
+            return (
+              <li key={position.assetId} className="rounded border border-line bg-raised px-2 py-1">
+                <span className="font-semibold">{position.ticker}</span> {formatMoney(position.value)}{' '}
+                <span className={result.className}>{result.text}</span>
+              </li>
+            )
+          })}
+        </ul>
+      ) : (
+        <p className="text-muted">No open trades.</p>
       )}
     </div>
   )
 }
 
 function Results({ member }: { member: StaffView }) {
-  const perMinute = formatSigned(member.alphaPerMinute, formatMoney)
+  const open = member.desk && formatSigned(member.desk.openResult, formatMoney)
   const netAlpha = formatSigned(member.netAlpha, formatMoney)
   const contribution = formatSigned(member.contribution, formatMoney)
   return (
@@ -138,12 +186,19 @@ function Results({ member }: { member: StaffView }) {
       <tbody>
         <tr className="border-t border-line">
           <th scope="row" className="py-1 text-left font-normal">
-            {member.role === 'trader' ? 'Net alpha' : 'Alpha added to traders'}
+            {member.desk ? 'Closed trades' : 'Part in closed trades'}
           </th>
-          <td className={`py-1 text-right ${perMinute.className}`}>{perMinute.text}</td>
+          <td />
           <td className={`py-1 text-right ${netAlpha.className}`}>{netAlpha.text}</td>
         </tr>
-        {member.role === 'trader' && (
+        {open && (
+          <tr className="border-t border-line">
+            <th scope="row" className="py-1 text-left font-normal">Open trades</th>
+            <td />
+            <td className={`py-1 text-right ${open.className}`}>{open.text}</td>
+          </tr>
+        )}
+        {member.desk && (
           <tr className="border-t border-line text-muted">
             <th scope="row" className="py-1 text-left font-normal">Trading fees and slippage, included above</th>
             <td />
