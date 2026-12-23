@@ -1,6 +1,8 @@
 import { STOCKS } from '../data/assets'
 import {
   DAYS_PER_YEAR,
+  EVENT_COMPANY_RANGE,
+  EVENT_FRONT_LOAD,
   EVENT_MAX_STRENGTH,
   EVENT_MIN_STRENGTH,
   TICKS_PER_DAY,
@@ -104,12 +106,36 @@ function changeCompanies(
       if (!isHit(on, def)) continue
       const company = companies[def.id] ?? createCompany(def)
       companies[def.id] = {
-        revenueAnnual: company.revenueAnnual * revenueMult ** event.strength,
-        netMargin: company.netMargin * marginMult ** event.strength,
+        revenueAnnual: changeFigure(
+          company.revenueAnnual,
+          def.company.revenueAnnual,
+          revenueMult ** event.strength,
+        ),
+        netMargin: changeFigure(
+          company.netMargin,
+          def.company.netMargin,
+          marginMult ** event.strength,
+        ),
       }
     }
   }
   return { ...state, companies }
+}
+
+/**
+ * The further a figure already is from its start, the less another push the same
+ * way does. News can go on for centuries of play without ruining a company or
+ * making it endless. A figure that something else moved past the range stays.
+ */
+function changeFigure(value: number, start: number, mult: number): number {
+  const range = Math.log(EVENT_COMPANY_RANGE)
+  const distance = Math.log(value / start)
+  const push = Math.log(mult)
+  if (!Number.isFinite(distance) || !Number.isFinite(push)) return value
+  if (push * distance < 0) return value * mult
+  const room = Math.max(0, range - Math.abs(distance))
+  const share = room / range
+  return value * Math.exp(Math.sign(push) * Math.min(room, Math.abs(push) * share))
 }
 
 /** Ends what is over, then draws new events once per market day. */
@@ -123,12 +149,14 @@ export function processEvents(state: GameState, _dt: number, _mods: GameModifier
     next = { ...next, rngState: chance.rngState }
     if (chance.value >= definition.timesPerYear / DAYS_PER_YEAR) continue
 
-    const target = nextUniform(next.rngState)
-    const strength = nextUniform(target.rngState)
+    const roll = nextUniform(next.rngState)
+    const strength = nextUniform(roll.rngState)
+    const picked = pickTarget(definition, roll.value)
+    if (!picked) continue
     next = startEvent(
       { ...next, rngState: strength.rngState },
       definition.id,
-      pickTarget(definition.reach, target.value),
+      picked,
       EVENT_MIN_STRENGTH + strength.value * (EVENT_MAX_STRENGTH - EVENT_MIN_STRENGTH),
     )
   }
@@ -155,30 +183,65 @@ function endEvents(state: GameState): GameState {
   return next
 }
 
-/** `roll` is uniform in [0, 1). */
-function pickTarget(reach: EventTarget['reach'], roll: number): EventTarget {
-  if (reach === 'sector') {
-    const sector = SECTORS[Math.floor(roll * SECTORS.length)]
-    if (sector) return { reach, sector: sector.id }
+/** Everything a random event can hit. Each has the same chance. */
+export function getPossibleTargets({ reach, sectors }: GameEventDefinition): EventTarget[] {
+  const isAllowed = (sector: string) => !sectors || sectors.includes(sector)
+  switch (reach) {
+    case 'market':
+      return [{ reach }]
+    case 'sector':
+      return SECTORS.filter((s) => isAllowed(s.id)).map((s) => ({ reach, sector: s.id }))
+    case 'company':
+      return STOCKS.filter((def) => isAllowed(def.sector)).map((def) => ({ reach, assetId: def.id }))
   }
-  if (reach === 'company') {
-    const def = STOCKS[Math.floor(roll * STOCKS.length)]
-    if (def) return { reach, assetId: def.id }
-  }
-  return { reach: 'market' }
 }
+
+/** `roll` is uniform in [0, 1). */
+function pickTarget(definition: GameEventDefinition, roll: number): EventTarget | undefined {
+  const targets = getPossibleTargets(definition)
+  return targets[Math.floor(roll * targets.length)]
+}
+
+/** Share of an event's length that is left at a tick, from 1 down to 0. */
+const getTimeLeft = ({ startedTick, endTick }: ActiveEvent, tick: number): number =>
+  Math.min(1, Math.max(0, (endTick - tick) / (endTick - startedTick)))
+
+/** Share of an event's price move that is still to come at a tick. */
+const getMoveLeft = (event: ActiveEvent, tick: number): number =>
+  getTimeLeft(event, tick) ** (EVENT_FRONT_LOAD + 1)
+
+/** Every effect of the running events, with what it hits. */
+const getRunningEffects = (state: GameState) =>
+  state.events.active.flatMap((event) =>
+    (getEventDefinition(event.eventId)?.effects ?? []).map((effect) => ({
+      event,
+      effect,
+      on: effect.on ?? event.target,
+    })),
+  )
 
 /** The push is strongest at the start and fades to nothing at the end. */
 export const eventForces: ForceSource = (state) => {
-  const running = state.events.active.flatMap((event) => {
-    const length = event.endTick - event.startedTick
-    const left = (event.endTick - state.tick) / length
-    return (getEventDefinition(event.eventId)?.effects ?? []).map((effect) => ({
-      on: effect.on ?? event.target,
-      driftAnnual:
-        (2 * left * (effect.priceMove ?? 0) * event.strength) / (length / TICKS_PER_YEAR),
+  const running = getRunningEffects(state).map(({ event, effect, on }) => {
+    const moveNow = getMoveLeft(event, state.tick) - getMoveLeft(event, state.tick + 1)
+    const left = getTimeLeft(event, state.tick)
+    return {
+      on,
+      driftAnnual: (effect.priceMove ?? 0) * event.strength * moveNow * TICKS_PER_YEAR,
       volatilityMult: 1 + ((effect.volatilityMult ?? 1) ** event.strength - 1) * left,
-    }))
+    }
   })
   return (def) => running.filter(({ on }) => isHit(on, def))
+}
+
+/**
+ * The expected log price move that running events still have to give a stock. This
+ * is the truth: a person should only get an estimate of it, by their skill.
+ */
+export function getPendingEventMove(state: GameState): (def: StockDefinition) => number {
+  const pending = getRunningEffects(state).map(({ event, effect, on }) => ({
+    on,
+    move: (effect.priceMove ?? 0) * event.strength * getMoveLeft(event, state.tick),
+  }))
+  return (def) => pending.reduce((sum, { on, move }) => (isHit(on, def) ? sum + move : sum), 0)
 }

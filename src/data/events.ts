@@ -1,19 +1,285 @@
 import type { GameEventDefinition } from '../types/game'
 
 /**
- * What can happen in the world. Append to add content. Never rename or remove
- * an id that has shipped. Empty until the first events are designed.
+ * What can happen in the world. Append to add content, and set `timesPerYear` to
+ * 0 to retire an event. An event can also be deleted: saves drop it while it
+ * runs, and old news keeps its name.
  *
- * Example: a rule change that hurts one sector for good.
+ * Sizes follow what real news does on average: takeovers move a stock by 16 to 30%,
+ * earnings surprises and recalls by a few percent. Big news helps some sectors
+ * and hurts others, as the pandemic and the rate rises of 2022 did.
  *
- *   {
- *     id: 'new-regulation',
- *     name: 'New rules',
- *     description: 'Stricter rules make business more expensive.',
- *     reach: 'sector',
- *     timesPerYear: 0.5,
- *     durationDays: 20,
- *     effects: [{ priceMove: -0.1, volatilityMult: 1.4, marginMult: 0.92 }],
- *   }
+ * Good and bad news must cancel out over time, or prices drift away for good.
+ * Give each event a counterpart. `tests/content.test.ts` checks the balance.
  */
-export const EVENTS: readonly GameEventDefinition[] = []
+export const EVENTS: readonly GameEventDefinition[] = [
+  // Whole market.
+  {
+    id: 'rate-cut',
+    name: 'Interest rate cut',
+    description: 'Borrowing gets cheaper. Fast-growing technology firms gain the most.',
+    reach: 'market',
+    timesPerYear: 0.8,
+    durationDays: 25,
+    effects: [
+      { priceMove: 0.05 },
+      { on: { reach: 'sector', sector: 'Technology' }, priceMove: 0.04 },
+    ],
+  },
+  {
+    id: 'rate-hike',
+    name: 'Interest rate rise',
+    description: 'Borrowing gets more expensive. Fast-growing technology firms suffer the most.',
+    reach: 'market',
+    timesPerYear: 0.8,
+    durationDays: 25,
+    effects: [
+      { priceMove: -0.05 },
+      { on: { reach: 'sector', sector: 'Technology' }, priceMove: -0.04 },
+    ],
+  },
+  {
+    id: 'market-panic',
+    name: 'Market panic',
+    description: 'Everyone sells at once. Prices swing wildly.',
+    reach: 'market',
+    timesPerYear: 0.3,
+    durationDays: 12,
+    effects: [{ priceMove: -0.12, volatilityMult: 1.8 }],
+  },
+  {
+    id: 'relief-rally',
+    name: 'Relief rally',
+    description: 'A big worry is gone, and buyers rush back in.',
+    reach: 'market',
+    timesPerYear: 0.4,
+    durationDays: 12,
+    effects: [{ priceMove: 0.09, volatilityMult: 1.2 }],
+  },
+  {
+    id: 'pandemic',
+    name: 'Pandemic',
+    description: 'People stay at home. Medicine and software are in demand, fuel is not.',
+    reach: 'market',
+    timesPerYear: 0.15,
+    durationDays: 40,
+    effects: [
+      { priceMove: -0.12, volatilityMult: 1.6 },
+      { on: { reach: 'sector', sector: 'Healthcare' }, priceMove: 0.18 },
+      { on: { reach: 'sector', sector: 'Technology' }, priceMove: 0.15 },
+      { on: { reach: 'sector', sector: 'Energy' }, priceMove: -0.12 },
+    ],
+  },
+  {
+    id: 'reopening',
+    name: 'Reopening',
+    description: 'Life returns to normal. Travel needs fuel, and home office fades.',
+    reach: 'market',
+    timesPerYear: 0.15,
+    durationDays: 40,
+    effects: [
+      { priceMove: 0.12, volatilityMult: 1.1 },
+      { on: { reach: 'sector', sector: 'Healthcare' }, priceMove: -0.18 },
+      { on: { reach: 'sector', sector: 'Technology' }, priceMove: -0.15 },
+      { on: { reach: 'sector', sector: 'Energy' }, priceMove: 0.12 },
+    ],
+  },
+
+  // Any sector.
+  {
+    id: 'sector-boom',
+    name: 'Surging demand',
+    description: 'Customers want more than the sector can deliver.',
+    reach: 'sector',
+    timesPerYear: 1.5,
+    durationDays: 30,
+    effects: [{ priceMove: 0.1, revenueMult: 1.06 }],
+  },
+  {
+    id: 'sector-slowdown',
+    name: 'Falling demand',
+    description: 'Customers across the sector hold back their orders.',
+    reach: 'sector',
+    timesPerYear: 1.5,
+    durationDays: 30,
+    effects: [{ priceMove: -0.1, revenueMult: 1 / 1.06 }],
+  },
+  {
+    id: 'new-regulation',
+    name: 'Stricter rules',
+    description: 'New rules make business more expensive.',
+    reach: 'sector',
+    timesPerYear: 0.7,
+    durationDays: 20,
+    effects: [{ priceMove: -0.08, volatilityMult: 1.3, marginMult: 1 / 1.07 }],
+  },
+  {
+    id: 'tax-relief',
+    name: 'Tax relief',
+    description: 'The government lowers the costs of the whole sector.',
+    reach: 'sector',
+    timesPerYear: 0.7,
+    durationDays: 20,
+    effects: [{ priceMove: 0.08, marginMult: 1.07 }],
+  },
+
+  // One sector.
+  {
+    id: 'tech-breakthrough',
+    name: 'Chip breakthrough',
+    description: 'A new generation of chips makes old products look slow.',
+    reach: 'sector',
+    sectors: ['Technology'],
+    timesPerYear: 0.6,
+    durationDays: 35,
+    effects: [{ priceMove: 0.15, volatilityMult: 1.3, revenueMult: 1.08 }],
+  },
+  {
+    id: 'tech-chip-shortage',
+    name: 'Chip shortage',
+    description: 'Factories cannot get enough chips, and deliveries are late.',
+    reach: 'sector',
+    sectors: ['Technology'],
+    timesPerYear: 0.6,
+    durationDays: 35,
+    effects: [{ priceMove: -0.15, volatilityMult: 1.3, revenueMult: 1 / 1.08 }],
+  },
+  {
+    id: 'health-funding',
+    name: 'Hospital funding',
+    description: 'Hospitals get new money and spend it on treatments.',
+    reach: 'sector',
+    sectors: ['Healthcare'],
+    timesPerYear: 0.6,
+    durationDays: 30,
+    effects: [{ priceMove: 0.12, revenueMult: 1.07 }],
+  },
+  {
+    id: 'health-scare',
+    name: 'Treatment scare',
+    description: 'A common treatment turns out to be risky. Trust in the sector drops.',
+    reach: 'sector',
+    sectors: ['Healthcare'],
+    timesPerYear: 0.6,
+    durationDays: 30,
+    effects: [{ priceMove: -0.12, volatilityMult: 1.5, revenueMult: 1 / 1.07 }],
+  },
+  {
+    id: 'oil-shock',
+    name: 'Oil price jump',
+    description: 'Energy firms earn more. Everyone else pays for it.',
+    reach: 'sector',
+    sectors: ['Energy'],
+    timesPerYear: 0.6,
+    durationDays: 30,
+    effects: [
+      { priceMove: 0.18, marginMult: 1.08 },
+      { on: { reach: 'market' }, priceMove: -0.04 },
+    ],
+  },
+  {
+    id: 'oil-glut',
+    name: 'Oil price slump',
+    description: 'Too much oil on the market. Cheap energy helps everyone else.',
+    reach: 'sector',
+    sectors: ['Energy'],
+    timesPerYear: 0.6,
+    durationDays: 30,
+    effects: [
+      { priceMove: -0.18, marginMult: 1 / 1.08 },
+      { on: { reach: 'market' }, priceMove: 0.04 },
+    ],
+  },
+
+  // One company.
+  {
+    id: 'strong-earnings',
+    name: 'Strong earnings',
+    description: 'The company earned more than anyone expected.',
+    reach: 'company',
+    timesPerYear: 3,
+    durationDays: 8,
+    effects: [{ priceMove: 0.06, revenueMult: 1.03, marginMult: 1.04 }],
+  },
+  {
+    id: 'weak-earnings',
+    name: 'Weak earnings',
+    description: 'The company earned less than it had promised.',
+    reach: 'company',
+    timesPerYear: 3,
+    durationDays: 8,
+    effects: [{ priceMove: -0.06, revenueMult: 1 / 1.03, marginMult: 1 / 1.04 }],
+  },
+  {
+    id: 'big-contract',
+    name: 'Big contract',
+    description: 'A major customer signs for years.',
+    reach: 'company',
+    timesPerYear: 1.2,
+    durationDays: 12,
+    effects: [{ priceMove: 0.1, revenueMult: 1.08 }],
+  },
+  {
+    id: 'lost-customer',
+    name: 'Major customer lost',
+    description: 'One of the largest customers leaves for a rival.',
+    reach: 'company',
+    timesPerYear: 1.2,
+    durationDays: 12,
+    effects: [{ priceMove: -0.1, revenueMult: 1 / 1.08 }],
+  },
+  {
+    id: 'accounting-scandal',
+    name: 'Accounting scandal',
+    description: 'The books were not in order. Investors run for the exit.',
+    reach: 'company',
+    timesPerYear: 0.4,
+    durationDays: 25,
+    effects: [{ priceMove: -0.2, volatilityMult: 2, marginMult: 1 / 1.12 }],
+  },
+  {
+    id: 'takeover-bid',
+    name: 'Takeover bid',
+    description: 'A buyer offers far more than the current price. Savings are expected.',
+    reach: 'company',
+    timesPerYear: 0.4,
+    durationDays: 25,
+    effects: [{ priceMove: 0.2, volatilityMult: 1.5, marginMult: 1.12 }],
+  },
+  {
+    id: 'hit-product',
+    name: 'Hit product',
+    description: 'A new product sells far better than planned.',
+    reach: 'company',
+    timesPerYear: 1,
+    durationDays: 15,
+    effects: [{ priceMove: 0.07, revenueMult: 1.05 }],
+  },
+  {
+    id: 'product-recall',
+    name: 'Product recall',
+    description: 'A faulty product has to be taken back.',
+    reach: 'company',
+    timesPerYear: 1,
+    durationDays: 15,
+    effects: [{ priceMove: -0.07, revenueMult: 1 / 1.05 }],
+  },
+  {
+    id: 'share-buyback',
+    name: 'Share buyback',
+    description: 'The company buys its own shares, a sign of trust in its future.',
+    reach: 'company',
+    timesPerYear: 0.8,
+    durationDays: 10,
+    effects: [{ priceMove: 0.04 }],
+  },
+  {
+    id: 'data-breach',
+    name: 'Data breach',
+    description: 'Attackers stole customer data.',
+    reach: 'company',
+    timesPerYear: 0.8,
+    durationDays: 10,
+    effects: [{ priceMove: -0.04, volatilityMult: 1.2 }],
+  },
+]

@@ -216,6 +216,8 @@ export interface GameEventDefinition {
   description: string
   /** The sector or company is drawn at random. */
   reach: EventTarget['reach']
+  /** Limits the draw to these sectors, or to companies in them. */
+  sectors?: readonly string[]
   /** How often it happens on average. 0 = only when something starts it. */
   timesPerYear: number
   durationDays: number
