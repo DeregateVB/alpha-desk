@@ -9,7 +9,7 @@ import { FirstHire } from './components/FirstHire'
 import { FirmTab } from './components/FirmTab'
 import { FundTab } from './components/FundTab'
 import { GemsTab } from './components/GemsTab'
-import { Hints } from './components/Hints'
+import { HintLayer } from './components/HintLayer'
 import { MarketTab } from './components/MarketTab'
 import { MaterialsTab } from './components/MaterialsTab'
 import { NewsTab } from './components/NewsTab'
@@ -106,7 +106,7 @@ export function App() {
       <>
         <TopHud snapshot={snapshot} />
         <AfkPanel view={afk} />
-        <Hints />
+        <HintLayer />
       </>
     )
   }
@@ -139,7 +139,7 @@ export function App() {
         </nav>
         <main>{active.render(snapshot, { companyId, openCompany, topicId, openTopic, openTab: setActiveId })}</main>
       </div>
-      <Hints onOpenTopic={openTopic} />
+      <HintLayer onOpenTopic={openTopic} />
     </>
   )
 }

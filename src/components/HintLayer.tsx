@@ -23,7 +23,7 @@ const findTarget = (node: EventTarget | null): HTMLElement | null =>
 const hasOwnTap = (target: HTMLElement): boolean =>
   !target.dataset.topic && target.closest('button:not(:disabled), a, input, select, label, summary') !== null
 
-interface HintsProps {
+interface HintLayerProps {
   /** Missing where the wiki cannot be opened. */
   onOpenTopic?: (id: TopicId) => void
 }
@@ -33,7 +33,7 @@ interface HintsProps {
  * `<Term>` or `hint()` has one. By mouse it shows on hover, by keyboard on focus, and by
  * touch on a tap, or on a long press if a tap already does something.
  */
-export function Hints({ onOpenTopic }: HintsProps) {
+export function HintLayer({ onOpenTopic }: HintLayerProps) {
   const [shown, setShown] = useState<Shown | null>(null)
   const box = useRef<HTMLDivElement>(null)
   const open = useRef(onOpenTopic)

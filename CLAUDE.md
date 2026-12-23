@@ -678,7 +678,7 @@ Peter's rule: everything gets a hint on hover and a page in the wiki that also t
 - Texts take their numbers from `config.ts` and the skill curves (`atSkills`), and never repeat them by hand. Names and descriptions come from the registries with `list`. So nothing goes out of date.
 - `tab` names where it is shown. A topic without its tab in the game is hidden.
 - To show a hint, use `<Term id="...">` around a label, or `help="..."` on `Fact`, `Meter` and `Section`. On a button use `hint('...')` or `topicHint('...')`. Never use `title`, because it does not work on touch screens and by keyboard.
-- `Hints.tsx` shows them all. By touch a tap opens the hint, or a long press where a tap already does something.
+- `HintLayer.tsx` shows them all. By touch a tap opens the hint, or a long press where a tap already does something.
 - To remove a topic, delete it. The type check names every `<Term>` that still asks for it.
 - The engine never imports from `src/help/`.
 - Not built yet: hints that open by themselves for new players (a list of topics, and what the player has seen), and topics that are hidden until the player gets that far (a check of the state next to `tab`).
