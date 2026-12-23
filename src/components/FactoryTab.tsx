@@ -384,7 +384,7 @@ function Manager({ view }: { view: FactoryView }) {
       <div className="flex flex-col gap-3 rounded border border-line bg-panel p-4 text-xs">
         <p className="text-muted">
           {view.manager
-            ? `${view.manager.name} makes these decisions. More skill means better ones, and workers who get more done.`
+            ? `${view.manager.name} makes these decisions. More skill means better ones, workers who get more done, and a company that can grow faster.`
             : 'A manager hires the workers and sets the pace of the lines. You cannot do that yourself.'}
         </p>
         {view.departments.map((department) => (

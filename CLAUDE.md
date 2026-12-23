@@ -91,7 +91,7 @@ Engine functions are pure: they return a new state and never mutate the one they
 3. `updateGoods`: prices of goods, once per market day
 4. `growCompanies`: companies win and lose customers, and boards pick leaders, once per market day
 5. `runDepartments`: officers of companies decide, once per market day
-6. `runFactories`: permits arrive, lines get finished, and companies with an account are paid their result, once per market day
+6. `runFactories`: customers come, permits arrive, lines get finished, and companies with an account are paid their result, once per market day
 7. `processBankruptcies`: closes companies that lost money for too long, once per market day
 8. `publishReports`: companies whose turn it is report to investors, once per market day
 9. `updateMarket`: stock prices, then ETF prices from their constituents
@@ -146,7 +146,7 @@ Every company runs on the same model: the player's own, a subsidiary, a supplier
 - `demandAnnual` is what it could sell if it was as good as its rivals. Events change it for good, and so will new sites and markets. The regime scales it for everyone.
 - `STRENGTH_SOURCES` say what wins customers from the other companies of the same industry: the leader's skill and boldness, and trust. Quality, prices and a brand are one entry each. `stockStrength` counts the held shares of a listed company, and never its price. Otherwise stock and orders would push each other up without end.
 - A team can handle only so much change per year (`HANDLED_GROWTH`, by skill). Anything above adds `strain`, and `trust` follows it with a delay. Lost trust costs money and customers. So fast growth looks great at first, then takes itself back.
-- `leader` is only a skill and a boldness for now. A board replaces its leader now and then, and much sooner when there is trouble. Later this is where the CEO goes. With `null` a company is average and never overdoes it.
+- `leader` is only a skill and a boldness for now. A board replaces its leader now and then, and much sooner when there is trouble. Later this is where the CEO goes. With `null` a company is average and never overdoes it. In a factory the manager's skill counts instead (`getHandledGrowth`).
 - The leader of a company that belongs to the player is never replaced by itself.
 - Nothing founds companies yet, so failures are tuned to be rare: about one listed company in 150 market years. Make them more common once new ones appear.
 
@@ -155,7 +155,8 @@ Every company runs on the same model: the player's own, a subsidiary, a supplier
 - The player founds one main company with `foundCompany`. `getMainCompany` finds it. Industries, sites and managers are registries in `src/data/`.
 - Its only money is the founding loan. Nothing goes to or from the trading firm. Losses that cash cannot cover add to the loan, so the player can always go on, or close the company and start again.
 - The player gets permits, builds sites, buys lines, picks the manager and sets budgets. The manager runs every entry of `DEPARTMENTS`, so workers and pace are never the player's choice.
-- A finished line brings `NEW_LINE_ORDERS` at once and raises `demandAnnual`, less and less as the company nears `marketAnnual`. `growth.ts` does the rest.
+- Three causes limit how fast it grows, all in `config.ts`. A finished line brings customers from close by, and fewer the more there are already (`NEARBY_LINES`). After that they come by `WORD_OF_MOUTH`, only while orders are filled (`MIN_DELIVERY`) and until `marketAnnual` is reached. And the manager's skill sets how much growth the factory can take (`getHandledGrowth`).
+- Money alone must not buy growth without end. Lines used to bring their own customers, and the own stock then beat every trader by far. The `own-stock` scenario watches it.
 - `listOwnCompany` takes it public once. Investors pay into the company's own account, never into the firm's. If more shares are ever sold later, leave the scarcity premium out of their price, or the firm could pay for the factory by bidding it up.
 - Fixed costs are in `getFactoryCosts`, which the effect source and the UI both read. A new cost is one entry there.
 - The manager is only a skill and a wage. `LEADERSHIP` turns the skill into what workers get done.
