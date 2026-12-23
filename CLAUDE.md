@@ -107,6 +107,7 @@ Engine functions are pure: they return a new state and never mutate the one they
 | `src/engine/briefing.ts`, `briefingView.ts` | The report for a player who comes back: when it opens and what it compares with, and what it says |
 | `src/engine/afk.ts` | AFK mode: what goes on while the player is away, and what it brings |
 | `src/engine/devMode.ts` | Dev mode, and the speeds that the player can pick |
+| `src/engine/worlds.ts` | Which worlds and tabs there are, and which tab belongs where |
 | `src/engine/switches.ts`, `switchList.ts` | Turns features and single entries off, and the names of all that can be |
 | `src/engine/tips.ts` | Analysts who follow the news: early tips, opinions and rumours |
 | `src/engine/companyPage.ts` | What the player can look up about a company |
@@ -190,6 +191,15 @@ In AFK mode `runAfkTick` runs instead of all of these.
 - P/E stays the usual number, because players know it from real markets.
 - Rules keep market days in the save, and the fields show them as seconds. That only works while a market day is one second.
 - `tests/realTime.test.ts` looks for calendar words in the code of the game.
+
+## Worlds and tabs
+
+- Peter's rule: the trading firm and the company are two worlds that share no money. The player looks at one at a time and sees only its tabs, people and numbers.
+- `src/data/tabs.ts` is the only list of worlds and tabs. `src/components/screens.tsx` says what each tab shows, and `src/engine/worlds.ts` answers which tab belongs where. `App.tsx` names no tab except those that a notice opens.
+- What belongs to nobody, such as news and the companies to look up, has `EVERYWHERE` as its worlds.
+- `openTab` of `Navigation` also changes the world if it has to, so anything can send the player to any tab.
+- The header shows the numbers of the open world, from `STATS` in `TopHud.tsx`. Never show money of one world in the other.
+- A third world is one entry in `WORLDS` and one in `STATS`.
 
 ## Accounts
 
@@ -430,7 +440,7 @@ Where the next parts go:
 - A closed game stands still, and a background tab goes on. So the briefing covers the time since the player closed the last one (`briefing.look`). It opens after `BRIEFING_MIN_DAYS`: in a new visit since that look, and in a background tab since the player left.
 - It only reads the game. Each part is a list: `FIGURES` for the numbers, `HIGHLIGHT_KINDS` for journal entries and `DECISIONS` for what needs the player, both in order of importance. A new system adds one entry. A decision names the tab to open, and goes away by itself once it is done.
 - Highlights come from the journal, which keeps `JOURNAL_LENGTH` entries. After a very long time they only cover the end of it, while figures and people cover all of it.
-- To remove it, delete the two files, `Briefing.tsx`, the slice, `hydrateBriefing`, `closeBriefing`, `offerBriefing` in `store.ts` and the `BRIEFING_...` constants. `TabId` can stay.
+- To remove it, delete the two files, `Briefing.tsx`, the slice, `hydrateBriefing`, `closeBriefing`, `offerBriefing` in `store.ts` and the `BRIEFING_...` constants.
 - Peter decided that no time passes while the game is closed. AFK mode takes that place, and its end opens the briefing.
 
 ## AFK mode
@@ -723,6 +733,8 @@ Everything can be switched off without deleting it, to test the balance or becau
 - `src/` never imports from `balance/`. Only `run.js` knows Node. To compare two saved reports by machine, add an output format next to `formatReport`.
 
 ## How to add things
+
+**Tab.** Append to `TABS` in `src/data/tabs.ts` with its `worlds`, and add its screen to `SCREENS` in `src/components/screens.tsx`. To remove one, delete both, and what the compiler then finds.
 
 **Feature.** Append it to `FEATURES`, then ask for it as described in "Switches". A new registry gets a word in `SwitchKind` and a group in `SWITCH_GROUPS`.
 

@@ -76,7 +76,7 @@ test('the line about what happened stays for a while and shows a real trade', ()
   const keys: (string | undefined)[] = []
   for (let day = 0; day < 60; day++) {
     state = runDays(state, 1)
-    keys.push(getHappening(state)?.key)
+    keys.push(getHappening(state, 'firm')?.key)
   }
   expect(keys.some(Boolean)).toBe(true)
   const changes = keys.filter((key, day) => day > 0 && key !== keys[day - 1]).length

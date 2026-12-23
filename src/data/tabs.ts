@@ -1,0 +1,55 @@
+import type { FeatureId } from './features'
+
+/**
+ * The two worlds of the game and the tabs in them. The trading firm and the company never
+ * share money, so the player looks at one of them at a time and sees only what belongs to
+ * it. This is the only list: a new tab is one entry here and its screen in
+ * `components/screens.tsx`.
+ */
+
+interface WorldDefinition {
+  id: string
+  label: string
+  /** Hidden while this is switched off. */
+  feature?: FeatureId
+}
+
+/** The first one is where the game opens. */
+export const WORLDS = [
+  { id: 'firm', label: 'Trading Firm' },
+  { id: 'company', label: 'My Company', feature: 'ownCompany' },
+] as const satisfies readonly WorldDefinition[]
+
+export type WorldId = (typeof WORLDS)[number]['id']
+
+interface TabDefinition {
+  id: string
+  label: string
+  /** Where it shows up. What belongs to nobody, such as the news, is in every world. */
+  worlds: readonly WorldId[]
+  /** Hidden while this is switched off. */
+  feature?: FeatureId
+}
+
+const FIRM = ['firm'] as const
+const COMPANY = ['company'] as const
+const EVERYWHERE: readonly WorldId[] = WORLDS.map(({ id }) => id)
+
+/** In the order of the screen. The first tab of a world is the one it opens with. */
+export const TABS = [
+  { id: 'market', label: 'Market & ETFs', worlds: FIRM },
+  { id: 'firm', label: 'My Firm', worlds: FIRM },
+  { id: 'gems', label: 'Hidden Gems', worlds: FIRM, feature: 'hiddenGems' },
+  { id: 'fund', label: 'My Fund', worlds: FIRM, feature: 'hedgeFund' },
+  { id: 'staff', label: 'Staff', worlds: FIRM },
+  { id: 'automation', label: 'Automation', worlds: FIRM, feature: 'automation' },
+  { id: 'office', label: 'Office & Gear', worlds: FIRM },
+  { id: 'factory', label: 'Factory', worlds: COMPANY, feature: 'ownCompany' },
+  { id: 'subsidiaries', label: 'Subsidiaries', worlds: COMPANY, feature: 'subsidiaries' },
+  { id: 'materials', label: 'Materials', worlds: COMPANY, feature: 'materials' },
+  { id: 'companies', label: 'Companies', worlds: EVERYWHERE },
+  { id: 'news', label: 'News', worlds: EVERYWHERE },
+] as const satisfies readonly TabDefinition[]
+
+/** A section of the game, for whatever sends the player there. */
+export type TabId = (typeof TABS)[number]['id']

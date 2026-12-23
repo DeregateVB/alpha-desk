@@ -5,9 +5,10 @@ import {
   BRIEFING_RESTED_LEVEL,
   TICKS_PER_DAY,
 } from '../data/config'
+import type { TabId } from '../data/tabs'
 import { REGIMES_BY_ID } from '../data/regimes'
 import { canServe } from './clients'
-import type { GameState, JournalEntry, JournalKind, StaffMember, TabId } from '../types/game'
+import type { GameState, JournalEntry, JournalKind, StaffMember } from '../types/game'
 import { FIGURES, getEarned, type BriefingFigure } from './briefing'
 import { countLines, getMainCompany } from './factory'
 import { getKeyPeople } from './keyPeople'

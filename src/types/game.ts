@@ -776,21 +776,6 @@ export interface GameState {
   afk: AfkState
 }
 
-/** A section of the game, for whatever sends the player there. */
-export type TabId =
-  | 'market'
-  | 'companies'
-  | 'gems'
-  | 'factory'
-  | 'subsidiaries'
-  | 'materials'
-  | 'fund'
-  | 'news'
-  | 'staff'
-  | 'automation'
-  | 'office'
-  | 'firm'
-
 export interface AfkState {
   /** Null while the player is here. */
   run: AfkRun | null
