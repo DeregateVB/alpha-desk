@@ -10,10 +10,19 @@ const usdCompact = new Intl.NumberFormat('en-US', {
   notation: 'compact',
   maximumFractionDigits: 2,
 })
+const usdWhole = new Intl.NumberFormat('en-US', {
+  style: 'currency',
+  currency: 'USD',
+  maximumFractionDigits: 0,
+})
 const shares = new Intl.NumberFormat('en-US', { maximumFractionDigits: 3 })
 
 export const formatMoney = (value: number) =>
   Math.abs(value) >= 10_000_000 ? usdCompact.format(value) : usd.format(value)
+
+/** For large businesses, where cents only get in the way. */
+export const formatWholeMoney = (value: number) =>
+  Math.abs(value) >= 10_000_000 ? usdCompact.format(value) : usdWhole.format(value)
 
 export const formatShares = (value: number) => shares.format(value)
 

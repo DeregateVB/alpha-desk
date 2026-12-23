@@ -1,0 +1,254 @@
+import { MANAGER_HIRE_COST } from '../data/config'
+import { GOODS_BY_ID } from '../data/goods'
+import { INDUSTRIES } from '../data/industries'
+import { MANAGER_CANDIDATES } from '../data/managers'
+import { SITE_TIERS } from '../data/sites'
+import type {
+  CompanyState,
+  DepartmentId,
+  FactoryManager,
+  FactorySite,
+  FactoryState,
+  GameState,
+  IndustryDefinition,
+  SiteTier,
+} from '../types/game'
+import { getAccount } from './accounts'
+import { getResults } from './company'
+import { getBottleneck, getCompanyEffects, type CompanyEffectSourceId } from './companyEffects'
+import { DEPARTMENTS } from './departments'
+import {
+  countAllLines,
+  countLines,
+  daysUntil,
+  getFactoryCosts,
+  getIndustry,
+  getLineOutput,
+  getLineSlots,
+  getMainCompany,
+  getPermitDays,
+  getSiteTier,
+} from './factory'
+import { getGoodPrice } from './goods'
+import { countWorkers, getWorkersNeeded } from './workforce'
+
+/** Derived values for the player's own company. Only reads. */
+
+export interface FactoryView {
+  name: string
+  industry: IndustryDefinition
+  productName: string
+  /** Of the product now. 1 = normal. */
+  productPrice: number
+  cash: number
+  loan: number
+  /** What a click on repay would pay. */
+  repayable: number
+  /** What customers would buy in a year, at today's prices. */
+  ordersAnnual: number
+  revenueAnnual: number
+  profitAnnual: number
+  /** Share of the orders that the company can fill. */
+  delivered: number
+  /** What holds it back or comes next, in one sentence. */
+  advice: string
+  /** Yearly costs besides the products, largest first. */
+  costs: { label: string; annual: number }[]
+  workers: { count: number; needed: number }
+  /** Share of its normal pace that the lines run at, and how much of the orders they could make. */
+  pace: number
+  lineCount: number
+  linesShare: number
+  sites: SiteView[]
+  permits: PermitView[]
+  manager: FactoryManager | null
+  candidates: ManagerView[]
+  departments: DepartmentView[]
+}
+
+export interface SiteView {
+  id: number
+  name: string
+  area: number
+  status: FactorySite['status']
+  /** Until the permit arrives. */
+  daysLeft: number
+  cost: number
+  canOpen: boolean
+  lines: number
+  building: number
+  /** Until the next line is finished. Null when none is being built. */
+  nextLineDays: number | null
+  slots: number
+  /** Lines that fit and can be paid now. */
+  maxBuy: number
+}
+
+export interface PermitView {
+  tier: SiteTier
+  days: number
+  slots: number
+  canApply: boolean
+}
+
+export interface ManagerView {
+  manager: FactoryManager
+  hireCost: number
+  status: 'hired' | 'available' | 'tooExpensive'
+}
+
+export interface DepartmentView {
+  id: DepartmentId
+  name: string
+  description: string
+  budgetAnnual: number
+  /** Null for a department that works without a budget. */
+  budgetOptions: readonly number[] | null
+}
+
+export interface IndustryView extends IndustryDefinition {
+  /** What its costs are spent on, largest first. */
+  inputs: { name: string; share: number }[]
+}
+
+export const getIndustryViews = (): IndustryView[] =>
+  INDUSTRIES.map((industry) => ({
+    ...industry,
+    inputs: [...(GOODS_BY_ID.get(industry.goodId)?.inputs ?? [])]
+      .sort((a, b) => b.share - a.share)
+      .map(({ goodId, share }) => ({ name: GOODS_BY_ID.get(goodId)?.name ?? goodId, share })),
+  }))
+
+/** Only departments listed here show a budget. The others need none. */
+const BUDGETS: Partial<Record<DepartmentId, readonly number[]>> = {
+  training: [0, 10_000, 25_000, 50_000, 100_000, 250_000, 1_000_000],
+}
+
+/** Null before the player has founded a company. */
+export function getFactoryView(state: GameState): FactoryView | null {
+  const main = getMainCompany(state)
+  if (!main) return null
+  const { id, company, factory } = main
+  const cash = getAccount(state, id)?.cash ?? 0
+  const industry = getIndustry(factory)
+  const productPrice = getGoodPrice(state, industry.goodId)
+  const costs = getFactoryCosts(factory)
+  return {
+    name: company.name,
+    industry,
+    productName: GOODS_BY_ID.get(industry.goodId)?.name ?? industry.goodId,
+    productPrice,
+    cash,
+    loan: factory.loan,
+    repayable: Math.min(factory.loan, Math.max(0, cash)),
+    ordersAnnual: company.revenueAnnual * productPrice,
+    ...getResults(state, company),
+    delivered: getCompanyEffects(company).capacity,
+    advice: getAdvice(company, factory),
+    costs: [
+      { label: 'Sites', annual: costs.sites },
+      { label: 'Upkeep of the lines', annual: costs.lines },
+      { label: 'Manager', annual: costs.manager },
+      { label: 'Interest', annual: costs.interest },
+      ...DEPARTMENTS.map(({ id: departmentId, name }) => ({
+        label: `${name} budget`,
+        annual: company.departments[departmentId]?.budgetAnnual ?? 0,
+      })),
+    ]
+      .filter(({ annual }) => annual > 0)
+      .sort((a, b) => b.annual - a.annual),
+    workers: {
+      count: company.workers ? countWorkers(company.workers) : 0,
+      needed: Math.ceil(getWorkersNeeded(company)),
+    },
+    pace: factory.pace,
+    lineCount: countLines(factory),
+    linesShare: company.revenueAnnual > 0 ? getLineOutput(factory) / company.revenueAnnual : 1,
+    sites: factory.sites.map((site) => getSiteView(state, factory, site, cash)),
+    permits: SITE_TIERS.map((tier) => {
+      const slots = getLineSlots(factory, tier)
+      const days = getPermitDays(factory, tier)
+      return { tier, days, slots, canApply: slots > 0 && cash >= tier.permitFee }
+    }),
+    manager: factory.manager,
+    candidates: MANAGER_CANDIDATES.map((manager) => {
+      const hireCost = manager.salaryAnnual * MANAGER_HIRE_COST
+      const isHired = manager.id === factory.manager?.id
+      const status = isHired ? 'hired' : cash >= hireCost ? 'available' : 'tooExpensive'
+      return { manager, hireCost, status }
+    }),
+    departments: DEPARTMENTS.flatMap(({ id: departmentId, name, description }) => {
+      const department = company.departments[departmentId]
+      if (!department) return []
+      return {
+        id: departmentId,
+        name,
+        description,
+        budgetAnnual: department.budgetAnnual,
+        budgetOptions: BUDGETS[departmentId] ?? null,
+      }
+    }),
+  }
+}
+
+function getSiteView(
+  state: GameState,
+  factory: FactoryState,
+  site: FactorySite,
+  cash: number,
+): SiteView {
+  const tier = getSiteTier(site)
+  const slots = getLineSlots(factory, tier)
+  const { line } = getIndustry(factory)
+  const nextTick = Math.min(...site.building)
+  return {
+    id: site.id,
+    name: tier.name,
+    area: tier.area,
+    status: site.status,
+    daysLeft: daysUntil(state, site.permitTick),
+    cost: tier.cost,
+    canOpen: site.status === 'permitted' && cash >= tier.cost,
+    lines: site.lines,
+    building: site.building.length,
+    nextLineDays: site.building.length > 0 ? daysUntil(state, nextTick) : null,
+    slots,
+    maxBuy:
+      site.status === 'open'
+        ? Math.max(0, Math.min(slots - countAllLines(site), Math.floor(cash / line.cost)))
+        : 0,
+  }
+}
+
+/** From here on, lines wait for customers. */
+const SPARE_LINES = 1.15
+/** Share of the market from which on the player is told that it is full. */
+const FULL_MARKET = 0.8
+
+/** What to do about each thing that can hold a company back. */
+const BOTTLENECK_ADVICE: Readonly<Partial<Record<CompanyEffectSourceId, string>>> = {
+  workers: 'There are not enough workers to fill all orders. The manager hires more over time.',
+  factory: 'The lines cannot make everything that is ordered. Buy more of them.',
+}
+
+function getAdvice(company: CompanyState, factory: FactoryState): string {
+  const { sites } = factory
+  if (sites.length === 0) return 'Apply for a permit for your first site.'
+  if (sites.every(({ status }) => status === 'applied')) {
+    return 'The authorities are looking at your application.'
+  }
+  if (!sites.some(({ status }) => status === 'open')) return 'Your permit is here. Build the site.'
+  if (sites.every((site) => countAllLines(site) === 0)) return 'Buy your first production line.'
+  if (!factory.manager) return 'Hire a manager. Without one, nobody hires workers.'
+  if (countLines(factory) === 0) return 'Your first line is being built.'
+  const bottleneck = getBottleneck(company)
+  if (bottleneck) return BOTTLENECK_ADVICE[bottleneck] ?? ''
+  if (company.demandAnnual > getIndustry(factory).marketAnnual * FULL_MARKET) {
+    return 'Your market is almost full. New lines hardly bring new customers.'
+  }
+  if (getLineOutput({ ...factory, pace: 1 }) > company.revenueAnnual * SPARE_LINES) {
+    return 'The lines could make more than customers order. New ones take a while to win.'
+  }
+  return 'All orders are filled. More lines would bring more customers.'
+}
+

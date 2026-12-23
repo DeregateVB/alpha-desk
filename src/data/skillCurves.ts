@@ -62,3 +62,14 @@ export const POSITION_SHARE: SkillCurve = [
   [50, 0.2],
   [99, 0.15],
 ]
+
+/** How much ordinary workers get done under a manager. 1 = normal. */
+export const LEADERSHIP: SkillCurve = [
+  [1, 0.8],
+  [10, 0.88],
+  [20, 0.95],
+  [30, 1],
+  [50, 1.08],
+  [70, 1.15],
+  [99, 1.25],
+]
