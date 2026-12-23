@@ -73,3 +73,21 @@ export const LEADERSHIP: SkillCurve = [
   [70, 1.15],
   [99, 1.25],
 ]
+
+/** Share of newly hired workers who are trained already, by who picks them. */
+export const TRAINED_HIRES: SkillCurve = [
+  [1, 0],
+  [20, 0.05],
+  [50, 0.25],
+  [70, 0.45],
+  [99, 0.7],
+]
+
+/** What a course costs per person under a training officer. 1 = the normal price. */
+export const COURSE_PRICE: SkillCurve = [
+  [1, 1.5],
+  [20, 1.25],
+  [50, 1],
+  [70, 0.8],
+  [99, 0.55],
+]

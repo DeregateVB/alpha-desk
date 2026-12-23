@@ -1,15 +1,20 @@
 import {
   DAYS_PER_YEAR,
   LOAN_INTEREST_ANNUAL,
+  MIN_SKILL,
   PACE_WEAR,
+  SIDE_JOB_SKILL,
   TICKS_PER_DAY,
 } from '../data/config'
 import { INDUSTRIES, INDUSTRIES_BY_ID } from '../data/industries'
+import { KEY_POSTS } from '../data/keyPeople'
 import { SITE_TIERS, SITE_TIERS_BY_ID } from '../data/sites'
 import { LEADERSHIP } from '../data/skillCurves'
 import type {
   CompanyId,
   CompanyState,
+  FactoryDuty,
+  FactoryManager,
   FactorySite,
   FactoryState,
   GameState,
@@ -29,6 +34,7 @@ export const createFactory = ({ id, foundingLoan }: IndustryDefinition): Factory
   industryId: id,
   sites: [],
   manager: null,
+  keyPeople: {},
   loan: foundingLoan,
   pace: 1,
 })
@@ -68,6 +74,7 @@ export function getFactoryCosts(factory: FactoryState) {
     ),
     lines: getLineUpkeep(factory),
     manager: factory.manager?.salaryAnnual ?? 0,
+    keyPeople: Object.values(factory.keyPeople).reduce((sum, { salaryAnnual }) => sum + salaryAnnual, 0),
     interest: factory.loan * LOAN_INTEREST_ANNUAL,
   }
 }
@@ -84,9 +91,24 @@ export function getFactoryEffects({
   }
 }
 
+/** Who has the job that a duty belongs to. Undefined: nobody, so the manager helps out. */
+const getKeyPerson = ({ keyPeople }: FactoryState, duty: FactoryDuty): FactoryManager | undefined => {
+  const post = KEY_POSTS.find(({ id, duties }) => duties.includes(duty) && keyPeople[id])
+  return post && keyPeople[post.id]
+}
+
+/** How well a duty is done. Null if there is nobody at all. */
+export function getDutySkill(factory: FactoryState, duty: FactoryDuty): number | null {
+  const person = getKeyPerson(factory, duty)
+  if (person) return person.skill
+  return factory.manager && Math.max(MIN_SKILL, factory.manager.skill * SIDE_JOB_SKILL)
+}
+
 /** How much ordinary workers get done, compared with normal. */
-export const getLeadership = ({ factory }: CompanyState): number =>
-  factory?.manager ? readCurve(LEADERSHIP, factory.manager.skill) : 1
+export function getLeadership({ factory }: CompanyState): number {
+  const skill = factory ? getDutySkill(factory, 'leadership') : null
+  return skill === null ? 1 : readCurve(LEADERSHIP, skill)
+}
 
 export const daysUntil = (state: Pick<GameState, 'tick'>, tick: number): number =>
   Math.max(0, Math.ceil((tick - state.tick) / TICKS_PER_DAY))

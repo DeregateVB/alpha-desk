@@ -4,6 +4,8 @@ import {
   buyLines,
   closeOwnCompany,
   foundCompany,
+  dismissKeyPerson,
+  hireKeyPerson,
   hireManager,
   listOwnCompany,
   openSite,
@@ -16,6 +18,8 @@ import {
   type DepartmentView,
   type FactoryView,
   type IndustryView,
+  type KeyPostView,
+  type ManagerView,
   type SiteView,
   type StockView,
 } from '../engine/factoryView'
@@ -144,8 +148,8 @@ function Company({ view, error, onOpenCompany }: CompanyProps) {
       <Section title="Sites and lines">
         <Sites view={view} />
       </Section>
-      <Section title="Factory manager">
-        <Manager view={view} />
+      <Section title="People">
+        <People view={view} />
       </Section>
       <Section title="Stock market">
         <Stock stock={view.stock} onOpenCompany={onOpenCompany} />
@@ -343,54 +347,126 @@ function SiteCard({ site, line }: { site: SiteView; line: FactoryView['industry'
   )
 }
 
-function Manager({ view }: { view: FactoryView }) {
+function People({ view }: { view: FactoryView }) {
+  const { manager, workers } = view
   return (
-    <div className="grid items-start gap-4 lg:grid-cols-2">
-      <div className="overflow-x-auto rounded border border-line bg-panel px-4 py-2">
-        <table className="w-full text-xs tabular-nums">
-          <thead className="text-muted">
-            <tr>
-              {['Candidate', 'Skill', 'Wage / year', ''].map((label) => (
-                <th key={label} scope="col" className="py-1.5 pr-4 text-left font-normal">{label}</th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {view.candidates.map(({ manager, hireCost, status }) => (
-              <tr key={manager.id} className="border-t border-line">
-                <th scope="row" className="py-2 pr-4 text-left">{manager.name}</th>
-                <td className="py-2 pr-4">{manager.skill}</td>
-                <td className="py-2 pr-4">{formatWholeMoney(manager.salaryAnnual)}</td>
-                <td className="py-2 text-right">
-                  {status === 'hired' ? (
-                    <span className="text-amber">Runs your factory</span>
-                  ) : (
-                    <button
-                      type="button"
-                      aria-label={`Hire ${manager.name}`}
-                      disabled={status === 'tooExpensive'}
-                      onClick={() => gameStore.dispatch((s) => hireManager(s, manager.id))}
-                      className={MAIN_BUTTON}
-                    >
-                      Hire for {formatWholeMoney(hireCost)}
-                    </button>
-                  )}
-                </td>
-              </tr>
+    <div className="flex flex-col gap-4">
+      <div className="grid items-start gap-4 lg:grid-cols-2">
+        <div className="rounded border border-line bg-panel p-4">
+          <h3 className="text-sm font-semibold">Factory manager</h3>
+          <p className="mt-1 mb-2 text-xs text-muted">
+            Decides how fast the company can grow, and does every job below that nobody has. Jobs
+            on the side are done worse.
+          </p>
+          <Candidates
+            candidates={view.candidates}
+            hiredLabel="Runs your factory"
+            onHire={(id) => gameStore.dispatch((s) => hireManager(s, id))}
+          />
+        </div>
+        <div className="flex flex-col gap-3 rounded border border-line bg-panel p-4 text-xs">
+          <h3 className="text-sm font-semibold">Workers</h3>
+          <p className="text-muted">
+            {manager
+              ? 'Your key people hire, train and lead them. You only set the budget.'
+              : 'A manager hires the workers and sets the pace of the lines. You cannot do that yourself.'}
+          </p>
+          <dl className="grid grid-cols-2 gap-3 tabular-nums sm:grid-cols-3">
+            <Fact label="Work done per person">{formatPercent(workers.leadership, 0)} of normal</Fact>
+            {workers.tiers.map(({ name, count }) => (
+              <Fact key={name} label={name}>{count.toLocaleString('en-US')}</Fact>
             ))}
-          </tbody>
-        </table>
+          </dl>
+          {view.departments
+            .filter(({ budgetOptions }) => budgetOptions)
+            .map((department) => (
+              <Department key={department.id} department={department} />
+            ))}
+        </div>
       </div>
-      <div className="flex flex-col gap-3 rounded border border-line bg-panel p-4 text-xs">
-        <p className="text-muted">
-          {view.manager
-            ? `${view.manager.name} makes these decisions. More skill means better ones, workers who get more done, and a company that can grow faster.`
-            : 'A manager hires the workers and sets the pace of the lines. You cannot do that yourself.'}
-        </p>
-        {view.departments.map((department) => (
-          <Department key={department.id} department={department} />
-        ))}
+      {manager && (
+        <ul className="grid items-start gap-4 lg:grid-cols-3">
+          {view.keyPosts.map((entry) => (
+            <KeyPost key={entry.post.id} entry={entry} managerName={manager.name} />
+          ))}
+        </ul>
+      )}
+    </div>
+  )
+}
+
+function KeyPost({ entry, managerName }: { entry: KeyPostView; managerName: string }) {
+  const { post, person, skill, candidates } = entry
+  return (
+    <li className="rounded border border-line bg-panel p-4">
+      <h3 className="text-sm font-semibold">{post.name}</h3>
+      <p className="mt-1 text-xs text-muted">{post.description}</p>
+      <div className="my-2 flex min-h-8 flex-wrap items-center justify-between gap-2 text-xs">
+        <span>
+          {person ? person.name : `${managerName}, on the side`}
+          {skill !== null && `, skill ${Math.round(skill)}`}
+        </span>
+        {person && (
+          <ConfirmButton
+            label={`Let ${person.name} go`}
+            onConfirm={() => gameStore.dispatch((s) => dismissKeyPerson(s, post.id))}
+            className={BUTTON}
+          >
+            Let go
+          </ConfirmButton>
+        )}
       </div>
+      <Candidates
+        candidates={candidates}
+        hiredLabel="Has the job"
+        onHire={(id) => gameStore.dispatch((s) => hireKeyPerson(s, post.id, id))}
+      />
+    </li>
+  )
+}
+
+interface CandidatesProps {
+  candidates: ManagerView[]
+  hiredLabel: string
+  onHire: (id: string) => void
+}
+
+function Candidates({ candidates, hiredLabel, onHire }: CandidatesProps) {
+  return (
+    <div className="overflow-x-auto">
+      <table className="w-full text-xs tabular-nums">
+        <thead className="text-muted">
+          <tr>
+            {['Candidate', 'Skill', 'Wage / year', ''].map((label) => (
+              <th key={label} scope="col" className="py-1.5 pr-3 text-left font-normal">{label}</th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {candidates.map(({ manager, hireCost, status }) => (
+            <tr key={manager.id} className="border-t border-line">
+              <th scope="row" className="py-2 pr-3 text-left">{manager.name}</th>
+              <td className="py-2 pr-3">{manager.skill}</td>
+              <td className="py-2 pr-3">{formatWholeMoney(manager.salaryAnnual)}</td>
+              <td className="py-2 text-right">
+                {status === 'hired' ? (
+                  <span className="text-amber">{hiredLabel}</span>
+                ) : (
+                  <button
+                    type="button"
+                    aria-label={`Hire ${manager.name}`}
+                    disabled={status === 'tooExpensive'}
+                    onClick={() => onHire(manager.id)}
+                    className={MAIN_BUTTON}
+                  >
+                    Hire for {formatWholeMoney(hireCost)}
+                  </button>
+                )}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </div>
   )
 }

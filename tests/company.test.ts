@@ -2,8 +2,10 @@ import { expect, test } from 'vitest'
 import { STOCKS } from '../src/data/assets'
 import { DAYS_PER_YEAR } from '../src/data/config'
 import { GOODS, GOODS_BY_ID } from '../src/data/goods'
+import { COURSE_PRICE } from '../src/data/skillCurves'
 import { createCompany, getFairValue, getResults } from '../src/engine/company'
 import { getBottleneck } from '../src/engine/companyEffects'
+import { readCurve } from '../src/engine/decision'
 import { startEvent } from '../src/engine/events'
 import { getGoodPrice } from '../src/engine/goods'
 import { changeOwner, getControl, PLAYER_ID } from '../src/engine/ownership'
@@ -189,8 +191,9 @@ test('a training budget is spent on courses and nothing else', () => {
   const { workers, departments } = get(state, 'mine')
   expect(countWorkers(workers ?? {})).toBe(count)
   const trained = count - (workers?.helper ?? 0)
-  expect(trained).toBeGreaterThan(25)
-  expect(trained).toBeLessThanOrEqual(40)
+  // A course costs 1,500 with an average officer, and the best officer pays about half.
+  expect(trained).toBeGreaterThan(50)
+  expect(trained).toBeLessThanOrEqual(60_000 / (1_500 * readCurve(COURSE_PRICE, 99)))
   expect(departments.training?.fund).toBeLessThan(10_000)
 })
 

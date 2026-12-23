@@ -303,14 +303,27 @@ export interface FactoryManager {
   salaryAnnual: number
 }
 
+/** Work in a factory that takes skill: leading the workers, or a department. */
+export type FactoryDuty = 'leadership' | DepartmentId
+
+/** A job that the player can give to one person. See `src/data/keyPeople.ts`. */
+export interface KeyPost {
+  id: string
+  name: string
+  description: string
+  duties: readonly FactoryDuty[]
+}
+
 export interface FactoryState {
   industryId: IndustryDefinition['id']
   sites: FactorySite[]
   /** Null: nobody hires workers or decides anything. */
   manager: FactoryManager | null
+  /** Who has which job, by the id of the job. The manager does the rest on the side. */
+  keyPeople: Record<KeyPost['id'], FactoryManager>
   /** Owed to the bank. */
   loan: number
-  /** How fast the lines run. 1 = normal. The manager sets it. */
+  /** How fast the lines run. 1 = normal. Whoever runs production sets it. */
   pace: number
 }
 

@@ -12,6 +12,7 @@ import {
 } from '../data/config'
 import { EQUIPMENT_BY_ID } from '../data/equipment'
 import { INDUSTRIES_BY_ID } from '../data/industries'
+import { KEY_CANDIDATES, KEY_POSTS_BY_ID } from '../data/keyPeople'
 import { MANAGER_CANDIDATES } from '../data/managers'
 import { SITE_TIERS_BY_ID } from '../data/sites'
 import type {
@@ -647,7 +648,7 @@ export function buyLines(state: GameState, siteId: number, quantity: TradeQuanti
   )
 }
 
-/** Hires a manager, who takes the place of the one before. They run every department. */
+/** Hires a manager, who takes the place of the one before, and does every job that is vacant. */
 export function hireManager(state: GameState, managerId: string): ActionResult {
   const manager = MANAGER_CANDIDATES.find(({ id }) => id === managerId)
   if (!manager) return fail('Unknown candidate.')
@@ -666,6 +667,27 @@ export function hireManager(state: GameState, managerId: string): ActionResult {
 }
 
 /** What a department of the player's company may spend in a year. Its officer decides on what. */
+/** Gives a job to someone, who takes the place of whoever had it. */
+export function hireKeyPerson(state: GameState, postId: string, personId: string): ActionResult {
+  const post = KEY_POSTS_BY_ID.get(postId)
+  const person = KEY_CANDIDATES[postId]?.find(({ id }) => id === personId)
+  if (!post || !person) return fail('Unknown candidate.')
+  return changeFactory(state, person.salaryAnnual * MANAGER_HIRE_COST, (factory) => {
+    if (!factory.manager) return 'Hire a factory manager first.'
+    if (factory.keyPeople[postId]?.id === personId) return `${person.name} already works here.`
+    return { ...factory, keyPeople: { ...factory.keyPeople, [postId]: { ...person } } }
+  })
+}
+
+/** From then on the factory manager does the job on the side again. */
+export function dismissKeyPerson(state: GameState, postId: string): ActionResult {
+  return changeFactory(state, 0, (factory) => {
+    if (!Object.hasOwn(factory.keyPeople, postId)) return 'Nobody has this job.'
+    const { [postId]: _gone, ...keyPeople } = factory.keyPeople
+    return { ...factory, keyPeople }
+  })
+}
+
 export function setDepartmentBudget(
   state: GameState,
   departmentId: DepartmentId,

@@ -9,6 +9,7 @@ import {
   downgradeOffice,
   fireStaff,
   buyLines,
+  hireKeyPerson,
   hireManager,
   hireStaff,
   listOwnCompany,
@@ -184,6 +185,25 @@ export const hireFactoryManager =
     // Nobody changes managers because of one weak month.
     if (view.manager && best.salaryAnnual < view.manager.salaryAnnual) return state
     return attempt(state, hireManager(state, best.id))
+  }
+
+/**
+ * Gives a job to the best person whose wage is at most this share of sales, if they are
+ * better than whoever does it now. A job that needs a budget stays empty without one.
+ */
+export const fillKeyPosts =
+  (share: number): Player =>
+  (state) => {
+    const view = getFactoryView(state)
+    if (!view?.manager) return state
+    const idle = view.departments.filter((d) => d.budgetOptions && d.budgetAnnual === 0)
+    return view.keyPosts.reduce((next, { post, skill, candidates }) => {
+      if (idle.some(({ id }) => post.duties.includes(id))) return next
+      const best = candidates.findLast(
+        ({ manager }) => manager.salaryAnnual <= view.revenueAnnual * share,
+      )?.manager
+      return best && best.skill > (skill ?? 0) ? attempt(next, hireKeyPerson(next, post.id, best.id)) : next
+    }, state)
   }
 
 /** Takes the player's company public as soon as investors want it. */

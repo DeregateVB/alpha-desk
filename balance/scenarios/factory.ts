@@ -4,7 +4,7 @@ import { foundCompany, hireManager } from '../../src/engine/actions'
 import { createInitialState } from '../../src/engine/state'
 import { staysWithin } from '../checks'
 import { factoryCash, factoryLines, factoryProfit, yearsToListing } from '../measures'
-import { growFactory, hireFactoryManager, withHabits } from '../players'
+import { fillKeyPosts, growFactory, hireFactoryManager, withHabits } from '../players'
 import { unwrap } from '../setups'
 import type { Player, Scenario, Variant } from '../types'
 
@@ -16,7 +16,7 @@ const createVariant = (id: string, label: string, industryId: string, player: Pl
 })
 
 const byIndustry = INDUSTRIES.map(({ id, name }) =>
-  createVariant(id, name, id, withHabits(growFactory, hireFactoryManager(0.03))),
+  createVariant(id, name, id, withHabits(growFactory, hireFactoryManager(0.03), fillKeyPosts(0.006))),
 )
 
 /** The same small company with the most expensive manager from the first day. */

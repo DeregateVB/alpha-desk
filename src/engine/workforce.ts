@@ -48,11 +48,16 @@ export function getWorkerUse(company: CompanyState): Partial<CompanyEffects> {
   return { capacity: done / needed, inputUse: { [LABOR_ID]: wages / needed } }
 }
 
-/** Hires at the lowest tier, and lets the newest go first. */
-export function changeWorkers(workers: Workforce, change: number): Workforce {
+/** Hires helpers, and a share of people who are trained already. The lowest tier goes first. */
+export function changeWorkers(workers: Workforce, change: number, trainedShare = 0): Workforce {
   const next = { ...workers }
-  const [lowest] = WORKER_TIERS
-  if (change >= 0) return { ...next, [lowest.id]: (next[lowest.id] ?? 0) + change }
+  const [lowest, trained = lowest] = WORKER_TIERS
+  if (change >= 0) {
+    const ready = Math.round(change * trainedShare)
+    next[lowest.id] = (next[lowest.id] ?? 0) + change - ready
+    next[trained.id] = (next[trained.id] ?? 0) + ready
+    return next
+  }
   let leaving = -change
   for (const { id } of WORKER_TIERS) {
     const gone = Math.min(leaving, next[id] ?? 0)
@@ -60,4 +65,11 @@ export function changeWorkers(workers: Workforce, change: number): Workforce {
     leaving -= gone
   }
   return next
+}
+
+/** People it takes with the training and the leadership that a company has today. */
+export function getPeopleNeeded(company: CompanyState): number {
+  const count = company.workers ? countWorkers(company.workers) : 0
+  const average = company.workers && count > 0 ? getWorkerTotals(company.workers).output / count : 1
+  return getWorkersNeeded(company) / (average * getLeadership(company))
 }
