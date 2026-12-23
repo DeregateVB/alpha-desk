@@ -63,6 +63,7 @@ export const SKILL_NOTES: Readonly<Record<StaffSkill, string>> = {
   composure: 'Stays calm after a fall, instead of closing good trades in a panic.',
   organization: 'Keeps the office clean with just enough cleaners.',
   empathy: 'Notices who needs a break, so that everyone tires more slowly.',
+  judgment: 'Sees sooner what people are really like, and is wrong less often.',
 }
 
 /**

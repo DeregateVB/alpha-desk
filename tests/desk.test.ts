@@ -144,7 +144,10 @@ test('signals can be taken away or added one by one', () => {
 
 test('a trader reads and trades by their level', () => {
   // Short enough that the trade list still holds every trade.
-  const trade = (skill: number) => runDays(withStaff(3, createPerson('trader', 'tess', skill)), 35)
+  const trade = (skill: number) => {
+    const start = withStaff(3, createPerson('trader', 'tess', skill))
+    return runDays(unwrap(assignStaff(start, 'tess', { scope: 'macro' })), 35)
+  }
   const [low, high] = [trade(5), trade(95)]
   const read = (state: GameState) => {
     const [trader] = state.staff
