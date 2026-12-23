@@ -736,10 +736,15 @@ function hydrateGoods(raw: unknown): GoodsState {
   const saved = toRecord(raw)
   const goods = createGoods()
   for (const [id, good] of Object.entries(goods)) {
-    const { price, quality } = toRecord(saved[id])
+    const { price, quality, buyers } = toRecord(saved[id])
+    const { annual, shortage } = toRecord(buyers)
     goods[id] = complete<GoodState>({
       price: clampGoodPrice(toNumber(price, good.price)),
       quality: isRecord(quality) ? hydrateQuality(quality) : undefined,
+      buyers:
+        toNumber(annual, 0, 0) > 0
+          ? { annual: toNumber(annual, 0, 0), shortage: toNumber(shortage, 0) }
+          : good.buyers,
     })
   }
   return goods
@@ -761,7 +766,7 @@ function hydrateLines(raw: unknown, fallback: ProductLine[]): ProductLine[] {
   const toLevel = (value: unknown, or: number) =>
     Math.min(MAX_QUALITY, Math.floor(toNumber(value, or, 1)))
   const lines = (Array.isArray(raw) ? raw : []).flatMap((entry): ProductLine[] => {
-    const { goodId, share, quality, aim, technology, suppliers } = toRecord(entry)
+    const { goodId, share, quality, aim, technology, suppliers, demandShare, netMargin } = toRecord(entry)
     if (typeof goodId !== 'string' || !GOODS_BY_ID.has(goodId)) return []
     return [
       complete<ProductLine>({
@@ -770,6 +775,8 @@ function hydrateLines(raw: unknown, fallback: ProductLine[]): ProductLine[] {
         quality: toLevel(quality, 1),
         aim: Number.isFinite(aim) ? toLevel(aim, 1) : undefined,
         technology: toLevel(technology, 1),
+        demandShare: Number.isFinite(demandShare) ? toNumber(demandShare, 0, 0) : undefined,
+        netMargin: Number.isFinite(netMargin) ? Number(netMargin) : undefined,
         suppliers: Object.fromEntries(
           Object.entries(toRecord(suppliers)).filter(
             (link): link is [string, string] => typeof link[1] === 'string',
@@ -839,7 +846,8 @@ function hydrateCompanies(raw: unknown, { stocks }: Market): Record<CompanyId, C
 function hydrateFactory(saved: RawRecord): FactoryState {
   const fresh = createFactory(INDUSTRIES_BY_ID.get(String(saved.industryId)) ?? INDUSTRIES[0])
   const sites = (Array.isArray(saved.sites) ? saved.sites : []).flatMap((entry): FactorySite[] => {
-    const { id, tierId, regionId, status, permitTick, lines, building, upgrades, team } = toRecord(entry)
+    const { id, tierId, regionId, productId, status, permitTick, lines, building, upgrades, team } =
+      toRecord(entry)
     if (typeof id !== 'number' || typeof tierId !== 'string' || !SITE_TIERS_BY_ID.has(tierId)) return []
     if (status !== 'applied' && status !== 'permitted' && status !== 'open') return []
     return [
@@ -847,6 +855,7 @@ function hydrateFactory(saved: RawRecord): FactoryState {
         id,
         tierId,
         ...(typeof regionId === 'string' && REGIONS_BY_ID.has(regionId) && { regionId }),
+        ...(typeof productId === 'string' && { productId }),
         status,
         permitTick: toNumber(permitTick, 0, 0),
         lines: Math.floor(toNumber(lines, 0, 0)),

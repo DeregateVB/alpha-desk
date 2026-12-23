@@ -23,11 +23,18 @@ import type {
   FactoryState,
   GameState,
   IndustryDefinition,
+  ProductBranch,
   SiteUpgrade,
 } from '../types/game'
 import { getBrandView, type BrandView } from './brandView'
 import { getAccount } from './accounts'
-import { buySiteUpgrade, foundLogisticsFirm, listOwnCompany, removeSiteUpgrade } from './actions'
+import {
+  buySiteUpgrade,
+  foundLogisticsFirm,
+  listOwnCompany,
+  removeSiteUpgrade,
+  setSiteProduct,
+} from './actions'
 import { getLastingProfit, getResults } from './company'
 import { getBottleneck, getCompanyEffects, type CompanyEffectSourceId } from './companyEffects'
 import { viewProduct, type QualityView } from './companyPage'
@@ -37,9 +44,13 @@ import {
   countAllLines,
   countLines,
   daysUntil,
+  getBranch,
+  getBranches,
   getFactoryCosts,
   getIndustry,
   getLineOutput,
+  getRetoolCost,
+  getSiteBranch,
   getLeadership,
   getListingProfit,
   getMainCompany,
@@ -49,10 +60,12 @@ import {
   getUpgradeCost,
 } from './factory'
 import { getFreight } from './freight'
-import { getGoodName, getGoodPrice } from './goods'
+import { getGoodName, getGoodPrice, getMainGood } from './goods'
 import { getMarket } from './listings'
 import { getPlantName, hasManager } from './plants'
 import { getCompanySeats, getPlantViews, type PlantView, type SeatView } from './plantView'
+import { getLineDemand } from './products'
+import { getBranchViews, type BranchView } from './productsView'
 import { getExtraResearch } from './research'
 import { getRegionViews, type RegionView } from './regionView'
 import { getRegion } from './regions'
@@ -64,8 +77,9 @@ import { countWorkers, getPeopleNeeded } from './workforce'
 export interface FactoryView {
   name: string
   industry: IndustryDefinition
+  /** What it makes most. */
   productName: string
-  /** Of the product now. 1 = normal. */
+  /** Of that product now. 1 = normal. */
   productPrice: number
   /** What its lines make, with how good each product is. */
   products: { name: string; quality: QualityView }[]
@@ -110,6 +124,8 @@ export interface FactoryView {
   companySeats: SeatView[]
   departments: DepartmentView[]
   stock: StockView
+  /** Everything it could make. Empty when there is only one product. */
+  branches: BranchView[]
 }
 
 /** The company on the stock market, or what it takes to get there. */
@@ -195,6 +211,10 @@ export interface SiteView {
   daysLeft: number
   cost: number
   canOpen: boolean
+  /** What it makes, and the line for it. */
+  product: ProductBranch
+  /** What it could make instead, in an industry with several products. */
+  otherProducts: { product: ProductBranch; cost: number; problem: string | null }[]
   lines: number
   building: number
   /** Until the next line is finished. Null when none is being built. */
@@ -220,6 +240,11 @@ export interface DepartmentView {
 export interface IndustryView extends IndustryDefinition {
   /** Sells to other companies instead of to people. */
   isSupplier: boolean
+  /** What the company can start with. Most industries only make one thing. */
+  products: ProductStartView[]
+}
+
+export interface ProductStartView extends ProductBranch {
   /** What its costs are spent on, largest first. */
   inputs: { name: string; share: number }[]
 }
@@ -228,9 +253,12 @@ export const getIndustryViews = (): IndustryView[] =>
   INDUSTRIES.map((industry) => ({
     ...industry,
     isSupplier: !GOODS_BY_ID.get(industry.goodId)?.endProduct,
-    inputs: [...(GOODS_BY_ID.get(industry.goodId)?.inputs ?? [])]
-      .sort((a, b) => b.share - a.share)
-      .map(({ goodId, share }) => ({ name: getGoodName(goodId), share })),
+    products: getBranches(industry).map((branch) => ({
+      ...branch,
+      inputs: [...(GOODS_BY_ID.get(branch.goodId)?.inputs ?? [])]
+        .sort((a, b) => b.share - a.share)
+        .map(({ goodId, share }) => ({ name: getGoodName(goodId), share })),
+    })),
   }))
 
 /** Only departments listed here show a budget. The others need none. */
@@ -245,14 +273,18 @@ export function getFactoryView(state: GameState): FactoryView | null {
   const { id, company, factory } = main
   const cash = getAccount(state, id)?.cash ?? 0
   const industry = getIndustry(factory)
-  const productPrice = getGoodPrice(state, industry.goodId)
+  const mainGood = getMainGood(company) ?? industry.goodId
+  const averagePrice = company.lines.reduce(
+    (sum, { goodId, share }) => sum + share * getGoodPrice(state, goodId),
+    0,
+  )
   const costs = getFactoryCosts(factory)
   const freight = getFreight(company, factory, getCompanyEffects(company).capacity)
   return {
     name: company.name,
     industry,
-    productName: getGoodName(industry.goodId),
-    productPrice,
+    productName: getGoodName(mainGood),
+    productPrice: getGoodPrice(state, mainGood),
     products: company.lines.map((line) => ({
       name: getGoodName(line.goodId),
       quality: viewProduct(state, line),
@@ -264,7 +296,7 @@ export function getFactoryView(state: GameState): FactoryView | null {
     cash,
     loan: factory.loan,
     repayable: Math.min(factory.loan, Math.max(0, cash)),
-    ordersAnnual: company.revenueAnnual * productPrice,
+    ordersAnnual: company.revenueAnnual * averagePrice,
     ...getResults(state, company),
     delivered: getCompanyEffects(company).capacity,
     advice: getAdvice(company, factory),
@@ -314,6 +346,7 @@ export function getFactoryView(state: GameState): FactoryView | null {
     plants: getPlantViews(state, factory, cash),
     companySeats: getCompanySeats(state, factory, cash),
     stock: getStockView(state, main, cash),
+    branches: getBranchViews(state),
     departments: DEPARTMENTS.flatMap(({ id: departmentId, name, description, getUsualBudget }) => {
       const department = company.departments[departmentId]
       if (!department) return []
@@ -420,7 +453,8 @@ function getSiteView(
   const tier = getSiteTier(site)
   const cost = getSiteCost(tier, getRegion(site))
   const slots = getSiteSlots(factory, site)
-  const { line } = getIndustry(factory)
+  const product = getSiteBranch(factory, site)
+  const { line } = product
   const nextTick = Math.min(...site.building)
   return {
     id: site.id,
@@ -432,6 +466,17 @@ function getSiteView(
     daysLeft: daysUntil(state, site.permitTick),
     cost,
     canOpen: site.status === 'permitted' && cash >= cost,
+    product,
+    otherProducts: getBranches(getIndustry(factory))
+      .filter(({ goodId }) => goodId !== product.goodId)
+      .map((other) => {
+        const result = setSiteProduct(state, site.id, other.goodId)
+        return {
+          product: other,
+          cost: getRetoolCost(site, other),
+          problem: result.ok ? null : result.error,
+        }
+      }),
     lines: site.lines,
     building: site.building.length,
     nextLineDays: site.building.length > 0 ? daysUntil(state, nextTick) : null,
@@ -490,7 +535,13 @@ function getAdvice(company: CompanyState, factory: FactoryState): string {
   if (countLines(factory) === 0) return 'Your first line is being built.'
   const bottleneck = getBottleneck(company)
   if (bottleneck) return BOTTLENECK_ADVICE[bottleneck] ?? ''
-  if (company.demandAnnual > getIndustry(factory).marketAnnual * FULL_MARKET) {
+  const isFull = company.lines.every(
+    (line) => getLineDemand(company, line) > getBranch(factory, line.goodId).marketAnnual * FULL_MARKET,
+  )
+  if (isFull) {
+    if (getBranches(getIndustry(factory)).length > company.lines.length) {
+      return 'Your market is almost full. Another product would bring new customers.'
+    }
     return 'Your market is almost full. New lines hardly bring new customers.'
   }
   if (getLineOutput({ ...factory, pace: 1 }) > company.revenueAnnual * SPARE_LINES) {

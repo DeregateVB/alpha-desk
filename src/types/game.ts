@@ -149,6 +149,21 @@ export interface GoodDefinition {
   raw?: true
   /** People buy it, so its makers have a brand. Everyone else is a supplier with a reputation. */
   endProduct?: true
+  /** Its makers only compete with each other. Missing: with everyone in the sector. */
+  market?: ProductMarket
+}
+
+/** What makes customers prefer a company. See `STRENGTH_SOURCES` in `engine/growth.ts`. */
+export type StrengthId = 'quality' | 'leader' | 'sales' | 'trust' | 'brand' | 'stock'
+
+/** Static registry entry: the buyers of one good, and what they are like. */
+export interface ProductMarket {
+  /** Who buys it, as in "Players". */
+  buyers: string
+  /** How much each strength counts here. 2 = twice as much as usual. Missing: 1. */
+  wins: Partial<Record<StrengthId, number>>
+  /** How much the price reacts when buyers or makers are short. 1 = usual. */
+  swing: number
 }
 
 /** The market of one good. */
@@ -157,6 +172,16 @@ export interface GoodState {
   price: number
   /** Missing: nobody makes it, or every level is alike. */
   quality?: GoodQuality
+  /** Only for a good with a market of its own. Kept up to date by `engine/productMarkets.ts`. */
+  buyers?: GoodBuyers
+}
+
+/** How much buyers want compared with what is on sale. */
+export interface GoodBuyers {
+  /** What they would spend per year, in dollars. */
+  annual: number
+  /** As a log. Above 0 buyers wait, below 0 makers do. */
+  shortage: number
 }
 
 /** Who makes and wants which level of a good. Kept up to date by `engine/qualityMarket.ts`. */
@@ -189,6 +214,10 @@ export interface ProductLine {
   technology: number
   /** Fixed suppliers. Every other input is bought on the open market. */
   suppliers: Record<GoodId, CompanyId>
+  /** Share of what customers want from the company. Missing: the same as `share`. */
+  demandShare?: number
+  /** What this product usually keeps of its sales. Missing: as much as the whole company. */
+  netMargin?: number
 }
 
 /** Static registry entry. */
@@ -407,21 +436,14 @@ export interface CompanyModifiers {
 // Factories
 // ---------------------------------------------------------------------------
 
-/** Static registry entry: one kind of company that the player can found. */
-export interface IndustryDefinition {
-  id: string
+/** One product that a factory can make, and the line for it. */
+export interface ProductBranch {
   name: string
   description: string
   goodId: GoodId
   netMargin: number
-  /** What the bank lends on the first day. It is the company's only money. */
-  foundingLoan: number
   /** Sales per year at which no new customers are left for one company alone. */
   marketAnnual: number
-  /** Share of the output that is lost if nobody ever cleans. */
-  dirtLoss: number
-  /** How strict the authorities are. 2 = every permit takes twice as long. */
-  permitTimeMult: number
   line: {
     name: string
     cost: number
@@ -433,6 +455,19 @@ export interface IndustryDefinition {
     upkeepAnnual: number
     buildDays: number
   }
+}
+
+/** Static registry entry: one kind of company that the player can found. */
+export interface IndustryDefinition extends ProductBranch {
+  id: string
+  /** What it can make, if that is more than one product. Read it with `getBranches`. */
+  branches?: readonly [ProductBranch, ...ProductBranch[]]
+  /** What the bank lends on the first day. It is the company's only money. */
+  foundingLoan: number
+  /** Share of the output that is lost if nobody ever cleans. */
+  dirtLoss: number
+  /** How strict the authorities are. 2 = every permit takes twice as long. */
+  permitTimeMult: number
 }
 
 /** Static registry entry: a size of site. */
@@ -475,6 +510,8 @@ export interface FactorySite {
   tierId: SiteTier['id']
   /** Where it stands. At home if it is missing. */
   regionId?: RegionDefinition['id']
+  /** What all its lines make. Missing: the first product of the industry. */
+  productId?: GoodId
   /** `applied`: waits for the permit. `permitted`: can be built. */
   status: 'applied' | 'permitted' | 'open'
   /** When the permit arrives. */
@@ -827,6 +864,8 @@ export interface EventEffect {
   brandMult?: number
   /** Pushes prices of goods while the event lasts, whatever it hits. 1.2 = 20% up. */
   goodPrices?: Readonly<Record<GoodId, number>>
+  /** Brings buyers of goods with a market of their own, or takes them. Makers follow over time. */
+  goodBuyers?: Readonly<Record<GoodId, number>>
 }
 
 /** Static registry entry: something that can happen. */
