@@ -1,6 +1,5 @@
 import { useId, useState, type ReactNode } from 'react'
 import {
-  applyForPermit,
   buyLines,
   buySiteUpgrade,
   closeOwnCompany,
@@ -28,7 +27,9 @@ import { BrandCard } from './BrandCard'
 import { ConfirmButton } from './ConfirmButton'
 import { Fact } from './Fact'
 import { FactoryPeople } from './FactoryPeople'
+import { FactoryRegions } from './FactoryRegions'
 import {
+  formatArea,
   formatDays,
   formatMoney,
   formatPercent,
@@ -47,8 +48,6 @@ const MAIN_BUTTON =
   'rounded border border-amber px-3 py-1.5 text-xs text-amber tabular-nums hover:bg-raised disabled:border-line disabled:text-muted disabled:opacity-60 disabled:hover:bg-transparent'
 
 const LINE_QUANTITIES = [1, 10, 'max'] as const
-
-const formatArea = (area: number) => `${area.toLocaleString('en-US')} m²`
 
 interface FactoryTabProps {
   snapshot: GameSnapshot
@@ -188,6 +187,9 @@ function Company({ view, error, onOpenCompany }: CompanyProps) {
       <Section title="Sites and lines">
         <Sites view={view} />
       </Section>
+      <Section title="Regions and new sites">
+        <FactoryRegions regions={view.regions} />
+      </Section>
       <Section title="Working conditions">
         <Conditions conditions={view.conditions} />
       </Section>
@@ -298,50 +300,13 @@ function Overview({ view }: { view: FactoryView }) {
 }
 
 function Sites({ view }: { view: FactoryView }) {
+  if (view.sites.length === 0) return <p className="text-xs text-muted">Apply for a permit below.</p>
   return (
-    <>
-      {view.sites.length > 0 && (
-        <ul className="mb-4 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-          {view.sites.map((site) => (
-            <SiteCard key={site.id} site={site} line={view.industry.line} />
-          ))}
-        </ul>
-      )}
-      <div className="overflow-x-auto rounded border border-line bg-panel px-4 py-2">
-        <table className="w-full text-xs tabular-nums">
-          <thead className="text-muted">
-            <tr>
-              {['New site', 'Space', 'Room for', 'Permit', 'Then to build', `Upkeep ${PER}`, ''].map((label) => (
-                <th key={label} scope="col" className="py-1.5 pr-4 text-left font-normal">{label}</th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {view.permits.map(({ tier, days, slots, canApply }) => (
-              <tr key={tier.id} className="border-t border-line">
-                <th scope="row" className="py-2 pr-4 text-left">{tier.name}</th>
-                <td className="py-2 pr-4">{formatArea(tier.area)}</td>
-                <td className="py-2 pr-4">{slots > 0 ? `${slots} lines` : 'Too small'}</td>
-                <td className="py-2 pr-4">{formatDays(days)}</td>
-                <td className="py-2 pr-4">{formatWholeMoney(tier.cost)}</td>
-                <td className="py-2 pr-4">{formatRate(tier.upkeepAnnual)}</td>
-                <td className="py-2 text-right">
-                  <button
-                    type="button"
-                    aria-label={`Apply for a ${tier.name.toLowerCase()}`}
-                    disabled={!canApply}
-                    onClick={() => gameStore.dispatch((s) => applyForPermit(s, tier.id))}
-                    className={MAIN_BUTTON}
-                  >
-                    Apply for {formatWholeMoney(tier.permitFee)}
-                  </button>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </>
+    <ul className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+      {view.sites.map((site) => (
+        <SiteCard key={site.id} site={site} line={view.industry.line} />
+      ))}
+    </ul>
   )
 }
 
@@ -350,7 +315,7 @@ function SiteCard({ site, line }: { site: SiteView; line: FactoryView['industry'
     <li className="flex flex-col gap-3 rounded border border-line bg-panel p-4 text-sm">
       <div>
         <h3 className="font-semibold">{site.name}</h3>
-        <div className="text-xs text-muted">{site.siteName}, {formatArea(site.area)}</div>
+        <div className="text-xs text-muted">{site.siteName}, {formatArea(site.area)}, {site.regionName}</div>
       </div>
       {site.status === 'applied' && (
         <p className="text-xs">Permit arrives in {formatDays(site.daysLeft)}.</p>

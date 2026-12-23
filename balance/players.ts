@@ -240,7 +240,7 @@ export const growFactory: Player = (state) => {
     ({ status, lines, building, slots }) => status === 'open' && lines + building >= slots,
   )
   if (isFull) {
-    const affordable = view.permits.filter(({ slots, tier }) => slots > 0 && tier.cost < (view?.cash ?? 0))
+    const affordable = (view.regions[0]?.permits ?? []).filter(({ slots, cost }) => slots > 0 && cost < (view?.cash ?? 0))
     const permit = view.sites.length === 0 ? affordable[0] : affordable.at(-1)
     if (permit) state = attempt(state, applyForPermit(state, permit.tier.id))
   }
@@ -303,7 +303,13 @@ export const fillKeyPosts =
 /** Lets the people in the factory spend their points, starting with the first branch. */
 export const planKeyTrees: Player = (state) => {
   const view = getFactoryView(state)
-  const seats = view ? [...view.plants.flatMap((plant) => plant.seats), ...view.companySeats] : []
+  const seats = view
+    ? [
+        ...view.plants.flatMap((plant) => plant.seats),
+        ...view.companySeats,
+        ...view.regions.flatMap(({ leaderSeat }) => leaderSeat ?? []),
+      ]
+    : []
   return seats.reduce((next, { slot, siteId, person }) => {
     if (!person || person.skillTree.plan.length > 0) return next
     const plan = person.skillTree.branches.map(({ id }) => id)

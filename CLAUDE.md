@@ -78,6 +78,7 @@ Engine functions are pure: they return a new state and never mutate the one they
 | `src/engine/companyEffects.ts` | Combines everything that makes a company run better or worse |
 | `src/engine/factory.ts`, `factoryStage.ts` | Sites, lines, managers and loans, and what happens to them each day |
 | `src/engine/plants.ts`, `plantView.ts` | Plants and their teams: who does which duty where, how plants add up, and derived values |
+| `src/engine/regions.ts`, `regionStage.ts`, `regionView.ts` | Regions and their leaders, what a leader does alone, and derived values |
 | `src/engine/candidates.ts` | Who can be hired for the jobs in a factory |
 | `src/engine/keyPeople.ts` | The people who run a factory: how they learn, and what their skill trees do for it |
 | `src/engine/conditions.ts` | What it is like to work in a factory: mood, dirt, cleaners and what site upgrades do |
@@ -142,24 +143,25 @@ Engine functions are pure: they return a new state and never mutate the one they
 10. `runMaterials`: permits for mines arrive, contracts end, and mines get emptier, once per market day
 11. `runSubsidiaries`: CEOs run their companies, and owners hear what they earn, once per market day
 12. `runFactories`: customers come, permits arrive, lines get finished, and companies with an account are paid their result, once per market day
-13. `processBankruptcies`: closes companies that lost money for too long, once per market day
-14. `processFoundings`: new companies start, and good ones go public, once per market day
-15. `updateStakes`: stakes follow companies that went public or closed, once per market day
-16. `runScouting`: analysts bring companies that nobody knows, once per market day
-17. `publishReports`: companies whose turn it is report to investors, once per market day
-18. `updateMarket`: stock prices, then ETF prices from their constituents
-19. `processDividends`: builds up dividends, then pays cash or reinvests (DRIP)
-20. `runHousekeeping`: cleaners come and go, and the office gets cleaner or dirtier, once per market day
-21. `processStaff`: XP, levels, skill plans, burnout and morale, then risk officers and at most one trade per trader per market day
-22. `awardItems`: counts what people went through, and hands out personal items, once per market day
-23. `updateRecruits`: recruits leave and arrive, once per market day
-24. `runAutomation`: checks the rules by priority and places their orders
-25. `processUpkeep`: each account pays its salaries, rent, cleaners and gear upkeep from built-up dividends, then cash, then `upkeep.unpaid`
-26. `runFund`: the hedge fund pays fees and investors who leave, once per market day, and reports each quarter
-27. `runClients`: jobs for clients end, and clients come and go, once per market day
-28. `followPath`: notes which milestones and stages the firm has reached, once per market day
-29. `repayRescue`: a recovered firm pays back its rescue loan, once per market day
-30. `trackPace`: remembers what each person earns lately, for AFK mode, once per market day
+13. `runRegions`: leaders of regions hire for vacant jobs, now and then
+14. `processBankruptcies`: closes companies that lost money for too long, once per market day
+15. `processFoundings`: new companies start, and good ones go public, once per market day
+16. `updateStakes`: stakes follow companies that went public or closed, once per market day
+17. `runScouting`: analysts bring companies that nobody knows, once per market day
+18. `publishReports`: companies whose turn it is report to investors, once per market day
+19. `updateMarket`: stock prices, then ETF prices from their constituents
+20. `processDividends`: builds up dividends, then pays cash or reinvests (DRIP)
+21. `runHousekeeping`: cleaners come and go, and the office gets cleaner or dirtier, once per market day
+22. `processStaff`: XP, levels, skill plans, burnout and morale, then risk officers and at most one trade per trader per market day
+23. `awardItems`: counts what people went through, and hands out personal items, once per market day
+24. `updateRecruits`: recruits leave and arrive, once per market day
+25. `runAutomation`: checks the rules by priority and places their orders
+26. `processUpkeep`: each account pays its salaries, rent, cleaners and gear upkeep from built-up dividends, then cash, then `upkeep.unpaid`
+27. `runFund`: the hedge fund pays fees and investors who leave, once per market day, and reports each quarter
+28. `runClients`: jobs for clients end, and clients come and go, once per market day
+29. `followPath`: notes which milestones and stages the firm has reached, once per market day
+30. `repayRescue`: a recovered firm pays back its rescue loan, once per market day
+31. `trackPace`: remembers what each person earns lately, for AFK mode, once per market day
 
 In AFK mode `runAfkTick` runs instead of all of these.
 
@@ -246,13 +248,25 @@ Every company runs on the same model: the player's own, a subsidiary, a supplier
 
 **Plant teams.** Every site is a plant with its own `team`: a manager and the `KEY_POSTS` with the scope `plant`. Jobs with the scope `company`, such as logistics, exist once, in `factory.keyPeople`.
 
-- `plants.ts` is the only place that knows who does a duty. `DUTY_SOURCES` lists who could, and the first one who is there does it: the person with the job, the plant's manager on the side, then the people of the main plant from far away (`AWAY_SKILL`, and less the more plants they look after). So a plant never stops because nobody was hired.
-- The main plant is the largest one with a manager (`getMainSite`).
+- `plants.ts` is the only place that knows who does a duty. `DUTY_SOURCES` lists who could, and the first one who is there does it: the person with the job, the plant's manager on the side, then someone from outside. That is the leader of the region or the people of the main plant, whoever does it better, and less well the more plants they look after. So a plant never stops because nobody was hired.
+- The main plant is the largest one with a manager, at home if there is one (`getMainSite`).
 - `getDutySkill`, `getFactoryModifiers`, `getLeadership` and `getHandledGrowth` give an average over the plants, where each line counts the same. Use `getDutyHolder` and `getPlantModifiers` for a single plant, and `averageOverPlants` for anything new.
 - A plant without lines teaches nobody. `moveKeyPerson` swaps two people between plants, and they keep all they have learned.
 - `getKeyCandidates` offers one person per grade. Once someone works for the player, it makes up another one of the same grade from a number, so nothing is saved and nobody runs out. Traits for new people would be drawn there.
 - The `plant-teams` scenario checks that large plants need their own team, and that small ones do better with a shared manager.
-- Not built yet: regional leaders who fill the seats in their region (one more entry in `DUTY_SOURCES`, and `decide` over `getKeyCandidates`), a main plant that the player picks (`getMainSite`), workers, mood, dirt and pace per plant (they are on the factory now, so an officer decides for all plants with the average skill), and promoting someone to another job.
+- Not built yet: a main plant that the player picks (`getMainSite`), workers, mood, dirt and pace per plant (they are on the factory now, so an officer decides for all plants with the average skill), and promoting someone to another job.
+
+**Regions and leaders.** A plant stands in a region from `REGIONS` (`site.regionId`, at home if it is missing). The player picks a leader for each region except home, and the leader does the rest there.
+
+- Peter's rule: the player has full control in the main plant, picks the leaders, and supervises from high up. The people below have their own minds. They can be nudged, never forced.
+- `modifiers` of a region count in `getPlantModifiers`, like something that everyone there has learned. Every region needs an upside and a downside.
+- A leader is a key person with the slot `leader:<region>` (`getLeaderSlot`). So hiring, learning, letting go and candidates use the normal actions. `factory.regions` holds the leader, the next review and their own luck.
+- A leader counts in three ways: their skill in all plants there (`REGION_LEADERSHIP`), their skill tree for the same plants, and their choices.
+- What they choose is in `regionStage.ts`. Every `LEADER_REVIEW_DAYS` they fill vacant jobs with `decide`, valued by `getYearlyWorth` with the normal rules, and plan what those people learn. They never let anyone go and never touch the main plant.
+- `getLeanings` in `regionStage.ts` is where leaders differ besides skill. It adds up what they are drawn to, now only their character (`leanings` in `LEADER_CANDIDATES`). A wish of the player, a friendship or a quarrel is one more source for `addLeanings`.
+- The `region-leaders` scenario checks that large plants need a leader, that a better one is worth more there, and that the best one is too expensive for small plants.
+- To remove leaders, delete `regionStage.ts`, their part of `regionView.ts`, `fromLeader`, `LEADER_CANDIDATES`, the tree and the scenario. Regions go on without them.
+- Not built yet: leaders who buy lines or build plants with a budget (a step in `reviewRegion`), who replace or promote people, wishes that the player can give them, customers and workers per region (`finishWork` and the hiring department), and more regions.
 
 **Working conditions.** `conditions.ts` holds the mood of the workers, cleanliness and what site upgrades do.
 
@@ -426,7 +440,7 @@ Where the next parts go:
 - `skill` on an option replaces the person's own, for example where an analyst helps.
 - `Leanings` are what a person is drawn to, whatever it is worth. An option says in `leans` which way it goes, and `decide` takes the leanings of the person. Character and what the player asks for are both leanings, joined by `addLeanings`. So the player nudges people and never forces them.
 - `picked.reason` says what spoke for a choice most, so that people can tell why they did it.
-- Nobody has leanings yet. The first ones belong in one list of sources in a file of their own (character, and what the player asks for), so that no stage knows where a leaning comes from. A new direction is one word in `LeaningId`.
+- Only leaders of regions have leanings so far (`getLeaderLeanings`). More belong in one list of sources in a file of their own (character, and what the player asks for), so that no stage knows where a leaning comes from. A new direction is one word in `LeaningId`.
 - Everyone who decides uses this: traders, risk officers, office managers, analysts, officers of companies and CEOs. A new kind of leader does too.
 
 ## Modifier pipeline
@@ -622,6 +636,8 @@ A bonus for a system that is not in the game yet is marked `dormant` in `BONUS_I
 **Good.** Append to `GOODS` in `src/data/goods.ts` with its recipe, and `endProduct` if people buy it, then use it in other recipes or as `product` of a stock. To remove one, take it out of all three.
 
 **Industry, site or factory manager.** Append to `INDUSTRIES`, `SITE_TIERS` or `MANAGER_CANDIDATES` in `src/data/`. The good of an industry must exist. If it is no `endProduct`, the industry is a supplier start by itself, with a reputation instead of a brand. Never rename or delete a shipped industry or site. Managers can go.
+
+**Region or leader.** Append to `REGIONS` or `LEADER_CANDIDATES` in `src/data/regions.ts`. Never rename or delete a shipped region. Leaders can go at any time.
 
 **Mine, farm or other source of a raw material.** Append to `MINES` in `src/data/mines.ts`. The good must be `raw`. One can be deleted at any time.
 
