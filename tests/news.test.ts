@@ -32,6 +32,28 @@ vi.mock('../src/data/events', () => {
       durationDays: 1,
       effects: [{ priceMove: 0.01 }],
     },
+    {
+      id: 'affair',
+      name: 'Affair',
+      description: '',
+      reach: 'company',
+      timesPerYear: 0,
+      durationDays: 2,
+      effects: [{ priceMove: -0.1 }],
+      followUps: [
+        { eventId: 'cleared', chance: 0.5 },
+        { eventId: 'deleted-event', chance: 0.25 },
+      ],
+    },
+    {
+      id: 'cleared',
+      name: 'Cleared',
+      description: '',
+      reach: 'company',
+      timesPerYear: 0,
+      durationDays: 2,
+      effects: [{ priceMove: 0.1 }],
+    },
   ]
   return { EVENTS }
 })
@@ -110,4 +132,18 @@ test('endless news cannot push a business out of its range', () => {
   const margin = state.companies[ENERGY.id]?.netMargin ?? 0
   expect(margin / ENERGY.company.netMargin).toBeGreaterThan(1.8)
   expect(margin / ENERGY.company.netMargin).toBeLessThanOrEqual(2)
+})
+
+test('a story goes on about as often as its chance says, for the same company', () => {
+  const target = { reach: 'company', assetId: TECH.id } as const
+  let continued = 0
+  for (let seed = 1; seed <= 200; seed++) {
+    const state = runDays(startEvent(createInitialState(seed), 'affair', target, 1.2), 3)
+    const next = state.events.active.find((event) => event.eventId === 'cleared')
+    if (!next) continue
+    continued++
+    expect(next).toMatchObject({ target, strength: 1.2 })
+  }
+  expect(continued).toBeGreaterThan(75)
+  expect(continued).toBeLessThan(125)
 })

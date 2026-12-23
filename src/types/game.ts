@@ -223,6 +223,11 @@ export interface GameEventDefinition {
   timesPerYear: number
   durationDays: number
   effects: readonly EventEffect[]
+  /**
+   * How the story may go on when it ends, on the same target. At most one happens,
+   * and nothing if the chances add up to less than 1.
+   */
+  followUps?: readonly { eventId: string; chance: number }[]
 }
 
 export interface ActiveEvent {
