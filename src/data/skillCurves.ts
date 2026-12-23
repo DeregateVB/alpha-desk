@@ -91,3 +91,16 @@ export const COURSE_PRICE: SkillCurve = [
   [70, 0.7],
   [99, 0.4],
 ]
+
+/**
+ * Share of every order that a trader loses by clumsy timing, by execution. Luck
+ * cannot hide it, so it is what makes the first levels felt.
+ */
+export const ORDER_SLIP: SkillCurve = [
+  [1, 0.012],
+  [10, 0.0065],
+  [20, 0.0027],
+  [30, 0.0009],
+  [50, 0.0002],
+  [70, 0],
+]

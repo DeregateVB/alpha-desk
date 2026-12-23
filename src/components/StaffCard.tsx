@@ -142,6 +142,10 @@ function TraderDesk({ member, desk }: { member: StaffView; desk: TraderDeskView 
   const id = useId()
   return (
     <div className="flex flex-col gap-3 text-xs">
+      <p>
+        <span className="font-semibold">{desk.style.name}.</span>{' '}
+        <span className="text-muted">{desk.style.description}</span>
+      </p>
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
         <label htmlFor={id} className="w-28 shrink-0 text-muted">May invest</label>
         <select
@@ -200,6 +204,11 @@ function Results({ member }: { member: StaffView }) {
         <tr className="border-t border-line">
           <th scope="row" className="py-1 text-left font-normal">
             {member.desk ? 'Closed trades' : 'Part in closed trades'}
+            {member.desk && member.desk.closedTrades > 0 && (
+              <span className="text-muted">
+                , {member.desk.goodTrades} of {member.desk.closedTrades} made money
+              </span>
+            )}
           </th>
           <td />
           <td className={`py-1 text-right ${netAlpha.className}`}>{netAlpha.text}</td>
@@ -213,7 +222,7 @@ function Results({ member }: { member: StaffView }) {
         )}
         {member.desk && (
           <tr className="border-t border-line text-muted">
-            <th scope="row" className="py-1 text-left font-normal">Trading fees and slippage, included above</th>
+            <th scope="row" className="py-1 text-left font-normal">Fees, slippage and clumsy orders, included above</th>
             <td />
             <td className="py-1 text-right">{formatMoney(member.tradingCosts)}</td>
           </tr>

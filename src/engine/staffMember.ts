@@ -42,7 +42,7 @@ export function createStaffMember(
     burnedOut: false,
     assignment: { scope: 'macro' as const },
     mandate: { budgetShare: DEFAULT_BUDGET_SHARE },
-    record: { grossAlpha: 0, tradingCosts: 0, salary: 0 },
+    record: { grossAlpha: 0, tradingCosts: 0, closedTrades: 0, goodTrades: 0, salary: 0 },
   }
   return { ...person, ...fresh, skills: { ...person.skills } }
 }

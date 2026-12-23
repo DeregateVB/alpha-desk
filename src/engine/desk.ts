@@ -11,8 +11,9 @@ import {
   RESEARCH_MAX_BOOST,
   TICKS_PER_DAY,
 } from '../data/config'
-import { POSITION_SHARE } from '../data/skillCurves'
+import { ORDER_SLIP, POSITION_SHARE } from '../data/skillCurves'
 import { ARCHETYPES_BY_ID } from '../data/staff'
+import { TRADER_STYLES, type TraderStyle } from '../data/traderStyles'
 import type {
   AccountState,
   AssetDefinition,
@@ -22,7 +23,7 @@ import type {
   GameState,
   StaffMember,
 } from '../types/game'
-import { getAccount } from './accounts'
+import { getAccount, setAccount } from './accounts'
 import { buyAsset, sellLot } from './actions'
 import { decide, readCurve, type Option } from './decision'
 import { getOwed } from './fund'
@@ -79,6 +80,7 @@ type OrderSource = (view: TraderView) => Option<OrderPlan>[]
 /** Reasons that are not a signal. */
 const HUNCH = 'hunch'
 const HYPE = 'hype'
+const SPENT = 'spent'
 const REASSIGNED = 'reassigned'
 const DELISTED = 'delisted'
 const PAYOUT = 'payout'
@@ -165,7 +167,7 @@ const findSales: OrderSource = ({ state, mods, trader, positions, getOutlook, ge
     return {
       choice: {
         order: { kind: 'sell', position },
-        reason: expected < HURDLE && worst ? worst : hype < 0 ? HYPE : HUNCH,
+        reason: expected < HURDLE ? (worst ?? SPENT) : hype < 0 ? HYPE : HUNCH,
       },
       value: amount * (HURDLE - expected) - costs,
       temptation: -amount * DESK_HYPE_SCALE * hype * getPersonModifiers(trader).temptationMult,
@@ -180,6 +182,7 @@ const ORDER_SOURCES: readonly OrderSource[] = [findPurchases, findSales]
 export function getReasonLabel({ reason, actionType }: DeskTrade): string {
   if (reason === HUNCH) return 'A hunch'
   if (reason === HYPE) return actionType === 'buy' ? 'Chasing a rise' : 'Panic after a fall'
+  if (reason === SPENT) return 'Little left to gain'
   if (reason === REASSIGNED) return 'No longer covers it'
   if (reason === DELISTED) return 'Left the stock market'
   if (reason === PAYOUT) return 'Investors want their money'
@@ -281,7 +284,7 @@ function runTrader(
   const options = mustSell
     ? findPayoutSales(view)
     : ORDER_SOURCES.flatMap((source) => source(view))
-  const { rngState, picked } = decide(state.rngState, options, getEffectiveness(trader) * MAX_SKILL)
+  const { rngState, picked } = decide(state.rngState, options, getOwnSkill(trader))
   const next = { ...state, rngState }
   return picked ? placeOrder(next, trader, picked.choice) : next
 }
@@ -290,6 +293,23 @@ function placeOrder(state: GameState, trader: StaffMember, { order, reason }: Or
   return order.kind === 'buy'
     ? openPosition(state, trader, order, reason)
     : closePosition(state, trader, order.position, reason)
+}
+
+/** Their skill on the current assignment, without help. */
+const getOwnSkill = (trader: StaffMember): number => getEffectiveness(trader) * MAX_SKILL
+
+export function getTraderStyle(trader: StaffMember): TraderStyle {
+  const skill = getOwnSkill(trader)
+  return TRADER_STYLES.findLast(({ minSkill }) => skill >= minSkill) ?? TRADER_STYLES[0]
+}
+
+/** Takes what a clumsy order costs. Traders do not see it coming. */
+function paySlip(state: GameState, trader: StaffMember, amount: number): GameState {
+  const account = getAccount(state, trader.accountId)
+  if (!account) return state
+  const execution = (trader.skills.execution ?? MIN_SKILL) * getOutput(trader)
+  const slip = Math.min(Math.max(0, account.cash), amount * readCurve(ORDER_SLIP, execution))
+  return slip > 0 ? setAccount(state, { ...account, cash: account.cash - slip }) : state
 }
 
 function openPosition(
@@ -301,8 +321,9 @@ function openPosition(
   const { accountId } = trader
   const result = buyAsset(state, def.id, shares, accountId)
   if (!result.ok) return state
+  const bought = paySlip(result.state, trader, shares * priceOf(state, def.id))
   const before = getAccount(state, accountId)?.cash ?? 0
-  const total = before - (getAccount(result.state, accountId)?.cash ?? 0)
+  const total = before - (getAccount(bought, accountId)?.cash ?? 0)
   const position: DeskPosition = {
     traderId: trader.id,
     accountId,
@@ -314,8 +335,8 @@ function openPosition(
     research,
   }
   const next = {
-    ...result.state,
-    desk: { ...result.state.desk, positions: [...result.state.desk.positions, position] },
+    ...bought,
+    desk: { ...bought.desk, positions: [...bought.desk.positions, position] },
   }
   return logTrade(next, trader, { assetId: def.id, actionType: 'buy', shares, total, reason, profit: null })
 }
@@ -329,10 +350,11 @@ function closePosition(
   const { accountId, assetId, shares, costBasis } = position
   const result = sellLot(state, assetId, shares, costBasis, accountId)
   if (!result.ok) return state
+  const sold = paySlip(result.state, trader, shares * priceOf(state, assetId))
   const before = getAccount(state, accountId)?.cash ?? 0
-  const total = (getAccount(result.state, accountId)?.cash ?? 0) - before
+  const total = (getAccount(sold, accountId)?.cash ?? 0) - before
   const costs = position.costs + shares * priceOf(state, assetId) - total
-  const next = creditResult(result.state, position, total - costBasis + costs, costs)
+  const next = creditResult(sold, position, total - costBasis + costs, costs)
   return logTrade(
     {
       ...next,
@@ -393,6 +415,8 @@ function creditResult(
           ...record,
           grossAlpha: record.grossAlpha + gross - helped,
           tradingCosts: record.tradingCosts + costs,
+          closedTrades: record.closedTrades + 1,
+          goodTrades: record.goodTrades + (gross > costs ? 1 : 0),
         },
       }
     }),
