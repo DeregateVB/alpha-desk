@@ -421,6 +421,7 @@ export interface GameState {
   office: OfficeState
   macro: MacroState
   events: EventsState
+  tips: TipsState
   journal: JournalEntry[]
   automation: AutomationState
 
@@ -524,7 +525,18 @@ export interface ActiveEvent {
   endTick: number
 }
 
+/** An event that will happen. The world knows it, and people may hear of it. */
+export interface UpcomingEvent {
+  /** Stays the same when the event starts. */
+  id: number
+  eventId: string
+  target: EventTarget
+  strength: number
+  startTick: number
+}
+
 export interface EventsState {
+  upcoming: UpcomingEvent[]
   active: ActiveEvent[]
   nextId: number
 }
@@ -549,6 +561,36 @@ export type JournalKind =
   | 'fundClosed'
   | 'gemFound'
   | 'stakeLost'
+  | 'falseRumour'
+
+/** What one analyst believes about a story, before or while it happens. */
+export interface NewsTip {
+  analystId: string
+  /** The id of the event. Null for a rumour that is not true, which the player must not see. */
+  storyId: number | null
+  eventId: string
+  target: EventTarget
+  /** How strong they think it is. 1 = as strong as usual. */
+  strength: number
+  heardTick: number
+  /** When a rumour falls apart. Only counts without a story. */
+  dueTick: number
+  /** Everyone knows of it by now. */
+  isPublic: boolean
+}
+
+export interface TipsState {
+  /** Own random numbers, apart from those of the market. */
+  rngState: number
+  tips: NewsTip[]
+  /** How often what someone heard early turned out true, by person id. */
+  records: Record<string, TipRecord>
+}
+
+export interface TipRecord {
+  right: number
+  wrong: number
+}
 
 /** One notable moment. News, missions and diaries can all read these. */
 export interface JournalEntry {

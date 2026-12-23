@@ -15,6 +15,7 @@ import { ORDER_SLIP, POSITION_SHARE } from '../data/skillCurves'
 import { ARCHETYPES_BY_ID } from '../data/staff'
 import { TRADER_STYLES, type TraderStyle } from '../data/traderStyles'
 import type {
+  AccountId,
   AccountState,
   AssetDefinition,
   DeskPosition,
@@ -31,7 +32,7 @@ import { getMarket, type Market } from './listings'
 import { getModifiers } from './modifiers'
 import { getPersonModifiers } from './person'
 import { getPositions } from './positions'
-import { getHype, getOutlooks, SIGNALS, type Outlook } from './signals'
+import { getHype, getOutlooks, getRumour, SIGNALS, type Outlook } from './signals'
 import { covers, getEffectiveness, getOutput, isWorking } from './staffMember'
 import { getAvailableShares, getFloat } from './supply'
 import { getRoundTripCosts, getSharesFor, quoteSell } from './trading'
@@ -65,8 +66,16 @@ interface TraderView {
   positions: readonly DeskPosition[]
   budget: TraderBudget
   getOutlook: (def: AssetDefinition) => Outlook
+  /** What looks like a chance or a danger on an asset, but is not. */
+  getTrap: (def: AssetDefinition) => Trap
   /** Their skill on one asset, with the help of the best analyst who covers it. */
   getInsight: (def: AssetDefinition) => Insight
+}
+
+interface Trap {
+  /** What it wrongly seems to add to the return. */
+  move: number
+  reason: string
 }
 
 interface Insight {
@@ -80,6 +89,7 @@ type OrderSource = (view: TraderView) => Option<OrderPlan>[]
 /** Reasons that are not a signal. */
 const HUNCH = 'hunch'
 const HYPE = 'hype'
+const RUMOUR = 'rumour'
 const SPENT = 'spent'
 const REASSIGNED = 'reassigned'
 const DELISTED = 'delisted'
@@ -137,17 +147,17 @@ const findPurchases: OrderSource = (view) => {
     if (!Number.isFinite(shares) || shares < 1) return []
     const amount = shares * price
     const { expected, best } = view.getOutlook(def)
-    const hype = getHype(state, def)
+    const trap = view.getTrap(def)
     const { fee, slippage } = getRoundTripCosts(amount, mods)
     const { skill, research } = view.getInsight(def)
     return {
       choice: {
         order: { kind: 'buy', def, shares, research },
         // Nothing speaks for it, so they were wrong about something.
-        reason: expected > HURDLE && best ? best : hype > 0 ? HYPE : HUNCH,
+        reason: expected > HURDLE && best ? best : trap.move > 0 ? trap.reason : HUNCH,
       },
       value: amount * (expected - HURDLE) - fee - slippage,
-      temptation: amount * DESK_HYPE_SCALE * hype * personal.temptationMult,
+      temptation: amount * trap.move * personal.temptationMult,
       scale: amount * DESK_JUDGMENT_SCALE,
       skill,
     }
@@ -155,22 +165,30 @@ const findPurchases: OrderSource = (view) => {
 }
 
 /** Closes a position that is no longer worth its money. */
-const findSales: OrderSource = ({ state, mods, trader, positions, getOutlook, getInsight }) =>
+const findSales: OrderSource = ({
+  state,
+  mods,
+  trader,
+  positions,
+  getOutlook,
+  getTrap,
+  getInsight,
+}) =>
   positions.flatMap((position) => {
     const def = getMarket(state).byId.get(position.assetId)
     if (!def) return []
     const amount = position.shares * priceOf(state, def.id)
     const { expected, worst } = getOutlook(def)
-    const hype = getHype(state, def)
+    const trap = getTrap(def)
     const costs =
       amount - quoteSell(priceOf(state, def.id), position.shares, mods, getFloat(def)).total
     return {
       choice: {
         order: { kind: 'sell', position },
-        reason: expected < HURDLE ? (worst ?? SPENT) : hype < 0 ? HYPE : HUNCH,
+        reason: expected < HURDLE ? (worst ?? SPENT) : trap.move < 0 ? trap.reason : HUNCH,
       },
       value: amount * (HURDLE - expected) - costs,
-      temptation: -amount * DESK_HYPE_SCALE * hype * getPersonModifiers(trader).temptationMult,
+      temptation: -amount * trap.move * getPersonModifiers(trader).temptationMult,
       scale: amount * DESK_JUDGMENT_SCALE,
       skill: getInsight(def).skill,
     }
@@ -182,6 +200,7 @@ const ORDER_SOURCES: readonly OrderSource[] = [findPurchases, findSales]
 export function getReasonLabel({ reason, actionType }: DeskTrade): string {
   if (reason === HUNCH) return 'A hunch'
   if (reason === HYPE) return actionType === 'buy' ? 'Chasing a rise' : 'Panic after a fall'
+  if (reason === RUMOUR) return 'Believed a rumour'
   if (reason === SPENT) return 'Little left to gain'
   if (reason === REASSIGNED) return 'No longer covers it'
   if (reason === DELISTED) return 'Left the stock market'
@@ -241,6 +260,19 @@ function getInsightReader(state: GameState, trader: StaffMember): TraderView['ge
   }
 }
 
+/** Adds up the traps. The larger one gives the reason. */
+function getTrapReader(state: GameState, accountId: AccountId): TraderView['getTrap'] {
+  const readRumour = getRumour(state, accountId)
+  return (def) => {
+    const hype = DESK_HYPE_SCALE * getHype(state, def)
+    const rumour = readRumour(def)
+    return {
+      move: hype + rumour,
+      reason: Math.abs(rumour) > Math.abs(hype) ? RUMOUR : HYPE,
+    }
+  }
+}
+
 /** Trades once per market day. Other ticks change nothing. */
 export function runDesk(state: GameState): GameState {
   if (state.tick % TICKS_PER_DAY !== 0) return state
@@ -252,8 +284,17 @@ export function runDesk(state: GameState): GameState {
   if (traders.length === 0) return state
   // The actions price orders with fresh modifiers, so the plans do too.
   const mods = getModifiers(state)
-  const getOutlook = getOutlooks(state, mods)
-  return traders.reduce((next, trader) => runTrader(next, trader, mods, getOutlook), state)
+  // Colleagues in the same account know the same.
+  const outlooks = new Map(
+    [...new Set(traders.map(({ accountId }) => accountId))].map((accountId) => [
+      accountId,
+      getOutlooks(state, mods, SIGNALS, accountId),
+    ]),
+  )
+  return traders.reduce((next, trader) => {
+    const getOutlook = outlooks.get(trader.accountId)
+    return getOutlook ? runTrader(next, trader, mods, getOutlook) : next
+  }, state)
 }
 
 function runTrader(
@@ -279,6 +320,7 @@ function runTrader(
     positions,
     budget: getTraderBudget(state, trader),
     getOutlook,
+    getTrap: getTrapReader(state, trader.accountId),
     getInsight: getInsightReader(state, trader),
   }
   const options = mustSell

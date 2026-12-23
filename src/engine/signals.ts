@@ -5,13 +5,15 @@ import {
   PRICE_NOISE,
   TICKS_PER_DAY,
 } from '../data/config'
-import type { AssetDefinition, GameModifiers, GameState, StockDefinition } from '../types/game'
+import type { AccountId, AssetDefinition, GameModifiers, GameState, StockDefinition } from '../types/game'
+import { FIRM_ID } from './accounts'
 import { getNetYield } from './dividends'
 import { getPendingEventMove } from './events'
 import { getDaysToReport, getExpectedValue, getNextReport } from './investors'
 import { getMarket } from './listings'
 import { getRegime, getRegimeForecast } from './macro'
 import { clampPrice } from './market'
+import { getImaginedMove, getTippedMove } from './tips'
 
 /**
  * What there is to know about an asset before trading it. This is the force
@@ -27,8 +29,15 @@ export interface Signal {
   /** Why someone buys when it is positive, and sells when it is negative. */
   buyReason: string
   sellReason: string
-  /** Expected return over the next `DESK_HORIZON_DAYS`. 0.05 = 5%. */
-  read: (state: GameState, mods: GameModifiers) => (def: AssetDefinition) => number
+  /**
+   * Expected return over the next `DESK_HORIZON_DAYS`. 0.05 = 5%. The account only
+   * matters for what its own people found out.
+   */
+  read: (
+    state: GameState,
+    mods: GameModifiers,
+    accountId: AccountId,
+  ) => (def: AssetDefinition) => number
 }
 
 const HORIZON_YEARS = DESK_HORIZON_DAYS / DAYS_PER_YEAR
@@ -101,6 +110,9 @@ const readMarket: Signal['read'] = (state, mods) => {
 
 const readNews: Signal['read'] = (state) => throughStocks(state, getPendingEventMove(state))
 
+const readTips: Signal['read'] = (state, _mods, accountId) =>
+  throughStocks(state, getTippedMove(state, accountId))
+
 const readIncome: Signal['read'] = (_state, mods) => (def) => getNetYield(def, mods) * HORIZON_YEARS
 
 export const SIGNALS: readonly Signal[] = [
@@ -108,6 +120,7 @@ export const SIGNALS: readonly Signal[] = [
   { id: 'reports', buyReason: 'Expects a strong report', sellReason: 'Expects a weak report', read: readReports },
   { id: 'market', buyReason: 'Market is rising', sellReason: 'Market is falling', read: readMarket },
   { id: 'news', buyReason: 'Good news', sellReason: 'Bad news', read: readNews },
+  { id: 'tips', buyReason: 'Tip from an analyst', sellReason: 'Warning from an analyst', read: readTips },
   { id: 'income', buyReason: 'Pays well', sellReason: 'Pays little', read: readIncome },
 ]
 
@@ -124,8 +137,9 @@ export function getOutlooks(
   state: GameState,
   mods: GameModifiers,
   signals: readonly Signal[] = SIGNALS,
+  accountId: AccountId = FIRM_ID,
 ): (def: AssetDefinition) => Outlook {
-  const readers = signals.map(({ id, read }) => ({ id, read: read(state, mods) }))
+  const readers = signals.map(({ id, read }) => ({ id, read: read(state, mods, accountId) }))
   return (def) => {
     const outlook: Outlook = { expected: 0, best: null, worst: null }
     let highest = 0
@@ -151,3 +165,9 @@ export function getHype(state: GameState, def: AssetDefinition): number {
   const average = asset.history.reduce((sum, price) => sum + price, 0) / asset.history.length
   return Math.log(asset.price / average)
 }
+
+/** What false tips of the account's own analysts make a price seem to do. A trap like `getHype`. */
+export const getRumour = (
+  state: GameState,
+  accountId: AccountId,
+): ((def: AssetDefinition) => number) => throughStocks(state, getImaginedMove(state, accountId))

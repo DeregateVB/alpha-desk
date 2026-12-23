@@ -2,6 +2,7 @@ import {
   DAYS_PER_YEAR,
   EVENT_COMPANY_RANGE,
   EVENT_FRONT_LOAD,
+  EVENT_LEAD_DAYS,
   EVENT_MAX_STRENGTH,
   EVENT_MIN_STRENGTH,
   TICKS_PER_DAY,
@@ -17,6 +18,7 @@ import type {
   GameModifiers,
   GameState,
   StockDefinition,
+  UpcomingEvent,
 } from '../types/game'
 import { createCompany } from './company'
 import type { ForceSource } from './forces'
@@ -33,14 +35,14 @@ const EVENTS_BY_ID: ReadonlyMap<string, GameEventDefinition> = new Map(
 export const getEventDefinition = (id: string): GameEventDefinition | undefined =>
   EVENTS_BY_ID.get(id)
 
-export const createEventsState = (): EventsState => ({ active: [], nextId: 1 })
+export const createEventsState = (): EventsState => ({ upcoming: [], active: [], nextId: 1 })
 
-const getTargetId = (target: EventTarget): string | null => {
+export const getTargetId = (target: EventTarget): string | null => {
   if (target.reach === 'market') return null
   return target.reach === 'sector' ? target.sector : target.assetId
 }
 
-const isSameTarget = (a: EventTarget, b: EventTarget): boolean =>
+export const isSameTarget = (a: EventTarget, b: EventTarget): boolean =>
   a.reach === b.reach && getTargetId(a) === getTargetId(b)
 
 export function isHit(target: EventTarget, def: StockDefinition): boolean {
@@ -71,15 +73,31 @@ export function startEvent(
   target: EventTarget,
   strength = 1,
 ): GameState {
+  const { nextId } = state.events
+  const next = { ...state, events: { ...state.events, nextId: nextId + 1 } }
+  const started = launch(next, { id: nextId, eventId, target, strength, startTick: state.tick })
+  return started === next ? state : started
+}
+
+/** Lets an event happen later. Until then only analysts can hear of it. */
+function scheduleEvent(state: GameState, event: Omit<UpcomingEvent, 'id'>): GameState {
+  const { upcoming, nextId } = state.events
+  return {
+    ...state,
+    events: { ...state.events, upcoming: [...upcoming, { id: nextId, ...event }], nextId: nextId + 1 },
+  }
+}
+
+function launch(state: GameState, { id, eventId, target, strength }: UpcomingEvent): GameState {
   const definition = getEventDefinition(eventId)
-  const { active, nextId } = state.events
+  const { active } = state.events
   if (!definition || definition.reach !== target.reach || !isValidTarget(target, getMarket(state).stocks)) {
     return state
   }
   if (active.some((e) => e.eventId === eventId && isSameTarget(e.target, target))) return state
 
   const event: ActiveEvent = {
-    id: nextId,
+    id,
     eventId,
     target,
     strength,
@@ -88,14 +106,15 @@ export function startEvent(
   }
   const next = {
     ...changeCompanies(state, definition, event),
-    events: { active: [...active, event], nextId: nextId + 1 },
+    events: { ...state.events, active: [...active, event] },
   }
-  return record(next, {
+  const recorded = record(next, {
     kind: 'eventStarted',
     subjectId: eventId,
     label: definition.name,
     targetId: getTargetId(target),
   })
+  return planFollowUp(recorded, event)
 }
 
 /** The lasting part of an event happens at once. The price follows over time. */
@@ -145,9 +164,9 @@ function changeFigure(value: number, start: number, mult: number): number {
   return value * Math.exp(Math.sign(push) * Math.min(room, Math.abs(push) * share))
 }
 
-/** Ends what is over, then draws new events once per market day. */
+/** Ends and starts what is due, then draws new events once per market day. */
 export function processEvents(state: GameState, _dt: number, _mods: GameModifiers): GameState {
-  let next = endEvents(state)
+  let next = startDue(endEvents(state))
   if (state.tick % TICKS_PER_DAY !== 0) return next
 
   for (const definition of EVENTS) {
@@ -160,14 +179,25 @@ export function processEvents(state: GameState, _dt: number, _mods: GameModifier
     const strength = nextUniform(roll.rngState)
     const picked = pickTarget(definition, getMarket(next).stocks, roll.value)
     if (!picked) continue
-    next = startEvent(
+    next = scheduleEvent(
       { ...next, rngState: strength.rngState },
-      definition.id,
-      picked,
-      EVENT_MIN_STRENGTH + strength.value * (EVENT_MAX_STRENGTH - EVENT_MIN_STRENGTH),
+      {
+        eventId: definition.id,
+        target: picked,
+        strength: EVENT_MIN_STRENGTH + strength.value * (EVENT_MAX_STRENGTH - EVENT_MIN_STRENGTH),
+        startTick: state.tick + EVENT_LEAD_DAYS * TICKS_PER_DAY,
+      },
     )
   }
   return next
+}
+
+function startDue(state: GameState): GameState {
+  const { upcoming } = state.events
+  const due = upcoming.filter((event) => event.startTick <= state.tick)
+  if (due.length === 0) return state
+  const left = upcoming.filter((event) => event.startTick > state.tick)
+  return due.reduce(launch, { ...state, events: { ...state.events, upcoming: left } })
 }
 
 function endEvents(state: GameState): GameState {
@@ -186,13 +216,16 @@ function endEvents(state: GameState): GameState {
       label: getEventDefinition(event.eventId)?.name ?? event.eventId,
       targetId: getTargetId(event.target),
     })
-    next = continueStory(next, event)
   }
   return next
 }
 
-/** Draws at most one follow-up. It is as strong as the event it grew out of. */
-function continueStory(state: GameState, { eventId, target, strength }: ActiveEvent): GameState {
+/**
+ * Draws at most one follow-up, which starts when the event ends. It is drawn at the
+ * start, so that a good analyst can know how a story goes on. It is as strong as
+ * the event it grows out of.
+ */
+function planFollowUp(state: GameState, { eventId, target, strength, endTick }: ActiveEvent): GameState {
   const followUps = getEventDefinition(eventId)?.followUps ?? []
   if (followUps.length === 0) return state
   const roll = nextUniform(state.rngState)
@@ -200,7 +233,8 @@ function continueStory(state: GameState, { eventId, target, strength }: ActiveEv
   let limit = 0
   for (const followUp of followUps) {
     limit += followUp.chance
-    if (roll.value < limit) return startEvent(next, followUp.eventId, target, strength)
+    if (roll.value >= limit) continue
+    return scheduleEvent(next, { eventId: followUp.eventId, target, strength, startTick: endTick })
   }
   return next
 }
@@ -285,4 +319,17 @@ export function getPendingEventMove(state: GameState): (def: StockDefinition) =>
     move: (effect.priceMove ?? 0) * event.strength * getMoveLeft(event, state.tick),
   }))
   return (def) => pending.reduce((sum, { on, move }) => (isHit(on, def) ? sum + move : sum), 0)
+}
+
+/** The log price move of events that have not started, at the given strengths. */
+export function getWholeMove(
+  stories: readonly Pick<UpcomingEvent, 'eventId' | 'target' | 'strength'>[],
+): (def: StockDefinition) => number {
+  const moves = stories.flatMap(({ eventId, target, strength }) =>
+    (getEventDefinition(eventId)?.effects ?? []).map((effect) => ({
+      on: effect.on ?? target,
+      move: (effect.priceMove ?? 0) * strength,
+    })),
+  )
+  return (def) => moves.reduce((sum, { on, move }) => (isHit(on, def) ? sum + move : sum), 0)
 }

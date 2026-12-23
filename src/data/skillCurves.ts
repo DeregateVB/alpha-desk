@@ -26,6 +26,15 @@ export const NOTICE_CHANCE: SkillCurve = [
   [99, 0.98],
 ]
 
+/** Chance per day that an analyst hears of an event that is about to happen. */
+export const EARLY_NEWS_CHANCE: SkillCurve = [
+  [1, 0.002],
+  [20, 0.012],
+  [50, 0.05],
+  [70, 0.1],
+  [99, 0.22],
+]
+
 /**
  * How far someone falls for a temptation, such as a stock that everyone talks
  * about. 1 = takes it at face value.
