@@ -1,4 +1,4 @@
-import { DEFAULT_BUDGET_SHARE } from '../src/data/config'
+import { DEFAULT_BUDGET_SHARE, TICKS_PER_YEAR } from '../src/data/config'
 import { EQUIPMENT } from '../src/data/equipment'
 import { ROLES } from '../src/data/roles'
 import { MANAGER_CANDIDATES } from '../src/data/managers'
@@ -10,6 +10,7 @@ import {
   fireStaff,
   buyLines,
   hireManager,
+  investInFind,
   hireStaff,
   moveStaff,
   openFund,
@@ -19,6 +20,7 @@ import {
   setTraderBudget,
   sellAsset,
   sellEquipment,
+  sellStake,
   takeRescueLoan,
   upgradeOffice,
   type ActionResult,
@@ -29,6 +31,7 @@ import { getNextOfficeTier, getOwnedLevel, getSlotUsage } from '../src/engine/of
 import type { GameState } from '../src/types/game'
 import { getSalary } from '../src/engine/person'
 import { getJobSeekers } from '../src/engine/recruits'
+import { getStakeOptions } from '../src/engine/scouting'
 import { getSkillTree } from '../src/engine/skillTree'
 import { getWorth } from './measures'
 import type { Player } from './types'
@@ -224,3 +227,28 @@ export const buyOwnStock: Player = (state) => {
   const stock = getFactoryView(state)?.stock
   return stock?.isListed ? attempt(state, buyAsset(state, stock.id, 'max')) : state
 }
+
+/**
+ * Follows every tip of the analysts with as much as the firm can, and sells a stake after
+ * this many years. Everything else is in one asset.
+ */
+export const followTips =
+  (assetId: string, years: number): Player =>
+  (state) => {
+    for (const { companyId, boughtTick } of state.stakes) {
+      if (state.tick - boughtTick < years * TICKS_PER_YEAR) continue
+      state = attempt(state, sellStake(state, companyId))
+    }
+    // The company of a stake went public.
+    for (const id of Object.keys(state.accounts.firm.holdings)) {
+      if (id !== assetId) state = attempt(state, sellAsset(state, id, 'max'))
+    }
+    if (state.scouting.finds.length > 0) {
+      state = attempt(state, sellAsset(state, assetId, 'max'))
+      for (const find of state.scouting.finds) {
+        const best = getStakeOptions(state, find).at(-1)
+        if (best) state = attempt(state, investInFind(state, find.id, best.amount))
+      }
+    }
+    return attempt(state, buyAsset(state, assetId, 'max'))
+  }

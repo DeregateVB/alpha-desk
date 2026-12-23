@@ -11,6 +11,7 @@ import {
   MAX_SKILL,
   MAX_STAFF_LEVEL,
   MIN_SKILL,
+  STAKE_HISTORY_LENGTH,
   TICKS_PER_DAY,
 } from '../data/config'
 import { EQUIPMENT_BY_ID } from '../data/equipment'
@@ -46,6 +47,7 @@ import type {
   EventsState,
   FactoryManager,
   FactorySite,
+  Find,
   FactoryState,
   GameSpeed,
   GameState,
@@ -61,15 +63,17 @@ import type {
   Recruit,
   RecruitsState,
   RuleSettings,
+  ScoutingState,
   StaffCandidate,
   StaffMember,
   StaffPotential,
   StaffRole,
   StaffSkills,
+  Stake,
   StockListing,
   Workforce,
 } from '../types/game'
-import { createAccount, createFirmAccount, FIRM_ID, FUND_ID, getAccountWorth } from './accounts'
+import { createAccount, createFirmAccount, FIRM_ID, FUND_ID } from './accounts'
 import { getSettingsError, isTriggerType, pickSettings, renumber } from './automationRule'
 import { createCompanies } from './company'
 import { DEPARTMENTS } from './departments'
@@ -87,6 +91,7 @@ import { cleanPlan } from './skillTree'
 import { createStaffMember, isValidAssignment } from './staffMember'
 import { createInitialState, SAVE_VERSION } from './state'
 import { createWorkers } from './workforce'
+import { getAccountWorth } from './worth'
 
 export const SAVE_KEY = 'alpha-desk:save'
 /** An unreadable save is copied here before a new game can overwrite it. */
@@ -778,10 +783,89 @@ function hydrateJournal(raw: unknown): JournalEntry[] {
     .slice(0, JOURNAL_LENGTH)
 }
 
+/**
+ * Drops finds about companies that are gone. An argument that no longer exists stays,
+ * and is shown without its text.
+ */
+function hydrateScouting(
+  raw: unknown,
+  tick: number,
+  fresh: ScoutingState,
+  companies: GameState['companies'],
+): ScoutingState {
+  const saved = toRecord(raw)
+  const isKnown = (id: unknown): id is CompanyId =>
+    typeof id === 'string' && Object.hasOwn(companies, id)
+  const finds = (Array.isArray(saved.finds) ? saved.finds : []).flatMap((entry): Find[] => {
+    const { id, companyId, analystId, analystName, argumentId, ...rest } = toRecord(entry)
+    const asked = toNumber(rest.asked, 0, 0)
+    if (typeof id !== 'number' || !isKnown(companyId) || asked === 0) return []
+    return [
+      {
+        id,
+        companyId,
+        analystId: String(analystId),
+        analystName: typeof analystName === 'string' ? analystName : 'An analyst',
+        skill: Math.min(MAX_SKILL, toNumber(rest.skill, MIN_SKILL, MIN_SKILL)),
+        asked,
+        estimate: toNumber(rest.estimate, 1, 0),
+        argumentId: String(argumentId),
+        foundTick: Math.min(tick, toNumber(rest.foundTick, tick, 0)),
+        endTick: toNumber(rest.endTick, tick, 0),
+      },
+    ]
+  })
+  const lastId = Math.max(0, ...finds.map(({ id }) => id))
+  return {
+    rngState: toNumber(saved.rngState, fresh.rngState) >>> 0,
+    nextId: Math.max(lastId + 1, toNumber(saved.nextId, 1, 1)),
+    finds,
+    declined: (Array.isArray(saved.declined) ? saved.declined : []).filter(isKnown),
+    searches: Object.fromEntries(
+      Object.entries(toRecord(saved.searches)).filter(
+        (entry): entry is [string, number] => Number.isFinite(entry[1]),
+      ),
+    ),
+  }
+}
+
+/** Keeps a stake in a company that is gone, because the next day settles it. */
+function hydrateStakes(
+  raw: unknown,
+  tick: number,
+  accounts: Accounts,
+  companies: GameState['companies'],
+): Stake[] {
+  const stakes: Stake[] = []
+  for (const entry of Array.isArray(raw) ? raw : []) {
+    const { companyId, name, accountId, foundBy, history, ...rest } = toRecord(entry)
+    const share = toShare(rest.share, 0)
+    if (typeof companyId !== 'string' || share === 0) continue
+    const owner = toAccountId(accountId, accounts)
+    if (stakes.some((s) => s.companyId === companyId && s.accountId === owner)) continue
+    stakes.push({
+      companyId,
+      name: typeof name === 'string' ? name : (companies[companyId]?.name ?? companyId),
+      accountId: owner,
+      share,
+      paid: toNumber(rest.paid, 0, 0),
+      boughtTick: Math.min(tick, toNumber(rest.boughtTick, tick, 0)),
+      foundBy: typeof foundBy === 'string' ? foundBy : null,
+      history: (Array.isArray(history) ? history : [])
+        .filter((value): value is number => typeof value === 'number' && value >= 0)
+        .slice(-STAKE_HISTORY_LENGTH),
+    })
+  }
+  return stakes
+}
+
 /** A fund exists as long as its account does. Without its own data it starts a new record. */
 function hydrateFund(
   raw: unknown,
-  state: Pick<GameState, 'tick' | 'accounts' | 'assets'>,
+  state: Pick<
+    GameState,
+    'tick' | 'accounts' | 'assets' | 'companies' | 'goods' | 'listings' | 'stakes'
+  >,
 ): FundState | null {
   const account = state.accounts[FUND_ID]
   if (!account) return null
@@ -827,6 +911,9 @@ function hydrate(save: RawRecord): GameState {
   const assets = hydrateAssets(save.assets, market)
   const accounts = hydrateAccounts(save.accounts, assets)
   const staff = hydrateStaff(save.staff, accounts, market)
+  const goods = hydrateGoods(save.goods)
+  const companies = hydrateCompanies(save.companies, market)
+  const stakes = hydrateStakes(save.stakes, tick, accounts, companies)
   return {
     ...defaults,
     // Carries slices that have no validation here yet.
@@ -837,16 +924,18 @@ function hydrate(save: RawRecord): GameState {
     speed: GAME_SPEEDS.includes(save.speed as GameSpeed) ? (save.speed as GameSpeed) : defaults.speed,
     listings,
     assets,
-    goods: hydrateGoods(save.goods),
-    companies: hydrateCompanies(save.companies, market),
+    goods,
+    companies,
     reports: hydrateReports(save.reports, tick, market),
     accounts,
     staff,
     recruits: hydrateRecruits(save.recruits, tick, toNumber(save.rngState, defaults.rngState)),
     skillPlans: hydrateSkillPlans(save.skillPlans),
     rescue: isRecord(save.rescue) ? { owed: toNumber(save.rescue.owed, 0, 0) } : null,
-    fund: hydrateFund(save.fund, { tick, accounts, assets }),
+    fund: hydrateFund(save.fund, { tick, accounts, assets, companies, goods, listings, stakes }),
     desk: hydrateDesk(save.desk, tick, staff, accounts, listings),
+    scouting: hydrateScouting(save.scouting, tick, defaults.scouting, companies),
+    stakes,
     office: hydrateOffice(save.office),
     macro: hydrateMacro(save.macro, tick),
     events: hydrateEvents(save.events, tick, market),

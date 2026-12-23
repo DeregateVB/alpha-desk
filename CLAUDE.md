@@ -49,6 +49,9 @@ Engine functions are pure: they return a new state and never mutate the one they
 | `src/engine/staffMember.ts` | Facts about one person, shared by stages, actions and UI |
 | `src/engine/office.ts` | Facts about the office and gear: seats, slots, levels, resale |
 | `src/engine/accounts.ts` | Separate pots of money |
+| `src/engine/worth.ts` | What an account has, stakes included |
+| `src/engine/scouting.ts`, `scoutingView.ts` | Hidden gems: how analysts find unknown companies, and derived values |
+| `src/engine/stakes.ts` | Parts of companies without a stock |
 | `src/engine/fund.ts`, `fundStage.ts` | The player's hedge fund: units, fees and what investors think, and what happens each day |
 | `src/engine/fundView.ts` | Derived values for the hedge fund |
 | `src/engine/rescue.ts` | The one-time loan for a broke firm |
@@ -97,15 +100,17 @@ Engine functions are pure: they return a new state and never mutate the one they
 6. `runFactories`: customers come, permits arrive, lines get finished, and companies with an account are paid their result, once per market day
 7. `processBankruptcies`: closes companies that lost money for too long, once per market day
 8. `processFoundings`: new companies start, and good ones go public, once per market day
-9. `publishReports`: companies whose turn it is report to investors, once per market day
-10. `updateMarket`: stock prices, then ETF prices from their constituents
-11. `processDividends`: builds up dividends, then pays cash or reinvests (DRIP)
-12. `processStaff`: XP, levels, skill plans, burnout and morale, then at most one trade per trader per market day
-13. `updateRecruits`: recruits leave and arrive, once per market day
-14. `runAutomation`: checks the rules by priority and places their orders
-15. `processUpkeep`: each account pays its salaries, rent and gear upkeep from built-up dividends, then cash, then `upkeep.unpaid`
-16. `runFund`: the hedge fund pays fees and investors who leave, once per market day, and reports each quarter
-17. `repayRescue`: a recovered firm pays back its rescue loan, once per market day
+9. `updateStakes`: stakes follow companies that went public or closed, once per market day
+10. `runScouting`: analysts bring companies that nobody knows, once per market day
+11. `publishReports`: companies whose turn it is report to investors, once per market day
+12. `updateMarket`: stock prices, then ETF prices from their constituents
+13. `processDividends`: builds up dividends, then pays cash or reinvests (DRIP)
+14. `processStaff`: XP, levels, skill plans, burnout and morale, then at most one trade per trader per market day
+15. `updateRecruits`: recruits leave and arrive, once per market day
+16. `runAutomation`: checks the rules by priority and places their orders
+17. `processUpkeep`: each account pays its salaries, rent and gear upkeep from built-up dividends, then cash, then `upkeep.unpaid`
+18. `runFund`: the hedge fund pays fees and investors who leave, once per market day, and reports each quarter
+19. `repayRescue`: a recovered firm pays back its rescue loan, once per market day
 
 - Each stage is `(state, dt, mods) => GameState`.
 - `dt` is always `TICK_DT` (1/20 s). Game speed runs more ticks and never changes `dt`.
@@ -208,6 +213,19 @@ Where the next parts go:
 | Price per quality level | `GoodState`, read through `getGoodPrice` |
 | Demand of companies for goods | A push source in `goodsMarket.ts` |
 | Contracts with a supplier | `suppliers` of a product line |
+
+## Hidden gems and stakes
+
+- An analyst of the firm who covers a sector or everything looks at `SCOUT_SAMPLE` background companies in about `SCOUT_INTERVAL_DAYS`, picks one with `decide` and brings it as a `Find`. The player invests or declines.
+- The truth is `lookAhead`: it runs the company ahead with `growCompany`, while the rest of the world stands still. So whatever changes how companies grow counts by itself. It is hidden, and the UI shows only the analyst's guess.
+- The trap is `getHype`: sales that shoot up look great, but the team often cannot keep up. Good analysts see through it.
+- What an analyst says is one entry in `ARGUMENTS`. Skills that count are in `SCOUT_SKILLS`.
+- A `Stake` only says which account owns how much of a company. `updateStakes` looks at the result, so founding, listing and closing need not know that stakes exist. The company gets no money from it.
+- `getAskedPrice` uses only what everyone can see. If it followed from the truth, the price would give it away.
+- `MAX_STAKE_OF_WORTH` keeps one lucky find from making the firm rich. The `hidden-gems` scenario checks that tips of a beginner lose money and those of an expert pay off.
+- Scouting has its own random numbers, so it never changes the market.
+- To remove finds, delete `scouting.ts`, its view, slice and stage. Stakes go on without them, and can also be sold by something else later.
+- Not built yet: finds for the hedge fund (`canScout` and the actions take the firm), signing a gem as a supplier or buying all of it, a bonus or skill step for scouting (`getScoutSkill`), and a page for a company you own a part of (`getVisibleStocks`).
 
 ## Events and journal
 

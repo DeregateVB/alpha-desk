@@ -322,3 +322,34 @@ export const IPO_VOLATILITY = 0.5
 export const IPO_BETA = 1.2
 /** Market days with a loss after which a company closes. */
 export const BANKRUPTCY_LOSS_DAYS = 252
+
+// Hidden gems and stakes in companies without a stock.
+/** Such a stake is hard to sell, so people pay less for the same profit than on the market. */
+export const PRIVATE_DISCOUNT = 0.8
+/** Owners of a young company ask at least for this share of the profit it could make. */
+export const ASKED_PROFIT_FLOOR = 0.5
+/** What the owners ask on top of today's worth. */
+export const OWNER_MARKUP = 1.1
+/** What it costs to sell a stake again, as a share of its worth. */
+export const STAKE_SALE_COST = 0.05
+/** Owners never sell more of the company than this. */
+export const MAX_STAKE_SHARE = 0.1
+/** No more than this part of the firm's worth goes into one unknown company. */
+export const MAX_STAKE_OF_WORTH = 0.1
+/** Amounts that the player can pick, as shares of the most that is possible. */
+export const STAKE_OPTIONS: readonly number[] = [0.25, 0.5, 1]
+export const MIN_STAKE = 250
+export const STAKE_HISTORY_DAYS = 21
+export const STAKE_HISTORY_LENGTH = 60
+/** How long an analyst looks around before they pick the best they saw. */
+export const SCOUT_INTERVAL_DAYS = 189
+/** Companies that one analyst gets to look at in that time. */
+export const SCOUT_SAMPLE = 15
+/** How long the owners wait for an answer. */
+export const FIND_OPEN_DAYS = 126
+/** How far ahead an analyst thinks. */
+export const SCOUT_HORIZON_YEARS = 3
+/** A find must promise this much in that time, or the analyst says nothing. 0.2 = 20%. */
+export const SCOUT_HURDLE = 0.2
+/** How good fast growing sales look. 1 = sales that grow by 50% look like 50% more to win. */
+export const SCOUT_HYPE_SCALE = 3

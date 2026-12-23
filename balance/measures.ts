@@ -1,7 +1,6 @@
 import { DAYS_PER_YEAR, TICKS_PER_YEAR } from '../src/data/config'
 import type { GameState, JournalKind, OfficeTier } from '../src/types/game'
 import { getFactoryView } from '../src/engine/factoryView'
-import { getAccountWorth } from '../src/engine/accounts'
 import { getFundWorth, getUnitPrice } from '../src/engine/fund'
 import { getMarket } from '../src/engine/listings'
 import { getOfficeTier } from '../src/engine/office'
@@ -9,6 +8,7 @@ import { getRescueDebt } from '../src/engine/rescue'
 import { count, dollars, percent, years } from './format'
 import { mean } from './statistics'
 import type { Measure } from './types'
+import { getAccountWorth } from '../src/engine/worth'
 
 /** What can be measured. Add one here, then list it in a scenario. */
 
@@ -290,6 +290,22 @@ export const yearsToListing: Measure = {
         }
       },
       read: () => reached,
+    }
+  },
+}
+
+/** Counts the parts of unknown companies that the firm bought. */
+export const stakesBought: Measure = {
+  id: 'stakesBought',
+  label: 'Stakes bought',
+  format: count,
+  start: () => {
+    const bought = new Set<string>()
+    return {
+      watch: ({ stakes }) => {
+        for (const { companyId, boughtTick } of stakes) bought.add(`${companyId}@${boughtTick}`)
+      },
+      read: () => bought.size,
     }
   },
 }

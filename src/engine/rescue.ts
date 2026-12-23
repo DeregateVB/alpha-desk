@@ -8,8 +8,9 @@ import {
 } from '../data/config'
 import { EQUIPMENT_BY_ID } from '../data/equipment'
 import type { AccountState, GameState } from '../types/game'
-import { getAccountWorth, setAccount } from './accounts'
+import { setAccount } from './accounts'
 import { getOfficeRefund, getResaleValue } from './office'
+import { getAccountWorth } from './worth'
 
 /**
  * A loan that a broke trading firm can take once in a game. Nothing else knows
