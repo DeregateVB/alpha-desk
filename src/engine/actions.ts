@@ -128,7 +128,7 @@ import {
 import { getFreeHolding, releasePositions, SHARE_ROUNDING } from './positions'
 import { getJobSeekers, removeRecruit } from './recruits'
 import { getRegion, getRegionSites, getSlotRegion, getSlotRole, HOME_REGION } from './regions'
-import { cleanPlan, findBranch, followPlan, forgetBranch, getNextStep, getPointsIn, getResetCost, learnNext } from './skillTree'
+import { cleanPlan, findBranch, followPlan, forgetBranch, getNextSteps, getPointsIn, getResetCost, learnNext } from './skillTree'
 import { parseSave } from './save'
 import { withOfferedSpeed } from './devMode'
 import { applyRescue, getRescueOffer } from './rescue'
@@ -427,14 +427,19 @@ export function setStudent(
   return ok({ ...state, staff })
 }
 
-/** Learns the next step of a branch. */
-export function learnSkill(state: GameState, staffId: string, branchId: string): ActionResult {
+/** Learns the next step of a branch. `stepId` picks one at a fork. */
+export function learnSkill(
+  state: GameState,
+  staffId: string,
+  branchId: string,
+  stepId?: string,
+): ActionResult {
   const member = state.staff.find((m) => m.id === staffId)
   if (!member) return fail('Nobody by that name works here.')
-  const branch = findBranch(member.role, branchId)
+  const branch = findBranch(member, branchId)
   if (!branch) return fail('Unknown branch.')
-  if (!getNextStep(member, branch)) return fail(`${member.name} has learned all of ${branch.name}.`)
-  const learned = learnNext(member, branch)
+  if (getNextSteps(member, branch).length === 0) return fail(`${member.name} has learned all of ${branch.name}.`)
+  const learned = learnNext(member, branch, stepId)
   if (!learned) return fail(`${member.name} needs more skill points.`)
   return updateStaff(state, staffId, () => learned)
 }
@@ -446,7 +451,7 @@ export function learnSkill(state: GameState, staffId: string, branchId: string):
 export function resetSkillBranch(state: GameState, staffId: string, branchId: string): ActionResult {
   const member = state.staff.find((m) => m.id === staffId)
   if (!member) return fail('Nobody by that name works here.')
-  const branch = findBranch(member.role, branchId)
+  const branch = findBranch(member, branchId)
   if (!branch) return fail('Unknown branch.')
   if (getPointsIn(member, branch) === 0) return fail(`${member.name} has not learned any of ${branch.name}.`)
   const cost = getResetCost(member, branch)
@@ -458,18 +463,18 @@ export function resetSkillBranch(state: GameState, staffId: string, branchId: st
 /** Lets a person spend skill points on their own. An empty plan stops it. */
 export function setSkillPlan(state: GameState, staffId: string, plan: SkillPlan): ActionResult {
   return updateStaff(state, staffId, (member) =>
-    followPlan({ ...member, skillPlan: cleanPlan(plan, member.role) }),
+    followPlan({ ...member, skillPlan: cleanPlan(plan, member) }),
   )
 }
 
 /** Gives everyone of a role the same plan, and all who are hired later. */
 export function setRoleSkillPlan(state: GameState, role: StaffRole, plan: SkillPlan): ActionResult {
-  const skillPlan = cleanPlan(plan, role)
+  const skillPlan = cleanPlan(plan, { role })
   return ok({
     ...state,
     skillPlans: { ...state.skillPlans, [role]: skillPlan },
     staff: state.staff.map((member) =>
-      member.role === role ? followPlan({ ...member, skillPlan }) : member,
+      member.role === role ? followPlan({ ...member, skillPlan: cleanPlan(plan, member) }) : member,
     ),
   })
 }
@@ -1050,13 +1055,14 @@ export function learnKeySkill(
   slot: string,
   branchId: string,
   siteId?: number,
+  stepId?: string,
 ): ActionResult {
   return changeFactory(state, 0, (factory) => {
     const person = getKeyPersonIn(factory, slot, siteId)
-    const branch = person && findBranch(person.role, branchId)
+    const branch = person && findBranch(person, branchId)
     if (!person || !branch) return 'Unknown person or branch.'
-    if (!getNextStep(person, branch)) return `${person.name} has learned all of ${branch.name}.`
-    const learned = learnNext(person, branch)
+    if (getNextSteps(person, branch).length === 0) return `${person.name} has learned all of ${branch.name}.`
+    const learned = learnNext(person, branch, stepId)
     return learned
       ? changeKeyPerson(factory, slot, () => learned, siteId)
       : `${person.name} needs more skill points.`
@@ -1072,7 +1078,7 @@ export function resetKeySkillBranch(
 ): ActionResult {
   const main = getMainCompany(state)
   const person = main && getKeyPersonIn(main.factory, slot, siteId)
-  const branch = person && findBranch(person.role, branchId)
+  const branch = person && findBranch(person, branchId)
   if (!person || !branch) return fail('Unknown person or branch.')
   if (getPointsIn(person, branch) === 0) return fail(`${person.name} has not learned any of ${branch.name}.`)
   return changeFactory(state, getKeyResetCost(person, branch), (factory) =>
@@ -1091,7 +1097,7 @@ export function setKeySkillPlan(
     changeKeyPerson(
       factory,
       slot,
-      (person) => followPlan({ ...person, skillPlan: cleanPlan(plan, person.role) }),
+      (person) => followPlan({ ...person, skillPlan: cleanPlan(plan, person) }),
       siteId,
     ),
   )
@@ -1270,19 +1276,25 @@ export function sendAsCeo(
   const person = main && getKeyPersonIn(main.factory, slot, siteId)
   if (!person) return fail('Nobody has this job.')
   const sent = changeCeo(state, id, 0, () => ({
-    ceo: { ...person, role: CEO_ROLE, perks: [], skillPlan: [] },
+    // A new job brings out another side of a person.
+    ceo: { ...person, role: CEO_ROLE, perks: [], skillPlan: [], line: null },
     boldness: 0.5,
   }))
   if (!sent.ok) return sent
   return changeFactory(sent.state, 0, (factory) => setKeyPerson(factory, slot, siteId, null))
 }
 
-export function learnCeoSkill(state: GameState, id: CompanyId, branchId: string): ActionResult {
+export function learnCeoSkill(
+  state: GameState,
+  id: CompanyId,
+  branchId: string,
+  stepId?: string,
+): ActionResult {
   const ceo = findSubsidiary(state, id)?.management?.ceo
-  const branch = ceo && findBranch(ceo.role, branchId)
+  const branch = ceo && findBranch(ceo, branchId)
   if (!ceo || !branch) return fail('Unknown person or branch.')
-  if (!getNextStep(ceo, branch)) return fail(`${ceo.name} has learned all of ${branch.name}.`)
-  const learned = learnNext(ceo, branch)
+  if (getNextSteps(ceo, branch).length === 0) return fail(`${ceo.name} has learned all of ${branch.name}.`)
+  const learned = learnNext(ceo, branch, stepId)
   return learned ? setCeo(state, id, learned) : fail(`${ceo.name} needs more skill points.`)
 }
 
@@ -1290,7 +1302,7 @@ export function learnCeoSkill(state: GameState, id: CompanyId, branchId: string)
 export function resetCeoSkillBranch(state: GameState, id: CompanyId, branchId: string): ActionResult {
   const main = getMainCompany(state)
   const ceo = findSubsidiary(state, id)?.management?.ceo
-  const branch = ceo && findBranch(ceo.role, branchId)
+  const branch = ceo && findBranch(ceo, branchId)
   if (!main || !ceo || !branch) return fail('Unknown person or branch.')
   if (getPointsIn(ceo, branch) === 0) return fail(`${ceo.name} has not learned any of ${branch.name}.`)
   const paid = pay(state, main.id, getKeyResetCost(ceo, branch), 'Your company does not have enough cash.')
@@ -1300,7 +1312,7 @@ export function resetCeoSkillBranch(state: GameState, id: CompanyId, branchId: s
 export function setCeoSkillPlan(state: GameState, id: CompanyId, plan: SkillPlan): ActionResult {
   const ceo = findSubsidiary(state, id)?.management?.ceo
   if (!ceo) return fail(NO_SUBSIDIARY)
-  return setCeo(state, id, followPlan({ ...ceo, skillPlan: cleanPlan(plan, ceo.role) }))
+  return setCeo(state, id, followPlan({ ...ceo, skillPlan: cleanPlan(plan, ceo) }))
 }
 
 /** Money for a subsidiary on top of what it needs, as a share of its sales. */

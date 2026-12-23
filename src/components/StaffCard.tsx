@@ -110,7 +110,7 @@ export function StaffCard({ member, options }: StaffCardProps) {
       <SkillTree
         name={member.name}
         tree={member.skillTree}
-        onLearn={(id) => gameStore.dispatch((s) => learnSkill(s, member.id, id))}
+        onLearn={(id, step) => gameStore.dispatch((s) => learnSkill(s, member.id, id, step))}
         onReset={(id) => gameStore.dispatch((s) => resetSkillBranch(s, member.id, id))}
         onPlan={(plan) => gameStore.dispatch((s) => setSkillPlan(s, member.id, plan))}
         forAll={{

@@ -24,7 +24,7 @@ export const getPossibleTraits = (role: string): readonly Trait[] =>
   TRAITS.filter(({ roles }) => !roles || roles.includes(role))
 
 /** Picks one entry. The chances are compared with each other, so they need no fixed sum. */
-function pickBy<T>(roll: number, list: readonly T[], getWeight: (entry: T) => number): T | undefined {
+export function pickBy<T>(roll: number, list: readonly T[], getWeight: (entry: T) => number): T | undefined {
   let rest = roll * list.reduce((sum, entry) => sum + getWeight(entry), 0)
   return list.find((entry) => (rest -= getWeight(entry)) < 0) ?? list.at(-1)
 }

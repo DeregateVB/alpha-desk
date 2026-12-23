@@ -35,7 +35,7 @@ import {
   PER_LONG,
 } from './format'
 import { Meter } from './Meter'
-import { SkillTree } from './SkillTree'
+import { SkillTree, STATUS_LABELS } from './SkillTree'
 import { Traits } from './Traits'
 
 const BUTTON = 'rounded border border-line px-3 py-1.5 text-xs tabular-nums hover:bg-raised'
@@ -145,7 +145,7 @@ function Subsidiary({ company }: { company: SubsidiaryView }) {
             <SkillTree
               name={ceo.name}
               tree={ceo.skillTree}
-              onLearn={(branch) => gameStore.dispatch((s) => learnCeoSkill(s, id, branch))}
+              onLearn={(branch, step) => gameStore.dispatch((s) => learnCeoSkill(s, id, branch, step))}
               onReset={(branch) => gameStore.dispatch((s) => resetCeoSkillBranch(s, id, branch))}
               onPlan={(plan) => gameStore.dispatch((s) => setCeoSkillPlan(s, id, plan))}
             />
@@ -215,14 +215,14 @@ function Learned({ person }: { person: ManagerView }) {
         <section key={branch.id} aria-label={branch.name} className="mt-2">
           <h4 className="font-semibold">{branch.name}</h4>
           <ul>
-            {branch.steps.map((step) => (
+            {branch.stages.flat().map((step) => (
               <li
                 key={step.id}
                 title={step.description}
                 className={`flex justify-between gap-3 py-0.5 ${step.status === 'learned' ? 'text-amber' : 'text-muted'}`}
               >
                 {step.name}
-                <span>{step.status === 'learned' ? 'Learned' : `Costs ${step.cost}`}</span>
+                <span>{STATUS_LABELS[step.status] ?? `Costs ${step.cost}`}</span>
               </li>
             ))}
           </ul>

@@ -24,6 +24,7 @@ import type {
   TipsState,
 } from '../types/game'
 import { decide, judge, readCurve } from './decision'
+import { getPersonModifiers } from './person'
 import {
   getEventDefinition,
   getPossibleTargets,
@@ -62,7 +63,7 @@ export function getNewsSkill(member: StaffMember): number {
   for (const [key, weight] of Object.entries(NEWS_SKILLS)) {
     skill += weight * (member.skills[key as keyof StaffSkills] ?? 0)
   }
-  return Math.min(MAX_SKILL, Math.max(MIN_SKILL, skill * getOutput(member)))
+  return Math.min(MAX_SKILL, Math.max(MIN_SKILL, skill * getOutput(member) * getPersonModifiers(member).newsMult))
 }
 
 function follows(state: GameState, { assignment }: StaffMember, target: EventTarget): boolean {

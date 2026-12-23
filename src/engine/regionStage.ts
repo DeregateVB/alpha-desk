@@ -29,7 +29,7 @@ import { record } from './journal'
 import { createKeyPerson, getKeyHireCost, getKeyPersonIn, MANAGER_SLOT, setKeyPerson } from './keyPeople'
 import { getDutySkill, getMainSite, getPlantName } from './plants'
 import { getRegionSites, getRegionState, LED_REGIONS } from './regions'
-import { getSkillTree } from './skillTree'
+import { getOwnPath, getSkillTree } from './skillTree'
 import { countWorkers, getPeopleNeeded } from './workforce'
 
 /**
@@ -154,8 +154,8 @@ function planSkills(
   const person = main && getKeyPersonIn(main.factory, slot, siteId)
   if (!main || !person) return { state, rngState }
   const { branches } = getSkillTree(person.role)
-  const values = branches.map(({ steps }) => {
-    const perks = [...person.perks, ...steps.map(({ id }) => id)]
+  const values = branches.map((branch) => {
+    const perks = [...new Set([...person.perks, ...getOwnPath(person, branch).map(({ id }) => id)])]
     return getYearlyWorth(state, withPerson(main.company, main.factory, slot, siteId, { ...person, perks }))
   })
   const worst = Math.min(...values)

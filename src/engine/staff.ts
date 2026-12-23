@@ -24,6 +24,7 @@ import { record } from './journal'
 import { haveGoodDay } from './moments'
 import { getPersonModifiers } from './person'
 import { growSkill } from './potential'
+import { findLine, findOutLine } from './skillLines'
 import { followPlan } from './skillTree'
 import { isWorking } from './staffMember'
 
@@ -33,7 +34,7 @@ export function processStaff(state: GameState, dt: number, mods: GameModifiers):
   const lessons = getLessons(state)
   const staff = state.staff.map((member) => {
     const unpaid = (getAccount(state, getEmployer(member.accountId))?.upkeep.unpaid ?? 0) > 0
-    const learned = followPlan(stepXp(member, dt, mods, lessons.get(member.id) ?? 1))
+    const learned = followPlan(findOutLine(stepXp(member, dt, mods, lessons.get(member.id) ?? 1)))
     return stepMorale(stepBurnout(learned, dt, mods), dt, mods, unpaid)
   })
   return runDesk(haveGoodDay(endLessons(recordProgress({ ...state, staff }, state.staff))))
@@ -59,13 +60,13 @@ export function learnAtWork(
   const lessons = getLessons(state)
   const staff = state.staff.map((member) =>
     isWorking(member)
-      ? followPlan(stepXp(member, workSeconds, mods, lessons.get(member.id) ?? 1))
+      ? followPlan(findOutLine(stepXp(member, workSeconds, mods, lessons.get(member.id) ?? 1)))
       : stepBurnout(member, restSeconds, mods),
   )
   return recordProgress({ ...state, staff }, state.staff)
 }
 
-/** Writes down who reached a new level or burned out in this tick. */
+/** Writes down who reached a new level, found a skill line or burned out in this tick. */
 function recordProgress(state: GameState, before: readonly StaffMember[]): GameState {
   let next = state
   state.staff.forEach((member, i) => {
@@ -73,6 +74,10 @@ function recordProgress(state: GameState, before: readonly StaffMember[]): GameS
     if (!old) return
     const about = { subjectId: member.id, label: member.name }
     if (member.level > old.level) next = record(next, { kind: 'levelUp', ...about })
+    if (member.line && member.line !== old.line) {
+      const label = `${member.name}: ${findLine(member)?.name}`
+      next = record(next, { kind: 'lineFound', subjectId: member.id, label })
+    }
     if (member.burnedOut && !old.burnedOut) next = record(next, { kind: 'burnedOut', ...about })
   })
   return next
