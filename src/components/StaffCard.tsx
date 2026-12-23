@@ -12,6 +12,7 @@ import type { AssignmentScope } from '../types/game'
 import { ConfirmButton } from './ConfirmButton'
 import { formatMoney, formatPercent, formatSigned } from './format'
 import { Meter } from './Meter'
+import { Potential } from './Potential'
 import { SkillBars } from './SkillBars'
 import { SkillTree } from './SkillTree'
 import { Sprite } from './Sprite'
@@ -68,7 +69,10 @@ export function StaffCard({ member, options }: StaffCardProps) {
         <Meter label="Morale" share={member.morale} tone="up" />
         <Meter label="Burnout" share={member.burnout} tone={member.burnoutWarning ? 'down' : 'muted'} />
       </div>
-      <SkillBars skills={member.skills} />
+      <div>
+        <SkillBars skills={member.skills} />
+        <Potential guess={member.potential} />
+      </div>
       <SkillTree member={member} />
     </li>
   )

@@ -3,7 +3,6 @@ import {
   BURNOUT_RECOVERY_RATE,
   BURNOUT_RETURN_LEVEL,
   LOW_MORALE_BURNOUT,
-  MAX_SKILL,
   MAX_STAFF_LEVEL,
   MIN_SKILL,
   MORALE_BURNOUT_PENALTY,
@@ -23,6 +22,7 @@ import { getAccount } from './accounts'
 import { runDesk } from './desk'
 import { record } from './journal'
 import { getPersonModifiers } from './person'
+import { growSkill } from './potential'
 import { followPlan } from './skillTree'
 import { getXpToNextLevel, isWorking } from './staffMember'
 
@@ -64,7 +64,7 @@ function levelUp(member: StaffMember): StaffMember {
   const skills = { ...member.skills }
   for (const skill of ROLES[member.role].skills) {
     const gain = skill === primary ? PRIMARY_SKILL_GAIN_PER_LEVEL : SKILL_GAIN_PER_LEVEL
-    skills[skill] = Math.min(MAX_SKILL, (skills[skill] ?? MIN_SKILL) + gain)
+    skills[skill] = growSkill(member, skills[skill] ?? MIN_SKILL, gain)
   }
   return {
     ...member,

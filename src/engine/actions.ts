@@ -1,11 +1,25 @@
 import { RULE_TEMPLATES_BY_ID } from '../data/automation'
-import { GAME_SPEEDS, MAX_AUTOMATION_RULES } from '../data/config'
+import {
+  GAME_SPEEDS,
+  MANAGER_HIRE_COST,
+  MAX_AUTOMATION_RULES,
+  MAX_COMPANY_NAME_LENGTH,
+  STARTING_ORDERS,
+  TICKS_PER_DAY,
+} from '../data/config'
 import { EQUIPMENT_BY_ID } from '../data/equipment'
-import { CANDIDATES_BY_ID } from '../data/staff'
+import { INDUSTRIES_BY_ID } from '../data/industries'
+import { MANAGER_CANDIDATES } from '../data/managers'
+import { SITE_TIERS_BY_ID } from '../data/sites'
 import type {
   AccountId,
   AssetId,
   AutomationRule,
+  CompanyId,
+  CompanyState,
+  DepartmentId,
+  FactorySite,
+  FactoryState,
   GameSpeed,
   GameState,
   Holding,
@@ -16,8 +30,19 @@ import type {
   StaffMember,
   StaffRole,
 } from '../types/game'
-import { FIRM_ID, getAccount, hasDrip, setAccount } from './accounts'
+import { createAccount, FIRM_ID, getAccount, hasDrip, setAccount } from './accounts'
 import { getSettingsError, renumber } from './automationRule'
+import { createCompany } from './company'
+import { DEPARTMENTS } from './departments'
+import {
+  countAllLines,
+  createFactory,
+  getIndustry,
+  getLineSlots,
+  getMainCompany,
+  getPermitDays,
+  getSiteTier,
+} from './factory'
 import { record } from './journal'
 import { getMarket } from './listings'
 import { getModifiers } from './modifiers'
@@ -31,10 +56,14 @@ import {
   isInstalled,
 } from './office'
 import { getFreeHolding, releasePositions, SHARE_ROUNDING } from './positions'
+import { getJobSeekers, removeRecruit } from './recruits'
 import { cleanPlan, findBranch, followPlan, forgetBranch, getNextStep, getPointsIn, getResetCost, learnNext } from './skillTree'
 import { createStaffMember, isValidAssignment } from './staffMember'
 import { createInitialState } from './state'
+import { closeCompany } from './stockMarket'
 import { maxAffordableShares, quoteBuy, quoteSell } from './trading'
+import { createWorkers } from './workforce'
+import { PLAYER_ID } from './ownership'
 
 /**
  * Every player-driven change to the game goes through here. Actions are pure:
@@ -169,11 +198,10 @@ const payFromFirm = (state: GameState, cost: number, refusal: string): ActionRes
   pay(state, FIRM_ID, cost, refusal)
 
 export function hireStaff(state: GameState, candidateId: string): ActionResult {
-  const candidate = CANDIDATES_BY_ID.get(candidateId)
-  if (!candidate) return fail('Unknown candidate.')
-  if (state.staff.some((member) => member.id === candidateId)) {
-    return fail(`${candidate.name} already works here.`)
-  }
+  const colleague = state.staff.find((member) => member.id === candidateId)
+  if (colleague) return fail(`${colleague.name} already works here.`)
+  const candidate = getJobSeekers(state).find(({ person }) => person.id === candidateId)?.person
+  if (!candidate) return fail('This person is not looking for a job.')
   if (countFirmStaff(state) >= getStaffSlots(state)) {
     return fail('Every seat is taken. A bigger office has room for more people.')
   }
@@ -183,7 +211,7 @@ export function hireStaff(state: GameState, candidateId: string): ActionResult {
     ...createStaffMember(candidate),
     skillPlan: state.skillPlans[candidate.role] ?? [],
   }
-  const next = { ...paid.state, staff: [...state.staff, person] }
+  const next = removeRecruit({ ...paid.state, staff: [...state.staff, person] }, candidate.id)
   return ok(record(next, { kind: 'hired', subjectId: candidate.id, label: candidate.name }))
 }
 
@@ -443,6 +471,178 @@ function changeRule(
 
 const setRules = (state: GameState, rules: readonly AutomationRule[]): ActionResult =>
   ok({ ...state, automation: { ...state.automation, rules: renumber(rules) } })
+
+/**
+ * Starts the player's own company. Its only money is a loan from the bank, so the
+ * trading firm neither pays for it nor gets anything out of it.
+ */
+export function foundCompany(state: GameState, industryId: string, name: string): ActionResult {
+  const industry = INDUSTRIES_BY_ID.get(industryId)
+  if (!industry) return fail('Unknown industry.')
+  if (getMainCompany(state)) return fail('You already run a company.')
+  const cleanName = name.trim().slice(0, MAX_COMPANY_NAME_LENGTH)
+  if (!cleanName) return fail('Give your company a name.')
+
+  const { goodId, netMargin, line } = industry
+  const id = `own-${state.tick}`
+  const company: CompanyState = {
+    ...createCompany(cleanName, {
+      productId: goodId,
+      revenueAnnual: line.revenueAnnual * STARTING_ORDERS,
+      netMargin,
+    }),
+    ownerId: PLAYER_ID,
+    workers: createWorkers(0),
+    factory: createFactory(industry),
+  }
+  const next: GameState = {
+    ...state,
+    companies: { ...state.companies, [id]: company },
+    accounts: { ...state.accounts, [id]: createAccount(id, cleanName, industry.foundingLoan) },
+  }
+  return ok(record(next, { kind: 'founded', subjectId: id, label: cleanName }))
+}
+
+/** Gives up the player's company with everything it has and owes. Another can follow. */
+export function closeOwnCompany(state: GameState): ActionResult {
+  const main = getMainCompany(state)
+  if (!main) return fail(NO_COMPANY)
+  const closed = closeCompany(state, main.id)
+  const accounts = { ...closed.accounts }
+  delete accounts[main.id]
+  return ok({ ...closed, accounts })
+}
+
+export function applyForPermit(state: GameState, tierId: string): ActionResult {
+  const tier = SITE_TIERS_BY_ID.get(tierId)
+  if (!tier) return fail('Unknown site.')
+  return changeFactory(state, tier.permitFee, (factory) => {
+    if (getLineSlots(factory, tier) < 1) return `A ${tier.name} is too small for your lines.`
+    const site: FactorySite = {
+      id: Math.max(0, ...factory.sites.map(({ id }) => id)) + 1,
+      tierId,
+      status: 'applied',
+      permitTick: state.tick + getPermitDays(factory, tier) * TICKS_PER_DAY,
+      lines: 0,
+      building: [],
+    }
+    return { ...factory, sites: [...factory.sites, site] }
+  })
+}
+
+/** Buys the land and the building that a permit allows. */
+export function openSite(state: GameState, siteId: number): ActionResult {
+  const site = findSite(state, siteId)
+  if (!site) return fail('Unknown site.')
+  return changeFactory(state, getSiteTier(site).cost, (factory) =>
+    site.status === 'permitted'
+      ? changeSite(factory, { ...site, status: 'open' })
+      : 'This site is not waiting to be built.',
+  )
+}
+
+/** `max` buys as many lines as fit on the site and can be paid. */
+export function buyLines(state: GameState, siteId: number, quantity: TradeQuantity): ActionResult {
+  const main = getMainCompany(state)
+  const site = findSite(state, siteId)
+  if (!main || !site) return fail('Unknown site.')
+  if (site.status !== 'open') return fail('This site is not open yet.')
+  const { line } = getIndustry(main.factory)
+  const room = getLineSlots(main.factory, getSiteTier(site)) - countAllLines(site)
+  if (room < 1) return fail('This site is full.')
+  const cash = getAccount(state, main.id)?.cash ?? 0
+  const count = quantity === 'max' ? Math.max(1, Math.min(room, Math.floor(cash / line.cost))) : quantity
+  if (!Number.isInteger(count) || count < 1) return fail('Enter a whole number above zero.')
+  if (count > room) return fail(`This site only has room for ${room} more.`)
+  const readyTick = state.tick + line.buildDays * TICKS_PER_DAY
+  const added = Array.from({ length: count }, () => readyTick)
+  return changeFactory(state, count * line.cost, (factory) =>
+    changeSite(factory, { ...site, building: [...site.building, ...added] }),
+  )
+}
+
+/** Hires a manager, who takes the place of the one before. They run every department. */
+export function hireManager(state: GameState, managerId: string): ActionResult {
+  const manager = MANAGER_CANDIDATES.find(({ id }) => id === managerId)
+  if (!manager) return fail('Unknown candidate.')
+  const main = getMainCompany(state)
+  if (main?.factory.manager?.id === managerId) return fail(`${manager.name} already works here.`)
+  const hired = changeFactory(state, manager.salaryAnnual * MANAGER_HIRE_COST, (factory) => ({
+    ...factory,
+    manager: { ...manager },
+  }))
+  if (!hired.ok || !main) return hired
+  const departments = { ...main.company.departments }
+  for (const { id } of DEPARTMENTS) {
+    departments[id] ??= { skill: manager.skill, budgetAnnual: 0, fund: 0 }
+  }
+  return changeMain(hired.state, (company) => ({ ...company, departments }))
+}
+
+/** What a department of the player's company may spend in a year. Its officer decides on what. */
+export function setDepartmentBudget(
+  state: GameState,
+  departmentId: DepartmentId,
+  budgetAnnual: number,
+): ActionResult {
+  const main = getMainCompany(state)
+  if (!main) return fail(NO_COMPANY)
+  if (!Number.isFinite(budgetAnnual) || budgetAnnual < 0) return fail('Pick a budget of zero or more.')
+  const department = main.company.departments[departmentId]
+  if (!department) return fail('Nobody leads this department yet.')
+  return changeMain(state, (company) => ({
+    ...company,
+    departments: { ...company.departments, [departmentId]: { ...department, budgetAnnual } },
+  }))
+}
+
+/** Pays back as much as `amount`, up to all that is owed. */
+export function repayLoan(state: GameState, amount: number): ActionResult {
+  const main = getMainCompany(state)
+  if (!main) return fail(NO_COMPANY)
+  if (!isValidQuantity(amount)) return fail('Enter an amount above zero.')
+  const paid = Math.min(amount, main.factory.loan)
+  if (paid <= 0) return fail('There is no loan to pay back.')
+  return changeFactory(state, paid, (factory) => ({ ...factory, loan: factory.loan - paid }))
+}
+
+const NO_COMPANY = 'You do not run a company yet.'
+
+const findSite = (state: GameState, siteId: number): FactorySite | undefined =>
+  getMainCompany(state)?.factory.sites.find(({ id }) => id === siteId)
+
+const changeSite = (factory: FactoryState, site: FactorySite): FactoryState => ({
+  ...factory,
+  sites: factory.sites.map((other) => (other.id === site.id ? site : other)),
+})
+
+/**
+ * Changes the player's factory for a price, paid from the company's own account.
+ * `change` may refuse with a reason.
+ */
+function changeFactory(
+  state: GameState,
+  cost: number,
+  change: (factory: FactoryState) => FactoryState | string,
+): ActionResult {
+  const main = getMainCompany(state)
+  if (!main) return fail(NO_COMPANY)
+  const factory = change(main.factory)
+  if (typeof factory === 'string') return fail(factory)
+  const paid = pay(state, main.id, cost, 'Your company does not have enough cash.')
+  if (!paid.ok) return paid
+  return changeMain(paid.state, (company) => ({ ...company, factory }))
+}
+
+function changeMain(state: GameState, change: (company: CompanyState) => CompanyState): ActionResult {
+  const main = getMainCompany(state)
+  if (!main) return fail(NO_COMPANY)
+  const companies: Record<CompanyId, CompanyState> = {
+    ...state.companies,
+    [main.id]: change(main.company),
+  }
+  return ok({ ...state, companies })
+}
 
 export function setGameSpeed(state: GameState, speed: GameSpeed): ActionResult {
   if (!GAME_SPEEDS.includes(speed)) return fail('Unknown speed.')

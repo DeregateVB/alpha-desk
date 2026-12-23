@@ -44,6 +44,7 @@ export const TRADER_CANDIDATES: readonly StaffCandidate[] = [
     skills: { execution: 48, macroSense: 22, riskControl: 30, quant: 34 },
     hireCost: 1_800,
     salaryPerMinute: 16,
+    potential: { limit: 72, guessAt: 0.3 },
   },
   {
     id: 'trader-tomas-reyes',
@@ -53,6 +54,7 @@ export const TRADER_CANDIDATES: readonly StaffCandidate[] = [
     skills: { execution: 56, macroSense: 30, riskControl: 18, quant: 40 },
     hireCost: 2_500,
     salaryPerMinute: 20,
+    potential: { limit: 66, guessAt: 0.7 },
   },
   {
     id: 'trader-ingrid-voss',
@@ -62,6 +64,7 @@ export const TRADER_CANDIDATES: readonly StaffCandidate[] = [
     skills: { execution: 38, macroSense: 64, riskControl: 52, quant: 36 },
     hireCost: 6_500,
     salaryPerMinute: 42,
+    potential: { limit: 84, guessAt: 0.4 },
   },
   {
     id: 'trader-dev-anand',
@@ -71,5 +74,6 @@ export const TRADER_CANDIDATES: readonly StaffCandidate[] = [
     skills: { execution: 58, macroSense: 40, riskControl: 60, quant: 74 },
     hireCost: 14_000,
     salaryPerMinute: 75,
+    potential: { limit: 91, guessAt: 0.6 },
   },
 ]

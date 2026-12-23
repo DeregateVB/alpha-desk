@@ -1,5 +1,6 @@
 import { TROUBLE_PROFIT_COST, TROUBLE_REVENUE_COST } from '../data/config'
 import type { CompanyState, DepartmentState, GoodId } from '../types/game'
+import { getFactoryEffects } from './factory'
 import { getWorkerUse } from './workforce'
 
 /**
@@ -41,11 +42,12 @@ const troubleEffects: CompanyEffectSource = ({ trust, revenueAnnual, netMargin }
     (TROUBLE_PROFIT_COST * Math.max(0, netMargin) + TROUBLE_REVENUE_COST),
 })
 
-/** Plug machines, sites, brand, the CEO and integration after a takeover in here. */
+/** Plug brand, the CEO and integration after a takeover in here. */
 const EFFECT_SOURCES = {
   workers: workerEffects,
   budgets: budgetEffects,
   trouble: troubleEffects,
+  factory: getFactoryEffects,
 } satisfies Record<string, CompanyEffectSource>
 
 export type CompanyEffectSourceId = keyof typeof EFFECT_SOURCES

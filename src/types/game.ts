@@ -180,7 +180,7 @@ export interface WorkerTier {
 /** Head count per tier. */
 export type Workforce = Record<WorkerTier['id'], number>
 
-export type DepartmentId = 'hiring' | 'training'
+export type DepartmentId = 'hiring' | 'training' | 'production'
 
 /** The owner sets the budget, an officer decides, and a resource does the work. */
 export interface DepartmentState {
@@ -229,6 +229,86 @@ export interface CompanyState {
   departments: Partial<Record<DepartmentId, DepartmentState>>
   /** Market days with a loss. A good day takes one back. */
   lossDays: number
+  /** Sites and lines in detail. Missing: it always has enough of them. */
+  factory?: FactoryState
+}
+
+// ---------------------------------------------------------------------------
+// Factories
+// ---------------------------------------------------------------------------
+
+/** Static registry entry: one kind of company that the player can found. */
+export interface IndustryDefinition {
+  id: string
+  name: string
+  description: string
+  goodId: GoodId
+  netMargin: number
+  /** What the bank lends on the first day. It is the company's only money. */
+  foundingLoan: number
+  /** Sales per year at which no new customers are left for one company alone. */
+  marketAnnual: number
+  /** How strict the authorities are. 2 = every permit takes twice as long. */
+  permitTimeMult: number
+  line: {
+    name: string
+    cost: number
+    /** What it makes in a year at normal pace, at normal prices. */
+    revenueAnnual: number
+    /** In square meters. */
+    area: number
+    /** At normal pace. */
+    upkeepAnnual: number
+    buildDays: number
+  }
+}
+
+/** Static registry entry: a size of site. */
+export interface SiteTier {
+  id: string
+  name: string
+  /** In square meters. */
+  area: number
+  permitFee: number
+  permitDays: number
+  /** Price of land and building, once the permit is there. */
+  cost: number
+  upkeepAnnual: number
+}
+
+/** Counts up from the application for a permit to a site that is in use. */
+export interface FactorySite {
+  /** Unique within the factory. */
+  id: number
+  tierId: SiteTier['id']
+  /** `applied`: waits for the permit. `permitted`: can be built. */
+  status: 'applied' | 'permitted' | 'open'
+  /** When the permit arrives. */
+  permitTick: number
+  /** Finished lines. */
+  lines: number
+  /** When each line that is being built is finished. */
+  building: number[]
+}
+
+/** Runs the departments of a factory. */
+export interface FactoryManager {
+  id: string
+  name: string
+  /** From `MIN_SKILL` to `MAX_SKILL`. */
+  skill: number
+  salaryAnnual: number
+}
+
+export interface FactoryState {
+  industryId: IndustryDefinition['id']
+  sites: FactorySite[]
+  /** Null: nobody hires workers or decides anything. */
+  manager: FactoryManager | null
+  /** Owed to the bank. */
+  loan: number
+  /** How fast the lines run. 1 = normal. The manager sets it. */
+  pace: number
 }
 
 export interface AssetState {
@@ -308,6 +388,7 @@ export interface GameState {
   reports: Record<AssetId, CompanyReport>
   accounts: Accounts
   staff: StaffMember[]
+  recruits: RecruitsState
   /** The plan that new people of a role start with. */
   skillPlans: Partial<Record<StaffRole, SkillPlan>>
   desk: DeskState
@@ -434,6 +515,8 @@ export type JournalKind =
   | 'listed'
   | 'delisted'
   | 'bankrupt'
+  | 'founded'
+  | 'permitGranted'
   | 'report'
   | 'leaderChanged'
 
@@ -508,6 +591,31 @@ export interface StaffCandidate {
   skills: StaffSkills
   hireCost: number
   salaryPerMinute: number
+  /** Leave it out for someone without a limit of their own. */
+  potential?: StaffPotential | null
+}
+
+/** Fixed when a person is created. Hidden: read it through `potential.ts`. */
+export interface StaffPotential {
+  /** No skill grows past this. */
+  limit: number
+  /** Where in the range that others guess the limit lies, 0 = low end, 1 = high end. */
+  guessAt: number
+}
+
+/** Someone who looks for a job for a while. */
+export interface Recruit {
+  person: StaffCandidate
+  leavesTick: number
+}
+
+export interface RecruitsState {
+  /** Their own random numbers, apart from those of the market. */
+  rngState: number
+  /** Makes ids that are never used twice. */
+  nextNumber: number
+  nextArrivalTick: number
+  pool: Recruit[]
 }
 
 /** Bonuses for one person only, produced by `getPersonModifiers(member)`. */
@@ -592,6 +700,8 @@ export interface StaffMember {
   archetypeId: string
   name: string
   skills: StaffSkills
+  /** Null for people without a limit of their own, such as those from old saves. */
+  potential: StaffPotential | null
   /** Ids of the perks they have. */
   perks: string[]
   /** How they spend skill points on their own. */

@@ -5,6 +5,8 @@ import {
   HIRING_HORIZON_DAYS,
   HIRING_INTERVAL_DAYS,
   HIRING_STEPS,
+  LINE_PACES,
+  PRODUCTION_INTERVAL_DAYS,
   SEVERANCE_COST,
   TICKS_PER_DAY,
   TRAINING_HORIZON_DAYS,
@@ -21,7 +23,8 @@ import type {
 } from '../types/game'
 import { getResults } from './company'
 import { decide, type Option } from './decision'
-import { changeWorkers, countWorkers } from './workforce'
+import { getLineUpkeep } from './factory'
+import { changeWorkers, countWorkers, getWorkersNeeded } from './workforce'
 
 /**
  * Departments all work the same way: the owner sets a budget, an officer decides
@@ -52,6 +55,8 @@ export interface DepartmentPlan {
   company: Partial<CompanyState>
   /** Paid from the department's fund. */
   spend: number
+  /** Paid by the company at once, if it has an account. */
+  oneTimeCost?: number
 }
 
 const HIRING_HORIZON_YEARS = HIRING_HORIZON_DAYS / DAYS_PER_YEAR
@@ -67,16 +72,18 @@ const hiring: Department = {
     const { workers } = company
     if (!workers) return []
     const count = countWorkers(workers)
+    // A new factory has nobody yet, so steps also follow the people it needs.
+    const size = Math.max(count, getWorkersNeeded(company))
     const { profitAnnual } = getResults(state, company)
     return HIRING_STEPS.flatMap((step) => {
-      const people = Math.max(1, Math.round(count * step))
+      const people = Math.max(1, Math.round(size * step))
       return [people, -Math.min(people, count)].map((change) => {
         const next = changeWorkers(workers, change)
         const gain = getResults(state, { ...company, workers: next }).profitAnnual - profitAnnual
         const wages = Math.abs(change) * WORKER_WAGE_ANNUAL
         const oneTime = wages * (change > 0 ? HIRE_COST : SEVERANCE_COST)
         return {
-          choice: { company: { workers: next }, spend: 0 },
+          choice: { company: { workers: next }, spend: 0, oneTimeCost: oneTime },
           value: gain * HIRING_HORIZON_YEARS - oneTime,
           scale: wages * HIRING_HORIZON_YEARS,
         }
@@ -123,10 +130,38 @@ const training: Department = {
   },
 }
 
-export const DEPARTMENTS: readonly Department[] = [hiring, training]
+/** Sets the pace of the lines. Faster makes more, but wears them out. */
+const production: Department = {
+  id: 'production',
+  name: 'Production',
+  description: 'Sets the pace of the lines.',
+  everyDays: PRODUCTION_INTERVAL_DAYS,
+  getOptions: (state, company) => {
+    const { factory } = company
+    if (!factory) return []
+    // As if hiring keeps up. Otherwise both would wait for the other one to go first.
+    const staffed = { ...company, workers: null }
+    const { profitAnnual } = getResults(state, staffed)
+    const scale = getLineUpkeep({ ...factory, pace: 1 }) * HIRING_HORIZON_YEARS
+    return LINE_PACES.filter((pace) => pace !== factory.pace).map((pace) => {
+      const change = { factory: { ...factory, pace } }
+      const gain = getResults(state, { ...staffed, ...change }).profitAnnual - profitAnnual
+      return {
+        choice: { company: change, spend: 0 },
+        value: gain * HIRING_HORIZON_YEARS,
+        scale,
+        // Lines at full speed look like success.
+        temptation: pace > factory.pace ? scale : 0,
+      }
+    })
+  },
+}
 
-/** Who leads a department. Once officers are people, look them up here. */
-export const getOfficerSkill = ({ skill }: DepartmentState): number => skill
+export const DEPARTMENTS: readonly Department[] = [hiring, training, production]
+
+/** Who leads a department: the factory manager if there is one. */
+export const getOfficerSkill = (company: CompanyState, { skill }: DepartmentState): number =>
+  company.factory?.manager?.skill ?? skill
 
 /**
  * Once per market day: budgets come in, and officers who have a decision due make it.
@@ -137,6 +172,7 @@ export function runDepartments(state: GameState, _dt: number, _mods: GameModifie
   const day = state.tick / TICKS_PER_DAY
   let { rngState } = state
   const changed: GameState['companies'] = {}
+  const accounts = { ...state.accounts }
 
   for (const [index, [id, before]] of Object.entries(state.companies).entries()) {
     let company = before
@@ -146,12 +182,16 @@ export function runDepartments(state: GameState, _dt: number, _mods: GameModifie
       const department = { ...current, fund: current.fund + current.budgetAnnual / DAYS_PER_YEAR }
       if ((day + index) % everyDays === 0) {
         const options = getOptions(state, company, department)
-        const decision = decide(rngState, options, getOfficerSkill(department))
+        const decision = decide(rngState, options, getOfficerSkill(company, department))
         rngState = decision.rngState
         if (decision.picked) {
           const { choice } = decision.picked
           department.fund = Math.max(0, department.fund - choice.spend)
           company = { ...company, ...choice.company }
+          const account = Object.hasOwn(accounts, id) ? accounts[id] : undefined
+          if (account && choice.oneTimeCost) {
+            accounts[id] = { ...account, cash: account.cash - choice.oneTimeCost }
+          }
         }
       }
       company = {
@@ -162,5 +202,5 @@ export function runDepartments(state: GameState, _dt: number, _mods: GameModifie
     if (company !== before) changed[id] = company
   }
   if (Object.keys(changed).length === 0) return state
-  return { ...state, companies: { ...state.companies, ...changed }, rngState }
+  return { ...state, accounts, companies: { ...state.companies, ...changed }, rngState }
 }

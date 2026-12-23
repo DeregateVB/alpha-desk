@@ -1,5 +1,6 @@
 import { DAYS_PER_YEAR, TICKS_PER_YEAR } from '../src/data/config'
 import type { GameState, JournalKind, OfficeTier } from '../src/types/game'
+import { getFactoryView } from '../src/engine/factoryView'
 import { getMarket } from '../src/engine/listings'
 import { getOfficeTier } from '../src/engine/office'
 import { count, dollars, percent, years } from './format'
@@ -200,3 +201,29 @@ export const reachOffice = (tier: OfficeTier): Measure => ({
     }
   },
 })
+
+export const factoryProfit: Measure = {
+  id: 'factoryProfit',
+  label: 'Profit of the own company per year',
+  format: dollars,
+  start: () => ({ read: (state) => getFactoryView(state)?.profitAnnual ?? null }),
+}
+
+export const factoryCash: Measure = {
+  id: 'factoryCash',
+  label: 'Its cash less its loan',
+  format: dollars,
+  start: () => ({
+    read: (state) => {
+      const view = getFactoryView(state)
+      return view && view.cash - view.loan
+    },
+  }),
+}
+
+export const factoryLines: Measure = {
+  id: 'factoryLines',
+  label: 'Lines',
+  format: count,
+  start: () => ({ read: (state) => getFactoryView(state)?.lineCount ?? null }),
+}

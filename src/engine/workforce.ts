@@ -3,6 +3,7 @@ import { LABOR_ID } from '../data/goods'
 import { WORKER_TIERS } from '../data/workers'
 import type { CompanyState, Workforce } from '../types/game'
 import type { CompanyEffects } from './companyEffects'
+import { getLeadership } from './factory'
 import { getRecipe } from './goods'
 
 /** Facts about ordinary workers, who are only a number per tier. */
@@ -43,7 +44,8 @@ export function getWorkerUse(company: CompanyState): Partial<CompanyEffects> {
   const needed = getWorkersNeeded(company)
   if (needed <= 0) return {}
   const { output, wages } = getWorkerTotals(company.workers)
-  return { capacity: output / needed, inputUse: { [LABOR_ID]: wages / needed } }
+  const done = output * getLeadership(company)
+  return { capacity: done / needed, inputUse: { [LABOR_ID]: wages / needed } }
 }
 
 /** Hires at the lowest tier, and lets the newest go first. */

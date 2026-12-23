@@ -14,11 +14,13 @@ import {
 } from '../data/config'
 import { EQUIPMENT_BY_ID } from '../data/equipment'
 import { GOODS_BY_ID } from '../data/goods'
+import { INDUSTRIES, INDUSTRIES_BY_ID } from '../data/industries'
 import { OFFICE_TIERS } from '../data/offices'
 import { PERKS_BY_ID } from '../data/perks'
 import { REGIMES_BY_ID } from '../data/regimes'
 import { ROLES } from '../data/roles'
 import { SECTORS } from '../data/sectors'
+import { SITE_TIERS_BY_ID } from '../data/sites'
 import { ARCHETYPES_BY_ID, CANDIDATES_BY_ID } from '../data/staff'
 import { WORKER_TIERS } from '../data/workers'
 import type {
@@ -39,6 +41,9 @@ import type {
   DeskState,
   DeskTrade,
   EventsState,
+  FactoryManager,
+  FactorySite,
+  FactoryState,
   GameSpeed,
   GameState,
   GoodsState,
@@ -50,9 +55,12 @@ import type {
   OfficeState,
   OwnedEquipment,
   ProductLine,
+  Recruit,
+  RecruitsState,
   RuleSettings,
   StaffCandidate,
   StaffMember,
+  StaffPotential,
   StaffRole,
   StaffSkills,
   StockListing,
@@ -63,12 +71,14 @@ import { getSettingsError, isTriggerType, pickSettings, renumber } from './autom
 import { createCompanies } from './company'
 import { DEPARTMENTS } from './departments'
 import { getEventDefinition, isValidTarget } from './events'
+import { createFactory } from './factory'
 import { clampGoodPrice, createGoods } from './goods'
 import { getMarket, isKnownAsset, type Market } from './listings'
 import { createMacroState } from './macro'
 import { clampPrice, computeEtfPrice } from './market'
 import { dropBrokenOwners } from './ownership'
 import { getFreeHolding, SHARE_ROUNDING } from './positions'
+import { createRecruits } from './recruits'
 import { cleanPlan } from './skillTree'
 import { createStaffMember, isValidAssignment } from './staffMember'
 import { createInitialState, SAVE_VERSION } from './state'
@@ -174,6 +184,45 @@ function getCandidate(saved: RawRecord): StaffCandidate | null {
   return { id, name, role, archetypeId: archetype.id, skills: {}, hireCost: 0, salaryPerMinute: 0 }
 }
 
+/** People from before potentials existed keep growing without a limit. */
+function hydratePotential(raw: unknown): StaffPotential | null {
+  const { limit, guessAt } = toRecord(raw)
+  if (typeof limit !== 'number' || !Number.isFinite(limit)) return null
+  return {
+    limit: Math.min(MAX_SKILL, Math.max(MIN_SKILL, limit)),
+    guessAt: toShare(guessAt, 0.5),
+  }
+}
+
+/** A save from before recruits gets a full pool. Drops people nobody can hire. */
+function hydrateRecruits(raw: unknown, tick: number, seed: number): RecruitsState {
+  if (!isRecord(raw)) return createRecruits(seed, tick)
+  const pool = new Map<string, Recruit>()
+  for (const entry of Array.isArray(raw.pool) ? raw.pool : []) {
+    const { person, leavesTick } = toRecord(entry)
+    const saved = toRecord(person)
+    const candidate = getCandidate(saved)
+    if (!candidate || CANDIDATES_BY_ID.has(candidate.id)) continue
+    pool.set(candidate.id, {
+      person: {
+        ...candidate,
+        skills: hydrateSkills(saved.skills, candidate.role, {}),
+        hireCost: toNumber(saved.hireCost, 0, 0),
+        salaryPerMinute: toNumber(saved.salaryPerMinute, 0, 0),
+        potential: hydratePotential(saved.potential),
+      },
+      leavesTick: toNumber(leavesTick, tick, 0),
+    })
+  }
+  return {
+    rngState: toNumber(raw.rngState, seed) >>> 0,
+    // Without the counter, the tick is a number that no earlier recruit can have reached.
+    nextNumber: Math.floor(toNumber(raw.nextNumber, tick + 1, 1)),
+    nextArrivalTick: toNumber(raw.nextArrivalTick, tick, 0),
+    pool: [...pool.values()],
+  }
+}
+
 /** Drops entries that describe nobody, and repeats of the same person. */
 function hydrateStaff(raw: unknown, accounts: Accounts, market: Market): StaffMember[] {
   const staff = new Map<string, StaffMember>()
@@ -189,6 +238,7 @@ function hydrateStaff(raw: unknown, accounts: Accounts, market: Market): StaffMe
       ...fresh,
       accountId: toAccountId(saved.accountId, accounts),
       skills: hydrateSkills(saved.skills, fresh.role, fresh.skills),
+      potential: hydratePotential(saved.potential),
       perks: [...new Set(perks)].filter((id): id is string => PERKS_BY_ID.has(id as string)),
       skillPlan: cleanPlan(saved.skillPlan, fresh.role),
       level: Math.min(MAX_STAFF_LEVEL, Math.floor(toNumber(saved.level, 1, 1))),
@@ -568,7 +618,7 @@ function hydrateCompanies(raw: unknown, { stocks }: Market): Record<CompanyId, C
   const companies = createCompanies(stocks)
   for (const [id, entry] of Object.entries(saved)) {
     const { name, ownerId, revenueAnnual, netMargin, demandAnnual, leader, strain, trust } = toRecord(entry)
-    const { lines, workers, departments, lossDays } = toRecord(entry)
+    const { lines, workers, departments, lossDays, factory } = toRecord(entry)
     const listed = Object.hasOwn(companies, id) ? companies[id] : undefined
     if (!listed && typeof name !== 'string') continue
     const revenue = toNumber(revenueAnnual, listed?.revenueAnnual ?? 0, 0)
@@ -585,9 +635,48 @@ function hydrateCompanies(raw: unknown, { stocks }: Market): Record<CompanyId, C
       workers: isRecord(workers) ? hydrateWorkers(workers) : null,
       departments: hydrateDepartments(departments),
       lossDays: Math.floor(toNumber(lossDays, 0, 0)),
+      ...(isRecord(factory) && { factory: hydrateFactory(factory) }),
     }
   }
   return dropBrokenOwners(companies)
+}
+
+/** Drops sites of an unknown size. A permit that is under way arrives as planned. */
+function hydrateFactory(saved: RawRecord): FactoryState {
+  const fresh = createFactory(INDUSTRIES_BY_ID.get(String(saved.industryId)) ?? INDUSTRIES[0])
+  const sites = (Array.isArray(saved.sites) ? saved.sites : []).flatMap((entry): FactorySite[] => {
+    const { id, tierId, status, permitTick, lines, building } = toRecord(entry)
+    if (typeof id !== 'number' || typeof tierId !== 'string' || !SITE_TIERS_BY_ID.has(tierId)) return []
+    if (status !== 'applied' && status !== 'permitted' && status !== 'open') return []
+    return [
+      {
+        id,
+        tierId,
+        status,
+        permitTick: toNumber(permitTick, 0, 0),
+        lines: Math.floor(toNumber(lines, 0, 0)),
+        building: (Array.isArray(building) ? building : []).filter(Number.isFinite),
+      },
+    ]
+  })
+  return {
+    ...fresh,
+    sites,
+    manager: hydrateManager(saved.manager),
+    loan: toNumber(saved.loan, fresh.loan, 0),
+    pace: toNumber(saved.pace, fresh.pace, 0),
+  }
+}
+
+function hydrateManager(raw: unknown): FactoryManager | null {
+  const { id, name, skill, salaryAnnual } = toRecord(raw)
+  if (typeof id !== 'string' || typeof name !== 'string') return null
+  return {
+    id,
+    name,
+    skill: Math.min(MAX_SKILL, toNumber(skill, MIN_SKILL, MIN_SKILL)),
+    salaryAnnual: toNumber(salaryAnnual, 0, 0),
+  }
 }
 
 const hydrateLeader = ({ skill, boldness }: RawRecord): CompanyLeader => ({
@@ -705,6 +794,7 @@ function hydrate(save: RawRecord): GameState {
     reports: hydrateReports(save.reports, tick, market),
     accounts,
     staff,
+    recruits: hydrateRecruits(save.recruits, tick, toNumber(save.rngState, defaults.rngState)),
     skillPlans: hydrateSkillPlans(save.skillPlans),
     desk: hydrateDesk(save.desk, tick, staff, accounts, listings),
     office: hydrateOffice(save.office),
