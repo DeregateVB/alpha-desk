@@ -54,7 +54,7 @@ function playToStop(): GameState {
   return state
 }
 
-test('a risk officer closes a trade, and nobody buys it back until the stop is over', () => {
+test('a risk officer closes a trade, and nobody buys it back until the stop is over', { tags: 'slow' }, () => {
   let state = playToStop()
   const [stop] = state.risk.stops
   if (!stop) throw new Error('Nothing was stopped')

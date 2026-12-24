@@ -1,13 +1,12 @@
 import { expect, test } from 'vitest'
 import { beats, isReached, staysWithin } from '../balance/checks'
 import { returnPerYear } from '../balance/measures'
-import { formatReport } from '../balance/report'
 import { SCENARIOS } from '../balance/scenarios'
-import { planJobs, runJob } from '../balance/simulate'
+import { runJob } from '../balance/simulate'
 import type { Results, Variant } from '../balance/types'
 import { createInitialState } from '../src/engine/state'
 
-/** Checks that the balance tool works, not that the game is balanced. */
+/** Checks that the balance tool works, not that the game is balanced. `scenarios.ts` runs each scenario. */
 
 test('scenarios, variants and measures have unique ids', () => {
   const isUnique = (list: readonly { id: string }[]) =>
@@ -18,24 +17,6 @@ test('scenarios, variants and measures have unique ids', () => {
     isUnique(measures)
   }
 })
-
-test.each(SCENARIOS.map((scenario) => [scenario.id, scenario] as const))(
-  '%s runs and reports',
-  { timeout: 400_000 },
-  (_, scenario) => {
-    const years = 0.05
-    const results = planJobs(scenario, 2, years).map(runJob)
-    expect(results).toHaveLength(scenario.variants.length * 2)
-    for (const { values } of results) {
-      for (const value of Object.values(values)) {
-        expect(value === null || Number.isFinite(value)).toBe(true)
-      }
-    }
-    const report = formatReport(scenario, results, 2, years)
-    expect(report).toContain(scenario.question)
-    expect(report).not.toMatch(/NaN|Infinity|undefined/)
-  },
-)
 
 test('the same job gives the same result', () => {
   const job = { scenarioId: 'skill', variantId: 'skill-50', seed: 7, years: 0.2 }

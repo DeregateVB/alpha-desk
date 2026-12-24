@@ -39,7 +39,7 @@ afterEach(() => {
 const read = () => game.getSnapshot().state
 
 describe('without a click', () => {
-  it('goes on as usual, and never goes into AFK mode by itself', () => {
+  it('goes on as usual, and never goes into AFK mode by itself', { tags: 'slow' }, () => {
     for (let i = 0; i < 3; i++) {
       const before = read().tick
       wait(30 * MINUTE)
@@ -56,7 +56,7 @@ describe('without a click', () => {
     expect(read().briefing.isOpen).toBe(true)
   })
 
-  it('leaves a player alone who is there', () => {
+  it('leaves a player alone who is there', { tags: 'slow' }, () => {
     for (let i = 0; i < 4; i++) {
       wait((BRIEFING_IDLE_SECONDS * 1000) / 3)
       window.dispatchEvent(new Event('pointerdown'))

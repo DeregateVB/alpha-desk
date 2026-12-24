@@ -49,20 +49,20 @@ test('an intern makes the first trades without the player', () => {
   expect(state.desk.trades.length).toBeLessThanOrEqual(DESK_LOG_LENGTH)
 })
 
-test('recruits who come and go are never interns', () => {
+test('recruits who come and go are never interns', { tags: 'slow' }, () => {
   const state = runDays(createInitialState(1), 200)
   expect(state.recruits.pool.length).toBeGreaterThan(0)
   expect(state.recruits.pool.some(({ person }) => person.archetypeId === 'intern' || isIntern(person.id))).toBe(false)
 })
 
-test('nobody touches old shares while nobody works, and the first trader sells them later', () => {
+test('nobody touches old shares while nobody works, and the first trader sells them later', { tags: 'slow' }, () => {
   const alone = runDays(withOldShares(), 30)
   expect(getFreeHolding(alone, alone.accounts.firm, 'kern')?.shares).toBeGreaterThanOrEqual(20)
   const state = runDays(unwrap(hireStaff(alone, getIntern(alone).id)), 600)
   expect(getFreeHolding(state, state.accounts.firm, 'kern')?.shares ?? 0).toBeLessThan(1)
 })
 
-test('shares that a rule trades are left to the rule', () => {
+test('shares that a rule trades are left to the rule', { tags: 'slow' }, () => {
   const added = unwrap(addAutomationRule(withOldShares(), 'take-profit'))
   const rules = added.automation.rules.map((rule) => ({
     ...rule,

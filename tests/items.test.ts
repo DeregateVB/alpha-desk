@@ -107,7 +107,7 @@ test('a save keeps items and drops what does not fit', () => {
   for (const member of migrateSave(saveV4)?.staff ?? []) expect(member.items).toEqual([])
 })
 
-test('people earn items while they work', () => {
+test('people earn items while they work', { tags: 'slow' }, () => {
   const state = runDays(start({ level: 5, mandate: { budgetShare: 1 } }), 252)
   const { feats, items } = first(state)
   expect(feats.closedTrades).toBe(first(state).record.closedTrades)

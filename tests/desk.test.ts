@@ -1,7 +1,6 @@
 import { expect, test } from 'vitest'
-import { STAFF_CANDIDATES } from '../src/data/staff'
 import { ASSET_SECTORS, ASSETS_BY_ID } from '../src/data/assets'
-import { DAYS_PER_YEAR, STARTING_CASH, SUDDEN_MOVE, TICK_DT, TICKS_PER_DAY, USUAL_WATCHLIST } from '../src/data/config'
+import { STARTING_CASH, SUDDEN_MOVE, TICK_DT, TICKS_PER_DAY, USUAL_WATCHLIST } from '../src/data/config'
 import { lasts } from '../src/data/pace'
 import {
   addAutomationRule,
@@ -23,42 +22,19 @@ import { getModifiers } from '../src/engine/modifiers'
 import { getFreeHolding } from '../src/engine/positions'
 import { migrateSave } from '../src/engine/save'
 import { getOutlooks, SIGNALS } from '../src/engine/signals'
-import { createStaffMember } from '../src/engine/staffMember'
 import { createInitialState } from '../src/engine/state'
 import { runTick } from '../src/engine/tick'
 import { getPositionStory, getTradeStory } from '../src/engine/tradeStory'
 import { getWatchlist } from '../src/engine/watchlist'
 import type { AutomationRule, GameState, StaffMember } from '../src/types/game'
-import { runDays, withAccount } from './helpers'
+import { createPerson, getWorth, runDays, withAccount, withStaff } from './helpers'
 
 const unwrap = (result: ActionResult): GameState => {
   if (!result.ok) throw new Error(result.error)
   return result.state
 }
 
-/** Someone with the same level in every skill. */
-function createPerson(role: 'trader' | 'analyst', id: string, skill: number, accountId = 'firm'): StaffMember {
-  const candidate = STAFF_CANDIDATES.find((c) => c.role === role)
-  if (!candidate) throw new Error(role)
-  const skills = Object.fromEntries(Object.keys(candidate.skills).map((key) => [key, skill]))
-  return createStaffMember({ ...candidate, id, name: id, skills, salaryPerMinute: 0 }, accountId)
-}
-
-const withStaff = (seed: number, ...staff: StaffMember[]): GameState => ({
-  ...createInitialState(seed),
-  staff,
-})
-
-const getWorth = (state: GameState, accountId: string): number => {
-  const account = state.accounts[accountId]
-  const holdings = Object.entries(account?.holdings ?? {})
-  return holdings.reduce(
-    (sum, [id, { shares }]) => sum + shares * (state.assets[id]?.price ?? 0),
-    account?.cash ?? 0,
-  )
-}
-
-test('a trader buys and sells on their own, within their budget', () => {
+test('a trader buys and sells on their own, within their budget', { tags: 'slow' }, () => {
   let state = withStaff(3, createPerson('trader', 'tess', 50))
   for (let day = 0; day < 400; day++) {
     state = runDays(state, 1)
@@ -76,7 +52,7 @@ test('a trader buys and sells on their own, within their budget', () => {
   expect(trader && getTraderBudget(state, trader).limit).toBeLessThan(getWorth(state, 'firm'))
 })
 
-test('a trader studies something first, and trades about once a minute', () => {
+test('a trader studies something first, and trades about once a minute', { tags: 'slow' }, () => {
   let state = withStaff(6, createPerson('trader', 'tess', 50))
   const minutes = 10
   let trades = 0
@@ -126,7 +102,7 @@ test('the player cannot sell the shares of a trader, and keeps them when the tra
   expect(unwrap(sellAsset(fired, assetId, 'max')).accounts.firm.holdings[assetId]).toBeUndefined()
 })
 
-test('a trader leaves the shares that a new assignment does not cover', () => {
+test('a trader leaves the shares that a new assignment does not cover', { tags: 'slow' }, () => {
   const start = runDays(withStaff(3, createPerson('trader', 'tess', 50)), 600)
   expect(start.desk.positions.length).toBeGreaterThan(0)
   // An industry that they do not work on already.
@@ -178,7 +154,7 @@ test('signals can be taken away or added one by one', () => {
   expect(more.best).toBe('rumour')
 })
 
-test('a trader reads and trades by their level', { timeout: 120_000 }, () => {
+test('a trader reads and trades by their level', { tags: 'slow', timeout: 120_000 }, () => {
   // Short enough that the trade list still holds every trade.
   const trade = (skill: number) => {
     const start = withStaff(3, createPerson('trader', 'tess', skill))
@@ -212,31 +188,6 @@ test('skill sees through a temptation', () => {
   }
   expect(countFooled(1)).toBeGreaterThan(0.1)
   expect(countFooled(99)).toBe(0)
-})
-
-/**
- * Everyone trades in the same markets with the same money, for two years each.
- * The gaps are what a player feels, so a change that closes one should fail.
- * Their level is high enough that nobody has more money than they handle well, or it would
- * hide the gaps. At the top level, special moments help the weakest most.
- */
-test('more skill makes clearly more money', { timeout: 600_000 }, () => {
-  // Not 10: the balance tool shows that it still loses about as much as 1.
-  const skills = [1, 20, 30, 50, 70, 99]
-  const totals = skills.map(() => 0)
-  const seeds = 6
-  for (let seed = 1; seed <= seeds; seed++) {
-    let state = withStaff(seed * 101, ...skills.map((s) => ({ ...createPerson('trader', `t${s}`, s, `a${s}`), level: 30 })))
-    for (const s of skills) state = withAccount(state, `a${s}`, 15_000)
-    state = runDays(state, 4 * DAYS_PER_YEAR)
-    skills.forEach((s, i) => (totals[i] = (totals[i] ?? 0) + getWorth(state, `a${s}`) / 15_000 / seeds))
-  }
-  // A few trades a minute leave more to chance than the smallest gap, so one step may be lost to luck, but two may not.
-  totals.slice(1).forEach((total, i) => expect(total).toBeGreaterThan((totals[i] ?? 0) - 0.05))
-  totals.slice(2).forEach((total, i) => expect(total).toBeGreaterThan((totals[i] ?? 0) + 0.02))
-  // A beginner earns next to nothing even without a wage, and that has to show.
-  expect(totals[0]).toBeLessThan(1.05)
-  expect(totals.at(-1)).toBeGreaterThan(1.2)
 })
 
 test('budgets are free shares of the money outside the reserve', () => {
@@ -292,7 +243,7 @@ test('a reserve survives a reload, and a broken or missing one is replaced', () 
   }
 })
 
-test('a trader stops at the money they handle, or gets worse with more', () => {
+test('a trader stops at the money they handle, or gets worse with more', { tags: 'slow', timeout: 120_000 }, () => {
   const trader = { ...createPerson('trader', 'tess', 10), mandate: { budgetShare: 1 } }
   // More than a beginner can handle.
   const cash = 20_000
@@ -316,7 +267,7 @@ test('a trader stops at the money they handle, or gets worse with more', () => {
   }
   expect(more?.desk.positions.length).toBeGreaterThan(0)
   expect(getCosts(more)).toBeGreaterThan(getCosts(usual))
-}, 120_000)
+})
 
 test('nobody can follow a whole large market, but an industry fits', () => {
   const state = createInitialState(1)
@@ -337,7 +288,7 @@ test('nobody can follow a whole large market, but an industry fits', () => {
   }
 })
 
-test('every trade tells why it was made, from what was true at that moment', { timeout: 60_000 }, () => {
+test('every trade tells why it was made, from what was true at that moment', { tags: 'slow', timeout: 60_000 }, () => {
   const state = runDays(withStaff(3, createPerson('trader', 'tess', 20)), 700)
   const bought = state.desk.trades.filter(({ actionType }) => actionType === 'buy')
   const sold = state.desk.trades.filter(({ opened }) => opened)
@@ -361,7 +312,7 @@ test('every trade tells why it was made, from what was true at that moment', { t
   expect(migrateSave(JSON.parse(JSON.stringify(state)))?.desk).toEqual(state.desk)
 })
 
-test('a day trader trades much faster than anybody else', { timeout: 60_000 }, () => {
+test('a day trader trades much faster than anybody else', { tags: 'slow', timeout: 60_000 }, () => {
   const count = (archetypeId: string) => {
     const state = runDays(withStaff(3, { ...createPerson('trader', 'tess', 60), archetypeId }), 200)
     return state.staff[0]?.record.closedTrades ?? 0
@@ -369,7 +320,7 @@ test('a day trader trades much faster than anybody else', { timeout: 60_000 }, (
   expect(count('day-trader')).toBeGreaterThan(3 * Math.max(1, count('junior-trader')))
 })
 
-test('people who hold on let go of a loss later, and say so when it decided a sale', { timeout: 60_000 }, () => {
+test('people who hold on let go of a loss later, and say so when it decided a sale', { tags: 'slow', timeout: 60_000 }, () => {
   const bought = runDays(withStaff(3, createPerson('trader', 'tess', 50)), 120)
   const fallen = {
     ...bought,

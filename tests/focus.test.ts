@@ -63,7 +63,7 @@ test('people keep their focus for a while, and it never touches the luck of the 
   expect(later.staff[0]?.assignment).toEqual(state.staff[0]?.assignment)
 })
 
-test('somebody who was put on one thing stays there', () => {
+test('somebody who was put on one thing stays there', { tags: 'slow' }, () => {
   const state = runDays(unwrap(assignStaff(withTrader(1, 15), model.id, energy)), 150)
   expect(state.staff[0]?.assignment).toEqual(energy)
 })

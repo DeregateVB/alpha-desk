@@ -103,6 +103,10 @@ Everything can be switched off without deleting it, to test the balance or becau
 
 ## Speed
 
-Measured on 2026-12-23, per second of play in milliseconds: 29 with 226 companies in year 20, 43 with 1,000 and 66 with 2,000. Most of it is the one tick per day that all companies share. That tick took at most 37, 69 and 99 ms. Below about 50 nobody sees it.
+Measured on 2026-12-24 with 312 companies and 180 stocks: a second of play takes 20 ms with 12 people and about 60 ms with 72, and the screens less than a tenth of one core. So there is a lot of room, and depth is worth more than speed for now. In a finished build in Chromium, no tab took more than 13% of a core.
 
-- First split the work of the day over its 20 ticks, since a stage can take a part of the companies each time. Move the game to a worker when that is not enough: `GameStore` is the only place that would change, because actions are plain functions and `GameState` is plain JSON. Each snapshot is then copied to the page, so send less than everything.
+- Look at a profile before making anything faster: `node --cpu-prof balance/run.js ...`. The guess is usually wrong.
+- Whatever many people or stocks ask for in the same tick is worked out once and kept in a `WeakMap` by the object that it follows from, such as `getPersonModifiers` by the list of perks, `getCompanyEffects` by the company and `getLastingProfit` by the prices of goods. If it depends on a switch, compare `getSwitches()` as well.
+- Such a change is right only if `npm run fingerprint` stays the same.
+- What is new for each person should cost the same for each, and never look at all others or all companies per person.
+- The next limit is the one tick per day that everything shares (below about 50 ms nobody sees it). First split the work of the day over its 20 ticks, since a stage can take a part of the companies each time. Move the game to a worker when that is not enough: `GameStore` is the only place that would change, because actions are plain functions and `GameState` is plain JSON. Each snapshot is then copied to the page, so send less than everything.
