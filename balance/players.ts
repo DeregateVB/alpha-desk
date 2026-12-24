@@ -48,8 +48,8 @@ import { getYearlyWorth, withPerson } from '../src/engine/teamWorth'
 import { getMaterialsView } from '../src/engine/materialsView'
 import { getNextOfficeTier, getOwnedLevel, getSlotUsage } from '../src/engine/office'
 import type { GameState, GoodId, StaffCandidate } from '../src/types/game'
-import { getInsight, getInsightShare } from '../src/engine/insight'
-import { getPotentialGuess } from '../src/engine/potential'
+import { getInsight } from '../src/engine/insight'
+import { getPotentialGuess, getPotentialShare } from '../src/engine/potential'
 import { getKnownTraits, getTraitsWorth } from '../src/engine/traits'
 import { getSalary } from '../src/engine/person'
 import type { SeatView } from '../src/engine/plantView'
@@ -135,7 +135,7 @@ const TRAIT_WEIGHT = 10
 /** How good someone looks: today's skill, how far they can probably grow, and what is known of their perks. */
 export function getLooks(state: GameState, person: Omit<StaffCandidate, 'hireCost'>): number {
   const skill = Math.max(...Object.values(person.skills))
-  const guess = getPotentialGuess(person, getInsightShare(state, person.id))
+  const guess = getPotentialGuess(person, getPotentialShare(state, person.id))
   const growth = guess ? (guess.low + guess.high) / 2 : skill
   const traits = getKnownTraits(person, getInsight(state, person.id))
   const known = getTraitsWorth(traits)

@@ -2,7 +2,7 @@ import { expect, test } from 'vitest'
 import { DESK_LOG_LENGTH } from '../src/data/config'
 import { STAFF_CANDIDATES } from '../src/data/staff'
 import { INTERNS } from '../src/data/traders'
-import { DECENT_LIMIT } from '../src/data/config'
+import { DECENT_LIMIT, FIRST_PEOPLE_LIMIT, MAX_SKILL } from '../src/data/config'
 import { getApplicants, getInterns, getModelId, getStory } from '../src/engine/applicants'
 import { migrateSave } from '../src/engine/save'
 import { setAccount } from '../src/engine/accounts'
@@ -89,7 +89,7 @@ test('a small team burns out much more slowly, and each new person changes it on
   }
 })
 
-test('every game has other people, and one intern can always get far', () => {
+test('every game has other people, and one intern can always get further, but nobody to the top', () => {
   const games = Array.from({ length: 40 }, (_, seed) => createInitialState(seed + 1))
   const [one, two] = games
   if (!one || !two) throw new Error('No games')
@@ -99,6 +99,9 @@ test('every game has other people, and one intern can always get far', () => {
   expect(new Set(games.map((game) => getIntern(game).name)).size).toBeGreaterThan(30)
   for (const game of games) {
     expect(Math.max(...getInterns(game).map(({ potential }) => potential?.limit ?? 0))).toBeGreaterThanOrEqual(DECENT_LIMIT)
+    expect(Math.max(...getInterns(game).map(({ potential }) => potential?.limit ?? MAX_SKILL))).toBeLessThanOrEqual(FIRST_PEOPLE_LIMIT)
+    // Someone else out there can.
+    expect(Math.max(...getApplicants(game).map(({ potential }) => potential?.limit ?? 0))).toBeGreaterThan(FIRST_PEOPLE_LIMIT)
     for (const person of getInterns(game)) {
       expect(person.hireCost).toBe(0)
       expect(getStory(person)).not.toBe('')

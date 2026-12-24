@@ -125,9 +125,12 @@ export const SKILL_GAIN_FADE = 0.5
 /** Every level adds this share of the wage at level 1. */
 export const SALARY_RAISE_PER_LEVEL = 0.08
 /** How unsure the guess of a new person's potential is, in skill points. */
-export const POTENTIAL_GUESS_WIDTH = 30
-/** From this level on, everyone knows how far a person can grow. */
-export const POTENTIAL_KNOWN_LEVEL = 10
+export const POTENTIAL_GUESS_WIDTH = 50
+/** Days of working together until it is clear how far somebody can grow. */
+export const POTENTIAL_FULL_DAYS = lasts('long', 3)
+/** What a talk with someone who knows people is worth for that, in the same days: the usual one, and more for skill. */
+export const POTENTIAL_TALK_DAYS = lasts('moment', 3)
+export const POTENTIAL_TALK_SKILL_DAYS = lasts('short', 1.5)
 /** Up to this level each one brings a skill point. */
 export const EARLY_POINT_LEVELS = 10
 /** After that, a point comes every so many levels. */
@@ -677,8 +680,12 @@ export const APPLICANT_LIMIT_SPREAD = 8
 export const APPLICANT_PRICE_PER_SKILL = 0.03
 /** Everyone has at least this much to learn. */
 export const LEAST_GROWTH = 8
+/** Nobody who is there on the first day of either world can grow further than this. The top is for people that the player finds. */
+export const FIRST_PEOPLE_LIMIT = 72
 /** One of the first interns can always grow at least this far. */
-export const DECENT_LIMIT = 78
+export const DECENT_LIMIT = 66
+/** How far the skill of people in a factory can still grow. Like for recruits, the levels can bring that much. */
+export const KEY_GROWTH = { min: 6, max: 38 } as const
 /** How long someone who is only passing through looks for a job in a factory. */
 export const VISITOR_STAY_DAYS = 480
 /** Talents among the workers. How many can wait for a job at once. The oldest one makes room. */

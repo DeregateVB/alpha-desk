@@ -6,11 +6,15 @@ import {
   DEFAULT_BREAK_AT,
   FOCUS_DAYS,
   FOCUS_WISH_DAYS,
+  FIRST_PEOPLE_LIMIT,
   HIDDEN_TRAIT_MIN_DAYS,
   INSIGHT_FULL_DAYS,
   INTERVIEW_DAYS,
   INTERVIEW_INTERVAL_DAYS,
   INTERVIEW_SKILL_DAYS,
+  POTENTIAL_FULL_DAYS,
+  POTENTIAL_TALK_DAYS,
+  POTENTIAL_TALK_SKILL_DAYS,
   INVITE_PICKS,
   KNOWLEDGE_CONTACT_CHANCE,
   KNOWLEDGE_CONTACT_DISCOUNT,
@@ -40,10 +44,11 @@ import { LEVEL_REWARDS, MOMENT_CHANCE } from '../data/experience'
 import { ABILITIES } from '../data/abilities'
 import { PERSONAL_ITEMS } from '../data/items'
 import { KNOWLEDGE_RANKS } from '../data/knowledge'
+import { POTENTIAL_RANKS } from '../data/potentialRanks'
 import { RARITIES } from '../data/rarities'
 import { ROLES } from '../data/roles'
 import { TRADER_ARCHETYPES } from '../data/traders'
-import { JUDGMENT_ERROR, NOTICE_CHANCE, RISK_LIMIT, TEMPTATION } from '../data/skillCurves'
+import { JUDGMENT_ERROR, NOTICE_CHANCE, POTENTIAL_ERROR, RISK_LIMIT, TEMPTATION } from '../data/skillCurves'
 import { LINE_LEVELS } from '../data/skillLines'
 import { SKILL_LABELS, SKILL_NOTES } from '../data/staff'
 import { STAFF_TASKS, STAFF_TYPES } from '../data/staffTypes'
@@ -352,7 +357,21 @@ export const PEOPLE = {
   },
   potential: {
     title: 'Potential',
-    short: 'The most that any skill of this person can reach. The guess gets better the more you know about them.',
+    short: 'The most that any skill of this person can reach, as a rank from F to S. It takes hours until you know it.',
+    more: [
+      'On the first day nobody can tell. The longer you work together, the fewer ranks are left. What the lit ranks say is always true.',
+      'An HR manager, or in a factory the hiring manager, finds out faster. They also name one rank after a talk. Good ones are usually right, and a weak one can be sure and wrong.',
+      'Nobody who is there on the first day can reach the top. Those who can come by later, and at first they look like everyone else.',
+    ],
+    list: {
+      title: 'Ranks',
+      entries: () => POTENTIAL_RANKS.map(({ id, from, description }) => ({ name: id, text: `From ${from} on. ${description}` })),
+    },
+    sums: [
+      `After ${formatDays(POTENTIAL_FULL_DAYS)} side by side you know it exactly. A talk is worth ${formatDays(POTENTIAL_TALK_DAYS)}, and up to ${formatDays(POTENTIAL_TALK_SKILL_DAYS)} more for skill.`,
+      `The first people of the firm and of the garage can reach at most ${FIRST_PEOPLE_LIMIT}.`,
+      `How far off somebody is when they name a rank, in skill points: ${atSkills(POTENTIAL_ERROR, String)}.`,
+    ],
     tab: 'staff',
     related: ['level', 'skill', 'hiddenSides'],
   },

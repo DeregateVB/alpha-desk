@@ -18,7 +18,9 @@ import {
   MAX_QUALITY,
   MAX_SKILL,
   MAX_STAFF_LEVEL,
+  INSIGHT_FULL_DAYS,
   MIN_SKILL,
+  POTENTIAL_FULL_DAYS,
   SECTION_AREA,
   STAKE_HISTORY_LENGTH,
   TICKS_PER_DAY,
@@ -1331,7 +1333,7 @@ function hydrateTalents(raw: unknown): TalentsState {
   return complete<TalentsState>({
     rngState: typeof rngState === 'number' ? toNumber(rngState, 1, 0) >>> 0 : null,
     people: (Array.isArray(people) ? people : []).flatMap((entry): Talent[] => {
-      const { id, name, skill, salaryAnnual, slot, foundBy } = toRecord(entry)
+      const { id, name, skill, salaryAnnual, slot, foundBy, potential } = toRecord(entry)
       if (typeof id !== 'string' || typeof name !== 'string' || typeof slot !== 'string') return []
       if (slot !== MANAGER_SLOT && !KEY_POSTS_BY_ID.has(slot)) return []
       return [
@@ -1339,6 +1341,7 @@ function hydrateTalents(raw: unknown): TalentsState {
           id,
           // They follow from the id.
           traits: undefined,
+          potential: hydratePotential(potential),
           name,
           skill: Math.min(MAX_SKILL, toNumber(skill, MIN_SKILL, MIN_SKILL)),
           salaryAnnual: toNumber(salaryAnnual, 0, 0),
@@ -1467,7 +1470,7 @@ function hydrateKeyPeople(
 
 /** People from before skill trees start at level 1. */
 function hydrateKeyPerson(raw: unknown, role: string): KeyPerson | null {
-  const { id, name, traits, skill, salaryAnnual, level, xp, perks, line, skillPlan, mind, items, feats } = toRecord(raw)
+  const { id, name, traits, potential, skill, salaryAnnual, level, xp, perks, line, skillPlan, mind, items, feats } = toRecord(raw)
   if (typeof id !== 'string' || typeof name !== 'string') return null
   const reached = Math.min(MAX_STAFF_LEVEL, Math.floor(toNumber(level, 1, 1)))
   return {
@@ -1479,6 +1482,7 @@ function hydrateKeyPerson(raw: unknown, role: string): KeyPerson | null {
     level: reached,
     xp: toNumber(xp, 0, 0),
     traits: readTraits(traits, { id, role }),
+    potential: hydratePotential(potential),
     ...cleanItems(items, hydratePerks(perks), role, reached),
     feats: hydrateFeats(feats),
     line: readLine(line),
@@ -1671,17 +1675,29 @@ function hydrateJournal(raw: unknown): JournalEntry[] {
  * Drops finds about companies that are gone. An argument that no longer exists stays,
  * and is shown without its text.
  */
+/** Potential used to show within minutes, and with the first levels. Nobody forgets what they know. */
+function getWatchedBefore(days: RawRecord, staff: readonly StaffMember[]): Record<string, number> {
+  const shares = Object.entries(days).map(([id, value]) => [id, toNumber(value, 0, 0) / INSIGHT_FULL_DAYS] as const)
+  const known = new Map(shares)
+  for (const { id, level } of staff) known.set(id, Math.max(known.get(id) ?? 0, (level - 1) / 9))
+  return Object.fromEntries([...known].map(([id, share]) => [id, Math.min(1, share) * POTENTIAL_FULL_DAYS]))
+}
+
 /** People who are gone are dropped by the next look at everyone. */
-function hydrateInsight(raw: unknown, fresh: InsightState): InsightState {
-  const { days, opinions, rngState } = toRecord(raw)
+function hydrateInsight(raw: unknown, fresh: InsightState, staff: readonly StaffMember[]): InsightState {
+  const { days, watched, opinions, rngState } = toRecord(raw)
   return {
+    watched: isRecord(watched)
+      ? Object.fromEntries(Object.entries(watched).map(([id, value]) => [id, toNumber(value, 0, 0)]))
+      : getWatchedBefore(toRecord(days), staff),
     days: Object.fromEntries(
       Object.entries(toRecord(days)).map(([id, value]) => [id, toNumber(value, 0, 0)]),
     ),
     opinions: Object.fromEntries(
       Object.entries(toRecord(opinions)).flatMap(([id, entry]) => {
-        const { by, worth } = toRecord(entry)
-        return typeof by === 'string' ? [[id, { by, worth: toNumber(worth, 0) }]] : []
+        const { by, worth, limit } = toRecord(entry)
+        if (typeof by !== 'string') return []
+        return [[id, { by, worth: toNumber(worth, 0), ...(typeof limit === 'number' && { limit: toNumber(limit, MIN_SKILL, MIN_SKILL) }) }]]
       }),
     ),
     rngState: toNumber(rngState, fresh.rngState) >>> 0,
@@ -1970,7 +1986,7 @@ function hydrateStartup(raw: unknown, accounts: Accounts): StartupState | null {
   const accountId = String(saved.accountId)
   const toText = (value: unknown) => (typeof value === 'string' ? value : '')
   const people = (Array.isArray(saved.people) ? saved.people : []).flatMap((entry): StartupPerson[] => {
-    const { id, name, skill, speed, care, share, learning, order, done } = toRecord(entry)
+    const { id, name, skill, speed, care, share, learning, potential, order, done } = toRecord(entry)
     if (typeof id !== 'string' || typeof name !== 'string') return []
     return [
       complete<StartupPerson>({
@@ -1981,6 +1997,7 @@ function hydrateStartup(raw: unknown, accounts: Accounts): StartupState | null {
         care: toNumber(care, 0),
         share: toShare(share, 0.3),
         learning: learning === undefined ? undefined : toNumber(learning, 1, 0),
+        potential: hydratePotential(potential),
         order: isRecord(order)
           ? complete<StartupOrder>({
               customer: toText(order.customer),
@@ -2092,7 +2109,7 @@ function hydrate(save: RawRecord): GameState {
     proof: hydrateProof(save.proof, tick, staff),
     mistakes: hydrateMistakes(save.mistakes, staff),
     scouting: hydrateScouting(save.scouting, tick, defaults.scouting, companies),
-    insight: hydrateInsight(save.insight, defaults.insight),
+    insight: hydrateInsight(save.insight, defaults.insight, staff),
     stakes,
     risk: hydrateRisk(save.risk, accounts, staff, market),
     office: hydrateOffice(save.office, defaults.office),

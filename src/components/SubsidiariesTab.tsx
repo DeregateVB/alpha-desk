@@ -50,6 +50,7 @@ import { StatsButton } from './StatsWindow'
 import { TabPages } from './TabPages'
 import { TabStrip } from './TabStrip'
 import { Term } from './Term'
+import { Potential } from './Potential'
 import { Traits } from './Traits'
 
 const BUTTON = 'rounded border border-line px-3 py-1.5 text-xs tabular-nums hover:bg-raised'
@@ -329,6 +330,7 @@ function Person({ person, note }: { person: ManagerView; note?: string }) {
         {note && <Fact label="Style">{note}</Fact>}
       </dl>
       <Traits traits={person.traits} />
+      <Potential guess={person.potential} />
       <Meter
         label={`Level ${level}`}
         share={progress}
@@ -481,7 +483,10 @@ function Successors({ company }: { company: SubsidiaryView }) {
                 </td>
               </tr>
               <tr>
-                <td colSpan={5} className="pb-3"><Traits traits={person.traits} /></td>
+                <td colSpan={5} className="pb-3">
+                  <Traits traits={person.traits} />
+                  <Potential guess={person.potential} />
+                </td>
               </tr>
               </Fragment>
             ))}

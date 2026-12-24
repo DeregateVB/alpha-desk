@@ -1,25 +1,59 @@
 import {
+  FIRST_PEOPLE_LIMIT,
+  KEY_GROWTH,
   MAX_SKILL,
-  MAX_STAFF_LEVEL,
+  MIN_SKILL,
+  POTENTIAL_FULL_DAYS,
   POTENTIAL_GUESS_WIDTH,
-  POTENTIAL_KNOWN_LEVEL,
 } from '../data/config'
-import type { StaffCandidate, StaffMember } from '../types/game'
+import { POTENTIAL_RANKS, type PotentialRank } from '../data/potentialRanks'
+import { RECRUIT_GROWTH_RARITY } from '../data/recruits'
+import { POTENTIAL_ERROR } from '../data/skillCurves'
+import type { FactoryManager, GameState, StaffPotential } from '../types/game'
+import { readCurve } from './decision'
+import { createRolls } from './rng'
+import { isFeatureOn } from './switches'
 
 /**
- * How far a person can grow. The limit is fixed when the person is created and
- * stays hidden. Only the engine may read it: the UI and everyone in the game go
- * through `getPotentialGuess`.
+ * How far a person can grow, for everyone in the game who learns. The limit is fixed when the
+ * person is created and stays hidden. Only the engine may read it: the UI and everyone in the
+ * game go through `getPotentialGuess`. How well somebody is known is kept in `insight.ts`.
  */
 
-type Person = Pick<StaffCandidate, 'skills' | 'potential'>
+interface Person {
+  skills: Readonly<Partial<Record<string, number>>>
+  potential?: StaffPotential | null
+}
+
+/** People in a factory have one skill, and the staff has several. */
+export const withOneSkill = ({ skill, potential }: { skill: number; potential?: StaffPotential | null }): Person => ({
+  skills: { skill },
+  potential,
+})
 
 /** No skill grows past this. People without a potential have no limit of their own. */
-export const getSkillLimit = ({ potential }: Person): number => potential?.limit ?? MAX_SKILL
+export const getSkillLimit = ({ potential }: Pick<Person, 'potential'>): number => potential?.limit ?? MAX_SKILL
 
 /** A skill after it grew by `gain`. What someone already has is never taken away. */
-export const growSkill = (person: Person, value: number, gain: number): number =>
+export const growSkill = (person: Pick<Person, 'potential'>, value: number, gain: number): number =>
   Math.max(value, Math.min(getSkillLimit(person), value + gain))
+
+/** What someone made up from their id can reach. Most have little room to grow, and few have a lot. */
+export function getBornPotential({ id, skill }: Pick<FactoryManager, 'id' | 'skill'>, most = MAX_SKILL): StaffPotential {
+  const roll = createRolls(`potential-${id}`)
+  const growth = KEY_GROWTH.min + (KEY_GROWTH.max - KEY_GROWTH.min) * roll() ** RECRUIT_GROWTH_RARITY
+  return { limit: Math.round(Math.max(skill, Math.min(most, skill + growth))), guessAt: roll() }
+}
+
+/** Nobody who is there on the first day can reach the top, or the start would be too easy. */
+export const getFirstPotential = (person: Pick<FactoryManager, 'id' | 'skill'>): StaffPotential =>
+  getBornPotential(person, FIRST_PEOPLE_LIMIT)
+
+// What others know -----------------------------------------------------------------------
+
+/** From 0 for a stranger to 1 for someone whose limit is known. Without hidden sides it always is. */
+export const getPotentialShare = ({ insight }: Pick<GameState, 'insight'>, id: string): number =>
+  isFeatureOn('hiddenSides') ? Math.min(1, (insight.watched[id] ?? 0) / POTENTIAL_FULL_DAYS) : 1
 
 export interface PotentialGuess {
   low: number
@@ -28,34 +62,36 @@ export interface PotentialGuess {
   reached: boolean
 }
 
-/**
- * How unsure the guess is, in skill points. A person shows it with each level, or
- * somebody gets to know them well enough before. `insight` runs from 0 to 1.
- */
-export const getGuessWidth = (level: number, insight = 0): number =>
-  POTENTIAL_GUESS_WIDTH *
-  Math.max(
-    0,
-    1 - Math.max(insight, (level - 1) / (Math.min(POTENTIAL_KNOWN_LEVEL, MAX_STAFF_LEVEL) - 1)),
-  )
+const getBest = ({ skills }: Person): number => Math.max(0, ...Object.values(skills).map((value) => value ?? 0))
 
 /**
- * What the player may know. The limit always lies inside, and with every level
- * the guess only gets narrower. Null for people without a limit.
+ * What the player may know. The limit always lies inside, and the guess only gets narrower.
+ * `share` is how much of the way somebody got. Null for people without a limit.
  */
-export function getPotentialGuess(
-  person: Person & Partial<StaffMember>,
-  insight = 0,
-): PotentialGuess | null {
-  const { potential, level = 1 } = person
+export function getPotentialGuess(person: Person, share = 0): PotentialGuess | null {
+  const { potential } = person
   if (!potential) return null
   const { limit, guessAt } = potential
-  const best = Math.max(0, ...Object.values(person.skills))
+  const best = getBest(person)
   if (best >= limit) return { low: best, high: best, reached: true }
-  const width = getGuessWidth(level, insight)
+  const width = POTENTIAL_GUESS_WIDTH * (1 - share)
   return {
     low: Math.max(Math.ceil(best), Math.floor(limit - guessAt * width)),
     high: Math.min(MAX_SKILL, Math.ceil(limit + (1 - guessAt) * width)),
     reached: false,
   }
 }
+
+/**
+ * What somebody who knows people would say after a talk. It is one clear answer, also when it is
+ * wrong. Always the same for the same two people, so that asking again brings nothing.
+ */
+export function judgePotential(judgeId: string, skill: number, personId: string, limit: number): number {
+  const roll = createRolls(`judge-${judgeId}/${personId}`)
+  const luck = roll() + roll() + roll() - 1.5
+  const guess = limit + luck * 2 * readCurve(POTENTIAL_ERROR, skill)
+  return Math.round(Math.min(MAX_SKILL, Math.max(MIN_SKILL, guess)))
+}
+
+export const getPotentialRank = (limit: number): PotentialRank =>
+  POTENTIAL_RANKS.findLast(({ from }) => limit >= from) ?? POTENTIAL_RANKS[0]!

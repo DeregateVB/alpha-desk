@@ -3,7 +3,6 @@ import {
   KEY_SKILL_GAIN_PER_LEVEL,
   KEY_XP_PER_DAY,
   MANAGER_HIRE_COST,
-  MAX_SKILL,
   MAX_STAFF_LEVEL,
 } from '../data/config'
 import { KEY_POSTS_BY_ID } from '../data/keyPeople'
@@ -16,9 +15,11 @@ import type {
   KeyPerson,
   PlantTeam,
   SkillBranch,
+  StaffPotential,
 } from '../types/game'
 import { getPerks, getPersonModifiers } from './person'
 import { readCurve } from './decision'
+import { getBornPotential, growSkill } from './potential'
 import { averageOverPlants, getMainSite } from './plants'
 import { getRegion, getRegionState, getSiteLeader, getSlotRegion, getLeaderSlot, setLeader } from './regions'
 import { findOutLine } from './skillLines'
@@ -32,6 +33,10 @@ import { getBornTraits, getTraitPriceMult } from './traits'
 /** The slot and the skill tree of the factory manager. Everyone else has the id of their job. */
 export const MANAGER_SLOT = 'manager'
 
+/** How far they can grow. Whoever offers people keeps what was fixed before. */
+export const getKeyPotential = (profile: Pick<FactoryManager, 'id' | 'skill' | 'potential'>): StaffPotential | null =>
+  profile.potential === undefined ? getBornPotential(profile) : profile.potential
+
 /** Someone who was just hired. `role` names their skill tree. */
 export const createKeyPerson = (profile: FactoryManager, role: string): KeyPerson => ({
   id: profile.id,
@@ -40,6 +45,7 @@ export const createKeyPerson = (profile: FactoryManager, role: string): KeyPerso
   salaryAnnual: profile.salaryAnnual,
   role,
   traits: getBornTraits({ ...profile, role }),
+  potential: getKeyPotential(profile),
   level: 1,
   xp: 0,
   perks: [],
@@ -235,7 +241,7 @@ export function learnForADay(person: KeyPerson, share = 1): KeyPerson {
     ...person,
     xp: xp - needed,
     level: person.level + 1,
-    skill: Math.min(MAX_SKILL, person.skill + getSkillGain(KEY_SKILL_GAIN_PER_LEVEL, person.level)),
+    skill: growSkill(person, person.skill, getSkillGain(KEY_SKILL_GAIN_PER_LEVEL, person.level)),
     salaryAnnual: person.salaryAnnual * getRaise(person.level),
   }
   return followPlan(findOutLine(next))

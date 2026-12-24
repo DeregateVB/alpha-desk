@@ -11,6 +11,8 @@ import type {
 import { getAccount } from './accounts'
 import { daysUntil } from './factory'
 import { getHelpers } from './helpers'
+import { withOneSkill } from './potential'
+import { getPotentialView, type PotentialView } from './selectors'
 import {
   getBeginning,
   getCustomer,
@@ -27,6 +29,7 @@ import {
 /** Derived values for the garage and the workshop. Only reads. */
 
 export interface StartupPersonView {
+  potential: PotentialView | null
   id: string
   name: string
   skill: number
@@ -90,10 +93,11 @@ export function getStartupView(state: GameState): StartupView | null {
       isPicked: customer === picked,
       flow: getStartupFlow(startup, customer),
     })),
-    people: startup.people.map(({ id, name, skill, share, done, order }) => ({
+    people: startup.people.map(({ id, name, skill, share, done, order, potential }) => ({
       id,
       name,
       skill,
+      potential: getPotentialView(state, id, withOneSkill({ skill, potential })),
       share,
       done,
       work: order && {
