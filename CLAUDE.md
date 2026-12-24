@@ -594,11 +594,12 @@ Levels run to 99 for everyone who learns: the staff, key people in a factory and
 
 - Peter's rule: people choose themselves whether they work on one stock, an industry or the whole market, and better people choose better. The player only says what they would like (`suggestFocus`), which is the leaning `asked`.
 - `chooseFocus` lets each person look at it again after about `FOCUS_DAYS`. `JUDGES` says for each role what an assignment is worth. A role without an entry has no focus.
-- For a trader that is today's best chances, new ones that only a wide field brings (`FOCUS_FRESH_CHANCES`), their skill there, the risk of having few shares, and what it costs to move. For an analyst it is what traders learn from them where nobody helps yet, and the chance to find hidden gems.
+- `getIdeas` says what comes to mind: the market, every industry, and single stocks that their desk holds already or that the player asked for. With all stocks in the list, one of them always looked great by mistake, and a larger market made everyone choose worse.
+- For a trader an assignment is worth a part of today's best chances (`FOCUS_TODAY`), because they pass, new ones that a wide field brings (`FOCUS_FRESH_CHANCES`), their skill there, the risk of having few shares, and what it costs to move. For an analyst it is what traders learn from them where nobody helps yet, and the chance to find hidden gems.
 - `state.focus` holds the wish, the reason and the date. The assignment itself is on the person, so everything goes on without this file.
 - Focus has its own random numbers. On loan, the client decides.
 - `assignStaff` holds someone on one thing for good. Only tests and the balance tool use it.
-- The `focus` scenario compares the choice with staying on one thing. Good traders choose about as well as the best of these, and beginners often get lost in single stocks.
+- The `focus` scenario compares the choice with staying on one thing. Good traders choose about as well as the best of these. Average ones lose a little, because they notice fewer fields and fall for hype.
 - To remove it, delete `focus.ts`, its slice, stage, action and scenario, `asked`, and the box on the card.
 - Not built yet: character that pulls at the choice, and a desk leader who divides the market between people.
 
