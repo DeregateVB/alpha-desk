@@ -59,16 +59,15 @@ export const TRADER_ARCHETYPES: readonly StaffArchetype[] = [
 ]
 
 /**
- * The first person of a new firm is one of these. They cost nothing to hire and wait
+ * Models of the first person of a new firm, who is made up anew in each game. They cost nothing to hire and wait
  * forever, so a firm without money can always find somebody. Each starts with another talent.
  */
-export const INTERNS: readonly (StaffCandidate & { story: string })[] = [
+export const INTERNS: readonly StaffCandidate[] = [
   {
     id: 'intern-lotte-behrens',
     role: 'trader',
     archetypeId: 'intern',
     name: 'Lotte Behrens',
-    story: 'Counted the till in the family bakery. Careful with the money of others.',
     skills: { execution: 18, macroSense: 14, riskControl: 34, quant: 20 },
     hireCost: 0,
     salaryPerMinute: 4,
@@ -80,7 +79,6 @@ export const INTERNS: readonly (StaffCandidate & { story: string })[] = [
     role: 'trader',
     archetypeId: 'intern',
     name: 'Milan Kovar',
-    story: 'Reads every paper on the train. Has an opinion on everything, and some of them are right.',
     skills: { execution: 12, macroSense: 32, riskControl: 12, quant: 20 },
     hireCost: 0,
     salaryPerMinute: 4,
@@ -92,7 +90,6 @@ export const INTERNS: readonly (StaffCandidate & { story: string })[] = [
     role: 'trader',
     archetypeId: 'intern',
     name: 'Noor Haddad',
-    story: 'Wrote a price tracker for used bikes at school. Trusts numbers more than people.',
     skills: { execution: 16, macroSense: 12, riskControl: 18, quant: 34 },
     hireCost: 0,
     salaryPerMinute: 5,
@@ -101,7 +98,26 @@ export const INTERNS: readonly (StaffCandidate & { story: string })[] = [
   },
 ]
 
-/** People who can be hired, cheapest first. */
+/** What they tell on the first day, one of these by chance. It fits what they are good at. */
+export const INTERN_STORIES: Readonly<Record<string, readonly string[]>> = {
+  'intern-lotte-behrens': [
+    'Counted the till in the family bakery. Careful with the money of others.',
+    'Worked as a lifeguard for three summers. Looks for the way out before going in.',
+    'Kept the books of the football club. Not a cent was ever missing.',
+  ],
+  'intern-milan-kovar': [
+    'Reads every paper on the train. Has an opinion on everything, and some of them are right.',
+    'Travelled for a year and asked everyone what things cost.',
+    'Listens to the news in four languages. Always knows what people worry about.',
+  ],
+  'intern-noor-haddad': [
+    'Wrote a price tracker for used bikes at school. Trusts numbers more than people.',
+    'Plays chess at night and remembers every game.',
+    'Predicted the weather for the whole village. Was right more often than the radio.',
+  ],
+}
+
+/** Models of the people who can be hired, cheapest first. */
 export const TRADER_CANDIDATES: readonly StaffCandidate[] = [
   {
     id: 'trader-mina-park',

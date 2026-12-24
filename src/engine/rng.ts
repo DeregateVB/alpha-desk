@@ -34,3 +34,13 @@ export function forkRng(rngState: number): { own: number; rngState: number } {
 /** FNV-1a: the same number for the same text, always. */
 export const hashText = (text: string): number =>
   [...text].reduce((hash, char) => Math.imul(hash ^ char.charCodeAt(0), 0x01000193) >>> 0, 0x811c9dc5)
+
+/** Rolls that follow from a text alone, so they are the same whenever somebody asks. */
+export function createRolls(text: string): () => number {
+  let rngState = hashText(text)
+  return () => {
+    const next = nextUniform(rngState)
+    rngState = next.rngState
+    return next.value
+  }
+}

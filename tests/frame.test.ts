@@ -1,7 +1,8 @@
+import { hireModel } from '../balance/grades'
 import { expect, test, vi } from 'vitest'
 import { STOCKS } from '../src/data/assets'
 import { JUDGMENT_ERROR } from '../src/data/skillCurves'
-import { buyAsset, hireStaff } from '../src/engine/actions'
+import { buyAsset } from '../src/engine/actions'
 import { getCompanyFigures } from '../src/engine/investors'
 import { addLeanings, decide, judge, readCurve } from '../src/engine/decision'
 import { startEvent } from '../src/engine/events'
@@ -78,7 +79,7 @@ test('a version 4 save keeps its money, shares, team and rules', () => {
 })
 
 test('a game in progress survives saving and loading unchanged', () => {
-  let state = unwrap(hireStaff(createInitialState(7), 'trader-mina-park'))
+  let state = unwrap(hireModel(createInitialState(7), 'trader-mina-park'))
   state = unwrap(buyAsset(withAccount(state, 'second', 5_000), 'nova', 10, 'second'))
   state = runDays(startEvent(state, 'sector-slump', { reach: 'sector', sector: 'Energy' }), 3)
   expect(state.events.active.length).toBeGreaterThan(0)
@@ -86,7 +87,7 @@ test('a game in progress survives saving and loading unchanged', () => {
 })
 
 test('people who are not in the registry survive a reload', () => {
-  const state = unwrap(hireStaff(createInitialState(7), 'trader-mina-park'))
+  const state = unwrap(hireModel(createInitialState(7), 'trader-mina-park'))
   const staff = state.staff.map((m) => ({ ...m, id: 'generated-1', name: 'Alex Doe' }))
   expect(reload({ ...state, staff })?.staff).toEqual(staff)
 })
@@ -103,7 +104,7 @@ test('accounts never touch each other', () => {
 })
 
 test('an account without money cannot fall back on the firm', () => {
-  const hired = unwrap(hireStaff(withAccount(createInitialState(7), 'second', 0), 'trader-mina-park'))
+  const hired = unwrap(hireModel(withAccount(createInitialState(7), 'second', 0), 'trader-mina-park'))
   const staff = hired.staff.map((m) => ({ ...m, accountId: 'second' }))
   const state = runDays({ ...hired, staff }, 30)
   expect(state.accounts.firm.cash).toBe(hired.accounts.firm.cash)
@@ -153,7 +154,7 @@ test('a perk changes only the person who has it', () => {
   let state = createInitialState(7)
   const { firm } = state.accounts
   state = { ...state, accounts: { firm: { ...firm, cash: 50_000 } } }
-  state = unwrap(hireStaff(unwrap(hireStaff(state, 'trader-mina-park')), 'analyst-omar-haddad'))
+  state = unwrap(hireModel(unwrap(hireModel(state, 'trader-mina-park')), 'analyst-omar-haddad'))
   const [mina, omar] = state.staff
   if (!mina || !omar) throw new Error('Nobody hired')
   const driven = { ...mina, perks: ['driven'] }

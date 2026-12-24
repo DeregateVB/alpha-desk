@@ -32,7 +32,8 @@ export const FIRM_STAGES: readonly [FirmStage, ...FirmStage[]] = [
  * that there is always a next one. One can be deleted at any time.
  */
 export const FIRM_MILESTONES: readonly FirmMilestone[] = [
-  { id: 'worth-30k', name: 'First profit', goal: { id: 'worth', amount: 30_000 }, reputation: 1 },
+  { id: 'worth-15k', name: 'First profit', goal: { id: 'worth', amount: 15_000 }, reputation: 1 },
+  { id: 'worth-30k', name: 'Out of the woods', goal: { id: 'worth', amount: 30_000 }, reputation: 1 },
   { id: 'worth-50k', name: 'A real business', goal: { id: 'worth', amount: 50_000 }, reputation: 2 },
   { id: 'worth-100k', name: 'Six figures', goal: { id: 'worth', amount: 100_000 }, reputation: 3 },
   { id: 'worth-250k', name: 'Known in town', goal: { id: 'worth', amount: 250_000 }, reputation: 4 },

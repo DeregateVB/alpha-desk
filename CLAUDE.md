@@ -53,6 +53,7 @@ Engine functions are pure: they return a new state and never mutate the one they
 | `src/types/` | Types only |
 | `src/data/` | Registries and tuning constants |
 | `src/data/pace.ts` | How long things take in the whole game. See "Pace" |
+| `src/data/money.ts` | What goals cost in the whole game. See "Prices of goals" |
 | `src/engine/tick.ts` | Runs the stages in order |
 | `src/engine/market.ts`, `dividends.ts`, `staff.ts`, `upkeep.ts` | Working stages |
 | `src/engine/realTime.ts` | Turns market time into the real time that the player sees |
@@ -144,6 +145,7 @@ Engine functions are pure: they return a new state and never mutate the one they
 | `src/engine/traits.ts` | What people are born with: how it is drawn, what it costs and what the player may see |
 | `src/engine/insight.ts` | How well the player knows each person, and who finds out more |
 | `src/engine/potential.ts` | How far a person can grow, and what others may guess of it |
+| `src/engine/applicants.ts` | Who looks for a job in the office from the start, made up anew in each game |
 | `src/engine/recruits.ts` | Who can be hired now, and the recruits who come and go |
 | `src/engine/candidateFilter.ts` | Which people who look for a job the player wants to see, and in which order |
 | `src/engine/abilities.ts` | What a perk lets a person do that others cannot |
@@ -246,6 +248,19 @@ Peter's rule: the whole game has one rhythm, and a new feature must not mean tun
 - Ask first who has to do something. What the player should see coming or answer is never shorter than `medium`, and the larger an event, the longer it takes to build up and to fade.
 - `tests/pace.test.ts` fails for a new time that picks no step. Its list `NOT_MOVED` holds the ones from before, which move over one part of the game at a time. Rates such as wages and growth stay per year, because they are amounts and not times.
 - The `pace` scenario shows how it feels in real time: trades per minute, how long shares are held, news per minute and the worst half minute of a stock.
+
+## Prices of goals
+
+Peter's rule: big prices are nice numbers from one calculation, so that all of them can change at once. The next big goal costs about ten times as much.
+
+- `src/data/money.ts` is the scale, and knows no part of the game. `goalPrice(stage, step, times)` is what a player of that stage earns in that time, rounded up to a nice number. `FIRST_INCOME` moves the prices of all goals.
+- For a new goal, ask when it is bought and how long somebody should save for it, and never write a price. `levelPrice` does it for something with several levels.
+- It is only for what somebody saves for. Shares, fees, contracts, materials, wages, hiring and takeovers stay exact, because there a few dollars can decide.
+- What a trader handles (`bookLimit`) is no price and does not follow the scale. Change both if the start changes a lot.
+- `tests/money.test.ts` fails for a new `cost` with a number of its own. Its list `NOT_MOVED` holds the files of the company, which move over later.
+- The `firm-start` scenario compares what a firm starts with. Measured in two runs with a first office for $25,000, over an hour: $10,000 got there in 17 of 18 games, after about 45 minutes, $5,000 in 9 and $20,000 in 11. What the firm is worth after an hour differs too much between games to tell the three apart.
+- Older saves keep their money. Only prices change for them.
+- Not built yet: prices of the company, stages after `giant`, and a look at what players really earn per stage.
 
 ## Worlds and tabs
 
@@ -799,7 +814,10 @@ Levels run to 99 for everyone who learns: the staff, key people in a factory and
 - `potential.limit` is the most that any skill of a person can reach. It is fixed when the person is created, never by dice later. `null` means no limit, as for people from old saves.
 - The limit is hidden. The UI and everyone in the game read `getPotentialGuess`, which always holds the truth and gets narrower with each level. `growSkill` is the only place that applies the limit.
 - A price must never follow from the potential, or it gives it away. It follows from the skills that everyone can see.
-- `getJobSeekers` lists everyone who can be hired: `STAFF_CANDIDATES`, who wait forever, and `state.recruits`, who find another job after a while.
+- `getJobSeekers` lists everyone who can be hired: those of `applicants.ts`, who wait forever, and `state.recruits`, who find another job after a while.
+- Peter's rule: nobody important is the same in two games. `STAFF_CANDIDATES` only holds models. `applicants.ts` makes up someone like each of them from `state.seed` and a number: name, skills, potential and born traits. So nothing is saved, and whoever was hired keeps what they were. `APPLICANTS_PER_GRADE` is how many there are of each. More of them make a rich firm stronger, so check the balance.
+- One of the first interns can always grow to `DECENT_LIMIT`, and the game does not say who.
+- In tests and the balance tool, `hireLike` of `balance/grades.ts` hires whoever is like a model, and `hireModel` makes them exactly like it.
 - Recruits have their own random numbers in `state.recruits.rngState`, so changing them never changes the market.
 - Names, skills, prices and the length of a stay are in `src/data/recruits.ts`. Change them at any time.
 - Not built yet: a talent for another role (another field next to `limit`).
@@ -900,7 +918,7 @@ Peter's rule: every person has a page with all stats, what each one really does,
 ## Trading desk
 
 - Peter's rule: the player never buys or sells. People do, and automation rules for now. The buttons in the market tab appear only in dev mode, and `buyAsset` and `sellAsset` stay, because people, rules and the balance tool use them.
-- A new game starts without anybody. `FirstHire` offers the `INTERNS` until someone works for the firm. They cost nothing and wait forever, so no firm gets stuck. Recruits never have an archetype with `isFirstJob`.
+- A new game starts without anybody. `FirstHire` offers people like the `INTERNS` until someone works for the firm. They cost nothing and wait forever, so no firm gets stuck. Recruits never have an archetype with `isFirstJob`.
 - `findLeftovers` lets traders of the firm sell shares that nobody looks after, such as those from an older save. An active rule keeps what it trades.
 - The `interns` scenario checks that a firm can grow from each of them.
 - `runDesk` lets a trader pick the one thing that looks best, study it (`DeskLook` in `looks.ts`), and only then decide with fresh numbers whether they really do it. Traders buy with the account's cash.
@@ -1125,7 +1143,7 @@ Peter's rule: everything gets a hint on hover and a page in the wiki that also t
 
 **Worker tier.** Append to `WORKER_TIERS` in `src/data/workers.ts`. A save turns workers of a deleted tier into newly hired ones.
 
-**Staff.** Append people, with their `potential`, to `INTERNS`, `TRADER_CANDIDATES`, `ANALYST_CANDIDATES` or `OFFICER_CANDIDATES` and job types to the archetype arrays beside them. Skill bonuses are in `SKILL_BUFFS` and scope weights beside it, in `src/data/staff.ts`. Never rename or delete a shipped id. For a new role, add its id to `StaffRole`, its skills to `StaffSkill`, an entry to `ROLES`, and labels and buffs in `src/data/staff.ts`. Every role and job also needs an entry in `STAFF_TYPES`. Then write what it does in a stage, which asks `canDo` for its task.
+**Staff.** Append models of people, with their `potential`, to `INTERNS`, `TRADER_CANDIDATES`, `ANALYST_CANDIDATES` or `OFFICER_CANDIDATES` and job types to the archetype arrays beside them. Skill bonuses are in `SKILL_BUFFS` and scope weights beside it, in `src/data/staff.ts`. An intern also needs `INTERN_STORIES`. Never rename or delete a shipped id. For a new role, add its id to `StaffRole`, its skills to `StaffSkill`, an entry to `ROLES`, and labels and buffs in `src/data/staff.ts`. Every role and job also needs an entry in `STAFF_TYPES`. Then write what it does in a stage, which asks `canDo` for its task.
 
 **Something traders react to.** Append to `SIGNALS` in `src/engine/signals.ts`. For something new they can do, such as selling short, add an `OrderSource` to `ORDER_SOURCES` in `src/engine/desk.ts` and carry it out in `placeOrder`. Both can be deleted again without touching anything else.
 
@@ -1147,7 +1165,7 @@ Peter's rule: everything gets a hint on hover and a page in the wiki that also t
 
 **Decision during an event.** Append an option or a question to `EVENT_CHOICES` in `src/data/eventChoices.ts`, with a price and a case in which it is wrong. For a new kind of effect, add a field to `ChoiceEffects`, its words in `eventChoiceView.ts`, and read it where it counts. Both can be deleted at any time.
 
-**Office or equipment.** Append to `OFFICE_TIERS` (cheapest first) or `EQUIPMENT` with its `modifiers`, and add its sprite. Never rename or delete a shipped id. Do not give an item only dormant bonuses, because buying it would do nothing.
+**Office or equipment.** Append to `OFFICE_TIERS` (cheapest first) or `EQUIPMENT` with its `modifiers` and a price from `goalPrice`, and add its sprite. Never rename or delete a shipped id. Do not give an item only dormant bonuses, because buying it would do nothing.
 
 **Automation rule.** Append a ready-made rule to `RULE_TEMPLATES` in `src/data/automation.ts`. For a new trigger, extend `RuleTriggerType`, describe it in `TRIGGERS` and measure it in `readTrigger`. For a new way to size orders, extend `RuleSizingMode`, `SIZING_MODES` and `sizeBuy` or `sizeSell`. Never rename a shipped trigger or sizing mode.
 

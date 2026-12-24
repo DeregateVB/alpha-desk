@@ -1,7 +1,8 @@
+import { hireModel } from '../balance/grades'
 import { describe, expect, it } from 'vitest'
 import { NEEDS_SHOWN, BRIEFING_HIGHLIGHTS, BRIEFING_MIN_DAYS } from '../src/data/config'
 import type { WorldId } from '../src/data/tabs'
-import { closeBriefing, fireStaff, foundCompany, hireStaff } from '../src/engine/actions'
+import { closeBriefing, fireStaff, foundCompany } from '../src/engine/actions'
 import { offerBriefing } from '../src/engine/briefing'
 import { getBriefingView } from '../src/engine/briefingView'
 import { getNeeds } from '../src/engine/needs'
@@ -34,7 +35,7 @@ const rich: GameState = {
   ...game,
   accounts: { ...game.accounts, firm: { ...game.accounts.firm, cash: 1_000_000 } },
 }
-const withTrader = must(closeBriefing(must(hireStaff(rich, trader.id))))
+const withTrader = must(closeBriefing(must(hireModel(rich, trader.id))))
 const withRecord = (state: GameState, changes: Partial<StaffRecord>): GameState => ({
   ...state,
   staff: state.staff.map((member) => ({ ...member, record: { ...member.record, ...changes } })),
@@ -86,7 +87,7 @@ describe('what it says', () => {
   it('starts at zero for someone who left and came back', () => {
     const veteran = must(closeBriefing(withRecord(withTrader, { grossAlpha: 70_000 })))
     const later = { ...veteran, tick: veteran.tick + 1 }
-    const back = must(hireStaff(must(fireStaff(later, trader.id)), trader.id))
+    const back = must(hireModel(must(fireStaff(later, trader.id)), trader.id))
     expect(view(back).people).toEqual([])
   })
 

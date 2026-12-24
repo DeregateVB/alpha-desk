@@ -2,6 +2,7 @@ import { expect, test } from 'vitest'
 import { EQUIPMENT } from '../src/data/equipment'
 import { OFFICE_REFUND_SHARE } from '../src/data/config'
 import { OFFICE_TIERS } from '../src/data/offices'
+import { setAccount } from '../src/engine/accounts'
 import { STAFF_CANDIDATES } from '../src/data/staff'
 import { downgradeOffice, fireStaff, upgradeOffice, type ActionResult } from '../src/engine/actions'
 import { getSlotUsage } from '../src/engine/office'
@@ -28,7 +29,8 @@ const inLargeOffice = (staffCount: number): GameState => {
 }
 
 test('moving down returns part of the price, and moving up and down costs money', () => {
-  const start = inLargeOffice(0)
+  const empty = inLargeOffice(0)
+  const start = setAccount(empty, { ...empty.accounts.firm, cash: large.cost })
   const { cash } = start.accounts.firm
   const moved = unwrap(downgradeOffice(start))
   expect(moved.office.tierId).toBe(small.id)

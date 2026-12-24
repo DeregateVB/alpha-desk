@@ -17,6 +17,7 @@ import { factoryItems } from './factoryItems'
 import { factoryTraits } from './factoryTraits'
 import { factoryTrees } from './factoryTrees'
 import { siteUpgrades } from './siteUpgrades'
+import { firmStart } from './firmStart'
 import { focus } from './focus'
 import { funds } from './funds'
 import { hedgeFund } from './hedgeFund'
@@ -77,6 +78,7 @@ export const SCENARIOS: readonly Scenario[] = [
   hrManager,
   riskSeat,
   interns,
+  firmStart,
   career,
   clients,
   recovery,

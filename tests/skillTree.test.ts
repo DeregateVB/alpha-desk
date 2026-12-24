@@ -1,3 +1,4 @@
+import { hireModel } from '../balance/grades'
 import { expect, test } from 'vitest'
 import { PERSONAL_ITEMS } from '../src/data/items'
 import { KEY_POSTS } from '../src/data/keyPeople'
@@ -8,7 +9,6 @@ import { SKILL_LINES } from '../src/data/skillLines'
 import { SKILL_STEPS, SKILL_TREES } from '../src/data/skillTrees'
 import { TRAITS } from '../src/data/traits'
 import {
-  hireStaff,
   learnSkill,
   resetSkillBranch,
   setNewLearnAlone,
@@ -39,7 +39,7 @@ const unwrap = (result: ActionResult): GameState => {
 }
 const start = (level: number): GameState => {
   // Without the plan that everybody starts with.
-  const state = unwrap(setSkillPlan(unwrap(hireStaff(createInitialState(1), MINA)), MINA, []))
+  const state = unwrap(setSkillPlan(unwrap(hireModel(createInitialState(1), MINA)), MINA, []))
   return { ...state, staff: state.staff.map((member) => ({ ...member, level })) }
 }
 const first = (state: GameState): StaffMember => {
@@ -152,8 +152,8 @@ test('a plan for a role also counts for people hired later', () => {
   let state = unwrap(setRoleSkillPlan(start(2), 'trader', [one.id]))
   expect(first(state).perks).toHaveLength(1)
   state = { ...state, office: { ...state.office, tierId: OFFICE_TIERS.at(-1)?.id ?? '' } }
-  state = unwrap(hireStaff(state, 'trader-tomas-reyes'))
-  state = unwrap(hireStaff(state, 'analyst-omar-haddad'))
+  state = unwrap(hireModel(state, 'trader-tomas-reyes'))
+  state = unwrap(hireModel(state, 'analyst-omar-haddad'))
   expect(state.staff.map(({ skillPlan }) => skillPlan)).toEqual([
     [one.id],
     [one.id],
@@ -162,7 +162,7 @@ test('a plan for a role also counts for people hired later', () => {
 })
 
 test('the player spends the points, until people should learn alone', () => {
-  const planOf = (state: GameState) => first(unwrap(hireStaff(state, MINA))).skillPlan
+  const planOf = (state: GameState) => first(unwrap(hireModel(state, MINA))).skillPlan
   const fresh = createInitialState(1)
   const usual = [one.id, two.id]
   expect(planOf(fresh)).toEqual([])

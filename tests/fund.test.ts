@@ -1,9 +1,10 @@
+import { hireModel } from '../balance/grades'
 import { expect, test } from 'vitest'
 import { getBookMult } from '../src/engine/handledMoney'
 import { FUND_QUARTER_DAYS } from '../src/data/config'
 import { STAFF_CANDIDATES } from '../src/data/staff'
 import { FIRM_ID, FUND_ID, setAccount } from '../src/engine/accounts'
-import { closeFund, fireStaff, hireStaff, moveStaff, openFund } from '../src/engine/actions'
+import { closeFund, fireStaff, moveStaff, openFund } from '../src/engine/actions'
 import type { ActionResult } from '../src/engine/actions'
 import { getDeskCapacity, getTraderBudget } from '../src/engine/desk'
 import { getFlowShare, getFundOffer, getFundWorth, getOwed, getUnitPrice } from '../src/engine/fund'
@@ -139,7 +140,7 @@ test('traders sell when investors want more than the cash, even at rest', () => 
 })
 
 test('people can change sides, but not their shares', () => {
-  const hired = unwrap(hireStaff(createFirm(300_000), trader.id))
+  const hired = unwrap(hireModel(createFirm(300_000), trader.id))
   const traded = runDays(hired, 40)
   expect(traded.desk.positions.length).toBeGreaterThan(0)
   expect(moveStaff(traded, trader.id, FUND_ID).ok).toBe(false)

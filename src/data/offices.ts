@@ -1,3 +1,4 @@
+import { goalPrice } from './money'
 import { lastsTicks } from './pace'
 import type { OfficeTier } from '../types/game'
 
@@ -21,7 +22,7 @@ export const OFFICE_TIERS: readonly [OfficeTier, ...OfficeTier[]] = [
     name: 'Co-Working Suite',
     description: 'A private room among startups. People learn from each other.',
     spriteId: 'office-co-working-suite',
-    cost: 12_000,
+    cost: goalPrice('first', 'long'),
     rentPerMinute: 30,
     staffSlots: 4,
     equipmentSlots: 4,
@@ -32,7 +33,7 @@ export const OFFICE_TIERS: readonly [OfficeTier, ...OfficeTier[]] = [
     name: 'Boutique City Office',
     description: 'A good address, quiet rooms and better broker terms.',
     spriteId: 'office-boutique-city-office',
-    cost: 60_000,
+    cost: goalPrice('small', 'medium', 3),
     rentPerMinute: 110,
     staffSlots: 6,
     equipmentSlots: 6,
@@ -43,7 +44,7 @@ export const OFFICE_TIERS: readonly [OfficeTier, ...OfficeTier[]] = [
     name: 'Institutional Trading Floor',
     description: 'Direct market access and a floor full of screens.',
     spriteId: 'office-institutional-trading-floor',
-    cost: 300_000,
+    cost: goalPrice('small', 'long', 2),
     rentPerMinute: 420,
     staffSlots: 12,
     equipmentSlots: 10,

@@ -1,4 +1,4 @@
-import { INTERNS } from '../../src/data/traders'
+import { INTERN_STORIES } from '../../src/data/traders'
 import { SKILL_LINES } from '../../src/data/skillLines'
 import { listBranches, listNamed, listRarities } from '../lists'
 import type { MapPoint } from '../types'
@@ -39,7 +39,7 @@ export const PEOPLE_POINTS: readonly MapPoint[] = [
   { no: '3.1.22', name: 'Analysts who look for whom to help', is: 'planned', wish: true, text: 'An analyst sees what your traders work on and joins the one they can help most. A loner would rather work alone, and a team player is better together with others.' },
 
   { no: '3.2', topic: 'recruits', is: 'game', wish: true, feature: 'recruits' },
-  { no: '3.2.1', name: 'Start with an intern', is: 'game', wish: true, text: 'A new game has nobody. You pick one of a few interns, who cost nothing.', entries: () => INTERNS.map(({ name, story }) => ({ name, text: story })) },
+  { no: '3.2.1', name: 'Start with an intern', is: 'game', wish: true, text: 'A new game has nobody. You pick one of a few interns, who cost nothing.', entries: () => Object.values(INTERN_STORIES).flat().map((text) => ({ name: 'Intern', text })) },
   { no: '3.2.2', topic: 'perks', is: 'game', wish: true, feature: 'traits', group: 'Born perks' },
   { no: '3.2.3', topic: 'hiddenSides', is: 'game', wish: true, feature: 'hiddenSides' },
   { no: '3.2.4', topic: 'potential', is: 'game', wish: true },
@@ -56,7 +56,7 @@ export const PEOPLE_POINTS: readonly MapPoint[] = [
     },
   },
   { no: '3.2.10', name: 'Perks for patience', is: 'game', wish: true, text: 'Someone patient waits longer for the right moment. Someone with diamond hands holds on even while a price falls, and hopes that it comes back.' },
-  { no: '3.2.11', name: 'Other people in every game', is: 'building', wish: true, text: 'Important people are made up anew when you start: name, skill, perks and character. Done for the company, and still to come for the trading firm.' },
+  { no: '3.2.11', name: 'Other people in every game', is: 'game', wish: true, text: 'Important people are made up anew when you start: name, skill and perks, and for leaders also their character. This goes for the trading firm and your company.' },
 
   { no: '3.3', topic: 'skill', is: 'game', wish: true },
   { no: '3.3.1', topic: 'level', is: 'game', wish: true },

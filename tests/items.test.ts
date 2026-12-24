@@ -1,3 +1,4 @@
+import { hireModel } from '../balance/grades'
 import { describe, expect, test } from 'vitest'
 import { createTestFactory } from '../balance/setups'
 import { TICKS_PER_DAY } from '../src/data/config'
@@ -7,7 +8,7 @@ import { KEY_GRADES } from '../src/data/keyPeople'
 import { RARITIES } from '../src/data/rarities'
 import { ROLES } from '../src/data/roles'
 import { SKILL_TREES } from '../src/data/skillTrees'
-import { hireStaff, toggleItem, toggleKeyItem, type ActionResult } from '../src/engine/actions'
+import { toggleItem, toggleKeyItem, type ActionResult } from '../src/engine/actions'
 import { hireKeyPerson } from '../balance/grades'
 import { getMainCompany } from '../src/engine/factory'
 import {
@@ -41,7 +42,7 @@ const change = (state: GameState, changes: Partial<StaffMember>): GameState => (
   staff: state.staff.map((member) => ({ ...member, ...changes })),
 })
 const start = (changes: Partial<StaffMember> = {}): GameState =>
-  change({ ...unwrap(hireStaff(createInitialState(1), MINA)), tick: TICKS_PER_DAY }, changes)
+  change({ ...unwrap(hireModel(createInitialState(1), MINA)), tick: TICKS_PER_DAY }, changes)
 const withRecord = (state: GameState, record: Partial<StaffMember['record']>): GameState =>
   change(state, { record: { ...first(state).record, ...record } })
 const reload = (state: GameState) => migrateSave(JSON.parse(JSON.stringify(state)))

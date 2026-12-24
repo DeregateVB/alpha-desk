@@ -1,3 +1,4 @@
+import { hireModel } from '../balance/grades'
 import { expect, test } from 'vitest'
 import { INSIGHT_FULL_DAYS, TICKS_PER_DAY, VISITOR_STAY_DAYS } from '../src/data/config'
 import { KEY_POSTS } from '../src/data/keyPeople'
@@ -6,7 +7,6 @@ import { ROLES } from '../src/data/roles'
 import { STAFF_CANDIDATES } from '../src/data/staff'
 import { TRAIT_COUNT_CHANCES, TRAIT_RARITIES, TRAITS, TRAITS_BY_ID } from '../src/data/traits'
 import { createTestFactory } from '../balance/setups'
-import { hireStaff } from '../src/engine/actions'
 import { hireKeyPerson } from '../balance/grades'
 import { getVisitor } from '../src/engine/candidates'
 import { getMainCompany } from '../src/engine/factory'
@@ -29,7 +29,7 @@ import saveV4 from './save-v4.json'
 
 const reload = (state: GameState) => migrateSave(JSON.parse(JSON.stringify(state)))
 const hired = (traits: string[]): GameState => {
-  const result = hireStaff(createInitialState(1), 'trader-mina-park')
+  const result = hireModel(createInitialState(1), 'trader-mina-park')
   if (!result.ok) throw new Error(result.error)
   return { ...result.state, staff: result.state.staff.map((member) => ({ ...member, traits })) }
 }

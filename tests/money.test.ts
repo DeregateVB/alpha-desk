@@ -1,0 +1,52 @@
+/// <reference types="vite/client" />
+import { expect, test } from 'vitest'
+import { RESCUE_LIMIT, RESCUE_LOAN, RESCUE_REPAY_FROM, STARTING_CASH } from '../src/data/config'
+import { EQUIPMENT } from '../src/data/equipment'
+import { goalPrice, MONEY_STAGES, roundUpNice } from '../src/data/money'
+import { OFFICE_TIERS } from '../src/data/offices'
+
+const sources = import.meta.glob<string>('../src/data/*.ts', { query: '?raw', import: 'default', eager: true })
+
+/**
+ * Prices of goals from before there was a scale. They move to `goalPrice` one part of the game
+ * at a time. This list may only get shorter.
+ */
+const NOT_MOVED = ['industries.ts', 'mines.ts', 'sites.ts', 'startup.ts']
+
+test('a price goes up to the next nice number', () => {
+  expect([1, 999, 8_700, 10_000, 10_001, 62_500, 230_000].map(roundUpNice))
+    .toEqual([1, 1_000, 10_000, 10_000, 12_500, 75_000, 250_000])
+  expect(roundUpNice(0)).toBe(0)
+  for (let value = 3; value < 1e10; value *= 1.37) {
+    expect(roundUpNice(value)).toBeGreaterThanOrEqual(value * (1 - 1e-6))
+    // A nice price is nice already.
+    expect(roundUpNice(roundUpNice(value))).toBe(roundUpNice(value))
+  }
+})
+
+test('the same goal costs about ten times as much one stage later', () => {
+  const times = Object.values(MONEY_STAGES).map((stage) => stage.times)
+  expect(times).toEqual([1, 10, 100, 1_000])
+  expect(goalPrice('small', 'medium')).toBe(goalPrice('first', 'medium') * 10)
+  expect(() => goalPrice('first', 'medium', 10)).toThrow('another step')
+})
+
+test('what somebody saves for picks a place on the scale', () => {
+  const found = Object.entries(sources)
+    .filter(([, code]) => /\bcost: [\d_]{4,}/.test(code))
+    .map(([path]) => path.replace(/^.*\//, ''))
+  expect(found.filter((file) => !NOT_MOVED.includes(file)), 'Use goalPrice() of src/data/money.ts').toEqual([])
+  expect(NOT_MOVED.filter((file) => !found.includes(file)), 'Moved or gone, so take it off the list').toEqual([])
+})
+
+test('a new firm has to save for its first office, and each one is a larger step', () => {
+  const [, first] = OFFICE_TIERS
+  expect(first?.cost).toBeGreaterThan(STARTING_CASH * 2)
+  const steps = OFFICE_TIERS.slice(2).map((tier, i) => tier.cost / (OFFICE_TIERS[i + 1]?.cost ?? 1))
+  for (const [i, step] of steps.entries()) expect(step).toBeGreaterThan(i === 0 ? 2 : (steps[i - 1] ?? 0))
+  // Something small is in reach from the first minute.
+  expect(Math.min(...EQUIPMENT.map(({ levels }) => levels[0].cost))).toBeLessThan(STARTING_CASH / 10)
+  expect(RESCUE_LIMIT).toBeLessThan(RESCUE_LOAN)
+  expect(RESCUE_LOAN).toBeLessThan(RESCUE_REPAY_FROM)
+  expect(RESCUE_REPAY_FROM).toBeLessThan(STARTING_CASH)
+})

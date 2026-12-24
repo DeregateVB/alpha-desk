@@ -23,7 +23,6 @@ import { OFFICE_TIERS } from '../data/offices'
 import { REGIMES } from '../data/regimes'
 import { ROLES } from '../data/roles'
 import { ARCHETYPES_BY_ID, SKILL_LABELS, SKILL_NOTES } from '../data/staff'
-import { INTERNS } from '../data/traders'
 import type {
   AccountId,
   AccountState,
@@ -120,6 +119,7 @@ import { getAvailableShares, getFloat } from './supply'
 import { maxAffordableShares } from './trading'
 import { getOfficeManager } from './housekeeping'
 import { getRiskOfficer } from './riskOffice'
+import { getInterns, getStory } from './applicants'
 import { getUpkeepBreakdown, type UpkeepBreakdown } from './upkeep'
 import { getAccountWorth } from './worth'
 import { isFeatureOn, onlyOn } from './switches'
@@ -718,9 +718,9 @@ export function getFirstHireView(state: GameState): FirstHireView | null {
   if (state.staff.length > 0) return null
   const { firm } = state.accounts
   return {
-    interns: INTERNS.map((intern) => ({
+    interns: getInterns(state).map((intern) => ({
       ...getCandidateView(state, intern, firm.cash, true),
-      story: intern.story,
+      story: getStory(intern),
     })),
     sharesWorth: getAccountWorth(state, firm) - firm.cash + firm.upkeep.unpaid,
   }

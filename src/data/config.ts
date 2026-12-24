@@ -1,4 +1,5 @@
 import type { AssignmentScope, GameSpeed } from '../types/game'
+import { goalPrice } from './money'
 import { CLOCK, lasts, lastsTicks, timesPerYear } from './pace'
 
 /** Tuning constants. Balance changes belong here, not in engine code. */
@@ -33,7 +34,7 @@ export const AFK_PACE_DAYS = 2 * DAYS_PER_YEAR
 export const AFK_BRIEFING_SECONDS = 60
 
 // Economy.
-export const STARTING_CASH = 20_000
+export const STARTING_CASH = goalPrice('first', 'long', 0.4)
 export const BASE_FEE_RATE = 0.001
 export const BASE_SLIPPAGE_RATE = 0.0005
 
@@ -286,19 +287,19 @@ export const OFFICE_REFUND_SHARE = 0.5
 
 // Rescue loan, once per game.
 /** Cash that the firm gets, on top of its overdue costs. */
-export const RESCUE_LOAN = 5_000
+export const RESCUE_LOAN = goalPrice('first', 'medium')
 /** Added to what the firm owes, as a share of it. */
 export const RESCUE_FEE = 0.2
 /** Only a firm worth less than this gets it, gear and office included. */
-export const RESCUE_LIMIT = 1_000
+export const RESCUE_LIMIT = goalPrice('first', 'short', 2)
 /** The firm pays back only while it is worth more than this. */
-export const RESCUE_REPAY_FROM = 10_000
+export const RESCUE_REPAY_FROM = goalPrice('first', 'medium', 2)
 /** Share of the worth above that limit that it pays per market day. */
 export const RESCUE_REPAY_SHARE = 0.1
 
 // Hedge fund. All rates are per year unless they say otherwise.
 /** The firm must be worth this much before anyone trusts it with their money. */
-export const FUND_MIN_FIRM_WORTH = 50_000
+export const FUND_MIN_FIRM_WORTH = goalPrice('small', 'medium', 2)
 /** What the first investors bring, as a share of what the firm is worth. */
 export const FUND_FIRST_MONEY = 1
 /** Licence and lawyers, as a share of that. So closing and starting again never pays. */
@@ -636,6 +637,17 @@ export const USUAL_LEADER_SPENDING = 0.25
 /** How far the skill of a person can be off from their grade, and what one point does to the wage. */
 export const GRADE_SKILL_SPREAD = 5
 export const GRADE_WAGE_PER_SKILL = 0.04
+/** How many people like each model in `STAFF_CANDIDATES` look for a job in the office in one game. */
+export const APPLICANTS_PER_GRADE = 1
+/** How far they can be off from their model: each skill, and how far they can grow. */
+export const APPLICANT_SKILL_SPREAD = 6
+export const APPLICANT_LIMIT_SPREAD = 8
+/** What one point of skill above the model adds to price and wage. 0.03 = 3%. */
+export const APPLICANT_PRICE_PER_SKILL = 0.03
+/** Everyone has at least this much to learn. */
+export const LEAST_GROWTH = 8
+/** One of the first interns can always grow at least this far. */
+export const DECENT_LIMIT = 78
 /** How long someone who is only passing through looks for a job in a factory. */
 export const VISITOR_STAY_DAYS = 480
 /** Talents among the workers. How many can wait for a job at once. The oldest one makes room. */
