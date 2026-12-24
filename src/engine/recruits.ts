@@ -1,4 +1,11 @@
-import { MAX_SKILL, TICKS_PER_DAY } from '../data/config'
+import {
+  INSIGHT_FULL_DAYS,
+  INVITE_PICKS,
+  INVITE_SCALE,
+  INVITE_TRAIT_VALUE,
+  MAX_SKILL,
+  TICKS_PER_DAY,
+} from '../data/config'
 import {
   FIRST_NAMES,
   LAST_NAMES,
@@ -15,10 +22,13 @@ import {
 import { ROLES } from '../data/roles'
 import { ARCHETYPES_BY_ID, STAFF_CANDIDATES } from '../data/staff'
 import type { GameState, Recruit, RecruitsState, StaffCandidate, StaffSkills } from '../types/game'
+import { decide, type Option } from './decision'
 import { record } from './journal'
+import { OFFICE_ACCOUNTS } from './office'
 import { nextUniform } from './rng'
+import { findPostHolder, getEffectiveness } from './staffMember'
 import { isFeatureOn, isOn } from './switches'
-import { drawTraits, findStarTrait, getTraitPriceMult, getTraitStayMult } from './traits'
+import { drawTraits, findStarTrait, getKnownTraits, getTraitPriceMult, getTraitStayMult, getTraitsWorth } from './traits'
 
 /**
  * Who can be hired: the people in the registry, and recruits who come and go.
@@ -73,8 +83,34 @@ function createRecruit(rngState: number, number: number, tick: number) {
   return { rngState, recruit }
 }
 
-function addRecruit(recruits: RecruitsState, tick: number): RecruitsState {
-  const { rngState, recruit } = createRecruit(recruits.rngState, recruits.nextNumber, tick)
+/**
+ * Without an HR manager whoever happens to come by applies. With one, several people ask,
+ * and the manager invites the one with the most in them, as far as they can tell.
+ */
+function findRecruit(recruits: RecruitsState, tick: number, staff: GameState['staff']) {
+  const first = createRecruit(recruits.rngState, recruits.nextNumber, tick)
+  const inviter = findPostHolder({ staff }, 'inviteRecruits', OFFICE_ACCOUNTS)
+  if (!inviter) return first
+  let { rngState } = first
+  const options = Array.from({ length: INVITE_PICKS }, (_, i): Option<Recruit> => {
+    const next = i === 0 ? first : createRecruit(rngState, recruits.nextNumber, tick)
+    rngState = next.rngState
+    return { choice: next.recruit, value: getPromise(next.recruit.person, staff), scale: INVITE_SCALE }
+  })
+  const { picked, rngState: after } = decide(rngState, options, getEffectiveness(inviter) * MAX_SKILL)
+  return { rngState: after, recruit: picked?.choice ?? first.recruit }
+}
+
+/** What someone has in them, hidden sides included. Nobody needs a second one for a post. */
+function getPromise(person: StaffCandidate, staff: GameState['staff']): number {
+  if (ROLES[person.role].isPost && staff.some(({ role }) => role === person.role)) return 0
+  const skill = Math.max(...Object.values(person.skills))
+  const traits = getKnownTraits(person, INSIGHT_FULL_DAYS)
+  return (skill + (person.potential?.limit ?? skill)) / 2 + getTraitsWorth(traits) * INVITE_TRAIT_VALUE
+}
+
+function addRecruit(recruits: RecruitsState, tick: number, staff: GameState['staff'] = []): RecruitsState {
+  const { rngState, recruit } = findRecruit(recruits, tick, staff)
   return {
     rngState,
     nextNumber: recruits.nextNumber + 1,
@@ -103,7 +139,7 @@ export function updateRecruits(state: GameState): GameState {
   const pool = recruits.pool.filter(({ leavesTick }) => leavesTick > state.tick)
   if (pool.length < recruits.pool.length) recruits = { ...recruits, pool }
   if (pool.length < RECRUIT_POOL_SIZE && state.tick >= recruits.nextArrivalTick) {
-    recruits = addRecruit(recruits, state.tick)
+    recruits = addRecruit(recruits, state.tick, state.staff)
     const person = recruits.pool.at(-1)?.person
     const star = person && findStarTrait(person)
     if (star) {

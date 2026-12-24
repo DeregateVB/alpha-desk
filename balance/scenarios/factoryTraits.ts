@@ -10,8 +10,8 @@ export const factoryTraits: Scenario = {
   question: 'Does what people in a factory are born with help, without making anyone a must?',
   setup: 'One trait each, no events. The player keeps buying lines.',
   ...compareInFactory({
-    // Only traits that hardly another job has.
-    getEntries: (slot) => getPossibleTraits(slot).filter(({ roles }) => roles && roles.length <= 2),
+    // Only traits that hardly another job has, and those that nobody talks about.
+    getEntries: (slot) => getPossibleTraits(slot).filter(({ roles, isSecret }) => isSecret || (roles && roles.length <= 2)),
     give: (person, trait) => ({ ...person, traits: trait ? [trait.id] : [] }),
     isSound: ({ rarity }, gains) => {
       const best = Math.max(...gains)

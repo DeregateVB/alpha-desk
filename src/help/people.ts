@@ -8,6 +8,7 @@ import {
   INTERVIEW_DAYS,
   INTERVIEW_INTERVAL_DAYS,
   INTERVIEW_SKILL_DAYS,
+  INVITE_PICKS,
   KNOWLEDGE_CONTACT_CHANCE,
   KNOWLEDGE_CONTACT_DISCOUNT,
   KNOWLEDGE_DAYS,
@@ -170,11 +171,12 @@ export const PEOPLE = {
   hrManager: {
     title: 'HR manager',
     needs: 'role:hrManager',
-    short: 'The only one who finds out what people do not say, before you hire them. One is enough.',
+    short: 'Finds out what people do not say before you hire them, and invites the most promising ones. One is enough.',
     sums: [
       `Talks to someone every ${formatDays(INTERVIEW_INTERVAL_DAYS)}: people who look for a job, and your team. One talk is worth ${formatDays(INTERVIEW_DAYS)} of working together, and up to ${formatDays(INTERVIEW_SKILL_DAYS)} more with skill.`,
       'Then says what may still be hidden. Weak ones are often wrong, and great ones hardly ever.',
       'The price does not follow from it. So a hidden talent costs no more than anyone else.',
+      `Of ${INVITE_PICKS} people who ask for a job, the HR manager invites one. They look at skill, potential and perks, and nobody needs a second person for a post.`,
       ...getSpecials('hrManager'),
     ],
     more: ['In your company, the hiring manager does this for the people of the factory.'],
@@ -185,10 +187,10 @@ export const PEOPLE = {
   recruits: {
     title: 'People who look for a job',
     short: 'Some wait for you as long as it takes. Others find another job after a while, and new ones come.',
-    more: ['The price follows from what everyone can see. So someone cheap can still have a lot of potential.'],
+    more: ['With an HR manager, more promising people come.', 'The price follows from what everyone can see. So someone cheap can still have a lot of potential.'],
     needs: 'feature:recruits',
     tab: 'staff',
-    related: ['potential', 'perks'],
+    related: ['potential', 'perks', 'hrManager'],
   },
   teamwork: {
     title: 'Who helped whom',

@@ -1289,6 +1289,7 @@ export type StaffTaskId =
   | 'runOffice'
   | 'seatPeople'
   | 'meetPeople'
+  | 'inviteRecruits'
   | 'meetWorkers'
   | 'bookTrucks'
   | 'nextLevel'
