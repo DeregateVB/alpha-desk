@@ -45,7 +45,7 @@ export function processStaff(state: GameState, dt: number, mods: GameModifiers):
  * What the XP of each student is multiplied by. Both have to be at work. Whoever sits beside
  * them helps on top.
  */
-function getLessons(state: GameState): Map<string, number> {
+export function getLessons(state: GameState): Map<string, number> {
   const { staff } = state
   const lessons = new Map(
     staff.flatMap((teacher): [string, number][] => {
@@ -91,11 +91,15 @@ function recordProgress(state: GameState, before: readonly StaffMember[]): GameS
   return next
 }
 
+/** XP per second at work. `lesson` is what teachers and neighbours do for it. */
+export function getXpRate(member: StaffMember, mods: GameModifiers, lesson = 1): number {
+  const { xpModifier } = ROLES[member.role]
+  return STAFF_XP_PER_SECOND * (xpModifier ? mods[xpModifier] : 1) * getPersonModifiers(member).xpMult * lesson
+}
+
 function stepXp(member: StaffMember, dt: number, mods: GameModifiers, lesson: number): StaffMember {
   if (!isWorking(member) || member.level >= MAX_STAFF_LEVEL) return member
-  const { xpModifier } = ROLES[member.role]
-  const mult = (xpModifier ? mods[xpModifier] : 1) * getPersonModifiers(member).xpMult * lesson
-  let next: StaffMember = { ...member, xp: member.xp + STAFF_XP_PER_SECOND * mult * dt }
+  let next: StaffMember = { ...member, xp: member.xp + getXpRate(member, mods, lesson) * dt }
   while (next.level < MAX_STAFF_LEVEL && next.xp >= getXpToNextLevel(next.level)) {
     next = levelUp({ ...next, xp: next.xp - getXpToNextLevel(next.level) })
   }
@@ -117,14 +121,19 @@ function levelUp(member: StaffMember): StaffMember {
   }
 }
 
+/** How much closer to a burnout someone at work gets per second, where 1 is burned out. */
+export const getBurnoutRate = (member: StaffMember, mods: GameModifiers): number =>
+  BURNOUT_RATE *
+  (1 + LOW_MORALE_BURNOUT * (1 - member.morale)) *
+  mods.burnoutRateMult *
+  getPersonModifiers(member).burnoutRateMult
+
 function stepBurnout(member: StaffMember, dt: number, mods: GameModifiers): StaffMember {
   if (!isWorking(member)) {
     const burnout = Math.max(0, member.burnout - BURNOUT_RECOVERY_RATE * dt)
     return { ...member, burnout, burnedOut: member.burnedOut && burnout > BURNOUT_RETURN_LEVEL }
   }
-  const moraleFactor = 1 + LOW_MORALE_BURNOUT * (1 - member.morale)
-  const rate = BURNOUT_RATE * moraleFactor * mods.burnoutRateMult * getPersonModifiers(member).burnoutRateMult
-  const burnout = Math.min(1, member.burnout + rate * dt)
+  const burnout = Math.min(1, member.burnout + getBurnoutRate(member, mods) * dt)
   return { ...member, burnout, burnedOut: burnout >= 1 }
 }
 

@@ -1,0 +1,120 @@
+import { useMemo, useState, type ReactNode } from 'react'
+import { TICKS_PER_DAY } from '../data/config'
+import type { StatGroup, StatsReader, StatView } from '../engine/stats'
+import { useGame } from '../hooks/useGame'
+import { Dialog } from './Dialog'
+import { topicHint } from './hints'
+import { formatStat, formatStatChange } from './statFormat'
+import { Term } from './Term'
+
+const GROUPS: readonly StatGroup[] = ['work', 'person', 'firm']
+
+interface StatsButtonProps {
+  name: string
+  /** All stats of the person. Null if they have left. */
+  read: StatsReader
+  className: string
+}
+
+/** Opens the stats of one person, whatever they work as. */
+export function StatsButton({ name, read, className }: StatsButtonProps) {
+  const [isOpen, setIsOpen] = useState(false)
+  return (
+    <>
+      <button
+        type="button"
+        aria-label={`Stats of ${name}`}
+        {...topicHint('stats')}
+        onClick={() => setIsOpen(true)}
+        className={className}
+      >
+        Stats
+      </button>
+      {isOpen && <StatsWindow name={name} read={read} onClose={() => setIsOpen(false)} />}
+    </>
+  )
+}
+
+interface StatsWindowProps extends Pick<StatsButtonProps, 'name' | 'read'> {
+  onClose: () => void
+}
+
+/** Every stat of one person, what it does, and where each part of it comes from. */
+function StatsWindow({ name, read, onClose }: StatsWindowProps) {
+  const { state } = useGame()
+  // Once per market day is enough, because nothing here changes faster.
+  const day = Math.floor(state.tick / TICKS_PER_DAY)
+  const view = useMemo(() => read(state), [day, name])
+  if (!view) return null
+  return (
+    <Dialog title={`Stats of ${name}`} onClose={onClose}>
+      <div className="flex flex-col gap-6">
+        <p className="text-xs text-muted">
+          Tap a <Term id="stats">stat</Term> to see where it comes from.
+          {view.known < 1 && ` You know ${name} ${Math.floor(view.known * 100)}%, so this is only as far as you know them.`}
+        </p>
+        {GROUPS.map((id) => {
+          const stats = view.stats.filter(({ group }) => group === id)
+          if (stats.length === 0) return null
+          return (
+            <section key={id} aria-label={view.titles[id]}>
+              <h3 className="mb-1 font-semibold">{view.titles[id]}</h3>
+              <ul className="divide-y divide-line border-y border-line">
+                {stats.map((stat) => (
+                  <Stat key={stat.id} stat={stat} />
+                ))}
+              </ul>
+            </section>
+          )
+        })}
+      </div>
+    </Dialog>
+  )
+}
+
+function Stat({ stat }: { stat: StatView }) {
+  const { label, says, unit, start, sources } = stat
+  return (
+    <li>
+      <details className="group">
+        <summary className="cursor-pointer list-none rounded py-2.5 hover:bg-raised [&::-webkit-details-marker]:hidden">
+          <div className="flex items-baseline justify-between gap-4">
+            <span>
+              <span aria-hidden className="mr-2 inline-block text-muted group-open:rotate-90">›</span>
+              {label}
+            </span>
+            <span className="shrink-0 font-semibold tabular-nums">{stat.isLocked ? 'Not yet' : formatStat(stat)}</span>
+          </div>
+          {says && <p className="mt-0.5 pl-4 text-xs text-muted">{says}</p>}
+        </summary>
+        <dl className="mb-3 ml-4 flex flex-col gap-1.5 border-l border-line pl-3 text-xs tabular-nums">
+          {!stat.isLocked && (
+            <Row label={stat.startLabel} note={stat.startNote}>{formatStat({ ...stat, value: start })}</Row>
+          )}
+          {sources.map(({ key, label: name, kind, change, isGood }) => (
+            <Row key={key} label={name} note={kind}>
+              <Change text={formatStatChange(unit, change)} isGood={isGood} />
+            </Row>
+          ))}
+          {sources.length === 0 && <p className="text-muted">Nothing changes it now.</p>}
+        </dl>
+      </details>
+    </li>
+  )
+}
+
+function Change({ text, isGood }: { text: string; isGood: boolean | null }) {
+  if (!/[1-9]/.test(text)) return <span className="text-muted">Hardly anything</span>
+  return <span className={isGood === null ? '' : isGood ? 'text-up' : 'text-down'}>{text}</span>
+}
+
+function Row({ label, note, children }: { label: string; note: string; children: ReactNode }) {
+  return (
+    <div className="flex items-baseline justify-between gap-4">
+      <dt>
+        {label} <span className="text-muted">{note}</span>
+      </dt>
+      <dd className="shrink-0">{children}</dd>
+    </div>
+  )
+}

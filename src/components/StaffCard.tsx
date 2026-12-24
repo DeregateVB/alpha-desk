@@ -20,6 +20,7 @@ import {
   type StaffView,
   type TraderDeskView,
 } from '../engine/selectors'
+import { getStatsView } from '../engine/stats'
 import type { LookView } from '../engine/looks'
 import { gameStore } from '../engine/store'
 import { getTopic } from '../help'
@@ -36,6 +37,7 @@ import { Potential } from './Potential'
 import { SkillBars } from './SkillBars'
 import { SkillTree } from './SkillTree'
 import { Sprite } from './Sprite'
+import { StatsButton } from './StatsWindow'
 import { Term } from './Term'
 import { Traits } from './Traits'
 
@@ -57,9 +59,9 @@ export function StaffCard({ member, options }: StaffCardProps) {
   const status = STATUS[member.status]
   return (
     <li className="flex flex-col gap-4 rounded border border-line bg-panel p-4 text-sm">
-      <div className="flex items-start gap-3">
+      <div className="flex flex-wrap items-start gap-3">
         <Sprite id={member.spriteId} state={member.spriteState} size={56} />
-        <div className="min-w-0 grow">
+        <div className="min-w-40 flex-1">
           <h3 className="font-semibold">{member.name}</h3>
           <div className="text-xs text-muted">
             <Term id={getTopic(member.role)?.id}>{member.title}</Term>, <Term id="level">level {member.level}</Term>
@@ -71,6 +73,7 @@ export function StaffCard({ member, options }: StaffCardProps) {
           <div className={`text-xs ${status.className}`}>{status.text}</div>
         </div>
         <div className="flex shrink-0 gap-2">
+          <StatsButton name={member.name} read={(state, more) => getStatsView(state, member.id, more)} className={BUTTON} />
           <RestToggle member={member} />
           <FireButton member={member} />
         </div>
@@ -112,6 +115,7 @@ export function StaffCard({ member, options }: StaffCardProps) {
       <SkillTree
         name={member.name}
         tree={member.skillTree}
+        stats={(state, more) => getStatsView(state, member.id, more)}
         onLearn={(id, step) => gameStore.dispatch((s) => learnSkill(s, member.id, id, step))}
         onReset={(id) => gameStore.dispatch((s) => resetSkillBranch(s, member.id, id))}
         onPlan={(plan) => gameStore.dispatch((s) => setSkillPlan(s, member.id, plan))}

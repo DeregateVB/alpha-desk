@@ -11,6 +11,7 @@ import {
   setSupplier,
   takeOverCompany,
 } from '../engine/actions'
+import { getManagerStatsView } from '../engine/companyStats'
 import { gameStore, type GameSnapshot } from '../engine/store'
 import {
   getGroupView,
@@ -40,6 +41,7 @@ import { hint } from './hints'
 import { Meter } from './Meter'
 import { Section } from './Section'
 import { SkillTree, STATUS_LABELS } from './SkillTree'
+import { StatsButton } from './StatsWindow'
 import { Term } from './Term'
 import { Traits } from './Traits'
 
@@ -158,11 +160,13 @@ function Subsidiary({ company }: { company: SubsidiaryView }) {
         </div>
         <div className="min-w-0 rounded border border-line bg-panel p-4">
           <h3 className="mb-2 text-sm font-semibold"><Term id="ceo">CEO</Term>: {ceo.name}</h3>
+          <div className="mb-2"><StatsOf companyId={id} postId={null} person={ceo} /></div>
           <Person person={ceo} note={company.style} />
           <div className="mt-2">
             <SkillTree
               name={ceo.name}
               tree={ceo.skillTree}
+              stats={(state, more) => getManagerStatsView(state, id, null, more)}
               onLearn={(branch, step) => gameStore.dispatch((s) => learnCeoSkill(s, id, branch, step))}
               onReset={(branch) => gameStore.dispatch((s) => resetCeoSkillBranch(s, id, branch))}
               onPlan={(plan) => gameStore.dispatch((s) => setCeoSkillPlan(s, id, plan))}
@@ -182,7 +186,10 @@ function Subsidiary({ company }: { company: SubsidiaryView }) {
             <p className="mt-1 mb-2 text-xs text-muted">{post.description}</p>
             {post.person ? (
               <>
-                <div className="mb-2 text-sm">{post.person.name}</div>
+                <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-sm">
+                  {post.person.name}
+                  <StatsOf companyId={id} postId={post.id} person={post.person} />
+                </div>
                 <Person person={post.person} />
                 <Learned person={post.person} />
               </>
@@ -197,6 +204,21 @@ function Subsidiary({ company }: { company: SubsidiaryView }) {
     </Section>
   )
 }
+
+interface StatsOfProps {
+  companyId: string
+  /** Null for the CEO. */
+  postId: string | null
+  person: ManagerView
+}
+
+const StatsOf = ({ companyId, postId, person }: StatsOfProps) => (
+  <StatsButton
+    name={person.name}
+    read={(state, more) => getManagerStatsView(state, companyId, postId, more)}
+    className={BUTTON}
+  />
+)
 
 function Person({ person, note }: { person: ManagerView; note?: string }) {
   const { skill, wageAnnual, level, progress } = person

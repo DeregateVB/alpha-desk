@@ -38,6 +38,10 @@ export const getOfficeManager = (state: GameState): StaffMember | undefined =>
 export const getCleaningCosts = (state: GameState): number =>
   isFeatureOn('cleanliness') ? state.office.housekeeping.cleaners * CLEANER_WAGE_PER_MINUTE : 0
 
+/** How many people one cleaner cleans up after under this manager. */
+export const getPeoplePerCleaner = (manager: StaffMember): number =>
+  PEOPLE_PER_CLEANER * getOutput(manager) * getPersonModifiers(manager).cleaningMult
+
 /** Where this many cleaners bring the office in the end. */
 export function getCleanlinessGoal(
   people: number,
@@ -47,9 +51,7 @@ export function getCleanlinessGoal(
   if (people === 0) return 1
   const alone = USUAL_CLEANLINESS * Math.min(1, SELF_CLEANING_TEAM / people)
   if (!manager) return alone
-  const perCleaner =
-    PEOPLE_PER_CLEANER * getOutput(manager) * getPersonModifiers(manager).cleaningMult
-  return alone + (1 - alone) * Math.min(1, (cleaners * perCleaner) / people)
+  return alone + (1 - alone) * Math.min(1, (cleaners * getPeoplePerCleaner(manager)) / people)
 }
 
 export function getCleanlinessModifiers(state: GameState): Partial<GameModifiers> {

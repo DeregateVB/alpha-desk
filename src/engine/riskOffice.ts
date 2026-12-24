@@ -60,6 +60,10 @@ export const getRiskOfficer = (state: GameState, accountId: AccountId): StaffMem
 const getVolatility = (def: AssetDefinition): number =>
   def.kind === 'stock' ? def.volatility : MARKET_VOLATILITY
 
+/** The part of an account that this officer allows in one asset with normal swings. */
+export const getAssetLimit = (officer: StaffMember): number =>
+  readCurve(RISK_LIMIT, getEffectiveness(officer) * MAX_SKILL) / getPersonModifiers(officer).cautionMult
+
 /** Money that the traders of an account may still put into one asset. No officer, no limit. */
 export function getRoomReader(
   state: GameState,
@@ -68,10 +72,7 @@ export function getRoomReader(
   const account = getAccount(state, accountId)
   const officer = getRiskOfficer(state, accountId)
   if (!account || !officer) return () => Infinity
-  const share =
-    readCurve(RISK_LIMIT, getEffectiveness(officer) * MAX_SKILL) /
-    getPersonModifiers(officer).cautionMult
-  const limit = share * getAccountWorth(state, account)
+  const limit = getAssetLimit(officer) * getAccountWorth(state, account)
   return (def) => {
     const shares = state.desk.positions.reduce(
       (sum, p) => sum + (p.accountId === accountId && p.assetId === def.id ? p.shares : 0),
@@ -110,6 +111,10 @@ export function checkOrder(
   return { state: { ...state, rngState, risk: { ...state.risk, refused } }, isRefused: true }
 }
 
+/** How long nobody may buy what this officer closed. */
+export const getStopDays = (officer: StaffMember): number =>
+  RISK_STOP_DAYS * getPersonModifiers(officer).stopDaysMult
+
 interface StopChoice {
   state: GameState
   /** Null if nothing has to go. */
@@ -127,7 +132,7 @@ export function findStop(
   const isReview = state.tick % (RISK_REVIEW_DAYS * TICKS_PER_DAY) === 0
   if (!isReview || !account || !officer || !canDo(officer, 'stopTrades')) return { state, position: null }
   const worth = Math.max(1, getAccountWorth(state, account))
-  const { cautionMult, stopDaysMult } = getPersonModifiers(officer)
+  const { cautionMult } = getPersonModifiers(officer)
 
   const priceOf = (assetId: AssetId) => state.assets[assetId]?.price ?? 0
   const positions = state.desk.positions.filter((position) => position.accountId === accountId)
@@ -167,7 +172,7 @@ export function findStop(
     next = moment.state
     if (moment.happens) return { state: next, position: null }
   }
-  const days = RISK_STOP_DAYS * stopDaysMult
+  const days = getStopDays(officer)
   return { state: forbid(next, accountId, picked.choice.assetId, officer.id, days), position: picked.choice }
 }
 

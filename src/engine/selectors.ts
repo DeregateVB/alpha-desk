@@ -98,7 +98,7 @@ import { getAssignments, getFocusReason, hasFocus } from './focus'
 import { getKnownFields, type KnownField } from './knowledge'
 import { getSalary } from './person'
 import { getFreeHolding, getPositions } from './positions'
-import { getHrManager, getInsight, getInsightShare } from './insight'
+import { asKnown, getHrManager, getInsight, getInsightShare } from './insight'
 import { getPotentialGuess, type PotentialGuess } from './potential'
 import { getJobSeekers } from './recruits'
 import { getRescueDebt, getRescueOffer, type RescueOffer } from './rescue'
@@ -975,7 +975,9 @@ function getGrowthView({ staff }: GameState, member: StaffMember): GrowthView {
 }
 
 function getStaffView(state: GameState, member: StaffMember): StaffView {
-  const desk = canDo(member, 'trade') ? getTraderDeskView(state, member) : null
+  // What they earned is real. What they can do is only as far as the player knows them.
+  const shown = asKnown(state, member)
+  const desk = canDo(member, 'trade') ? getTraderDeskView(state, shown) : null
   const archetype = ARCHETYPES_BY_ID.get(member.archetypeId)
   const { record } = member
   const netAlpha = record.grossAlpha - record.tradingCosts
@@ -997,7 +999,7 @@ function getStaffView(state: GameState, member: StaffMember): StaffView {
     status,
     level: member.level,
     xpShare: member.level < MAX_STAFF_LEVEL ? member.xp / getXpToNextLevel(member.level) : null,
-    growth: getGrowthView(state, member),
+    growth: getGrowthView(state, shown),
     skills: getSkillViews(member),
     traits: getTraitsView(state, member),
     potential: getPotentialGuess(member, getInsightShare(state, member.id)),
@@ -1062,20 +1064,21 @@ const POST_REPORTS: Partial<
 }
 
 /** Every bonus the UI shows, in order. Dormant ones feed systems not in the game yet. */
-const BONUS_INFO: readonly {
+export const BONUS_INFO: readonly {
   key: keyof GameModifiers
   label: string
   inSeconds?: boolean
   /** A plain sum instead of a factor. */
   isOffset?: boolean
+  isLessBetter?: boolean
   dormant?: boolean
 }[] = [
-  { key: 'slippageMult', label: 'Slippage' },
-  { key: 'feeMult', label: 'Fees' },
+  { key: 'slippageMult', label: 'Slippage', isLessBetter: true },
+  { key: 'feeMult', label: 'Fees', isLessBetter: true },
   { key: 'dividendYieldMult', label: 'Dividends' },
   { key: 'traderXpMult', label: 'Trader XP' },
   { key: 'analystXpMult', label: 'Analyst XP' },
-  { key: 'burnoutRateMult', label: 'Burnout speed' },
+  { key: 'burnoutRateMult', label: 'Burnout speed', isLessBetter: true },
   { key: 'moraleOffset', label: 'Morale', isOffset: true },
   { key: 'automationTickSpeedMult', label: 'Automation speed' },
   { key: 'macroLeadTimeTicks', label: 'Macro warning', inSeconds: true },
@@ -1106,7 +1109,7 @@ const PERSON_BONUS_LABELS: Readonly<Record<keyof PersonModifiers, string>> = {
 }
 
 /** Bonuses for a factory, in the order the UI shows them. */
-const FACTORY_BONUS_LABELS: Readonly<Record<keyof FactoryModifiers, string>> = {
+export const FACTORY_BONUS_LABELS: Readonly<Record<keyof FactoryModifiers, string>> = {
   growthMult: 'Growth it can take',
   wordOfMouthMult: 'New customers',
   buildTimeMult: 'Time to build',
@@ -1127,7 +1130,7 @@ const FACTORY_BONUS_LABELS: Readonly<Record<keyof FactoryModifiers, string>> = {
 }
 
 /** Bonuses for a subsidiary, in the order the UI shows them. */
-const COMPANY_BONUS_LABELS: Readonly<Record<keyof CompanyModifiers, string>> = {
+export const COMPANY_BONUS_LABELS: Readonly<Record<keyof CompanyModifiers, string>> = {
   costMult: 'Costs',
   growthMult: 'Growth it can take',
   researchPriceMult: 'Cost of research',

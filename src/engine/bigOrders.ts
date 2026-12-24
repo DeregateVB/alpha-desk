@@ -74,7 +74,7 @@ export function getPlantDay(company: CompanyState, factory: FactoryState, site: 
   // Lines that run slowly for want of orders speed up again.
   const full = now * Math.max(1, 1 / factory.pace)
   const leader = getShiftLeader(site)
-  return { usual, spare: full - usual, shift: leader ? full * readCurve(SHIFT_OUTPUT, leader.skill) : 0 }
+  return { usual, spare: full - usual, shift: leader ? full * getShiftOutput(leader) : 0 }
 }
 
 type Terms = Pick<BigOrder, 'amount' | 'profitShare'>
@@ -107,6 +107,12 @@ function pickCustomer(state: GameState, ownId: string, goodId: string, rngState:
 const pickFrom = (values: readonly number[], roll: number): number =>
   values[Math.floor(roll * values.length)] ?? 0
 
+/** Chance per market day that a manager finds customers for one. */
+export const getBigOrderChance = ({ skill }: KeyPerson): number => readCurve(BIG_ORDER_CHANCE, skill)
+
+/** What an extra shift adds, as a share of what the lines make. */
+export const getShiftOutput = ({ skill }: KeyPerson): number => readCurve(SHIFT_OUTPUT, skill)
+
 /** Now and then a manager finds customers, and agrees with one of them if it looks worth it. */
 function findOrder(
   state: GameState,
@@ -117,7 +123,7 @@ function findOrder(
   const { manager } = site.team
   if (!manager || !canDo(manager, 'bigOrder')) return { order: null, rngState }
   const luck = nextUniform(rngState)
-  if (luck.value >= readCurve(BIG_ORDER_CHANCE, manager.skill)) return { order: null, rngState: luck.rngState }
+  if (luck.value >= getBigOrderChance(manager)) return { order: null, rngState: luck.rngState }
   const day = getPlantDay(company, factory, site)
   const plan = { ...day, shift: day.shift * SHIFT_RELIANCE }
   const { goodId, netMargin } = getSiteBranch(factory, site)
