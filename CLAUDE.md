@@ -125,7 +125,7 @@ Engine functions are pure: they return a new state and never mutate the one they
 | `src/engine/briefing.ts`, `briefingView.ts` | The report for a player who comes back: when it opens and what it compares with, and what it says |
 | `src/engine/afk.ts` | AFK mode: what goes on while the player is away, and what it brings |
 | `src/engine/devMode.ts` | Dev mode, and the speeds that the player can pick |
-| `src/engine/tabNotes.ts` | The number next to the name of a tab: who waits there for the player |
+| `src/engine/tabNotes.ts` | The number next to the name of a tab or subtab: what waits there for the player |
 | `src/engine/worlds.ts` | Which worlds and tabs there are, and which tab belongs where |
 | `src/engine/switches.ts`, `switchList.ts` | Turns features and single entries off, and the names of all that can be |
 | `src/engine/tips.ts` | Analysts who follow the news: early tips, opinions and rumours |
@@ -258,9 +258,9 @@ Peter's rule: the whole game has one rhythm, and a new feature must not mean tun
 
 **Layout.** Peter's rule: nobody should scroll through a whole tab to find something, and every screen has to work on a phone, a small laptop (1280 x 720) and a large monitor.
 
-- A tab with more than about one screen has `pages` in `TABS`, its subtabs, but only where a player would look for them apart. The tab gets `navigation` and shows the open one, as `PAGES` in `StaffTab.tsx` does. `openTab(id, { page, picked })` sends the player to the exact place.
-- `TabStrip` is every row of tabs, on each level (`look`). `waiting` is the small number for what needs the player.
-- `ListDetail` is a short list with the details beside it. A phone shows one of the two, with a way back. The row holds the numbers that people compare.
+- A tab with more than about one screen has `pages` in `TABS`, its subtabs, but only where a player would look for them apart. Its screen is a `<TabPages>` with one function per page, and the compiler finds a missing one. A page can have its own `feature` and `worlds`. `openTab(id, { page, picked })` sends the player to the exact place.
+- `TabStrip` is every row of tabs, on each level (`look`). `waiting` is the small number for what needs the player. It comes from `NOTES` in `tabNotes.ts`, where something new that waits is one entry.
+- `ListDetail` is a short list with the details beside it. A phone shows one of the two, with a way back. The row holds the numbers that people compare, usually as a `<Row>`. A long list goes through `cutList`.
 - A person is one card with `PARTS` in `StaffCard.tsx`. A new part is one entry there. On a wide screen (`WIDE_SCREEN` in `layout.ts`) the trades move into a third column.
 - Inside a card, use container queries such as `@3xl:`, because the same card is narrow on a phone and wide on a monitor.
 - `Open...` components, such as `OpenSkillTree`, are for a page of their own, and the ones without it fold up inside a card that has much else.
@@ -542,7 +542,7 @@ Every company runs on the same model: the player's own, a subsidiary, a supplier
 - `goPublic` moves no money. The caller does, as `listOwnCompany` shows. `floatShare` is the part of the shares that can be traded, and all of them if it is missing.
 - `processFoundings` calls `goPublic` for a background company that is large and sound.
 - The player's main company never closes by itself.
-- A game starts with more than 170 stocks. The market tab shows a page at a time, and an order of its list is one entry in `MARKET_SORTS`. Lists of assets in a form use `AssetOptions`, which draws them only when the listings change.
+- A game starts with more than 170 stocks. The market tab shows some at a time, and an order of its list is one entry in `MARKET_SORTS`, with its number for the row in `SORT_FIGURES`. Lists of assets in a form use `AssetOptions`, which draws them only when the listings change.
 
 **Many companies.** Plan for a thousand and more. Look at all of them once and remember the result, as `getBestOffers` does, and never loop over all companies for each company. Measured on 2026-12-23: 1,000 companies with officers and workers take 4.5 ms per market day and 0.5 MB in the save, 5,000 take 25 ms and 2 MB. Browsers allow about 5 MB.
 
@@ -1060,7 +1060,7 @@ Peter's rule: everything gets a hint on hover and a page in the wiki that also t
 
 ## How to add things
 
-**Tab.** Append to `TABS` in `src/data/tabs.ts` with its `worlds`, and add its screen to `SCREENS` in `src/components/screens.tsx`. To remove one, delete both, and what the compiler then finds.
+**Tab.** Append to `TABS` in `src/data/tabs.ts` with its `worlds`, and add its screen to `SCREENS` in `src/components/screens.tsx`. To remove one, delete both, and what the compiler then finds. A subtab is an entry in `pages` of its tab and a function in its `<TabPages>`.
 
 **Feature.** Append it to `FEATURES`, then ask for it as described in "Switches". A new registry gets a word in `SwitchKind` and a group in `SWITCH_GROUPS`.
 

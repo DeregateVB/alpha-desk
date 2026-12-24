@@ -10,7 +10,6 @@ import { getFirmPathView, type FirmPathView, type GoalView } from '../engine/fir
 import { getJobProgress, type JobProgress } from '../engine/jobProgress'
 import type { TradeView } from '../engine/selectors'
 import { gameStore, type GameSnapshot } from '../engine/store'
-import { getPages } from '../engine/worlds'
 import type { GameState } from '../types/game'
 import { ConfirmButton } from './ConfirmButton'
 import { DeskTrades } from './DeskTrades'
@@ -23,12 +22,14 @@ import {
   formatSigned,
   formatWholeMoney,
 } from './format'
+import { FundPage } from './FundPage'
 import { ListDetail } from './ListDetail'
 import { Meter } from './Meter'
 import { OpenTrades } from './OpenTrades'
+import { Row } from './Row'
 import type { Navigation } from './screens'
 import { Section } from './Section'
-import { TabStrip } from './TabStrip'
+import { TabPages } from './TabPages'
 import { Term } from './Term'
 
 const BUTTON = 'rounded border border-line px-3 py-1.5 text-xs hover:bg-raised'
@@ -41,41 +42,37 @@ interface FirmTabProps {
   navigation: Navigation
 }
 
-/** How far the trading firm has come, what comes next, and its clients. */
-export function FirmTab({ snapshot, navigation: { pageId, openTab, pickedId, pick } }: FirmTabProps) {
-  const path = getFirmPathView(snapshot.state)
-  const clients = getClientsView(snapshot.state)
-  const isClients = pageId === 'clients'
+/** How far the trading firm has come and what comes next, its clients and its fund. */
+export function FirmTab({ snapshot, navigation }: FirmTabProps) {
+  const { pickedId, pick } = navigation
+  const { state } = snapshot
   return (
-    <>
-      <div className="mb-4">
-        <TabStrip
-          label="My firm"
-          look="page"
-          tabs={getPages('firm').map((page) =>
-            page.id === 'clients' && clients?.hasTrader
-              ? { ...page, waiting: clients.offers.length, note: 'clients wait for an answer' }
-              : page,
-          )}
-          open={isClients ? 'clients' : 'goals'}
-          onOpen={(page) => openTab('firm', { page })}
-        />
-      </div>
-      {!isClients && (
-        <div className="flex flex-col gap-6">
-          <Stage path={path} />
-          <Milestones path={path} />
-        </div>
-      )}
-      {isClients &&
-        (clients ? (
-          <Clients view={clients} snapshot={snapshot} pickedId={pickedId} onPick={pick} />
-        ) : (
-          <p className="text-sm text-muted">Nobody knows your firm yet. Clients come from the second stage on.</p>
-        ))}
-    </>
+    <TabPages
+      tabId="firm"
+      snapshot={snapshot}
+      navigation={navigation}
+      pages={{
+        goals: () => <Goals path={getFirmPathView(state)} />,
+        clients: () => {
+          const view = getClientsView(state)
+          return view ? (
+            <Clients view={view} state={state} pickedId={pickedId} onPick={pick} />
+          ) : (
+            <p className="text-sm text-muted">Nobody knows your firm yet. Clients come from the second stage on.</p>
+          )
+        },
+        fund: () => <FundPage state={state} />,
+      }}
+    />
   )
 }
+
+const Goals = ({ path }: { path: FirmPathView }) => (
+  <div className="flex flex-col gap-6">
+    <Stage path={path} />
+    <Milestones path={path} />
+  </div>
+)
 
 function Signed({ value }: { value: number }) {
   const { text, className } = formatSigned(value, (abs) => formatPercent(abs, 1))
@@ -176,12 +173,12 @@ type ClientEntry = { id: string } & ({ job: ClientJobView } | { offer: ClientOff
 
 interface ClientsProps {
   view: ClientsView
-  snapshot: GameSnapshot
+  state: GameState
   pickedId: string | null
   onPick: (id: string | null) => void
 }
 
-function Clients({ view, snapshot, pickedId, onPick }: ClientsProps) {
+function Clients({ view, state, pickedId, onPick }: ClientsProps) {
   const entries: ClientEntry[] = [
     ...view.jobs.map((job) => ({ id: `client-${job.id}`, job })),
     ...view.offers.map((offer) => ({ id: `client-${offer.id}`, offer })),
@@ -193,7 +190,6 @@ function Clients({ view, snapshot, pickedId, onPick }: ClientsProps) {
         analysts, and leaves their own trades waiting. If the client gets what they asked for, they
         pay. If not, you get nothing and the next client takes longer to come.
       </Explain>
-      <p role="alert" className="min-h-4 text-xs text-down">{snapshot.error}</p>
       {entries.length > 0 ? (
         <ListDetail
           label="Clients"
@@ -204,7 +200,7 @@ function Clients({ view, snapshot, pickedId, onPick }: ClientsProps) {
           row={(entry) => ('job' in entry ? <JobRow job={entry.job} /> : <OfferRow offer={entry.offer} />)}
           detail={(entry) =>
             'job' in entry ? (
-              <Job job={entry.job} state={snapshot.state} />
+              <Job job={entry.job} state={state} />
             ) : (
               <Offer key={entry.id} offer={entry.offer} hasTrader={view.hasTrader} />
             )
@@ -217,28 +213,6 @@ function Clients({ view, snapshot, pickedId, onPick }: ClientsProps) {
       )}
       <Results view={view} />
     </>
-  )
-}
-
-interface RowProps {
-  title: string
-  value: ReactNode
-  note: string
-  end: ReactNode
-}
-
-function Row({ title, value, note, end }: RowProps) {
-  return (
-    <span className="tabular-nums">
-      <span className="flex justify-between gap-2">
-        <span className="truncate font-semibold">{title}</span>
-        <span className="shrink-0">{value}</span>
-      </span>
-      <span className="flex justify-between gap-2 text-muted">
-        <span className="truncate">{note}</span>
-        <span className="shrink-0">{end}</span>
-      </span>
-    </span>
   )
 }
 

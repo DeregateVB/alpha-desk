@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import type { CompanyFact, CompanyPage, GoodView, QualityView } from '../engine/companyPage'
+import { useKept } from '../hooks/useKept'
 import { CompanyLink } from './CompanyLink'
 import { Fact } from './Fact'
 import {
@@ -14,8 +15,10 @@ import {
 import { yearlyToGrowth } from '../engine/realTime'
 import { hint } from './hints'
 import { NewsCard, PastNewsList } from './NewsTab'
+import { Section } from './Section'
 import { Sparkline } from './Sparkline'
 import { Sprite } from './Sprite'
+import { TabStrip } from './TabStrip'
 import { Term } from './Term'
 
 interface SectionProps {
@@ -23,29 +26,23 @@ interface SectionProps {
   onOpen: (id: string) => void
 }
 
-interface PageSection {
-  id: string
-  title: string
-  wide?: boolean
-  render: (props: SectionProps) => ReactNode
-}
-
-/** The blocks of the page, in order. Append or delete one, and nothing else changes. */
-const SECTIONS: readonly PageSection[] = [
-  { id: 'figures', title: 'Key figures', wide: true, render: Figures },
-  { id: 'products', title: 'What it makes', render: Products },
-  { id: 'inputs', title: 'What it buys', render: Inputs },
-  { id: 'news', title: 'News', render: News },
-  { id: 'sector', title: 'Its sector by size', render: Sector },
+/** The parts of the page, in order. Append or delete one, and nothing else changes. */
+const SECTIONS: readonly { id: string; label: string; render: (props: SectionProps) => ReactNode }[] = [
+  { id: 'figures', label: 'Key figures', render: Figures },
+  { id: 'goods', label: 'Makes and buys', render: Goods },
+  { id: 'news', label: 'News', render: News },
+  { id: 'sector', label: 'Its sector by size', render: Sector },
 ]
 
 export function CompanyPageView({ page, onOpen }: SectionProps) {
+  const [sectionId, setSectionId] = useKept<string>('company-page', 'figures')
+  const { id: open, render: Content } = SECTIONS.find(({ id }) => id === sectionId) ?? { id: 'figures', render: Figures }
   const { entry, position } = page
   const change = formatSigned(page.change, formatPercent)
   const pnl = position && formatSigned(position.unrealizedPnl, formatMoney)
   return (
     <article aria-labelledby="company-name">
-      <header className="mb-6 flex flex-wrap items-center gap-x-8 gap-y-4">
+      <header className="mb-4 flex flex-wrap items-center gap-x-8 gap-y-4">
         <div className="flex items-center gap-4">
           <Sprite id={entry.spriteId} size={56} />
           <div>
@@ -71,13 +68,9 @@ export function CompanyPageView({ page, onOpen }: SectionProps) {
           </div>
         )}
       </header>
-      <div className="grid gap-x-10 gap-y-8 lg:grid-cols-2">
-        {SECTIONS.map(({ id, title, wide, render: Content }) => (
-          <section key={id} aria-labelledby={`company-${id}`} className={wide ? 'lg:col-span-2' : ''}>
-            <h3 id={`company-${id}`} className="mb-3 text-sm font-semibold">{title}</h3>
-            <Content page={page} onOpen={onOpen} />
-          </section>
-        ))}
+      <TabStrip label={entry.name} look="part" tabs={SECTIONS} open={open} onOpen={setSectionId} />
+      <div className="pt-4">
+        <Content page={page} onOpen={onOpen} />
       </div>
     </article>
   )
@@ -108,6 +101,15 @@ function Figures({ page }: SectionProps) {
         </div>
       ))}
     </dl>
+  )
+}
+
+function Goods(props: SectionProps) {
+  return (
+    <div className="grid gap-x-10 gap-y-8 lg:grid-cols-2">
+      <Section title="What it makes"><Products {...props} /></Section>
+      <Section title="What it buys"><Inputs {...props} /></Section>
+    </div>
   )
 }
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { TABS, WORLDS } from '../src/data/tabs'
+import { TABS, WORLDS, type WorldId } from '../src/data/tabs'
 import { findWorld, getPages, getTabs } from '../src/engine/worlds'
 import { withCompany } from './helpers'
 
@@ -26,11 +26,17 @@ describe('the two worlds', () => {
   })
 
   it('have subtabs with ids of their own', () => {
-    expect(getPages('staff').length).toBeGreaterThan(1)
-    expect(getPages('wiki')).toEqual([])
+    expect(getPages('staff', 'firm').length).toBeGreaterThan(1)
+    expect(getPages('wiki', 'firm')).toEqual([])
     for (const { id } of TABS) {
-      const pages = getPages(id).map((page: { id: string }) => page.id)
+      const pages = getPages(id, 'firm').map((page: { id: string }) => page.id)
       expect(new Set(pages).size).toBe(pages.length)
     }
+  })
+
+  it('hide a subtab that belongs to the other one', () => {
+    const early = (world: WorldId) => getPages('news', world).some(({ id }) => id === 'early')
+    expect(early('firm')).toBe(true)
+    expect(early('company')).toBe(false)
   })
 })

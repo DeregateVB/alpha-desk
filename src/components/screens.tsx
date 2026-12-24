@@ -7,8 +7,6 @@ import { AutomationTab } from './AutomationTab'
 import { CompaniesTab } from './CompaniesTab'
 import { FactoryTab } from './FactoryTab'
 import { FirmTab } from './FirmTab'
-import { FundTab } from './FundTab'
-import { GemsTab } from './GemsTab'
 import { MarketTab } from './MarketTab'
 import { MaterialsTab } from './MaterialsTab'
 import { NewsTab } from './NewsTab'
@@ -48,13 +46,11 @@ export interface Navigation {
 
 /** What each tab of `data/tabs.ts` shows. */
 export const SCREENS: Record<TabId, (snapshot: GameSnapshot, navigation: Navigation) => ReactNode> = {
-  market: (snapshot, { openCompany }) => <MarketTab snapshot={snapshot} onOpenCompany={openCompany} />,
+  market: (snapshot, navigation) => <MarketTab snapshot={snapshot} navigation={navigation} />,
   firm: (snapshot, navigation) => <FirmTab snapshot={snapshot} navigation={navigation} />,
-  gems: (snapshot) => <GemsTab snapshot={snapshot} />,
-  fund: (snapshot) => <FundTab snapshot={snapshot} />,
   staff: (snapshot, navigation) => <StaffTab snapshot={snapshot} navigation={navigation} />,
-  automation: (snapshot) => <AutomationTab snapshot={snapshot} />,
-  office: (snapshot) => <OfficeTab snapshot={snapshot} />,
+  automation: (snapshot, navigation) => <AutomationTab snapshot={snapshot} navigation={navigation} />,
+  office: (snapshot, navigation) => <OfficeTab snapshot={snapshot} navigation={navigation} />,
   factory: (snapshot, { openCompany }) => <FactoryTab snapshot={snapshot} onOpenCompany={openCompany} />,
   team: (snapshot) => <TeamTab snapshot={snapshot} />,
   subsidiaries: (snapshot) => <SubsidiariesTab snapshot={snapshot} />,
@@ -62,7 +58,7 @@ export const SCREENS: Record<TabId, (snapshot: GameSnapshot, navigation: Navigat
   companies: (snapshot, { companyId, openCompany }) => (
     <CompaniesTab snapshot={snapshot} companyId={companyId} onOpen={openCompany} />
   ),
-  news: (snapshot, { world }) => <NewsTab snapshot={snapshot} world={world} />,
+  news: (snapshot, navigation) => <NewsTab snapshot={snapshot} navigation={navigation} />,
   wiki: (snapshot, { topicId, openTopic, openTab }) => (
     <WikiTab snapshot={snapshot} topicId={topicId} tabLabels={getTabLabels()} onOpen={openTopic} onOpenTab={openTab} />
   ),

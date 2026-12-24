@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState } from 'react'
 import type { GameSnapshot } from '../engine/store'
 import { getOpenTopics, searchTopics, type TopicId, type WikiTopic } from '../help'
 import type { TabId } from '../data/tabs'
+import type { Place } from './screens'
 
 const HEADING = 'mt-6 mb-2 text-sm font-semibold'
 const LINK = 'text-amber underline underline-offset-2 hover:no-underline'
@@ -12,7 +13,7 @@ interface WikiTabProps {
   topicId: TopicId | null
   tabLabels: Readonly<Partial<Record<TabId, string>>>
   onOpen: (id: TopicId) => void
-  onOpenTab: (id: TabId) => void
+  onOpenTab: (id: TabId, place: Place) => void
 }
 
 /** Explains everything in the game. The texts are in `src/help/`. */
@@ -120,7 +121,7 @@ interface TopicPageProps extends Omit<WikiTabProps, 'topicId'> {
 }
 
 function TopicPage({ topic, topics, snapshot, tabLabels, onOpen, onOpenTab }: TopicPageProps) {
-  const { title, short, more = [], sums = [], list, now, tab, related = [] } = topic
+  const { title, short, more = [], sums = [], list, now, tab, page, related = [] } = topic
   const values = now?.(snapshot.state) ?? []
   const entries = list?.entries() ?? []
   const links = topics.filter(({ id }) => related.includes(id))
@@ -173,7 +174,7 @@ function TopicPage({ topic, topics, snapshot, tabLabels, onOpen, onOpenTab }: To
             <button key={id} type="button" className={LINK} onClick={() => onOpen(id)}>{name}</button>
           ))}
           {tab && (
-            <button type="button" className={LINK} onClick={() => onOpenTab(tab)}>
+            <button type="button" className={LINK} onClick={() => onOpenTab(tab, { page })}>
               Go to {tabLabels[tab]}
             </button>
           )}

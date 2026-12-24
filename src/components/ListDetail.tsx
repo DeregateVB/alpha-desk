@@ -11,6 +11,8 @@ interface ListDetailProps<Item extends { id: string }> {
   onOpen: (id: string | null) => void
   row: (item: Item) => ReactNode
   detail: (item: Item) => ReactNode
+  /** Below the last entry, such as a button for more of them. */
+  more?: ReactNode
 }
 
 /**
@@ -18,7 +20,7 @@ interface ListDetailProps<Item extends { id: string }> {
  * each other. A phone shows the list first, then the one that was tapped, with a way back.
  */
 export function ListDetail<Item extends { id: string }>(props: ListDetailProps<Item>) {
-  const { label, back, items, openId, onOpen, row, detail } = props
+  const { label, back, items, openId, onOpen, row, detail, more } = props
   const picked = items.find(({ id }) => id === openId)
   const shown = picked ?? items[0]
   if (!shown) return null
@@ -44,6 +46,7 @@ export function ListDetail<Item extends { id: string }>(props: ListDetailProps<I
             </button>
           </li>
         ))}
+        {more && <li className="p-2">{more}</li>}
       </ul>
       <div className={`min-w-0 ${picked ? '' : 'max-md:hidden'}`}>
         <button
@@ -56,5 +59,20 @@ export function ListDetail<Item extends { id: string }>(props: ListDetailProps<I
         {detail(shown)}
       </div>
     </div>
+  )
+}
+
+/** The first entries of a long list. The one that is picked is always there. */
+export function cutList<Item extends { id: string }>(items: readonly Item[], limit: number, pickedId: string | null): Item[] {
+  const shown = items.slice(0, limit)
+  const picked = items.slice(limit).find(({ id }) => id === pickedId)
+  return picked ? [...shown, picked] : shown
+}
+
+export function ShowMore({ count, onClick }: { count: number; onClick: () => void }) {
+  return (
+    <button type="button" onClick={onClick} className="w-full rounded border border-line px-3 py-1.5 text-xs hover:bg-raised">
+      Show {count} more
+    </button>
   )
 }

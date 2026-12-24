@@ -246,7 +246,7 @@ const DECISIONS: readonly {
   },
   {
     id: 'finds',
-    place: { tab: 'gems' },
+    place: { tab: 'market', page: 'gems' },
     read: ({ scouting: { finds } }) => {
       if (finds.length === 0) return null
       return finds.length === 1

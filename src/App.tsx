@@ -17,7 +17,7 @@ import { TopHud } from './components/TopHud'
 import { WORLDS, type TabId, type WorldId } from './data/tabs'
 import { getAfkView } from './engine/afk'
 import { isDevMode } from './engine/devMode'
-import { countLearners } from './engine/tabNotes'
+import { getWaiting } from './engine/tabNotes'
 import { findWorld, getPages, getTabs, getWorlds } from './engine/worlds'
 import type { TopicId } from './help'
 import { useGame } from './hooks/useGame'
@@ -40,7 +40,7 @@ export function App() {
   const active = tabs.find(({ id }) => id === lastTabs[world]) ?? tabs[0]
 
   const isHome = active?.id === tabs[0]?.id
-  const pages: readonly { id: string }[] = active ? getPages(active.id) : []
+  const pages: readonly { id: string }[] = active ? getPages(active.id, world) : []
   const pageId = pages.find(({ id }) => id === lastPages[active?.id ?? 'wiki'])?.id ?? pages[0]?.id ?? null
   const pickKey = `${active?.id}/${pageId}`
   const pickedId = picks[pickKey] ?? null
@@ -83,11 +83,7 @@ export function App() {
           <TabStrip
             label="Sections"
             look="main"
-            tabs={tabs.map(({ id, label }) => {
-              const waiting = countLearners(id, snapshot.state)
-              const people = waiting === 1 ? 'person has' : 'people have'
-              return { id, label, waiting, note: `${waiting} ${people} skill points to spend` }
-            })}
+            tabs={tabs.map(({ id, label }) => ({ id, label, ...getWaiting(snapshot.state, id) }))}
             open={active?.id}
             onOpen={(id) => openTab(id)}
           />
@@ -100,7 +96,7 @@ export function App() {
         <SavingsList snapshot={snapshot} world={world} />
         {world === 'firm' && (
           <>
-            <FindNotice snapshot={snapshot} onOpen={() => openTab('gems')} />
+            <FindNotice snapshot={snapshot} onOpen={() => openTab('market', { page: 'gems' })} />
             <RescueBanner snapshot={snapshot} />
             <FirstHire snapshot={snapshot} />
           </>

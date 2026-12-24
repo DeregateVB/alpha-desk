@@ -21,7 +21,7 @@ export function Explain({ id, children }: ExplainProps) {
         <span aria-hidden className={`mr-1.5 inline-block ${isOpen ? 'rotate-90' : ''}`}>›</span>
         How this works
       </button>
-      {isOpen && <p className="max-w-prose">{children}</p>}
+      {isOpen && <p className="max-w-[110ch]">{children}</p>}
     </div>
   )
 }

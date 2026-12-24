@@ -1,5 +1,4 @@
-import { useState, type ReactNode } from 'react'
-import type { PageId } from '../data/tabs'
+import { useState } from 'react'
 import { hireStaff } from '../engine/actions'
 import { filterCandidates, fitToOptions, getAskedSkills, getFilterOptions, NO_FILTER } from '../engine/candidateFilter'
 import {
@@ -9,8 +8,6 @@ import {
   type StaffTabView,
 } from '../engine/selectors'
 import { gameStore, type GameSnapshot } from '../engine/store'
-import { countLearners } from '../engine/tabNotes'
-import { getPages } from '../engine/worlds'
 import { getTopic } from '../help'
 import { useKept } from '../hooks/useKept'
 import type { StaffRole } from '../types/game'
@@ -27,6 +24,7 @@ import type { Navigation } from './screens'
 import { SkillBars } from './SkillBars'
 import { Sprite } from './Sprite'
 import { StaffCard, StaffRow, type StaffPartId } from './StaffCard'
+import { TabPages } from './TabPages'
 import { TabStrip } from './TabStrip'
 import { Term } from './Term'
 import { Traits } from './Traits'
@@ -37,51 +35,39 @@ interface PageProps {
   onPick: (id: string | null) => void
 }
 
-/** What each subtab shows. */
-const PAGES: Record<PageId<'staff'>, (props: PageProps) => ReactNode> = {
-  team: Team,
-  trades: ({ view }) => <DeskTrades trades={view.trades} showTrader />,
-  hire: Hire,
-  money: ({ view }) => (
-    <div className="grid items-start gap-4 lg:grid-cols-2">
-      <TeamSummary view={view} />
-      <CashReserve view={view.reserve} />
-    </div>
-  ),
-}
-
 interface StaffTabProps {
   snapshot: GameSnapshot
   navigation: Navigation
 }
 
-export function StaffTab({ snapshot, navigation: { pageId, openTab, pickedId, pick } }: StaffTabProps) {
+export function StaffTab({ snapshot, navigation }: StaffTabProps) {
+  const { pickedId, pick } = navigation
   const view = getStaffTabView(snapshot.state)
-  const pages = getPages('staff')
-  const open = pages.find(({ id }) => id === pageId)?.id ?? 'team'
-  const Page = PAGES[open]
-  const waiting: Partial<Record<PageId<'staff'>, number>> = {
-    team: countLearners('staff', snapshot.state),
-  }
   const result = formatSigned(view.openResult, formatWholeMoney)
+  const props = { view, pickedId, onPick: pick }
   return (
-    <>
-      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
-        <TabStrip
-          label="Staff"
-          look="page"
-          tabs={pages.map((page) => ({ ...page, waiting: waiting[page.id] }))}
-          open={open}
-          onOpen={(page) => openTab('staff', { page })}
-        />
+    <TabPages
+      tabId="staff"
+      snapshot={snapshot}
+      navigation={navigation}
+      aside={
         <p className="text-xs text-muted tabular-nums">
           {view.members.length} of {view.slots} seats, salaries {formatMinuteRate(view.salariesPerMinute)} {PER}, open
           trades <span className={result.className}>{result.text}</span>
         </p>
-      </div>
-      <p role="alert" className="my-1 min-h-4 text-xs text-down">{snapshot.error}</p>
-      <Page view={view} pickedId={pickedId} onPick={pick} />
-    </>
+      }
+      pages={{
+        team: () => <Team {...props} />,
+        trades: () => <DeskTrades trades={view.trades} showTrader />,
+        hire: () => <Hire {...props} />,
+        money: () => (
+          <div className="grid items-start gap-4 lg:grid-cols-2">
+            <TeamSummary view={view} />
+            <CashReserve view={view.reserve} />
+          </div>
+        ),
+      }}
+    />
   )
 }
 
