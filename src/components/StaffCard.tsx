@@ -3,6 +3,7 @@ import {
   fireStaff,
   learnSkill,
   resetSkillBranch,
+  setBreakAt,
   setRoleSkillPlan,
   setSkillPlan,
   setStudent,
@@ -50,6 +51,7 @@ import { Traits } from './Traits'
 const STATUS: Readonly<Record<StaffStatus, { text: string; short: string; className: string }>> = {
   working: { text: 'Working', short: 'Working', className: 'text-up' },
   resting: { text: 'Resting', short: 'Resting', className: 'text-muted' },
+  onBreak: { text: 'Takes a break', short: 'Break', className: 'text-muted' },
   burnedOut: { text: 'Burned out, recovering', short: 'Burned out', className: 'text-down' },
 }
 
@@ -229,6 +231,24 @@ function Work({ member, options }: StaffCardProps) {
             <Meter label="Morale" help="morale" share={member.morale} tone="up" />
             <Meter label="Burnout" help="burnout" share={member.burnout} tone={member.burnoutWarning ? 'down' : 'muted'} />
           </div>
+          {member.breakAt && (
+            <div className="flex flex-wrap items-end gap-x-3 gap-y-1 text-xs">
+              <NumberField
+                field={member.breakAt}
+                onCommit={(percent) => gameStore.dispatch((s) => setBreakAt(s, member.id, percent / 100))}
+              />
+              <span className="leading-8 text-muted"><Term id="breaks">burnout</Term>, then comes back alone</span>
+              {member.breakAt.isOwn && (
+                <button
+                  type="button"
+                  onClick={() => gameStore.dispatch((s) => setBreakAt(s, null, (member.breakAt?.value ?? 0) / 100))}
+                  className="leading-8 text-muted underline underline-offset-2 hover:text-text"
+                >
+                  Use for everyone
+                </button>
+              )}
+            </div>
+          )}
           <Results member={member} />
         </div>
       </div>
@@ -296,7 +316,7 @@ function Person({ member }: { member: StaffView }) {
 
 function RestToggle({ member }: { member: StaffView }) {
   const burnedOut = member.status === 'burnedOut'
-  const resting = member.status !== 'working'
+  const resting = burnedOut || member.status === 'resting'
   return (
     <button
       type="button"

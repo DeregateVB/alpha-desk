@@ -139,6 +139,21 @@ describe('the savings list of the trading firm', () => {
     expect(kinds(runDays(state, 1), FIRM)).toEqual([])
   })
 
+  it('lets traders work with the money until the firm can pay, so that a new firm never stands still', () => {
+    const small = unwrap(hireModel(withCash(createInitialState(1), FIRM, 10_000), 'trader-mina-park'))
+    const office = OFFICE_TIERS[1]
+    const gear = EQUIPMENT[0]
+    const cost = gear?.levels[0]?.cost
+    if (!office || !gear || !cost) throw new Error('Nothing to buy')
+    let state = unwrap(addGoal(small, FIRM, 'office', [office.id]))
+    const { cash } = state.accounts.firm
+    expect(getSpendable(state, FIRM)).toBe(cash)
+    state = unwrap(addGoal(state, FIRM, 'gear', [gear.id, 1]))
+    expect(getSpendable(state, FIRM)).toBe(cash - cost)
+    expect(getSavingsView(state, 'firm')?.goals.map(({ isHeld }) => isHeld)).toEqual([false, true])
+    expect(getSpendable(withCash(state, FIRM, office.cost + cost + 5), FIRM)).toBeCloseTo(5)
+  })
+
   it('saves for a licence, and says who may spend the rest', () => {
     const hired = unwrap(hireModel(rich(), 'trader-mina-park'))
     const [spender] = getSavingsView(hired, 'firm')?.spenders ?? []

@@ -387,6 +387,7 @@ function getBare(person: StaffMember): StaffMember {
     // Someone who rests or is burned out is shown as they are at work.
     resting: false,
     burnedOut: false,
+    onBreak: false,
   }
 }
 

@@ -266,6 +266,7 @@ export const COMPANY = {
       'Press "Save for this" next to anything you want to buy. The trading firm and your company each have a list, at the top of every tab.',
       'The first thing gets its money first, and you can move or delete each one. What is done or no longer possible leaves the list by itself.',
       'Wages and other running costs may still use the money, and so may you.',
+      'Traders go on with all of the money until your firm could pay for a thing with its cash and shares. Only then they leave the money alone.',
       'Traders, rules, leaders, managers and officers get a part of what is left. It is a limit and never a target. Together they can never use more than what is left.',
     ],
     sums: [

@@ -12,6 +12,7 @@ import {
   MAX_RULE_COOLDOWN_TICKS,
   MAX_SKILL,
   MAX_STAFF_LEVEL,
+  MIN_BREAK_AT,
   RESCUE_REPAY_FROM,
   SECONDS_PER_YEAR,
   TICKS_PER_DAY,
@@ -114,7 +115,7 @@ import {
   getUsualPlan,
   hasLearned,
 } from './skillTree'
-import { isWorking } from './staffMember'
+import { getBreakAt, isWorking } from './staffMember'
 import { getAvailableShares, getFloat } from './supply'
 import { maxAffordableShares } from './trading'
 import { getOfficeManager } from './housekeeping'
@@ -347,7 +348,7 @@ export interface CandidateView {
   blockedReason: string | null
 }
 
-export type StaffStatus = 'working' | 'resting' | 'burnedOut'
+export type StaffStatus = 'working' | 'resting' | 'onBreak' | 'burnedOut'
 
 export interface StaffView {
   id: string
@@ -369,6 +370,8 @@ export interface StaffView {
   morale: number
   burnout: number
   burnoutWarning: boolean
+  /** When they take a break by themselves, and whether that is only for them. Null while breaks are switched off. */
+  breakAt: (RuleField & { isOwn: boolean }) | null
   /** Null for a job that covers everything. */
   focus: FocusView | null
   /** For such a job: what they do now, one line each. */
@@ -1003,6 +1006,7 @@ function getStaffView(state: GameState, member: StaffMember): StaffView {
   let spriteState: SpriteStateKey = isWorking(member) ? 'active' : 'idle'
   if (burnoutWarning) spriteState = 'stressed'
   let status: StaffStatus = member.resting ? 'resting' : 'working'
+  if (member.onBreak && !member.resting) status = 'onBreak'
   if (member.burnedOut) status = 'burnedOut'
 
   return {
@@ -1024,6 +1028,9 @@ function getStaffView(state: GameState, member: StaffMember): StaffView {
     morale: member.morale,
     burnout: member.burnout,
     burnoutWarning,
+    breakAt: isFeatureOn('breaks')
+      ? { label: 'Takes a break at', value: toPercent(getBreakAt(state, member)), unit: 'percent', min: MIN_BREAK_AT * 100, max: 100, step: 5, isOwn: member.mandate.breakAt !== undefined }
+      : null,
     focus: getFocusView(state, member),
     postReport: POST_REPORTS[member.role]?.(state, member) ?? [],
     canLearn: canLearn(member),

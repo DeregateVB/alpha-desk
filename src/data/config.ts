@@ -171,6 +171,11 @@ export const BURNOUT_RECOVERY_RATE = 1 / 120
 export const BURNOUT_RETURN_LEVEL = 0.3
 /** From here on a person looks stressed in the UI. */
 export const BURNOUT_WARNING_LEVEL = 0.7
+/** People go for a break at this burnout, unless the player sets something else. */
+export const DEFAULT_BREAK_AT = 0.5
+/** And they come back at this one. The earliest break leaves some time to work. */
+export const BREAK_RETURN_LEVEL = 0.1
+export const MIN_BREAK_AT = 0.2
 /** Share of output left at zero morale, and lost at full burnout. */
 export const MIN_MORALE_OUTPUT = 0.6
 export const BURNOUT_OUTPUT_LOSS = 0.5

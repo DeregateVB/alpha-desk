@@ -2,6 +2,7 @@ import type { AccountId, GameState, SavingsGoal, SavingsPlan } from '../types/ga
 import { COMPANY_GOALS } from './companyGoals'
 import { FIRM_GOALS } from './firmGoals'
 import type { GoalKindDefinition } from './goalKinds'
+import { canDo } from './staffTasks'
 import { isFeatureOn } from './switches'
 
 /**
@@ -53,6 +54,22 @@ export function getGoals(state: GameState, accountId: AccountId, cash = 0): Goal
     const saved = Math.min(left, found.cost)
     left -= saved
     return [{ goal, ...found, saved }]
+  })
+}
+
+/**
+ * What of the list is kept away from staff now. Traders earn the money for it with the money that
+ * is there, so theirs only waits once cash and shares together can pay for a thing. Otherwise an
+ * office that costs more than a new firm has would stop all trades, and with them the saving.
+ */
+export function getHeldGoals(state: GameState, accountId: AccountId, wealth: number): GoalStatus[] {
+  const goals = getGoals(state, accountId)
+  if (goals.length === 0 || !state.staff.some((person) => person.accountId === accountId && canDo(person, 'trade'))) return goals
+  let left = wealth
+  return goals.filter(({ cost }) => {
+    if (cost > left) return false
+    left -= cost
+    return true
   })
 }
 

@@ -7,6 +7,7 @@ import {
   addStartupHelper, applyForPermit, buildSections, buyLines, foundCompany, hireStaff, learnSkill, openFirstHall, openGarage,
   setRoadHidden, upgradeOffice,
 } from '../src/engine/actions'
+import { TABS } from '../src/data/tabs'
 import { INTERNS } from '../src/data/traders'
 import { COMPANY_ROAD } from '../src/engine/companyRoad'
 import { followPath } from '../src/engine/firmPath'
@@ -19,7 +20,7 @@ import { migrateSave } from '../src/engine/save'
 import { createInitialState } from '../src/engine/state'
 import { getSkillTree } from '../src/engine/skillTree'
 import { setSwitchedOff } from '../src/engine/switches'
-import { getPages, isInWorld } from '../src/engine/worlds'
+import { isInWorld } from '../src/engine/worlds'
 import type { GameState } from '../src/types/game'
 import { finishSections, runDays } from './helpers'
 import everySystem from './saves/every-system-v5.json'
@@ -43,7 +44,7 @@ test.each([['firm', FIRM_ROAD], ['company', COMPANY_ROAD]] as const)('every step
   expect(new Set(road.map(({ id }) => id)).size).toBe(road.length)
   for (const { place: { tab, page } } of road) {
     expect(isInWorld(tab, world)).toBe(true)
-    if (page) expect(getPages(tab, world).map(({ id }) => id)).toContain(page)
+    if (page) expect(TABS.flatMap((entry): string[] => (entry.id === tab && 'pages' in entry ? entry.pages.map(({ id }) => id) : []))).toContain(page)
   }
 })
 

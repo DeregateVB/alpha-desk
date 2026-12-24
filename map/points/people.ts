@@ -145,14 +145,7 @@ export const PEOPLE_POINTS: readonly MapPoint[] = [
 
   { no: '3.7', topic: 'morale', is: 'game', wish: true },
   { no: '3.7.1', topic: 'burnout', is: 'game', wish: true },
-  {
-    no: '3.7.2', name: 'Rest', is: 'game', text: 'You can send someone to rest before they burn out.',
-    review: {
-      kind: 'click', phase: 'early',
-      why: 'Alone, people rest only once they are burnt out, which is late. To do better, you send each one home by hand and call them back.',
-      fix: 'People rest by themselves at a limit that you set once for everyone.',
-    },
-  },
+  { no: '3.7.2', topic: 'breaks', is: 'game', wish: true, feature: 'breaks' },
   { no: '3.7.3', name: 'Nobody ages or retires', is: 'game', wish: true, text: 'You never lose someone just because time passes.' },
   { no: '3.7.4', name: 'Leaving over bad morale', is: 'planned', wish: true, text: 'Only after a long time in which you did nothing, and never as a punishment for a small workshop.' },
   { no: '3.7.5', name: 'HR warns before someone leaves', is: 'planned', wish: true, text: 'And says why. Good HR notices it earlier.' },

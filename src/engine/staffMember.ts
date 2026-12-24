@@ -1,8 +1,10 @@
 import { ASSET_SECTORS } from '../data/assets'
 import {
   BURNOUT_OUTPUT_LOSS,
+  DEFAULT_BREAK_AT,
   DEFAULT_BUDGET_SHARE,
   MAX_SKILL,
+  MIN_BREAK_AT,
   MIN_MORALE_OUTPUT,
   STARTING_MORALE,
 } from '../data/config'
@@ -21,7 +23,7 @@ import type {
 import { FIRM_ID } from './accounts'
 import type { Market } from './listings'
 import { getPersonModifiers } from './person'
-import { isOn } from './switches'
+import { isFeatureOn, isOn } from './switches'
 import { canDo } from './staffTasks'
 
 /** Facts about one person, shared by the stages, actions, modifiers and UI. */
@@ -55,7 +57,15 @@ export function createStaffMember(
 }
 
 export const isWorking = (member: StaffMember): boolean =>
-  !member.resting && !member.burnedOut && isOn('role', member.role)
+  !member.resting && !member.burnedOut && !member.onBreak && isOn('role', member.role)
+
+/** Burnout at which they go for a break. 1: only once they are burned out. */
+export const getBreakAt = (house: Pick<GameState, 'breakAt'>, { mandate }: Pick<StaffMember, 'mandate'>): number =>
+  isFeatureOn('breaks') ? (mandate.breakAt ?? house.breakAt ?? DEFAULT_BREAK_AT) : 1
+
+/** Shared by the action and saves. */
+export const getBreakError = (breakAt: number): string | null =>
+  breakAt >= MIN_BREAK_AT && breakAt <= 1 ? null : `Pick between ${MIN_BREAK_AT * 100}% and 100%.`
 
 /** Output compared with a fresh, delighted person without perks. */
 export function getOutput(member: StaffMember): number {

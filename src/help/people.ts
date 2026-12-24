@@ -1,6 +1,8 @@
 import { formatBonus, formatDays, formatPercent, formatWholeMoney } from '../components/format'
 import {
+  BREAK_RETURN_LEVEL,
   BURNOUT_OUTPUT_LOSS,
+  DEFAULT_BREAK_AT,
   FOCUS_DAYS,
   FOCUS_WISH_DAYS,
   HIDDEN_TRAIT_MIN_DAYS,
@@ -400,7 +402,21 @@ export const PEOPLE = {
       'It grows faster with bad morale, and slowly while the team is small.',
     ],
     tab: 'staff',
-    related: ['morale'],
+    related: ['breaks', 'morale'],
+  },
+  breaks: {
+    title: 'Breaks',
+    needs: 'feature:breaks',
+    short: 'Everyone goes for a break by themselves once they are this tired, and comes back rested. You choose when, for one person or for everyone.',
+    more: [
+      'Early breaks keep people fresh, and late ones keep them at their desk. Nobody watches the trades of a trader who is away.',
+      'At 100% they work until they burn out, and then need much longer.',
+    ],
+    sums: [
+      `They come back at ${percent(BREAK_RETURN_LEVEL)} burnout. Without a word from you they go at ${percent(DEFAULT_BREAK_AT)}.`,
+    ],
+    tab: 'staff',
+    related: ['burnout', 'morale'],
   },
   items: {
     title: 'Personal items',

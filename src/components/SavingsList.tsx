@@ -64,7 +64,7 @@ export function SavingsList({ snapshot, world }: { snapshot: GameSnapshot; world
 }
 
 function Goal({ accountId, entry }: { accountId: string; entry: SavingsView['goals'][number] }) {
-  const { goal, label, cost, saved, isFirst, isLast, canBuy, problem } = entry
+  const { goal, label, cost, saved, isFirst, isLast, canBuy, problem, isHeld } = entry
   return (
     <li className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-line py-2 first:border-t-0">
       <span className="flex gap-1">
@@ -92,6 +92,7 @@ function Goal({ accountId, entry }: { accountId: string; entry: SavingsView['goa
         <span className="block text-muted">
           {formatWholeMoney(saved)} of {formatWholeMoney(cost)}
           {problem && `. ${problem}`}
+          {!isHeld && '. Traders use the money until your firm can pay for it'}
         </span>
       </span>
       <label className="flex items-center gap-1.5" {...topicHint('savings')}>

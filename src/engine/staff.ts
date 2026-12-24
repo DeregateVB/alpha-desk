@@ -1,4 +1,5 @@
 import {
+  BREAK_RETURN_LEVEL,
   BURNOUT_RATE,
   BURNOUT_RECOVERY_RATE,
   BURNOUT_RETURN_LEVEL,
@@ -27,7 +28,7 @@ import { growSkill } from './potential'
 import { findLine, findOutLine } from './skillLines'
 import { followPlan } from './skillTree'
 import { getSeatXp } from './seating'
-import { isWorking } from './staffMember'
+import { getBreakAt, isWorking } from './staffMember'
 
 /** XP, levels, skill plans, burnout and morale for everyone, then the day's trading. */
 export function processStaff(state: GameState, dt: number, mods: GameModifiers): GameState {
@@ -36,7 +37,7 @@ export function processStaff(state: GameState, dt: number, mods: GameModifiers):
   const staff = state.staff.map((member) => {
     const unpaid = (getAccount(state, getEmployer(member.accountId))?.upkeep.unpaid ?? 0) > 0
     const learned = followPlan(findOutLine(stepXp(member, dt, mods, lessons.get(member.id) ?? 1)))
-    return stepMorale(stepBurnout(learned, dt, mods), dt, mods, unpaid)
+    return stepMorale(stepBurnout(state, learned, dt, mods), dt, mods, unpaid)
   })
   return runDesk(haveGoodDay(endLessons(recordProgress({ ...state, staff }, state.staff))))
 }
@@ -69,7 +70,7 @@ export function learnAtWork(
   const staff = state.staff.map((member) =>
     isWorking(member)
       ? followPlan(findOutLine(stepXp(member, workSeconds, mods, lessons.get(member.id) ?? 1)))
-      : stepBurnout(member, restSeconds, mods),
+      : stepBurnout(state, member, restSeconds, mods),
   )
   return recordProgress({ ...state, staff }, state.staff)
 }
@@ -128,13 +129,15 @@ export const getBurnoutRate = (member: StaffMember, mods: GameModifiers): number
   mods.burnoutRateMult *
   getPersonModifiers(member).burnoutRateMult
 
-function stepBurnout(member: StaffMember, dt: number, mods: GameModifiers): StaffMember {
+function stepBurnout(state: GameState, member: StaffMember, dt: number, mods: GameModifiers): StaffMember {
   if (!isWorking(member)) {
     const burnout = Math.max(0, member.burnout - BURNOUT_RECOVERY_RATE * dt)
-    return { ...member, burnout, burnedOut: member.burnedOut && burnout > BURNOUT_RETURN_LEVEL }
+    const rested = { ...member, burnout, burnedOut: member.burnedOut && burnout > BURNOUT_RETURN_LEVEL }
+    return member.onBreak ? { ...rested, onBreak: burnout > BREAK_RETURN_LEVEL } : rested
   }
   const burnout = Math.min(1, member.burnout + getBurnoutRate(member, mods) * dt)
-  return { ...member, burnout, burnedOut: burnout >= 1 }
+  if (burnout >= 1) return { ...member, burnout, burnedOut: true }
+  return burnout >= getBreakAt(state, member) ? { ...member, burnout, onBreak: true } : { ...member, burnout }
 }
 
 /** Morale drifts toward a target set by pay, rest, burnout and how nice the office is. */
