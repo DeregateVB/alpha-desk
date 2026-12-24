@@ -264,6 +264,7 @@ In AFK mode `runAfkTick` runs instead of all of these.
 - Its swings are the sum of a market move (times `beta`), a sector move and its own. `volatility` is the total, so the own part is what is left. `PRICE_NOISE` scales all of it.
 - Anything else that pushes a stock is a `ForceSource` in `forces.ts`. Regimes and events are sources.
 - Shares are limited. `supply.ts` compares what all accounts hold with the shares that can be traded, and `getExpectedValue` includes the premium. An order moves the price at once by the same curve (`getOrderImpact`), so buying and selling again never makes money.
+- Peter's rule: no cheating. People trade the stock of the player's company only because it is worth it, so nothing that trades, advises or sets a price may ask who owns a company. The same goes for later paths: each must be a complete game alone, and what ties them together is the market. `tests/noCheating.test.ts` plays the same world with the player and with a stranger as owner, and both must go the same way.
 - To change a business for good, change `state.companies`. The price follows by itself.
 
 ## Companies
