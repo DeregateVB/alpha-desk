@@ -10,7 +10,7 @@ import { isNumber, mean } from '../statistics'
 import type { Check, Scenario, Variant } from '../types'
 
 /** A company that the player's own could take over. */
-interface Situation {
+export interface Situation {
   id: string
   label: string
   goodId: string
@@ -47,10 +47,18 @@ const SUPPLIER: Situation = {
   isSupplier: true,
 }
 
+export const SITUATIONS = [RICH, THIN, SUPPLIER]
+
 const ID = 'test-subsidiary'
 
 /** The CEO knows what `perks` say, and has no plan, so nobody learns anything else. */
-function createGroup(seed: number, situation: Situation, skill: number, perks: string[]): GameState {
+export function createGroup(
+  seed: number,
+  situation: Situation,
+  skill: number,
+  perks: string[],
+  traits?: string[],
+): GameState {
   const { goodId, revenueAnnual, netMargin, demand } = situation
   const state = createTestFactory(seed, {
     industryId: 'cars',
@@ -63,12 +71,14 @@ function createGroup(seed: number, situation: Situation, skill: number, perks: s
   if (!main) return state
   const leader = { skill, boldness: 0.3 }
   const management = createManagement(ID, leader, 0, seed)
+  const born = management.ceo
+  const ceo = { ...born, level: BRANCH_LEVEL, perks, skillPlan: [], traits: traits ?? born.traits }
   const company = {
     ...createCompany('Test', { productId: goodId, revenueAnnual, netMargin }),
     demandAnnual: revenueAnnual * demand,
     ownerId: main.id,
     leader,
-    management: { ...management, ceo: { ...management.ceo, level: BRANCH_LEVEL, perks, skillPlan: [] } },
+    management: { ...management, ceo },
   }
   const owner = situation.isSupplier ? withSupplier(main.company, goodId, ID) : main.company
   return { ...state, companies: { ...state.companies, [main.id]: owner, [ID]: company } }
@@ -87,7 +97,7 @@ export const createSupplierGroup = (seed: number, skill: number): GameState =>
 const skills = [20, 50, 90].map((skill) => createVariant(SUPPLIER, skill))
 const [poor, usual, great] = skills
 
-const groups = [RICH, THIN, SUPPLIER].map((situation) => ({
+const groups = SITUATIONS.map((situation) => ({
   situation,
   choices: getWaysToLearn(CEO_ROLE).slice(1).map(({ branch, name, perks }) => ({
     branch,

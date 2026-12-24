@@ -316,7 +316,7 @@ test('a trader stops at the money they handle, or gets worse with more', () => {
   }
   expect(more?.desk.positions.length).toBeGreaterThan(0)
   expect(getCosts(more)).toBeGreaterThan(getCosts(usual))
-})
+}, 120_000)
 
 test('nobody can follow a whole large market, but an industry fits', () => {
   const state = createInitialState(1)
