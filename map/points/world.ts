@@ -1,4 +1,4 @@
-import { listFunds, listGoods, listStocks } from '../lists'
+import { listGoods, listStocks } from '../lists'
 import type { MapPoint } from '../types'
 
 /** 4: everything that goes on around the player. */
@@ -6,7 +6,7 @@ export const WORLD_POINTS: readonly MapPoint[] = [
   { no: '4', name: 'The world', is: 'game', wish: true, text: 'The stock market, events, hundreds of other companies, and the goods they trade.' },
 
   { no: '4.1', name: 'Stock market', is: 'game', wish: true, topic: 'stocks', entries: listStocks },
-  { no: '4.1.1', topic: 'etf', is: 'game', wish: true, entries: listFunds },
+  { no: '4.1.1', topic: 'etf', is: 'game', wish: true, group: 'Funds that people buy' },
   { no: '4.1.2', topic: 'prices', is: 'game', wish: true },
   { no: '4.1.3', topic: 'priceChange', is: 'game' },
   { no: '4.1.4', topic: 'yield', is: 'game' },
@@ -15,7 +15,8 @@ export const WORLD_POINTS: readonly MapPoint[] = [
   { no: '4.1.7', name: 'Bonds and gold', is: 'idea', text: 'Calm investments that hold up in a downturn.' },
   { no: '4.1.8', name: 'Very wild investments', is: 'idea', text: 'Crypto or tiny companies with huge swings.' },
   { no: '4.1.9', name: 'Other large investors', is: 'idea', text: 'Groups with their own style, who also buy and sell.' },
-  { no: '4.1.10', name: 'More ETFs', is: 'planned', wish: true, text: 'One for each industry and more, so that every stock is in at least one. Next for the trading firm.' },
+  { no: '4.1.10', name: 'ETFs for every industry', is: 'game', wish: true, text: 'One for each industry, and for the whole market, large companies, small ones and dividends. They hold what is there, also your own company once it has a stock.' },
+  { no: '4.1.11', name: 'Funds that move prices', is: 'idea', text: 'Today nobody notices when a fund buys a stock. Getting into a large fund could lift its price for a while.' },
 
   {
     no: '4.2', topic: 'events', is: 'game', wish: true, feature: 'events', group: 'Events', tab: 'news',

@@ -5,7 +5,7 @@ import {
   PRICE_NOISE,
   TICKS_PER_DAY,
 } from '../data/config'
-import type { AccountId, AssetDefinition, GameModifiers, GameState, StockDefinition } from '../types/game'
+import type { AccountId, AssetDefinition, AssetId, GameModifiers, GameState, StockDefinition } from '../types/game'
 import { FIRM_ID } from './accounts'
 import { getNetYield } from './dividends'
 import { getPendingEventMove } from './events'
@@ -51,15 +51,22 @@ function throughStocks(
   readStock: (def: StockDefinition) => number,
 ): (def: AssetDefinition) => number {
   const { byId } = getMarket(state)
+  // Many funds hold the same stocks.
+  const known = new Map<AssetId, number>()
+  const readOnce = (def: StockDefinition): number => {
+    const value = known.get(def.id) ?? readStock(def)
+    known.set(def.id, value)
+    return value
+  }
   return (def) => {
-    if (def.kind === 'stock') return readStock(def)
+    if (def.kind === 'stock') return readOnce(def)
     let sum = 0
     let total = 0
     for (const { assetId, weight } of def.constituents) {
       const stock = byId.get(assetId)
       if (stock?.kind !== 'stock') continue
       const size = weight * ((state.assets[assetId]?.price ?? stock.basePrice) / stock.basePrice)
-      sum += size * readStock(stock)
+      sum += size * readOnce(stock)
       total += size
     }
     const move = total > 0 ? sum / total : 0

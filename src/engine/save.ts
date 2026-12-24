@@ -847,10 +847,10 @@ function hydrateAssets(raw: unknown, { assets: all, etfs, byId }: Market): Recor
   }
   for (const def of etfs) {
     const asset = assets[def.id]
-    if (!asset) continue
+    // Only a fund that is new to this save has no price yet. The next tick works out all others.
+    if (!asset || isRecord(saved[def.id])) continue
     asset.price = computeEtfPrice(def, assets, byId)
-    // A fund that is new to this save has no past prices.
-    if (!isRecord(saved[def.id])) asset.history = [asset.price]
+    asset.history = [asset.price]
   }
   return assets
 }

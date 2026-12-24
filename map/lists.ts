@@ -1,4 +1,3 @@
-import { ETFS } from '../src/data/assets'
 import { GOODS } from '../src/data/goods'
 import { RARITIES } from '../src/data/rarities'
 import { SECTORS } from '../src/data/sectors'
@@ -14,8 +13,6 @@ export const listStocks = (): TopicEntry[] =>
     const names = LISTED_STOCKS.filter(({ sector }) => sector === id).map((stock) => stock.name)
     return { name: `${id} (${names.length})`, text: names.join(', ') }
   })
-
-export const listFunds = (): TopicEntry[] => ETFS.map(({ name, sector }) => ({ name, text: sector }))
 
 export const listGoods = (): TopicEntry[] => {
   const names = new Map(GOODS.map(({ id, name }) => [id, name]))

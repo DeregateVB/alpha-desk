@@ -30,6 +30,7 @@ export type SwitchKind =
   | 'mine'
   | 'freightOffer'
   | 'extraUse'
+  | 'fund'
 
 let off: ReadonlySet<string> = new Set(SWITCHED_OFF)
 

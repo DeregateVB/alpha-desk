@@ -199,6 +199,14 @@ function AssetRow({ row, canTrade, onOpenCompany }: AssetRowProps) {
             </div>
           </>
         )}
+        {row.fund && (
+          <>
+            <div>{row.fund.count} stocks</div>
+            <div className="text-xs text-muted" {...hint('What most of its money is in')}>
+              {row.fund.largest.join(', ')}
+            </div>
+          </>
+        )}
       </td>
       <td className={`${CELL} min-w-36 text-right`}>
         {row.shares > 0 ? (

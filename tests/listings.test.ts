@@ -160,7 +160,8 @@ test('a payout reaches everyone, and the company goes on without a stock', () =>
   const again = unwrap(goPublic(after, 'nova'))
   expect(getMarket(again).stocks.filter(({ id }) => id === 'nova')).toHaveLength(1)
   expect(getAssetLabel(again, 'nova').ticker).not.toBe('NOVA')
-  expect(reload(runDays(again, 5))).toEqual(runDays(again, 5))
+  const later = runDays(again, 5)
+  expect(reload(later)).toEqual(later)
 })
 
 test('a fund loses what its shares lost, and finds a replacement', () => {

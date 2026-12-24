@@ -1,12 +1,9 @@
 import type { AssetDefinition, AssetId, EtfDefinition, StockDefinition } from '../types/game'
+import { FUND_LISTINGS, listFund } from './funds'
 import { LISTED_STOCKS } from './stocks'
 
-/**
- * Everything that can be traded: the first three stocks, the stock list and the
- * funds. New stocks go in `stocks.ts`, new funds here. Never rename or remove an id that has shipped:
- * saves refer to assets by id.
- */
-export const ASSETS: readonly AssetDefinition[] = [
+/** The first three stocks and the stock list. New stocks go in `stocks.ts`. */
+export const STOCKS: readonly StockDefinition[] = [
   {
     id: 'nova',
     ticker: 'NOVA',
@@ -59,6 +56,13 @@ export const ASSETS: readonly AssetDefinition[] = [
     dripEnabled: false,
   },
   ...LISTED_STOCKS,
+]
+
+/**
+ * New funds go in `funds.ts`, where a rule says what they hold. Only one that always holds
+ * the same stocks belongs here.
+ */
+export const ETFS: readonly EtfDefinition[] = [
   {
     id: 'adx',
     ticker: 'ADX3',
@@ -97,14 +101,18 @@ export const ASSETS: readonly AssetDefinition[] = [
     payoutIntervalTicks: 420,
     dripEnabled: false,
   },
+  ...FUND_LISTINGS.map((listing) => listFund(listing, STOCKS)),
 ]
+
+/**
+ * Everything that can be traded. Never rename or remove an id that has shipped: saves
+ * refer to assets by id.
+ */
+export const ASSETS: readonly AssetDefinition[] = [...STOCKS, ...ETFS]
 
 export const ASSETS_BY_ID: ReadonlyMap<AssetId, AssetDefinition> = new Map(
   ASSETS.map((asset) => [asset.id, asset]),
 )
 
-export const STOCKS: readonly StockDefinition[] = ASSETS.filter((def) => def.kind === 'stock')
 /** Everything a person or rule can cover as a group, funds included. */
 export const ASSET_SECTORS: readonly string[] = [...new Set(ASSETS.map((def) => def.sector))]
-
-export const ETFS: readonly EtfDefinition[] = ASSETS.filter((def) => def.kind === 'etf')
