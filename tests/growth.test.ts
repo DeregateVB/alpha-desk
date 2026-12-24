@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import { STOCKS } from '../src/data/assets'
-import { REPORT_INTERVAL_DAYS, TICK_DT, TICKS_PER_DAY } from '../src/data/config'
+import { DAYS_PER_YEAR, REPORT_INTERVAL_DAYS, TICK_DT, TICKS_PER_DAY } from '../src/data/config'
 import { getFairValue } from '../src/engine/company'
 import { growCompanies } from '../src/engine/growth'
 import { getMarket } from '../src/engine/listings'
@@ -119,4 +119,28 @@ test('a rise does not call for a fall in the next year', { timeout: 120_000 }, (
   const [first, second] = [sound.map(([a]) => a), sound.map(([, b]) => b)]
   const together = mean(sound.map(([a, b]) => (a - mean(first)) * (b - mean(second))))
   expect(Math.abs(together / (spread(first) * spread(second)))).toBeLessThan(0.25)
+})
+
+test('customers of a company that is gone find someone else over the years', () => {
+  const start = createInitialState(4)
+  const [giant] = Object.entries(start.companies).sort(([, a], [, b]) => b.demandAnnual - a.demandAnnual)
+  const good = giant?.[1].lines[0]?.goodId
+  const sector = STOCKS.find(({ company }) => company.productId === good)?.sector
+  const { [giant?.[0] ?? '']: _gone, ...companies } = start.companies
+  const sum = (state: GameState) =>
+    STOCKS.filter((def) => def.sector === sector).reduce(
+      (total, { id }) => total + (state.companies[id]?.demandAnnual ?? 0),
+      0,
+    )
+  const mods = getModifiers(start)
+  let state: GameState = { ...start, companies }
+  const before = sum(state)
+  for (let day = 0; day < 5 * DAYS_PER_YEAR; day++) {
+    state = growCompanies({ ...state, tick: state.tick + TICKS_PER_DAY }, TICK_DT, mods)
+  }
+  const missing = sum(start) - before
+  expect(missing).toBeGreaterThan(0)
+  // Some of them within five years, but not all.
+  expect(sum(state) - before).toBeGreaterThan(0.2 * missing)
+  expect(sum(state) - before).toBeLessThan(0.8 * missing)
 })

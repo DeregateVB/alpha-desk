@@ -391,6 +391,8 @@ export const STOCK_FAME_STRENGTH = 0.4
 export const STRAIN_TRUST_LOSS = 0.8
 /** How fast customers change their minds, per year. */
 export const TRUST_SPEED = 1
+/** How fast customers that nobody serves any more find someone else, per year. */
+export const LOST_CUSTOMERS_SPEED = 0.1
 /** Average rivals that every company has besides the ones in the game. */
 export const OUTSIDE_RIVALS = 2
 /** How fast a company closes the gap to what it could sell, without a limit. */
