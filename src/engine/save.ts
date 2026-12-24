@@ -31,6 +31,7 @@ import { GOODS_BY_ID } from '../data/goods'
 import { INDUSTRIES, INDUSTRIES_BY_ID } from '../data/industries'
 import { OFFICE_TIERS } from '../data/offices'
 import { PERKS_BY_ID } from '../data/perks'
+import { PROOFS } from '../data/proof'
 import { REGIMES_BY_ID } from '../data/regimes'
 import { ROLES } from '../data/roles'
 import { SECTORS } from '../data/sectors'
@@ -135,6 +136,8 @@ import type {
   StaffMember,
   HelpEffect,
   InfluenceLink,
+  ProofCount,
+  ProofState,
   StaffPotential,
   StaffRole,
   StaffSkills,
@@ -529,6 +532,32 @@ function hydrateInfluence(raw: unknown, staff: readonly StaffMember[]): Influenc
     })
   }
   return [...links.values()]
+}
+
+/** Drops what is about people and perks that are gone. */
+function hydrateProof(raw: unknown, tick: number, staff: readonly StaffMember[]): ProofState {
+  const saved = toRecord(raw)
+  const readCount = (value: unknown): ProofCount | null => {
+    const { times, recent } = toRecord(value)
+    const ticks = Object.entries(toRecord(recent)).filter(
+      (entry): entry is [string, number] => Number.isFinite(entry[1]),
+    )
+    const count = toNumber(times, 0, 0)
+    if (count === 0 || ticks.length === 0) return null
+    return { times: count, recent: Object.fromEntries(ticks.map(([id, at]) => [id, Math.min(tick, at)])) }
+  }
+  return Object.fromEntries(
+    staff.flatMap(({ id }) => {
+      const perks = Object.entries(toRecord(saved[id])).flatMap(([perkId, entry]) => {
+        const counts = Object.entries(toRecord(entry)).flatMap(([proofId, value]) => {
+          const count = Object.hasOwn(PROOFS, proofId) ? readCount(value) : null
+          return count ? [[proofId, count]] : []
+        })
+        return PERKS_BY_ID.has(perkId) && counts.length > 0 ? [[perkId, Object.fromEntries(counts)]] : []
+      })
+      return perks.length > 0 ? [[id, Object.fromEntries(perks)]] : []
+    }),
+  )
 }
 
 /** Null if it is not complete, because half a thought would tell something wrong. */
@@ -1906,6 +1935,7 @@ function hydrate(save: RawRecord): GameState {
     knowledge: hydrateKnowledge(save.knowledge, staff),
     savings: hydrateSavings(save.savings, accounts),
     influence: hydrateInfluence(save.influence, staff),
+    proof: hydrateProof(save.proof, tick, staff),
     scouting: hydrateScouting(save.scouting, tick, defaults.scouting, companies),
     insight: hydrateInsight(save.insight, defaults.insight),
     stakes,

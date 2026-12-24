@@ -15,7 +15,6 @@ export const NEXT_STEPS: readonly NextStep[] = [
     goal: 'The trading firm and the company run without chores, and at a pace that feels right.',
     points: [
       { no: '2.1', todo: 'The same check of the pace for the company.' },
-      { no: '3.3.11', todo: 'Every stat of every person, what it does and where it comes from.' },
     ],
   },
   {

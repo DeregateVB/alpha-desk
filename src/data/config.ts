@@ -213,6 +213,8 @@ export const SMALL_SUDDEN_MOVE = 0.02
 /** A trade that has lost this much is all that `comeback` is about. Half of it counts half. */
 export const COMEBACK_LOSS = 0.05
 export const DESK_LOG_LENGTH = 40
+/** Market days in which the same hype, rumour or sale of one asset counts once as proof for a perk. */
+export const PROOF_SAME_DAYS = lasts('medium')
 /** Market days for which the line about what just happened shows the same thing. */
 export const HAPPENING_DAYS = 6
 /** Share of the gap to top skill that a top analyst closes for a trader. */

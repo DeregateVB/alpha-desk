@@ -56,6 +56,7 @@ export function createInitialState(seed: number = Date.now()): GameState {
     desk: createDeskState(),
     savings: {},
     influence: [],
+    proof: {},
     firmPath: createFirmPath(),
     clients: createClients(seed),
     focus: createFocus(seed),

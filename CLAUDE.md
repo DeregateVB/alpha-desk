@@ -133,6 +133,7 @@ Engine functions are pure: they return a new state and never mutate the one they
 | `src/engine/minds.ts` | People with minds of their own: what the player asks them for, and how far they trust the player |
 | `src/engine/person.ts` | Bonuses of one person |
 | `src/engine/stats.ts` | What a person can really do, and where each part of a number comes from |
+| `src/engine/proof.ts` | What the skills, items and perks of a trader changed in real decisions |
 | `src/engine/companyStats.ts` | The same for the people of the player's company |
 | `src/engine/traits.ts` | What people are born with: how it is drawn, what it costs and what the player may see |
 | `src/engine/insight.ts` | How well the player knows each person, and who finds out more |
@@ -828,7 +829,16 @@ Peter's rule: every person has a page with all stats, what each one really does,
 - `companyStats.ts` does the same for the player's factory, regions and subsidiaries. There a stat is about the company, so it starts without the person (`withPerson`), when somebody else does the job. A CEO always exists, so theirs starts with a bare one. Stats that somebody does not change are left out, and a new key of `FactoryModifiers` or `CompanyModifiers` shows up by itself.
 - The skill tree reads the same page with one more step (`previewStep`), so before and after are always what the page would say.
 - To remove the page, delete `stats.ts`, `companyStats.ts`, `StatsWindow.tsx`, `statFormat.ts`, `Preview` in `SkillTree.tsx`, its button, the topic, the test and what the compiler then finds.
-- Not built yet: proof from decisions that somebody made, such as hypes that a skill kept them out of, and what a new item would change before it is put to use (`previewStep` with its id).
+- Not built yet: what a new item would change before it is put to use (`previewStep` with its id).
+
+**Proof from real trades.** `proof.ts` shows on the same page what a perk really changed, such as hypes that Cool head kept a trader out of.
+
+- `getDecidingPerks` are the skills, items and traits that change what someone falls for or leans to. After each decision the desk lets the trader decide again with the same luck but without one of them (`noteSearch`, `noteDecision`). It uses no extra random numbers, so it never changes the game.
+- It counts only if the choice goes another way, and one story about an asset counts once in `PROOF_SAME_DAYS`. Something they would not even look at counts only if they would still do it after a closer look.
+- `state.proof` holds the counts by person, perk and `ProofId`. `PROOFS` in `src/data/proof.ts` has the words. Another kind is one entry there and a line in `findAvoided` or `findCaused`.
+- Hidden perks count too, but the page shows them only once the player knows them.
+- To remove it, delete `proof.ts`, `src/data/proof.ts`, the slice, the topic, the test, `Proof` in `StatsWindow.tsx` and what the compiler then finds.
+- Not built yet: other jobs than traders, perks that change skill, and what the avoided trade would have cost.
 
 ## Trading desk
 
