@@ -172,7 +172,7 @@ Engine functions are pure: they return a new state and never mutate the one they
 14. `runFactories`: customers come, permits arrive, lines get finished, and companies with an account are paid their result, once per market day
 15. `runBigOrders`: plants work on their big orders, and managers look for new ones, once per market day
 16. `findTalents`: training officers may find a talent among the workers, once per market day
-17. `runRegions`: leaders of regions trust the player more or less, once per market day, and now and then hire for vacant jobs and buy lines
+17. `runRegions`: leaders of regions trust the player more or less, once per market day, and now and then hire for vacant jobs and order lines and buildings
 18. `processBankruptcies`: closes companies that lost money for too long, once per market day
 19. `processFoundings`: new companies start, and good ones go public, once per market day
 20. `updateStakes`: stakes follow companies that went public or closed, once per market day
@@ -343,22 +343,28 @@ Every company runs on the same model: the player's own, a subsidiary, a supplier
 - A leader is a key person with the slot `leader:<region>` (`getLeaderSlot`). So hiring, learning, letting go and candidates use the normal actions. `factory.regions` holds the leader, the next review and their own luck.
 - A leader counts in three ways: their skill in all plants there (`REGION_LEADERSHIP`), their skill tree for the same plants, and their choices.
 - What they choose is in `regionStage.ts`. Every `LEADER_REVIEW_DAYS` they fill vacant jobs with `decide`, valued by `getYearlyWorth` with the normal rules, and plan what those people learn. They never let anyone go and never touch the main plant.
-- They also buy lines (`expand`), with at most `spending` of the company's cash at once, which the player sets. `getLineGain` counts the customers of the next years, so there is no sharp end to what is worth buying. Then what a leader likes can decide the close cases.
+- They also order lines and sections of a site (`expand`), with at most `spending` of the company's cash at once, which the player sets. `getLineGain` counts the customers of the next years, so there is no sharp end to what is worth buying. Then what a leader likes can decide the close cases.
 - Besides skill, leaders differ in their character (`leanings` in `LEADER_CANDIDATES`) and in what the player asks them for (`mind`, see "Minds and wishes"). Every hire and order is in the journal with the leader's own reason.
 - The `region-leaders` scenario checks that large plants need a leader, that a better one is worth more there, and that the best one is too expensive for small plants.
+- At home, the manager of the main plant does the same with the task `growHome`, but only once the player sets a `spending` there. So nobody has to click for each section, and the main plant stays the player's own until then. The `plant-growth` scenario checks that a good manager builds about as well as the player, and a weak one worse.
 - To remove leaders, delete `regionStage.ts`, their part of `regionView.ts`, `fromLeader`, `LEADER_CANDIDATES`, the tree and the scenario. Regions go on without them.
 - The `leader-wishes` scenario checks that wishes change what a leader does, and that none is a mistake.
 - Not built yet: leaders who build plants (a step in `reviewRegion`), who replace or promote people, customers and workers per region (`finishWork` and the hiring department), and more regions.
 
-**Building.** A site needs a permit, then materials and time. `buildSite` pays and sets the status `building`, and `permitTick` says when it is finished.
+**Building.** A site needs a permit, then materials and time. The permit says how large it may get, and `buildSections` adds as much of it as the player wants, in sections of `SECTION_AREA`.
 
+- Peter's rule: a full industrial plant takes a few hours, and it grows in small steps. So a section opens on its own as soon as it is finished, and lines go in at once. The wait is never for nothing.
+- `site.area` is what stands there, and missing for all that the permit allows, as in saves from before. `site.sections` says when each ordered section is finished. Crews build one after the other, but every site has its own.
+- The first order is enough for one line, however large it is, and is one piece of work (`getFirstSections`). Otherwise a maker of cars would wait much longer than others for a start.
+- How much to order is the decision: each order also pays for cranes and crews (`SECTION_SETUP`), so many small ones cost more, while space that nobody needs costs upkeep. A large permit is cheaper for its size, but its land costs from the first day (`LAND_UPKEEP`).
+- `getSectionOffers` works out what an order costs and could bring. The UI shows only that.
+- An upgrade of a site also covers its later sections, which cost more for it.
 - `BUILDING_MATERIALS` in `src/data/construction.ts` lists what a site is built from. Their prices of the day change the price of sites and site upgrades, and a shortage makes the work longer (`SCARCITY_DELAY`). Nothing stops a building.
 - Who makes a material, or owns a company that does, pays `OWN_MATERIALS_PRICE` and never waits. So the industry `building-materials` helps itself.
 - `buildTimeMult` of a skill step makes sites and lines faster.
-- Building takes seconds to minutes on purpose. Peter's rule: not at once, but never weeks.
 - The `material-branches` scenario checks that each material earns money.
-- To remove it, delete `construction.ts` and its data, and let `buildSite` open the site for `tier.cost`.
-- Not built yet: mines that need materials (`MineType.cost`), paying more to build faster (a choice in `buildSite`), what the player builds as demand for the materials (`updateProductMarkets`), and very large projects.
+- To remove it, delete `BUILDING_MATERIALS` and what reads it. Sections go on at their usual price.
+- Not built yet: mines that need materials (`MineType.cost`), paying more to build faster (a choice in `buildSections`), what the player builds as demand for the materials (`updateProductMarkets`), moving a full site up to a larger permit, and very large projects.
 
 **Working conditions.** `conditions.ts` holds the mood of the workers, cleanliness and what site upgrades do.
 

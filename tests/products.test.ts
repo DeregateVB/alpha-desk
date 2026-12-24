@@ -8,7 +8,7 @@ import {
   buyLines,
   foundCompany,
   hireManager,
-  buildSite,
+  buildSections,
   setSiteProduct,
   signContract,
   type ActionResult,
@@ -25,7 +25,7 @@ import { migrateSave } from '../src/engine/save'
 import { createInitialState } from '../src/engine/state'
 import { startEvent } from '../src/engine/events'
 import type { GameState } from '../src/types/game'
-import { runDays } from './helpers'
+import { finishSections, runDays } from './helpers'
 
 const unwrap = (result: ActionResult): GameState => {
   if (!result.ok) throw new Error(result.error)
@@ -48,7 +48,7 @@ const goodsOf = (state: GameState) => main(state).company.lines.map(({ goodId })
 
 /** Built and paid for, without the wait. */
 const openSite = (state: GameState, id: number): GameState =>
-  runDays(unwrap(buildSite(state, id)), 20)
+  finishSections(unwrap(buildSections(state, id, 1)))
 
 /** An open workshop with two office lines and a manager. */
 function build(): GameState {

@@ -5,7 +5,7 @@ import {
   closeOwnCompany,
   foundCompany,
   listOwnCompany,
-  buildSite,
+  buildSections,
   removeSiteUpgrade,
   repayLoan,
   foundLogisticsFirm,
@@ -18,6 +18,7 @@ import {
   type FactoryView,
   type FreightView,
   type IndustryView,
+  type SectionOffer,
   type SiteUpgradeView,
   type SiteView,
   type StockView,
@@ -335,24 +336,11 @@ function SiteCard({ site }: { site: SiteView }) {
     <li className="flex flex-col gap-3 rounded border border-line bg-panel p-4 text-sm">
       <div>
         <h3 className="font-semibold">{site.name}</h3>
-        <div className="text-xs text-muted">{site.siteName}, {formatArea(site.area)}, {site.regionName}</div>
+        <div className="text-xs text-muted">{site.siteName}, {formatArea(site.builtArea)} of {formatArea(site.area)}, {site.regionName}</div>
       </div>
       <SiteProduct site={site} />
       {site.status === 'applied' && (
         <p className="text-xs">Permit arrives in {formatDays(site.daysLeft)}.</p>
-      )}
-      {site.status === 'permitted' && (
-        <button
-          type="button"
-          disabled={!site.canBuild}
-          onClick={() => gameStore.dispatch((s) => buildSite(s, site.id))}
-          className={`${MAIN_BUTTON} self-start`}
-        >
-          Build for {formatWholeMoney(site.cost)}, takes {formatDays(site.buildDays)}
-        </button>
-      )}
-      {site.status === 'building' && (
-        <p className="text-xs">Being built, ready in {formatDays(site.daysLeft)}.</p>
       )}
       {site.status === 'open' && (
         <>
@@ -397,7 +385,76 @@ function SiteCard({ site }: { site: SiteView }) {
           </details>
         </>
       )}
+      {site.work && (
+        <p className="text-xs">
+          Building {formatArea(site.work.area)}. The next part opens in {formatDays(site.work.nextDays)}
+          {site.work.allDays > site.work.nextDays && `, all of it in ${formatDays(site.work.allDays)}`}.
+        </p>
+      )}
+      {site.offers.length > 0 && <Extension site={site} offers={site.offers} />}
     </li>
+  )
+}
+
+/** Picks how much to build next, and shows what that costs and what it could bring. */
+function Extension({ site, offers }: { site: SiteView; offers: SectionOffer[] }) {
+  const [picked, setPicked] = useState(1)
+  const isFirst = site.builtArea === 0 && !site.work
+  // What was picked may be more than what is left.
+  const offer = offers.findLast(({ count }) => count <= picked) ?? offers[0]
+  if (!offer) return null
+  const { count, area, cost, days, upkeepAnnual, lines, linesCost, profitAnnual, canPay } = offer
+  const figures = (
+    <dl className="grid grid-cols-2 gap-3">
+      <Fact label="Ready in">{formatDays(days)}</Fact>
+      <Fact label={`Upkeep ${PER}`}>{formatRate(upkeepAnnual)}</Fact>
+      <Fact label="Room for">{lines} {lines === 1 ? 'line' : 'lines'}</Fact>
+      <Fact label="These lines cost">{formatWholeMoney(linesCost)}</Fact>
+      <Fact label={`Profit ${PER} if they are busy`} help="extension">{formatRate(profitAnnual)}</Fact>
+      <Fact label="Then pays for itself in">
+        {profitAnnual > 0 ? formatYears((cost + linesCost) / profitAnnual) : 'Never'}
+      </Fact>
+    </dl>
+  )
+  const content = (
+    <div className="flex flex-col items-start gap-3 text-xs">
+      <div role="group" aria-label={`How much to build for ${site.name}`} className="flex flex-wrap gap-2">
+        {offers.map((option) => (
+          <button
+            key={option.count}
+            type="button"
+            aria-pressed={option.count === count}
+            onClick={() => setPicked(option.count)}
+            className={`${BUTTON} ${option.count === count ? 'bg-raised text-amber' : ''}`}
+          >
+            {formatArea(option.area)}
+          </button>
+        ))}
+      </div>
+      {figures}
+      <p className="text-muted">
+        {site.linesWanted > 0
+          ? `Customers wait for ${site.linesWanted} more ${site.linesWanted === 1 ? 'line' : 'lines'} now.`
+          : 'Nobody waits for more lines now. New ones have to win customers first.'}
+      </p>
+      <button
+        type="button"
+        disabled={!canPay}
+        onClick={() => gameStore.dispatch((s) => buildSections(s, site.id, count))}
+        className={MAIN_BUTTON}
+      >
+        Build {formatArea(area)} for {formatWholeMoney(cost)}
+      </button>
+    </div>
+  )
+  if (isFirst) return content
+  return (
+    <details className="text-xs">
+      <summary className="cursor-pointer">
+        Build more <span className="text-muted">up to {formatArea(site.area)}</span>
+      </summary>
+      <div className="mt-3">{content}</div>
+    </details>
   )
 }
 

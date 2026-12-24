@@ -482,6 +482,12 @@ export const WORD_OF_MOUTH = 0.12
 export const BRANCH_HEAD_START = 0.7
 /** Changing the lines of a site to another product, as a share of the price of new ones. */
 export const RETOOL_COST = 0.35
+/** Sites are built in sections of this size, in square meters. Each one opens on its own. */
+export const SECTION_AREA = 1_000
+/** What cranes and crews cost for each order, in sections. It makes a large order cheaper for its size. */
+export const SECTION_SETUP = 0.5
+/** Share of the upkeep of a full site that is paid for the land, however little stands on it. */
+export const LAND_UPKEEP = 0.25
 /** What a company pays for building materials that it or a subsidiary makes, in market prices. */
 export const OWN_MATERIALS_PRICE = 0.75
 /** How much longer building takes when there are twice as many buyers as materials. 1 = twice. */
@@ -599,8 +605,10 @@ export const LEADER_STRETCH = 0.85
 export const LEADER_REVIEW_DAYS = 30
 /** Lines that a leader thinks about buying at once, and the years in which they should pay off. */
 export const LEADER_LINE_STEPS: readonly number[] = [1, 2, 5, 10, 20]
+/** The same for sections of a site. */
+export const LEADER_SECTION_STEPS: readonly number[] = [2, 5, 10]
 export const LEADER_LINE_YEARS = 4
-/** Most of the company's cash that a leader may spend on lines at once. The player picks one. */
+/** Most of the company's cash that a leader may spend on lines or buildings at once. The player picks one. */
 export const LEADER_SPENDING: readonly number[] = [0, 0.1, 0.25, 0.5]
 export const USUAL_LEADER_SPENDING = 0.25
 /** How far the skill of someone else of the same grade can be off, and what one point does to the wage. */

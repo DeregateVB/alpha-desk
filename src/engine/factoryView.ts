@@ -12,6 +12,7 @@ import {
   TRUCK_LIFE_YEARS,
   TRUCK_PRICE,
   TRUCK_YARD_ANNUAL,
+  SECTION_AREA,
 } from '../data/config'
 import { GOODS_BY_ID, TRANSPORT_ID } from '../data/goods'
 import { INDUSTRIES } from '../data/industries'
@@ -55,6 +56,9 @@ import {
   getLeadership,
   getListingProfit,
   getMainCompany,
+  getAreaUpkeep,
+  getBuiltArea,
+  getOpenSections,
   getSiteSlots,
   getSiteTier,
 } from './factory'
@@ -65,10 +69,10 @@ import { getGoodName, getGoodPrice, getMainGood } from './goods'
 import { getMarket } from './listings'
 import { getPlantName, hasManager } from './plants'
 import { getCompanySeats, getPlantViews, type PlantView, type SeatView } from './plantView'
-import { getLineDemand } from './products'
+import { findLine, getLineDemand } from './products'
 import { getBranchViews, getBuyers, type BranchView } from './productsView'
 import { getExtraResearch } from './research'
-import { getBuildingPrice, getMaterialSupplies, getSiteBuildDays, getSiteCost, getUpgradeCost, type Builder } from './construction'
+import { getBuildingPrice, getMaterialSupplies, getExtension, getLeastSections, getWorkDays, getUpgradeCost, type Builder, type Extension } from './construction'
 import { getRegionViews, type RegionView } from './regionView'
 import { getRegion } from './regions'
 import { getFloat, getHeldShare, getScarcity } from './supply'
@@ -258,12 +262,16 @@ export interface SiteView {
   regionName: string
   area: number
   status: FactorySite['status']
-  /** Until the permit arrives or the building is finished. */
+  /** Built up to now, in square meters. */
+  builtArea: number
+  /** Until the permit arrives. */
   daysLeft: number
-  /** How long the work takes. */
-  buildDays: number
-  cost: number
-  canBuild: boolean
+  /** Sections being built or waiting for the crews. Null when there are none. */
+  work: { area: number; nextDays: number; allDays: number } | null
+  /** Lines that customers for this product could keep busy, besides all there are and those ordered. */
+  linesWanted: number
+  /** What the player can order now. Empty once the permit is used up. */
+  offers: SectionOffer[]
   /** What it makes, and the line for it. */
   product: ProductBranch
   /** What it could make instead, in an industry with several products. */
@@ -277,6 +285,18 @@ export interface SiteView {
   maxBuy: number
   /** Empty until the site is open. */
   upgrades: SiteUpgradeView[]
+}
+
+/** An order for more sections, and what it could bring. */
+export interface SectionOffer extends Extension {
+  count: number
+  /** Until all of it is finished, after what has been ordered before. */
+  days: number
+  /** The price of all lines that would fit. */
+  linesCost: number
+  /** With all of these lines busy, after all upkeep. */
+  profitAnnual: number
+  canPay: boolean
 }
 
 /** What building costs today, and why. */
@@ -556,11 +576,11 @@ function getSiteView(
 ): SiteView {
   const { factory } = main
   const tier = getSiteTier(site)
-  const cost = getSiteCost(state, main, tier, getRegion(site))
   const slots = getSiteSlots(factory, site)
   const product = getSiteBranch(factory, site)
   const { line } = product
   const nextTick = Math.min(...site.building)
+  const sections = site.sections ?? []
   return {
     id: site.id,
     name: getPlantName(site),
@@ -569,9 +589,17 @@ function getSiteView(
     area: tier.area,
     status: site.status,
     daysLeft: daysUntil(state, site.permitTick),
-    buildDays: getSiteBuildDays(state, main, tier),
-    cost,
-    canBuild: site.status === 'permitted' && cash >= cost,
+    builtArea: getBuiltArea(site),
+    work:
+      sections.length > 0
+        ? {
+            area: sections.length * SECTION_AREA,
+            nextDays: daysUntil(state, Math.min(...sections)),
+            allDays: daysUntil(state, Math.max(...sections)),
+          }
+        : null,
+    linesWanted: getLinesWanted(main, product),
+    offers: site.status === 'applied' ? [] : getSectionOffers(state, main, site, cash),
     product,
     otherProducts: getBranches(getIndustry(factory))
       .filter(({ goodId }) => goodId !== product.goodId)
@@ -595,6 +623,45 @@ function getSiteView(
   }
 }
 
+function getLinesWanted({ company, factory }: Builder, { goodId, line }: ProductBranch): number {
+  const product = findLine(company, goodId)
+  if (!product) return 0
+  const lines = factory.sites
+    .filter((site) => getSiteBranch(factory, site).goodId === goodId)
+    .reduce((sum, site) => sum + countAllLines(site), 0)
+  return Math.max(0, Math.floor(getLineDemand(company, product) / line.revenueAnnual) - lines)
+}
+
+/** Orders that the player can pick from, besides all that the permit allows. */
+const ORDER_SIZES: readonly number[] = [1, 5, 10, 20]
+
+function getSectionOffers(
+  state: GameState,
+  main: Builder,
+  site: FactorySite,
+  cash: number,
+): SectionOffer[] {
+  const { factory } = main
+  const open = getOpenSections(site)
+  if (open < 1) return []
+  const { line, netMargin } = getSiteBranch(factory, site)
+  const least = getLeastSections(main, site)
+  const waiting = daysUntil(state, Math.max(state.tick, ...(site.sections ?? [])))
+  const counts = new Set([least, ...ORDER_SIZES.filter((count) => count > least && count < open), open])
+  return [...counts].map((count) => {
+    const extension = getExtension(state, main, site, count)
+    const { cost, lines, upkeepAnnual } = extension
+    return {
+      ...extension,
+      count,
+      days: waiting + getWorkDays(state, main, site, count),
+      linesCost: lines * line.cost,
+      profitAnnual: lines * (line.revenueAnnual * netMargin - line.upkeepAnnual) - upkeepAnnual,
+      canPay: cash >= cost,
+    }
+  })
+}
+
 function getSiteUpgradeViews(
   state: GameState,
   main: Builder,
@@ -611,7 +678,7 @@ function getSiteUpgradeViews(
     return {
       upgrade,
       cost: getUpgradeCost(state, main, site, upgrade),
-      upkeepAnnual: tier.upkeepAnnual * upgrade.upkeepShare,
+      upkeepAnnual: getAreaUpkeep(tier, getBuiltArea(site)) * upgrade.upkeepShare,
       lines: without - getSiteSlots(factory, { ...site, upgrades: [...upgrades, upgrade.id] }),
       isOwned,
       problem: result.ok ? null : result.error,
@@ -639,7 +706,7 @@ function getAdvice(company: CompanyState, factory: FactoryState): string {
   if (!sites.some(({ status }) => status === 'open')) {
     return sites.some(({ status }) => status === 'building')
       ? 'Your site is being built. Look for a manager in the meantime.'
-      : 'Your permit is here. Build the site.'
+      : 'Your permit is here. Order the first building.'
   }
   if (sites.every((site) => countAllLines(site) === 0)) return 'Buy your first production line.'
   if (!hasManager(factory)) return 'Hire a manager. Without one, nobody hires workers.'

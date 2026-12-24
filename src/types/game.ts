@@ -491,13 +491,13 @@ export interface IndustryDefinition extends ProductBranch {
 export interface SiteTier {
   id: string
   name: string
-  /** In square meters. */
+  /** What the permit allows, in square meters. */
   area: number
   permitFee: number
   permitDays: number
-  /** From the start of the work until lines can be bought. */
-  buildDays: number
-  /** Normal price of land and building, once the permit is there. */
+  /** What the work on one section takes. See `construction.ts`. */
+  sectionDays: number
+  /** Normal price of building all of it in one order. */
   cost: number
   upkeepAnnual: number
 }
@@ -531,10 +531,14 @@ export interface FactorySite {
   regionId?: RegionDefinition['id']
   /** What all its lines make. Missing: the first product of the industry. */
   productId?: GoodId
-  /** `applied`: waits for the permit. `permitted`: can be built. `building`: the work goes on. */
+  /** `applied`: waits for the permit. `permitted`: can be built. `building`: nothing is finished yet. */
   status: 'applied' | 'permitted' | 'building' | 'open'
-  /** When the permit arrives, or when the building is finished. */
+  /** When the permit arrives. */
   permitTick: number
+  /** What is built, in square meters. Missing: all that the permit allows. */
+  area?: number
+  /** When each section that has been ordered is finished, the first one first. */
+  sections?: number[]
   /** Finished lines. */
   lines: number
   /** When each line that is being built is finished. */
@@ -568,7 +572,7 @@ export interface RegionState {
   reviewTick: number
   /** Their own luck. Null until the first decision. */
   rngState: number | null
-  /** Most of the company's cash that the leader may spend on lines at once. */
+  /** Most of the company's cash that the leader may spend on lines or buildings at once. At home it is the manager of the main plant. */
   spending: number
 }
 
@@ -1299,6 +1303,7 @@ export type StaffTaskId =
   | 'findTalent'
   | 'fillJobs'
   | 'orderLines'
+  | 'growHome'
   | VisitTaskId
   | 'pickTeam'
   | 'spendExtra'

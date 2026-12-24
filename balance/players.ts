@@ -21,7 +21,7 @@ import {
   openFund,
   openMine,
   listOwnCompany,
-  buildSite,
+  buildSections,
   setRoleSkillPlan,
   setFleetLimit,
   setDepartmentEffort,
@@ -289,14 +289,30 @@ function growWith(state: GameState, pick: PickProduct): GameState {
   let view = getFactoryView(state)
   if (!view) return state
   const isFull = view.sites.every(
-    ({ status, lines, building, slots }) => status === 'open' && lines + building >= slots,
+    ({ status, lines, building, slots, offers, work }) =>
+      status === 'open' && lines + building >= slots && offers.length === 0 && !work,
   )
   if (isFull) {
-    const affordable = (view.regions[0]?.permits ?? []).filter(({ slots, cost }) => slots > 0 && cost < (view?.cash ?? 0))
-    const permit = view.sites.length === 0 ? affordable[0] : affordable.at(-1)
+    const { cash } = view
+    const [smallest, ...larger] = (view.regions[0]?.permits ?? []).filter(({ slots, first }) => slots > 0 && first.cost < cash)
+    // Land costs from the first day, so it should not take forever to fill it.
+    const permit =
+      view.sites.length === 0
+        ? smallest
+        : (larger.findLast(({ full }) => full.cost < cash * 2) ?? larger[0] ?? smallest)
     if (permit) state = attempt(state, applyForPermit(state, permit.tier.id, undefined, pick(view)))
   }
-  for (const { id, canBuild } of view.sites) if (canBuild) state = attempt(state, buildSite(state, id))
+  // The next sections are ordered early enough that they are there when the lines need them.
+  const reserve = view.industry.foundingLoan * FACTORY_RESERVE
+  for (const { id, status, lines, building, slots, offers, work } of view.sites) {
+    if (work || (status === 'open' && (lines + building < slots * 0.7 || view.linesShare > 1.3))) continue
+    const [least] = offers
+    // The first building has to be paid somehow. After that, as much as the lines for it can be paid too.
+    const offer =
+      offers.findLast(({ count, cost, linesCost }) => count <= 5 && cost + linesCost / 2 < view!.cash - reserve) ??
+      (status === 'open' ? undefined : least)
+    if (offer && offer.cost < view.cash) state = attempt(state, buildSections(state, id, offer.count))
+  }
 
   view = getFactoryView(state)
   if (!view) return state

@@ -15,9 +15,9 @@ import {
   MAX_SKILL,
   MAX_STAFF_LEVEL,
   MIN_SKILL,
+  SECTION_AREA,
   STAKE_HISTORY_LENGTH,
   TICKS_PER_DAY,
-  USUAL_LEADER_SPENDING,
 } from '../data/config'
 import { CLIENT_TYPES_BY_ID } from '../data/clients'
 import { EQUIPMENT_BY_ID } from '../data/equipment'
@@ -33,7 +33,7 @@ import { VISIT_KINDS } from '../data/groupVisits'
 import { KEY_POSTS, KEY_POSTS_BY_ID } from '../data/keyPeople'
 import { MANAGEMENT_POSTS } from '../data/management'
 import { MINES_BY_ID } from '../data/mines'
-import { REGIONS_BY_ID } from '../data/regions'
+import { REGIONS, REGIONS_BY_ID } from '../data/regions'
 import { WISHES_BY_ID } from '../data/wishes'
 import { SITE_TIERS_BY_ID } from '../data/sites'
 import { SITE_UPGRADES_BY_ID } from '../data/siteUpgrades'
@@ -84,6 +84,7 @@ import type {
   MineClaim,
   SupplyContract,
   FactorySite,
+  SiteTier,
   RegionState,
   Mind,
   Fleet,
@@ -160,7 +161,7 @@ import { dropBrokenOwners } from './ownership'
 import { getFreeHolding, SHARE_ROUNDING } from './positions'
 import { createRecruits } from './recruits'
 import { getReserveError } from './reserve'
-import { LEADER_ROLE, LED_REGIONS } from './regions'
+import { getUsualSpending, LEADER_ROLE } from './regions'
 import { saveStorage } from './saveStorage'
 import { readLine } from './skillLines'
 import { cleanPlan } from './skillTree'
@@ -967,18 +968,20 @@ function hydrateCompanies(raw: unknown, { stocks }: Market): Record<CompanyId, C
 function hydrateFactory(saved: RawRecord): FactoryState {
   const fresh = createFactory(INDUSTRIES_BY_ID.get(String(saved.industryId)) ?? INDUSTRIES[0])
   const sites = (Array.isArray(saved.sites) ? saved.sites : []).flatMap((entry): FactorySite[] => {
-    const { id, tierId, regionId, productId, status, permitTick, lines, building, upgrades, team } =
+    const { id, tierId, regionId, productId, status, permitTick, area, sections, lines, building, upgrades, team } =
       toRecord(entry)
-    if (typeof id !== 'number' || typeof tierId !== 'string' || !SITE_TIERS_BY_ID.has(tierId)) return []
+    const tier = SITE_TIERS_BY_ID.get(String(tierId))
+    if (typeof id !== 'number' || !tier) return []
     if (status !== 'applied' && status !== 'permitted' && status !== 'building' && status !== 'open') return []
     return [
       {
         id,
-        tierId,
+        tierId: tier.id,
         ...(typeof regionId === 'string' && REGIONS_BY_ID.has(regionId) && { regionId }),
         ...(typeof productId === 'string' && { productId }),
         status,
         permitTick: toNumber(permitTick, 0, 0),
+        ...hydrateSections(tier, status, permitTick, area, sections),
         lines: Math.floor(toNumber(lines, 0, 0)),
         building: (Array.isArray(building) ? building : []).filter(Number.isFinite),
         upgrades: [...new Set(Array.isArray(upgrades) ? upgrades : [])].filter(
@@ -1006,10 +1009,30 @@ function hydrateFactory(saved: RawRecord): FactoryState {
   })
 }
 
+/** Before sections, a site was built in one piece. One that was under way still is. */
+function hydrateSections(
+  tier: SiteTier,
+  status: FactorySite['status'],
+  permitTick: unknown,
+  area: unknown,
+  sections: unknown,
+): Pick<FactorySite, 'area' | 'sections'> {
+  if (Array.isArray(sections)) {
+    return {
+      area: Math.min(tier.area, toNumber(area, 0, 0)),
+      sections: sections.filter(Number.isFinite).slice(0, tier.area / SECTION_AREA),
+    }
+  }
+  if (status !== 'building') return {}
+  const readyTick = toNumber(permitTick, 0, 0)
+  return { area: 0, sections: Array.from({ length: tier.area / SECTION_AREA }, () => readyTick) }
+}
+
 function hydrateRegions(raw: unknown): FactoryState['regions'] {
   const saved = toRecord(raw)
   return Object.fromEntries(
-    LED_REGIONS.filter(({ id }) => Object.hasOwn(saved, id)).map(({ id }): [string, RegionState] => {
+    REGIONS.filter(({ id }) => Object.hasOwn(saved, id)).map((region): [string, RegionState] => {
+      const { id } = region
       const { leader, reviewTick, rngState, spending } = toRecord(saved[id])
       return [
         id,
@@ -1017,7 +1040,7 @@ function hydrateRegions(raw: unknown): FactoryState['regions'] {
           leader: hydrateKeyPerson(leader, LEADER_ROLE),
           reviewTick: toNumber(reviewTick, 0, 0),
           rngState: typeof rngState === 'number' ? toNumber(rngState, 1, 0) >>> 0 : null,
-          spending: Math.min(1, toNumber(spending, USUAL_LEADER_SPENDING, 0)),
+          spending: Math.min(1, toNumber(spending, getUsualSpending(region), 0)),
         }),
       ]
     }),

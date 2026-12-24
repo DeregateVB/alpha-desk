@@ -44,11 +44,15 @@ export const getSiteLeader = (factory: FactoryState, site: FactorySite): KeyPers
 export const getRegionSites = ({ sites }: FactoryState, { id }: RegionDefinition): FactorySite[] =>
   sites.filter((site) => getRegion(site).id === id)
 
-export const createRegionState = (): RegionState => ({
+/** At home nobody spends anything until the player allows it. */
+export const getUsualSpending = ({ id }: RegionDefinition): number =>
+  id === HOME_REGION.id ? 0 : USUAL_LEADER_SPENDING
+
+export const createRegionState = (region: RegionDefinition): RegionState => ({
   leader: null,
   reviewTick: 0,
   rngState: null,
-  spending: USUAL_LEADER_SPENDING,
+  spending: getUsualSpending(region),
 })
 
 /** A new leader looks at the teams at once. Without one, the region waits. */
@@ -57,7 +61,7 @@ export function setLeader(
   region: RegionDefinition,
   leader: KeyPerson | null,
 ): FactoryState {
-  const before = getRegionState(factory, region) ?? createRegionState()
+  const before = getRegionState(factory, region) ?? createRegionState(region)
   const reviewTick = before.leader?.id === leader?.id ? before.reviewTick : 0
   return { ...factory, regions: { ...factory.regions, [region.id]: { ...before, leader, reviewTick } } }
 }

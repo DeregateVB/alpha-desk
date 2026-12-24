@@ -37,6 +37,7 @@ import { officeManager, riskSeat } from './officeSeats'
 import { ownStock } from './ownStock'
 import { personalItems } from './personalItems'
 import { leaderWishes } from './leaderWishes'
+import { plantGrowth } from './plantGrowth'
 import { plantTeams } from './plantTeams'
 import { regionLeaders } from './regionLeaders'
 import { recovery } from './recovery'
@@ -80,6 +81,7 @@ export const SCENARIOS: readonly Scenario[] = [
   talents,
   regionLeaders,
   leaderWishes,
+  plantGrowth,
   factoryTrees,
   factoryItems,
   factoryTraits,

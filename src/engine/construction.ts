@@ -1,4 +1,10 @@
-import { OWN_MATERIALS_PRICE, SCARCITY_DELAY } from '../data/config'
+import {
+  OWN_MATERIALS_PRICE,
+  SCARCITY_DELAY,
+  SECTION_AREA,
+  SECTION_SETUP,
+  TICKS_PER_DAY,
+} from '../data/config'
 import { BUILDING_MATERIALS } from '../data/construction'
 import type {
   CompanyId,
@@ -12,7 +18,15 @@ import type {
   SiteTier,
   SiteUpgrade,
 } from '../types/game'
-import { getSiteBranch, getSiteTier } from './factory'
+import { getSiteUpgrades } from './conditions'
+import {
+  getAreaUpkeep,
+  getOpenSections,
+  getPlannedArea,
+  getSiteBranch,
+  getSiteSlots,
+  getSiteTier,
+} from './factory'
 import { getGoodPrice } from './goods'
 import { getFactoryModifiers } from './keyPeople'
 import { getShortage } from './productMarkets'
@@ -70,28 +84,127 @@ export function getMaterialSupplies(state: World, { id, factory }: Builder): Mat
 export const getBuildingPrice = (state: World, builder: Builder): number =>
   getMaterialSupplies(state, builder).reduce((sum, { share, price }) => sum + share * (price - 1), 1)
 
-export const getSiteCost = (
+/**
+ * What `count` sections cost in one order. Each order also pays for cranes and crews, so a
+ * large one is cheaper for its size. A site that is built at once costs `tier.cost`.
+ */
+export const getSectionsCost = (
   state: World,
   builder: Builder,
   tier: SiteTier,
   region: RegionDefinition,
-): number => tier.cost * region.siteCostMult * getBuildingPrice(state, builder)
+  count: number,
+): number =>
+  ((tier.cost * (count + SECTION_SETUP)) / (tier.area / SECTION_AREA + SECTION_SETUP)) *
+  region.siteCostMult *
+  getBuildingPrice(state, builder)
 
+/** The same for a site that is there already. New sections get its upgrades too. */
+export const getExtensionCost = (
+  state: World,
+  builder: Builder,
+  site: FactorySite,
+  count: number,
+): number =>
+  getSectionsCost(state, builder, getSiteTier(site), getRegion(site), count) *
+  getSiteUpgrades(site).reduce((sum, { costShare }) => sum + costShare, 1)
+
+/** An upgrade is for what stands there and what has been ordered. */
 export const getUpgradeCost = (
   state: World,
   builder: Builder,
   site: FactorySite,
   { costShare }: SiteUpgrade,
-): number => getSiteCost(state, builder, getSiteTier(site), getRegion(site)) * costShare
+): number =>
+  getSectionsCost(state, builder, getSiteTier(site), getRegion(site), getPlannedArea(site) / SECTION_AREA) *
+  costShare
+
+/** What has to be built first: enough for one line. It is one piece of work. */
+export const getFirstSections = ({ line }: ProductBranch): number =>
+  Math.ceil(line.area / SECTION_AREA)
+
+export interface Extension {
+  /** In square meters. */
+  area: number
+  cost: number
+  /** On top of what the site costs with all that has been ordered. */
+  upkeepAnnual: number
+  /** How many more lines would fit. */
+  lines: number
+}
+
+/** What `count` more sections cost, and the room that they bring. */
+export function getExtension(
+  state: World,
+  builder: Builder,
+  site: FactorySite,
+  count: number,
+): Extension {
+  const tier = getSiteTier(site)
+  const area = count * SECTION_AREA
+  const planned = getPlannedArea(site)
+  const before = planned > 0 ? getAreaUpkeep(tier, planned) : 0
+  return {
+    area,
+    cost: getExtensionCost(state, builder, site, count),
+    upkeepAnnual:
+      (getAreaUpkeep(tier, planned + area) - before) *
+      getSiteUpgrades(site).reduce((sum, { upkeepShare }) => sum + upkeepShare, 1),
+    lines:
+      getSiteSlots(builder.factory, site, planned + area) -
+      getSiteSlots(builder.factory, site, planned),
+  }
+}
+
+/** The smallest order that is possible now. */
+export const getLeastSections = ({ factory }: Builder, site: FactorySite): number =>
+  getPlannedArea(site) > 0 ? 1 : getFirstSections(getSiteBranch(factory, site))
+
+/** How many more sections this much cash pays for, within what the permit allows. */
+export function getPayableSections(
+  state: World,
+  builder: Builder,
+  site: FactorySite,
+  cash: number,
+): number {
+  const one = getExtensionCost(state, builder, site, 1)
+  const next = getExtensionCost(state, builder, site, 2) - one
+  return cash < one ? 0 : Math.min(getOpenSections(site), 1 + Math.floor((cash - one) / next))
+}
 
 /** Scarce materials arrive late, by how much of the building they are. */
-export function getSiteBuildDays(state: World, builder: Builder, tier: SiteTier): number {
+export function getSectionDays(state: World, builder: Builder, tier: SiteTier): number {
   if (!isFeatureOn('construction')) return 1
   const supplies = getMaterialSupplies(state, builder)
   const total = supplies.reduce((sum, { share }) => sum + share, 0) || 1
   const late = supplies.reduce((sum, { share, scarcity }) => sum + (share / total) * scarcity, 0)
   const { buildTimeMult } = getFactoryModifiers(builder.factory)
-  return Math.max(1, Math.round(tier.buildDays * buildTimeMult * (1 + SCARCITY_DELAY * late)))
+  return Math.max(1, Math.round(tier.sectionDays * buildTimeMult * (1 + SCARCITY_DELAY * late)))
+}
+
+/** How long `count` more sections take, from the moment that the crews have time for them. */
+export function getWorkDays(
+  state: World,
+  builder: Builder,
+  site: FactorySite,
+  count: number,
+): number {
+  const first = getLeastSections(builder, site)
+  return getSectionDays(state, builder, getSiteTier(site)) * Math.max(1, count - first + 1)
+}
+
+/** When each of `count` more sections is finished. They are built one after the other. */
+export function planSections(
+  state: GameState,
+  builder: Builder,
+  site: FactorySite,
+  count: number,
+): number[] {
+  const start = Math.max(state.tick, ...(site.sections ?? []))
+  return Array.from(
+    { length: count },
+    (_, i) => start + getWorkDays(state, builder, site, i + 1) * TICKS_PER_DAY,
+  )
 }
 
 /** Lines are machines, so building materials do not matter for them. */
