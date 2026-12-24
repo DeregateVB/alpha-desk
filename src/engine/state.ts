@@ -18,6 +18,7 @@ import { clampPrice, computeEtfPrice } from './market'
 import { createRecruits } from './recruits'
 import { createRiskState } from './riskOffice'
 import { createFocus } from './focus'
+import { createKnowledge } from './knowledge'
 import { createInsight } from './insight'
 import { createScouting } from './scouting'
 import { createMoments } from './moments'
@@ -56,6 +57,7 @@ export function createInitialState(seed: number = Date.now()): GameState {
     firmPath: createFirmPath(),
     clients: createClients(seed),
     focus: createFocus(seed),
+    knowledge: createKnowledge(),
     scouting: createScouting(seed),
     insight: createInsight(seed),
     stakes: [],

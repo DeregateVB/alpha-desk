@@ -58,6 +58,7 @@ Engine functions are pure: they return a new state and never mutate the one they
 | `src/engine/desk.ts` | Trades that traders make on their own, called by `processStaff` |
 | `src/engine/watchlist.ts` | Which assets a trader follows closely enough to buy |
 | `src/engine/focus.ts` | What traders and analysts work on, which they choose themselves |
+| `src/engine/knowledge.ts` | How well people know the industries they work in, and what that brings |
 | `src/engine/signals.ts` | What there is to know about an asset before trading it |
 | `src/engine/positions.ts` | Which shares a trader looks after, and which are the player's |
 | `src/engine/riskOffice.ts` | The risk officer: which trades to close, and what may not be bought again for a while |
@@ -172,17 +173,18 @@ Engine functions are pure: they return a new state and never mutate the one they
 21. `processDividends`: builds up dividends, then pays cash or reinvests (DRIP)
 22. `runHousekeeping`: cleaners come and go, and the office gets cleaner or dirtier, once per market day
 23. `chooseFocus`: traders and analysts pick what they work on, once per market day
-24. `processStaff`: XP, levels, skill plans, burnout and morale, lessons and good days, then risk officers and at most one trade per trader per market day
-25. `awardItems`: counts what people went through, and hands out personal items, once per market day
-26. `updateRecruits`: recruits leave and arrive, once per market day
-27. `updateInsight`: people at work show more of themselves, and HR talks to someone, once per market day
-28. `runAutomation`: checks the rules by priority and places their orders
-29. `processUpkeep`: each account pays its salaries, rent, cleaners and gear upkeep from built-up dividends, then cash, then `upkeep.unpaid`
-30. `runFund`: the hedge fund pays fees and investors who leave, once per market day, and reports each quarter
-31. `runClients`: jobs for clients end, and clients come and go, once per market day
-32. `followPath`: notes which milestones and stages the firm has reached, once per market day
-33. `repayRescue`: a recovered firm pays back its rescue loan, once per market day
-34. `trackPace`: remembers what each person earns lately, for AFK mode, once per market day
+24. `updateKnowledge`: traders and analysts learn about the industry they work in, once per market day
+25. `processStaff`: XP, levels, skill plans, burnout and morale, lessons and good days, then risk officers and at most one trade per trader per market day
+26. `awardItems`: counts what people went through, and hands out personal items, once per market day
+27. `updateRecruits`: recruits leave and arrive, once per market day
+28. `updateInsight`: people at work show more of themselves, and HR talks to someone, once per market day
+29. `runAutomation`: checks the rules by priority and places their orders
+30. `processUpkeep`: each account pays its salaries, rent, cleaners and gear upkeep from built-up dividends, then cash, then `upkeep.unpaid`
+31. `runFund`: the hedge fund pays fees and investors who leave, once per market day, and reports each quarter
+32. `runClients`: jobs for clients end, and clients come and go, once per market day
+33. `followPath`: notes which milestones and stages the firm has reached, once per market day
+34. `repayRescue`: a recovered firm pays back its rescue loan, once per market day
+35. `trackPace`: remembers what each person earns lately, for AFK mode, once per market day
 
 In AFK mode `runAfkTick` runs instead of all of these.
 
@@ -610,9 +612,21 @@ Levels run to 99 for everyone who learns: the staff, key people in a factory and
 - `state.focus` holds the wish, the reason and the date. The assignment itself is on the person, so everything goes on without this file.
 - Focus has its own random numbers. On loan, the client decides.
 - `assignStaff` holds someone on one thing for good. Only tests and the balance tool use it.
-- The `focus` scenario compares the choice with staying on one thing. Good traders choose about as well as the best of these. Average ones lose a little, because they notice fewer fields and fall for hype.
+- The `focus` scenario compares the choice with staying on one thing. Over 12 years, good traders and specialists choose about as well as the whole market. Weak and average ones stay about 3% a year behind it, because they notice fewer fields, fall for hype and leave an industry before they know it well.
 - To remove it, delete `focus.ts`, its slice, stage, action and scenario, `asked`, and the box on the card.
 - Not built yet: character that pulls at the choice, and a desk leader who divides the market between people.
+
+## Knowledge of industries
+
+- Someone who works in an industry gets to know it. `state.knowledge` keeps only the days, by person and industry, and everything else follows from them. It has no end (`KNOWLEDGE_DAYS` is half of it), and nobody forgets, so moving on is never a loss.
+- It is what a narrow focus is for: the whole market has more chances, and an industry brings contacts and judgment that nobody else has. Watching everything teaches nothing, and leaves little time to use what someone knows (`KNOWLEDGE_USE`).
+- `getFieldBonus` is the only place that says what it brings. Skill alone changed nothing measurable, because one industry has few good chances. Contacts do: now and then someone sells a trader what they want to buy, below the price, and further below it the better the trader is (`getContactGain`). The trader does not know before, or they would trade only for that.
+- An analyst with knowledge helps more there, by `getResearchStrength`.
+- `chooseFocus` thinks `FOCUS_FORESIGHT_DAYS` ahead, or nobody would ever start to learn a field.
+- `alone` on an option of `decide` is what they can do without an analyst, so that knowledge never counts as somebody else's help.
+- The `knowledge` scenario checks that an expert keeps up with the whole market, but does not run away from it.
+- To remove it, delete `knowledge.ts`, `src/data/knowledge.ts`, the slice, the stage, the AFK step, the scenario, the topic, `contact` on `DeskTrade` and what the compiler then finds.
+- Not built yet: recruits who bring knowledge along, teaching it to a student, hidden gems and early news that count it (`getScoutSkill`, `getNewsSkill`), news about a new rank (`KNOWLEDGE_RANKS`), and clients who ask for an expert.
 
 ## Potential and recruits
 
@@ -861,6 +875,8 @@ Peter's rule: everything gets a hint on hover and a page in the wiki that also t
 **CEO or job in a subsidiary.** Append to `CEO_CANDIDATES` or `MANAGEMENT_POSTS` in `src/data/management.ts`. A job needs a tree in `SKILL_TREES`, and a new duty is read with `getDutySkill`. Both can be deleted at any time. For a new kind of skill effect, add a key to `CompanyModifiers`, `BASE_COMPANY_MODIFIERS` and `COMPANY_BONUS_LABELS`.
 
 **Key person or job in a factory.** Append people to `KEY_CANDIDATES` or a job to `KEY_POSTS` in `src/data/keyPeople.ts`, with a `scope` and a duty that no other job has, and give the job a tree in `SKILL_TREES`. For a new kind of duty, extend `FactoryDuty` and read it with `getDutySkill`. A job can be deleted at any time.
+
+**Rank of knowledge.** Append to `KNOWLEDGE_RANKS` in `src/data/knowledge.ts`. One can be deleted at any time, except the first.
 
 **Stage, milestone or client.** Append to `FIRM_STAGES` or `FIRM_MILESTONES` in `src/data/firmStages.ts`, or to `CLIENT_TYPES` in `src/data/clients.ts`. Never rename a shipped stage. The others can be deleted at any time. For something new to reach, add an id to `GoalId` and an entry to `GOALS`. For a new wish of clients, add a key to `ClientTerms` and an entry to `TERMS`.
 

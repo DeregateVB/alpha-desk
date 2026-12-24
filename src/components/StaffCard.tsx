@@ -178,6 +178,7 @@ function Focus({ member, focus, options }: StaffCardProps & { focus: FocusView }
           )}
         </span>
       </div>
+      <Knowledge fields={focus.knows} />
       {!focus.isOnLoan && (
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
           <label htmlFor={id} className="w-28 shrink-0 text-muted">You would like</label>
@@ -195,6 +196,27 @@ function Focus({ member, focus, options }: StaffCardProps & { focus: FocusView }
           )}
         </div>
       )}
+    </div>
+  )
+}
+
+/** The industries that someone has got to know by working there. */
+function Knowledge({ fields }: { fields: FocusView['knows'] }) {
+  if (fields.length === 0) return null
+  return (
+    <div className="flex gap-x-3">
+      <span className="w-28 shrink-0 text-muted"><Term id="knowledge">Knows</Term></span>
+      <ul className="flex flex-col gap-1">
+        {fields.map(({ field, share, rank, next }) => (
+          <li key={field}>
+            {field} <span className="tabular-nums">{formatPercent(share, 0)}</span>
+            <span className="text-muted">, {rank.charAt(0).toLowerCase() + rank.slice(1)}</span>
+            {next && (
+              <span className="text-muted">. Next in {formatDays(next.days)}: {next.rank.toLowerCase()}</span>
+            )}
+          </li>
+        ))}
+      </ul>
     </div>
   )
 }

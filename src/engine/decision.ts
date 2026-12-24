@@ -35,6 +35,8 @@ export interface Option<T> {
   leans?: Leanings
   /** Overrides the person's own skill, for example when research helps here. */
   skill?: number
+  /** What of it is their own, if that is not their usual skill. The rest is help. */
+  alone?: number
 }
 
 export type Reason = 'worth' | 'temptation' | LeaningId
@@ -112,7 +114,7 @@ export function decide<T>(
   // overlook something, so everything they see alone is among what they see with it.
   let alone: { choice: T; estimate: number } | null = null
   let sawAlone = false
-  for (const { choice, value, scale, temptation = 0, leans = {}, skill: ownSkill = skill } of options) {
+  for (const { choice, value, scale, temptation = 0, leans = {}, skill: ownSkill = skill, alone: aloneSkill = skill } of options) {
     const luck = nextUniform(rngState)
     rngState = luck.rngState
     if (luck.value >= readCurve(NOTICE_CHANCE, ownSkill)) continue
@@ -121,11 +123,11 @@ export function decide<T>(
     const guess = judge(rngState, value + tempted, scale, ownSkill)
     const pull = pulls.reduce((sum, [, amount]) => sum + amount, 0)
     const estimate = guess.estimate + pull
-    const isHelped = ownSkill > skill
-    const seesAlone = !isHelped || luck.value < readCurve(NOTICE_CHANCE, skill)
+    const isHelped = ownSkill > aloneSkill
+    const seesAlone = !isHelped || luck.value < readCurve(NOTICE_CHANCE, aloneSkill)
     if (seesAlone) {
       const unaided = isHelped
-        ? judge(rngState, value + temptation * readCurve(TEMPTATION, skill), scale, skill).estimate + pull
+        ? judge(rngState, value + temptation * readCurve(TEMPTATION, aloneSkill), scale, aloneSkill).estimate + pull
         : estimate
       if (unaided > (alone?.estimate ?? 0)) alone = { choice, estimate: unaided }
     }

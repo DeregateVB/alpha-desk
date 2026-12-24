@@ -81,7 +81,7 @@ const withoutFundPrices = (state: GameState): GameState => ({
 })
 
 // What the old save lacks gets its luck from the clock, so the clock stands still here.
-const clock = vi.spyOn(Date, 'now').mockReturnValue(8)
+const clock = vi.spyOn(Date, 'now').mockReturnValue(1)
 const oldGame = migrateSave(saveV4)
 clock.mockRestore()
 

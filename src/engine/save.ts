@@ -1,5 +1,5 @@
 import { CONTRIBUTIONS } from '../data/contributions'
-import { ETFS } from '../data/assets'
+import { ASSET_SECTORS, ETFS } from '../data/assets'
 import {
   AUTOMATION_LOG_LENGTH,
   CLIENT_RESULTS_KEPT,
@@ -83,6 +83,7 @@ import type {
   FactoryState,
   PlantTeam,
   GameSpeed,
+  KnowledgeState,
   GameState,
   GoodQuality,
   GoodState,
@@ -493,7 +494,7 @@ function hydrateDesk(
   }
 
   const trades = (Array.isArray(saved.trades) ? saved.trades : []).flatMap((entry): DeskTrade[] => {
-    const { traderId, traderName, assetId, actionType, reason, profit, critical, parts, ...rest } = toRecord(entry)
+    const { traderId, traderName, assetId, actionType, reason, profit, critical, contact, parts, ...rest } = toRecord(entry)
     if (typeof traderId !== 'string' || typeof assetId !== 'string') return []
     if (!isKnownAsset({ listings }, assetId) || (actionType !== 'buy' && actionType !== 'sell')) return []
     return [
@@ -508,6 +509,7 @@ function hydrateDesk(
         reason: typeof reason === 'string' ? reason : '',
         profit: typeof profit === 'number' ? profit : null,
         ...(typeof critical === 'number' && { critical }),
+        ...(typeof contact === 'number' && { contact }),
         parts: hydrateParts(parts),
       },
     ]
@@ -1318,6 +1320,19 @@ function hydrateScouting(
   }
 }
 
+function hydrateKnowledge(raw: unknown, staff: StaffMember[]): KnowledgeState {
+  const saved = toRecord(raw)
+  return Object.fromEntries(
+    staff.flatMap(({ id }) => {
+      const fields = Object.entries(toRecord(saved[id])).flatMap(([field, value]) => {
+        const days = toNumber(value, 0, 0)
+        return ASSET_SECTORS.includes(field) && days > 0 ? [[field, days]] : []
+      })
+      return fields.length > 0 ? [[id, Object.fromEntries(fields)]] : []
+    }),
+  )
+}
+
 function hydrateFocus(raw: unknown, tick: number, fresh: FocusState, staff: StaffMember[], market: Market): FocusState {
   const saved = toRecord(raw)
   const known = new Set(staff.map(({ id }) => id))
@@ -1596,6 +1611,7 @@ function hydrate(save: RawRecord): GameState {
     fund: hydrateFund(save.fund, { tick, accounts, assets, companies, goods, listings, stakes }),
     desk: hydrateDesk(save.desk, tick, staff, accounts, listings),
     focus: hydrateFocus(save.focus, tick, defaults.focus, staff, market),
+    knowledge: hydrateKnowledge(save.knowledge, staff),
     influence: hydrateInfluence(save.influence, staff),
     scouting: hydrateScouting(save.scouting, tick, defaults.scouting, companies),
     insight: hydrateInsight(save.insight, defaults.insight),

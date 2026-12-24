@@ -1,4 +1,4 @@
-import type { GameSpeed } from '../types/game'
+import type { AssignmentScope, GameSpeed } from '../types/game'
 
 /** Tuning constants. Balance changes belong here, not in engine code. */
 
@@ -728,7 +728,7 @@ export const FOCUS_RISK = 1
  * What someone at top skill finds until then if they follow as much as a person can, as a
  * share of their budget. Measured with the `focus` scenario, by who stays on one thing.
  */
-export const FOCUS_FRESH_CHANCES = 0.06
+export const FOCUS_FRESH_CHANCES = 0.08
 /** How much of what looks good today is still there once someone has moved to it. */
 export const FOCUS_TODAY = 0.25
 /** How far off people judge a field, as a share of their budget. */
@@ -739,8 +739,28 @@ export const FOCUS_SCOUTING = 0.05
 export const FOCUS_WISH = 3
 /** Days until someone who did something else thinks about the wish again. */
 export const FOCUS_WISH_DAYS = 20
+/** How often a budget is invested anew until then. Each time, contacts in a field can help. */
+export const FOCUS_TURNOVER = 1.5
 /** How well one stock answers a wish for its whole industry. */
 export const FOCUS_INSIDE_WISH = 0.5
+/** How far people think ahead when they ask themselves how well they would know a field. */
+export const FOCUS_FORESIGHT_DAYS = DAYS_PER_YEAR
+
+// How well people know an industry
+/** Days in a field until someone knows half of all there is to know. */
+export const KNOWLEDGE_DAYS = 5 * DAYS_PER_YEAR
+/** How much of a day counts for the field, by what someone works on. */
+export const KNOWLEDGE_TEACHES: Readonly<Record<AssignmentScope, number>> = { macro: 0, sector: 1, ticker: 0.5 }
+/** How much of what someone knows about a field they can use there. */
+export const KNOWLEDGE_USE: Readonly<Record<AssignmentScope, number>> = { macro: 0.3, sector: 1, ticker: 1 }
+/** What knowing everything about a field adds there, where 1 is top skill. */
+export const KNOWLEDGE_SKILL = 0.2
+/**
+ * How often someone who knows everything about a field buys from a person they know there,
+ * and how far below the price at top skill. 0.045 = 4.5%.
+ */
+export const KNOWLEDGE_CONTACT_CHANCE = 0.4
+export const KNOWLEDGE_CONTACT_DISCOUNT = 0.045
 
 // Bonuses. How they stack is in `stacking.ts`.
 /** Bonuses never raise a chance or a share of people above this. */
