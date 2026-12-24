@@ -1716,6 +1716,25 @@ export interface DeskPosition {
   openedTick: number
   /** Whose research helped to pick it, and their share of the result. */
   research: { analystId: string; share: number; effect?: HelpEffect } | null
+  /** Why it was bought. Missing for trades from before this was noted. */
+  thought?: TradeThought
+}
+
+/**
+ * What a person had in mind when they decided on an order, and what was true at that moment.
+ * All moves are over the time a trade usually takes, 0.05 = a rise of 5%.
+ */
+export interface TradeThought {
+  price: number
+  /** What there was to see, by the id of a signal. */
+  signals: Readonly<Record<string, number>>
+  /** All signals together: what a perfect trader would have expected. */
+  expected: number
+  /** What they expected themselves. */
+  believed: number
+  /** The part of that which a trap made them believe, and which one. 0 without. */
+  tempted: number
+  trap: string | null
 }
 
 /**
@@ -1771,6 +1790,14 @@ export interface DeskTrade {
   contact?: number
   /** Who helped, and what it did. */
   parts?: Contribution[]
+  /** Missing if there was nothing to decide, such as a rule of the house, or if it was never noted. */
+  thought?: TradeThought
+  /** For a sale: why it was bought, and when. */
+  opened?: TradeThought & { tick: number }
+  /** For a sale: fees and slippage of the whole trade. */
+  costs?: number
+  /** For a sale: what helped or hurt most lately without anyone planning for it. */
+  cause?: string
 }
 
 /** What a trader thinks about before the next order. */

@@ -57,6 +57,8 @@ Engine functions are pure: they return a new state and never mutate the one they
 | `src/engine/market.ts`, `dividends.ts`, `staff.ts`, `upkeep.ts` | Working stages |
 | `src/engine/realTime.ts` | Turns market time into the real time that the player sees |
 | `src/engine/desk.ts` | Trades that traders make on their own, called by `processStaff` |
+| `src/engine/tradeStory.ts` | Why a trade was made, told from what was noted at that moment |
+| `src/engine/moves.ts` | What moved a price lately, funds included |
 | `src/engine/watchlist.ts` | Which assets a trader follows closely enough to buy |
 | `src/engine/focus.ts` | What traders and analysts work on, which they choose themselves |
 | `src/engine/knowledge.ts` | How well people know the industries they work in, and what that brings |
@@ -276,7 +278,7 @@ Peter's rule: the whole game has one rhythm, and a new feature must not mean tun
 - Only `PRICE_NOISE` of a stock's `volatility` is pure chance. Do not raise it to make the market livelier. Add a cause.
 - Peter's rule: prices move slowly in real time, and only sudden news about a company may move them sharply. The worst half minute of a usual stock in half an hour is about 4%. The clock stayed as it was, because it also sets wages, learning, contracts and permits, and slowing it would only add waiting. `EVENT_REACH_MOVE` says how strong news is by whom it hits. `tests/growth.test.ts` watches the pace.
 - Prices, `DESK_JUDGMENT_SCALE`, `RISK_JUDGMENT_SCALE`, `BIG_WIN` and `BIG_LOSS` go together: if moves get larger or smaller, so should the mistakes of traders and what counts as a big win.
-- `asset.moves` remembers what moved a price lately, by `MoveCause`. A new force source is included by itself and only needs a name in `MOVE_LABELS`.
+- `asset.moves` remembers what moved a price lately, by `MoveCause`. A new force source is included by itself and only needs a name in `MOVE_LABELS` in `moves.ts`.
 - Its swings are the sum of a market move (times `beta`), a sector move and its own. `volatility` is the total, so the own part is what is left. `PRICE_NOISE` scales all of it.
 - Anything else that pushes a stock is a `ForceSource` in `forces.ts`. Regimes and events are sources.
 - Shares are limited. `supply.ts` compares what all accounts hold with the shares that can be traded, and `getExpectedValue` includes the premium. An order moves the price at once by the same curve (`getOrderImpact`), so buying and selling again never makes money.
@@ -828,6 +830,9 @@ Peter's rule: every person has a page with all stats, what each one really does,
 - These go together, because a trader who trades less has fewer chances: `MEAN_REVERSION_PER_YEAR` and `DESK_HORIZON_DAYS` (how long a chance lasts, which must be several looks), `EVENT_REACH_MOVE`, `POSITION_SHARE`, `ORDER_SLIP`, and `bookLimit`, which replaces speed with larger sums.
 - Signals say what is true, `ORDER_SOURCES` lists what a trader could do, `decide` picks, and `placeOrder` carries it out with `buyAsset` and `sellLot`.
 - A trader only buys what is on their watchlist (`getWatchlist`, about `WATCHLIST_SIZE` assets). An industry fits, the whole market does not. Without it, every new stock would make strong traders richer. It changes bit by bit, and nothing about it is saved. More of it for a skill or a level would be a key in `PersonModifiers`.
+- Peter's rule: the player can see and understand why a trader made a trade, also a bad one. `getThought` notes a `TradeThought` at the moment of the decision: every signal, what was really likely, what the person believed and what they fell for. A position keeps it, and the sale takes it along as `opened`. `tradeStory.ts` only puts it into words, so nothing is made up afterwards.
+- An open trade never tells what nobody can know: numbers of signals, `isSecret` ones, false stories and how far off the trader is. All of it shows once the trade is over. Whatever nobody decided, such as a house rule, has no thought.
+- Not built yet: trades that somebody stayed out of, and what a perk did for a choice (the same luck without the perk, next to `picked.help` in `decide`).
 - Signals are forces seen from the other side. A force moves the price, and a signal says how far it still has to go. Traders ignore a force that has no signal.
 - `state.desk.positions` only says who looks after which shares. The shares are normal holdings, so dividends and net worth need not know. When a trader leaves, they become the player's.
 - A budget is any share of the free cash plus the trader's own positions. So traders share what is there, and none of them can use up the last dollar.

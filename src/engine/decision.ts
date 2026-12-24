@@ -50,6 +50,8 @@ export interface Decision<T> {
     choice: T
     /** What the person believed, for their diary. Compare it with the result. */
     estimate: number
+    /** The part of `estimate` that is not there at all: how far they fell for the temptation. */
+    tempted: number
     /** What spoke for it most, so that people can tell why they did it. */
     reason: Reason
     /** What the help behind the option's own `skill` did. Null if there was none. */
@@ -139,7 +141,7 @@ export function decide<T>(
     let most = guess.estimate - tempted
     const others: [Reason, number][] = [['temptation', tempted], ...pulls]
     for (const [id, amount] of others) if (amount > most) [reason, most] = [id, amount]
-    picked = { choice, estimate, reason, help: isHelped ? 'agreed' : null }
+    picked = { choice, estimate, tempted, reason, help: isHelped ? 'agreed' : null }
     sawAlone = seesAlone
   }
   if (picked?.help && alone?.choice !== picked.choice) picked.help = sawAlone ? 'convinced' : 'found'

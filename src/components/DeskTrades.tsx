@@ -2,6 +2,7 @@ import type { TradeView } from '../engine/selectors'
 import { Contributions } from './Contributions'
 import { formatAgo, formatMoney, formatShares, formatSigned } from './format'
 import { Term } from './Term'
+import { TradeStory } from './TradeStory'
 
 const HEAD = 'px-3 py-2 font-normal'
 const CELL = 'px-3 py-2'
@@ -18,7 +19,7 @@ export function DeskTrades({ trades }: { trades: readonly TradeView[] }) {
             <tr>
               <th scope="col" className={HEAD}>Trader</th>
               <th scope="col" className={HEAD}>Trade</th>
-              <th scope="col" className={HEAD}>Why</th>
+              <th scope="col" className={HEAD}><Term id="thoughts">Why</Term></th>
               <th scope="col" className={`${HEAD} text-right`}>Amount</th>
               <th scope="col" className={`${HEAD} text-right`}>Result</th>
               <th scope="col" className={`${HEAD} text-right`}>When</th>
@@ -38,14 +39,21 @@ export function DeskTrades({ trades }: { trades: readonly TradeView[] }) {
 function TradeRow({ trade }: { trade: TradeView }) {
   const profit = trade.profit === null ? null : formatSigned(trade.profit, formatMoney)
   return (
-    <tr className="border-t border-line">
+    <tr className="border-t border-line align-top">
       <td className={CELL}>{trade.traderName}</td>
       <td className={CELL}>
         {trade.actionType === 'buy' ? 'Bought' : 'Sold'} {formatShares(trade.shares)}{' '}
         <span className="font-semibold">{trade.ticker}</span>
       </td>
       <td className={`${CELL} text-muted`}>
-        {trade.reason}
+        {trade.story ? (
+          <details>
+            <summary className="cursor-pointer">{trade.reason}</summary>
+            <TradeStory story={trade.story} />
+          </details>
+        ) : (
+          trade.reason
+        )}
         {trade.contact > 0 && (
           <span className="block text-amber">From a contact in the industry, {formatMoney(trade.contact)} cheaper</span>
         )}

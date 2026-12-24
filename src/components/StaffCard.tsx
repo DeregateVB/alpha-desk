@@ -39,6 +39,7 @@ import { SkillTree } from './SkillTree'
 import { Sprite } from './Sprite'
 import { StatsButton } from './StatsWindow'
 import { Term } from './Term'
+import { TradeStory } from './TradeStory'
 import { Traits } from './Traits'
 
 const STATUS: Readonly<Record<StaffStatus, { text: string; className: string }>> = {
@@ -273,8 +274,13 @@ function TraderDesk({ member, desk }: { member: StaffView; desk: TraderDeskView 
             const result = formatSigned(position.result, formatMoney)
             return (
               <li key={position.assetId} className="rounded border border-line bg-raised px-2 py-1">
-                <span className="font-semibold">{position.ticker}</span> {formatMoney(position.value)}{' '}
-                <span className={result.className}>{result.text}</span>
+                <details>
+                  <summary className={position.story ? 'cursor-pointer' : 'list-none'}>
+                    <span className="font-semibold">{position.ticker}</span> {formatMoney(position.value)}{' '}
+                    <span className={result.className}>{result.text}</span>
+                  </summary>
+                  {position.story && <TradeStory story={position.story} />}
+                </details>
               </li>
             )
           })}
