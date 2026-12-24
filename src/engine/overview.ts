@@ -240,7 +240,7 @@ const COMPANY_CARDS: readonly CardDefinition<CompanySource>[] = [
   {
     id: 'production',
     title: 'Production',
-    place: { tab: 'factory' },
+    place: { tab: 'factory', page: 'sites' },
     read: ({ company }) => ({
       main: figure('percent', 'Orders you can fill', company.delivered),
       figures: [
@@ -253,7 +253,7 @@ const COMPANY_CARDS: readonly CardDefinition<CompanySource>[] = [
   {
     id: 'plants',
     title: 'Plants',
-    place: { tab: 'factory' },
+    place: { tab: 'factory', page: 'sites' },
     read: ({ company: { sites, lineCount } }) => {
       const waits = sites.flatMap(({ status, daysLeft, work, nextLineDays }) =>
         [status === 'applied' ? daysLeft : null, work?.nextDays ?? null, nextLineDays].filter((days) => days !== null),
@@ -271,7 +271,7 @@ const COMPANY_CARDS: readonly CardDefinition<CompanySource>[] = [
   {
     id: 'people',
     title: 'Staff',
-    place: { tab: 'team' },
+    place: { tab: 'team', page: 'people' },
     read: ({ company: { plants, companySeats, workers } }) => {
       const seats = [...plants.flatMap((plant) => plant.seats), ...companySeats]
       return {
@@ -283,7 +283,7 @@ const COMPANY_CARDS: readonly CardDefinition<CompanySource>[] = [
   {
     id: 'conditions',
     title: 'Working conditions',
-    place: { tab: 'factory' },
+    place: { tab: 'factory', page: 'work' },
     read: ({ company: { conditions } }) => ({
       main: figure('percent', 'Mood of the workers', conditions.mood),
       bars: [{ label: 'Cleanliness', share: conditions.cleanliness }],
@@ -293,7 +293,7 @@ const COMPANY_CARDS: readonly CardDefinition<CompanySource>[] = [
   {
     id: 'stock',
     title: 'Stock market',
-    place: { tab: 'factory' },
+    place: { tab: 'factory', page: 'money' },
     read: ({ company: { stock, profitAnnual } }) =>
       stock.isListed
         ? {
@@ -311,7 +311,7 @@ const COMPANY_CARDS: readonly CardDefinition<CompanySource>[] = [
   {
     id: 'brand',
     title: 'Your name',
-    place: { tab: 'factory' },
+    place: { tab: 'factory', page: 'sales' },
     read: ({ company: { brand } }) => ({
       main: figure('count', `${brand.kind === 'brand' ? 'Brand' : 'Reputation'}, from 1 to 100`, Math.round(brand.level)),
       figures: [
@@ -323,7 +323,7 @@ const COMPANY_CARDS: readonly CardDefinition<CompanySource>[] = [
   {
     id: 'orders',
     title: 'Big orders',
-    place: { tab: 'factory' },
+    place: { tab: 'factory', page: 'sales' },
     read: ({ company: { bigOrders } }) =>
       bigOrders && bigOrders.running.length > 0
         ? {
@@ -335,7 +335,7 @@ const COMPANY_CARDS: readonly CardDefinition<CompanySource>[] = [
   {
     id: 'subsidiaries',
     title: 'Subsidiaries',
-    place: { tab: 'subsidiaries' },
+    place: { tab: 'subsidiaries', page: 'own' },
     read: ({ state }) => {
       const group = getGroupView(state)
       if (!group || group.companies.length === 0) return null
@@ -350,7 +350,7 @@ const COMPANY_CARDS: readonly CardDefinition<CompanySource>[] = [
   {
     id: 'materials',
     title: 'Materials',
-    place: { tab: 'materials' },
+    place: { tab: 'materials', page: 'needs' },
     read: ({ state }) => {
       const view = getMaterialsView(state)
       if (!view || view.materials.length === 0) return null

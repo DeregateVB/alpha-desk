@@ -190,6 +190,7 @@ export const COMPANY = {
     short: 'The bank pays for the first hall. What the company cannot pay is added to the loan, so it never just stops.',
     sums: [`The interest is ${formatShareRate(LOAN_INTEREST_ANNUAL)} ${PER_LONG}.`],
     tab: 'factory',
+    page: 'money',
     related: ['ownCompany'],
   },
   orders: {
@@ -201,6 +202,7 @@ export const COMPANY = {
       'Every product has only so many customers in reach.',
     ],
     tab: 'factory',
+    page: 'money',
     related: ['growth', 'brand', 'quality'],
   },
   bigOrders: {
@@ -218,6 +220,7 @@ export const COMPANY = {
       `An extra shift adds to what the lines make: ${atSkills(SHIFT_OUTPUT)}. It costs ${percent(SHIFT_COST)} of the price in wages, and spoils mood and cleanliness.`,
     ],
     tab: 'factory',
+    page: 'sales',
     related: ['orders', 'plantTeam', 'mood'],
   },
   growth: {
@@ -244,6 +247,7 @@ export const COMPANY = {
         })),
     },
     tab: 'factory',
+    page: 'sites',
     related: ['extension', 'regions', 'siteUpgrades', 'buildingMaterials', 'pace'],
   },
   extension: {
@@ -262,6 +266,7 @@ export const COMPANY = {
       'New parts get the upgrades of the site too, and cost more for it.',
     ],
     tab: 'factory',
+    page: 'sites',
     related: ['sites', 'crews', 'orders', 'buildingMaterials'],
   },
   savings: {
@@ -278,7 +283,7 @@ export const COMPANY = {
       'It counts what everything costs right now, so the sum moves with the prices.',
       'Staff may use your cash without the list and without the amount that you always keep.',
     ],
-    tab: 'factory',
+    tab: 'overview',
     related: ['regions', 'extension'],
   },
   crews: {
@@ -293,6 +298,7 @@ export const COMPANY = {
       ({ crews, priceMult }) => `${crews} ${crews === 1 ? 'crew' : 'crews'}: ${percent(1 / crews)} of the time for ${percent(priceMult)} of the price.`,
     ),
     tab: 'factory',
+    page: 'sites',
     related: ['extension', 'buildingMaterials'],
   },
   buildingMaterials: {
@@ -311,12 +317,14 @@ export const COMPANY = {
         BUILDING_MATERIALS.map(({ goodId, share }) => ({ name: getGoodName(goodId), text: `${percent(share)} of the usual price.` })),
     },
     tab: 'factory',
+    page: 'regions',
     related: ['sites', 'materials', 'supplier'],
   },
   pace: {
     title: 'Pace of the lines',
     short: 'How fast the lines run. The floor manager sets it. Faster lines wear out sooner and spoil the mood.',
     tab: 'factory',
+    page: 'money',
     related: ['sites', 'mood', 'plantTeam'],
   },
   siteUpgrades: {
@@ -324,6 +332,7 @@ export const COMPANY = {
     short: 'Extras for one site. Each helps in some factories and is not worth it in others.',
     list: describe('All upgrades', SITE_UPGRADES, 'siteUpgrade'),
     tab: 'factory',
+    page: 'sites',
     related: ['sites', 'mood'],
   },
   products: {
@@ -335,6 +344,7 @@ export const COMPANY = {
       `Changing a site to another product costs ${percent(RETOOL_COST)} of the price of its lines, and they stand still meanwhile.`,
     ],
     tab: 'factory',
+    page: 'sales',
     related: ['orders', 'quality'],
   },
   regions: {
@@ -346,6 +356,7 @@ export const COMPANY = {
     ],
     list: describe('All regions', REGIONS),
     tab: 'factory',
+    page: 'regions',
     related: ['sites', 'wishes', 'plantTeam', 'decisions'],
   },
   wishes: {
@@ -359,6 +370,7 @@ export const COMPANY = {
     ],
     list: describe('What you can ask for', WISHES),
     tab: 'factory',
+    page: 'regions',
     related: ['regions', 'decisions'],
   },
   plantTeam: {
@@ -371,6 +383,7 @@ export const COMPANY = {
     ],
     list: describe('The jobs', KEY_POSTS, 'job'),
     tab: 'team',
+    page: 'people',
     related: ['workers', 'skillTree', 'regions'],
   },
   jobEffects: {
@@ -383,6 +396,7 @@ export const COMPANY = {
       'Research and courses pay off later. Until then you only see what they change.',
     ],
     tab: 'team',
+    page: 'people',
     related: ['plantTeam', 'skillTree', 'teamwork'],
   },
   workers: {
@@ -397,6 +411,7 @@ export const COMPANY = {
         })),
     },
     tab: 'team',
+    page: 'workers',
     related: ['plantTeam', 'mood', 'talents'],
   },
   talents: {
@@ -413,6 +428,7 @@ export const COMPANY = {
       `They ask for ${percent(TALENT_WAGE)} of the usual wage for their skill.`,
     ],
     tab: 'team',
+    page: 'people',
     related: ['workers', 'plantTeam', 'perks'],
   },
   mood: {
@@ -427,12 +443,14 @@ export const COMPANY = {
       entries: getMoodNotes,
     },
     tab: 'factory',
+    page: 'work',
     related: ['factoryCleanliness', 'siteUpgrades', 'workers'],
   },
   factoryCleanliness: {
     title: 'Clean factory',
     short: 'Lines make dirt. It costs output, upkeep and good mood. The hiring manager takes care of the cleaners.',
     tab: 'factory',
+    page: 'work',
     related: ['mood', 'plantTeam'],
   },
   shipping: {
@@ -452,6 +470,7 @@ export const COMPANY = {
         })),
     },
     tab: 'factory',
+    page: 'work',
     related: ['plantTeam', 'subsidiaries'],
   },
   quality: {
@@ -476,6 +495,7 @@ export const COMPANY = {
       'Marketing works well for good products, and hardly for poor ones.',
     ],
     tab: 'factory',
+    page: 'sales',
     related: ['quality', 'orders'],
   },
   goingPublic: {
@@ -487,6 +507,7 @@ export const COMPANY = {
       'If your firm holds many shares, the name gets around and brings the company some more orders.',
     ],
     tab: 'factory',
+    page: 'money',
     related: ['prices', 'scarcity', 'ownCompany'],
   },
   subsidiaries: {
@@ -511,6 +532,7 @@ export const COMPANY = {
     ],
     list: describe('The team', MANAGEMENT_POSTS, 'job'),
     tab: 'subsidiaries',
+    page: 'own',
     related: ['subsidiaries', 'skillTree', 'growth'],
   },
   groupVisits: {
@@ -529,6 +551,7 @@ export const COMPANY = {
       'Two who show the same at once would only repeat each other, so only one of each kind visits a company.',
     ],
     tab: 'subsidiaries',
+    page: 'own',
     related: ['subsidiaries', 'ceo', 'growth'],
   },
   supplier: {
@@ -540,6 +563,7 @@ export const COMPANY = {
       'But you then depend on its quality. You can go back to the open market at any time.',
     ],
     tab: 'subsidiaries',
+    page: 'own',
     related: ['quality', 'ceo'],
   },
   extraMoney: {
@@ -551,6 +575,7 @@ export const COMPANY = {
       `The part that does some good: ${atSkills(MONEY_WELL_SPENT)}.`,
     ],
     tab: 'subsidiaries',
+    page: 'own',
     related: ['ceo', 'quality'],
   },
   materials: {
@@ -577,6 +602,7 @@ export const COMPANY = {
       'What contracts have saved compares the fixed price with the real price all the time.',
     ],
     tab: 'materials',
+    page: 'needs',
     related: ['materials'],
   },
   mines: {
@@ -589,6 +615,7 @@ export const COMPANY = {
     ],
     list: describe('All kinds', MINES, 'mine'),
     tab: 'materials',
+    page: 'mines',
     related: ['materials', 'subsidiaries'],
   },
 } satisfies Record<string, Topic>

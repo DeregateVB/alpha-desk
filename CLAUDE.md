@@ -271,7 +271,7 @@ Peter's rule: the whole game has one rhythm, and a new feature must not mean tun
 - A tab with more than about one screen has `pages` in `TABS`, its subtabs, but only where a player would look for them apart. Its screen is a `<TabPages>` with one function per page, and the compiler finds a missing one. A page can have its own `feature` and `worlds`. `openTab(id, { page, picked })` sends the player to the exact place.
 - `TabStrip` is every row of tabs, on each level (`look`). `waiting` is the small number for what needs the player. It comes from `NOTES` in `tabNotes.ts`, where something new that waits is one entry.
 - `ListDetail` is a short list with the details beside it. A phone shows one of the two, with a way back. The row holds the numbers that people compare, usually as a `<Row>`. A long list goes through `cutList`.
-- A person is one card with `PARTS` in `StaffCard.tsx`. A new part is one entry there. On a wide screen (`WIDE_SCREEN` in `layout.ts`) the trades move into a third column.
+- A person is one card with `PARTS`: the staff in `StaffCard.tsx`, a job of a factory in `FactoryPeople.tsx`, a subsidiary with its CEO in `SubsidiariesTab.tsx`. A new part is one entry there. On a wide screen (`WIDE_SCREEN` in `layout.ts`) the trades move into a third column.
 - Inside a card, use container queries such as `@3xl:`, because the same card is narrow on a phone and wide on a monitor.
 - `Open...` components, such as `OpenSkillTree`, are for a page of their own, and the ones without it fold up inside a card that has much else.
 - `<Explain id="...">` is a longer explanation in a tab. It is open at first, and stays closed once the player closed it.

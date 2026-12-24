@@ -34,7 +34,7 @@ const NOTES: readonly {
     words: ['person has skill points to spend', 'people have skill points to spend'],
   },
   {
-    place: { tab: 'team' },
+    place: { tab: 'team', page: 'people' },
     count: (state) => {
       const factory = getMainCompany(state)?.factory
       return factory ? getKeyPeople(factory).filter(canLearn).length : 0
@@ -42,7 +42,7 @@ const NOTES: readonly {
     words: ['person has skill points to spend', 'people have skill points to spend'],
   },
   {
-    place: { tab: 'subsidiaries' },
+    place: { tab: 'subsidiaries', page: 'own' },
     count: (state) =>
       getSubsidiaries(state).filter(({ company }) => company.management && canLearn(company.management.ceo)).length,
     words: ['CEO has skill points to spend', 'CEOs have skill points to spend'],

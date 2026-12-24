@@ -54,10 +54,10 @@ export const SCREENS: Record<TabId, (snapshot: GameSnapshot, navigation: Navigat
   automation: (snapshot, navigation) => <AutomationTab snapshot={snapshot} navigation={navigation} />,
   office: (snapshot, navigation) => <OfficeTab snapshot={snapshot} navigation={navigation} />,
   group: (snapshot, navigation) => <Overview snapshot={snapshot} navigation={navigation} />,
-  factory: (snapshot, { openCompany }) => <FactoryTab snapshot={snapshot} onOpenCompany={openCompany} />,
-  team: (snapshot) => <TeamTab snapshot={snapshot} />,
-  subsidiaries: (snapshot) => <SubsidiariesTab snapshot={snapshot} />,
-  materials: (snapshot) => <MaterialsTab snapshot={snapshot} />,
+  factory: (snapshot, navigation) => <FactoryTab snapshot={snapshot} navigation={navigation} />,
+  team: (snapshot, navigation) => <TeamTab snapshot={snapshot} navigation={navigation} />,
+  subsidiaries: (snapshot, navigation) => <SubsidiariesTab snapshot={snapshot} navigation={navigation} />,
+  materials: (snapshot, navigation) => <MaterialsTab snapshot={snapshot} navigation={navigation} />,
   companies: (snapshot, { companyId, openCompany }) => (
     <CompaniesTab snapshot={snapshot} companyId={companyId} onOpen={openCompany} />
   ),

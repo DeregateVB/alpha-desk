@@ -66,7 +66,7 @@ export function TopHud({ snapshot, worlds, world, onOpenWorld, onOpenWiki }: Top
                 }`}
               >
                 {label}
-                <Waiting count={id === world ? 0 : (getNeeds(state, id)?.length ?? 0)} note="Things that need you there" />
+                <Waiting count={id === world ? 0 : (getNeeds(state, id)?.length ?? 0)} note="Things that need you there" isTight />
               </button>
             ))}
           </div>

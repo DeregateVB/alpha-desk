@@ -84,7 +84,7 @@ const NEEDS: readonly {
   },
   {
     id: 'site',
-    place: { tab: 'factory' },
+    place: { tab: 'factory', page: 'sites' },
     read: (state) =>
       getMainCompany(state)?.factory.sites.some(({ status }) => status === 'permitted')
         ? 'You have a permit for a new site. Build it when you can pay for it.'
@@ -92,7 +92,7 @@ const NEEDS: readonly {
   },
   {
     id: 'manager',
-    place: { tab: 'team' },
+    place: { tab: 'team', page: 'people' },
     read: (state) => {
       const main = getMainCompany(state)
       return main && !hasManager(main.factory) && countLines(main.factory) > 0
@@ -137,7 +137,7 @@ const NEEDS: readonly {
   },
   {
     id: 'ceo-skills',
-    place: { tab: 'subsidiaries' },
+    place: { tab: 'subsidiaries', page: 'own' },
     read: (state) => {
       const learners = getSubsidiaries(state).flatMap(({ company: { management } }) =>
         management && canLearn(management.ceo) ? [management.ceo.name] : [],
@@ -147,7 +147,7 @@ const NEEDS: readonly {
   },
   {
     id: 'factory-skills',
-    place: { tab: 'team' },
+    place: { tab: 'team', page: 'people' },
     read: (state) => {
       const factory = getMainCompany(state)?.factory
       if (!factory) return null

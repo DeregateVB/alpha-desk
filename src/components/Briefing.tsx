@@ -47,6 +47,7 @@ const FORMATS: Record<BriefingView['figures'][number]['kind'], (value: number) =
 }
 
 function Results({ view }: { view: BriefingView }) {
+  if (view.figures.length + view.people.length === 0) return null
   return (
     <div>
       <h3 className={HEADING}>Results</h3>
