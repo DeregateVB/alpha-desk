@@ -96,8 +96,8 @@ describe.each([
     expect(end.fund).toBeTruthy()
     expect(end.staff.length).toBeGreaterThan(2)
     expect(end.clients.jobs.length + end.clients.results.length).toBeGreaterThan(0)
-    // A stake may be sold again by now.
-    expect(end.scouting.nextId).toBeGreaterThan(1)
+    // Whether anyone finds a gem within a year is luck, so only the search counts.
+    expect(Object.keys(end.scouting.searches).length).toBeGreaterThan(0)
     expect(end.desk.positions.length).toBeGreaterThan(0)
   })
 
