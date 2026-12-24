@@ -42,7 +42,6 @@ export function App() {
   const openTopic = (id: TopicId) => {
     setTopicId(id)
     openTab('wiki')
-    window.scrollTo(0, 0)
   }
   const hud = { snapshot, worlds, world, onOpenWorld: setWorld }
 

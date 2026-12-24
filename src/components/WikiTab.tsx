@@ -1,4 +1,4 @@
-import { useId, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import type { GameSnapshot } from '../engine/store'
 import { getOpenTopics, searchTopics, type TopicId, type WikiTopic } from '../help'
 import type { TabId } from '../data/tabs'
@@ -19,12 +19,18 @@ interface WikiTabProps {
 export function WikiTab({ snapshot, topicId, tabLabels, onOpen, onOpenTab }: WikiTabProps) {
   const [search, setSearch] = useState('')
   const searchId = useId()
+  const top = useRef<HTMLDivElement>(null)
+  // Banners above the tabs can fill the screen, and the page before may have been scrolled down.
+  // The braces matter: browsers return a promise here, which React would take for a clean-up.
+  useEffect(() => {
+    top.current?.scrollIntoView()
+  }, [topicId])
   const topics = getOpenTopics(tabLabels)
   const found = searchTopics(topics, search)
   const topic = topics.find(({ id }) => id === topicId) ?? topics[0]
 
   return (
-    <div className="grid gap-6 md:grid-cols-[15rem_1fr]">
+    <div ref={top} className="grid scroll-mt-80 gap-6 sm:scroll-mt-36 md:grid-cols-[15rem_1fr]">
       <nav aria-label="Topics" className="md:max-h-[calc(100vh-12rem)] md:overflow-y-auto">
         <label htmlFor={searchId} className="mb-1 block text-xs text-muted">Search</label>
         <input
