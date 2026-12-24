@@ -15,6 +15,7 @@ import {
   BRANCH_HEAD_START,
   CONTRACT_DAYS,
   CONTRACT_PRICE_WEIGHT,
+  USUAL_CONTRACT_LIMIT,
   EXTRA_MONEY_DAYS,
   FLOAT_OPTIONS,
   LEADER_REVIEW_DAYS,
@@ -187,10 +188,10 @@ export const COMPANY = {
     needs: 'feature:savings',
     short: 'Things you want to buy. Staff never spend the money for them, and you can let each be bought by itself.',
     more: [
-      'Press "Save for this" next to anything your company can buy. The list is at the top of every tab of the company.',
+      'Press "Save for this" next to anything you want to buy. The trading firm and your company each have a list, at the top of every tab.',
       'The first thing gets its money first, and you can move or delete each one. What is done or no longer possible leaves the list by itself.',
       'Wages and other running costs may still use the money, and so may you.',
-      'Leaders, managers and officers get a part of what is left. It is a limit and never a target. Together they can never use more than what is left.',
+      'Traders, rules, leaders, managers and officers get a part of what is left. It is a limit and never a target. Together they can never use more than what is left.',
     ],
     sums: [
       'It counts what everything costs right now, so the sum moves with the prices.',
@@ -480,7 +481,22 @@ export const COMPANY = {
       `If the price is unusual when you sign, the contract holds ${percent(CONTRACT_PRICE_WEIGHT)} of the difference, plus a small margin.`,
     ],
     tab: 'materials',
-    related: ['mines'],
+    related: ['mines', 'contractRule'],
+  },
+  contractRule: {
+    title: 'Contracts by themselves',
+    needs: 'feature:materials',
+    short: 'Signs a contract for each material as soon as the fixed price is low enough.',
+    more: [
+      'You can still sign by hand at any time.',
+      'It always takes the cheapest supplier, which is often a small one.',
+    ],
+    sums: [
+      `It starts at ${USUAL_CONTRACT_LIMIT}% of the normal price. An unusual price passes, so it is best to sign while a material is cheap. Less waits for bargains, and more buys safety from rising prices.`,
+      'What contracts have saved compares the fixed price with the real price all the time.',
+    ],
+    tab: 'materials',
+    related: ['materials'],
   },
   mines: {
     title: 'Mines and farms',

@@ -6,7 +6,6 @@ import { getLeaderSlot, LED_REGIONS } from '../../src/engine/regions'
 import type { GameState } from '../../src/types/game'
 import { beats } from '../checks'
 import { factoryProfit, factoryWorth } from '../measures'
-import { planKeyTrees } from '../players'
 import { createTestFactory, unwrap, withoutEvents } from '../setups'
 import type { Scenario, Variant } from '../types'
 
@@ -46,7 +45,6 @@ const createVariants = (size: Size) => {
       const person = getKeyCandidates(state, slot).at(grade)
       return person ? unwrap(hireKeyPerson(state, slot, person.id)) : state
     },
-    player: planKeyTrees,
     world: withoutEvents,
   })
   return {

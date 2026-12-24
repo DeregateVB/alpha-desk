@@ -6,7 +6,6 @@ import { getLeaderSlot, LED_REGIONS } from '../../src/engine/regions'
 import type { GameState } from '../../src/types/game'
 import { beats } from '../checks'
 import { factoryLines, factoryProfit, factoryWorth } from '../measures'
-import { planKeyTrees } from '../players'
 import { createTestFactory, unwrap, withoutEvents } from '../setups'
 import type { Scenario, Variant } from '../types'
 
@@ -44,7 +43,6 @@ const createVariants = (label: string, demand: number) =>
           id: `${label}-${id}`.toLowerCase(),
           label: `${label}, ${name.toLowerCase()}`,
           create: (seed) => create(seed, demand, wishId),
-          player: planKeyTrees,
           world: withoutEvents,
         },
       ],

@@ -7,7 +7,6 @@ import {
   type ExecutionView,
 } from '../engine/selectors'
 import { gameStore, type GameSnapshot } from '../engine/store'
-import { CashReserve } from './CashReserve'
 import { formatAgo, formatDays, formatMoney, formatShares } from './format'
 import { RegimeBar } from './RegimeBar'
 import { RuleCard } from './RuleCard'
@@ -42,7 +41,6 @@ function RuleStack({ view, error }: { view: AutomationTabView; error: string | n
         {view.dividendCash !== null &&
           ` Dividend cash waiting for a sweep: ${formatMoney(view.dividendCash)}.`}
       </p>
-      <div className="mt-3"><CashReserve view={view.reserve} /></div>
       <p role="alert" className="my-2 min-h-5 text-sm text-down">{error}</p>
       {view.rules.length > 0 ? (
         <ol className="flex flex-col gap-3">

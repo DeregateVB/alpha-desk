@@ -23,6 +23,7 @@ export const factoryItems: Scenario = {
       ...person,
       traits: [],
       perks: item ? [item.id] : [],
+      skillPlan: [],
       // All in the drawer already, so that nobody puts on a new one during the game.
       items: getPossibleItems(person.role).map(({ id }) => id),
     }),

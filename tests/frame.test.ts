@@ -68,7 +68,7 @@ test('a version 4 save keeps its money, shares, team and rules', () => {
   expect(firm?.upkeep).toEqual(saveV4.upkeep)
   expect(firm?.stats).toEqual(saveV4.stats)
   expect(firm?.sweepableDividends).toBe(saveV4.automation.dividendCash)
-  expect(firm?.drip.nova).toBe(saveV4.assets.nova.dripEnabled)
+  expect(firm?.reinvestsDividends).toBe(false)
   expect(firm?.accruedDividends.adx).toBe(saveV4.assets.adx.accruedDividend)
   expect(state?.staff.map((m) => [m.id, m.skills, m.level])).toEqual(
     saveV4.staff.map((m) => [m.id, m.skills, m.level]),

@@ -22,7 +22,7 @@ import { readCurve } from './decision'
 import { averageOverPlants, getMainSite } from './plants'
 import { getRegion, getRegionState, getSiteLeader, getSlotRegion, getLeaderSlot, setLeader } from './regions'
 import { findOutLine } from './skillLines'
-import { followPlan, getPointsIn } from './skillTree'
+import { getUsualPlan, followPlan, getPointsIn } from './skillTree'
 import { stackModifiers, stackMults } from './stacking'
 import { getRaise, getSkillGain, getXpToNextLevel } from './experience'
 import { getBornTraits, getTraitPriceMult } from './traits'
@@ -45,7 +45,7 @@ export const createKeyPerson = (profile: FactoryManager, role: string): KeyPerso
   perks: [],
   items: [],
   feats: {},
-  skillPlan: [],
+  skillPlan: getUsualPlan({ role, line: null }),
   line: null,
 })
 

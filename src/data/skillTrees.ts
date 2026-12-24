@@ -1762,11 +1762,15 @@ const LEARNING_HOUSE: SkillBranch = {
   ],
 }
 
+/**
+ * The order counts: whoever has no plan from the player starts with the first branch, so it is the one that
+ * suits most people at the start.
+ */
 export const SKILL_TREES: Readonly<Record<string, SkillTree>> = {
-  trader: { branches: [BIG_BOOK, DISCIPLINE, SPECIALIST, CLEAN_HANDS, LONG_HAUL] },
+  trader: { branches: [CLEAN_HANDS, DISCIPLINE, BIG_BOOK, SPECIALIST, LONG_HAUL] },
   analyst: { branches: [DEEP_RESEARCH, MENTOR, SYSTEMS, GOOD_NOSE] },
   riskOfficer: { branches: [SAFETY_NET, SHARP_EYE, COACH] },
-  officeManager: { branches: [CLEAN_HOUSE, GOOD_HOST, LEARNING_HOUSE] },
+  officeManager: { branches: [GOOD_HOST, LEARNING_HOUSE, CLEAN_HOUSE] },
   hrManager: { branches: [SHARP_QUESTIONS, OPEN_DOOR] },
   manager: { branches: [EXPANSION, ALL_ROUNDER, LEAN_OFFICE] },
   leader: { branches: [NEW_FRONTIER, ONE_OF_US, TIGHT_BOOKS] },
@@ -1774,8 +1778,8 @@ export const SKILL_TREES: Readonly<Record<string, SkillTree>> = {
   hiring: { branches: [TALENT_SCOUT, LOYAL_CREW] },
   training: { branches: [GROUP_COURSES, CRAFT_SCHOOL] },
   logistics: { branches: [FULL_TRUCKS, FAST_DELIVERY] },
-  technology: { branches: [OWN_LAB, FAST_FOLLOWER] },
-  ceo: { branches: [TALENT_MAGNET, COST_CUTTER, GROUP_PLAYER] },
+  technology: { branches: [FAST_FOLLOWER, OWN_LAB] },
+  ceo: { branches: [COST_CUTTER, TALENT_MAGNET, GROUP_PLAYER] },
   'group-operations': { branches: [LEAN_PRODUCTION, FLEXIBLE_LINES] },
   'group-staff': { branches: [FAST_HIRING, LOYAL_STAFF] },
   'group-research': { branches: [NEW_IDEAS, SIMPLE_DESIGN] },

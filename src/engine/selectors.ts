@@ -55,7 +55,7 @@ import type {
   SkillPlan,
 } from '../types/game'
 import type { SpriteStateKey } from '../types/sprites'
-import { FIRM_ID, getAccount, hasDrip } from './accounts'
+import { FIRM_ID, getAccount } from './accounts'
 import { getCheckIntervalDays, planRule } from './automation'
 import { getRuleName, isSweeping } from './automationRule'
 import {
@@ -147,7 +147,6 @@ export interface MarketRow {
   fund: { count: number; largest: readonly string[] } | null
   /** What moved the price lately, the biggest cause first. */
   reasons: readonly PriceReason[]
-  dripEnabled: boolean
   shares: number
   /** Shares that no trader looks after. Only these can be sold here. */
   freeShares: number
@@ -248,7 +247,6 @@ export function getMarketRows(state: GameState): MarketRow[] {
       netYield: getNetYield(def, mods),
       company: def.kind === 'stock' ? getCompanyFigures(state, def) : null,
       fund: def.kind === 'etf' ? getFundContents(state, def) : null,
-      dripEnabled: hasDrip(firm, def),
       shares,
       freeShares: getFreeHolding(state, firm, def.id)?.shares ?? 0,
       value,
@@ -751,6 +749,8 @@ export interface ReserveView {
   target: number
   kept: number
   investable: number
+  /** Dividends buy more of the same shares. */
+  reinvests: boolean
 }
 
 export function getReserveView(state: GameState, account: AccountState): ReserveView {
@@ -758,6 +758,7 @@ export function getReserveView(state: GameState, account: AccountState): Reserve
   const { cushion, target, kept, cash, targetPercent } = getInvestable(state, account)
   return {
     accountId: account.id,
+    reinvests: account.reinvestsDividends,
     unit,
     field: {
       label: 'Keep in reserve',
@@ -1451,7 +1452,6 @@ export interface ExecutionView {
 }
 
 export interface AutomationTabView {
-  reserve: ReserveView
   rules: RuleView[]
   targetOptions: Record<RuleActionType, RuleTargetGroups>
   maxRules: number
@@ -1503,7 +1503,6 @@ export function getAutomationTabView(state: GameState): AutomationTabView {
     targetOptions: getTargetOptions(state),
     maxRules: MAX_AUTOMATION_RULES,
     checkIntervalDays: getCheckIntervalDays(mods),
-    reserve: getReserveView(state, state.accounts.firm),
     dividendCash: isSweeping(state, FIRM_ID) ? state.accounts.firm.sweepableDividends : null,
     executions: log.map((entry) => ({
       key: `${entry.tick}:${entry.ruleId}:${entry.assetId}:${entry.traderName}`,

@@ -3,7 +3,7 @@ import { STAFF_CANDIDATES } from '../../src/data/staff'
 import { createStaffMember } from '../../src/engine/staffMember'
 import { beats } from '../checks'
 import { gainPerYear, teamPromise, wagesPerYear } from '../measures'
-import { improveTeam, planSkills, withHabits } from '../players'
+import { improveTeam, withHabits } from '../players'
 import { createGame, pickTeam, withStaff } from '../setups'
 import type { StaffCandidate } from '../../src/types/game'
 import type { Scenario, Variant } from '../types'
@@ -26,7 +26,7 @@ const createVariant = (id: string, label: string, manager?: StaffCandidate): Var
     const team = pickTeam(game, tier.staffSlots - officers.length).map((person) => createStaffMember(person))
     return withStaff({ ...game, office: { ...game.office, tierId: tier.id } }, ...team, ...officers)
   },
-  player: withHabits(planSkills, improveTeam(MARGIN, 0.2)),
+  player: withHabits(improveTeam(MARGIN, 0.2)),
 })
 
 const alone = createVariant('alone', 'One more in the team')

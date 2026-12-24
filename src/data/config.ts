@@ -139,6 +139,8 @@ export const GOOD_DAY_FROM_BURNOUT = 0.4
 export const GOOD_DAY_RELIEF = 0.15
 /** Price of forgetting a branch, in minutes of salary per point in it. */
 export const RESET_COST_SALARY_MINUTES = 30
+/** How many branches people learn on their own, when the player has made no plan. Two are what a master can pay for. */
+export const USUAL_PLAN_BRANCHES = 2
 
 // Morale and burnout. Rates are per second.
 export const STARTING_MORALE = 0.75
@@ -734,6 +736,14 @@ export const TEAM_GROWTH_YEARS = 3
 
 // Raw materials.
 export const CONTRACT_DAYS = 252
+/**
+ * Contracts get signed by themselves when they cost at most this many percent of the normal price.
+ * An unusual price passes, so the time to sign is while a material is cheap. Comparing with the
+ * price of today does the opposite, and lost money in every test. Lower waits for bargains, and
+ * higher buys safety.
+ */
+export const USUAL_CONTRACT_LIMIT = 100
+export const CONTRACT_LIMITS = { min: 50, max: 200 } as const
 /** Suppliers that offer a contract for each material. */
 export const CONTRACT_OFFERS = 3
 /** What suppliers want on top of the expected price. The larger they are, by sales, the more. */
@@ -858,3 +868,6 @@ export const CLIENT_MONEY_PER_REPUTATION = 0.05
 /** How far the money of one client is above or below what is usual for the kind. */
 export const CLIENT_MONEY_SPREAD = 0.3
 export const CLIENT_RESULTS_KEPT = 12
+
+/** What a hedge fund is called if the player picks no name. */
+export const USUAL_FUND_NAME = 'My hedge fund'

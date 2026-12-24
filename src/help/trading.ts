@@ -91,9 +91,13 @@ export const TRADING = {
     related: ['prices', 'growth'],
   },
   drip: {
-    title: 'DRIP',
-    short: 'Buys more of the same shares with their dividends, without costs. Off: you get the dividends as cash.',
-    tab: 'market',
+    title: 'Reinvesting dividends',
+    short: 'Dividends buy more of the same shares, without costs. Off: they come as cash, and your traders decide.',
+    more: [
+      'It counts for the whole firm. Whoever looks after the shares also looks after the new ones.',
+      'Running costs are paid first. While your reserve is not full, dividends come as cash.',
+    ],
+    tab: 'staff',
     related: ['dividends'],
   },
   tradingCosts: {

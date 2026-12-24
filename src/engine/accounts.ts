@@ -1,5 +1,5 @@
 import { STARTING_CASH } from '../data/config'
-import type { AccountId, AccountState, AssetDefinition, GameState } from '../types/game'
+import type { AccountId, AccountState, GameState } from '../types/game'
 
 /** Facts about the separate pots of money, and the only way to change one. */
 
@@ -23,7 +23,7 @@ export function createAccount(id: AccountId, name: string, cash: number): Accoun
     reserve: { unit: 'percent', size: 0 },
     holdings: {},
     accruedDividends: {},
-    drip: {},
+    reinvestsDividends: false,
     sweepableDividends: 0,
     upkeep: { unpaid: 0, paidFromDividends: 0, paidFromCash: 0 },
     stats: { totalDividends: 0, totalFees: 0, realizedPnl: 0 },
@@ -42,6 +42,3 @@ export function getAccount(state: Pick<GameState, 'accounts'>, id: AccountId): A
 export function setAccount(state: GameState, account: AccountState): GameState {
   return { ...state, accounts: { ...state.accounts, [account.id]: account } }
 }
-
-export const hasDrip = (account: AccountState, def: AssetDefinition): boolean =>
-  account.drip[def.id] ?? def.dripEnabled

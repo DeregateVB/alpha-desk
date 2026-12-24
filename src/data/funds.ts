@@ -103,6 +103,5 @@ export function listFund(
     // It pays what its stocks pay. See `getMarket`.
     dividendYieldAnnual: 0,
     payoutIntervalTicks: PAYOUT_INTERVAL_TICKS,
-    dripEnabled: false,
   }
 }

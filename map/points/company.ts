@@ -138,11 +138,6 @@ export const COMPANY_POINTS: readonly MapPoint[] = [
 
   {
     no: '2.9', topic: 'materials', is: 'game', wish: true, feature: 'materials', tab: 'materials',
-    review: {
-      kind: 'click', phase: 'early',
-      why: 'A contract ends after about four minutes, and you sign each material again by hand.',
-      fix: 'Someone signs for you: a purchasing manager later, and until then a simple switch to renew at a fair price.',
-    },
   },
   {
     no: '2.9.1', topic: 'mines', is: 'game', wish: true, group: 'Mines',
@@ -158,6 +153,7 @@ export const COMPANY_POINTS: readonly MapPoint[] = [
   { no: '2.9.5', name: 'Longer or smaller contracts', is: 'idea', text: 'Today each covers everything for the same time.' },
   { no: '2.9.6', name: 'Deposits of different size', is: 'idea', text: 'Some mines turn out rich, others poor.' },
   { no: '2.9.7', name: 'Upgrades for mines', is: 'idea', text: 'As there are for sites.' },
+  { no: '2.9.8', topic: 'contractRule', is: 'game', wish: true, feature: 'materials' },
 
   { no: '2.10', topic: 'subsidiaries', is: 'game', wish: true, feature: 'subsidiaries', tab: 'subsidiaries' },
   { no: '2.10.1', name: 'Takeovers', is: 'game', wish: true, text: 'Buy companies that make your parts, or rivals that make the same.' },

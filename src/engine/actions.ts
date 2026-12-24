@@ -1,5 +1,7 @@
 import { RULE_TEMPLATES_BY_ID } from '../data/automation'
 import {
+  CONTRACT_LIMITS,
+  USUAL_FUND_NAME,
   FLEET_LIMITS,
   LOGISTICS_FIRM_FEE,
   FLOAT_OPTIONS,
@@ -67,7 +69,6 @@ import {
   FUND_ID,
   getAccount,
   getClientAccountId,
-  hasDrip,
   setAccount,
 } from './accounts'
 import { beginAfk, finishAfk } from './afk'
@@ -154,7 +155,7 @@ import {
   getSlotRole,
   HOME_REGION,
 } from './regions'
-import { cleanPlan, findBranch, followPlan, forgetBranch, getNextSteps, getPointsIn, getResetCost, learnNext } from './skillTree'
+import { getUsualPlan, cleanPlan, findBranch, followPlan, forgetBranch, getNextSteps, getPointsIn, getResetCost, learnNext } from './skillTree'
 import { parseSave } from './save'
 import { withOfferedSpeed } from './devMode'
 import { applyRescue, getRescueOffer } from './rescue'
@@ -168,7 +169,7 @@ import { createLogisticsFirm, getLogisticsFirmPlan } from './logisticsFirm'
 import { createBriefing } from './briefing'
 import { createBrand, getBrandKind } from './brand'
 import { createExtraMoney } from './extraMoney'
-import { createContract, createMine, getContractOffers, getMineCost } from './materials'
+import { createContract, createMine, getContractOffers, getMineCost, isValidContractLimit } from './materials'
 import { closeCompany, delist, goPublic } from './stockMarket'
 import {
   buysFrom,
@@ -315,17 +316,11 @@ function movePrice(state: GameState, def: AssetDefinition, shares: number): Game
   return { ...state, assets: { ...state.assets, [def.id]: { ...asset, price } } }
 }
 
-export function toggleDrip(
-  state: GameState,
-  assetId: AssetId,
-  accountId: AccountId = FIRM_ID,
-): ActionResult {
-  const def = getMarket(state).byId.get(assetId)
-  if (!def) return fail('Unknown asset.')
+/** What happens to the dividends of an account: more of the same shares, or cash. */
+export function setReinvesting(state: GameState, accountId: AccountId, isOn: boolean): ActionResult {
   const account = getAccount(state, accountId)
   if (!account) return fail('Unknown account.')
-  const drip = { ...account.drip, [assetId]: !hasDrip(account, def) }
-  return ok(setAccount(state, { ...account, drip }))
+  return ok(setAccount(state, { ...account, reinvestsDividends: isOn }))
 }
 
 /** Takes a cost from one account, or says no with the given reason. */
@@ -351,7 +346,7 @@ export function hireStaff(state: GameState, candidateId: string): ActionResult {
   if (!paid.ok) return paid
   const person = {
     ...createStaffMember(candidate),
-    skillPlan: state.skillPlans[candidate.role] ?? [],
+    skillPlan: state.skillPlans[candidate.role] ?? getUsualPlan({ role: candidate.role, line: null }),
   }
   const next = removeRecruit({ ...paid.state, staff: [...state.staff, person] }, candidate.id)
   return ok(record(next, { kind: 'hired', subjectId: candidate.id, label: candidate.name }))
@@ -450,6 +445,10 @@ export function setReserve(state: GameState, accountId: AccountId, reserve: Cash
 
 /** How each kind of `GOAL_KINDS` is bought. */
 const GOAL_ACTIONS: Record<GoalKindId, (state: GameState, args: readonly GoalArg[]) => ActionResult> = {
+  office: upgradeOffice,
+  gear: (state, [itemId]) => buyEquipment(state, String(itemId)),
+  colleague: (state, [personId]) => hireStaff(state, String(personId)),
+  fund: (state) => openFund(state, USUAL_FUND_NAME),
   permit: (state, [tierId, regionId]) => applyForPermit(state, String(tierId), String(regionId)),
   sections: (state, [siteId, count, crews]) => buildSections(state, Number(siteId), Number(count), Number(crews)),
   lines: (state, [siteId, count]) => buyLines(state, Number(siteId), Number(count)),
@@ -1527,7 +1526,13 @@ export function sendAsCeo(
   if (!person) return fail('Nobody has this job.')
   const sent = changeCeo(state, id, 0, () => ({
     // A new job brings out another side of a person.
-    ceo: { ...person, role: CEO_ROLE, perks: [], skillPlan: [], line: null },
+    ceo: followPlan({
+      ...person,
+      role: CEO_ROLE,
+      perks: [],
+      skillPlan: getUsualPlan({ role: CEO_ROLE, line: null }),
+      line: null,
+    }),
     boldness: 0.5,
   }))
   if (!sent.ok) return sent
@@ -1630,11 +1635,7 @@ export function openFund(state: GameState, name: string): ActionResult {
   if (!cleanName) return fail('Give your fund a name.')
   const paid = payFromFirm(state, licence, 'Not enough cash for the licence.')
   if (!paid.ok) return paid
-  const account = {
-    ...createAccount(FUND_ID, cleanName, money),
-    // Traders decide what to buy with the dividends.
-    drip: Object.fromEntries(getMarket(state).assets.map(({ id }) => [id, false])),
-  }
+  const account = createAccount(FUND_ID, cleanName, money)
   const next = { ...setAccount(paid.state, account), fund: createFund(state, money) }
   return ok(record(next, { kind: 'fundOpened', subjectId: FUND_ID, label: cleanName }))
 }
@@ -1686,10 +1687,7 @@ export function acceptClient(state: GameState, offerId: number, staffId: string)
   if (!member || !canServe(member)) return fail('Send one of the traders of your firm.')
   const { id, name, money, sector, typeId } = offer
   const accountId = getClientAccountId(id)
-  const account = {
-    ...createAccount(accountId, `Client ${name}`, money),
-    drip: Object.fromEntries(getMarket(state).assets.map((def) => [def.id, false])),
-  }
+  const account = createAccount(accountId, `Client ${name}`, money)
   const job: ClientJob = {
     id,
     accountId,
@@ -1818,6 +1816,15 @@ export function signContract(state: GameState, goodId: GoodId, supplierId: Compa
   if (!offer) return fail('This company makes no offer right now.')
   const contracts = [...(main.company.contracts ?? []), createContract(offer, state.tick)]
   return changeMain(state, (company) => ({ ...company, contracts }))
+}
+
+/** Lets contracts be signed at up to `limit` percent of the normal price. Null leaves it to the player. */
+export function setContractLimit(state: GameState, limit: number | null): ActionResult {
+  if (!isFeatureOn('materials')) return fail(OFF)
+  if (limit !== null && !isValidContractLimit(limit)) {
+    return fail(`Pick between ${CONTRACT_LIMITS.min}% and ${CONTRACT_LIMITS.max}%.`)
+  }
+  return changeMain(state, (company) => ({ ...company, contractLimit: limit }))
 }
 
 export function applyForMine(state: GameState, typeId: string): ActionResult {

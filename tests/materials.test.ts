@@ -7,6 +7,7 @@ import {
   applyForMine,
   foundCompany,
   openMine,
+  setContractLimit,
   sellSubsidiary,
   signContract,
   type ActionResult,
@@ -53,6 +54,7 @@ function start(cash = 1e9): GameState {
   if (!account) throw new Error('No account')
   return setAccount(
     change(state, id, {
+      contractLimit: null,
       revenueAnnual: 1e8,
       demandAnnual: 1e8,
       workers: null,
@@ -117,6 +119,31 @@ test('a contract keeps the price, costs a little, and ends', () => {
   const failed = runDays(closeCompany(signed, offer.supplierId), 1)
   expect(getMain(failed).company.contracts).toBeUndefined()
   expect(getMain(failed).company.groupIncome).toBeUndefined()
+})
+
+test('contracts get signed by themselves while a material is cheap', () => {
+  const id = 'ore'
+  const signs = (state: GameState) =>
+    runDays(state, 1).companies[getMain(state).id]?.contracts?.some(({ goodId }) => goodId === id) ?? false
+  const ruled = unwrap(setContractLimit(start(), 100))
+  expect(signs(withPrice(ruled, id, 0.6))).toBe(true)
+  expect(signs(withPrice(ruled, id, 1.6))).toBe(false)
+  expect(signs(withPrice(unwrap(setContractLimit(ruled, 200)), id, 1.6))).toBe(true)
+  // Not while an own mine is planned. Once it is there, it takes over when a contract ends.
+  const planned = unwrap(applyForMine(withPrice(ruled, id, 0.6), MINES.find(({ goodId }) => goodId === id)!.id))
+  expect(signs(planned)).toBe(false)
+  const off = unwrap(setContractLimit(ruled, null))
+  expect(signs(withPrice(off, id, 0.6))).toBe(false)
+  expect(setContractLimit(ruled, 1).ok).toBe(false)
+
+  const running = runDays(withPrice(ruled, id, 0.6), 1)
+  const opened = runDays(unwrap(applyForMine(running, 'ore-mine')), MINES.find((mine) => mine.id === 'ore-mine')!.permitDays + 1)
+  const owner = unwrap(openMine(opened, getMain(opened).company.claims![0]!.id))
+  expect(getMain(owner).company.lines[0]?.suppliers.ore).toBeUndefined()
+  expect(getMain(runDays(owner, CONTRACT_DAYS)).company.lines[0]?.suppliers.ore).toBeDefined()
+
+  const saved = migrateSave(JSON.parse(JSON.stringify(off)))!
+  expect(getMain(saved).company.contractLimit).toBeNull()
 })
 
 test('a mine needs a permit first, and then supplies its owner as a subsidiary', () => {

@@ -2,7 +2,6 @@ import { OFFICE_TIERS } from '../../src/data/offices'
 import { createStaffMember } from '../../src/engine/staffMember'
 import { beats } from '../checks'
 import { burnoutsPerYear, daysInDebt, gainPerYear, teamSize, wagesPerYear } from '../measures'
-import { planSkills } from '../players'
 import { createGame, pickTeam, withStaff } from '../setups'
 import type { Scenario, Variant } from '../types'
 
@@ -19,7 +18,6 @@ const offices = OFFICE_TIERS.map((tier) => {
       const team = pickTeam(game, tier.staffSlots).map((person) => createStaffMember(person))
       return withStaff({ ...game, office: { ...game.office, tierId: tier.id } }, ...team)
     },
-    player: planSkills,
   }
   return { tier, variant }
 })

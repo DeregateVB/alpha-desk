@@ -305,7 +305,7 @@ export const PEOPLE = {
     needs: 'feature:skillTrees',
     short: 'Decides how someone works. Levels bring points, and each branch is best in another situation.',
     more: [
-      'A plan spends new points by itself, in the order that you pick.',
+      'Everyone starts with a plan that suits most people, so no point waits for you. Change it for one person, or for everyone in the same job.',
       'At some steps a person can only take one of two ways. A plan lets them choose, or you teach them the one you want.',
       'You can reset a branch to get its points back, but that is expensive.',
     ],

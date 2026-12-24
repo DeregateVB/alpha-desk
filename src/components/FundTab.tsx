@@ -1,4 +1,6 @@
 import { useId, useState } from 'react'
+import { SaveFor } from './SaveFor'
+import { USUAL_FUND_NAME } from '../data/config'
 import { closeFund, moveStaff, openFund } from '../engine/actions'
 import { FIRM_ID, FUND_ID } from '../engine/accounts'
 import {
@@ -57,7 +59,7 @@ function Signed({ value }: { value: number }) {
 // Opening ---------------------------------------------------------------------
 
 function Opening({ offer, error }: { offer: FundOfferView; error: string | null }) {
-  const [name, setName] = useState('')
+  const [name, setName] = useState(USUAL_FUND_NAME)
   const id = useId()
   return (
     <Section title="Open your own hedge fund" help="fund">
@@ -93,6 +95,7 @@ function Opening({ offer, error }: { offer: FundOfferView; error: string | null 
               >
                 {offer.canPay ? 'Open the fund' : 'Not enough cash for the licence'}
               </button>
+              <SaveFor world="firm" kind="fund" args={[]} label="the licence" />
             </div>
           </>
         ) : (

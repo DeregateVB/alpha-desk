@@ -12,7 +12,6 @@ import {
   openHedgeFund,
   ownLogistics,
   ownMine,
-  planSkills,
   saveForOffice,
   serveClients,
   signContracts,
@@ -34,7 +33,6 @@ import saveV4 from './save-v4.json'
 /** Every system at once. The other tests look at one system each. */
 
 const useEverything = withHabits(
-  planSkills,
   fillPosts(3, 0.25),
   hirePeople(0.25),
   saveForOffice(0.3),

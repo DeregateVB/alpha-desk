@@ -1,4 +1,4 @@
-import { RESET_COST_SALARY_MINUTES } from '../data/config'
+import { RESET_COST_SALARY_MINUTES, USUAL_PLAN_BRANCHES } from '../data/config'
 import { SKILL_TREES } from '../data/skillTrees'
 import type { Learner, SkillBranch, SkillPlan, SkillStep, SkillTree, StaffMember } from '../types/game'
 import { getPointsAt } from './experience'
@@ -101,6 +101,16 @@ export const cleanPlan = (raw: unknown, person: Pick<Learner, 'role' | 'line'>):
   [...new Set(Array.isArray(raw) ? raw : [])].filter(
     (id): id is string => typeof id === 'string' && findBranch(person, id) !== undefined,
   )
+
+/**
+ * What people learn as long as nobody decides for them, so that no points wait for a click. Few
+ * branches, because the masteries come last and would otherwise never be reached.
+ */
+export const getUsualPlan = (person: Pick<Learner, 'role' | 'line'>): SkillPlan => {
+  const line = findLine(person)
+  const branches = getSkillTree(person.role).branches.slice(0, USUAL_PLAN_BRANCHES)
+  return (line ? [...branches, line] : branches).map(({ id }) => id)
+}
 
 /**
  * Spends points the way the plan says: one branch after the other. Saves up for

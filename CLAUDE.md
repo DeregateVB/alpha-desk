@@ -171,7 +171,7 @@ Engine functions are pure: they return a new state and never mutate the one they
 1. `runDepartments`: officers of companies decide, once per market day
 1. `updateQuality`: what every line makes and who wants it, once per market day
 1. `updateBrands`: levels move toward what companies deserve, and leaders decide about marketing, once per market day
-1. `runMaterials`: permits for mines arrive, contracts end, and mines get emptier, once per market day
+1. `runMaterials`: permits for mines arrive, contracts end and new ones get signed, and mines get emptier, once per market day
 1. `runSubsidiaries`: CEOs run their companies, and owners hear what they earn, once per market day
 1. `runGroupVisits`: heads of subsidiaries help other companies of the group, once per market day
 1. `runFactories`: customers come, permits arrive, lines get finished, and companies with an account are paid their result, once per market day
@@ -186,7 +186,7 @@ Engine functions are pure: they return a new state and never mutate the one they
 1. `publishReports`: companies whose turn it is report to investors, once per market day
 1. `reviewFunds`: funds look which stocks fit their rule by now, every few weeks
 1. `updateMarket`: stock prices, then ETF prices from their constituents
-1. `processDividends`: builds up dividends, then pays cash or reinvests (DRIP)
+1. `processDividends`: builds up dividends, then pays cash or buys more of the same shares
 1. `runHousekeeping`: cleaners come and go, and the office gets cleaner or dirtier, once per market day
 1. `runSeating`: the office manager decides who sits together, once per market day
 1. `chooseFocus`: traders and analysts pick what they work on, once per market day
@@ -246,10 +246,11 @@ Peter's rule: the whole game has one rhythm, and a new feature must not mean tun
 ## Accounts
 
 - `state.accounts` holds separate pots of money. `firm` is the trading firm and always exists. The hedge fund (`FUND_ID`) and a factory company are entries made with `createAccount`.
-- An account has its own cash, holdings, dividends, DRIP choices, debt and totals. Staff and automation rules name theirs in `accountId`.
-- `buyAsset`, `sellAsset` and `toggleDrip` take an account id and use the firm by default. The office, its gear and hiring belong to the firm.
+- An account has its own cash, holdings, dividends, debt and totals. Staff and automation rules name theirs in `accountId`.
+- `buyAsset`, `sellAsset` and `setReinvesting` take an account id and use the firm by default. The office, its gear and hiring belong to the firm.
 - `sellAsset` sells only what no trader looks after. Read the player's own part with `getFreeHolding`, never from `holdings`.
 - `reserve` is cash that nothing invests by itself. Whatever buys on its own reads `getInvestable(...).cash` in `reserve.ts`, never `account.cash`. Costs and the player's own purchases may use it. A reserve of 0 changes nothing. Not built yet: a reserve for the hedge fund in the UI (the engine has it for every account).
+- `reinvestsDividends` is one switch for all dividends of an account. The new shares go to whoever looks after the old ones, or the desk would sell them at once. Until the reserve is full, dividends come as cash.
 - `getAccount` returns undefined for an unknown id. Never fall back to the firm, or money lands in the wrong pot.
 
 ## Savings lists
@@ -259,10 +260,10 @@ Peter's rule: the whole game has one rhythm, and a new feature must not mean tun
 - Workers, wages and other running costs may use the savings, and so may the player. Otherwise a long list would stop the factory.
 - A goal is a kind with a few arguments, such as a site and a number of lines. Its price is never saved. `GOAL_KINDS` says what it is and costs today, and null once it is done, so it leaves the list by itself. `GOAL_ACTIONS` in `actions.ts` buys it with the normal action.
 - `<SaveFor>` next to a button that buys puts it on the list. `runSavings` buys what the player ticked, in the order of the list.
-- To add something to save for, append an entry to both registries and a `<SaveFor>`. For another world, spread its goals into `GOAL_KINDS` and name its account in `LISTS` and its people in `SPENDERS` in `savingsView.ts`.
-- `companySpenders.ts` lists who may spend money of the company. Anyone new who does goes there too.
-- To remove it, delete the `savings...`, `goalKinds`, `companyGoals` and `companySpenders` files, `SavingsList.tsx`, `SaveFor.tsx`, the slice, the stage, the feature, the topic, the journal kind, and what the compiler then finds.
-- Not built yet: the list of the trading firm, saving only a part of the profit so that a long list does not hold staff back, and loans as a goal.
+- To add something to save for, append an entry to both registries and a `<SaveFor>`. For another world, spread its goals into `GOAL_KINDS` and add it to `SAVINGS_WORLDS` in `savingsView.ts`.
+- `companySpenders.ts` and `firmSpenders.ts` list who may spend money of each world. Anyone new who does goes there too.
+- To remove it, delete the `savings...`, `goalKinds`, `...Goals` and `...Spenders` files, `SavingsList.tsx`, `SaveFor.tsx`, the slice, the stage, the feature, the topic, the journal kind, and what the compiler then finds.
+- Not built yet: hidden gems as a goal (they wait only a short while), saving only a part of the profit so that a long list does not hold staff back, and loans as a goal.
 
 ## Market model
 
@@ -451,10 +452,11 @@ Every company runs on the same model: the player's own, a subsidiary, a supplier
 **Raw materials and parts.** Goods that are `raw` come from the ground. `getNeed` counts them along the whole chain, so a maker of cars also needs ore. Everything here is in `materials.ts`.
 
 - A `SupplyContract` fixes the price of one of the `SUPPLY_GOODS`, a raw material or a part, for `CONTRACT_DAYS`, for as much as the company needs on that day. It is a bet: the maker's own product gets dearer with its inputs anyway, so a contract pays off when the price rises and costs when it falls. The price holds a part of what is unusual today (`CONTRACT_PRICE_WEIGHT`) plus `CONTRACT_MARGIN`. Small suppliers are cheaper, but the contract ends if one goes bankrupt.
+- `signCheapContracts` signs without the player, up to `contractLimit` percent of the normal price. An unusual price passes, so the time to sign is while a material is cheap. Comparing with the price of today lost money, because it signs what is dear. `contractsSaved` is what all contracts have brought. It never signs for what an own mine makes or will soon, and hands over to the mine when a contract ends.
 - A mine is a subsidiary with a CEO, from `MINES`. The player gets a permit (`claims`), then builds it. So who runs it, what it saves its owner and how it is sold needs no code of its own.
 - It earns with the price of its material. `mine.left` falls with what it sells, and an empty mine closes. `getSaleValue` counts only the years that are left, and never more than it cost to build.
 - `MINE_COST_RISE` makes each further one of a kind dearer, because the best places go first.
-- The `mines` scenario checks that each kind pays off without being a money machine, and that contracts signed without a look at the price cost a little.
+- The `mines` scenario checks that each kind pays off without being a money machine, that contracts signed without a look at the price cost a little, and that the rule brings a little.
 - To remove it, delete `materials.ts`, its view, tab, registry, stage and actions, and the three fields on `CompanyState`. Mines in a save go on as normal subsidiaries.
 - Not built yet: contracts for parts without a `market`, contracts for longer or for less than everything, a buyer who signs them (an officer with `decide`), finding deposits of different size (a roll in `createMine`), upgrades of a mine, events for crops and timber, and mines of rivals that run empty (give them `mine`).
 
@@ -644,7 +646,7 @@ A bonus for a system that is not in the game yet is marked `dormant` in `BONUS_I
 - `mandate` holds the limits that the player sets for a person. New limits go there.
 - A small team burns out slowly (`closeTeamModifiers`), from `ALONE_BURNOUT` for one person to the normal speed at `CLOSE_TEAM_SIZE`.
 - At full burnout a person rests by force and returns alone. `resting` is the player's own switch.
-- Salaries take accrued dividends before DRIP does. Unpaid costs are a debt that lowers morale, and are settled first.
+- Salaries take accrued dividends before anything else does. Unpaid costs are a debt that lowers morale, and are settled first.
 - The office's `staffSlots` caps hiring. A team can be larger than that only in a save from before offices. Nobody is fired, but hiring waits for room.
 
 ## Levels
@@ -740,6 +742,7 @@ Levels run to 99 for everyone who learns: the staff, key people in a factory and
 - Points are never saved. They follow from the level (`getPointsAt`), less the learned steps, so a deleted step gives its points back.
 - No branch may be the best everywhere. Give each a situation in its `description`, and a downside to its strongest steps. The `skill-trees` scenario checks this for traders, and `factory-trees` for a factory. `office-trees` does it for the others in the office.
 - A `skillPlan` lists branches, and `followPlan` spends points in that order. `state.skillPlans` holds the plan that new people of a role start with. A person that the player may not control, such as the staff of a subsidiary, only needs a plan that someone else picks.
+- Nobody waits for a click: without a plan from the player people follow `getUsualPlan`, the first `USUAL_PLAN_BRANCHES` of their tree. So the first branch in `SKILL_TREES` is the one that suits most people. An empty plan means that the player decides, also in `state.skillPlans`.
 - `resetSkillBranch` is expensive on purpose, and switches the plan off.
 
 **Skill lines.** One more branch that everyone finds in themselves at work (`SKILL_LINES` in `src/data/skillLines.ts`). It is unknown when hiring, and shows between `LINE_LEVELS`.
@@ -935,6 +938,7 @@ Peter's rule: one page shows everything in the game and every wish for it, and i
 - `wish` marks what Peter asked for. Add every new wish on the day it comes, also if nobody builds it yet. Never mark a proposal by Claude as a wish.
 - Words come from the wiki with `topic`, and lists from the registries with `topic`, `group` or `entries`, so they stay true by themselves.
 - `review` says where the player only watches or clicks without a reason, with a suggestion. Delete it once that is fixed.
+- `map/next.ts` is the list of what gets built next, in Peter's order. Delete what is finished, and change it whenever the order changes.
 - `tests/map.test.ts` fails when a feature, tab, topic or group of switches has no point.
 - `src/` never imports from `map/`. Whoever can open the game can also open the map, so think of that before the link is shared.
 - Not built yet: the dev board (5.4.4), which would show the switches and balance results by the same numbers.

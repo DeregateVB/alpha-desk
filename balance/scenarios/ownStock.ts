@@ -10,7 +10,6 @@ import {
   growFactory,
   hireFactoryManager,
   listCompany,
-  planKeyTrees,
   withHabits,
 } from '../players'
 import { createGame, createTestPerson, unwrap, withCash, withStaff } from '../setups'
@@ -19,7 +18,7 @@ import type { Player, Scenario, Variant } from '../types'
 const FLOAT_SHARE = 0.25
 const RICH_CASH = 5_000_000
 
-const runCompany = withHabits(growFactory, hireFactoryManager(0.03), fillKeyPosts(0.006), planKeyTrees, listCompany(FLOAT_SHARE))
+const runCompany = withHabits(growFactory, hireFactoryManager(0.03), fillKeyPosts(0.006), listCompany(FLOAT_SHARE))
 
 const createVariant = (id: string, label: string, cash: number, invest: Player): Variant => ({
   id,

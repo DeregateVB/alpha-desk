@@ -16,6 +16,7 @@ import { Fact } from './Fact'
 import { formatBonus, formatMinuteRate, formatMoney, formatPercent, PER } from './format'
 import { hint } from './hints'
 import { Meter } from './Meter'
+import { SaveFor } from './SaveFor'
 import { SlotBar } from './SlotBar'
 import { Sprite } from './Sprite'
 import { Term } from './Term'
@@ -207,6 +208,7 @@ function Upgrade({ next, upgrade }: { next: OfficeTierView; upgrade: OfficeUpgra
         >
           Upgrade for {formatMoney(upgrade.cost)}
         </button>
+        <SaveFor world="firm" kind="office" args={[next.id]} label={next.name} />
         <span className="text-xs text-muted">{upgrade.blockedReason}</span>
       </div>
     </div>

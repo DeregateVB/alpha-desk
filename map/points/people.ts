@@ -33,6 +33,9 @@ export const PEOPLE_POINTS: readonly MapPoint[] = [
   { no: '3.1.16', name: 'Investor manager', is: 'idea', text: 'Brings the fund more money.' },
   { no: '3.1.17', name: 'Permit expert', is: 'idea', text: 'Permits arrive sooner.' },
   { no: '3.1.18', name: 'Personal assistant', is: 'idea', text: 'Handles small decisions and leaves only the important ones to you.' },
+  { no: '3.1.19', name: 'Types of traders', is: 'planned', wish: true, text: 'Each type trades in its own way, with other skills, strengths and weaknesses. A patient investor holds for a long time, and most trade slowly and with care.' },
+  { no: '3.1.20', name: 'Day trader', is: 'planned', wish: true, text: 'The one type that trades very fast and jumps on every signal. Everyone else is slower.' },
+  { no: '3.1.21', name: 'Gambler', is: 'planned', wish: true, text: 'Trades puts and calls. Needs options with real calculations in the game first (1.3.13).' },
 
   { no: '3.2', topic: 'recruits', is: 'game', wish: true, feature: 'recruits' },
   { no: '3.2.1', name: 'Start with an intern', is: 'game', wish: true, text: 'A new game has nobody. You pick one of a few interns, who cost nothing.', entries: () => INTERNS.map(({ name, story }) => ({ name, text: story })) },
@@ -51,6 +54,7 @@ export const PEOPLE_POINTS: readonly MapPoint[] = [
       fix: 'Say once whom you look for, such as a trader with a rare perk. HR tells you when such a person shows up.',
     },
   },
+  { no: '3.2.10', name: 'Perks for patience', is: 'planned', wish: true, text: 'Someone patient waits longer for the right moment. Someone with diamond hands holds on even while a price falls, and hopes that it comes back.' },
 
   { no: '3.3', topic: 'skill', is: 'game', wish: true },
   { no: '3.3.1', topic: 'level', is: 'game', wish: true },
@@ -73,11 +77,6 @@ export const PEOPLE_POINTS: readonly MapPoint[] = [
 
   {
     no: '3.4', topic: 'skillTree', is: 'game', wish: true, feature: 'skillTrees', group: 'Skill steps',
-    review: {
-      kind: 'click', phase: 'early',
-      why: 'New people start without a plan, so points wait until you spend them one by one.',
-      fix: 'Everyone gets a sensible plan from the start. You change it when you care, mostly at forks.',
-    },
   },
   { no: '3.4.1', name: 'Plans that spend points', is: 'game', wish: true, text: 'Pick branches in order, for one person or for everyone new in a job.' },
   { no: '3.4.2', name: 'Forks', is: 'game', wish: true, text: 'Choose one of two or more steps, such as success more often or more money each time.' },
@@ -110,6 +109,9 @@ export const PEOPLE_POINTS: readonly MapPoint[] = [
   { no: '3.5.4', name: 'Items for CEOs', is: 'idea', text: 'Only the office and the plants have them today.' },
   { no: '3.5.5', name: 'Items that get better with use', is: 'idea', text: 'With further goals after the first.' },
   { no: '3.5.6', name: 'Pictures and news for items', is: 'idea', text: 'So that earning one feels special.' },
+  { no: '3.5.7', name: 'Items that suit a type', is: 'planned', wish: true, text: 'Some items are more interesting for one type of person than for another, such as a day trader.' },
+  { no: '3.5.8', name: 'Items from achievements', is: 'planned', wish: true, text: 'Today people earn them by what they go through at work. More ways could follow, such as experience, large goals or finding one.' },
+  { no: '3.5.9', name: 'Hidden achievements', is: 'planned', wish: true, text: 'Someone who meets a secret and very hard condition gets a unique item that stays with them. So even a bad trader can become a good one, as in an RPG. This must stay really hard, because people have minds of their own and you cannot simply make them do it.' },
 
   { no: '3.6', topic: 'decisions', is: 'game', wish: true },
   {

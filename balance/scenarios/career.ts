@@ -8,7 +8,6 @@ import {
   buyGear,
   hirePeople,
   moveOffice,
-  planSkills,
   saveForOffice,
   withHabits,
 } from '../players'
@@ -26,17 +25,17 @@ const index = createVariant('index', 'Buys the index fund', buyAndHold('adx'))
 const careful = createVariant(
   'careful',
   'Builds carefully',
-  withHabits(planSkills, hirePeople(0.25), saveForOffice(0.3), buyGear(0.1)),
+  withHabits(hirePeople(0.25), saveForOffice(0.3), buyGear(0.1)),
 )
 const small = createVariant(
   'small',
   'Hires but never moves',
-  withHabits(planSkills, hirePeople(0.25), buyGear(0.1)),
+  withHabits(hirePeople(0.25), buyGear(0.1)),
 )
 const eager = createVariant(
   'eager',
   'Spends all at once',
-  withHabits(planSkills, hirePeople(1), moveOffice(1), buyGear(1)),
+  withHabits(hirePeople(1), moveOffice(1), buyGear(1)),
 )
 
 const milestones = OFFICE_TIERS.slice(1).map((tier) => ({ tier, measure: reachOffice(tier) }))

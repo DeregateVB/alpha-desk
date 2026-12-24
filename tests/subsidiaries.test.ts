@@ -116,8 +116,8 @@ test('the owner gets what the subsidiary earns, and the CEO picks a team', () =>
   const { company, id } = getMain(state)
   expect(company.groupIncome?.profit).toBeGreaterThan(0)
   const { groupIncome, ...alone } = company
-  const { profit: earned = 0, supply = 0, swing = 0 } = groupIncome ?? {}
-  const bonus = earned + supply + swing
+  const { profit: earned = 0, supply = 0, contracts = 0, swing = 0 } = groupIncome ?? {}
+  const bonus = earned + supply + contracts + swing
   const profit = getResults(state, company).profitAnnual
   expect(profit - getResults(state, alone).profitAnnual).toBeCloseTo(bonus, 0)
   expect(Object.keys(get(state).management?.team ?? {}).length).toBeGreaterThan(0)

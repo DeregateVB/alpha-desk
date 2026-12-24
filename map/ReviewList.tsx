@@ -8,7 +8,7 @@ export function ReviewList({ nodes }: { nodes: readonly MapNode[] }) {
   return (
     <div className="mt-4">
       <p className="max-w-prose text-sm">
-        These are suggestions, and nothing in the game has changed yet. Say the numbers you like, such as “yes to 2.3.1”.
+        These are suggestions that are not in the game yet. Say the numbers you like, such as “yes to 2.3.1”.
       </p>
       {PHASE_IDS.map((phase) => {
         const found = nodes.flatMap(({ no, name, review }) => (review?.phase === phase ? [{ no, name, review }] : []))

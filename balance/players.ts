@@ -13,7 +13,6 @@ import {
   foundLogisticsFirm,
   buyLines,
   hireKeyPerson,
-  setKeySkillPlan,
   hireManager,
   investInFind,
   hireStaff,
@@ -22,7 +21,6 @@ import {
   openMine,
   listOwnCompany,
   buildSections,
-  setRoleSkillPlan,
   setFleetLimit,
   setDepartmentEffort,
   setExtraMoney,
@@ -55,7 +53,6 @@ import { getSalary } from '../src/engine/person'
 import type { SeatView } from '../src/engine/plantView'
 import { getJobSeekers } from '../src/engine/recruits'
 import { getStakeOptions } from '../src/engine/scouting'
-import { getSkillTree } from '../src/engine/skillTree'
 import { getEffectiveness, isWorking } from '../src/engine/staffMember'
 import { getTakeoverOffers } from '../src/engine/subsidiaries'
 import { getWorth } from './measures'
@@ -151,14 +148,6 @@ export const improveTeam =
     }
     return state
   }
-
-/** Lets everybody learn one branch after the other, in the order of their tree. */
-export const planSkills: Player = (state) =>
-  Object.values(ROLES).reduce((next, { id }) => {
-    if ((next.skillPlans[id] ?? []).length > 0) return next
-    const plan = getSkillTree(id).branches.map((branch) => branch.id)
-    return attempt(next, setRoleSkillPlan(next, id, plan))
-  }, state)
 
 export const moveOffice =
   (share: number): Player =>
@@ -393,23 +382,6 @@ export const hireTalents: Player = (state) => {
     }
   }
   return state
-}
-
-/** Lets the people in the factory spend their points, starting with the first branch. */
-export const planKeyTrees: Player = (state) => {
-  const view = getFactoryView(state)
-  const seats = view
-    ? [
-        ...view.plants.flatMap((plant) => plant.seats),
-        ...view.companySeats,
-        ...view.regions.flatMap(({ leaderSeat }) => leaderSeat ?? []),
-      ]
-    : []
-  return seats.reduce((next, { slot, siteId, person }) => {
-    if (!person || person.skillTree.plan.length > 0) return next
-    const plan = person.skillTree.branches.map(({ id }) => id)
-    return attempt(next, setKeySkillPlan(next, slot, plan, siteId))
-  }, state)
 }
 
 /** Takes the player's company public as soon as investors want it. */

@@ -5,6 +5,7 @@ import { BonusList } from './BonusList'
 import { ConfirmButton } from './ConfirmButton'
 import { formatMinuteRate, formatMoney, PER } from './format'
 import { hint } from './hints'
+import { SaveFor } from './SaveFor'
 import { Sprite } from './Sprite'
 
 const BUTTON =
@@ -62,6 +63,9 @@ export function EquipmentCard({ item }: { item: EquipmentView }) {
           </button>
         ) : (
           <span className="text-xs text-muted">Top level</span>
+        )}
+        {item.next && (
+          <SaveFor world="firm" kind="gear" args={[item.id, item.next.level]} label={`${item.name}, level ${item.next.level}`} />
         )}
         {owned && (
           <>

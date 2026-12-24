@@ -1,4 +1,5 @@
-import { CONTRACT_DAYS, TICKS_PER_DAY } from '../data/config'
+import type { RuleField } from './selectors'
+import { CONTRACT_DAYS, CONTRACT_LIMITS, TICKS_PER_DAY, USUAL_CONTRACT_LIMIT } from '../data/config'
 import { MINES, MINES_BY_ID } from '../data/mines'
 import type { CompanyId, GameState, GoodId, MineType } from '../types/game'
 import { getAccount } from './accounts'
@@ -6,6 +7,7 @@ import { getResults } from './company'
 import { getMainCompany } from './factory'
 import { getGoodName, getGoodPrice } from './goods'
 import {
+  getContractLimit,
   getContractOffers,
   getMineCost,
   getNeededAnnual,
@@ -23,6 +25,12 @@ export interface MaterialsView {
   cash: number
   /** How long a contract runs. */
   contractDays: number
+  /** Whether contracts get signed by themselves. */
+  signsAlone: boolean
+  /** The most that such a contract may cost, in percent of the normal price. */
+  limit: RuleField
+  /** What all contracts have saved so far. */
+  contractsSaved: number
   materials: MaterialView[]
   mines: MineView[]
   types: MineTypeView[]
@@ -94,6 +102,7 @@ export function getMaterialsView(state: GameState): MaterialsView | null {
   const { company } = main
   const cash = getAccount(state, main.id)?.cash ?? 0
   const claims = company.claims ?? []
+  const limit = getContractLimit(company)
 
   const materials = SUPPLY_GOODS.flatMap(({ id, name, raw }): MaterialView[] => {
     const neededAnnual = getNeededAnnual(company, id)
@@ -150,6 +159,15 @@ export function getMaterialsView(state: GameState): MaterialsView | null {
   return {
     cash,
     contractDays: CONTRACT_DAYS,
+    signsAlone: limit !== null,
+    limit: {
+      label: 'At most this much of the normal price',
+      value: limit ?? USUAL_CONTRACT_LIMIT,
+      unit: 'percent',
+      ...CONTRACT_LIMITS,
+      step: 1,
+    },
+    contractsSaved: company.contractsSaved ?? 0,
     materials,
     mines,
     types: onlyOn('mine', MINES).map((type) => {

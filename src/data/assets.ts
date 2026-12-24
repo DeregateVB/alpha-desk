@@ -19,7 +19,6 @@ export const STOCKS: readonly StockDefinition[] = [
     expenseRatioAnnual: 0,
     dividendYieldAnnual: 0.01,
     payoutIntervalTicks: 1260,
-    dripEnabled: false,
   },
   {
     id: 'helio',
@@ -36,7 +35,6 @@ export const STOCKS: readonly StockDefinition[] = [
     expenseRatioAnnual: 0,
     dividendYieldAnnual: 0.045,
     payoutIntervalTicks: 1260,
-    dripEnabled: false,
   },
   {
     id: 'mercy',
@@ -53,7 +51,6 @@ export const STOCKS: readonly StockDefinition[] = [
     expenseRatioAnnual: 0,
     dividendYieldAnnual: 0.03,
     payoutIntervalTicks: 1260,
-    dripEnabled: false,
   },
   ...LISTED_STOCKS,
 ]
@@ -80,7 +77,6 @@ export const ETFS: readonly EtfDefinition[] = [
     // The weighted yield of its constituents.
     dividendYieldAnnual: 0.0245,
     payoutIntervalTicks: 420,
-    dripEnabled: false,
   },
   {
     id: 'adxi',
@@ -99,7 +95,6 @@ export const ETFS: readonly EtfDefinition[] = [
     expenseRatioAnnual: 0.009,
     dividendYieldAnnual: 0,
     payoutIntervalTicks: 420,
-    dripEnabled: false,
   },
   ...FUND_LISTINGS.map((listing) => listFund(listing, STOCKS)),
 ]

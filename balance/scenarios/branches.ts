@@ -6,7 +6,7 @@ import { createInitialState } from '../../src/engine/state'
 import type { IndustryDefinition } from '../../src/types/game'
 import { beats, staysWithin } from '../checks'
 import { factoryCash, factoryLines, factoryProfit, factoryWorth, yearsToListing } from '../measures'
-import { fillKeyPosts, growProducts, hireFactoryManager, planKeyTrees, withHabits } from '../players'
+import { fillKeyPosts, growProducts, hireFactoryManager, withHabits } from '../players'
 import { unwrap } from '../setups'
 import type { Scenario, Variant } from '../types'
 
@@ -26,7 +26,7 @@ function createBranchScenario(
     label,
     create: (seed) =>
       unwrap(foundCompany(createInitialState(seed), industry.id, 'Brightline', firstProduct)),
-    player: withHabits(growProducts(pick), hireFactoryManager(0.03), fillKeyPosts(0.006), planKeyTrees),
+    player: withHabits(growProducts(pick), hireFactoryManager(0.03), fillKeyPosts(0.006)),
   })
 
   const specialists = products.map(({ goodId, name }) =>
