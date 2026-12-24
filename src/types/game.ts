@@ -794,6 +794,24 @@ export interface CashReserve {
   size: number
 }
 
+/** What a goal is about, such as a site and a number of lines. Its kind says what each one means. */
+export type GoalArg = string | number
+
+/** Something that the player saves for. */
+export interface SavingsGoal {
+  id: number
+  /** One of `GOAL_KINDS`. */
+  kind: string
+  args: readonly GoalArg[]
+  /** Bought as soon as the money for it is there. */
+  isAutomatic: boolean
+}
+
+export interface SavingsPlan {
+  /** The first one gets its money first. */
+  goals: SavingsGoal[]
+}
+
 export interface AccountState {
   id: AccountId
   name: string
@@ -832,6 +850,8 @@ export interface GameState {
   /** By stock. One without a report yet is seen as it is. */
   reports: Record<AssetId, CompanyReport>
   accounts: Accounts
+  /** What the player saves for, by account. */
+  savings: Record<AccountId, SavingsPlan>
   staff: StaffMember[]
   recruits: RecruitsState
   /** The plan that new people of a role start with. */
@@ -1040,6 +1060,7 @@ export type JournalKind =
   | 'leaderChanged'
   | 'leaderHired'
   | 'leaderBuilt'
+  | 'savedFor'
   | 'breakthrough'
   | 'fundOpened'
   | 'fundClosed'

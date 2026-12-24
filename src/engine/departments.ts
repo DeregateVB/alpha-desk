@@ -10,12 +10,10 @@ import {
   HIRING_STEPS,
   LINE_PACES,
   LOGISTICS_INTERVAL_DAYS,
-  OFFICER_CASH_SHARE,
   PRODUCTION_INTERVAL_DAYS,
   RESEARCH_HORIZON_YEARS,
   RESEARCH_INTERVAL_DAYS,
   SEVERANCE_COST,
-  TICKS_PER_DAY,
   TRAINING_HORIZON_DAYS,
   TRAINING_INTERVAL_DAYS,
   WORKER_WAGE_ANNUAL,
@@ -26,24 +24,21 @@ import type {
   CompanyState,
   DepartmentId,
   DepartmentState,
-  GameModifiers,
   GameState,
 } from '../types/game'
 import { getResults } from './company'
 import { getCleanersNeeded, settleConditions } from './conditions'
 import { getCompanyEffects } from './companyEffects'
 import { getFactoryModifiers } from './keyPeople'
-import { decide, readCurve, type Option } from './decision'
+import { readCurve, type Option } from './decision'
 import { getLineUpkeep } from './factory'
 import { getFleetOptions, getFreightOptions } from './freight'
 import { getDutySkill as getManagerSkill } from './management'
 import { getDutySkill } from './plants'
 import { getLineQuality, getQualityStrength } from './quality'
 import { getResearchCost, getUsualResearch } from './research'
-import { forkRng } from './rng'
 import { capChance } from './stacking'
 import { changeWorkers, countWorkers, getWorkersNeeded } from './workforce'
-import { onlyOn } from './switches'
 import { isTaskOn } from './staffTasks'
 
 /**
@@ -285,54 +280,3 @@ export const getOfficerSkill = (
   (id === 'research' ? getManagerSkill(company, 'research') : null) ??
   company.leader?.skill ??
   skill
-
-/**
- * Once per market day: budgets come in, and officers who have a decision due make it.
- * Companies take turns, so that not all of them decide on the same day.
- */
-export function runDepartments(state: GameState, _dt: number, _mods: GameModifiers): GameState {
-  if (state.tick % TICKS_PER_DAY !== 0) return state
-  const day = state.tick / TICKS_PER_DAY
-  const fork = forkRng(state.rngState)
-  let chance = fork.own
-  const changed: GameState['companies'] = {}
-  const accounts = { ...state.accounts }
-
-  for (const [index, [id, before]] of Object.entries(state.companies).entries()) {
-    let company = before
-    for (const { id: departmentId, everyDays, getUsualBudget, getOptions } of onlyOn('department', DEPARTMENTS)) {
-      const current = company.departments[departmentId]
-      if (!current) continue
-      const budgetAnnual = getUsualBudget
-        ? (current.effort ?? 1) * getUsualBudget(company)
-        : current.budgetAnnual
-      const department = { ...current, fund: current.fund + budgetAnnual / DAYS_PER_YEAR }
-      if ((day + index) % everyDays === 0) {
-        const skill = getOfficerSkill(company, departmentId, department)
-        const cash = Object.hasOwn(accounts, id) ? (accounts[id]?.cash ?? 0) : Infinity
-        const options = getOptions(state, company, department, skill).filter(
-          ({ choice }) =>
-            !choice.isOptional || (choice.oneTimeCost ?? 0) <= cash * OFFICER_CASH_SHARE,
-        )
-        const decision = decide(chance, options, skill)
-        chance = decision.rngState
-        if (decision.picked) {
-          const { choice } = decision.picked
-          department.fund = Math.max(0, department.fund - choice.spend)
-          company = { ...company, ...choice.company }
-          const account = Object.hasOwn(accounts, id) ? accounts[id] : undefined
-          if (account && choice.oneTimeCost) {
-            accounts[id] = { ...account, cash: account.cash - choice.oneTimeCost }
-          }
-        }
-      }
-      company = {
-        ...company,
-        departments: { ...company.departments, [departmentId]: department },
-      }
-    }
-    if (company !== before) changed[id] = company
-  }
-  if (Object.keys(changed).length === 0) return state
-  return { ...state, accounts, companies: { ...state.companies, ...changed }, rngState: fork.rngState }
-}

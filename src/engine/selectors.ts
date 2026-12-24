@@ -734,7 +734,7 @@ export interface ReserveView {
 
 export function getReserveView(state: GameState, account: AccountState): ReserveView {
   const { unit, size } = account.reserve
-  const { target, kept, cash, targetPercent } = getInvestable(state, account)
+  const { cushion, target, kept, cash, targetPercent } = getInvestable(state, account)
   return {
     accountId: account.id,
     unit,
@@ -746,7 +746,7 @@ export function getReserveView(state: GameState, account: AccountState): Reserve
     },
     inUnit: {
       percent: { unit: 'percent', size: Math.round(targetPercent) },
-      money: { unit: 'money', size: Math.round(target) },
+      money: { unit: 'money', size: Math.round(cushion) },
     },
     target,
     kept,

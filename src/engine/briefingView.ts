@@ -173,6 +173,7 @@ const HIGHLIGHT_KINDS: readonly {
   { kind: 'permitGranted', world: 'company', read: ({ label }) => ({ text: label, tone: 'up' }) },
   { kind: 'siteBuilt', world: 'company', read: ({ label }) => ({ text: label, tone: 'up' }) },
   { kind: 'leaderHired', world: 'company', read: ({ label }) => ({ text: label, tone: 'up' }) },
+  { kind: 'savedFor', read: ({ label }) => ({ text: label, tone: 'up' }) },
   { kind: 'leaderBuilt', world: 'company', read: ({ label }) => ({ text: label, tone: 'up' }) },
   { kind: 'burnedOut', world: 'firm', read: ({ label }) => ({ text: `${label} burned out`, tone: 'down' }) },
   {

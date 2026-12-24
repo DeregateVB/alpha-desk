@@ -32,6 +32,7 @@ export const FEATURES = {
   ownCompany: { name: 'My company', whenOff: 'No company can be founded, and an own one stands still.' },
   bigOrders: { name: 'Big orders', whenOff: 'No plant takes big orders or runs an extra shift. Running ones wait.' },
   construction: { name: 'Building materials for sites', whenOff: 'Sites always cost the usual price, and are ready the next day.' },
+  savings: { name: 'Savings list', whenOff: 'Nothing on a list is bought or keeps money back. Only the amount that is always kept does.' },
   extraCrews: { name: 'Second crew for sites', whenOff: 'Every site is built by one crew. Running work goes on as planned.' },
   subsidiaries: { name: 'Subsidiaries', whenOff: 'Nobody can be taken over. Subsidiaries bring their owner nothing.' },
   groupVisits: { name: 'Visits in the group', whenOff: 'Heads of subsidiaries stay at home, and running visits help nobody.' },

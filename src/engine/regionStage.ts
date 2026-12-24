@@ -19,7 +19,7 @@ import type {
   ProductBranch,
   RegionDefinition,
 } from '../types/game'
-import { getAccount } from './accounts'
+import { getSpendable } from './reserve'
 import { type ActionResult, buildSections, buyLines, hireKeyPerson, hireManager, setKeySkillPlan } from './actions'
 import { getKeyCandidates, getLeaderLeanings } from './candidates'
 import { getCrewOptions, getExtension, getLeastSections, getWorkDays } from './construction'
@@ -88,7 +88,7 @@ function fillSeat(
   const site = main?.factory.sites.find(({ id }) => id === siteId)
   if (!main || !site) return { state, rngState }
   const { company, factory } = main
-  const budget = (getAccount(state, main.id)?.cash ?? 0) * OFFICER_CASH_SHARE
+  const budget = getSpendable(state, main.id) * OFFICER_CASH_SHARE
   const today = getYearlyWorth(state, company)
   const candidates = getKeyCandidates(state, slot, siteId).filter(
     (candidate) => getKeyHireCost(candidate, slot) <= budget,
@@ -256,7 +256,7 @@ function expand(
 ): { state: GameState; rngState: number } {
   const main = getMainCompany(state)
   if (!main || spending <= 0) return { state, rngState }
-  const money = (getAccount(state, main.id)?.cash ?? 0) * spending
+  const money = getSpendable(state, main.id) * spending
   const mainId = getMainSite(main.factory)?.id
   const options = getRegionSites(main.factory, region)
     // The main plant is the player's, or its own manager's.
