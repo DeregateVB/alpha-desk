@@ -8,6 +8,8 @@ import {
   MIN_DESK_ORDER,
   MIN_SKILL,
   RESEARCH_MAX_BOOST,
+  SWAP_FREE_SHARE,
+  SWAP_TRUST,
   TICKS_PER_DAY,
 } from '../data/config'
 import { ORDER_SLIP, POSITION_SHARE } from '../data/skillCurves'
@@ -29,7 +31,8 @@ import type {
 import { FIRM_ID, getAccount, isClientAccount, setAccount } from './accounts'
 import { buyAsset, sellLot } from './actions'
 import { isTradedBy } from './automationRule'
-import { decide, readCurve, type Decision, type Option } from './decision'
+import { readCurve } from './curve'
+import { decide, type Decision, type Option, type Reason } from './decision'
 import { getOwed } from './fund'
 import { getHandledMoney } from './handledMoney'
 import { noteContribution } from './influence'
@@ -42,6 +45,7 @@ import { getSurprise } from './moves'
 import { getNature, getPersonModifiers } from './person'
 import { getFreeHolding, getPositions } from './positions'
 import { findAvoided, findCaused, getDecidingPerks, noteProof, withoutPerk, type Outcome } from './proof'
+import { getMainClue, getOpinion, getSize } from './opinions'
 import { getInvestable } from './reserve'
 import { checkOrder, findStop, getRoomReader, isStopped, reviewStops } from './riskOffice'
 import { getHype, getOutlooks, getRumour, SIGNALS, type Outlook } from './signals'
@@ -52,6 +56,7 @@ import { getAvailableShares, getFloat } from './supply'
 import { getRoundTripCosts, getSharesFor, quoteSell } from './trading'
 import { getWatchlist } from './watchlist'
 import { canDo } from './staffTasks'
+import type { Opinion, Trap } from './thinking'
 
 /**
  * The trading desk. A trader looks at everything they could do, picks what looks best,
@@ -60,6 +65,7 @@ import { canDo } from './staffTasks'
  * can change alone:
  *
  *   signals.ts       what is true about each asset
+ *   opinions.ts      what a trader makes of it
  *   ORDER_SOURCES    what a trader could do about it
  *   decision.ts      which of it they pick, given their skill
  *   looks.ts         how long they study it before they decide
@@ -85,15 +91,11 @@ interface TraderView {
   budget: TraderBudget
   getOutlook: (def: AssetDefinition) => Outlook
   /** What looks like a chance or a danger on an asset, but is not. */
-  getTrap: (def: AssetDefinition) => Trap
+  getTraps: (def: AssetDefinition) => Trap[]
   /** Their skill on one asset, with the help of the best analyst who covers it. */
   getInsight: (def: AssetDefinition) => Insight
-}
-
-interface Trap {
-  /** What it wrongly seems to add to the return. */
-  move: number
-  reason: string
+  /** They have taken their time for it, and do not only look around. */
+  isStudied: boolean
 }
 
 interface Insight {
@@ -117,6 +119,25 @@ const PAYOUT = 'payout'
 const STOPPED = 'stopped'
 const LEFTOVER = 'leftover'
 const RULE = 'rule'
+const SWAPPED = 'swapped'
+
+/** What they think of an asset, with help and without. */
+function formOpinion(view: TraderView, def: AssetDefinition) {
+  const { state, trader, isStudied } = view
+  const insight = view.getInsight(def)
+  const traps = view.getTraps(def)
+  const outlook = view.getOutlook(def)
+  const thinkWith = (skill: number) => getOpinion(state, trader, def, outlook, traps, skill, isStudied)
+  const opinion = thinkWith(insight.skill)
+  return { insight, outlook, opinion, alone: insight.skill > insight.alone ? thinkWith(insight.alone) : opinion }
+}
+
+/** What spoke most for an order in their eyes. */
+function getOwnReason(view: TraderView, def: AssetDefinition, opinion: Opinion, sign: number, otherwise: string): string {
+  const clue = getMainClue(opinion, sign)
+  const isFooled = opinion.tempted * sign > Math.max(0, (clue ? (opinion.read[clue] ?? 0) : 0) * sign)
+  return isFooled ? getTrapReason(view.getTraps(def)) : (clue ?? otherwise)
+}
 
 const priceOf = (state: GameState, assetId: string): number => state.assets[assetId]?.price ?? 0
 
@@ -174,50 +195,75 @@ export function getPositionShare(trader: StaffMember, assetCount: number): numbe
   return Math.min(1, Math.max(share, 1 / assetCount))
 }
 
+/** How much of their budget they would put into something, if all of it was free. */
+const getWantedMoney = ({ budget }: TraderView, opinion: Opinion, positionShare: number): number =>
+  budget.limit * Math.min(1, positionShare * getSize(opinion))
+
 /** Opens a position in anything the trader follows and does not hold yet. */
 const findPurchases: OrderSource = (view) => {
   const { state, mods, trader, account, positions, budget } = view
   // Wages and investors who leave come before new shares.
   if (account.upkeep.unpaid > 0 || getOwed(state, account.id) > 0) return []
   const covered = getWatchlist(state, trader)
-  const personal = getPersonModifiers(trader)
   const positionShare = getPositionShare(trader, covered.length)
-  const money = Math.min(
-    budget.limit * positionShare,
-    budget.limit - budget.invested,
-    getInvestable(state, account).cash,
-  )
-  if (money < MIN_DESK_ORDER) return []
+  const free = Math.min(budget.limit - budget.invested, getInvestable(state, account).cash)
+  if (free < MIN_DESK_ORDER) return []
   const getRoom = getRoomReader(state, account.id)
 
   return covered.flatMap((def) => {
     if (positions.some((position) => position.assetId === def.id)) return []
     if (isStopped(state, account.id, def.id)) return []
     const price = priceOf(state, def.id)
-    const allowed = Math.min(money, getRoom(def))
+    const { insight, outlook, opinion, alone } = formOpinion(view, def)
+    const wanted = getWantedMoney(view, opinion, positionShare)
+    const allowed = Math.min(wanted, free, getRoom(def))
     if (allowed < MIN_DESK_ORDER) return []
     const shares = Math.floor(
       Math.min(getAvailableShares(state, def), getSharesFor(price, allowed, mods, getFloat(def))),
     )
     if (!Number.isFinite(shares) || shares < 1) return []
     const amount = shares * price
-    const { expected, best } = view.getOutlook(def)
-    const trap = view.getTrap(def)
     const { fee, slippage } = getRoundTripCosts(amount, mods)
-    const { skill, alone, research } = view.getInsight(def)
+    const toWorth = (move: number) => amount * (move - DESK_HURDLE) - fee - slippage
     return {
       choice: {
-        order: { kind: 'buy', def, shares, research },
-        // Nothing speaks for it, so they were wrong about something.
-        reason: expected > DESK_HURDLE && best ? best : trap.move > 0 ? trap.reason : HUNCH,
+        order: { kind: 'buy', def, shares, research: insight.research },
+        reason: getOwnReason(view, def, opinion, 1, HUNCH),
       },
-      value: amount * (expected - DESK_HURDLE) - fee - slippage,
-      temptation: amount * trap.move * personal.temptationMult,
+      value: toWorth(outlook.expected),
+      belief: {
+        estimate: toWorth(opinion.believed),
+        tempted: amount * opinion.tempted,
+        alone: toWorth(alone.believed),
+      },
       scale: amount * DESK_JUDGMENT_SCALE,
-      skill,
-      alone,
+      skill: insight.skill,
+      alone: insight.alone,
     }
   })
+}
+
+/** What a trade has to beat: idle money, or a better idea that there is no money left for. */
+interface Bar {
+  /** What the trader thinks. */
+  believed: number
+  /** What is true. */
+  expected: number
+}
+
+function getBar(view: TraderView): Bar {
+  const { state, trader, account, budget, positions } = view
+  const usual = { believed: DESK_HURDLE, expected: DESK_HURDLE }
+  const free = Math.min(budget.limit - budget.invested, getInvestable(state, account).cash)
+  if (free > budget.limit * SWAP_FREE_SHARE) return usual
+  const best = getWatchlist(state, trader).reduce((most, def) => {
+    if (positions.some(({ assetId }) => assetId === def.id) || isStopped(state, account.id, def.id)) return most
+    const { believed } = formOpinion(view, def).opinion
+    return believed > most.believed ? { believed, expected: view.getOutlook(def).expected } : most
+  }, usual)
+  // Only a part of it, because the better idea may be gone by then.
+  const raise = (move: number) => DESK_HURDLE + SWAP_TRUST * (move - DESK_HURDLE)
+  return { believed: raise(best.believed), expected: raise(best.expected) }
 }
 
 /** From 0 to 1: how much a trade has fallen, for people who take that to heart. */
@@ -225,37 +271,37 @@ const getLoss = ({ costBasis }: DeskPosition, amount: number): number =>
   costBasis > 0 ? Math.min(1, Math.max(0, 1 - amount / costBasis) / COMEBACK_LOSS) : 0
 
 /** Closes a position that is no longer worth its money. */
-const findSales: OrderSource = ({
-  state,
-  mods,
-  trader,
-  positions,
-  getOutlook,
-  getTrap,
-  getInsight,
-}) =>
-  positions.flatMap((position) => {
+const findSales: OrderSource = (view) => {
+  const { state, mods, positions } = view
+  if (positions.length === 0) return []
+  const bar = getBar(view)
+  return positions.flatMap((position) => {
     const def = getMarket(state).byId.get(position.assetId)
     if (!def) return []
     const amount = position.shares * priceOf(state, def.id)
-    const { expected, worst } = getOutlook(def)
-    const trap = getTrap(def)
-    const { skill, alone, research } = getInsight(def)
+    const { insight, outlook, opinion, alone } = formOpinion(view, def)
     const costs =
       amount - quoteSell(priceOf(state, def.id), position.shares, mods, getFloat(def)).total
+    // They still like it, but like something else more.
+    const isSwap = opinion.believed >= DESK_HURDLE
     return {
       choice: {
-        order: { kind: 'sell', position, research },
-        reason: expected < DESK_HURDLE ? (worst ?? SPENT) : trap.move < 0 ? trap.reason : HUNCH,
+        order: { kind: 'sell', position, research: insight.research },
+        reason: isSwap ? SWAPPED : getOwnReason(view, def, opinion, -1, SPENT),
       },
-      value: amount * (DESK_HURDLE - expected) - costs,
-      temptation: -amount * trap.move * getPersonModifiers(trader).temptationMult,
+      value: amount * (bar.expected - outlook.expected) - costs,
+      belief: {
+        estimate: amount * (bar.believed - opinion.believed) - costs,
+        tempted: -amount * opinion.tempted,
+        alone: amount * (bar.believed - alone.believed) - costs,
+      },
       leans: { hold: -1, comeback: -getLoss(position, amount) },
       scale: amount * DESK_JUDGMENT_SCALE,
-      skill,
-      alone,
+      skill: insight.skill,
+      alone: insight.alone,
     }
   })
+}
 
 /**
  * Sells shares of the firm that nobody looks after: those of people who left, reinvested
@@ -305,6 +351,7 @@ export function getReasonLabel({ reason, actionType }: DeskTrade): string {
   if (reason === PAYOUT) return 'Investors want their money'
   if (reason === STOPPED) return 'Stopped by the risk officer'
   if (reason === LEFTOVER) return 'Nobody looked after it'
+  if (reason === SWAPPED) return 'Found something better'
   if (reason === RULE) return 'A rule of the house'
   const signal = SIGNALS.find(({ id }) => id === reason)
   return (actionType === 'buy' ? signal?.buyReason : signal?.sellReason) ?? ''
@@ -378,18 +425,18 @@ export function getInsightReader(state: GameState, trader: StaffMember): TraderV
   }
 }
 
-/** Adds up the traps. The larger one gives the reason. */
-function getTrapReader(state: GameState, accountId: AccountId): TraderView['getTrap'] {
+/** Whatever wrongly seems to move a price. Another trap is one more entry here. */
+function getTrapReader(state: GameState, accountId: AccountId): TraderView['getTraps'] {
   const readRumour = getRumour(state, accountId)
-  return (def) => {
-    const hype = DESK_HYPE_SCALE * getHype(state, def)
-    const rumour = readRumour(def)
-    return {
-      move: hype + rumour,
-      reason: Math.abs(rumour) > Math.abs(hype) ? RUMOUR : HYPE,
-    }
-  }
+  return (def) => [
+    { id: HYPE, value: DESK_HYPE_SCALE * getHype(state, def) },
+    { id: RUMOUR, value: readRumour(def) },
+  ]
 }
+
+/** The largest one gives the reason. */
+const getTrapReason = (traps: readonly Trap[]): string =>
+  traps.reduce((most, trap) => (Math.abs(trap.value) > Math.abs(most.value) ? trap : most)).id
 
 /** Trades once per market day. Other ticks change nothing. */
 export function runDesk(state: GameState): GameState {
@@ -431,29 +478,51 @@ function runRiskOfficer(
   return position && trader ? closePosition(next, trader, position, STOPPED) : next
 }
 
-/** What they had in mind. The amounts of a choice become moves of the price again. */
-function getThought(
-  { state, getOutlook, getTrap }: TraderView,
-  { choice, value }: Option<OrderPlan>,
-  { estimate, tempted, pull, reason }: NonNullable<Decision<OrderPlan>['picked']>,
-): TradeThought | undefined {
-  const { assetId, action } = getSubject(choice)
-  const def = getMarket(state).byId.get(assetId)
-  const amount = getOrderAmount(state, choice.order)
-  if (!def || amount <= 0) return undefined
-  // Whoever sells is right about a fall, and whoever buys about a rise.
-  const direction = action === 'buy' ? 1 : -1
-  const toMove = (money: number) => (direction * money) / amount
-  const { expected, parts } = getOutlook(def)
+/** What they had in mind when they chose this. */
+function getThought(view: TraderView, plan: OrderPlan, reason: Reason): TradeThought | undefined {
+  const { assetId, action } = getSubject(plan)
+  const def = getMarket(view.state).byId.get(assetId)
+  if (!def) return undefined
+  const nature = reason !== 'worth' && reason !== 'temptation' && { nature: reason }
+  return { ...writeDown(view, def, action), ...nature }
+}
+
+function writeDown(view: TraderView, def: AssetDefinition, action: 'buy' | 'sell'): TradeThought {
+  const { outlook, opinion } = formOpinion(view, def)
+  const { believed, tempted, read, knows, sure } = opinion
+  // Whoever sells is fooled by a fall, and whoever buys by a rise.
+  const isFooled = action === 'buy' ? tempted > 0 : tempted < 0
   return {
-    price: priceOf(state, assetId),
-    signals: Object.fromEntries(Object.entries(parts).filter(([, move]) => move !== 0)),
-    expected,
-    believed: expected + toMove(estimate - pull - value),
-    tempted: toMove(tempted),
-    trap: tempted > 0 ? getTrap(def).reason : null,
-    ...(reason !== 'worth' && reason !== 'temptation' && { nature: reason }),
+    price: priceOf(view.state, def.id),
+    signals: Object.fromEntries(Object.entries(outlook.parts).filter(([, move]) => move !== 0)),
+    expected: outlook.expected,
+    believed,
+    tempted,
+    trap: isFooled ? getTrapReason(view.getTraps(def)) : null,
+    read,
+    knows,
+    sure,
   }
+}
+
+/** What each trader of an account thinks of an asset once they take their time for it. */
+export function getThoughts(state: GameState, accountId: AccountId, def: AssetDefinition) {
+  const account = getAccount(state, accountId)
+  const traders = state.staff.filter((m) => canDo(m, 'trade') && m.accountId === accountId)
+  if (!account || traders.length === 0) return []
+  const mods = getModifiers(state)
+  const getOutlook = getOutlooks(state, mods, SIGNALS, accountId)
+  return traders.map((trader) => {
+    const view = { ...createView(state, trader, account, mods, getOutlook), isStudied: true }
+    const { opinion } = formOpinion(view, def)
+    const share = getPositionShare(view.trader, getWatchlist(state, view.trader).length)
+    return {
+      trader,
+      thought: writeDown(view, def, 'buy'),
+      /** What they would like to put into it. 0 if it is not worth it to them. */
+      wants: opinion.believed > DESK_HURDLE ? getWantedMoney(view, opinion, share) : 0,
+    }
+  })
 }
 
 const getSubject = ({ order }: OrderPlan): { assetId: string; action: 'buy' | 'sell' } =>
@@ -489,7 +558,7 @@ function runTrader(
 
   if (look?.subject) {
     // What spoke for it may be gone by now, or somebody else was faster.
-    return endLook(choose(state, view, findOnly(look.subject)).state, trader.id)
+    return endLook(choose(state, { ...view, isStudied: true }, findOnly(look.subject)).state, trader.id)
   }
 
   const { budget } = view
@@ -526,8 +595,9 @@ function createView(
     positions: getPositions(state, trader),
     budget,
     getOutlook,
-    getTrap: getTrapReader(state, trader.accountId),
+    getTraps: getTrapReader(state, trader.accountId),
     getInsight: getInsightReader(state, trader),
+    isStudied: false,
   }
 }
 
@@ -537,7 +607,7 @@ const findOrders: OrderSource = (view) => ORDER_SOURCES.flatMap((source) => sour
 const findOnly =
   (wanted: ReturnType<typeof getSubject>): OrderSource =>
   (view) =>
-    findOrders(view)
+    findOrders({ ...view, isStudied: true })
       .filter(({ choice }) => {
         const { assetId, action } = getSubject(choice)
         return assetId === wanted.assetId && action === wanted.action
@@ -545,12 +615,12 @@ const findOnly =
       .map((option) => ({ ...option, isKnown: true }))
 
 /** Whether they would not want it if nothing had fooled them. */
-function getOutcome({ state, getTrap }: TraderView, picked: Decision<OrderPlan>['picked']): Outcome | null {
+function getOutcome({ state, getTraps }: TraderView, picked: Decision<OrderPlan>['picked']): Outcome | null {
   if (!picked) return null
   const subject = getSubject(picked.choice)
   const def = getMarket(state).byId.get(subject.assetId)
   const isFooled = def && picked.tempted > 0 && picked.estimate <= picked.tempted
-  return { ...subject, trap: isFooled ? (getTrap(def).reason === RUMOUR ? 'rumour' : 'hype') : null }
+  return { ...subject, trap: isFooled ? (getTrapReason(getTraps(def)) === RUMOUR ? 'rumour' : 'hype') : null }
 }
 
 /** The same choice with the same luck, but without what one perk makes them fall for or like. */
@@ -631,7 +701,7 @@ function choose(
   const amount = getOrderAmount(state, picked.choice.order)
   const check = checkOrder(next, account.id, plan.value - getSlip(trader, amount), amount)
   if (check.isRefused) return note(check.state, false)
-  return note(placeOrder(check.state, trader, picked.choice, picked.help, getThought(view, plan, picked)), true)
+  return note(placeOrder(check.state, trader, picked.choice, picked.help, getThought(view, plan.choice, picked.reason)), true)
 }
 
 const getOrderAmount = (state: GameState, order: Order): number =>

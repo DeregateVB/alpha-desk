@@ -72,7 +72,7 @@ test('nobody gets credit for a trader who works alone', () => {
 })
 
 test('the line about what happened stays for a while and shows a real trade', () => {
-  let state = runDays(createTeam(5), 40)
+  let state = runDays(createTeam(5), 60)
   const keys: (string | undefined)[] = []
   for (let day = 0; day < 60; day++) {
     state = runDays(state, 1)
@@ -84,7 +84,7 @@ test('the line about what happened stays for a while and shows a real trade', ()
 })
 
 test('it survives a save, and goes when someone leaves', () => {
-  const { state } = play(createTeam(5), 100)
+  const { state } = play(createTeam(6), 100)
   expect(state.influence.length).toBeGreaterThan(0)
   const loaded = migrateSave(JSON.parse(JSON.stringify(state)))
   expect(loaded?.influence).toEqual(state.influence)

@@ -49,7 +49,7 @@ export const FIRM_POINTS: readonly MapPoint[] = [
   { no: '1.3.5', name: 'Stretch', is: 'game', text: 'Lets a trader invest more than they handle well. It lowers all their skills, so it is never free money.' },
   { no: '1.3.6', topic: 'tradingCosts', is: 'game' },
   { no: '1.3.7', name: 'What traders look at', is: 'game', text: 'The reasons for a trade that traders can see, and judge well or badly.', group: 'What traders look at' },
-  { no: '1.3.8', name: 'Watchlist', is: 'game', text: 'A trader follows about 60 stocks closely enough to buy them. An industry fits, the whole market does not.' },
+  { no: '1.3.8', name: 'Watchlist', is: 'game', text: 'A trader follows only some stocks closely enough to buy them, and better traders follow more. An industry fits, the whole market does not.' },
   { no: '1.3.9', name: 'Bigger positions with one or few stocks', is: 'game', wish: true, text: 'A trader may work on one stock, an industry or everything. Fewer stocks mean more risk.' },
   { no: '1.3.10', name: 'Special desks', is: 'idea', text: 'A small desk with a rule of its own as a challenge, such as at most three people or only small companies. Success brings something lasting.' },
   { no: '1.3.11', name: 'Betting on falling prices', is: 'idea', text: 'Selling single stocks short.' },
@@ -59,6 +59,9 @@ export const FIRM_POINTS: readonly MapPoint[] = [
   { no: '1.3.15', name: 'Large orders in small parts', is: 'idea', text: 'Moves the price less, so large firms can still trade small companies.' },
   { no: '1.3.16', topic: 'thoughts', is: 'game', wish: true },
   { no: '1.3.17', topic: 'look', is: 'game', wish: true },
+  { no: '1.3.18', topic: 'opinions', is: 'game', wish: true, tab: 'market' },
+  { no: '1.3.19', name: 'Learning from mistakes', is: 'planned', wish: true, text: 'Traders draw a lesson from a trade that went wrong. Good ones find the real reason, and weak ones may learn the wrong thing.' },
+  { no: '1.3.20', name: 'Thinking further ahead', is: 'planned', wish: true, text: 'Great traders follow a chain, such as dearer oil, then dearer transport, then less profit for whoever ships a lot.' },
 
   { no: '1.4', topic: 'automation', is: 'game', wish: true, feature: 'automation', tab: 'automation' },
   { no: '1.4.1', name: 'Ready-made rules', is: 'game', text: 'Rules to start with. Add one, then change its numbers.', entries: listNamed(RULE_TEMPLATES) },

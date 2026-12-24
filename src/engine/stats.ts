@@ -3,13 +3,15 @@ import {
   DESK_HYPE_SCALE,
   DESK_JUDGMENT_SCALE,
   LEANING_STRENGTH,
+  OPINION_ERROR,
+  STUDY_ERROR,
   EVENT_LEAD_DAYS,
   MAX_SKILL,
   RESEARCH_MAX_BOOST,
   RISK_JUDGMENT_SCALE,
 } from '../data/config'
 import { PERKS_BY_ID } from '../data/perks'
-import { JUDGMENT_ERROR, NOTICE_CHANCE, TEMPTATION } from '../data/skillCurves'
+import { CLUE_DEPTH, JUDGMENT_ERROR, NOTICE_CHANCE, SELF_KNOWLEDGE, TEMPTATION } from '../data/skillCurves'
 import { SKILL_LABELS } from '../data/staff'
 import type { GameModifiers, GameState, Perk, StaffMember, StaffSkill, StaffTaskId } from '../types/game'
 import { readCurve } from './decision'
@@ -29,6 +31,7 @@ import { getMomentChance, MOMENT_IDS } from './moments'
 import { getLookDays } from './looks'
 import { getProofView, type ProofView } from './proof'
 import { getNature, getPersonModifiers, getSalary } from './person'
+import { getSelfKnowledge } from './opinions'
 import { getAssetLimit, getStopDays } from './riskOffice'
 import { getScoutSkill } from './scouting'
 import { BONUS_INFO } from './selectors'
@@ -36,7 +39,8 @@ import { getBurnoutRate, getLessons, getXpRate } from './staff'
 import { getEffectiveness, getOutput } from './staffMember'
 import { canDo } from './staffTasks'
 import { getEarlyNewsChance } from './tips'
-import { getWatchlist } from './watchlist'
+import { getNoticeChance } from './thinking'
+import { getWatchlist, getWatchlistSize } from './watchlist'
 
 /**
  * Everything a person can do as numbers, and where each part of a number comes from.
@@ -152,8 +156,44 @@ const STATS: readonly Stat[] = [
     unit: 'share',
     isLessBetter: true,
     has: does('trade'),
-    read: (scene) => readCurve(JUDGMENT_ERROR, getSkillAtWork(scene)) * DESK_JUDGMENT_SCALE,
-    says: (value) => `What they expect from a trade is usually off by ${percent(value, 1)} of the money in it.`,
+    read: (scene) => readCurve(JUDGMENT_ERROR, getSkillAtWork(scene)) * OPINION_ERROR * STUDY_ERROR,
+    says: (value) => `When they add up all they know, they are usually off by ${percent(value, 1)} of the money in a trade.`,
+  },
+  {
+    id: 'clues',
+    label: 'Sees what others miss',
+    group: 'work',
+    unit: 'share',
+    has: does('trade'),
+    read: (scene) => getNoticeChance(getSkillAtWork(scene), 1, true),
+    says: (value) => `Of 100 usual clues about a stock, ${Math.round(value * 100)} come to their mind when they study it.`,
+  },
+  {
+    id: 'depth',
+    label: 'Thinks past the first thought',
+    group: 'work',
+    unit: 'share',
+    has: does('trade'),
+    read: (scene) => readCurve(CLUE_DEPTH, getSkillAtWork(scene)),
+    says: () => 'Such as how much of the good news is in the price already. The rest is taken as it looks.',
+  },
+  {
+    id: 'honesty',
+    label: 'Knows what they do not know',
+    group: 'work',
+    unit: 'share',
+    has: does('trade'),
+    read: ({ worker }) => readCurve(SELF_KNOWLEDGE, getSelfKnowledge(worker)),
+    says: () => 'It follows risk control. Without it they feel sure of everything and trade too large.',
+  },
+  {
+    id: 'follows',
+    label: 'Follows at once',
+    group: 'work',
+    unit: 'count',
+    has: does('trade'),
+    read: ({ worker }) => getWatchlistSize(worker),
+    says: () => 'Stocks and funds that they know well enough to buy, if they work on the whole market.',
   },
   {
     id: 'slip',
@@ -176,13 +216,13 @@ const STATS: readonly Stat[] = [
   },
   {
     id: 'position',
-    label: 'Most in one trade',
+    label: 'Usually in one trade',
     group: 'work',
     unit: 'share',
     isLessBetter: null,
     has: does('trade'),
     read: ({ state, worker }) => getPositionShare(worker, getWatchlist(state, worker).length),
-    says: () => 'Of all the money they may invest. Less means steadier results, more means larger wins and losses.',
+    says: () => 'Of all the money they may invest, more if they are very sure and less if they doubt. Less means steadier results, more means larger wins and losses.',
   },
   {
     id: 'study',

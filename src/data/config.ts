@@ -187,8 +187,22 @@ export const DESK_HORIZON_DAYS = lasts('medium', 0.3)
 export const DESK_HURDLE_ANNUAL = 0.12
 /** The same over the time that traders look ahead. */
 export const DESK_HURDLE = (DESK_HURDLE_ANNUAL * DESK_HORIZON_DAYS) / DAYS_PER_YEAR
-/** A guess of an expected move is off by a share of this, set by skill. */
+/** What is at stake in a trade, as a share of its money, for what a trader is drawn to. */
 export const DESK_JUDGMENT_SCALE = 0.4
+/** How far off traders add up what they know, as a share of the price, set by skill. */
+export const OPINION_ERROR = 0.25
+/** How long an opinion lasts that somebody took their time for. */
+export const OPINION_DAYS = lasts('short')
+/** How long a first impression lasts. Longer, and they would study the same bad idea again and again. */
+export const IMPRESSION_DAYS = lasts('moment', 2)
+/** A trade of the usual size needs a trader who is sure and expects this much more than from idle money. */
+export const SIZE_EDGE = 0.04
+/** The smallest and the largest trade, as a part of the usual size. */
+export const SIZE_RANGE: readonly [number, number] = [0.5, 2.5]
+/** With no more of their budget free than this, a trader compares each trade with the best new idea. */
+export const SWAP_FREE_SHARE = 0.15
+/** How much of the lead of a new idea counts before they give up a trade for it. */
+export const SWAP_TRUST = 0.7
 /** How tempting a recent rise is. 1 = a 10% rise looks like 10% more to come. */
 export const DESK_HYPE_SCALE = 4
 /** Share of the cash outside the reserve, plus their own trades, that a new trader may invest. */
@@ -200,8 +214,8 @@ export const DEFAULT_BUDGET_SHARE = 0.5
 export const BOOK_PER_LEVEL = 0.35
 /** Smallest purchase, in dollars. */
 export const MIN_DESK_ORDER = 100
-/** How many assets a trader follows at once. An industry fits, and the whole market does not. */
-export const WATCHLIST_SIZE = 60
+/** Assets that a field needs to bring the usual number of new chances, see `FOCUS_FRESH_CHANCES`. */
+export const USUAL_WATCHLIST = 60
 /** After how many market days a trader decides anew whether to follow an asset. */
 export const WATCHLIST_DAYS = lasts('medium', 0.5)
 /** How long a trader studies something before the order, by `LOOK_PATIENCE`. */
@@ -829,7 +843,13 @@ export const SCOUT_HURDLE = 0.2
 /** How good fast growing sales look. 1 = sales that grow by 50% look like 50% more to win. */
 export const SCOUT_HYPE_SCALE = 3
 
-// Decisions. How they are made is in `decision.ts`.
+// Decisions. How they are made is in `decision.ts`, and how people think in `thinking.ts`.
+/** Studying something is like looking at each clue this many times. */
+export const STUDY_LOOKS = 2
+/** What is left of a usual mistake after studying it. */
+export const STUDY_ERROR = 0.7
+/** How sure someone feels who has no idea how little they know. */
+export const TOO_SURE = 0.95
 /** What a full leaning adds to an option that goes fully its way, as a share of what is at stake. */
 export const LEANING_STRENGTH = 0.4
 /** Trust in the player from 0 to 1. It is also how much of a wish counts. */

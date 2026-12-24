@@ -137,6 +137,8 @@ Engine functions are pure: they return a new state and never mutate the one they
 | `src/engine/influence.ts`, `happenings.ts` | Who had a part in what somebody else did, and the line about what just happened |
 | `src/engine/teamWorth.ts` | What the people of a factory are worth to it, for leaders who hire and for the player |
 | `src/engine/decision.ts` | How skill turns options into a choice |
+| `src/engine/thinking.ts`, `opinions.ts` | How a person thinks something through, for any job, and what a trader makes of an asset |
+| `src/engine/curve.ts` | Reads a skill curve |
 | `src/engine/minds.ts` | People with minds of their own: what the player asks them for, and how far they trust the player |
 | `src/engine/person.ts` | Bonuses of one person |
 | `src/engine/stats.ts` | What a person can really do, and where each part of a number comes from |
@@ -681,6 +683,21 @@ Where the next parts go:
 - Only leaders of regions have leanings so far. `getLeanings` in `minds.ts` is the only place that adds them up, so that no stage knows where a leaning comes from. A new direction is one word in `LeaningId` and its words in `LEANING_WORDS`.
 - Everyone who decides uses this: traders, risk officers, office managers, analysts, officers of companies and CEOs. A new kind of leader does too.
 
+## Thinking
+
+- Peter's rule: skill means better thinking, not better luck. It has to be so for everyone in the game in the end, one job after the other. Traders are first.
+- `think` in `thinking.ts` knows no job. Clues go in, and an `Opinion` with every step comes out: which clues came to mind (`CLUE_NOTICE`), whether they stopped at what a clue seems to mean at first (`glance`, `CLUE_DEPTH`), how far off they added it up, and how sure they are (`SELF_KNOWLEDGE`).
+- `knows` is how much they understand, and `sure` how much they think they do. The gap is what makes a beginner bet everything on a headline. Whoever is honest with themselves trusts a great number less, and trades smaller.
+- The luck follows from a `key` and not from `rngState`. So an opinion can be read at any time, also by the UI, never changes the game and is never saved.
+- To let another job think: turn what there is to see into `Clue`s, call `think` with a key of the person, the matter and the time, and give the result to `decide` as `belief`. An option without a `belief` is guessed as before.
+- For traders, `opinions.ts` does this. Each entry of `SIGNALS` says which skill it takes (`skill`), how rarely people think of it (`hardness`) and what it seems to mean at first (`glance`). A trap such as hype is one entry in `getTrapReader`.
+- A closer look (`isStudied`) finds more and errs less, and that opinion lasts `OPINION_DAYS`. A first impression changes after `IMPRESSION_DAYS`. With one length for both, weak traders studied the same bad idea again and again, and a new firm stood still for minutes.
+- `getSize` turns an opinion into the size of a trade. This and the number of assets that someone follows (`WATCHLIST_SIZE`) are most of what a great trader earns more than a good one.
+- With hardly any of their budget free, a trade has to beat the best new idea and not only idle money (`getBar` in `desk.ts`). So traders swap, and good ones gain by it while weak ones only pay for it. Without it, a trader held on for minutes, because an opinion no longer changes by chance.
+- `getThoughts` is what all traders think of one asset, for the Market tab, with the money they would put into it.
+- The `skill` scenario and `tests/thinking.test.ts` compare a beginner with a master.
+- Not built yet: learning from mistakes, chains such as oil, transport and then whoever ships a lot (split the `reports` signal), and other jobs than traders.
+
 ## Who helped whom
 
 - Peter's rule: the player must see what just happened, why, and who caused it. Only real numbers count. Never make up an effect to have something to show.
@@ -941,10 +958,10 @@ Peter's rule: every person has a page with all stats, what each one really does,
 - Whatever makes someone hold on or let go is a leaning on the options of `findSales`: `hold` for every trade, and `comeback` for one that has lost money, up to `COMEBACK_LOSS`. Perks bring them with `leanings`, `getNature` adds them up, and the story of a trade says when they decided it.
 - The `trader-types` scenario checks that a day trader is another way and not a better one. `trader-nature` does it for the perks.
 - These go together, because a trader who trades less has fewer chances: `MEAN_REVERSION_PER_YEAR` and `DESK_HORIZON_DAYS` (how long a chance lasts, which must be several looks), `EVENT_REACH_MOVE`, `POSITION_SHARE`, `ORDER_SLIP`, and `bookLimit`, which replaces speed with larger sums.
-- Signals say what is true, `ORDER_SOURCES` lists what a trader could do, `decide` picks, and `placeOrder` carries it out with `buyAsset` and `sellLot`.
-- A trader only buys what is on their watchlist (`getWatchlist`, about `WATCHLIST_SIZE` assets). An industry fits, the whole market does not. Without it, every new stock would make strong traders richer. It changes bit by bit, and nothing about it is saved. More of it for a skill or a level would be a key in `PersonModifiers`.
+- Signals say what is true, `opinions.ts` what the trader makes of it, `ORDER_SOURCES` lists what a trader could do, `decide` picks, and `placeOrder` carries it out with `buyAsset` and `sellLot`.
+- A trader only buys what is on their watchlist (`getWatchlist`, by `WATCHLIST_SIZE`). An industry fits, the whole market does not. Without it, every new stock would make strong traders richer. It changes bit by bit, and nothing about it is saved. More of it for a perk would be a key in `PersonModifiers`.
 - Peter's rule: the player can see and understand why a trader made a trade, also a bad one. `getThought` notes a `TradeThought` at the moment of the decision: every signal, what was really likely, what the person believed and what they fell for. A position keeps it, and the sale takes it along as `opened`. `tradeStory.ts` only puts it into words, so nothing is made up afterwards.
-- An open trade never tells what nobody can know: numbers of signals, `isSecret` ones, false stories and how far off the trader is. All of it shows once the trade is over. Whatever nobody decided, such as a house rule, has no thought.
+- An open trade never tells what nobody can know: numbers of signals, false stories, what the trader overlooks and how far off they are. An `isSecret` signal is only told as what the trader believes, or nobody would understand a good one. All of it shows once the trade is over. Whatever nobody decided, such as a house rule, has no thought.
 - Not built yet: trades that somebody stayed out of, and what a perk did for a choice (the same luck without the perk, next to `picked.help` in `decide`).
 - Signals are forces seen from the other side. A force moves the price, and a signal says how far it still has to go. Traders ignore a force that has no signal.
 - `state.desk.positions` only says who looks after which shares. The shares are normal holdings, so dividends and net worth need not know. When a trader leaves, they become the player's.
