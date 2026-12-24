@@ -1,0 +1,98 @@
+# Companies
+
+The one model of every company, listed or not.
+
+## Companies
+
+Every company runs on the same model: the player's own, a subsidiary, a supplier or a rival, listed or not. Never write code for one kind of company.
+
+- `state.companies` is keyed by company id, which is also the asset id if it has a stock. A company without a stock is described by the save alone.
+- `getResults` is the only source of revenue, costs and profit. `revenueAnnual` and `netMargin` are the plain business, at normal prices.
+- What a company does not have runs normally. `workers: null` means there are always just enough, and a missing department changes nothing. So the many companies in the background cost almost nothing, and any of them can be given more detail at any time.
+- Whatever makes a company better or worse is a `CompanyEffectSource` in `companyEffects.ts`. The lowest `capacity` sets the output, and `getBottleneck` names it.
+- `ownerId` is the only thing a takeover changes. Use `changeOwner` and `getControl`, and never compare owners by hand.
+- `runFactories` pays the result of each day into the account that has the same id as the company. A company without an account keeps its result to itself.
+
+## Growth
+
+Once a day `growCompanies` compares what a company could sell with its revenue, which follows.
+
+- `demandAnnual` is what it could sell if it was as good as its rivals. Events change it for good, and so will new sites and markets. The regime scales it for everyone.
+- `STRENGTH_SOURCES` say what wins customers from the other companies of the same industry: the leader's skill and boldness, and trust. Quality, prices and the brand are one entry each. `stockStrength` counts the held shares of a listed company, and never its price. Otherwise stock and orders would push each other up without end.
+- Customers do not vanish. While the makers of the same goods sell less than when the game began (`USUAL_SALES`), all who are left win some of what is missing (`LOST_CUSTOMERS_SPEED`). Before this, the giants of the start died out one by one, and a third of the economy went with them. Goods with a `market` do it by their shortages, and factories win customers in their own way. An economy that grows over months would raise `USUAL_SALES`. The `long-game` scenario watches it.
+- A team can handle only so much change per year (`HANDLED_GROWTH`, by skill). Anything above adds `strain`, and `trust` follows it with a delay. Lost trust costs money and customers. So fast growth looks great at first, then takes itself back.
+- `leader` is only a skill and a boldness for now. A board replaces its leader now and then, and much sooner when there is trouble. In a subsidiary it is a copy of the CEO. With `null` a company is average and never overdoes it. In a factory the manager's skill counts instead (`getHandledGrowth`).
+- The leader of a company that belongs to the player is never replaced by itself.
+- Small companies handle more change (`SMALL_AGILITY`, not for factories, which have `ON_SITE_HANDLING`), and hardly count as rivals of large ones (`AGILE_BELOW`).
+
+## New companies
+
+`processFoundings` founds small companies in the background and lets the best go public.
+
+- Founders pick goods with good prices and few makers. They draw a hidden idea (`demandAnnual`), which is how far the company can get, and `fixedCostsAnnual`, which it can only carry if it grows. So weak ones fail by themselves, through `processBankruptcies`.
+- The world has room for `COMPANY_ROOM` companies and `LISTING_ROOM` stocks. The fuller it is, the rarer new ones get. More rooms, such as one per industry, would replace these two numbers.
+- A new game starts with `STARTING_COMPANIES` of all sizes. An older save fills up over the first years.
+- Measured over 60 years: about 200 companies in the background, 10 to 15 new ones a year, about as many failures, a new stock every 3 years, and a listed company that fails every 10 to 20 years.
+- Events hit only listed companies so far. The money from going public is not modelled for them yet.
+
+## Goods
+
+The inputs of a good are its recipe. Once a day its price follows its costs (`passOn`, `delayDays`) and the pushes in `goodsMarket.ts`. A stock only counts `GOOD_PRICE_PERSISTENCE` of an unusual price, because most of it passes. Events push goods with `goodPrices`.
+
+## Departments
+
+The owner sets a budget, an officer decides, a resource does the work. An officer picks from `getOptions` with `decide`. The skill also reaches `getOptions`, for what a good officer does better than others: `TRAINED_HIRES` and `COURSE_PRICE`. In a factory it comes from `getDutySkill`. A one-time cost of a choice goes in `oneTimeCost`.
+
+## Quality
+
+A level from 1 without a practical top (`MAX_QUALITY` is a safety net). Once a day `updateQuality` works out what each line makes and who wants it.
+
+- `getLineQuality` is the lowest of the owner's `aim`, the technology and the worst key input plus `QUALITY_STEP`. The result is `line.quality`. `aim` is missing for everyone now, so all make the best they can. A choice of the level goes there, as an option of an officer.
+- `getNeeds` says who wants which level: companies what they can make use of, and everyone else evenly from the simplest to one level above the best. `shareOutSupply` lets better products fill in for sold-out ones.
+- What comes out is `pressure` per level in `state.goods[id].quality`. Its average over all sales is 0, so quality moves customers and profit between companies and never lifts the whole market.
+- A level sells more by `getQualityStrength`: how good it is next to the usual level (`QUALITY_STRENGTH`), and whether buyers wait for it (`WANTED_STRENGTH`). It also changes the price a little (`QUALITY_PRICE`). Keep that small: shortages last long, traders see them coming, and at 0.5 even beginners got rich.
+- `reportBreakthroughs` makes the first listed company at a new level news.
+
+## Research
+
+Every company with someone to lead it has the `research` department.
+
+- `getUsualResearch` follows size and margin, and is already part of `netMargin`. Only the difference costs or saves money (`getExtraResearch`). The owner picks the `effort`: leaders by their boldness, the player with `setDepartmentEffort`.
+- `getResearchCost` counts in years of usual research, so size hardly matters: large companies pay a little more (`RESEARCH_SIZE_COST`). Each level is harder than the last, and what others know already is cheaper (`RESEARCH_CATCH_UP`). Better officers pay less (`RESEARCH_SPEED`), and in a factory their skill tree counts too.
+- New companies start at `getEntryLevel`, below or at the usual level.
+- Measured over 60 years: usual level about 5 after 5 years, 12 after 20 and 23 after 60, with companies from 11 to 31. The input rule has not held anyone back on the open market so far. It matters with fixed `suppliers`.
+
+## Brands
+
+Every company has a level from 1 to 100. Makers of an `endProduct` have a brand, and everyone else a reputation as a supplier. `BRAND_KINDS` says what each brings.
+
+- Both win customers (`getBrandStrength` in `STRENGTH_SOURCES`). Only a brand changes prices (`premium` in `CompanyEffects`) and can be pushed by marketing.
+- A reputation also sets how fast word of mouth brings a factory new customers (`getWordSpeed`, by `word` in `BRAND_KINDS`). So a supplier lives from quality and filled orders, while an end product can use marketing.
+- The level moves slowly toward `getDeservedBrand`, which adds up `BRAND_SOURCES`: quality, marketing, filled orders and trust. A new cause is one entry, and the UI shows it by itself. Events hit the level at once with `brandMult`, and it comes back over time.
+- The premium compares with `usual`, the average for the same product, so brands move profit between companies and never lift the whole market. A company without `brand` counts as usual.
+- Usual marketing is part of `netMargin`, as with research. Leaders pick the `effort` with `decide`, and the player with `setMarketing`. More of it only helps products that are better than usual (`MARKETING_TRUTH`).
+- The `brands` scenario compares marketing for a simple and for a good product.
+- To remove it, delete the three files, the card, the stage, the action, the scenario, `brand` on `CompanyState`, `brandMult` and the two sources.
+- Not built yet: a marketing officer (a department that sets `effort`), brands per product, brands of subsidiaries that sell under the owner's name, and a level of quality that is chosen on purpose.
+
+## Many companies
+
+Plan for a thousand and more. Look at all of them once and remember the result, as `getBestOffers` does, and never loop over all companies for each company. Measured on 2026-12-23: 1,000 companies with officers and workers take 4.5 ms per market day and 0.5 MB in the save, 5,000 take 25 ms and 2 MB. Browsers allow about 5 MB.
+
+## Pages
+
+`getCompanyPage` gathers what anyone can look up, and only reads. A figure is one entry in `FACTS`, and a block on the page is one entry in `SECTIONS` in `CompanyPage.tsx`. `getVisibleStocks` decides who has a page: background companies stay hidden there until they matter. Never show the fair value. An analyst's estimate would be a new fact.
+
+## Where the next parts of a company go
+
+| Part | Place |
+|---|---|
+| Repairs | A department, and an effect source if it changes the results |
+| New effect of a site upgrade | `effects` of `SiteUpgrade`, added up in `getUpgradeEffects` |
+| More customers for a full company | Whatever raises `marketAnnual`, such as regions |
+| Buying only parts of a company, or a board that fights back | `getTender` and `getTakeoverOffer` |
+| Mergers, or a rival's know-how for the owner | An action that changes both companies, or a factor in `getResearchCost` |
+| Limited workers per region | A limit in the options of the hiring department |
+| Demand of companies for goods | A push source in `goodsMarket.ts` |
+| Contracts for all parts | `SUPPLY_GOODS`, and `suppliers` of a product line for the quality |
+| Another firm that the player's company builds itself | `createSubsidiary` in `newSubsidiary.ts` |
