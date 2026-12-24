@@ -2,6 +2,7 @@ import {
   DAYS_PER_YEAR,
   EVENT_COMPANY_RANGE,
   EVENT_FRONT_LOAD,
+  EVENT_REACH_MOVE,
   EVENT_LEAD_DAYS,
   EVENT_MAX_STRENGTH,
   EVENT_MIN_STRENGTH,
@@ -13,6 +14,7 @@ import { SECTORS } from '../data/sectors'
 import type {
   ActiveEvent,
   EventsState,
+  EventEffect,
   EventTarget,
   GameEventDefinition,
   GameModifiers,
@@ -293,6 +295,10 @@ const getTimeLeft = ({ startedTick, endTick }: ActiveEvent, tick: number): numbe
 const getMoveLeft = (event: ActiveEvent, tick: number): number =>
   getTimeLeft(event, tick) ** (EVENT_FRONT_LOAD + 1)
 
+/** The log price move of an effect at strength 1. The more stocks it hits, the calmer it is. */
+export const getPriceMove = ({ priceMove = 0 }: EventEffect, on: EventTarget): number =>
+  priceMove * EVENT_REACH_MOVE[on.reach]
+
 /** What an event does. Nothing while it is switched off. */
 const getEffects = (id: string) =>
   isFeatureOn('events') && isOn('event', id) ? (getEventDefinition(id)?.effects ?? []) : []
@@ -326,7 +332,7 @@ export const eventForces: ForceSource = (state) => {
     const left = getTimeLeft(event, state.tick)
     return {
       on,
-      driftAnnual: (effect.priceMove ?? 0) * event.strength * moveNow * TICKS_PER_YEAR,
+      driftAnnual: getPriceMove(effect, on) * event.strength * moveNow * TICKS_PER_YEAR,
       volatilityMult: 1 + ((effect.volatilityMult ?? 1) ** event.strength - 1) * left,
     }
   })
@@ -340,7 +346,7 @@ export const eventForces: ForceSource = (state) => {
 export function getPendingEventMove(state: GameState): (def: StockDefinition) => number {
   const pending = getRunningEffects(state).map(({ event, effect, on }) => ({
     on,
-    move: (effect.priceMove ?? 0) * event.strength * getMoveLeft(event, state.tick),
+    move: getPriceMove(effect, on) * event.strength * getMoveLeft(event, state.tick),
   }))
   return (def) => pending.reduce((sum, { on, move }) => (isHit(on, def) ? sum + move : sum), 0)
 }
@@ -352,7 +358,7 @@ export function getWholeMove(
   const moves = stories.flatMap(({ eventId, target, strength }) =>
     getEffects(eventId).map((effect) => ({
       on: effect.on ?? target,
-      move: (effect.priceMove ?? 0) * strength,
+      move: getPriceMove(effect, effect.on ?? target) * strength,
     })),
   )
   return (def) => moves.reduce((sum, { on, move }) => (isHit(on, def) ? sum + move : sum), 0)

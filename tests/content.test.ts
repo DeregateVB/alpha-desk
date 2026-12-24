@@ -6,7 +6,7 @@ import { GOODS, GOODS_BY_ID } from '../src/data/goods'
 import { PERKS } from '../src/data/perks'
 import { ROLES } from '../src/data/roles'
 import { SECTORS } from '../src/data/sectors'
-import { getPossibleTargets, isHit, isValidTarget } from '../src/engine/events'
+import { getPriceMove, getPossibleTargets, isHit, isValidTarget } from '../src/engine/events'
 import { SPRITES_BY_ID } from '../src/data/sprites'
 import { SKILL_TREES } from '../src/data/skillTrees'
 import { STAFF_TASKS, STAFF_TYPES } from '../src/data/staffTypes'
@@ -117,7 +117,7 @@ test.each(STOCKS.map((def) => [def.ticker, def] as const))('news about %s cancel
     if (perYear < 1e-6) return
     for (const effect of event.effects) {
       if (!isHit(effect.on ?? target, def)) continue
-      add(price, perYear * (effect.priceMove ?? 0))
+      add(price, perYear * getPriceMove(effect, effect.on ?? target))
       add(business, perYear * Math.log((effect.revenueMult ?? 1) * (effect.marginMult ?? 1)))
     }
     for (const { eventId, chance } of event.followUps ?? []) {

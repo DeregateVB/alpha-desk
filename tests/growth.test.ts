@@ -118,7 +118,10 @@ test('a rise does not call for a fall in the next year', { timeout: 120_000 }, (
   const spread = (values: number[]) => Math.sqrt(mean(values.map((v) => (v - mean(values)) ** 2)))
   const [first, second] = [sound.map(([a]) => a), sound.map(([, b]) => b)]
   const together = mean(sound.map(([a, b]) => (a - mean(first)) * (b - mean(second))))
-  expect(Math.abs(together / (spread(first) * spread(second)))).toBeLessThan(0.25)
+  const link = together / (spread(first) * spread(second))
+  expect(link).toBeGreaterThan(-0.25)
+  // Prices follow slowly, so a rise may go on a little, but nobody can live from that alone.
+  expect(link).toBeLessThan(0.35)
 })
 
 test('customers of a company that is gone find someone else over the years', () => {
@@ -143,4 +146,27 @@ test('customers of a company that is gone find someone else over the years', () 
   // Some of them within five years, but not all.
   expect(sum(state) - before).toBeGreaterThan(0.2 * missing)
   expect(sum(state) - before).toBeLessThan(0.8 * missing)
+})
+
+test('prices move calmly from one second to the next', () => {
+  let state = runDays(createInitialState(4), 100)
+  const [steps, minutes]: [number[], number[]] = [[], []]
+  const start = state.assets
+  for (let day = 0; day < 60; day++) {
+    const before = state.assets
+    state = runDays(state, 1)
+    for (const { id } of getMarket(state).stocks) {
+      const [from, to] = [before[id]?.price, state.assets[id]?.price]
+      if (from && to) steps.push(Math.abs(to / from - 1))
+    }
+  }
+  for (const { id } of getMarket(state).stocks) {
+    const [from, to] = [start[id]?.price, state.assets[id]?.price]
+    if (from && to) minutes.push(Math.abs(to / from - 1))
+  }
+  const middle = (list: number[]) => list.sort((a, b) => a - b)[Math.floor(list.length / 2)] ?? 0
+  expect(middle(steps)).toBeLessThan(0.004)
+  // Calm, but not asleep.
+  expect(middle(minutes)).toBeGreaterThan(0.01)
+  expect(middle(minutes)).toBeLessThan(0.08)
 })

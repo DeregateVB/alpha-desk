@@ -1,5 +1,6 @@
 import { expect, test, vi } from 'vitest'
 import { STOCKS } from '../src/data/assets'
+import { EVENT_REACH_MOVE } from '../src/data/config'
 import { buyAsset } from '../src/engine/actions'
 import { getPendingEventMove, startEvent } from '../src/engine/events'
 import { getForces } from '../src/engine/forces'
@@ -68,19 +69,22 @@ const TECH = find('Technology')
 const startOil = (state: GameState, strength = 1) =>
   startEvent(state, 'oil', { reach: 'sector', sector: 'Energy' }, strength)
 
+const MARKET_MOVE = -0.05 * EVENT_REACH_MOVE.market
+const OIL_MOVE = 0.2 * EVENT_REACH_MOVE.sector + MARKET_MOVE
+
 test('the pushes of an event add up to its price move, most of it early', () => {
   const start = createInitialState(1)
   const calm = getForces(start)(ENERGY).driftAnnual
   let state = startOil(start)
-  expect(getPendingEventMove(state)(ENERGY)).toBeCloseTo(0.15)
-  expect(getPendingEventMove(state)(TECH)).toBeCloseTo(-0.05)
+  expect(getPendingEventMove(state)(ENERGY)).toBeCloseTo(OIL_MOVE)
+  expect(getPendingEventMove(state)(TECH)).toBeCloseTo(MARKET_MOVE)
 
   let sum = 0
   for (let tick = 0; tick < 200; tick++) {
     sum += (getForces({ ...state, tick })(ENERGY).driftAnnual - calm) / 5040
-    if (tick === 49) expect(sum).toBeGreaterThan(0.09)
+    if (tick === 49) expect(sum).toBeGreaterThan(OIL_MOVE * 0.6)
   }
-  expect(sum).toBeCloseTo(0.15)
+  expect(sum).toBeCloseTo(OIL_MOVE)
   state = { ...state, tick: 200 }
   expect(getPendingEventMove(state)(ENERGY)).toBe(0)
 })

@@ -177,7 +177,10 @@ export const TRADING = {
       'One event can help some companies and hurt others. Some are only the start of a story.',
       'In the long run good and bad ones cancel out.',
     ],
-    sums: ['Most of a price move comes early, and the rest slowly after it.'],
+    sums: [
+      'Most of a price move comes early, and the rest slowly after it.',
+      'News about one company can move its price sharply. News about an industry or the whole market moves prices less.',
+    ],
     needs: 'feature:events',
     tab: 'news',
     related: ['news', 'prices'],

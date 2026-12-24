@@ -229,6 +229,8 @@ In AFK mode `runAfkTick` runs instead of all of these.
 - A stock is pulled toward `getExpectedValue`: the last report, plus growth that investors expect to go on. `getFairValue` is what the company really earns today. It is hidden: the UI shows reports, and staff may only see estimates.
 - Every company reports each `REPORT_INTERVAL_DAYS`, on different days. A surprise is news, and `HEADLINES` picks its cause.
 - Only `PRICE_NOISE` of a stock's `volatility` is pure chance. Do not raise it to make the market livelier. Add a cause.
+- Peter's rule: prices move slowly in real time, and only sudden news about a company may move them sharply. A typical stock moves about 0.2% per second and 4 to 5% per minute. The clock stayed as it was, because it also sets wages, learning, contracts and permits, and slowing it would only add waiting. `EVENT_REACH_MOVE` keeps news about an industry or the whole market milder. `tests/growth.test.ts` watches the pace.
+- Prices, `DESK_JUDGMENT_SCALE`, `BIG_WIN` and `BIG_LOSS` go together: if moves get larger or smaller, so should the mistakes of traders and what counts as a big win.
 - `asset.moves` remembers what moved a price lately, by `MoveCause`. A new force source is included by itself and only needs a name in `MOVE_LABELS`.
 - Its swings are the sum of a market move (times `beta`), a sector move and its own. `volatility` is the total, so the own part is what is left. `PRICE_NOISE` scales all of it.
 - Anything else that pushes a stock is a `ForceSource` in `forces.ts`. Regimes and events are sources.
