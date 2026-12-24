@@ -1,20 +1,21 @@
 import { describe, expect, test } from 'vitest'
 import { FAR_AWAY_SKILL, AWAY_SKILL, LEADER_REACH } from '../src/data/config'
-import { LEADER_CANDIDATES, REGIONS } from '../src/data/regions'
+import { LEADER_GRADES, REGIONS } from '../src/data/regions'
 import {
   applyForPermit,
   buyLines,
   dismissKeyPerson,
-  hireKeyPerson,
   learnKeySkill,
   buildSections,
   setLeaderSpending,
   setLeaderWish,
   type ActionResult,
 } from '../src/engine/actions'
+import { hireKeyPerson } from '../balance/grades'
 import { getFactoryCosts, getMainCompany, getPlantLeadership } from '../src/engine/factory'
 import { getFactoryView } from '../src/engine/factoryView'
-import { changeKeyPerson, getKeyPersonIn, getPlantModifiers } from '../src/engine/keyPeople'
+import { getGradeId } from '../src/engine/candidates'
+import { changeKeyPerson, getKeyPersonIn, getKeySalary, getPlantModifiers } from '../src/engine/keyPeople'
 import { createTeam, getDutyHolder, getMainSite, getPlantLead } from '../src/engine/plants'
 import { getLeaderSlot, getRegion, HOME_REGION, LED_REGIONS } from '../src/engine/regions'
 import { migrateSave } from '../src/engine/save'
@@ -45,7 +46,7 @@ const withFactory = (state: GameState, change: (factory: FactoryState) => Factor
 const [REGION] = LED_REGIONS
 if (!REGION) throw new Error('No region')
 const SLOT = getLeaderSlot(REGION)
-const [WEAK, GOOD, BEST] = [LEADER_CANDIDATES[0], LEADER_CANDIDATES.at(-3), LEADER_CANDIDATES.at(-1)]
+const [WEAK, GOOD, BEST] = [LEADER_GRADES[0], LEADER_GRADES.at(-3), LEADER_GRADES.at(-1)]
 if (!WEAK || !GOOD || !BEST) throw new Error('No leaders')
 
 /** The main plant at home, and others in the first region with a leader. */
@@ -116,18 +117,19 @@ describe('leaders', () => {
     const alone = start()
     expect(getPlantLead(main(alone).factory, siteOf(alone, 2))).toMatchObject({
       how: 'away',
-      skill: expect.closeTo(70 * AWAY_SKILL * FAR_AWAY_SKILL),
+      skill: expect.closeTo((siteOf(alone, 1).team.manager?.skill ?? NaN) * AWAY_SKILL * FAR_AWAY_SKILL),
     })
     const led = withLeader(alone)
+    const leader = getKeyPersonIn(main(led).factory, SLOT)
     expect(getPlantLead(main(led).factory, siteOf(led, 2))).toMatchObject({
       how: 'region',
-      skill: BEST.skill * LEADER_REACH,
+      skill: (leader?.skill ?? NaN) * LEADER_REACH,
     })
     expect(getDutyHolder(main(led).factory, siteOf(led, 2), 'leadership')?.how).toBe('region')
     expect(getPlantLead(main(led).factory, siteOf(led, 1))?.how).toBe('job')
     const weak = withLeader(alone, WEAK.id)
     expect(getPlantLead(main(weak).factory, siteOf(weak, 2))?.how).toBe('away')
-    expect(getFactoryCosts(main(led).factory).leaders).toBe(BEST.salaryAnnual)
+    expect(getFactoryCosts(main(led).factory).leaders).toBe(leader && getKeySalary(leader))
   })
 
   test('hire teams by themselves, and leave the main plant and people who are there alone', () => {
@@ -136,7 +138,7 @@ describe('leaders', () => {
     const { factory } = main(later)
     expect(getMainSite(factory)?.id).toBe(1)
     expect(Object.keys(siteOf(later, 1).team.keyPeople)).toHaveLength(0)
-    expect(siteOf(later, 1).team.manager?.id).toBe('manager-ines')
+    expect(siteOf(later, 1).team.manager?.id).toBe(siteOf(led, 1).team.manager?.id)
     const { team } = siteOf(later, 2)
     expect(team.manager).not.toBeNull()
     expect(team.manager?.skillPlan.length).toBeGreaterThan(0)
@@ -211,7 +213,7 @@ describe('leaders', () => {
   test('are shown with what they decided', () => {
     const view = getFactoryView(runDays(withLeader(start(2), GOOD.id), 65))
     const region = view?.regions.find(({ id }) => id === REGION.id)
-    expect(region?.leaderSeat?.person?.id).toBe(GOOD.id)
+    expect(getGradeId(region?.leaderSeat?.person?.id ?? '')).toBe(GOOD.id)
     expect(region?.decided.length).toBeGreaterThan(0)
     expect(view?.regions[0]?.leaderSeat).toBeNull()
   })

@@ -55,6 +55,7 @@ export const PEOPLE_POINTS: readonly MapPoint[] = [
     },
   },
   { no: '3.2.10', name: 'Perks for patience', is: 'game', wish: true, text: 'Someone patient waits longer for the right moment. Someone with diamond hands holds on even while a price falls, and hopes that it comes back.' },
+  { no: '3.2.11', name: 'Other people in every game', is: 'building', wish: true, text: 'Important people are made up anew when you start: name, skill, perks and character. Done for the company, and still to come for the trading firm.' },
 
   { no: '3.3', topic: 'skill', is: 'game', wish: true },
   { no: '3.3.1', topic: 'level', is: 'game', wish: true },

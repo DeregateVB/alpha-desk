@@ -1,4 +1,4 @@
-import { hireKeyPerson } from '../../src/engine/actions'
+import { hireKeyPerson } from '../grades'
 import type { GameState } from '../../src/types/game'
 import { beats, staysWithin } from '../checks'
 import { factoryProfit, factoryWorth, orderProfitShare, ordersInTime } from '../measures'

@@ -1,9 +1,9 @@
 import { expect, test } from 'vitest'
 import { createTestFactory, createTestPerson, withStaff } from '../balance/setups'
 import { INSIGHT_FULL_DAYS, INTERVIEW_INTERVAL_DAYS, TICKS_PER_DAY } from '../src/data/config'
-import { KEY_CANDIDATES } from '../src/data/keyPeople'
+import { getKeyCandidates } from '../src/engine/candidates'
 import { TRAITS_BY_ID } from '../src/data/traits'
-import { hireKeyPerson } from '../src/engine/actions'
+import { hireKeyPerson } from '../balance/grades'
 import { getMainCompany } from '../src/engine/factory'
 import { getHiddenWorth, getInsight, getInsightShare, updateInsight } from '../src/engine/insight'
 import { getPotentialGuess } from '../src/engine/potential'
@@ -104,7 +104,7 @@ test('the hiring manager of a factory finds out about its candidates', () => {
     ...start,
     accounts: { ...start.accounts, [main.id]: { ...start.accounts[main.id]!, cash: 1e8 } },
   }
-  const id = KEY_CANDIDATES.hiring?.[2]?.id ?? ''
+  const id = getKeyCandidates(rich, 'hiring')[2]?.id ?? ''
   const result = hireKeyPerson(rich, 'hiring', id)
   if (!result.ok) throw new Error(result.error)
   const state = pass(result.state, 20 * INTERVIEW_INTERVAL_DAYS)

@@ -1,4 +1,4 @@
-import type { CeoCandidate, ManagementPost } from '../types/game'
+import type { ManagementPost, PersonGrade } from '../types/game'
 
 /**
  * The people who run subsidiaries. The player picks the CEO, and the CEO picks
@@ -26,14 +26,14 @@ export const MANAGEMENT_POSTS: readonly ManagementPost[] = [
   },
 ]
 
-/** Nobody runs two companies at once. People can be added and deleted at any time. */
-export const CEO_CANDIDATES: readonly CeoCandidate[] = [
-  { id: 'ceo-lotte', name: 'Lotte Brehm', skill: 24, salaryAnnual: 45_000, boldness: 0.2 },
-  { id: 'ceo-marek', name: 'Marek Dvorak', skill: 36, salaryAnnual: 70_000, boldness: 0.8 },
-  { id: 'ceo-amina', name: 'Amina Diallo', skill: 47, salaryAnnual: 105_000, boldness: 0.5 },
-  { id: 'ceo-henrik', name: 'Henrik Solberg', skill: 58, salaryAnnual: 160_000, boldness: 0.1 },
-  { id: 'ceo-carla', name: 'Carla Fontes', skill: 66, salaryAnnual: 220_000, boldness: 0.7 },
-  { id: 'ceo-daniel', name: 'Daniel Osei', skill: 75, salaryAnnual: 320_000, boldness: 0.4 },
-  { id: 'ceo-irina', name: 'Irina Volkova', skill: 84, salaryAnnual: 460_000, boldness: 0.9 },
-  { id: 'ceo-takeshi', name: 'Takeshi Mori', skill: 93, salaryAnnual: 650_000, boldness: 0.3 },
+/** How good the CEOs are who can be hired. `candidates.ts` makes up one of each grade per game. */
+export const CEO_GRADES: readonly PersonGrade[] = [
+  { id: 'ceo-lotte', skill: 24, salaryAnnual: 45_000 },
+  { id: 'ceo-marek', skill: 36, salaryAnnual: 70_000 },
+  { id: 'ceo-amina', skill: 47, salaryAnnual: 105_000 },
+  { id: 'ceo-henrik', skill: 58, salaryAnnual: 160_000 },
+  { id: 'ceo-carla', skill: 66, salaryAnnual: 220_000 },
+  { id: 'ceo-daniel', skill: 75, salaryAnnual: 320_000 },
+  { id: 'ceo-irina', skill: 84, salaryAnnual: 460_000 },
+  { id: 'ceo-takeshi', skill: 93, salaryAnnual: 650_000 },
 ]

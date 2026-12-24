@@ -93,7 +93,7 @@ Engine functions are pure: they return a new state and never mutate the one they
 | `src/engine/talents.ts` | Workers who turn out to be made for a job in the team |
 | `src/engine/plants.ts`, `plantView.ts` | Plants and their teams: who does which duty where, how plants add up, and derived values |
 | `src/engine/regions.ts`, `regionStage.ts`, `regionView.ts` | Regions and their leaders, what a leader does alone, and derived values |
-| `src/engine/candidates.ts` | Who can be hired for the jobs in a factory |
+| `src/engine/candidates.ts` | Who can be hired for the jobs in a factory and as CEO, made up anew in each game |
 | `src/engine/keyPeople.ts` | The people who run a factory: how they learn, and what their skill trees do for it |
 | `src/engine/conditions.ts` | What it is like to work in a factory: mood, dirt, cleaners and what site upgrades do |
 | `src/engine/construction.ts` | What building a site costs, and how long it takes |
@@ -365,7 +365,9 @@ Every company runs on the same model: the player's own, a subsidiary, a supplier
 - The main plant is the largest one with a manager, at home if there is one (`getMainSite`).
 - `getDutySkill`, `getFactoryModifiers`, `getLeadership` and `getHandledGrowth` give an average over the plants, where each line counts the same. Use `getDutyHolder` and `getPlantModifiers` for a single plant, and `averageOverPlants` for anything new.
 - A plant without lines teaches nobody. `moveKeyPerson` swaps two people between plants, and they keep all they have learned.
-- `getKeyCandidates` offers one person per grade. Once someone works for the player, it makes up another one of the same grade from a number, so nothing is saved and nobody runs out. `getVisitor` adds one person per job who moves on after `VISITOR_STAY_DAYS`, also from a number. `getApplicants` is everyone who can be hired.
+- Peter's rule: nobody important is the same in two games. The data only has grades (`MANAGER_GRADES`, `KEY_GRADES`, `LEADER_GRADES`, `CEO_GRADES`): a skill and a wage. `candidates.ts` makes up someone for each from `state.seed` and a number: name, exact skill, born traits and character. So nothing is saved, and every game has someone of each grade. Whoever works for the player keeps what they were, also in older saves.
+- In tests and the balance tool nobody can be named. `balance/grades.ts` hires by grade.
+- `getKeyCandidates` offers one person per grade. Once someone works for the player, it makes up another one of the same grade, so nobody runs out. `getVisitor` adds one person per job who moves on after `VISITOR_STAY_DAYS`, also from a number. `getApplicants` is everyone who can be hired.
 - The `plant-teams` scenario checks that large plants need their own team, and that small ones do better with a shared manager.
 - Not built yet: a main plant that the player picks (`getMainSite`), workers, mood, dirt and pace per plant (they are on the factory now, so an officer decides for all plants with the average skill), and promoting someone to another job.
 
@@ -397,10 +399,10 @@ Every company runs on the same model: the player's own, a subsidiary, a supplier
 - A leader counts in three ways: their skill in all plants there (`REGION_LEADERSHIP`), their skill tree for the same plants, and their choices.
 - What they choose is in `regionStage.ts`. Every `LEADER_REVIEW_DAYS` they fill vacant jobs with `decide`, valued by `getYearlyWorth` with the normal rules, and plan what those people learn. They never let anyone go and never touch the main plant.
 - They also order lines and sections of a site (`expand`), with at most `spending` of the company's cash at once, which the player sets. `getLineGain` counts the customers of the next years, so there is no sharp end to what is worth buying. Then what a leader likes can decide the close cases.
-- Besides skill, leaders differ in their character (`leanings` in `LEADER_CANDIDATES`) and in what the player asks them for (`mind`, see "Minds and wishes"). Every hire and order is in the journal with the leader's own reason.
+- Besides skill, leaders differ in their character (`getLeaderLeanings`, within `LEADER_CHARACTER`) and in what the player asks them for (`mind`, see "Minds and wishes"). Every hire and order is in the journal with the leader's own reason.
 - The `region-leaders` scenario checks that large plants need a leader, that a better one is worth more there, and that the best one is too expensive for small plants.
 - At home, the manager of the main plant does the same with the task `growHome`, but only once the player sets a `spending` there. So nobody has to click for each section, and the main plant stays the player's own until then. The `plant-growth` scenario checks that a good manager builds about as well as the player, and a weak one worse.
-- To remove leaders, delete `regionStage.ts`, their part of `regionView.ts`, `fromLeader`, `LEADER_CANDIDATES`, the tree and the scenario. Regions go on without them.
+- To remove leaders, delete `regionStage.ts`, their part of `regionView.ts`, `fromLeader`, `LEADER_GRADES`, the tree and the scenario. Regions go on without them.
 - The `leader-wishes` scenario checks that wishes change what a leader does, and that none is a mistake.
 - Not built yet: leaders who build plants (a step in `reviewRegion`), who replace or promote people, customers and workers per region (`finishWork` and the hiring department), and more regions.
 
@@ -1039,21 +1041,21 @@ Peter's rule: everything gets a hint on hover and a page in the wiki that also t
 
 **Good.** Append to `GOODS` in `src/data/goods.ts` with its recipe, and `endProduct` if people buy it, then use it in other recipes or as `product` of a stock. To remove one, take it out of all three.
 
-**Industry, site or factory manager.** Append to `INDUSTRIES`, `SITE_TIERS` or `MANAGER_CANDIDATES` in `src/data/`. A new industry needs its start in `SMALL_BEGINNINGS`. The good of an industry must exist. If it is no `endProduct`, the industry is a supplier start by itself, with a reputation instead of a brand. Never rename or delete a shipped industry or site. Managers can go.
+**Industry, site or factory manager.** Append to `INDUSTRIES`, `SITE_TIERS` or `MANAGER_GRADES` in `src/data/`. A new industry needs its start in `SMALL_BEGINNINGS`. The good of an industry must exist. If it is no `endProduct`, the industry is a supplier start by itself, with a reputation instead of a brand. Never rename or delete a shipped industry or site. Managers can go.
 
 **Place, tool, customer or kind of helper in the garage.** Append to `STARTUP_PLACES`, `STARTUP_TOOLS`, `STARTUP_CUSTOMERS` or `HELPER_TYPES` in `src/data/startup.ts`. Never rename a shipped place. The others can be deleted at any time.
 
 **Branch of an industry.** Append to its list in `src/data/industries.ts`, such as `COMPUTERS`. It also needs its start in `SMALL_BEGINNINGS`. The good needs a `market` in `GOODS`, and events with `goodBuyers` in pairs. To give another industry branches, set `branches` with its present product first. Never rename or delete a shipped one.
 
-**Region or leader.** Append to `REGIONS` or `LEADER_CANDIDATES` in `src/data/regions.ts`. Never rename or delete a shipped region. Leaders can go at any time.
+**Region or leader.** Append to `REGIONS` or `LEADER_GRADES` in `src/data/regions.ts`. Never rename or delete a shipped region. Leaders can go at any time.
 
 **Wish.** Append to `WISHES` in `src/data/wishes.ts`. One can be deleted at any time.
 
 **Mine, farm or other source of a raw material.** Append to `MINES` in `src/data/mines.ts`. The good must be `raw`. One can be deleted at any time.
 
-**CEO or job in a subsidiary.** Append to `CEO_CANDIDATES` or `MANAGEMENT_POSTS` in `src/data/management.ts`. A job needs a tree in `SKILL_TREES`, and a new duty is read with `getDutySkill`. Both can be deleted at any time. For a new kind of skill effect, add a key to `CompanyModifiers`, `BASE_COMPANY_MODIFIERS` and `COMPANY_BONUS_LABELS`.
+**CEO or job in a subsidiary.** Append to `CEO_GRADES` or `MANAGEMENT_POSTS` in `src/data/management.ts`. A job needs a tree in `SKILL_TREES`, and a new duty is read with `getDutySkill`. Both can be deleted at any time. For a new kind of skill effect, add a key to `CompanyModifiers`, `BASE_COMPANY_MODIFIERS` and `COMPANY_BONUS_LABELS`.
 
-**Key person or job in a factory.** Append people to `KEY_CANDIDATES` or a job to `KEY_POSTS` in `src/data/keyPeople.ts`, with a `scope` and a duty that no other job has, and give the job a tree in `SKILL_TREES`. For a new kind of duty, extend `FactoryDuty` and read it with `getDutySkill`. A job can be deleted at any time.
+**Key person or job in a factory.** Append grades to `KEY_GRADES` or a job to `KEY_POSTS` in `src/data/keyPeople.ts`, with a `scope` and a duty that no other job has, and give the job a tree in `SKILL_TREES`. For a new kind of duty, extend `FactoryDuty` and read it with `getDutySkill`. A job can be deleted at any time.
 
 **Rank of knowledge.** Append to `KNOWLEDGE_RANKS` in `src/data/knowledge.ts`. One can be deleted at any time, except the first.
 

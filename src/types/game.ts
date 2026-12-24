@@ -718,8 +718,8 @@ export interface RegionDefinition {
 }
 
 /** Someone who can lead a region. */
-export interface LeaderCandidate extends FactoryManager {
-  /** Their character: what they are drawn to when they choose. */
+export interface LeaderGrade extends PersonGrade {
+  /** Character of people from older saves. */
   leanings: Leanings
 }
 
@@ -743,6 +743,9 @@ export interface PlantTeam {
 }
 
 /** Runs the departments of a factory. */
+/** One step of how good people for a job are. Someone of it is made up in each game. */
+export type PersonGrade = Pick<FactoryManager, 'id' | 'skill' | 'salaryAnnual'>
+
 export interface FactoryManager {
   id: string
   name: string

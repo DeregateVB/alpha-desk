@@ -1,5 +1,5 @@
-import { KEY_CANDIDATES, KEY_POSTS } from '../../src/data/keyPeople'
-import { hireKeyPerson } from '../../src/engine/actions'
+import { KEY_GRADES, KEY_POSTS } from '../../src/data/keyPeople'
+import { hireKeyPerson } from '../grades'
 import { getIndustry, getMainCompany } from '../../src/engine/factory'
 import { changeKeyPerson, MANAGER_SLOT } from '../../src/engine/keyPeople'
 import { createWorkers, getWorkersNeeded } from '../../src/engine/workforce'
@@ -80,7 +80,7 @@ export const SITUATIONS: readonly Situation[] = [
 export function createSituation(seed: number, { slot, factory, isStaffed, change, worldQuality }: Situation): GameState {
   let state = createTestFactory(seed, factory)
   for (const { id } of KEY_POSTS) {
-    const person = KEY_CANDIDATES[id]?.at(-2)
+    const person = KEY_GRADES[id]?.at(-2)
     if (person && (isStaffed || id === slot)) state = unwrap(hireKeyPerson(state, id, person.id))
   }
   const main = getMainCompany(state)

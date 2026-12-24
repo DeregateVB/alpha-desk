@@ -1,11 +1,10 @@
 import { LOGISTICS_FIRM_FEE, SECTION_AREA } from '../data/config'
-import { CEO_CANDIDATES } from '../data/management'
 import { MINES_BY_ID } from '../data/mines'
 import { REGIONS_BY_ID } from '../data/regions'
 import { SITE_TIERS_BY_ID } from '../data/sites'
 import { SITE_UPGRADES_BY_ID } from '../data/siteUpgrades'
 import type { AccountId, GameState, GoalArg } from '../types/game'
-import { getApplicants } from './candidates'
+import { getApplicants, getCeoCandidates } from './candidates'
 import { getCrewOptions, getExtensionCost, getLeastSections, getUpgradeCost } from './construction'
 import {
   countAllLines,
@@ -100,7 +99,7 @@ export const COMPANY_GOALS = {
   }),
   /** Company and person. */
   ceo: forCompany((state, main, [companyId, personId]) => {
-    const candidate = CEO_CANDIDATES.find(({ id }) => id === personId)
+    const candidate = getCeoCandidates(state).find(({ id }) => id === personId)
     const company = Object.hasOwn(state.companies, String(companyId)) ? state.companies[String(companyId)] : undefined
     if (!candidate || !company?.management || company.ownerId !== main.id) return null
     if (Object.values(state.companies).some(({ management }) => management?.ceo.id === personId)) return null

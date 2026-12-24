@@ -30,7 +30,6 @@ import { CLIENT_TYPES_BY_ID } from '../data/clients'
 import { EQUIPMENT_BY_ID } from '../data/equipment'
 import { INDUSTRIES_BY_ID } from '../data/industries'
 import { KEY_POSTS, KEY_POSTS_BY_ID } from '../data/keyPeople'
-import { CEO_CANDIDATES } from '../data/management'
 import { MINES_BY_ID } from '../data/mines'
 import { ROLES } from '../data/roles'
 import { REGIONS_BY_ID } from '../data/regions'
@@ -126,7 +125,7 @@ import {
   MANAGER_SLOT,
   setKeyPerson,
 } from './keyPeople'
-import { getApplicants } from './candidates'
+import { getApplicants, getCeoCandidates } from './candidates'
 import { askFor, createMind } from './minds'
 import { createTeam, getPlantLead, getPlantName, hasManager } from './plants'
 import { hasFreeItemSlot, isInUse, putAway, putToUse, type ItemOwner } from './items'
@@ -1669,7 +1668,7 @@ export function sellSubsidiary(state: GameState, id: CompanyId): ActionResult {
 
 /** The new CEO takes the place of the one before, and looks at the team at once. */
 export function hireCeo(state: GameState, id: CompanyId, personId: string): ActionResult {
-  const candidate = CEO_CANDIDATES.find((person) => person.id === personId)
+  const candidate = getCeoCandidates(state).find((person) => person.id === personId)
   if (!candidate) return fail('Unknown candidate.')
   const employer = getSubsidiaries(state).find(
     ({ company }) => company.management?.ceo.id === personId,

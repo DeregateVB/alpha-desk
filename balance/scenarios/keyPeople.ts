@@ -1,5 +1,5 @@
-import { KEY_CANDIDATES, KEY_POSTS } from '../../src/data/keyPeople'
-import { hireKeyPerson } from '../../src/engine/actions'
+import { KEY_GRADES, KEY_POSTS } from '../../src/data/keyPeople'
+import { hireKeyPerson } from '../grades'
 import type { GameState } from '../../src/types/game'
 import { beats } from '../checks'
 import { factoryCash, factoryProfit } from '../measures'
@@ -22,7 +22,7 @@ const createVariants = (size: Size) => {
     world: withoutEvents,
   }
   const helped = KEY_POSTS.flatMap((post): Variant[] => {
-    const best = KEY_CANDIDATES[post.id]?.at(-1)
+    const best = KEY_GRADES[post.id]?.at(-1)
     if (!best) return []
     return [
       {

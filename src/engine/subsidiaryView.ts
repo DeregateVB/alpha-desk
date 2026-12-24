@@ -1,7 +1,8 @@
 import { EXTRA_MONEY_SHARES, MAX_STAFF_LEVEL, TICKS_PER_DAY, VISITS_SHOWN } from '../data/config'
 import { VISIT_KINDS } from '../data/groupVisits'
 import { KEY_POSTS_BY_ID } from '../data/keyPeople'
-import { CEO_CANDIDATES, MANAGEMENT_POSTS } from '../data/management'
+import { MANAGEMENT_POSTS } from '../data/management'
+import { getCeoCandidates } from './candidates'
 import type { CeoCandidate, CompanyId, CompanyState, FactoryState, GameState, GoodId, KeyPerson } from '../types/game'
 import { getAccount } from './accounts'
 import { getResults } from './company'
@@ -218,7 +219,7 @@ export function getGroupView(state: GameState): GroupView | null {
             skill: getDutySkill(company, duty) ?? 0,
           }
         }),
-        candidates: CEO_CANDIDATES.map((candidate) =>
+        candidates: getCeoCandidates(state).map((candidate) =>
           viewCandidate(state, candidate, management.ceo, busy, cash),
         ),
         ownPeople: getOwnPeople(main.factory),
