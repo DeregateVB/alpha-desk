@@ -20,8 +20,9 @@ import {
   RECRUIT_STAY_DAYS,
 } from '../data/recruits'
 import { ROLES } from '../data/roles'
-import { ARCHETYPES_BY_ID, STAFF_CANDIDATES } from '../data/staff'
+import { ARCHETYPES_BY_ID } from '../data/staff'
 import type { GameState, Recruit, RecruitsState, StaffCandidate, StaffSkills } from '../types/game'
+import { getApplicants } from './applicants'
 import { decide, type Option } from './decision'
 import { record } from './journal'
 import { OFFICE_ACCOUNTS } from './office'
@@ -31,7 +32,7 @@ import { isFeatureOn, isOn } from './switches'
 import { drawTraits, findStarTrait, getKnownTraits, getTraitPriceMult, getTraitStayMult, getTraitsWorth } from './traits'
 
 /**
- * Who can be hired: the people in the registry, and recruits who come and go.
+ * Who can be hired: the people of `applicants.ts`, and recruits who come and go.
  * Everything about a recruit is decided when they arrive. The recruits have their
  * own random numbers, so they never change what happens on the market.
  */
@@ -174,7 +175,7 @@ export interface JobSeeker {
 export function getJobSeekers(state: GameState): JobSeeker[] {
   const hired = new Set(state.staff.map(({ id }) => id))
   return [
-    ...STAFF_CANDIDATES.map((person) => ({ person, leavesTick: null })),
+    ...getApplicants(state).map((person) => ({ person, leavesTick: null })),
     ...(isFeatureOn('recruits') ? state.recruits.pool : []),
   ].filter(({ person }) => !hired.has(person.id) && isOn('role', person.role))
 }

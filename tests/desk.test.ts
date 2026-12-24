@@ -252,7 +252,7 @@ test('budgets are free shares of the money outside the reserve', () => {
 
 test('traders and rules leave the reserve alone, and the player may use it', () => {
   const trader = { ...createPerson('trader', 'tess', 60), level: 20, mandate: { budgetShare: 1 } }
-  const reserve = { unit: 'money', size: 12_000 } as const
+  const reserve = { unit: 'money', size: STARTING_CASH * 0.6 } as const
   let state = unwrap(setReserve(withStaff(3, trader), 'firm', reserve))
   for (let day = 0; day < 100; day++) {
     const before = state.desk.trades[0]
@@ -292,11 +292,13 @@ test('a reserve survives a reload, and a broken or missing one is replaced', () 
 
 test('a trader stops at the money they handle, or gets worse with more', () => {
   const trader = { ...createPerson('trader', 'tess', 10), mandate: { budgetShare: 1 } }
-  const start = withStaff(3, trader)
+  // More than a beginner can handle.
+  const cash = 20_000
+  const start = withAccount(withStaff(3, trader), 'firm', cash)
   const { handles, limit, focus } = getTraderBudget(start, trader)
   expect(limit).toBe(handles)
-  expect(handles).toBeLessThan(STARTING_CASH / 2)
-  expect(focus).toBeCloseTo(handles / STARTING_CASH)
+  expect(handles).toBeLessThan(cash / 2)
+  expect(focus).toBeCloseTo(handles / cash)
   const handledBy = (change: Partial<StaffMember>) => getTraderBudget(start, { ...trader, ...change }).handles
   expect(handledBy({ level: 3 })).toBeGreaterThan(handles)
   expect(handledBy({ skills: { ...trader.skills, quant: 90 } })).toBeGreaterThan(handles)

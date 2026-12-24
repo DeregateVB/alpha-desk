@@ -1,13 +1,13 @@
+import { hireModel } from '../balance/grades'
 import { afterEach, describe, expect, it } from 'vitest'
 import { EQUIPMENT } from '../src/data/equipment'
 import { OFFICE_TIERS } from '../src/data/offices'
-import { STAFF_CANDIDATES } from '../src/data/staff'
+import { getApplicants } from '../src/engine/applicants'
 import { createInitialState } from '../src/engine/state'
 import { createTestFactory } from '../balance/setups'
 import {
   addGoal,
   buyGoal,
-  hireStaff,
   moveGoal,
   removeGoal,
   setGoalAutomatic,
@@ -124,7 +124,7 @@ describe('the savings list of the trading firm', () => {
     const { office } = rich()
     const next = OFFICE_TIERS[OFFICE_TIERS.findIndex(({ id }) => id === office.tierId) + 1]
     const gear = EQUIPMENT[0]
-    const person = STAFF_CANDIDATES.find(({ hireCost }) => hireCost > 0)
+    const person = getApplicants(rich()).find(({ hireCost }) => hireCost > 0)
     if (!next || !gear || !person) throw new Error('Nothing to buy')
     let state = unwrap(addGoal(rich(), FIRM, 'office', [next.id]))
     state = unwrap(addGoal(state, FIRM, 'gear', [gear.id, 1]))
@@ -140,7 +140,7 @@ describe('the savings list of the trading firm', () => {
   })
 
   it('saves for a licence, and says who may spend the rest', () => {
-    const hired = unwrap(hireStaff(rich(), 'trader-mina-park'))
+    const hired = unwrap(hireModel(rich(), 'trader-mina-park'))
     const [spender] = getSavingsView(hired, 'firm')?.spenders ?? []
     expect(spender?.atMost).toBeGreaterThan(0)
     const saving = unwrap(addGoal(hired, FIRM, 'fund', []))

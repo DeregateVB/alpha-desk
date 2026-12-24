@@ -2,6 +2,9 @@ import { expect, test } from 'vitest'
 import { DESK_LOG_LENGTH } from '../src/data/config'
 import { STAFF_CANDIDATES } from '../src/data/staff'
 import { INTERNS } from '../src/data/traders'
+import { DECENT_LIMIT } from '../src/data/config'
+import { getApplicants, getInterns, getModelId, getStory } from '../src/engine/applicants'
+import { migrateSave } from '../src/engine/save'
 import { setAccount } from '../src/engine/accounts'
 import { addAutomationRule, buyAsset, hireStaff, type ActionResult } from '../src/engine/actions'
 import { getFreeHolding } from '../src/engine/positions'
@@ -16,27 +19,32 @@ const unwrap = (result: ActionResult): GameState => {
   if (!result.ok) throw new Error(result.error)
   return result.state
 }
-const isIntern = (id: string) => INTERNS.some((intern) => intern.id === id)
-const [intern] = INTERNS
-if (!intern) throw new Error('No intern')
+const isIntern = (id: string) => INTERNS.some((intern) => intern.id === getModelId(id))
+const getIntern = (state: GameState) => {
+  const [first] = getInterns(state)
+  if (!first) throw new Error('No intern')
+  return first
+}
 
 /** What an older save looks like: shares that the player once bought, and nobody to look after them. */
 const withOldShares = (): GameState => unwrap(buyAsset(createInitialState(3), 'kern', 20))
 
 test('a new firm is offered its interns until somebody works for it', () => {
   const state = createInitialState(1)
-  expect(getFirstHireView(state)?.interns.map(({ id }) => id)).toEqual(INTERNS.map(({ id }) => id))
+  const intern = getIntern(state)
+  expect(getFirstHireView(state)?.interns.map(({ id }) => id)).toEqual(getInterns(state).map(({ id }) => id))
+  expect(getInterns(state)).toHaveLength(INTERNS.length)
   expect(getFirstHireView(unwrap(hireStaff(state, intern.id)))).toBeNull()
 })
 
 test('a firm without any money still finds an intern', () => {
   const fresh = createInitialState(1)
   const broke = setAccount(fresh, { ...fresh.accounts.firm, cash: 0 })
-  for (const { id } of INTERNS) expect(hireStaff(broke, id).ok).toBe(true)
+  for (const { id } of getInterns(broke)) expect(hireStaff(broke, id).ok).toBe(true)
 })
 
 test('an intern makes the first trades without the player', () => {
-  const state = runDays(unwrap(hireStaff(createInitialState(1), intern.id)), 60)
+  const state = runDays(unwrap(hireStaff(createInitialState(1), getIntern(createInitialState(1)).id)), 60)
   expect(state.desk.trades.length).toBeGreaterThan(0)
   expect(state.desk.trades.length).toBeLessThanOrEqual(DESK_LOG_LENGTH)
 })
@@ -50,7 +58,7 @@ test('recruits who come and go are never interns', () => {
 test('nobody touches old shares while nobody works, and the first trader sells them later', () => {
   const alone = runDays(withOldShares(), 30)
   expect(getFreeHolding(alone, alone.accounts.firm, 'kern')?.shares).toBeGreaterThanOrEqual(20)
-  const state = runDays(unwrap(hireStaff(alone, intern.id)), 600)
+  const state = runDays(unwrap(hireStaff(alone, getIntern(alone).id)), 600)
   expect(getFreeHolding(state, state.accounts.firm, 'kern')?.shares ?? 0).toBeLessThan(1)
 })
 
@@ -63,7 +71,7 @@ test('shares that a rule trades are left to the rule', () => {
     target: { scope: 'ticker' as const, assetId: 'kern' },
   }))
   const watched = { ...added, automation: { ...added.automation, rules } }
-  const state = runDays(unwrap(hireStaff(watched, intern.id)), 600)
+  const state = runDays(unwrap(hireStaff(watched, getIntern(watched).id)), 600)
   expect(getFreeHolding(state, state.accounts.firm, 'kern')?.shares).toBeGreaterThanOrEqual(20)
 })
 
@@ -79,4 +87,34 @@ test('a small team burns out much more slowly, and each new person changes it on
     expect(step).toBeGreaterThanOrEqual(0)
     expect(step).toBeLessThan(0.2)
   }
+})
+
+test('every game has other people, and one intern can always get far', () => {
+  const games = Array.from({ length: 40 }, (_, seed) => createInitialState(seed + 1))
+  const [one, two] = games
+  if (!one || !two) throw new Error('No games')
+  expect(getApplicants(one)).toEqual(getApplicants({ seed: one.seed }))
+  const known = new Set(getApplicants(one).map(({ id }) => id))
+  expect(getApplicants(two).some(({ id }) => known.has(id))).toBe(false)
+  expect(new Set(games.map((game) => getIntern(game).name)).size).toBeGreaterThan(30)
+  for (const game of games) {
+    expect(Math.max(...getInterns(game).map(({ potential }) => potential?.limit ?? 0))).toBeGreaterThanOrEqual(DECENT_LIMIT)
+    for (const person of getInterns(game)) {
+      expect(person.hireCost).toBe(0)
+      expect(getStory(person)).not.toBe('')
+    }
+    for (const person of getApplicants(game)) {
+      expect(person.potential?.limit).toBeGreaterThan(Math.max(...Object.values(person.skills)))
+    }
+  }
+})
+
+test('whoever was hired stays the same person after loading', () => {
+  const state = createInitialState(4)
+  const intern = getIntern(state)
+  const hired = unwrap(hireStaff(state, intern.id))
+  const loaded = migrateSave(JSON.parse(JSON.stringify(hired)))
+  expect(loaded?.staff).toEqual(hired.staff)
+  expect(loaded?.staff[0]).toMatchObject({ id: intern.id, name: intern.name, skills: intern.skills, traits: intern.traits })
+  expect(hireStaff(hired, intern.id).ok).toBe(false)
 })

@@ -1,0 +1,95 @@
+import {
+  APPLICANTS_PER_GRADE,
+  APPLICANT_LIMIT_SPREAD,
+  APPLICANT_PRICE_PER_SKILL,
+  APPLICANT_SKILL_SPREAD,
+  DECENT_LIMIT,
+  LEAST_GROWTH,
+  MAX_SKILL,
+  MIN_SKILL,
+} from '../data/config'
+import { FIRST_NAMES, LAST_NAMES } from '../data/recruits'
+import { STAFF_CANDIDATES } from '../data/staff'
+import { INTERN_STORIES, INTERNS } from '../data/traders'
+import type { GameState, StaffCandidate, StaffSkill, StaffSkills } from '../types/game'
+import { createRolls, hashText } from './rng'
+import { drawTraits, getTraitPriceMult } from './traits'
+
+/**
+ * The people who look for a job in the office from the first day on and wait forever. The data
+ * only has models: what someone of this kind can do and costs. Who comes follows from the seed
+ * of the game, so every game has others and nothing about them is saved. Recruits, who come and
+ * go, are in `recruits.ts`.
+ */
+
+/** Between the id of a model and the number of a person. */
+const NUMBER_SIGN = '~'
+
+export const getModelId = (id: string): string => id.split(NUMBER_SIGN)[0] ?? id
+
+const roundTo = (value: number, step: number): number => Math.round(value / step) * step
+
+/** Someone like this model. `leastLimit` is how far they can grow at the very least. */
+function createApplicant(model: StaffCandidate, seed: number, number: number, leastLimit = 0): StaffCandidate {
+  const id = `${model.id}${NUMBER_SIGN}${seed.toString(36)}-${number}`
+  const roll = createRolls(id)
+  const pick = (names: readonly string[]) => names[Math.floor(roll() * names.length)] ?? ''
+  const vary = (spread: number) => spread * (2 * roll() - 1)
+
+  const name = `${pick(FIRST_NAMES)} ${pick(LAST_NAMES)}`
+  const skills: StaffSkills = {}
+  const changes: number[] = []
+  for (const [skill, usual] of Object.entries(model.skills) as [StaffSkill, number][]) {
+    const value = Math.min(MAX_SKILL, Math.max(MIN_SKILL, Math.round(usual + vary(APPLICANT_SKILL_SPREAD))))
+    skills[skill] = value
+    changes.push(value - usual)
+  }
+  const better = changes.reduce((sum, change) => sum + change, 0) / Math.max(1, changes.length)
+  // Like for recruits, the price follows from what everyone can see, never from how far they can grow.
+  const worth = 1 + APPLICANT_PRICE_PER_SKILL * better
+  const { traits } = drawTraits(hashText(`traits-${id}`), model.role)
+  const price = model.hireCost * worth * getTraitPriceMult({ id, traits })
+  const limit = (model.potential?.limit ?? MAX_SKILL) + vary(APPLICANT_LIMIT_SPREAD)
+  const least = Math.max(leastLimit, Math.max(...Object.values(skills)) + LEAST_GROWTH)
+  return {
+    ...model,
+    id,
+    name,
+    skills,
+    hireCost: roundTo(price, 50),
+    salaryPerMinute: Math.max(1, Math.round(model.salaryPerMinute * worth)),
+    potential: { limit: Math.round(Math.min(MAX_SKILL, Math.max(least, limit))), guessAt: roll() },
+    traits,
+  }
+}
+
+function createApplicants(seed: number): readonly StaffCandidate[] {
+  // One of the interns can always get far. The game does not say who.
+  const decent = INTERNS[hashText(`decent-${seed}`) % INTERNS.length]
+  return STAFF_CANDIDATES.flatMap((model) =>
+    Array.from({ length: APPLICANTS_PER_GRADE }, (_, i) =>
+      createApplicant(model, seed, i + 1, i === 0 && model.id === decent?.id ? DECENT_LIMIT : 0),
+    ),
+  )
+}
+
+/** They never change during a game, and are asked for all the time. */
+let last: { seed: number; people: readonly StaffCandidate[] } | null = null
+
+/** Everyone who looks for a job from the start, also those who work for the player by now. */
+export function getApplicants({ seed }: Pick<GameState, 'seed'>): readonly StaffCandidate[] {
+  if (last?.seed !== seed) last = { seed, people: createApplicants(seed) }
+  return last.people
+}
+
+const isIntern = (id: string): boolean => INTERNS.some((intern) => intern.id === getModelId(id))
+
+/** Who offers to be the first person of a new firm. */
+export const getInterns = (state: Pick<GameState, 'seed'>): StaffCandidate[] =>
+  getApplicants(state).filter(({ id }) => isIntern(id))
+
+/** What an intern tells about themselves. Only for the first day, so it is no part of the person. */
+export function getStory({ id }: Pick<StaffCandidate, 'id'>): string {
+  const stories = INTERN_STORIES[getModelId(id)] ?? []
+  return stories[hashText(`story-${id}`) % Math.max(1, stories.length)] ?? ''
+}

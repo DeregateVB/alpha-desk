@@ -15,12 +15,12 @@ import { INTERNS, TRADER_ARCHETYPES, TRADER_CANDIDATES } from './traders'
  * `analysts.ts` and `officers.ts`.
  */
 
+/** Models. The engine makes up the people of a game from them, see `applicants.ts`. */
 export const STAFF_CANDIDATES: readonly StaffCandidate[] = [
   ...TRADER_CANDIDATES,
   ...ANALYST_CANDIDATES,
   ...OFFICER_CANDIDATES,
-  // Their story is only for the first day, so it is not part of the person.
-  ...INTERNS.map(({ story: _story, ...person }) => person),
+  ...INTERNS,
 ]
 
 export const CANDIDATES_BY_ID: ReadonlyMap<string, StaffCandidate> = new Map(

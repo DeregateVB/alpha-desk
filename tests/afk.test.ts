@@ -1,7 +1,8 @@
+import { hireModel } from '../balance/grades'
 import { describe, expect, it } from 'vitest'
 import { createTestFactory, unwrap, withCash } from '../balance/setups'
 import { AFK_BRIEFING_SECONDS, AFK_PACE_DAYS, TICKS_PER_DAY } from '../src/data/config'
-import { applyForMine, applyForPermit, buyAsset, buyLines, endAfk, hireStaff, startAfk } from '../src/engine/actions'
+import { applyForMine, applyForPermit, buyAsset, buyLines, endAfk, startAfk } from '../src/engine/actions'
 import { getAfkIncome } from '../src/engine/afk'
 import { getBriefingView } from '../src/engine/briefingView'
 import { getMainCompany } from '../src/engine/factory'
@@ -21,7 +22,7 @@ const factoryGame = withCash(
 )
 const trader = getJobSeekers(factoryGame).find(({ person }) => person.role === 'trader')?.person
 if (!trader) throw new Error('No trader to hire')
-const game = runDays(unwrap(buyAsset(unwrap(hireStaff(factoryGame, trader.id)), 'adx', 'max')), 252)
+const game = runDays(unwrap(buyAsset(unwrap(hireModel(factoryGame, trader.id)), 'adx', 'max')), 252)
 const away = unwrap(startAfk(game))
 const main = (state: GameState) => {
   const found = getMainCompany(state)

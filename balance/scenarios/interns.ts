@@ -1,6 +1,6 @@
 import { STARTING_CASH } from '../../src/data/config'
 import { INTERNS } from '../../src/data/traders'
-import { hireStaff } from '../../src/engine/actions'
+import { hireLike } from '../grades'
 import { beats, isReached } from '../checks'
 import { daysInDebt, reachStage, teamSize, worth } from '../measures'
 import { buyGear, hirePeople, saveForOffice, serveClients, withHabits } from '../players'
@@ -10,16 +10,16 @@ import type { Player, Scenario, Variant } from '../types'
 const createVariant = (internId: string, id: string, label: string, player?: Player): Variant => ({
   id: `${internId}-${id}`,
   label,
-  create: (seed) => unwrap(hireStaff(createGame(seed, STARTING_CASH), internId)),
+  create: (seed) => unwrap(hireLike(createGame(seed, STARTING_CASH), internId)),
   ...(player && { player }),
 })
 
-const alone = INTERNS.map(({ id, name }) => createVariant(id, 'alone', `${name} alone`))
+const alone = INTERNS.map(({ id, name }) => createVariant(id, 'alone', `Like ${name}, alone`))
 const growing = INTERNS.map(({ id, name }) =>
   createVariant(
     id,
     'grows',
-    `${name}, then more people`,
+    `Like ${name}, then more people`,
     withHabits(hirePeople(0.1), serveClients(0), saveForOffice(0.2), buyGear(0.05)),
   ),
 )
@@ -28,7 +28,7 @@ const smallFirm = reachStage('small-firm')
 export const interns: Scenario = {
   id: 'interns',
   question: 'Can a firm grow from one intern, whichever the player picks?',
-  setup: 'A new game with $20,000 and one intern. Nobody buys anything by hand.',
+  setup: 'A new game with one intern. Nobody buys anything by hand.',
   years: 4,
   games: 12,
   variants: [...alone, ...growing],

@@ -162,4 +162,5 @@ export const FIRM_POINTS: readonly MapPoint[] = [
   { no: '1.8.8', name: 'Sets of gear', is: 'idea', text: 'Items that fit together bring something extra.' },
   { no: '1.8.9', name: 'Decoration and trophies', is: 'idea', text: 'Plants, art and what the firm has won.' },
   { no: '1.8.10', name: 'An office you can see', is: 'idea', text: 'People sit at their desks and react to the market.' },
+  { no: '1.8.11', name: 'A small start', is: 'game', wish: true, text: 'The firm begins with little money in the spare room, and the first office is something to save for.' },
 ]

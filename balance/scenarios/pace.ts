@@ -1,6 +1,6 @@
 import { STARTING_CASH, TICKS_PER_DAY, TICKS_PER_SECOND } from '../../src/data/config'
 import { INTERNS } from '../../src/data/traders'
-import { hireStaff } from '../../src/engine/actions'
+import { hireLike } from '../grades'
 import { getMarket } from '../../src/engine/listings'
 import type { DeskPosition, GameState } from '../../src/types/game'
 import { percent } from '../format'
@@ -95,7 +95,7 @@ const createTrader = (skill: number): Variant => ({
 const intern: Variant = {
   id: 'intern',
   label: 'A new game with one intern',
-  create: (seed) => unwrap(hireStaff(createGame(seed, STARTING_CASH), INTERNS[0]?.id ?? '')),
+  create: (seed) => unwrap(hireLike(createGame(seed, STARTING_CASH), INTERNS[0]?.id ?? '')),
 }
 
 export const pace: Scenario = {

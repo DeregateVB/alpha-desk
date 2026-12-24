@@ -16,7 +16,7 @@ import type { Leanings } from './decision'
 import { getMainCompany } from './factory'
 import { getKeyPeople, getKeyPersonIn, MANAGER_SLOT } from './keyPeople'
 import { getSlotRegion } from './regions'
-import { hashText, nextUniform } from './rng'
+import { createRolls, hashText } from './rng'
 import { getSubsidiaries } from './subsidiaries'
 import { getTalents } from './talents'
 
@@ -36,16 +36,6 @@ const FIRST_VISITOR = 1_000
 const GAME_SIGN = '-'
 
 export const getGradeId = (id: string): string => id.split(NUMBER_SIGN)[0] ?? id
-
-/** Rolls that follow from a text alone, so they are the same whenever somebody asks. */
-function createRolls(text: string): () => number {
-  let rngState = hashText(text)
-  return () => {
-    const next = nextUniform(rngState)
-    rngState = next.rngState
-    return next.value
-  }
-}
 
 /** Someone of this grade. The same person is offered until somebody hires them. */
 function createPerson(grade: PersonGrade, seed: number, number: number): FactoryManager {

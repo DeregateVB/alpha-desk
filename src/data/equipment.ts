@@ -1,3 +1,4 @@
+import { levelPrice } from './money'
 import { lastsTicks } from './pace'
 import type { EquipmentItem } from '../types/game'
 
@@ -13,9 +14,9 @@ export const EQUIPMENT: readonly EquipmentItem[] = [
     spriteId: 'equipment-espresso-machine',
     slots: 1,
     levels: [
-      { cost: 800, upkeepPerMinute: 2, modifiers: { burnoutRateMult: 0.92 } },
-      { cost: 2_400, upkeepPerMinute: 3, modifiers: { burnoutRateMult: 0.87 } },
-      { cost: 7_000, upkeepPerMinute: 5, modifiers: { burnoutRateMult: 0.82 } },
+      { cost: levelPrice(0, 'first', 'short', 3), upkeepPerMinute: 2, modifiers: { burnoutRateMult: 0.92 } },
+      { cost: levelPrice(1, 'first', 'short', 3), upkeepPerMinute: 3, modifiers: { burnoutRateMult: 0.87 } },
+      { cost: levelPrice(2, 'first', 'short', 3), upkeepPerMinute: 5, modifiers: { burnoutRateMult: 0.82 } },
     ],
   },
   {
@@ -25,9 +26,9 @@ export const EQUIPMENT: readonly EquipmentItem[] = [
     spriteId: 'equipment-dual-monitors',
     slots: 1,
     levels: [
-      { cost: 1_200, upkeepPerMinute: 1, modifiers: { slippageMult: 0.85 } },
-      { cost: 3_600, upkeepPerMinute: 2, modifiers: { slippageMult: 0.75 } },
-      { cost: 10_000, upkeepPerMinute: 3, modifiers: { slippageMult: 0.62 } },
+      { cost: levelPrice(0, 'first', 'medium', 0.5), upkeepPerMinute: 1, modifiers: { slippageMult: 0.85 } },
+      { cost: levelPrice(1, 'first', 'medium', 0.5), upkeepPerMinute: 2, modifiers: { slippageMult: 0.75 } },
+      { cost: levelPrice(2, 'first', 'medium', 0.5), upkeepPerMinute: 3, modifiers: { slippageMult: 0.62 } },
     ],
   },
   {
@@ -37,9 +38,9 @@ export const EQUIPMENT: readonly EquipmentItem[] = [
     spriteId: 'equipment-ergonomic-desks',
     slots: 1,
     levels: [
-      { cost: 2_500, upkeepPerMinute: 2, modifiers: { burnoutRateMult: 0.86 } },
-      { cost: 7_500, upkeepPerMinute: 4, modifiers: { burnoutRateMult: 0.77 } },
-      { cost: 20_000, upkeepPerMinute: 7, modifiers: { burnoutRateMult: 0.66 } },
+      { cost: levelPrice(0, 'first', 'medium'), upkeepPerMinute: 2, modifiers: { burnoutRateMult: 0.86 } },
+      { cost: levelPrice(1, 'first', 'medium'), upkeepPerMinute: 4, modifiers: { burnoutRateMult: 0.77 } },
+      { cost: levelPrice(2, 'first', 'medium'), upkeepPerMinute: 7, modifiers: { burnoutRateMult: 0.66 } },
     ],
   },
   {
@@ -50,17 +51,17 @@ export const EQUIPMENT: readonly EquipmentItem[] = [
     slots: 1,
     levels: [
       {
-        cost: 4_000,
+        cost: levelPrice(0, 'first', 'medium', 1.6),
         upkeepPerMinute: 4,
         modifiers: { slippageMult: 0.85, feeMult: 0.92, traderXpMult: 1.15 },
       },
       {
-        cost: 12_000,
+        cost: levelPrice(1, 'first', 'medium', 1.6),
         upkeepPerMinute: 8,
         modifiers: { slippageMult: 0.72, feeMult: 0.85, traderXpMult: 1.3 },
       },
       {
-        cost: 36_000,
+        cost: levelPrice(2, 'first', 'medium', 1.6),
         upkeepPerMinute: 14,
         modifiers: { slippageMult: 0.58, feeMult: 0.76, traderXpMult: 1.5 },
       },
@@ -74,17 +75,17 @@ export const EQUIPMENT: readonly EquipmentItem[] = [
     slots: 2,
     levels: [
       {
-        cost: 6_000,
+        cost: levelPrice(0, 'first', 'medium', 2.4),
         upkeepPerMinute: 5,
         modifiers: { analystXpMult: 1.3, automationTickSpeedMult: 1.1 },
       },
       {
-        cost: 18_000,
+        cost: levelPrice(1, 'first', 'medium', 2.4),
         upkeepPerMinute: 10,
         modifiers: { analystXpMult: 1.6, automationTickSpeedMult: 1.2 },
       },
       {
-        cost: 54_000,
+        cost: levelPrice(2, 'first', 'medium', 2.4),
         upkeepPerMinute: 18,
         modifiers: { analystXpMult: 2, automationTickSpeedMult: 1.35 },
       },
@@ -98,17 +99,17 @@ export const EQUIPMENT: readonly EquipmentItem[] = [
     slots: 2,
     levels: [
       {
-        cost: 9_000,
+        cost: levelPrice(0, 'first', 'medium', 3),
         upkeepPerMinute: 6,
         modifiers: { feeMult: 0.86, burnoutRateMult: 0.93, macroLeadTimeTicks: lastsTicks('short', 0.33) },
       },
       {
-        cost: 27_000,
+        cost: levelPrice(1, 'first', 'medium', 3),
         upkeepPerMinute: 12,
         modifiers: { feeMult: 0.74, burnoutRateMult: 0.88, macroLeadTimeTicks: lastsTicks('short', 0.7) },
       },
       {
-        cost: 80_000,
+        cost: levelPrice(2, 'first', 'medium', 3),
         upkeepPerMinute: 20,
         modifiers: { feeMult: 0.6, burnoutRateMult: 0.82, macroLeadTimeTicks: lastsTicks('short', 1.2) },
       },

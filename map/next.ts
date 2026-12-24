@@ -11,17 +11,10 @@ export interface NextStep {
 
 export const NEXT_STEPS: readonly NextStep[] = [
   {
-    title: 'Other people in every game',
-    goal: 'No two games have the same people.',
-    points: [
-      { no: '3.2.11', todo: 'Traders, managers and leaders by chance instead of a fixed list, in both worlds.' },
-      { no: '5.4.7', todo: 'Check again what the risk officer is worth.' },
-    ],
-  },
-  {
     title: 'The first hours',
     goal: 'Both paths are fun from zero. There is always a next goal, and you never get stuck.',
     points: [
+      { no: '5.4.7', todo: 'Check again what the risk officer is worth.' },
       { no: '5.2.7', todo: 'The same road for beginners in the trading firm.' },
       { no: '5.1.5', todo: 'New parts come once you need them.' },
       { no: '1.1', todo: 'Play the trading firm from zero, and fix what is boring, confusing or stuck.' },

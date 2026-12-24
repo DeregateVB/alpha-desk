@@ -15,8 +15,9 @@ interface NeedsYouProps {
 export function NeedsYou({ snapshot, world, openTab }: NeedsYouProps) {
   const { state } = snapshot
   // What the overview itself asks is right below.
-  const needs = getNeeds(state, world)?.filter(({ place }) => place.tab !== getHome(world, state))
-  if (!needs) return null
+  const all = getNeeds(state, world)
+  const needs = all?.filter(({ place }) => place.tab !== getHome(world, state))
+  if (!all || !needs || (needs.length === 0 && all.length > 0)) return null
   return (
     <section aria-labelledby="needs-you" className="mb-3 rounded border border-line bg-panel px-4 py-2 text-sm">
       <div className="flex flex-wrap items-baseline gap-x-4">
