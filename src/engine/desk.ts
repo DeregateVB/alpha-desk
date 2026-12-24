@@ -42,6 +42,7 @@ import { getCriticalGain, rollMoment } from './moments'
 import { getSurprise } from './moves'
 import { getNature, getPersonModifiers } from './person'
 import { getFreeHolding, getPositions } from './positions'
+import { findAvoided, findCaused, getDecidingPerks, noteProof, withoutPerk, type Outcome } from './proof'
 import { getInvestable } from './reserve'
 import { checkOrder, findStop, getRoomReader, isStopped, reviewStops } from './riskOffice'
 import { getHype, getOutlooks, getRumour, SIGNALS, type Outlook } from './signals'
@@ -491,25 +492,18 @@ function runTrader(
   if (!mustSell && isStudying && !hearsNews) return state
 
   const view = createView(state, trader, account, mods, getOutlook)
-  if (mustSell) return choose(state, view, findPayoutSales(view), { isChecked: false }).state
+  if (mustSell) return choose(state, view, findPayoutSales, { isChecked: false }).state
   if (hearsNews) {
-    const options = findOrders(view).filter((option) => isSudden(option, view))
-    const { state: next, isPlaced } = choose(state, view, options)
+    const find: OrderSource = (seen) => findOrders(seen).filter((option) => isSudden(option, seen))
+    const { state: next, isPlaced } = choose(state, view, find)
     if (isPlaced) return endLook(next, trader.id)
     if (isStudying) return next
     state = next
   }
 
   if (look?.subject) {
-    const { assetId, action } = look.subject
     // What spoke for it may be gone by now, or somebody else was faster.
-    const options = findOrders(view)
-      .filter(({ choice }) => {
-        const subject = getSubject(choice)
-        return subject.assetId === assetId && subject.action === action
-      })
-      .map((option) => ({ ...option, isKnown: true }))
-    return endLook(choose(state, view, options).state, trader.id)
+    return endLook(choose(state, view, findOnly(look.subject)).state, trader.id)
   }
 
   const { budget } = view
@@ -517,7 +511,9 @@ function runTrader(
   const { rngState, picked } = reassigned
     ? { rngState: state.rngState, picked: null }
     : decide(state.rngState, findOrders(view), getOwnSkill(view.trader), getNature(trader))
-  const next = reassigned ? placeOrder(state, trader, reassigned) : { ...state, rngState }
+  const next = reassigned
+    ? placeOrder(state, trader, reassigned)
+    : noteSearch({ ...state, rngState }, state.rngState, view, picked)
   return startLook(
     next,
     trader,
@@ -549,7 +545,74 @@ function createView(
   }
 }
 
-const findOrders = (view: TraderView): Option<OrderPlan>[] => ORDER_SOURCES.flatMap((source) => source(view))
+const findOrders: OrderSource = (view) => ORDER_SOURCES.flatMap((source) => source(view))
+
+/** Nothing but this one thing, which they have studied. */
+const findOnly =
+  (wanted: ReturnType<typeof getSubject>): OrderSource =>
+  (view) =>
+    findOrders(view)
+      .filter(({ choice }) => {
+        const { assetId, action } = getSubject(choice)
+        return assetId === wanted.assetId && action === wanted.action
+      })
+      .map((option) => ({ ...option, isKnown: true }))
+
+/** Whether they would not want it if nothing had fooled them. */
+function getOutcome({ state, getTrap }: TraderView, picked: Decision<OrderPlan>['picked']): Outcome | null {
+  if (!picked) return null
+  const subject = getSubject(picked.choice)
+  const def = getMarket(state).byId.get(subject.assetId)
+  const isFooled = def && picked.tempted > 0 && picked.estimate <= picked.tempted
+  return { ...subject, trap: isFooled ? (getTrap(def).reason === RUMOUR ? 'rumour' : 'hype') : null }
+}
+
+/** The same choice with the same luck, but without what one perk makes them fall for or like. */
+function decideWithout(rngState: number, view: TraderView, perkId: string, find: OrderSource) {
+  const other = { ...view, trader: withoutPerk(view.trader, perkId) }
+  return { ...decide(rngState, find(other), getOwnSkill(view.trader), getNature(other.trader)), other }
+}
+
+/** Notes what perks kept a trader from looking at. It only counts if they would have done it after a closer look. */
+function noteSearch(
+  state: GameState,
+  /** The luck they had. */
+  rngState: number,
+  view: TraderView,
+  picked: Decision<OrderPlan>['picked'],
+): GameState {
+  const real = getOutcome(view, picked)
+  return getDecidingPerks(view.trader).reduce((next, perk) => {
+    const first = decideWithout(rngState, view, perk.id, findOrders)
+    const wanted = getOutcome(first.other, first.picked)
+    if (!wanted || !findAvoided(perk, real, wanted)) return next
+    const second = decideWithout(first.rngState, view, perk.id, findOnly(wanted))
+    const without = getOutcome(second.other, second.picked)
+    const id = findAvoided(perk, real, without)
+    return id && without ? noteProof(next, view.trader.id, perk.id, id, without.assetId) : next
+  }, state)
+}
+
+/** Notes what perks changed about a final decision. */
+function noteDecision(
+  state: GameState,
+  rngState: number,
+  view: TraderView,
+  picked: Decision<OrderPlan>['picked'],
+  find: OrderSource,
+  isPlaced: boolean,
+): GameState {
+  const real = getOutcome(view, picked)
+  return getDecidingPerks(view.trader).reduce((next, perk) => {
+    const { picked: otherPick, other } = decideWithout(rngState, view, perk.id, find)
+    const without = getOutcome(other, otherPick)
+    const avoided = findAvoided(perk, real, without)
+    if (avoided && without) next = noteProof(next, view.trader.id, perk.id, avoided, without.assetId)
+    // Someone who was refused did nothing.
+    const caused = isPlaced && real ? findCaused(perk, real, without) : null
+    return caused && real ? noteProof(next, view.trader.id, perk.id, caused, real.assetId) : next
+  }, state)
+}
 
 /** News is so big, and speaks so much for this order, that it cannot wait. */
 function isSudden({ choice }: Option<OrderPlan>, { state, trader, getOutlook }: TraderView): boolean {
@@ -563,21 +626,26 @@ function isSudden({ choice }: Option<OrderPlan>, { state, trader, getOutlook }: 
 function choose(
   state: GameState,
   view: TraderView,
-  options: readonly Option<OrderPlan>[],
+  find: OrderSource,
   { isChecked = true } = {},
 ): { state: GameState; isPlaced: boolean } {
+  const options = find(view)
   if (options.length === 0) return { state, isPlaced: false }
   const { trader, account } = view
   const { rngState, picked } = decide(state.rngState, options, getOwnSkill(trader), getNature(trader))
   const next = { ...state, rngState }
-  if (!picked) return { state: next, isPlaced: false }
+  const note = (after: GameState, isPlaced: boolean) => ({
+    state: noteDecision(after, state.rngState, view, picked, find, isPlaced),
+    isPlaced,
+  })
+  if (!picked) return isChecked ? note(next, false) : { state: next, isPlaced: false }
   const plan = options.find(({ choice }) => choice === picked.choice)
   // Whoever has to raise cash has no choice, so there is nothing to explain.
   if (!plan || !isChecked) return { state: placeOrder(next, trader, picked.choice, picked.help), isPlaced: true }
   const amount = getOrderAmount(state, picked.choice.order)
   const check = checkOrder(next, account.id, plan.value - getSlip(trader, amount), amount)
-  if (check.isRefused) return { state: check.state, isPlaced: false }
-  return { state: placeOrder(check.state, trader, picked.choice, picked.help, getThought(view, plan, picked)), isPlaced: true }
+  if (check.isRefused) return note(check.state, false)
+  return note(placeOrder(check.state, trader, picked.choice, picked.help, getThought(view, plan, picked)), true)
 }
 
 const getOrderAmount = (state: GameState, order: Order): number =>

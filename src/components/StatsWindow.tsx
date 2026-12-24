@@ -1,8 +1,10 @@
 import { useMemo, useState, type ReactNode } from 'react'
 import { TICKS_PER_DAY } from '../data/config'
-import type { StatGroup, StatsReader, StatView } from '../engine/stats'
+import type { ProofView } from '../engine/proof'
+import { PERK_KINDS, type StatGroup, type StatsReader, type StatView } from '../engine/stats'
 import { useGame } from '../hooks/useGame'
 import { Dialog } from './Dialog'
+import { formatAgo } from './format'
 import { topicHint } from './hints'
 import { formatStat, formatStatChange } from './statFormat'
 import { Term } from './Term'
@@ -53,6 +55,7 @@ function StatsWindow({ name, read, onClose }: StatsWindowProps) {
           Tap a <Term id="stats">stat</Term> to see where it comes from.
           {view.known < 1 && ` You know ${name} ${Math.floor(view.known * 100)}%, so this is only as far as you know them.`}
         </p>
+        {view.proof.length > 0 && <Proof perks={view.proof} />}
         {GROUPS.map((id) => {
           const stats = view.stats.filter(({ group }) => group === id)
           if (stats.length === 0) return null
@@ -69,6 +72,35 @@ function StatsWindow({ name, read, onClose }: StatsWindowProps) {
         })}
       </div>
     </Dialog>
+  )
+}
+
+/** What perks changed about real trades. */
+function Proof({ perks }: { perks: readonly ProofView[] }) {
+  return (
+    <section aria-label="Seen in real trades">
+      <h3 className="mb-1 font-semibold">
+        <Term id="proof">Seen in real trades</Term>
+      </h3>
+      <ul className="divide-y divide-line border-y border-line">
+        {perks.map(({ id, name, kind, seen }) => (
+          <li key={id} className="py-2.5">
+            <p>
+              {name} <span className="text-xs text-muted">{PERK_KINDS[kind]}</span>
+            </p>
+            {seen.map(({ id: what, text, isGood, ticker, daysAgo }) => (
+              <p key={what} className="mt-0.5 flex items-baseline justify-between gap-4 text-xs">
+                <span className={isGood === null ? '' : isGood ? 'text-up' : 'text-down'}>{text}</span>
+                <span className="shrink-0 text-muted tabular-nums">
+                  Last: {ticker}, {formatAgo(daysAgo)}
+                </span>
+              </p>
+            ))}
+            {seen.length === 0 && <p className="mt-0.5 text-xs text-muted">Has not changed a trade yet.</p>}
+          </li>
+        ))}
+      </ul>
+    </section>
   )
 }
 
