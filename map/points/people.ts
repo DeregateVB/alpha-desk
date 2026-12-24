@@ -111,7 +111,7 @@ export const PEOPLE_POINTS: readonly MapPoint[] = [
   { no: '3.5.6', name: 'Pictures and news for items', is: 'idea', text: 'So that earning one feels special.' },
   { no: '3.5.7', name: 'Items that suit a type', is: 'planned', wish: true, text: 'Some items are more interesting for one type of person than for another, such as a day trader.' },
   { no: '3.5.8', name: 'Items from achievements', is: 'planned', wish: true, text: 'Today people earn them by what they go through at work. More ways could follow, such as experience, large goals or finding one.' },
-  { no: '3.5.9', name: 'Hidden achievements', is: 'planned', wish: true, text: 'Someone who meets a secret and very hard condition gets a unique item that stays with them. So even a bad trader can become a good one, as in an RPG.' },
+  { no: '3.5.9', name: 'Hidden achievements', is: 'planned', wish: true, text: 'Someone who meets a secret and very hard condition gets a unique item that stays with them. So even a bad trader can become a good one, as in an RPG. This must stay really hard, because people have minds of their own and you cannot simply make them do it.' },
 
   { no: '3.6', topic: 'decisions', is: 'game', wish: true },
   {
