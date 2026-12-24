@@ -15,6 +15,7 @@ import {
   MAX_SKILL,
   MAX_STAFF_LEVEL,
   MIN_SKILL,
+  SECTION_AREA,
   STAKE_HISTORY_LENGTH,
   TICKS_PER_DAY,
   USUAL_LEADER_SPENDING,
@@ -84,6 +85,7 @@ import type {
   MineClaim,
   SupplyContract,
   FactorySite,
+  SiteTier,
   RegionState,
   Mind,
   Fleet,
@@ -967,18 +969,20 @@ function hydrateCompanies(raw: unknown, { stocks }: Market): Record<CompanyId, C
 function hydrateFactory(saved: RawRecord): FactoryState {
   const fresh = createFactory(INDUSTRIES_BY_ID.get(String(saved.industryId)) ?? INDUSTRIES[0])
   const sites = (Array.isArray(saved.sites) ? saved.sites : []).flatMap((entry): FactorySite[] => {
-    const { id, tierId, regionId, productId, status, permitTick, lines, building, upgrades, team } =
+    const { id, tierId, regionId, productId, status, permitTick, area, sections, lines, building, upgrades, team } =
       toRecord(entry)
-    if (typeof id !== 'number' || typeof tierId !== 'string' || !SITE_TIERS_BY_ID.has(tierId)) return []
+    const tier = SITE_TIERS_BY_ID.get(String(tierId))
+    if (typeof id !== 'number' || !tier) return []
     if (status !== 'applied' && status !== 'permitted' && status !== 'building' && status !== 'open') return []
     return [
       {
         id,
-        tierId,
+        tierId: tier.id,
         ...(typeof regionId === 'string' && REGIONS_BY_ID.has(regionId) && { regionId }),
         ...(typeof productId === 'string' && { productId }),
         status,
         permitTick: toNumber(permitTick, 0, 0),
+        ...hydrateSections(tier, status, permitTick, area, sections),
         lines: Math.floor(toNumber(lines, 0, 0)),
         building: (Array.isArray(building) ? building : []).filter(Number.isFinite),
         upgrades: [...new Set(Array.isArray(upgrades) ? upgrades : [])].filter(
@@ -1004,6 +1008,25 @@ function hydrateFactory(saved: RawRecord): FactoryState {
     bigOrders: hydrateBigOrders(saved.bigOrders, sites),
     talents: hydrateTalents(saved.talents),
   })
+}
+
+/** Before sections, a site was built in one piece. One that was under way still is. */
+function hydrateSections(
+  tier: SiteTier,
+  status: FactorySite['status'],
+  permitTick: unknown,
+  area: unknown,
+  sections: unknown,
+): Pick<FactorySite, 'area' | 'sections'> {
+  if (Array.isArray(sections)) {
+    return {
+      area: Math.min(tier.area, toNumber(area, 0, 0)),
+      sections: sections.filter(Number.isFinite).slice(0, tier.area / SECTION_AREA),
+    }
+  }
+  if (status !== 'building') return {}
+  const readyTick = toNumber(permitTick, 0, 0)
+  return { area: 0, sections: Array.from({ length: tier.area / SECTION_AREA }, () => readyTick) }
 }
 
 function hydrateRegions(raw: unknown): FactoryState['regions'] {

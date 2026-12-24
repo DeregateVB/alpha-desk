@@ -30,7 +30,10 @@ import {
   QUALITY_STEP,
   RESEARCH_CATCH_UP,
   RETOOL_COST,
+  LAND_UPKEEP,
   SCARCITY_DELAY,
+  SECTION_AREA,
+  SECTION_SETUP,
   SHIFT_COST,
   SIDE_JOB_SKILL,
   SPOT_FREIGHT_PRICE,
@@ -149,17 +152,34 @@ export const COMPANY = {
   sites: {
     title: 'Sites and lines',
     short: 'A line makes the goods, and a site is the place for lines. You need a permit before you can build.',
-    more: ['A larger site is cheaper for its space, but costs the same when it stands empty.'],
+    more: ['A larger permit leaves more room to grow and is cheaper for its space, but the land costs more while little stands on it.'],
     list: {
       title: 'Sizes',
       entries: () =>
-        SITE_TIERS.map(({ name, area, cost, permitDays, buildDays, upkeepAnnual }) => ({
+        SITE_TIERS.map(({ name, area, cost, permitDays, sectionDays, upkeepAnnual }) => ({
           name,
-          text: `${formatArea(area)}, ${formatWholeMoney(cost)}, upkeep ${formatRate(upkeepAnnual)} ${PER_LONG}. The permit takes about ${formatDays(permitDays)}, and the work ${formatDays(buildDays)}.`,
+          text: `Up to ${formatArea(area)}. All of it costs ${formatWholeMoney(cost)}, with an upkeep of ${formatRate(upkeepAnnual)} ${PER_LONG}. The permit takes about ${formatDays(permitDays)}, and each ${formatArea(SECTION_AREA)} ${formatDays(sectionDays)}.`,
         })),
     },
     tab: 'factory',
-    related: ['regions', 'siteUpgrades', 'buildingMaterials', 'pace'],
+    related: ['extension', 'regions', 'siteUpgrades', 'buildingMaterials', 'pace'],
+  },
+  extension: {
+    title: 'Building in steps',
+    short: `A site grows by ${formatArea(SECTION_AREA)} at a time. Each part opens as soon as it is finished, and lines can go in at once.`,
+    more: [
+      'The first building is large enough for one line, however large that is.',
+      'You can order as much as you like at once. The crews of a site build one part after the other.',
+      'Empty space costs upkeep and brings nothing. Too little space makes customers wait.',
+    ],
+    sums: [
+      `Each order also pays for cranes and crews, as much as ${percent(SECTION_SETUP)} of one part. So one large order is cheaper than many small ones, but the money is gone at once.`,
+      `The land is ${percent(LAND_UPKEEP)} of the upkeep of a full site, from the first building on.`,
+      'The profit is for lines that are all busy. New ones first have to win their customers.',
+      'New parts get the upgrades of the site too, and cost more for it.',
+    ],
+    tab: 'factory',
+    related: ['sites', 'orders', 'buildingMaterials'],
   },
   buildingMaterials: {
     title: 'Building materials',

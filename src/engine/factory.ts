@@ -1,12 +1,14 @@
 import {
   CLEANER_WAGE_ANNUAL,
   DAYS_PER_YEAR,
+  LAND_UPKEEP,
   LISTING_PROFIT_OF_LOAN,
   LOAN_INTEREST_ANNUAL,
   NEARBY_LINES,
   NORMAL_MOOD,
   PACE_WEAR,
   RETOOL_COST,
+  SECTION_AREA,
   TICKS_PER_DAY,
 } from '../data/config'
 import { INDUSTRIES, INDUSTRIES_BY_ID } from '../data/industries'
@@ -83,15 +85,32 @@ export const getListingProfit = (factory: FactoryState): number =>
 export const getSiteTier = ({ tierId }: FactorySite): SiteTier =>
   SITE_TIERS_BY_ID.get(tierId) ?? SITE_TIERS[0]
 
+/** What stands there now, in square meters. */
+export const getBuiltArea = (site: FactorySite): number =>
+  site.status === 'open' ? (site.area ?? getSiteTier(site).area) : 0
+
+const countOrdered = ({ sections = [] }: FactorySite): number => sections.length
+
+/** What stands there once everything ordered is finished. */
+export const getPlannedArea = (site: FactorySite): number =>
+  getBuiltArea(site) + countOrdered(site) * SECTION_AREA
+
+/** Sections that the permit still allows. */
+export const getOpenSections = (site: FactorySite): number =>
+  Math.max(0, Math.floor((getSiteTier(site).area - getPlannedArea(site)) / SECTION_AREA))
+
 /** How many lines fit on an empty site. */
 export const getLineSlots = ({ line }: ProductBranch, tier: Pick<SiteTier, 'area'>): number =>
   Math.floor(tier.area / line.area)
 
 /** How many lines fit in total. Upgrades take space, or make some. */
-export function getSiteSlots(factory: FactoryState, site: FactorySite): number {
-  const tier = getSiteTier(site)
+export function getSiteSlots(
+  factory: FactoryState,
+  site: FactorySite,
+  area = getBuiltArea(site),
+): number {
   const taken = getSiteUpgrades(site).reduce((sum, { areaShare }) => sum + areaShare, 0)
-  return getLineSlots(getSiteBranch(factory, site), { area: tier.area * (1 - taken) })
+  return getLineSlots(getSiteBranch(factory, site), { area: area * (1 - taken) })
 }
 
 /** Finished lines and those being built. */
@@ -147,8 +166,12 @@ export const getLineUpkeep = (factory: FactoryState): number =>
 export const getRetoolCost = (site: FactorySite, { line }: ProductBranch): number =>
   countAllLines(site) * line.cost * RETOOL_COST
 
+/** What a site with this much on it costs, without upgrades. The land costs the same from the first day. */
+export const getAreaUpkeep = (tier: SiteTier, area: number): number =>
+  tier.upkeepAnnual * (LAND_UPKEEP + (1 - LAND_UPKEEP) * (area / tier.area))
+
 const getSiteUpkeep = (site: FactorySite): number =>
-  getSiteTier(site).upkeepAnnual *
+  getAreaUpkeep(getSiteTier(site), getBuiltArea(site)) *
   getSiteUpgrades(site).reduce((sum, { upkeepShare }) => sum + upkeepShare, 1)
 
 /** What a factory costs per year besides its products. */

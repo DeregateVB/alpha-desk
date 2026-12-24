@@ -21,7 +21,7 @@ import {
   openFund,
   openMine,
   listOwnCompany,
-  buildSite,
+  buildSections,
   setRoleSkillPlan,
   setFleetLimit,
   setDepartmentEffort,
@@ -289,14 +289,23 @@ function growWith(state: GameState, pick: PickProduct): GameState {
   let view = getFactoryView(state)
   if (!view) return state
   const isFull = view.sites.every(
-    ({ status, lines, building, slots }) => status === 'open' && lines + building >= slots,
+    ({ status, lines, building, slots, offers, work }) =>
+      status === 'open' && lines + building >= slots && offers.length === 0 && !work,
   )
   if (isFull) {
-    const affordable = (view.regions[0]?.permits ?? []).filter(({ slots, cost }) => slots > 0 && cost < (view?.cash ?? 0))
+    const affordable = (view.regions[0]?.permits ?? []).filter(({ slots, first }) => slots > 0 && first.cost < (view?.cash ?? 0))
     const permit = view.sites.length === 0 ? affordable[0] : affordable.at(-1)
     if (permit) state = attempt(state, applyForPermit(state, permit.tier.id, undefined, pick(view)))
   }
-  for (const { id, canBuild } of view.sites) if (canBuild) state = attempt(state, buildSite(state, id))
+  // The next sections are ordered early enough that they are there when the lines need them.
+  const reserve = view.industry.foundingLoan * FACTORY_RESERVE
+  for (const { id, status, lines, building, slots, offers, work } of view.sites) {
+    const [offer] = offers
+    const isTight = lines + building >= slots * 0.7 && view.linesShare <= 1.3
+    if (!offer || work || (status === 'open' && !isTight)) continue
+    const spare = status === 'open' ? view.cash - offer.linesCost - reserve : view.cash
+    if (offer.cost < spare) state = attempt(state, buildSections(state, id, offer.count))
+  }
 
   view = getFactoryView(state)
   if (!view) return state

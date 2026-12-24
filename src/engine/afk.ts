@@ -196,6 +196,7 @@ const build: AfkStep = (state) => {
           sites: factory.sites.map((site) => ({
             ...site,
             permitTick: comeCloser(site.permitTick),
+            ...(site.sections && { sections: site.sections.map(comeCloser) }),
             building: site.building.map(comeCloser),
           })),
         },

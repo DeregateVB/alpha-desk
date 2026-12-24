@@ -1,11 +1,11 @@
 import { REGIONS } from '../data/regions'
 import { SITE_TIERS } from '../data/sites'
-import { LEADER_SPENDING } from '../data/config'
+import { LEADER_SPENDING, SECTION_AREA } from '../data/config'
 import { WISHES } from '../data/wishes'
 import type { FactoryState, GameState, JournalKind, ProductBranch, RegionDefinition, SiteTier, WishDefinition } from '../types/game'
 import { getLeaderLeanings } from './candidates'
-import { getBranch, getLineSlots, getPermitDays } from './factory'
-import { getSiteBuildDays, getSiteCost, type Builder } from './construction'
+import { getAreaUpkeep, getBranch, getLineSlots, getPermitDays } from './factory'
+import { getFirstSections, getSectionDays, getSectionsCost, type Builder } from './construction'
 import { getMainGood } from './goods'
 import { createMind, describeCharacter, getDeservedTrust, getTrustReasons, getWish } from './minds'
 import { viewSeat, type SeatView } from './plantView'
@@ -51,11 +51,10 @@ export interface MindView {
 export interface PermitView {
   tier: SiteTier
   days: number
-  /** From the start of the work until lines can be bought. */
-  buildDays: number
-  cost: number
-  upkeepAnnual: number
-  /** How many lines would fit. */
+  /** The smallest first order, and all that the permit allows in one order. */
+  first: { area: number; cost: number; days: number; upkeepAnnual: number }
+  full: { cost: number; days: number; upkeepAnnual: number }
+  /** How many lines would fit on the full site. */
   slots: number
   canApply: boolean
 }
@@ -76,12 +75,19 @@ const getPermits = (
 ): PermitView[] =>
   SITE_TIERS.map((tier) => {
     const slots = getLineSlots(product, tier)
+    const least = getFirstSections(product)
+    const sectionDays = getSectionDays(state, builder, tier)
+    const view = (count: number) => ({
+      area: count * SECTION_AREA,
+      cost: getSectionsCost(state, builder, tier, region, count),
+      days: sectionDays * Math.max(1, count - least + 1),
+      upkeepAnnual: getAreaUpkeep(tier, count * SECTION_AREA) * (region.modifiers.siteUpkeepMult ?? 1),
+    })
     return {
       tier,
       days: getPermitDays(builder.factory, tier, region),
-      buildDays: getSiteBuildDays(state, builder, tier),
-      cost: getSiteCost(state, builder, tier, region),
-      upkeepAnnual: tier.upkeepAnnual * (region.modifiers.siteUpkeepMult ?? 1),
+      first: view(least),
+      full: view(tier.area / SECTION_AREA),
       slots,
       canApply: slots > 0 && cash >= tier.permitFee,
     }

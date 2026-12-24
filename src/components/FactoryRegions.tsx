@@ -160,23 +160,34 @@ function Permits({ regionId, permits }: { regionId: string; permits: RegionView[
       <table className="w-full tabular-nums">
         <thead className="text-muted">
           <tr>
-            {['New site', 'Room for', 'Permit', 'Then to build', 'Takes', `Upkeep ${PER}`, ''].map((label) => (
+            {['New site', 'Room for', 'Permit', 'Smallest start', 'All at once', `Upkeep ${PER}`, ''].map((label) => (
               <th key={label} scope="col" className="py-1.5 pr-3 text-left font-normal">{label}</th>
             ))}
           </tr>
         </thead>
         <tbody>
-          {permits.map(({ tier, days, buildDays, cost, upkeepAnnual, slots, canApply }) => (
+          {permits.map(({ tier, days, first, full, slots, canApply }) => (
             <tr key={tier.id} className="border-t border-line">
               <th scope="row" className="py-2 pr-3 text-left">
                 {tier.name}
-                <div className="font-normal text-muted">{formatArea(tier.area)}</div>
+                <div className="font-normal text-muted">up to {formatArea(tier.area)}</div>
               </th>
               <td className="py-2 pr-3">{slots > 0 ? `${slots} ${slots === 1 ? 'line' : 'lines'}` : 'Too small'}</td>
               <td className="py-2 pr-3">{formatDays(days)}</td>
-              <td className="py-2 pr-3">{formatWholeMoney(cost)}</td>
-              <td className="py-2 pr-3">{formatDays(buildDays)}</td>
-              <td className="py-2 pr-3">{formatRate(upkeepAnnual)}</td>
+              <td className="py-2 pr-3">
+                {formatWholeMoney(first.cost)}
+                <div className="text-muted">{formatArea(first.area)} in {formatDays(first.days)}</div>
+              </td>
+              <td className="py-2 pr-3">
+                {formatWholeMoney(full.cost)}
+                <div className="text-muted">in {formatDays(full.days)}</div>
+              </td>
+              <td className="py-2 pr-3">
+                {formatRate(first.upkeepAnnual)}
+                {full.upkeepAnnual > first.upkeepAnnual && (
+                  <div className="text-muted">to {formatRate(full.upkeepAnnual)}</div>
+                )}
+              </td>
               <td className="py-2 text-right">
                 <button
                   type="button"

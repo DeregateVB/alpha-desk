@@ -2,6 +2,7 @@ import {
   DAYS_PER_YEAR,
   MIN_DELIVERY,
   NEW_LINE_ORDERS,
+  SECTION_AREA,
   TICKS_PER_DAY,
   WORD_OF_MOUTH,
 } from '../data/config'
@@ -21,6 +22,7 @@ import { getCompanyEffects } from './companyEffects'
 import {
   countLines,
   getBranch,
+  getBuiltArea,
   getLineCapacity,
   getLinesShare,
   getNearbyReach,
@@ -110,11 +112,20 @@ function finishWork(before: GameState, id: CompanyId, company: CompanyState): Ga
       const label = `Permit granted: ${getSiteTier(site).name}`
       next = record(next, { kind: 'permitGranted', subjectId: id, label })
     }
-    if (site.status === 'open' && factory.sites[index]?.status === 'building') {
-      next = record(next, { kind: 'siteBuilt', subjectId: id, label: `${getPlantName(site)} is built` })
+    const before = factory.sites[index]
+    if (before?.sections?.length && site.sections?.length !== before.sections.length) {
+      const label = getBuiltLabel(site, before.status === 'building')
+      if (label) next = record(next, { kind: 'siteBuilt', subjectId: id, label })
     }
   }
   return next
+}
+
+/** Only the first and the last section of an order are worth a line in the journal. */
+function getBuiltLabel(site: FactorySite, isFirst: boolean): string | null {
+  if (isFirst) return `${getPlantName(site)} has its first building`
+  if (site.sections?.length) return null
+  return `${getPlantName(site)} now has ${getBuiltArea(site).toLocaleString('en-US')} m²`
 }
 
 /** Customers who come with new lines. The first line of a product starts it. */
@@ -137,12 +148,16 @@ function advanceSite(site: FactorySite, tick: number): FactorySite {
   if (site.status === 'applied') {
     return tick >= site.permitTick ? { ...site, status: 'permitted' } : site
   }
-  if (site.status === 'building') {
-    return tick >= site.permitTick ? { ...site, status: 'open' } : site
+  const isDue = (readyTick: number) => readyTick <= tick
+  if (site.sections?.some(isDue)) {
+    const sections = site.sections.filter((readyTick) => !isDue(readyTick))
+    const added = (site.sections.length - sections.length) * SECTION_AREA
+    site = { ...site, status: 'open', area: getBuiltArea(site) + added, sections }
   }
-  const building = site.building.filter((readyTick) => readyTick > tick)
-  const finished = site.building.length - building.length
-  return finished > 0 ? { ...site, lines: site.lines + finished, building } : site
+  const finished = site.building.filter(isDue).length
+  if (finished === 0) return site
+  const building = site.building.filter((readyTick) => !isDue(readyTick))
+  return { ...site, lines: site.lines + finished, building }
 }
 
 /** A loss that cash cannot cover adds to the loan, so there is always a way on. */

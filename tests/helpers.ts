@@ -18,3 +18,18 @@ export function findBrokenNumbers(value: unknown, path = ''): string[] {
   if (typeof value !== 'object' || value === null) return []
   return Object.entries(value).flatMap(([key, entry]) => findBrokenNumbers(entry, `${path}.${key}`))
 }
+
+/** Everything that has been ordered for a site is there on the next day, without playing the wait. */
+export function finishSections(state: GameState): GameState {
+  const companies = Object.fromEntries(
+    Object.entries(state.companies).map(([id, company]) => {
+      const { factory } = company
+      if (!factory) return [id, company]
+      const sites = factory.sites.map((site) =>
+        site.sections ? { ...site, sections: site.sections.map(() => state.tick) } : site,
+      )
+      return [id, { ...company, factory: { ...factory, sites } }]
+    }),
+  )
+  return runDays({ ...state, companies }, 1)
+}

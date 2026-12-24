@@ -71,13 +71,23 @@ import {
 import { beginAfk, finishAfk } from './afk'
 import { getSettingsError, renumber } from './automationRule'
 import { createCompany, getLastingProfit } from './company'
-import { getLineBuildDays, getSiteBuildDays, getSiteCost, getUpgradeCost } from './construction'
+import {
+  getExtensionCost,
+  getFirstSections,
+  getLineBuildDays,
+  getPayableSections,
+  getUpgradeCost,
+  planSections,
+} from './construction'
 import { DEPARTMENTS } from './departments'
 import {
   countAllLines,
   createFactory,
   getBranch,
   getBranches,
+  getBuiltArea,
+  getOpenSections,
+  getPlannedArea,
   getRetoolCost,
   getSiteBranch,
   getLineSlots,
@@ -134,7 +144,6 @@ import { getFreeHolding, releasePositions, SHARE_ROUNDING } from './positions'
 import { getJobSeekers, removeRecruit } from './recruits'
 import {
   createRegionState,
-  getRegion,
   getRegionSites,
   getRegionState,
   getSlotRegion,
@@ -966,7 +975,9 @@ export function setSiteProduct(state: GameState, siteId: number, productId: Good
     lines: 0,
     building: Array.from({ length: count }, () => readyTick),
   }
-  const slots = getSiteSlots(main.factory, changed)
+  // Before anything stands there, it only has to fit on what comes first.
+  const area = getBuiltArea(site) || getPlannedArea(site) || getSiteTier(site).area
+  const slots = getSiteSlots(main.factory, changed, area)
   if (slots < Math.max(1, count)) {
     return fail(slots < 1 ? 'This site is too small for that.' : `Only ${slots} of these lines fit here.`)
   }
@@ -987,17 +998,33 @@ export function setSiteProduct(state: GameState, siteId: number, productId: Good
   })
 }
 
-/** Buys the land and the materials for the site that a permit allows, and starts to build. */
-export function buildSite(state: GameState, siteId: number): ActionResult {
+/**
+ * Pays for more sections of a site, which are built one after the other. The first order
+ * needs at least enough for one line. `max` is as much as is allowed and can be paid.
+ */
+export function buildSections(state: GameState, siteId: number, quantity: TradeQuantity): ActionResult {
   const main = getMainCompany(state)
   const site = findSite(state, siteId)
   if (!main || !site) return fail('Unknown site.')
-  const tier = getSiteTier(site)
-  const permitTick = state.tick + getSiteBuildDays(state, main, tier) * TICKS_PER_DAY
-  return changeFactory(state, getSiteCost(state, main, tier, getRegion(site)), (factory) =>
-    site.status === 'permitted'
-      ? changeSite(factory, { ...site, status: 'building', permitTick })
-      : 'This site is not waiting to be built.',
+  if (site.status === 'applied') return fail('The permit has not arrived yet.')
+  const open = getOpenSections(site)
+  if (open < 1) return fail('The permit does not allow more.')
+  const least =
+    getPlannedArea(site) > 0 ? 1 : getFirstSections(getSiteBranch(main.factory, site))
+  const count =
+    quantity === 'max'
+      ? Math.max(least, getPayableSections(state, main, site, getAccount(state, main.id)?.cash ?? 0))
+      : quantity
+  if (!Number.isInteger(count) || count < 1) return fail('Enter a whole number above zero.')
+  if (count < least) return fail(`One line needs ${least} sections.`)
+  if (count > open) return fail(`The permit only allows ${open} more.`)
+  return changeFactory(state, getExtensionCost(state, main, site, count), (factory) =>
+    changeSite(factory, {
+      ...site,
+      status: site.status === 'permitted' ? 'building' : site.status,
+      area: getBuiltArea(site),
+      sections: [...(site.sections ?? []), ...planSections(state, main, site, count)],
+    }),
   )
 }
 
