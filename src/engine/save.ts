@@ -41,6 +41,8 @@ import { ARCHETYPES_BY_ID, CANDIDATES_BY_ID } from '../data/staff'
 import { WORKER_TIERS } from '../data/workers'
 import type {
   CashReserve,
+  GoalArg,
+  SavingsGoal,
   ExtraMoneyState,
   BrandState,
   ActiveEvent,
@@ -161,6 +163,7 @@ import { dropBrokenOwners } from './ownership'
 import { getFreeHolding, SHARE_ROUNDING } from './positions'
 import { createRecruits } from './recruits'
 import { getReserveError } from './reserve'
+import { isGoalKind } from './savings'
 import { getUsualSpending, LEADER_ROLE } from './regions'
 import { saveStorage } from './saveStorage'
 import { readLine } from './skillLines'
@@ -694,6 +697,23 @@ function hydrateReserve(raw: unknown, fresh: CashReserve): CashReserve {
   if ((unit !== 'percent' && unit !== 'money') || typeof size !== 'number') return fresh
   const reserve: CashReserve = { unit, size }
   return getReserveError(reserve) ? fresh : reserve
+}
+
+const hydrateSavings = (raw: unknown, accounts: Accounts): GameState['savings'] =>
+  Object.fromEntries(
+    Object.entries(toRecord(raw))
+      .filter(([accountId]) => Object.hasOwn(accounts, accountId))
+      .map(([accountId, plan]) => [accountId, { goals: hydrateGoals(toRecord(plan).goals) }]),
+  )
+
+const hydrateGoals = (raw: unknown): SavingsGoal[] => (Array.isArray(raw) ? raw : []).flatMap(hydrateGoal)
+
+function hydrateGoal(raw: unknown, index: number): SavingsGoal[] {
+  const { kind, args, isAutomatic } = toRecord(raw)
+  if (typeof kind !== 'string' || !isGoalKind(kind) || !Array.isArray(args)) return []
+  const isArg = (arg: unknown): arg is GoalArg => typeof arg === 'string' || Number.isFinite(arg)
+  if (!args.every(isArg)) return []
+  return [complete<SavingsGoal>({ id: index + 1, kind, args, isAutomatic: isAutomatic === true })]
 }
 
 function hydrateAccount(
@@ -1754,6 +1774,7 @@ function hydrate(save: RawRecord): GameState {
     desk: hydrateDesk(save.desk, tick, staff, accounts, listings),
     focus: hydrateFocus(save.focus, tick, defaults.focus, staff, market),
     knowledge: hydrateKnowledge(save.knowledge, staff),
+    savings: hydrateSavings(save.savings, accounts),
     influence: hydrateInfluence(save.influence, staff),
     scouting: hydrateScouting(save.scouting, tick, defaults.scouting, companies),
     insight: hydrateInsight(save.insight, defaults.insight),

@@ -19,6 +19,8 @@ export const COMPANY_POINTS: readonly MapPoint[] = [
   { no: '2.1.5', name: 'Start as a small workshop', is: 'planned', wish: true, text: 'Every company starts small and works its way up, instead of founding a car maker in the first minute.' },
   { no: '2.1.6', name: 'A long path for the company', is: 'planned', wish: true, text: 'Stages as in the trading firm. A first guess: workshop, first plant, second plant, region, world company.' },
   { no: '2.1.7', name: 'Finance chief', is: 'idea', text: 'Warns early when money runs low, and handles loans.' },
+  { no: '2.1.8', topic: 'savings', is: 'game', wish: true, feature: 'savings' },
+  { no: '2.1.9', name: 'Save only a part of the profit', is: 'idea', text: 'So that a long savings list does not hold your staff back.' },
 
   { no: '2.2', topic: 'products', is: 'game', wish: true },
   { no: '2.2.1', name: 'Many different industries', is: 'game', wish: true, text: 'Eleven so far, and some are simply better than others. They are listed at 2.1.' },

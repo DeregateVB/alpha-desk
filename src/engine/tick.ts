@@ -4,10 +4,11 @@ import { runBigOrders } from './bigOrders'
 import { runAfkTick, trackPace } from './afk'
 import { runAutomation } from './automation'
 import { runClients } from './clientStage'
-import { runDepartments } from './departments'
+import { runDepartments } from './departmentStage'
 import { processDividends } from './dividends'
 import { processEvents } from './events'
 import { runFactories } from './factoryStage'
+import { runSavings } from './savingsStage'
 import { followPath } from './firmPath'
 import { processFoundings } from './founding'
 import { runFund } from './fundStage'
@@ -63,6 +64,7 @@ const STAGES: readonly TickStage[] = [
   runSubsidiaries,
   partOf('groupVisits', runGroupVisits),
   partOf('ownCompany', runFactories),
+  partOf('savings', runSavings),
   partOf('bigOrders', runBigOrders),
   findTalents,
   runRegions,

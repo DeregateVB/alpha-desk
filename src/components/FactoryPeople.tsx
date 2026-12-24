@@ -21,6 +21,7 @@ import { Fact } from './Fact'
 import { formatDays, formatPercent, formatRate, formatSigned, formatWholeMoney, PER } from './format'
 import { Meter } from './Meter'
 import { PersonalItems } from './PersonalItems'
+import { SaveFor } from './SaveFor'
 import { SkillTree } from './SkillTree'
 import { Term } from './Term'
 import { Traits } from './Traits'
@@ -142,6 +143,8 @@ export function Seat({ seat }: { seat: SeatView }) {
   const hiring = (
     <Candidates
       candidates={candidates.filter(({ status }) => status !== 'hired')}
+      slot={slot}
+      siteId={siteId}
       onHire={(id) =>
         gameStore.dispatch((s) =>
           isManager ? hireManager(s, id, siteId) : hireKeyPerson(s, slot, id, siteId),
@@ -346,11 +349,13 @@ function Department({ department }: { department: DepartmentView }) {
 }
 
 interface CandidatesProps {
+  slot: string
+  siteId: number | undefined
   candidates: ManagerView[]
   onHire: (id: string) => void
 }
 
-function Candidates({ candidates, onHire }: CandidatesProps) {
+function Candidates({ slot, siteId, candidates, onHire }: CandidatesProps) {
   return (
     <div className="overflow-x-auto">
       <table className="w-full text-xs tabular-nums">
@@ -384,6 +389,12 @@ function Candidates({ candidates, onHire }: CandidatesProps) {
                 >
                   Hire for {formatWholeMoney(hireCost)}
                 </button>
+                <SaveFor
+                  world="company"
+                  kind="person"
+                  args={siteId === undefined ? [slot, manager.id] : [slot, manager.id, siteId]}
+                  label={manager.name}
+                />
               </td>
             </tr>
             <tr>

@@ -38,6 +38,8 @@ import type {
   AssetId,
   AutomationRule,
   CashReserve,
+  GoalArg,
+  SavingsGoal,
   ClientJob,
   ClientResult,
   CompanyId,
@@ -102,6 +104,7 @@ import { canServe, findJobOf, getClientAssignment, getPay, getStanding, isOver }
 import { hasFocus, holdFocus, withWish } from './focus'
 import { createFund, getBenchmarkPrice, getFundOffer, payFees } from './fund'
 import { getReserveError } from './reserve'
+import { getSavings, isGoalKind, isSameGoal, readGoal, type GoalKindId } from './savings'
 import { forgetInfluence } from './influence'
 import { record } from './journal'
 import {
@@ -441,6 +444,103 @@ export function setReserve(state: GameState, accountId: AccountId, reserve: Cash
   if (!account) return fail('There is no such account.')
   const error = getReserveError(reserve)
   return error ? fail(error) : ok(setAccount(state, { ...account, reserve }))
+}
+
+// Savings ---------------------------------------------------------------------
+
+/** How each kind of `GOAL_KINDS` is bought. */
+const GOAL_ACTIONS: Record<GoalKindId, (state: GameState, args: readonly GoalArg[]) => ActionResult> = {
+  permit: (state, [tierId, regionId]) => applyForPermit(state, String(tierId), String(regionId)),
+  sections: (state, [siteId, count, crews]) => buildSections(state, Number(siteId), Number(count), Number(crews)),
+  lines: (state, [siteId, count]) => buyLines(state, Number(siteId), Number(count)),
+  siteUpgrade: (state, [siteId, upgradeId]) => buySiteUpgrade(state, Number(siteId), String(upgradeId)),
+  product: (state, [siteId, productId]) => setSiteProduct(state, Number(siteId), String(productId)),
+  person: (state, [slot, personId, siteId]) => {
+    const plantId = typeof siteId === 'number' ? siteId : undefined
+    return slot === MANAGER_SLOT
+      ? hireManager(state, String(personId), plantId)
+      : hireKeyPerson(state, String(slot), String(personId), plantId)
+  },
+  takeover: (state, [companyId]) => takeOverCompany(state, String(companyId)),
+  ceo: (state, [companyId, personId]) => hireCeo(state, String(companyId), String(personId)),
+  minePermit: (state, [typeId]) => applyForMine(state, String(typeId)),
+  mine: (state, [claimId]) => openMine(state, Number(claimId)),
+  logisticsFirm: foundLogisticsFirm,
+}
+
+const buyWanted = (state: GameState, { kind, args }: SavingsGoal): ActionResult =>
+  isGoalKind(kind) ? GOAL_ACTIONS[kind](state, args) : fail('This is no longer possible.')
+
+/** Why something on the list cannot be bought now, or null. */
+export function getGoalProblem(state: GameState, accountId: AccountId, goal: SavingsGoal): string | null {
+  if (!readGoal(state, accountId, goal)) return 'This is no longer possible.'
+  const result = buyWanted(state, goal)
+  return result.ok ? null : result.error
+}
+
+const setGoals = (state: GameState, accountId: AccountId, goals: SavingsGoal[]): ActionResult =>
+  ok({ ...state, savings: { ...state.savings, [accountId]: { goals } } })
+
+/** Puts something at the end of the list. */
+export function addGoal(
+  state: GameState,
+  accountId: AccountId,
+  kind: GoalKindId,
+  args: readonly GoalArg[],
+): ActionResult {
+  if (!isFeatureOn('savings')) return fail(OFF)
+  if (!getAccount(state, accountId)) return fail('Unknown account.')
+  const { goals } = getSavings(state, accountId)
+  if (goals.some((goal) => isSameGoal(goal, { kind, args }))) return fail('This is on your list already.')
+  if (!readGoal(state, accountId, { kind, args })) return fail('This is not possible now.')
+  const id = Math.max(0, ...goals.map((goal) => goal.id)) + 1
+  return setGoals(state, accountId, [...goals, { id, kind, args: [...args], isAutomatic: false }])
+}
+
+export function removeGoal(state: GameState, accountId: AccountId, goalId: number): ActionResult {
+  const { goals } = getSavings(state, accountId)
+  const left = goals.filter(({ id }) => id !== goalId)
+  return left.length < goals.length ? setGoals(state, accountId, left) : fail('This is not on your list.')
+}
+
+/** Swaps a goal with the one above or below it. */
+export function moveGoal(
+  state: GameState,
+  accountId: AccountId,
+  goalId: number,
+  direction: 'up' | 'down',
+): ActionResult {
+  const goals = [...getSavings(state, accountId).goals]
+  const from = goals.findIndex(({ id }) => id === goalId)
+  const to = direction === 'up' ? from - 1 : from + 1
+  const [moved, other] = [goals[from], goals[to]]
+  if (!moved) return fail('This is not on your list.')
+  if (!other) return fail(`This is already at the ${direction === 'up' ? 'top' : 'bottom'}.`)
+  goals[from] = other
+  goals[to] = moved
+  return setGoals(state, accountId, goals)
+}
+
+export function setGoalAutomatic(
+  state: GameState,
+  accountId: AccountId,
+  goalId: number,
+  isAutomatic: boolean,
+): ActionResult {
+  const { goals } = getSavings(state, accountId)
+  if (!goals.some(({ id }) => id === goalId)) return fail('This is not on your list.')
+  return setGoals(state, accountId, goals.map((goal) => (goal.id === goalId ? { ...goal, isAutomatic } : goal)))
+}
+
+/** Buys something from the list and takes it off. */
+export function buyGoal(state: GameState, accountId: AccountId, goalId: number): ActionResult {
+  const goal = getSavings(state, accountId).goals.find(({ id }) => id === goalId)
+  const found = goal && readGoal(state, accountId, goal)
+  if (!goal || !found) return fail('This is no longer possible.')
+  const bought = buyWanted(state, goal)
+  if (!bought.ok) return bought
+  const entry = { kind: 'savedFor', subjectId: goal.kind, label: `Bought from your savings list: ${found.label}`, targetId: String(goal.id) } as const
+  return removeGoal(goal.isAutomatic ? record(bought.state, entry) : bought.state, accountId, goalId)
 }
 
 export function toggleStaffRest(state: GameState, staffId: string): ActionResult {

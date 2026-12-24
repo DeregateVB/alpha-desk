@@ -1,3 +1,4 @@
+import { SaveFor } from './SaveFor'
 import { Fragment } from 'react'
 import {
   hireCeo,
@@ -355,6 +356,7 @@ function Successors({ company }: { company: SubsidiaryView }) {
                       Hire for {formatWholeMoney(person.hireCost)}
                     </button>
                   )}
+                  <SaveFor world="company" kind="ceo" args={[company.id, person.id]} label={person.name} />
                 </td>
               </tr>
               <tr>
@@ -432,6 +434,7 @@ function Offers({ entries }: { entries: readonly OfferView[] }) {
                     Buy for {formatWholeMoney(offer.price)}
                   </button>
                 )}
+                <SaveFor world="company" kind="takeover" args={[offer.id]} label={offer.name} />
               </td>
             </tr>
           ))}

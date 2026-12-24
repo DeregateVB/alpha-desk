@@ -1,3 +1,4 @@
+import { SaveFor } from './SaveFor'
 import { applyForMine, openMine, signContract } from '../engine/actions'
 import {
   getMaterialsView,
@@ -225,6 +226,12 @@ function MineOffer({ entry }: { entry: MineTypeView }) {
         >
           Apply for a permit, {formatWholeMoney(type.permitFee)}
         </button>
+      )}
+      {status === 'none' && (
+        <SaveFor world="company" kind="minePermit" args={[type.id]} label={`a permit for a ${type.name.toLowerCase()}`} />
+      )}
+      {claimId !== null && (
+        <SaveFor world="company" kind="mine" args={[claimId]} label={`the ${type.name.toLowerCase()}`} />
       )}
       {status === 'granted' && claimId !== null && (
         <button

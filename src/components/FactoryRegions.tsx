@@ -1,3 +1,4 @@
+import { SaveFor } from './SaveFor'
 import { useState } from 'react'
 import { applyForPermit, setLeaderSpending, setLeaderWish } from '../engine/actions'
 import type { ConstructionView } from '../engine/factoryView'
@@ -150,7 +151,7 @@ function Wishes({ regionId, mind }: { regionId: string; mind: MindView }) {
 function Spending({ regionId, value, options }: { regionId: string; value: number; options: readonly number[] }) {
   return (
     <label className="flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3">
-      Cash of the company they may spend on lines or buildings at once
+      Most of the free cash they may spend on lines or buildings at once
       <select
         value={value}
         onChange={(event) => {
@@ -220,6 +221,7 @@ function Permits({ regionId, permits }: { regionId: string; permits: RegionView[
                 >
                   Apply for {formatWholeMoney(tier.permitFee)}
                 </button>
+                <SaveFor world="company" kind="permit" args={[tier.id, regionId]} label={`a ${tier.name.toLowerCase()}`} />
               </td>
             </tr>
           ))}

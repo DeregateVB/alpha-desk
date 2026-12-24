@@ -69,6 +69,8 @@ Engine functions are pure: they return a new state and never mutate the one they
 | `src/engine/office.ts` | Facts about the office and gear: seats, slots, levels, resale |
 | `src/engine/accounts.ts` | Separate pots of money |
 | `src/engine/reserve.ts` | Cash that traders and rules leave alone |
+| `src/engine/savings.ts`, `savingsStage.ts`, `savingsView.ts` | What the player saves for, buying it, and derived values |
+| `src/engine/goalKinds.ts`, `companyGoals.ts`, `companySpenders.ts` | What the company can save for, and who may spend its money |
 | `src/engine/worth.ts` | What an account has, stakes included |
 | `src/engine/scouting.ts`, `scoutingView.ts` | Hidden gems: how analysts find unknown companies, and derived values |
 | `src/engine/stakes.ts` | Parts of companies without a stock |
@@ -100,7 +102,7 @@ Engine functions are pure: they return a new state and never mutate the one they
 | `src/engine/management.ts` | The CEO and the team of a subsidiary: what they do, and whom the CEO picks |
 | `src/engine/groupVisits.ts`, `groupVisitStage.ts` | Heads of subsidiaries who help another company of the group for a while |
 | `src/engine/extraMoney.ts` | What the CEO of a subsidiary does with extra money from its owner |
-| `src/engine/departments.ts`, `workforce.ts` | Officers who use a budget, and workers as numbers |
+| `src/engine/departments.ts`, `departmentStage.ts`, `workforce.ts` | Officers who use a budget, when they decide, and workers as numbers |
 | `src/engine/listings.ts`, `stockMarket.ts` | What can be traded now, and how companies join and leave |
 | `src/engine/supply.ts` | How many shares are left to buy, and what scarcity does to the price |
 | `src/engine/quality.ts`, `ownership.ts` | Facts about quality levels, and who owns a company |
@@ -171,31 +173,32 @@ Engine functions are pure: they return a new state and never mutate the one they
 12. `runSubsidiaries`: CEOs run their companies, and owners hear what they earn, once per market day
 13. `runGroupVisits`: heads of subsidiaries help other companies of the group, once per market day
 14. `runFactories`: customers come, permits arrive, lines get finished, and companies with an account are paid their result, once per market day
-15. `runBigOrders`: plants work on their big orders, and managers look for new ones, once per market day
-16. `findTalents`: training officers may find a talent among the workers, once per market day
-17. `runRegions`: leaders of regions trust the player more or less, once per market day, and now and then hire for vacant jobs and order lines and buildings
-18. `processBankruptcies`: closes companies that lost money for too long, once per market day
-19. `processFoundings`: new companies start, and good ones go public, once per market day
-20. `updateStakes`: stakes follow companies that went public or closed, once per market day
-21. `runScouting`: analysts bring companies that nobody knows, once per market day
-22. `publishReports`: companies whose turn it is report to investors, once per market day
-23. `updateMarket`: stock prices, then ETF prices from their constituents
-24. `processDividends`: builds up dividends, then pays cash or reinvests (DRIP)
-25. `runHousekeeping`: cleaners come and go, and the office gets cleaner or dirtier, once per market day
-26. `runSeating`: the office manager decides who sits together, once per market day
-27. `chooseFocus`: traders and analysts pick what they work on, once per market day
-28. `updateKnowledge`: traders and analysts learn about the industry they work in, once per market day
-29. `processStaff`: XP, levels, skill plans, burnout and morale, lessons and good days, then risk officers and at most one trade per trader per market day
-30. `awardItems`: counts what people went through, and hands out personal items, once per market day
-31. `updateRecruits`: recruits leave and arrive, once per market day
-32. `updateInsight`: people at work show more of themselves, and HR talks to someone, once per market day
-33. `runAutomation`: checks the rules by priority and places their orders
-34. `processUpkeep`: each account pays its salaries, rent, cleaners and gear upkeep from built-up dividends, then cash, then `upkeep.unpaid`
-35. `runFund`: the hedge fund pays fees and investors who leave, once per market day, and reports each quarter
-36. `runClients`: jobs for clients end, and clients come and go, once per market day
-37. `followPath`: notes which milestones and stages the firm has reached, once per market day
-38. `repayRescue`: a recovered firm pays back its rescue loan, once per market day
-39. `trackPace`: remembers what each person earns lately, for AFK mode, once per market day
+15. `runSavings`: what the player saves for leaves the list once it is done, and what they ticked is bought, once per market day
+16. `runBigOrders`: plants work on their big orders, and managers look for new ones, once per market day
+17. `findTalents`: training officers may find a talent among the workers, once per market day
+18. `runRegions`: leaders of regions trust the player more or less, once per market day, and now and then hire for vacant jobs and order lines and buildings
+19. `processBankruptcies`: closes companies that lost money for too long, once per market day
+20. `processFoundings`: new companies start, and good ones go public, once per market day
+21. `updateStakes`: stakes follow companies that went public or closed, once per market day
+22. `runScouting`: analysts bring companies that nobody knows, once per market day
+23. `publishReports`: companies whose turn it is report to investors, once per market day
+24. `updateMarket`: stock prices, then ETF prices from their constituents
+25. `processDividends`: builds up dividends, then pays cash or reinvests (DRIP)
+26. `runHousekeeping`: cleaners come and go, and the office gets cleaner or dirtier, once per market day
+27. `runSeating`: the office manager decides who sits together, once per market day
+28. `chooseFocus`: traders and analysts pick what they work on, once per market day
+29. `updateKnowledge`: traders and analysts learn about the industry they work in, once per market day
+30. `processStaff`: XP, levels, skill plans, burnout and morale, lessons and good days, then risk officers and at most one trade per trader per market day
+31. `awardItems`: counts what people went through, and hands out personal items, once per market day
+32. `updateRecruits`: recruits leave and arrive, once per market day
+33. `updateInsight`: people at work show more of themselves, and HR talks to someone, once per market day
+34. `runAutomation`: checks the rules by priority and places their orders
+35. `processUpkeep`: each account pays its salaries, rent, cleaners and gear upkeep from built-up dividends, then cash, then `upkeep.unpaid`
+36. `runFund`: the hedge fund pays fees and investors who leave, once per market day, and reports each quarter
+37. `runClients`: jobs for clients end, and clients come and go, once per market day
+38. `followPath`: notes which milestones and stages the firm has reached, once per market day
+39. `repayRescue`: a recovered firm pays back its rescue loan, once per market day
+40. `trackPace`: remembers what each person earns lately, for AFK mode, once per market day
 
 In AFK mode `runAfkTick` runs instead of all of these.
 
@@ -233,8 +236,20 @@ In AFK mode `runAfkTick` runs instead of all of these.
 - An account has its own cash, holdings, dividends, DRIP choices, debt and totals. Staff and automation rules name theirs in `accountId`.
 - `buyAsset`, `sellAsset` and `toggleDrip` take an account id and use the firm by default. The office, its gear and hiring belong to the firm.
 - `sellAsset` sells only what no trader looks after. Read the player's own part with `getFreeHolding`, never from `holdings`.
-- `reserve` is cash that nothing invests by itself. Whatever buys on its own reads `getInvestable(...).cash` in `reserve.ts`, never `account.cash`. Costs and the player's own purchases may use it. A reserve of 0 changes nothing. Not built yet: saving for one chosen upgrade (a third `unit` of `CashReserve`), and a reserve for the hedge fund in the UI (the engine has it for every account).
+- `reserve` is cash that nothing invests by itself. Whatever buys on its own reads `getInvestable(...).cash` in `reserve.ts`, never `account.cash`. Costs and the player's own purchases may use it. A reserve of 0 changes nothing. Not built yet: a reserve for the hedge fund in the UI (the engine has it for every account).
 - `getAccount` returns undefined for an unknown id. Never fall back to the firm, or money lands in the wrong pot.
+
+## Savings lists
+
+- Peter's rule: the player never adds up sums from several tabs. A share of the cash is a limit and never a target, and several of them together must leave the player what they save for.
+- `state.savings` holds one list per account, so the frame in `savings.ts` knows no world. `getInvestable` keeps back the cushion (`account.reserve`) and everything on the list. Whoever spends without asking reads `getSpendable` or `getInvestable`, never `account.cash`. Then they take their share of that, one after the other.
+- Workers, wages and other running costs may use the savings, and so may the player. Otherwise a long list would stop the factory.
+- A goal is a kind with a few arguments, such as a site and a number of lines. Its price is never saved. `GOAL_KINDS` says what it is and costs today, and null once it is done, so it leaves the list by itself. `GOAL_ACTIONS` in `actions.ts` buys it with the normal action.
+- `<SaveFor>` next to a button that buys puts it on the list. `runSavings` buys what the player ticked, in the order of the list.
+- To add something to save for, append an entry to both registries and a `<SaveFor>`. For another world, spread its goals into `GOAL_KINDS` and name its account in `LISTS` and its people in `SPENDERS` in `savingsView.ts`.
+- `companySpenders.ts` lists who may spend money of the company. Anyone new who does goes there too.
+- To remove it, delete the `savings...`, `goalKinds`, `companyGoals` and `companySpenders` files, `SavingsList.tsx`, `SaveFor.tsx`, the slice, the stage, the feature, the topic, the journal kind, and what the compiler then finds.
+- Not built yet: the list of the trading firm, saving only a part of the profit so that a long list does not hold staff back, and loans as a goal.
 
 ## Market model
 

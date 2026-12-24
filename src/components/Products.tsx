@@ -1,3 +1,4 @@
+import { SaveFor } from './SaveFor'
 import { setSiteProduct } from '../engine/actions'
 import type { SiteView } from '../engine/factoryView'
 import type { BranchView, Buyers } from '../engine/productsView'
@@ -123,6 +124,7 @@ export function SiteProduct({ site }: { site: SiteView }) {
                   Make this
                 </button>
               )}
+              <SaveFor world="company" kind="product" args={[site.id, product.goodId]} label={product.name.toLowerCase()} />
             </li>
           )
         })}

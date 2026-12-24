@@ -45,6 +45,7 @@ import {
 import { topicHint } from './hints'
 import { Meter } from './Meter'
 import { Products, SiteProduct } from './Products'
+import { SaveFor } from './SaveFor'
 import { Section } from './Section'
 
 const BUTTON = 'rounded border border-line px-3 py-1.5 text-xs tabular-nums hover:bg-raised'
@@ -370,6 +371,7 @@ function SiteCard({ site }: { site: SiteView }) {
                 {quantity === 'max' ? `Max (${site.maxBuy})` : `Buy ${quantity}`}
               </button>
             ))}
+            <SaveFor world="company" kind="lines" args={[site.id, 1]} label={`a line in ${site.name}`} />
           </div>
           <details className="text-xs">
             <summary className="cursor-pointer">
@@ -465,6 +467,19 @@ function Extension({ site, offers }: { site: SiteView; offers: SectionOffer[] })
       >
         Build {formatArea(area)} for {formatWholeMoney(cost)}
       </button>
+      <SaveFor
+        world="company"
+        kind="sections"
+        args={[site.id, count, way.crews]}
+        label={`${formatArea(area)} more for ${site.name}`}
+      />
+      <SaveFor
+        world="company"
+        kind="lines"
+        args={[site.id, lines]}
+        label="the lines for it"
+        texts={['Save for its lines', 'Its lines are on your savings list']}
+      />
     </div>
   )
   if (isFirst) return content
@@ -510,6 +525,7 @@ function Upgrade({ siteId, entry }: { siteId: number; entry: SiteUpgradeView }) 
           Add for {formatWholeMoney(cost)}
         </button>
       )}
+      <SaveFor world="company" kind="siteUpgrade" args={[siteId, id]} label={name} />
       {problem && <span className="text-muted">{problem}</span>}
     </li>
   )
@@ -634,6 +650,7 @@ function Freight({ freight }: { freight: FreightView }) {
               Found for {formatWholeMoney(firm.fee)}
             </ConfirmButton>
           )}
+          <SaveFor world="company" kind="logisticsFirm" args={[]} label="a logistics firm" />
         </div>
       </div>
       <div className="border-t border-line p-4 lg:border-t-0 lg:border-l">
