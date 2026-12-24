@@ -129,8 +129,8 @@ export const FIRM_POINTS: readonly MapPoint[] = [
     no: '1.7', topic: 'gems', is: 'game', wish: true, feature: 'hiddenGems', tab: 'market',
     review: {
       kind: 'click', phase: 'middle',
-      why: 'A find is gone after about two minutes. If you look at the other world, you miss it.',
-      fix: 'Give analysts a limit up to which they invest alone. Only larger finds ask you, and wait longer.',
+      why: 'A find waits ten minutes now, but you still have to answer every one of them.',
+      fix: 'Give analysts a limit up to which they invest alone. Only larger finds ask you.',
     },
   },
   { no: '1.7.1', name: 'What the analyst says', is: 'game', text: 'Reasons for and against. A weak analyst falls for companies that only look great.' },

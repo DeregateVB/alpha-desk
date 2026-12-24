@@ -64,6 +64,6 @@ export const WORLD_POINTS: readonly MapPoint[] = [
   { no: '4.6.4', name: 'Normal speed and pause', is: 'game', wish: true, text: 'Faster speeds exist only in dev mode.' },
   { no: '4.6.5', name: 'A game for months', is: 'planned', wish: true, text: 'Always something to work towards: one goal within the hour, one for the day, one for weeks. Several parts exist, the whole path does not.' },
   { no: '4.6.6', name: 'AFK mode with bonuses', is: 'idea', text: 'People or upgrades that make it earn more.' },
-  { no: '4.6.7', name: 'One pace for everything', is: 'building', wish: true, text: 'Five steps from seconds to many hours. Everything old and new picks one, so the game keeps one rhythm. Trades, events and building are done. The people of your company follow.', entries: listPace },
+  { no: '4.6.7', name: 'One pace for everything', is: 'building', wish: true, text: 'Five steps from seconds to many hours. Everything old and new picks one, so the game keeps one rhythm. Trades, events and your company are done. Parts of the trading firm follow.', entries: listPace },
   { no: '4.6.8', name: 'One scale for big prices', is: 'game', wish: true, text: 'Prices of goals come from one calculation and are nice round numbers. The next big goal costs about ten times as much. The trading firm and your company use it.' },
 ]
