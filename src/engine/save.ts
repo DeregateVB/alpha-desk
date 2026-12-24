@@ -171,7 +171,7 @@ import { isGoalKind } from './savings'
 import { getUsualSpending, LEADER_ROLE } from './regions'
 import { saveStorage } from './saveStorage'
 import { readLine } from './skillLines'
-import { cleanPlan, getUsualPlan } from './skillTree'
+import { cleanPlan, getSkillTree, getUsualPlan } from './skillTree'
 import { createStaffMember, isValidAssignment } from './staffMember'
 import { createInitialState, SAVE_VERSION } from './state'
 import { createWorkers } from './workforce'
@@ -423,7 +423,7 @@ function hydrateStaff(raw: unknown, accounts: Accounts, market: Market): StaffMe
       skills: hydrateSkills(saved.skills, fresh.role, fresh.skills),
       potential: hydratePotential(saved.potential),
       traits: readTraits(saved.traits, candidate),
-      ...cleanItems(saved.items, hydratePerks(saved.perks), fresh.role, level),
+      ...cleanItems(saved.items, hydratePerks(saved.perks).filter((id) => fitsTree(id, fresh.role)), fresh.role, level),
       feats: hydrateFeats(saved.feats),
       line: readLine(saved.line),
       skillPlan: readPlan(saved.skillPlan, { role: fresh.role, line: readLine(saved.line) }),
@@ -448,6 +448,10 @@ function hydrateStaff(raw: unknown, accounts: Accounts, market: Market): StaffMe
   }
   return cleanLessons([...staff.values()])
 }
+
+/** A step that has moved to the tree of another job gives its points back, so it must not count either. */
+const fitsTree = (id: string, role: string): boolean =>
+  !STEP_IDS.has(id) || getSkillTree(role).branches.some(({ steps }) => steps.some((step) => step.id === id))
 
 const hydratePerks = (raw: unknown): string[] =>
   [...new Set(Array.isArray(raw) ? raw : [])].filter(

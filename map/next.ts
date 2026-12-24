@@ -18,6 +18,7 @@ export const NEXT_STEPS: readonly NextStep[] = [
       { no: '1.3.16', todo: 'You can see why every trade was made, also a bad one.' },
       { no: '4.2', todo: 'Large events and downturns take their time. After that some of them ask you for a decision.' },
       { no: '2.1', todo: 'The same check of the pace for the company.' },
+      { no: '3.3.11', todo: 'Every stat of every person, what it does and where it comes from.' },
     ],
   },
   {
