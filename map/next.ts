@@ -16,7 +16,6 @@ export const NEXT_STEPS: readonly NextStep[] = [
     points: [
       { no: '4.2', todo: 'Some large events ask you for a decision while they last.' },
       { no: '2.1', todo: 'The same check of the pace for the company.' },
-      { no: '3.3.11', todo: 'Every stat of every person, what it does and where it comes from.' },
     ],
   },
   {

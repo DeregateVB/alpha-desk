@@ -370,6 +370,7 @@ function view(
     titles: { work: 'At work', person: 'The person', firm: bonusTitle },
     stats: views,
     known: getInsightShare(state, member.id),
+    proof: [],
   }
 }
 
