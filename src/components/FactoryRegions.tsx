@@ -69,7 +69,7 @@ function Materials({ construction: { priceChange, materials } }: { construction:
 }
 
 function Region({ region }: { region: RegionView }) {
-  const { name, description, isHome, bonuses, permits, leaderSeat, mind, decided } = region
+  const { name, description, isHome, bonuses, permits, leaderSeat, mind, managerSpending, decided } = region
   return (
     <div className="grid items-start gap-4 lg:grid-cols-2">
       <div className="flex min-w-0 flex-col gap-3 rounded border border-line bg-panel p-4 text-xs">
@@ -82,21 +82,27 @@ function Region({ region }: { region: RegionView }) {
         <ul className="flex min-w-0 flex-col gap-4">
           <Seat key={leaderSeat.slot} seat={leaderSeat} />
           {mind && <Wishes regionId={region.id} mind={mind} />}
-          {decided.length > 0 && (
-            <li className="rounded border border-line bg-panel p-4 text-xs">
-              <h4 className="mb-1 font-semibold">Decided lately</h4>
-              <ul className="flex flex-col gap-1 text-muted">
-                {decided.map(({ key, text }) => <li key={key}>{text}</li>)}
-              </ul>
-            </li>
-          )}
+          {decided.length > 0 && <li><Decided decided={decided} /></li>}
         </ul>
       ) : (
-        <p className="max-w-prose rounded border border-line bg-panel p-4 text-xs text-muted">
-          {isHome
-            ? 'You run this region yourself, and your main plant stands here. You pick every manager.'
-            : 'Build a plant here, then pick a leader for the region. The leader hires the teams and buys lines for all plants here, so you do not have to.'}
-        </p>
+        <div className="flex min-w-0 flex-col gap-4 text-xs">
+          <div className="flex flex-col gap-3 rounded border border-line bg-panel p-4">
+            <p className="max-w-prose text-muted">
+              {isHome
+                ? 'You run this region yourself, and your main plant stands here. You pick every manager.'
+                : 'Build a plant here, then pick a leader for the region. The leader hires the teams and orders lines and buildings for all plants here, so you do not have to.'}
+            </p>
+            {managerSpending && (
+              <>
+                <p className="max-w-prose">
+                  {managerSpending.managerName} can order lines and buildings here for you. A better manager chooses better.
+                </p>
+                <Spending regionId={region.id} value={managerSpending.value} options={managerSpending.options} />
+              </>
+            )}
+          </div>
+          {decided.length > 0 && <Decided decided={decided} />}
+        </div>
       )}
     </div>
   )
@@ -135,24 +141,40 @@ function Wishes({ regionId, mind }: { regionId: string; mind: MindView }) {
           ))}
         </ul>
       )}
-      <label className="flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3">
-        Cash of the company they may spend on lines at once
-        <select
-          value={spending}
-          onChange={(event) => {
-            const share = Number(event.target.value)
-            gameStore.dispatch((s) => setLeaderSpending(s, regionId, share))
-          }}
-          className="rounded border border-line bg-raised px-2 py-1.5"
-        >
-          {spendingOptions.map((share) => (
-            <option key={share} value={share}>{share === 0 ? 'Nothing' : formatPercent(share, 0)}</option>
-          ))}
-        </select>
-      </label>
+      <Spending regionId={regionId} value={spending} options={spendingOptions} />
     </li>
   )
 }
+
+/** How much of the cash someone may use for lines and buildings without asking. */
+function Spending({ regionId, value, options }: { regionId: string; value: number; options: readonly number[] }) {
+  return (
+    <label className="flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3">
+      Cash of the company they may spend on lines or buildings at once
+      <select
+        value={value}
+        onChange={(event) => {
+          const share = Number(event.target.value)
+          gameStore.dispatch((s) => setLeaderSpending(s, regionId, share))
+        }}
+        className="rounded border border-line bg-raised px-2 py-1.5"
+      >
+        {options.map((share) => (
+          <option key={share} value={share}>{share === 0 ? 'Nothing' : formatPercent(share, 0)}</option>
+        ))}
+      </select>
+    </label>
+  )
+}
+
+const Decided = ({ decided }: Pick<RegionView, 'decided'>) => (
+  <div className="rounded border border-line bg-panel p-4 text-xs">
+    <h4 className="mb-1 font-semibold">Decided lately</h4>
+    <ul className="flex flex-col gap-1 text-muted">
+      {decided.map(({ key, text }) => <li key={key}>{text}</li>)}
+    </ul>
+  </div>
+)
 
 function Permits({ regionId, permits }: { regionId: string; permits: RegionView['permits'] }) {
   return (

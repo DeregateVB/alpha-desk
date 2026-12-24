@@ -73,7 +73,7 @@ import { getSettingsError, renumber } from './automationRule'
 import { createCompany, getLastingProfit } from './company'
 import {
   getExtensionCost,
-  getFirstSections,
+  getLeastSections,
   getLineBuildDays,
   getPayableSections,
   getUpgradeCost,
@@ -149,7 +149,6 @@ import {
   getSlotRegion,
   getSlotRole,
   HOME_REGION,
-  LED_REGIONS,
 } from './regions'
 import { cleanPlan, findBranch, followPlan, forgetBranch, getNextSteps, getPointsIn, getResetCost, learnNext } from './skillTree'
 import { parseSave } from './save'
@@ -1009,8 +1008,7 @@ export function buildSections(state: GameState, siteId: number, quantity: TradeQ
   if (site.status === 'applied') return fail('The permit has not arrived yet.')
   const open = getOpenSections(site)
   if (open < 1) return fail('The permit does not allow more.')
-  const least =
-    getPlannedArea(site) > 0 ? 1 : getFirstSections(getSiteBranch(main.factory, site))
+  const least = getLeastSections(main, site)
   const count =
     quantity === 'max'
       ? Math.max(least, getPayableSections(state, main, site, getAccount(state, main.id)?.cash ?? 0))
@@ -1154,10 +1152,10 @@ function changeRegion(
   regionId: string,
   change: (region: RegionState) => RegionState | string,
 ): ActionResult {
-  const region = LED_REGIONS.find(({ id }) => id === regionId)
+  const region = REGIONS_BY_ID.get(regionId)
   if (!region) return fail('Unknown region.')
   return changeFactory(state, 0, (factory) => {
-    const changed = change(getRegionState(factory, region) ?? createRegionState())
+    const changed = change(getRegionState(factory, region) ?? createRegionState(region))
     return typeof changed === 'string'
       ? changed
       : { ...factory, regions: { ...factory.regions, [region.id]: changed } }

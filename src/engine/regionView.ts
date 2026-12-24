@@ -9,7 +9,9 @@ import { getFirstSections, getSectionDays, getSectionsCost, type Builder } from 
 import { getMainGood } from './goods'
 import { createMind, describeCharacter, getDeservedTrust, getTrustReasons, getWish } from './minds'
 import { viewSeat, type SeatView } from './plantView'
-import { getLeaderSlot, getRegionSites, getRegionState, HOME_REGION } from './regions'
+import { getLeaderSlot, getRegionSites, getRegionState, getUsualSpending, HOME_REGION } from './regions'
+import { getMainSite } from './plants'
+import { canDo } from './staffTasks'
 import { getFactoryBonuses, type BonusView } from './selectors'
 
 /** Derived values for the regions that the player's factory can be in. Only reads. */
@@ -29,7 +31,9 @@ export interface RegionView {
   leaderSeat: SeatView | null
   /** Null without a leader. */
   mind: MindView | null
-  /** What the leader decided lately and why, the newest first. */
+  /** At home: what the manager of the main plant may spend. Null without one, or where a leader decides. */
+  managerSpending: { managerName: string; value: number; options: readonly number[] } | null
+  /** What the leader or that manager decided lately and why, the newest first. */
   decided: { key: string; tick: number; text: string }[]
 }
 
@@ -135,6 +139,16 @@ function getMindView(factory: FactoryState, region: RegionDefinition): MindView 
   }
 }
 
+function getManagerSpending(
+  factory: FactoryState,
+  region: RegionDefinition,
+): RegionView['managerSpending'] {
+  const manager = getMainSite(factory)?.team.manager
+  if (!manager || !canDo(manager, 'growHome')) return null
+  const value = getRegionState(factory, region)?.spending ?? getUsualSpending(region)
+  return { managerName: manager.name, value, options: LEADER_SPENDING }
+}
+
 export const getRegionViews = (state: GameState, main: Builder, cash: number): RegionView[] => {
   const { factory } = main
   const product = getBranch(factory, getMainGood(main.company))
@@ -157,6 +171,7 @@ export const getRegionViews = (state: GameState, main: Builder, cash: number): R
       permits: getPermits(state, main, product, region, cash),
       leaderSeat: !isHome && open.length > 0 ? getLeaderSeat(state, factory, region, cash) : null,
       mind: isHome ? null : getMindView(factory, region),
+      managerSpending: isHome ? getManagerSpending(factory, region) : null,
       decided: state.journal
         .filter(({ kind, subjectId }) => LEADER_KINDS.has(kind) && subjectId === id)
         .slice(0, DECIDED_SHOWN)

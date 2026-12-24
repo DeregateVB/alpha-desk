@@ -605,8 +605,10 @@ export const LEADER_STRETCH = 0.85
 export const LEADER_REVIEW_DAYS = 30
 /** Lines that a leader thinks about buying at once, and the years in which they should pay off. */
 export const LEADER_LINE_STEPS: readonly number[] = [1, 2, 5, 10, 20]
+/** The same for sections of a site. */
+export const LEADER_SECTION_STEPS: readonly number[] = [2, 5, 10]
 export const LEADER_LINE_YEARS = 4
-/** Most of the company's cash that a leader may spend on lines at once. The player picks one. */
+/** Most of the company's cash that a leader may spend on lines or buildings at once. The player picks one. */
 export const LEADER_SPENDING: readonly number[] = [0, 0.1, 0.25, 0.5]
 export const USUAL_LEADER_SPENDING = 0.25
 /** How far the skill of someone else of the same grade can be off, and what one point does to the wage. */

@@ -40,7 +40,7 @@ import {
 import { getLastingProfit, getResults } from './company'
 import { getBottleneck, getCompanyEffects, type CompanyEffectSourceId } from './companyEffects'
 import { viewProduct, type QualityView } from './companyPage'
-import { getMoodReasons, getQuitRate, getSiteUpgrades } from './conditions'
+import { getMoodReasons, getQuitRate } from './conditions'
 import { DEPARTMENTS } from './departments'
 import {
   countAllLines,
@@ -59,7 +59,6 @@ import {
   getAreaUpkeep,
   getBuiltArea,
   getOpenSections,
-  getPlannedArea,
   getSiteSlots,
   getSiteTier,
 } from './factory'
@@ -73,7 +72,7 @@ import { getCompanySeats, getPlantViews, type PlantView, type SeatView } from '.
 import { findLine, getLineDemand } from './products'
 import { getBranchViews, getBuyers, type BranchView } from './productsView'
 import { getExtraResearch } from './research'
-import { getBuildingPrice, getMaterialSupplies, getExtensionCost, getFirstSections, getWorkDays, getUpgradeCost, type Builder } from './construction'
+import { getBuildingPrice, getMaterialSupplies, getExtension, getLeastSections, getWorkDays, getUpgradeCost, type Builder, type Extension } from './construction'
 import { getRegionViews, type RegionView } from './regionView'
 import { getRegion } from './regions'
 import { getFloat, getHeldShare, getScarcity } from './supply'
@@ -289,16 +288,11 @@ export interface SiteView {
 }
 
 /** An order for more sections, and what it could bring. */
-export interface SectionOffer {
+export interface SectionOffer extends Extension {
   count: number
-  area: number
-  cost: number
   /** Until all of it is finished, after what has been ordered before. */
   days: number
-  /** On top of today's, once it is finished. */
-  upkeepAnnual: number
-  /** How many more lines would fit, and their price. */
-  lines: number
+  /** The price of all lines that would fit. */
   linesCost: number
   /** With all of these lines busy, after all upkeep. */
   profitAnnual: number
@@ -650,28 +644,17 @@ function getSectionOffers(
   const { factory } = main
   const open = getOpenSections(site)
   if (open < 1) return []
-  const tier = getSiteTier(site)
-  const branch = getSiteBranch(factory, site)
-  const { line, netMargin } = branch
-  const planned = getPlannedArea(site)
-  const least = planned > 0 ? 1 : getFirstSections(branch)
+  const { line, netMargin } = getSiteBranch(factory, site)
+  const least = getLeastSections(main, site)
   const waiting = daysUntil(state, Math.max(state.tick, ...(site.sections ?? [])))
-  const upkeepShare = getSiteUpgrades(site).reduce((sum, upgrade) => sum + upgrade.upkeepShare, 1)
   const counts = new Set([least, ...ORDER_SIZES.filter((count) => count > least && count < open), open])
   return [...counts].map((count) => {
-    const area = count * SECTION_AREA
-    const cost = getExtensionCost(state, main, site, count)
-    const lines = getSiteSlots(factory, site, planned + area) - getSiteSlots(factory, site, planned)
-    const upkeepAnnual =
-      (getAreaUpkeep(tier, planned + area) - (planned > 0 ? getAreaUpkeep(tier, planned) : 0)) *
-      upkeepShare
+    const extension = getExtension(state, main, site, count)
+    const { cost, lines, upkeepAnnual } = extension
     return {
+      ...extension,
       count,
-      area,
-      cost,
       days: waiting + getWorkDays(state, main, site, count),
-      upkeepAnnual,
-      lines,
       linesCost: lines * line.cost,
       profitAnnual: lines * (line.revenueAnnual * netMargin - line.upkeepAnnual) - upkeepAnnual,
       canPay: cash >= cost,

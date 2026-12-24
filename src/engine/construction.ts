@@ -19,7 +19,14 @@ import type {
   SiteUpgrade,
 } from '../types/game'
 import { getSiteUpgrades } from './conditions'
-import { getOpenSections, getPlannedArea, getSiteBranch, getSiteTier } from './factory'
+import {
+  getAreaUpkeep,
+  getOpenSections,
+  getPlannedArea,
+  getSiteBranch,
+  getSiteSlots,
+  getSiteTier,
+} from './factory'
 import { getGoodPrice } from './goods'
 import { getFactoryModifiers } from './keyPeople'
 import { getShortage } from './productMarkets'
@@ -116,6 +123,43 @@ export const getUpgradeCost = (
 export const getFirstSections = ({ line }: ProductBranch): number =>
   Math.ceil(line.area / SECTION_AREA)
 
+export interface Extension {
+  /** In square meters. */
+  area: number
+  cost: number
+  /** On top of what the site costs with all that has been ordered. */
+  upkeepAnnual: number
+  /** How many more lines would fit. */
+  lines: number
+}
+
+/** What `count` more sections cost, and the room that they bring. */
+export function getExtension(
+  state: World,
+  builder: Builder,
+  site: FactorySite,
+  count: number,
+): Extension {
+  const tier = getSiteTier(site)
+  const area = count * SECTION_AREA
+  const planned = getPlannedArea(site)
+  const before = planned > 0 ? getAreaUpkeep(tier, planned) : 0
+  return {
+    area,
+    cost: getExtensionCost(state, builder, site, count),
+    upkeepAnnual:
+      (getAreaUpkeep(tier, planned + area) - before) *
+      getSiteUpgrades(site).reduce((sum, { upkeepShare }) => sum + upkeepShare, 1),
+    lines:
+      getSiteSlots(builder.factory, site, planned + area) -
+      getSiteSlots(builder.factory, site, planned),
+  }
+}
+
+/** The smallest order that is possible now. */
+export const getLeastSections = ({ factory }: Builder, site: FactorySite): number =>
+  getPlannedArea(site) > 0 ? 1 : getFirstSections(getSiteBranch(factory, site))
+
 /** How many more sections this much cash pays for, within what the permit allows. */
 export function getPayableSections(
   state: World,
@@ -145,7 +189,7 @@ export function getWorkDays(
   site: FactorySite,
   count: number,
 ): number {
-  const first = getPlannedArea(site) > 0 ? 1 : getFirstSections(getSiteBranch(builder.factory, site))
+  const first = getLeastSections(builder, site)
   return getSectionDays(state, builder, getSiteTier(site)) * Math.max(1, count - first + 1)
 }
 

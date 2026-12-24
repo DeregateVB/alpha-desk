@@ -4,20 +4,20 @@ import { BUILDING_MATERIALS } from '../src/data/construction'
 import { GOODS_BY_ID } from '../src/data/goods'
 import { MANAGER_CANDIDATES } from '../src/data/managers'
 import { REGIONS } from '../src/data/regions'
-import { applyForPermit, buildSections, buyLines, foundCompany } from '../src/engine/actions'
+import { applyForPermit, buildSections, buyLines, foundCompany, setLeaderSpending } from '../src/engine/actions'
 import {
   getBuildingPrice,
   getLineBuildDays,
   getSectionDays,
   getSectionsCost,
 } from '../src/engine/construction'
-import { getBuiltArea, getFactoryCosts, getMainCompany, getSiteBranch, getSiteSlots } from '../src/engine/factory'
+import { getBuiltArea, getFactoryCosts, getPlannedArea, getMainCompany, getSiteBranch, getSiteSlots } from '../src/engine/factory'
 import { getFactoryView } from '../src/engine/factoryView'
 import { createKeyPerson } from '../src/engine/keyPeople'
 import { parseSave } from '../src/engine/save'
 import { createInitialState } from '../src/engine/state'
 import type { FactoryState, GameState, GoodState, KeyPerson } from '../src/types/game'
-import { unwrap } from '../balance/setups'
+import { createTestFactory, unwrap } from '../balance/setups'
 import { runDays } from './helpers'
 
 const [workshop] = SITE_TIERS
@@ -213,5 +213,52 @@ describe('building in sections', () => {
     expect(getBuiltArea(site(old('open')))).toBe(hall.area)
     expect(getBuiltArea(site(old('building')))).toBe(0)
     expect(getBuiltArea(site(runDays(old('building'), 6)))).toBe(hall.area)
+  })
+})
+
+describe('a plant that grows by itself', () => {
+  /** A busy hall with a few sections, a manager and money. */
+  const start = (spending: number) => {
+    let state = createTestFactory(5, {
+      industryId: 'car-parts', lines: 8, tierId: 'hall', managerId: 'manager-raul', budget: 0,
+    })
+    const { id, company, factory } = main(state)
+    const sites = factory.sites.map((site) => ({ ...site, area: 2_000, sections: [] }))
+    const demandAnnual = company.demandAnnual * 4
+    state = {
+      ...state,
+      companies: { ...state.companies, [id]: { ...company, demandAnnual, factory: { ...factory, sites } } },
+      accounts: { ...state.accounts, [id]: { ...state.accounts[id]!, cash: 3e7 } },
+    }
+    return spending > 0 ? unwrap(setLeaderSpending(state, 'home', spending)) : state
+  }
+  const planned = (state: GameState) => getPlannedArea(main(state).factory.sites[0]!)
+
+  it('needs the permission of the player', () => {
+    expect(planned(runDays(start(0), 100))).toBe(2_000)
+  })
+
+  it('orders buildings and lines while customers wait, and says why', () => {
+    const later = runDays(start(0.5), 200)
+    expect(planned(later)).toBeGreaterThan(2_000)
+    expect(later.journal.some(({ label }) => label.includes('m² more'))).toBe(true)
+    const home = getFactoryView(later)?.regions.find(({ isHome }) => isHome)
+    expect(home?.managerSpending?.value).toBe(0.5)
+    expect(home?.decided.length).toBeGreaterThan(0)
+    const loaded = parseSave(JSON.stringify(later))
+    expect(loaded && main(loaded).factory.regions).toEqual(main(later).factory.regions)
+  })
+
+  it('fills the empty space before it builds more', () => {
+    const state = start(0.5)
+    const { id, company, factory } = main(state)
+    const sites = factory.sites.map((site) => ({ ...site, tierId: 'plant', area: 20_000 }))
+    const roomy = {
+      ...state,
+      companies: { ...state.companies, [id]: { ...company, demandAnnual: company.revenueAnnual, factory: { ...factory, sites } } },
+    }
+    const later = runDays(roomy, 60)
+    expect(planned(later)).toBe(20_000)
+    expect(main(later).factory.sites[0]!.building.length + main(later).factory.sites[0]!.lines).toBeGreaterThan(8)
   })
 })

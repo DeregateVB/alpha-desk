@@ -60,7 +60,7 @@ export const STAFF_TYPES: Readonly<Record<string, StaffType>> = {
     place: 'factory',
     better: 'Growing without trouble, and covering jobs that are empty.',
     worse: 'Each covered job, next to someone who does nothing else.',
-    tasks: ['bigOrder'],
+    tasks: ['bigOrder', 'growHome'],
   },
   leader: {
     name: 'Regional leader',
@@ -231,7 +231,13 @@ export const STAFF_TASKS: Readonly<Record<StaffTaskId, StaffTask>> = {
   },
   orderLines: {
     name: 'Order lines alone',
-    description: 'Buys lines for a region with the money you allow.',
+    description: 'Orders lines and buildings for a region with the money you allow.',
+    feeds: 'output',
+    isSpecial: true,
+  },
+  growHome: {
+    name: 'Grow the home plants',
+    description: 'The manager of your main plant orders lines and buildings at home, if you allow money for it.',
     feeds: 'output',
     isSpecial: true,
   },

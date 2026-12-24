@@ -170,6 +170,7 @@ export const COMPANY = {
     more: [
       'The first building is large enough for one line, however large that is.',
       'You can order as much as you like at once. The crews of a site build one part after the other.',
+      'The manager of your main plant can order lines and buildings for you, if you allow money for it under "Regions and new sites".',
       'Empty space costs upkeep and brings nothing. Too little space makes customers wait.',
     ],
     sums: [

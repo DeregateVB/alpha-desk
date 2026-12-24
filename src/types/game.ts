@@ -572,7 +572,7 @@ export interface RegionState {
   reviewTick: number
   /** Their own luck. Null until the first decision. */
   rngState: number | null
-  /** Most of the company's cash that the leader may spend on lines at once. */
+  /** Most of the company's cash that the leader may spend on lines or buildings at once. At home it is the manager of the main plant. */
   spending: number
 }
 
@@ -1303,6 +1303,7 @@ export type StaffTaskId =
   | 'findTalent'
   | 'fillJobs'
   | 'orderLines'
+  | 'growHome'
   | VisitTaskId
   | 'pickTeam'
   | 'spendExtra'
