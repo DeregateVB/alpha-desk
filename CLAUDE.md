@@ -88,6 +88,7 @@ Engine functions are pure: they return a new state and never mutate the one they
 | `src/engine/investors.ts` | Reports, public figures and what investors expect |
 | `src/engine/companyEffects.ts` | Combines everything that makes a company run better or worse |
 | `src/engine/startup.ts`, `startupStage.ts`, `startupView.ts`, `helpers.ts` | The garage and the workshop, before the player's company has a factory: what it can make, what happens each day, derived values, and who offers to help |
+| `src/engine/road.ts`, `companyRoad.ts` | The next goal for beginners, and the steps of the company |
 | `src/engine/factory.ts`, `factoryStage.ts` | Sites, lines, managers and loans, and what happens to them each day |
 | `src/engine/bigOrders.ts` | Big orders of single customers, and extra shifts to finish them in time |
 | `src/engine/talents.ts` | Workers who turn out to be made for a job in the team |
@@ -345,7 +346,15 @@ Every company runs on the same model: the player's own, a subsidiary, a supplier
 - Tabs with `needsFactory` stay away until the first hall.
 - The `garage` scenario checks that it takes about an hour, less with a plan, and that the factory after it earns money. `foundCompany` still starts a factory at once, for the balance tool, the tests, and while the feature is off.
 - To remove it, delete the four files, `src/data/startup.ts`, `Startup.tsx`, its part of `Founding.tsx`, the slice, the stage, the actions, the scenario with `startupPlayers.ts`, the feature, the four topics, the journal kind and what the compiler then finds.
-- Not built yet: the road for beginners (map 2.1.5.4), letting a helper go, regular customers, things of the workshop on the savings list (`GOAL_KINDS`), and born perks that count in the workshop.
+- Not built yet: letting a helper go, regular customers, things of the workshop on the savings list (`GOAL_KINDS`), and born perks that count in the workshop.
+
+**Road for beginners.** Peter's rule: the player sees light at the end of the tunnel and meets one thing after the other, but is never forced into a path. So the road ends after the beginning.
+
+- `road.ts` knows no world. `ROADS` gives a world its list of steps, and `RoadCard` shows the first one after the last that is done, with the one behind it. So whoever goes ahead passes steps, and an older game with a factory never sees them.
+- `isDone` reads the game, so only the wish to hide the road is saved (`hiddenRoads`). It must stay true, or a later step has to cover it.
+- Nothing may wait for a step or reward it, or the road becomes a chore.
+- To give the trading firm one, write its steps in a file of their own and add it to `ROADS`.
+- To remove it, delete the two files, `RoadCard.tsx`, the slice, the action, the feature, the topic and the test.
 
 **Products and branches.** An industry can have `branches`: products that the company adds or drops at any time, such as five kinds of computers. All others have one product, and the same code runs for them.
 

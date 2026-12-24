@@ -35,7 +35,7 @@ export const NEXT_STEPS: readonly NextStep[] = [
     goal: 'Both paths are fun from zero. There is always a next goal, and you never get stuck.',
     points: [
       { no: '1.1', todo: 'Play the trading firm from the start like a new player, and fix what is in the way.' },
-      { no: '2.1.5.4', todo: 'A road for beginners from the garage to the first hall, which only suggests.' },
+      { no: '1.1', todo: 'The road for beginners in the trading firm, too.' },
       { no: '2.1', todo: 'The same for the company.' },
     ],
   },

@@ -1044,6 +1044,8 @@ export interface GameState {
   automation: AutomationState
   /** The report for a player who comes back. */
   briefing: BriefingState
+  /** Worlds whose road the player does not want to see. See `road.ts`. */
+  hiddenRoads: readonly string[]
   /** What goes on while the player is away. */
   afk: AfkState
 }

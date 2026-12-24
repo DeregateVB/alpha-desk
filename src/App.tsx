@@ -8,6 +8,7 @@ import { HintLayer } from './components/HintLayer'
 import { JustHappened } from './components/JustHappened'
 import { NewsTicker } from './components/NewsTicker'
 import { RescueBanner } from './components/RescueBanner'
+import { RoadCard } from './components/RoadCard'
 import { SavingsList } from './components/SavingsList'
 import { SCREENS } from './components/screens'
 import { TopHud } from './components/TopHud'
@@ -63,6 +64,7 @@ export function App() {
       <div className="mx-auto max-w-7xl px-4 pb-10">
         <NewsTicker snapshot={snapshot} onOpen={() => openTab('news')} />
         <JustHappened snapshot={snapshot} world={world} onOpenTab={openTab} />
+        <RoadCard snapshot={snapshot} world={world} tab={active?.id} onOpenTab={openTab} />
         <SavingsList snapshot={snapshot} world={world} />
         {world === 'firm' && (
           <>

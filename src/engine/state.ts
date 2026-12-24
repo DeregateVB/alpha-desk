@@ -60,6 +60,7 @@ export function createInitialState(seed: number = Date.now()): GameState {
     firmPath: createFirmPath(),
     clients: createClients(seed),
     startup: null,
+    hiddenRoads: [],
     focus: createFocus(seed),
     knowledge: createKnowledge(),
     scouting: createScouting(seed),

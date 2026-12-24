@@ -25,6 +25,7 @@ import {
   STARTUP_CASH,
   STARTUP_KNOWN,
 } from '../data/config'
+import type { WorldId } from '../data/tabs'
 import { STARTUP_CUSTOMERS, STARTUP_PLACES, STARTUP_TOOLS } from '../data/startup'
 import { CLIENT_TYPES_BY_ID } from '../data/clients'
 import { EQUIPMENT_BY_ID } from '../data/equipment'
@@ -946,6 +947,14 @@ function changeRule(
 
 const setRules = (state: GameState, rules: readonly AutomationRule[]): ActionResult =>
   ok({ ...state, automation: { ...state.automation, rules: renumber(rules) } })
+
+// The road into the game ----------------------------------------------------------
+
+/** Hides the next goal of a world, or shows it again. */
+export function setRoadHidden(state: GameState, world: WorldId, isHidden: boolean): ActionResult {
+  const others = state.hiddenRoads.filter((id) => id !== world)
+  return ok({ ...state, hiddenRoads: isHidden ? [...others, world] : others })
+}
 
 // The small beginning ------------------------------------------------------------
 
