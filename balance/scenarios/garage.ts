@@ -1,10 +1,9 @@
 import { openGarage } from '../../src/engine/actions'
 import { getHelpers } from '../../src/engine/helpers'
-import { createInitialState } from '../../src/engine/state'
 import { beats, staysWithin } from '../checks'
 import { factoryProfit, minutesToHall, minutesToWorkshop } from '../measures'
 import { fillKeyPosts, growFactory, hireFactoryManager, withHabits } from '../players'
-import { unwrap } from '../setups'
+import { unwrap, startGame } from '../setups'
 import { buyBest, buyCheapest, onlyMove, pickCustomers } from '../startupPlayers'
 import type { Player, Scenario, Variant } from '../types'
 
@@ -12,7 +11,7 @@ const createVariant = (id: string, label: string, industryId: string, ...habits:
   id,
   label,
   create: (seed) => {
-    const state = createInitialState(seed)
+    const state = startGame(seed)
     const helpers = getHelpers(state)
     return unwrap(openGarage(state, industryId, 'Brightline', helpers[seed % helpers.length]?.id ?? ''))
   },

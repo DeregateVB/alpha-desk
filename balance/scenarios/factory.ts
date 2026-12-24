@@ -2,17 +2,16 @@ import { INDUSTRIES } from '../../src/data/industries'
 import { MANAGER_GRADES } from '../../src/data/managers'
 import { foundCompany } from '../../src/engine/actions'
 import { hireManager } from '../grades'
-import { createInitialState } from '../../src/engine/state'
 import { staysWithin } from '../checks'
 import { factoryCash, factoryLines, factoryProfit, yearsToListing } from '../measures'
 import { fillKeyPosts, growFactory, hireFactoryManager, withHabits } from '../players'
-import { unwrap } from '../setups'
+import { unwrap, startGame } from '../setups'
 import type { Player, Scenario, Variant } from '../types'
 
 const createVariant = (id: string, label: string, industryId: string, player: Player): Variant => ({
   id,
   label,
-  create: (seed) => unwrap(foundCompany(createInitialState(seed), industryId, label)),
+  create: (seed) => unwrap(foundCompany(startGame(seed), industryId, label)),
   player,
 })
 

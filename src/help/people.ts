@@ -358,7 +358,8 @@ export const PEOPLE = {
     needs: 'feature:skillTrees',
     short: 'Decides how someone works. Levels bring points, and each branch is best in another situation.',
     more: [
-      'Everyone starts with a plan that suits most people, so no point waits for you. Change it for one person, or for everyone in the same job.',
+      'You spend the points yourself. If you would rather not, tick "Learns on their own" for one person, or for everyone you hire from now on. They start with branches that suit most people, and you can pick others.',
+      'Leaders and the heads of subsidiaries plan for the people they hire.',
       'At some steps a person can only take one of two ways. A plan lets them choose, or you teach them the one you want.',
       'You can reset a branch to get its points back, but that is expensive.',
     ],

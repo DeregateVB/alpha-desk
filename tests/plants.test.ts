@@ -12,7 +12,7 @@ import { createTeam, getDutyHolder, getMainSite, getPlantLead } from '../src/eng
 import { migrateSave } from '../src/engine/save'
 import { getSkillTree } from '../src/engine/skillTree'
 import { createTestFactory } from '../balance/setups'
-import type { FactoryState, GameState } from '../src/types/game'
+import type { FactoryState, GameState, KeyPerson } from '../src/types/game'
 import { runDays } from './helpers'
 
 const unwrap = (result: ActionResult): GameState => {
@@ -153,7 +153,13 @@ test('in an older save the one team moves to the largest plant', () => {
   const loaded = migrateSave(copy)
   if (!loaded) throw new Error('No save')
   expect(getMainSite(main(loaded).factory)?.id).toBe(2)
-  expect(siteOf(loaded, 2).team).toEqual(siteOf(state, 1).team)
+  // Nobody picked their plan, so their points wait for the player from now on.
+  const byHand = (person: KeyPerson) => ({ ...person, skillPlan: [] })
+  const { manager, keyPeople } = siteOf(state, 1).team
+  expect(siteOf(loaded, 2).team).toEqual({
+    manager: manager && byHand(manager),
+    keyPeople: Object.fromEntries(Object.entries(keyPeople).map(([id, person]) => [id, byHand(person)])),
+  })
   expect(siteOf(loaded, 1).team).toEqual(createTeam())
   expect(Object.keys(main(loaded).factory.keyPeople)).toEqual(['training'])
 })

@@ -26,11 +26,14 @@ export function unwrap(result: ActionResult): GameState {
   return result.state
 }
 
+/** A new game in which everyone who gets hired learns on their own, because these players never pick a skill. */
+export const startGame = (seed: number): GameState => ({ ...createInitialState(seed), newLearnAlone: true })
+
 export const withCash = (state: GameState, cash: number): GameState =>
   setAccount(state, { ...state.accounts.firm, cash })
 
 export const createGame = (seed: number, cash: number): GameState =>
-  withCash(createInitialState(seed), cash)
+  withCash(startGame(seed), cash)
 
 /** Someone with the same level in every skill and no traits, who works for free. */
 export function createTestPerson(role: StaffRole, skill: number): StaffMember {
@@ -92,7 +95,7 @@ export interface TestFactory {
 
 /** A company with enough lines and customers from the first day. It still has to hire workers. */
 export function createTestFactory(seed: number, test: TestFactory): GameState {
-  let state = unwrap(foundCompany(createInitialState(seed), test.industryId, 'Brightline'))
+  let state = unwrap(foundCompany(startGame(seed), test.industryId, 'Brightline'))
   const main = getMainCompany(state)
   if (!main) return state
   const { lines, tierId } = test

@@ -72,6 +72,7 @@ export function StaffCard({ member, options }: StaffCardProps) {
             <div className="text-xs text-amber">{member.personalItems.inUse.join(', ')}</div>
           )}
           <div className={`text-xs ${status.className}`}>{status.text}</div>
+          {member.canLearn && <div className="text-xs text-amber">Skill points to spend</div>}
         </div>
         <div className="flex shrink-0 gap-2">
           <StatsButton name={member.name} read={(state, more) => getStatsView(state, member.id, more)} className={BUTTON} />

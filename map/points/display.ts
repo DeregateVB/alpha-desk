@@ -11,6 +11,7 @@ export const DISPLAY_POINTS: readonly MapPoint[] = [
   { no: '5.1.3', name: 'Tidy look', is: 'planned', wish: true, text: 'A first simple style, then cleaning up every screen. Waits for later on purpose.' },
   { no: '5.1.4', name: 'Pictures', is: 'planned', wish: true, text: 'Made with AI. There is a place for every picture already.' },
   { no: '5.1.5', name: 'New parts appear one after another', is: 'planned', wish: true, text: 'Instead of all tabs in the first minute, so that nobody is overwhelmed.' },
+  { no: '5.1.6', name: 'Less scrolling, on every screen', is: 'planned', wish: true, text: 'A person fits on one or two screens instead of six. It uses the width of a small laptop or a big monitor, and still works on a phone.' },
 
   { no: '5.2', name: 'Understanding the game', is: 'game', wish: true, topic: 'start' },
   { no: '5.2.1', name: 'Hints', is: 'game', wish: true, text: 'Point at a word, or tap it, and it is explained.' },

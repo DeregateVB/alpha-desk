@@ -162,7 +162,7 @@ import {
   getSlotRole,
   HOME_REGION,
 } from './regions'
-import { getUsualPlan, cleanPlan, findBranch, followPlan, forgetBranch, getNextSteps, getPointsIn, getResetCost, learnNext } from './skillTree'
+import { getFirstPlan, cleanPlan, findBranch, followPlan, forgetBranch, getNextSteps, getPointsIn, getResetCost, learnNext } from './skillTree'
 import { parseSave } from './save'
 import { withOfferedSpeed } from './devMode'
 import { applyRescue, getRescueOffer } from './rescue'
@@ -366,7 +366,7 @@ export function hireStaff(state: GameState, candidateId: string): ActionResult {
   if (!paid.ok) return paid
   const person = {
     ...createStaffMember(candidate),
-    skillPlan: state.skillPlans[candidate.role] ?? getUsualPlan({ role: candidate.role, line: null }),
+    skillPlan: getFirstPlan(state, candidate.role),
   }
   const next = removeRecruit({ ...paid.state, staff: [...state.staff, person] }, candidate.id)
   return ok(record(next, { kind: 'hired', subjectId: candidate.id, label: candidate.name }))
@@ -665,6 +665,10 @@ export function setSkillPlan(state: GameState, staffId: string, plan: SkillPlan)
     followPlan({ ...member, skillPlan: cleanPlan(plan, member) }),
   )
 }
+
+/** Whether people that the player hires from now on spend their skill points on their own. */
+export const setNewLearnAlone = (state: GameState, learnAlone: boolean): ActionResult =>
+  ok({ ...state, newLearnAlone: learnAlone })
 
 /** Gives everyone of a role the same plan, and all who are hired later. */
 export function setRoleSkillPlan(state: GameState, role: StaffRole, plan: SkillPlan): ActionResult {
@@ -1428,7 +1432,7 @@ function employ(state: GameState, slot: string, personId: string, siteId?: numbe
   if (!person) return fail('Unknown candidate.')
   const role = getSlotRole(slot)
   return changeFactory(state, getKeyHireCost(person, role), (factory) =>
-    setKeyPerson(factory, slot, siteId, createKeyPerson(person, role)),
+    setKeyPerson(factory, slot, siteId, { ...createKeyPerson(person, role), skillPlan: getFirstPlan(state, role) }),
   )
 }
 
@@ -1700,7 +1704,7 @@ export function hireCeo(state: GameState, id: CompanyId, personId: string): Acti
   if (employer) return fail(`${candidate.name} already runs ${employer.company.name}.`)
   const { boldness, ...profile } = candidate
   return changeCeo(state, id, getKeyHireCost(candidate, CEO_ROLE), () => ({
-    ceo: createKeyPerson(profile, CEO_ROLE),
+    ceo: { ...createKeyPerson(profile, CEO_ROLE), skillPlan: getFirstPlan(state, CEO_ROLE) },
     boldness,
   }))
 }
@@ -1724,7 +1728,7 @@ export function sendAsCeo(
       ...person,
       role: CEO_ROLE,
       perks: [],
-      skillPlan: getUsualPlan({ role: CEO_ROLE, line: null }),
+      skillPlan: getFirstPlan(state, CEO_ROLE),
       line: null,
     }),
     boldness: 0.5,

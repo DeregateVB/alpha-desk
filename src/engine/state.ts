@@ -25,7 +25,7 @@ import { createScouting } from './scouting'
 import { createMoments } from './moments'
 import { createTips } from './tips'
 
-export const SAVE_VERSION = 7
+export const SAVE_VERSION = 8
 
 /** A fresh game. Also supplies defaults for anything an older save lacks. */
 export function createInitialState(seed: number = Date.now()): GameState {
@@ -52,6 +52,7 @@ export function createInitialState(seed: number = Date.now()): GameState {
     staff: [],
     recruits: createRecruits(seed, 0),
     skillPlans: {},
+    newLearnAlone: false,
     rescue: null,
     fund: null,
     desk: createDeskState(),

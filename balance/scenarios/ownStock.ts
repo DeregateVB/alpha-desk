@@ -1,6 +1,5 @@
 import { STARTING_CASH } from '../../src/data/config'
 import { foundCompany } from '../../src/engine/actions'
-import { createInitialState } from '../../src/engine/state'
 import { beats } from '../checks'
 import { factoryProfit, returnPerYear, worth, yearsToListing } from '../measures'
 import {
@@ -12,7 +11,7 @@ import {
   listCompany,
   withHabits,
 } from '../players'
-import { createGame, createTestPerson, unwrap, withCash, withStaff } from '../setups'
+import { createGame, createTestPerson, unwrap, withCash, withStaff, startGame } from '../setups'
 import type { Player, Scenario, Variant } from '../types'
 
 const FLOAT_SHARE = 0.25
@@ -24,7 +23,7 @@ const createVariant = (id: string, label: string, cash: number, invest: Player):
   id,
   label,
   create: (seed) =>
-    withCash(unwrap(foundCompany(createInitialState(seed), 'car-parts', 'Brightline')), cash),
+    withCash(unwrap(foundCompany(startGame(seed), 'car-parts', 'Brightline')), cash),
   player: withHabits(runCompany, invest),
 })
 

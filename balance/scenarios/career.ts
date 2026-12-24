@@ -1,6 +1,5 @@
 import { STARTING_CASH } from '../../src/data/config'
 import { OFFICE_TIERS } from '../../src/data/offices'
-import { createInitialState } from '../../src/engine/state'
 import { beats, isReached, staysWithin } from '../checks'
 import { daysInDebt, reachOffice, teamSize, worth } from '../measures'
 import {
@@ -11,12 +10,13 @@ import {
   saveForOffice,
   withHabits,
 } from '../players'
+import { startGame } from '../setups'
 import type { Player, Scenario, Variant } from '../types'
 
 const createVariant = (id: string, label: string, player?: Player): Variant => ({
   id,
   label,
-  create: createInitialState,
+  create: startGame,
   player,
 })
 
