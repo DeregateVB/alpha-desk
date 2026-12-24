@@ -111,17 +111,20 @@ test('an account without money cannot fall back on the firm', () => {
 })
 
 test('an event hits its sector, lasts and lowers the business for good', { timeout: 60_000 }, () => {
-  const average = (change: (state: GameState) => GameState, id: string) => {
-    let sum = 0
+  const hit = (s: GameState) => startEvent(s, 'sector-slump', { reach: 'sector', sector: 'Energy' })
+  // Both stocks are read from the same games, because these take long.
+  const average = (change: (state: GameState) => GameState) => {
+    const sums = { helio: 0, mercy: 0 }
     for (let seed = 1; seed <= 60; seed++) {
       const state = runDays(change(createInitialState(seed)), 20)
-      sum += Math.log((state.assets[id]?.price ?? 0) / stock(id).basePrice)
+      sums.helio += Math.log((state.assets.helio?.price ?? 0) / stock('helio').basePrice) / 60
+      sums.mercy += Math.log((state.assets.mercy?.price ?? 0) / stock('mercy').basePrice) / 60
     }
-    return sum / 60
+    return sums
   }
-  const hit = (s: GameState) => startEvent(s, 'sector-slump', { reach: 'sector', sector: 'Energy' })
-  expect(average(hit, 'helio') - average((s) => s, 'helio')).toBeLessThan(-0.25)
-  expect(Math.abs(average(hit, 'mercy') - average((s) => s, 'mercy'))).toBeLessThan(0.02)
+  const [slump, normal] = [average(hit), average((s) => s)]
+  expect(slump.helio - normal.helio).toBeLessThan(-0.25)
+  expect(Math.abs(slump.mercy - normal.mercy)).toBeLessThan(0.02)
 
   const after = runDays(hit(createInitialState(1)), 21)
   expect(after.events.active.some((e) => e.eventId === 'sector-slump')).toBe(false)
