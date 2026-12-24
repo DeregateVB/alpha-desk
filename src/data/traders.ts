@@ -107,7 +107,7 @@ export const INTERN_STORIES: Readonly<Record<string, readonly string[]>> = {
   ],
   'intern-milan-kovar': [
     'Reads every paper on the train. Has an opinion on everything, and some of them are right.',
-    'Travelled for a year and asked everyone what things cost.',
+    'Travelled the world and asked everyone what things cost.',
     'Listens to the news in four languages. Always knows what people worry about.',
   ],
   'intern-noor-haddad': [
