@@ -127,6 +127,9 @@ export function updateBrands(state: GameState, _dt: number, _mods: GameModifiers
   let chance = forkRng((state.rngState ^ 0x62726e64) >>> 0).own
   const companies: GameState['companies'] = {}
   for (const [index, [id, company]] of Object.entries(state.companies).entries()) {
+    // Each has luck of its own, or the player's company would change that of all behind it.
+    const luck = forkRng(chance)
+    chance = luck.rngState
     const before = getBrand(company)
     let { effort } = before
     const { leader } = company
@@ -136,8 +139,7 @@ export function updateBrands(state: GameState, _dt: number, _mods: GameModifiers
       BRAND_KINDS[getBrandKind(company)].marketing &&
       getControl(state.companies, id) !== 'main'
     ) {
-      const decision = decide(chance, getMarketingOptions(company, state.goods), leader.skill)
-      chance = decision.rngState
+      const decision = decide(luck.own, getMarketingOptions(company, state.goods), leader.skill)
       effort = decision.picked?.choice ?? effort
     }
     const gap = getDeservedBrand(company, state.goods) - before.level
