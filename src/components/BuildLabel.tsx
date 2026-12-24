@@ -1,19 +1,30 @@
+import { useState } from 'react'
+import { ChangelogWindow } from './ChangelogWindow'
 import { hint } from './hints'
+
 /** Filled in by `vite.config.ts` while the game is built. */
 declare const __BUILD_INFO__: import('../../buildInfo').BuildInfo
 
 const { version, updatedAt } = __BUILD_INFO__
 
 const SHORT = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
-const FULL = new Intl.DateTimeFormat('en-GB', { dateStyle: 'full', timeStyle: 'long' })
 
-/** Which version this is, and when it was finished, in the player's own time zone. */
+/** Which version this is, and when it was finished, in the player's own time zone. Opens the changelog. */
 export function BuildLabel() {
-  const date = updatedAt === null ? null : new Date(updatedAt)
+  const [isOpen, setOpen] = useState(false)
   return (
-    <p className="text-xs text-muted" {...hint(date ? `Last updated ${FULL.format(date)}` : undefined)}>
-      {version && <span className="block">Version {version}</span>}
-      {date && <span className="block">Updated {SHORT.format(date)}</span>}
-    </p>
+    <>
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        className="group text-left text-xs text-muted"
+        {...hint('Shows what changed in each version')}
+      >
+        {version && <span className="block">Version {version}</span>}
+        {updatedAt && <span className="block">Updated {SHORT.format(new Date(updatedAt))}</span>}
+        <span className="block text-amber group-hover:underline">What’s new</span>
+      </button>
+      {isOpen && <ChangelogWindow facts={__BUILD_INFO__} onClose={() => setOpen(false)} />}
+    </>
   )
 }

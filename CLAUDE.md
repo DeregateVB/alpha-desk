@@ -148,6 +148,7 @@ Engine functions are pure: they return a new state and never mutate the one they
 | `tests/` | Vitest. `content.test.ts` checks every registry |
 | `balance/` | Balance tool for developers. Never part of the game |
 | `desktop/` | The Windows app around the web build. Never part of the game |
+| `src/changelog/` | What changed for the player, one file per change. See "Changelog" |
 | `src/help/` | What the hints and the wiki say. One file per group, and `index.ts` is the list |
 | `src/components/` | UI. `Sprite.tsx` is the only way to show a game image |
 
@@ -873,6 +874,17 @@ Everything can be switched off without deleting it, to test the balance or becau
 
 - First split the work of the day over its 20 ticks, since a stage can take a part of the companies each time. Move the game to a worker when that is not enough: `GameStore` is the only place that would change, because actions are plain functions and `GameState` is plain JSON. Each snapshot is then copied to the page, so send less than everything.
 
+## Changelog
+
+Peter's rule: the player can read what changed in the version they play. The version at the top opens it.
+
+- Every pull request that changes something for the player adds one file to `src/changelog/changes/`, with a name of its own such as `big-orders.md`. The first line is `# ` and what is new, and up to three lines with `- ` say more. A refactoring or a balance tool needs none.
+- Write for a player who knows no code: what they can do or see now, in short sentences. Say `Fixed:` for a repair.
+- Never write a version or a date. `buildInfo.js` asks git when the file came to `main`. Correcting a file later keeps its version, and renaming it does not.
+- `history.ts` holds what came before that, and nothing is added to it.
+- Not built yet: a sign that there is something new since the last visit (needs the last version seen, next to the save), and kinds of changes to filter by (a word in the file, read by `parseChange`).
+- To remove it, delete `src/changelog/`, `ChangelogWindow.tsx`, `tests/changelog.test.ts`, and `dates` and `changes` in `buildInfo.js`.
+
 ## Hints and wiki
 
 Peter's rule: everything gets a hint on hover and a page in the wiki that also tells the idea behind its calculation. Both read the same `Topic` in `src/help/`, so a new feature adds its topic in the same pull request.
@@ -980,6 +992,7 @@ Peter's rule: everything gets a hint on hover and a page in the wiki that also t
 - Work on a short-lived branch: `feat/...`, `fix/...` or `chore/...`. Keep `main` playable.
 - Use Conventional Commits, such as `feat: add trader hiring`. One logical change per commit, and explain why in the body when it is not obvious.
 - Run all checks before committing, and review `git diff --staged`.
+- Add a file to the changelog if the player will notice the change.
 - Right before a merge, merge the latest `origin/main` into the branch, then run `npm run build` and `npm test` on that with a clean `git status`, and wait for the `build` check on GitHub. Check the balance of whatever changes numbers. If `main` moves meanwhile, start again: two branches that each pass alone can break the build together.
 - After a merge, check that the production deployment of `alpha-desk` on Vercel is ready. If it failed, fix that before anything else, because players only get the newest version from there.
 - Keep balance changes apart from engine changes.
