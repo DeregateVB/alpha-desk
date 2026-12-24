@@ -1,5 +1,5 @@
 import type { Scenario } from '../types'
-import { branches, partBranches } from './branches'
+import { branches, materialBranches, partBranches } from './branches'
 import { bornTraits } from './bornTraits'
 import { afk } from './afk'
 import { brands } from './brands'
@@ -76,6 +76,7 @@ export const SCENARIOS: readonly Scenario[] = [
   brands,
   branches,
   partBranches,
+  materialBranches,
   subsidiaries,
   extraMoney,
   takeovers,

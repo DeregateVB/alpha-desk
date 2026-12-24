@@ -565,9 +565,9 @@ const EXPANSION: SkillBranch = {
     step(1, {
       id: 'manager-ready-to-grow',
       name: 'Ready to grow',
-      description: 'New people and lines cause less trouble.',
+      description: 'New people and lines cause less trouble, and builders finish on time.',
       modifiers: {},
-      factoryModifiers: { growthMult: 1.2 },
+      factoryModifiers: { growthMult: 1.2, buildTimeMult: 0.8 },
     }),
     step(2, {
       id: 'manager-good-name',
@@ -584,7 +584,7 @@ const EXPANSION: SkillBranch = {
         name: 'Empire builder',
         description: 'Thinks big, and wants to be paid like it.',
         modifiers: { salaryMult: 1.4 },
-        factoryModifiers: { growthMult: 1.25, wordOfMouthMult: 1.3 },
+        factoryModifiers: { growthMult: 1.25, wordOfMouthMult: 1.3, buildTimeMult: 0.7 },
       },
       {
         id: 'manager-steady-growth',

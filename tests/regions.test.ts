@@ -7,7 +7,7 @@ import {
   dismissKeyPerson,
   hireKeyPerson,
   learnKeySkill,
-  openSite,
+  buildSite,
   setLeaderSpending,
   setLeaderWish,
   type ActionResult,
@@ -87,7 +87,11 @@ describe('regions', () => {
         ...factory,
         sites: factory.sites.map((site) => (site.id === 2 ? { ...site, status: 'permitted' } : site)),
       }))
-      const opened = unwrap(openSite(permitted, 2))
+      const built = unwrap(buildSite(permitted, 2))
+      const opened = withFactory(built, (factory) => ({
+        ...factory,
+        sites: factory.sites.map((site) => ({ ...site, status: 'open' })),
+      }))
       return { site: siteOf(applied, 2), paid: cash(permitted) - cash(opened), opened }
     }
     const home = build()

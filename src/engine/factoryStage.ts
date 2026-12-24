@@ -32,6 +32,7 @@ import {
 import { endFreightContracts, wearFleet } from './freight'
 import { record } from './journal'
 import { gainExperience, getFactoryModifiers } from './keyPeople'
+import { getPlantName } from './plants'
 import { addSales, createLine, findLine, getLineDemand, multiplyDemand } from './products'
 import { getBranchLevel } from './research'
 
@@ -109,6 +110,9 @@ function finishWork(before: GameState, id: CompanyId, company: CompanyState): Ga
       const label = `Permit granted: ${getSiteTier(site).name}`
       next = record(next, { kind: 'permitGranted', subjectId: id, label })
     }
+    if (site.status === 'open' && factory.sites[index]?.status === 'building') {
+      next = record(next, { kind: 'siteBuilt', subjectId: id, label: `${getPlantName(site)} is built` })
+    }
   }
   return next
 }
@@ -132,6 +136,9 @@ function addCustomers(
 function advanceSite(site: FactorySite, tick: number): FactorySite {
   if (site.status === 'applied') {
     return tick >= site.permitTick ? { ...site, status: 'permitted' } : site
+  }
+  if (site.status === 'building') {
+    return tick >= site.permitTick ? { ...site, status: 'open' } : site
   }
   const building = site.building.filter((readyTick) => readyTick > tick)
   const finished = site.building.length - building.length

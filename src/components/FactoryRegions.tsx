@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { applyForPermit, setLeaderSpending, setLeaderWish } from '../engine/actions'
+import type { ConstructionView } from '../engine/factoryView'
 import type { MindView, RegionView } from '../engine/regionView'
 import { gameStore } from '../engine/store'
 import { BonusList } from './BonusList'
@@ -14,7 +15,7 @@ const MAIN_BUTTON =
   'rounded border border-amber px-3 py-1.5 text-xs text-amber tabular-nums hover:bg-raised disabled:border-line disabled:text-muted disabled:opacity-60 disabled:hover:bg-transparent'
 
 /** Where to build next, and who leads the plants there. */
-export function FactoryRegions({ regions }: { regions: RegionView[] }) {
+export function FactoryRegions({ regions, construction }: { regions: RegionView[]; construction: ConstructionView }) {
   const [chosenId, setChosenId] = useState<string | null>(null)
   const chosen = regions.find(({ id }) => id === chosenId) ?? regions[0]
   if (!chosen) return null
@@ -36,6 +37,33 @@ export function FactoryRegions({ regions }: { regions: RegionView[] }) {
         ))}
       </div>
       <Region region={chosen} />
+      <Materials construction={construction} />
+    </div>
+  )
+}
+
+/** Why a new site costs what it costs today. */
+function Materials({ construction: { priceChange, materials } }: { construction: ConstructionView }) {
+  if (materials.length === 0) return null
+  const isUsual = Math.abs(priceChange) < 0.005
+  return (
+    <div className="flex flex-col gap-2 rounded border border-line bg-panel p-4 text-xs">
+      <h3 className="text-sm font-semibold"><Term id="buildingMaterials">Building materials</Term></h3>
+      <p className="max-w-prose text-muted">
+        {isUsual
+          ? 'Building costs as much as usual now.'
+          : `Building costs ${formatPercent(Math.abs(priceChange), 0)} ${priceChange > 0 ? 'more' : 'less'} than usual now.`}{' '}
+        Scarce materials arrive later. What you or a subsidiary make is cheaper and always there.
+      </p>
+      <ul className="flex flex-wrap gap-x-6 gap-y-1 tabular-nums">
+        {materials.map(({ name, priceChange: change, isScarce, isOwn }) => (
+          <li key={name}>
+            {name} <span className={change > 0 ? 'text-down' : 'text-up'}>{`${change < 0 ? '−' : '+'}${formatPercent(Math.abs(change), 0)}`}</span>
+            {isScarce && <span className="text-amber"> scarce</span>}
+            {isOwn && <span className="text-muted"> your own</span>}
+          </li>
+        ))}
+      </ul>
     </div>
   )
 }
@@ -132,13 +160,13 @@ function Permits({ regionId, permits }: { regionId: string; permits: RegionView[
       <table className="w-full tabular-nums">
         <thead className="text-muted">
           <tr>
-            {['New site', 'Room for', 'Permit', 'Then to build', `Upkeep ${PER}`, ''].map((label) => (
+            {['New site', 'Room for', 'Permit', 'Then to build', 'Takes', `Upkeep ${PER}`, ''].map((label) => (
               <th key={label} scope="col" className="py-1.5 pr-3 text-left font-normal">{label}</th>
             ))}
           </tr>
         </thead>
         <tbody>
-          {permits.map(({ tier, days, cost, upkeepAnnual, slots, canApply }) => (
+          {permits.map(({ tier, days, buildDays, cost, upkeepAnnual, slots, canApply }) => (
             <tr key={tier.id} className="border-t border-line">
               <th scope="row" className="py-2 pr-3 text-left">
                 {tier.name}
@@ -147,6 +175,7 @@ function Permits({ regionId, permits }: { regionId: string; permits: RegionView[
               <td className="py-2 pr-3">{slots > 0 ? `${slots} ${slots === 1 ? 'line' : 'lines'}` : 'Too small'}</td>
               <td className="py-2 pr-3">{formatDays(days)}</td>
               <td className="py-2 pr-3">{formatWholeMoney(cost)}</td>
+              <td className="py-2 pr-3">{formatDays(buildDays)}</td>
               <td className="py-2 pr-3">{formatRate(upkeepAnnual)}</td>
               <td className="py-2 text-right">
                 <button

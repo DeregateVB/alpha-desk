@@ -196,6 +196,12 @@ export const LISTED_STOCKS: readonly StockDefinition[] = [
   listStock({ id: 'islp', ticker: 'ISLP', name: 'Island Power & Light', sector: 'Utilities', product: 'power', basePrice: 43, marketCapBn: 4.7, priceEarnings: 16, netMargin: 0.1, volatility: 0.19, beta: 0.4, dividendYield: 0.046 }),
   listStock({ id: 'tida', ticker: 'TIDA', name: 'Tidalis Wave Power', sector: 'Utilities', product: 'power', basePrice: 6.5, marketCapBn: 0.4, priceEarnings: 60, netMargin: 0.02, volatility: 0.66, beta: 1.1, dividendYield: 0 }),
 
+  // Building materials
+  listStock({ id: 'grvl', ticker: 'GRVL', name: 'Gravelock Concrete', sector: 'Materials', product: 'concrete', basePrice: 43, marketCapBn: 12, priceEarnings: 14, netMargin: 0.1, volatility: 0.26, beta: 1.1, dividendYield: 0.03 }),
+  listStock({ id: 'grdr', ticker: 'GRDR', name: 'Girderline Steel', sector: 'Materials', product: 'beams', basePrice: 31, marketCapBn: 7.5, priceEarnings: 11, netMargin: 0.08, volatility: 0.36, beta: 1.3, dividendYield: 0.028 }),
+  listStock({ id: 'pane', ticker: 'PANE', name: 'Clearpane Glassworks', sector: 'Materials', product: 'windows', basePrice: 62, marketCapBn: 5.8, priceEarnings: 17, netMargin: 0.11, volatility: 0.28, beta: 1, dividendYield: 0.022 }),
+  listStock({ id: 'hwod', ticker: 'HWOD', name: 'Heartwood Homes', sector: 'Materials', product: 'wood-parts', basePrice: 19, marketCapBn: 2.6, priceEarnings: 16, netMargin: 0.08, volatility: 0.4, beta: 1.2, dividendYield: 0.012 }),
+
   // Real Estate
   listStock({ id: 'ofcr', ticker: 'OFCR', name: 'Officium REIT', sector: 'Real Estate', product: 'property', basePrice: 36, price: 32, marketCapBn: 6.8, priceEarnings: 15, netMargin: 0.3, volatility: 0.27, beta: 0.9, dividendYield: 0.062 }),
   listStock({ id: 'ware', ticker: 'WARE', name: 'Warehouse One REIT', sector: 'Real Estate', product: 'property', basePrice: 91, marketCapBn: 39, priceEarnings: 29, netMargin: 0.42, volatility: 0.24, beta: 0.85, dividendYield: 0.034 }),

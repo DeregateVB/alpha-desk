@@ -478,7 +478,9 @@ export interface SiteTier {
   area: number
   permitFee: number
   permitDays: number
-  /** Price of land and building, once the permit is there. */
+  /** From the start of the work until lines can be bought. */
+  buildDays: number
+  /** Normal price of land and building, once the permit is there. */
   cost: number
   upkeepAnnual: number
 }
@@ -512,9 +514,9 @@ export interface FactorySite {
   regionId?: RegionDefinition['id']
   /** What all its lines make. Missing: the first product of the industry. */
   productId?: GoodId
-  /** `applied`: waits for the permit. `permitted`: can be built. */
-  status: 'applied' | 'permitted' | 'open'
-  /** When the permit arrives. */
+  /** `applied`: waits for the permit. `permitted`: can be built. `building`: the work goes on. */
+  status: 'applied' | 'permitted' | 'building' | 'open'
+  /** When the permit arrives, or when the building is finished. */
   permitTick: number
   /** Finished lines. */
   lines: number
@@ -948,6 +950,7 @@ export type JournalKind =
   | 'bankrupt'
   | 'founded'
   | 'permitGranted'
+  | 'siteBuilt'
   | 'report'
   | 'leaderChanged'
   | 'leaderHired'
@@ -1162,6 +1165,8 @@ export interface FactoryModifiers {
   /** How much growth the factory can take. */
   growthMult: number
   wordOfMouthMult: number
+  /** Time to build sites and lines. */
+  buildTimeMult: number
   /** Skill of the manager in jobs that nobody has. */
   sideJobMult: number
   /** Wages of the manager and all key people. */

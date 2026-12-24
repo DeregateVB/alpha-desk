@@ -938,7 +938,7 @@ function hydrateFactory(saved: RawRecord): FactoryState {
     const { id, tierId, regionId, productId, status, permitTick, lines, building, upgrades, team } =
       toRecord(entry)
     if (typeof id !== 'number' || typeof tierId !== 'string' || !SITE_TIERS_BY_ID.has(tierId)) return []
-    if (status !== 'applied' && status !== 'permitted' && status !== 'open') return []
+    if (status !== 'applied' && status !== 'permitted' && status !== 'building' && status !== 'open') return []
     return [
       {
         id,

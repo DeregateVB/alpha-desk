@@ -44,6 +44,42 @@ const COMPUTERS: readonly [ProductBranch, ...ProductBranch[]] = [
   },
 ]
 
+/** What builders need. The first is what a new company starts with, unless the player picks another. */
+const BUILDING_MATERIALS: readonly [ProductBranch, ...ProductBranch[]] = [
+  {
+    goodId: 'concrete',
+    name: 'Concrete',
+    description: 'Every building needs it. Cheap lines and calm prices, but it is heavy, so trucks cost a lot.',
+    netMargin: 0.19,
+    marketAnnual: 600_000_000,
+    line: { name: 'Mixing plant', cost: 500_000, revenueAnnual: 1_700_000, area: 190, upkeepAnnual: 35_000, buildDays: 9 },
+  },
+  {
+    goodId: 'wood-parts',
+    name: 'Wooden house parts',
+    description: 'Small lines that are quick to build. Follows the homes, up and down.',
+    netMargin: 0.22,
+    marketAnnual: 350_000_000,
+    line: { name: 'Saw line', cost: 360_000, revenueAnnual: 1_250_000, area: 180, upkeepAnnual: 25_000, buildDays: 8 },
+  },
+  {
+    goodId: 'beams',
+    name: 'Steel beams',
+    description: 'For halls and towers. Large orders, and the price of steel decides what is left.',
+    netMargin: 0.2,
+    marketAnnual: 700_000_000,
+    line: { name: 'Rolling line', cost: 1_100_000, revenueAnnual: 3_200_000, area: 330, upkeepAnnual: 70_000, buildDays: 16 },
+  },
+  {
+    goodId: 'windows',
+    name: 'Windows and glass',
+    description: 'Buyers look closely, so quality pays here. The ovens need a lot of power.',
+    netMargin: 0.24,
+    marketAnnual: 450_000_000,
+    line: { name: 'Glass oven', cost: 1_000_000, revenueAnnual: 2_500_000, area: 240, upkeepAnnual: 70_000, buildDays: 14 },
+  },
+]
+
 /** What a maker of parts can build. Other companies put them into their computers. */
 const COMPUTER_PARTS: readonly [ProductBranch, ...ProductBranch[]] = [
   {
@@ -161,6 +197,16 @@ export const INDUSTRIES: readonly [IndustryDefinition, ...IndustryDefinition[]] 
     dirtLoss: 0.2,
     permitTimeMult: 1,
     line: { name: 'Assembly line', cost: 700_000, revenueAnnual: 2_000_000, area: 180, upkeepAnnual: 45_000, buildDays: 12 },
+  },
+  {
+    ...BUILDING_MATERIALS[0],
+    id: 'building-materials',
+    name: 'Building materials',
+    description: 'Supplies everyone who builds, and that includes you: your own new sites cost less and are never held up. Business follows building booms.',
+    branches: BUILDING_MATERIALS,
+    foundingLoan: 3_000_000,
+    dirtLoss: 0.1,
+    permitTimeMult: 1,
   },
   {
     ...COMPUTER_PARTS[0],

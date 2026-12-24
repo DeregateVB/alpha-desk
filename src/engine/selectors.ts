@@ -1070,6 +1070,7 @@ const PERSON_BONUS_LABELS: Readonly<Record<keyof PersonModifiers, string>> = {
 const FACTORY_BONUS_LABELS: Readonly<Record<keyof FactoryModifiers, string>> = {
   growthMult: 'Growth it can take',
   wordOfMouthMult: 'New customers',
+  buildTimeMult: 'Time to build',
   sideJobMult: 'Skill in vacant jobs',
   workMult: 'Work per person',
   lineOutputMult: 'Output per line',

@@ -71,6 +71,7 @@ import {
 import { beginAfk, finishAfk } from './afk'
 import { getSettingsError, renumber } from './automationRule'
 import { createCompany, getLastingProfit } from './company'
+import { getLineBuildDays, getSiteBuildDays, getSiteCost, getUpgradeCost } from './construction'
 import { DEPARTMENTS } from './departments'
 import {
   countAllLines,
@@ -85,8 +86,6 @@ import {
   getMainCompany,
   getPermitDays,
   getSiteTier,
-  getSiteCost,
-  getUpgradeCost,
 } from './factory'
 import { canServe, findJobOf, getClientAssignment, getPay, getStanding, isOver } from './clients'
 import { hasFocus, holdFocus, withWish } from './focus'
@@ -960,7 +959,7 @@ export function setSiteProduct(state: GameState, siteId: number, productId: Good
   if (branch.goodId !== productId) return fail('Your industry does not make this.')
   if (getSiteBranch(main.factory, site).goodId === productId) return fail('This site makes that already.')
   const count = countAllLines(site)
-  const readyTick = state.tick + branch.line.buildDays * TICKS_PER_DAY
+  const readyTick = state.tick + getLineBuildDays(main.factory, branch) * TICKS_PER_DAY
   const changed: FactorySite = {
     ...site,
     productId,
@@ -988,13 +987,16 @@ export function setSiteProduct(state: GameState, siteId: number, productId: Good
   })
 }
 
-/** Buys the land and the building that a permit allows. */
-export function openSite(state: GameState, siteId: number): ActionResult {
+/** Buys the land and the materials for the site that a permit allows, and starts to build. */
+export function buildSite(state: GameState, siteId: number): ActionResult {
+  const main = getMainCompany(state)
   const site = findSite(state, siteId)
-  if (!site) return fail('Unknown site.')
-  return changeFactory(state, getSiteCost(getSiteTier(site), getRegion(site)), (factory) =>
+  if (!main || !site) return fail('Unknown site.')
+  const tier = getSiteTier(site)
+  const permitTick = state.tick + getSiteBuildDays(state, main, tier) * TICKS_PER_DAY
+  return changeFactory(state, getSiteCost(state, main, tier, getRegion(site)), (factory) =>
     site.status === 'permitted'
-      ? changeSite(factory, { ...site, status: 'open' })
+      ? changeSite(factory, { ...site, status: 'building', permitTick })
       : 'This site is not waiting to be built.',
   )
 }
@@ -1005,14 +1007,15 @@ export function buyLines(state: GameState, siteId: number, quantity: TradeQuanti
   const site = findSite(state, siteId)
   if (!main || !site) return fail('Unknown site.')
   if (site.status !== 'open') return fail('This site is not open yet.')
-  const { line } = getSiteBranch(main.factory, site)
+  const branch = getSiteBranch(main.factory, site)
+  const { line } = branch
   const room = getSiteSlots(main.factory, site) - countAllLines(site)
   if (room < 1) return fail('This site is full.')
   const cash = getAccount(state, main.id)?.cash ?? 0
   const count = quantity === 'max' ? Math.max(1, Math.min(room, Math.floor(cash / line.cost))) : quantity
   if (!Number.isInteger(count) || count < 1) return fail('Enter a whole number above zero.')
   if (count > room) return fail(`This site only has room for ${room} more.`)
-  const readyTick = state.tick + line.buildDays * TICKS_PER_DAY
+  const readyTick = state.tick + getLineBuildDays(main.factory, branch) * TICKS_PER_DAY
   const added = Array.from({ length: count }, () => readyTick)
   return changeFactory(state, count * line.cost, (factory) =>
     changeSite(factory, { ...site, building: [...site.building, ...added] }),
@@ -1024,10 +1027,11 @@ export function buySiteUpgrade(state: GameState, siteId: number, upgradeId: stri
   if (!isOn('siteUpgrade', upgradeId)) return fail(OFF)
   const site = findSite(state, siteId)
   const upgrade = SITE_UPGRADES_BY_ID.get(upgradeId)
-  if (!site || !upgrade) return fail('Unknown site or upgrade.')
+  const main = getMainCompany(state)
+  if (!main || !site || !upgrade) return fail('Unknown site or upgrade.')
   if (site.status !== 'open') return fail('This site is not open yet.')
   if (site.upgrades.includes(upgradeId)) return fail('This site has that already.')
-  return changeFactory(state, getUpgradeCost(site, upgrade), (factory) => {
+  return changeFactory(state, getUpgradeCost(state, main, site, upgrade), (factory) => {
     const changed = { ...site, upgrades: [...site.upgrades, upgradeId] }
     return countAllLines(site) > getSiteSlots(factory, changed)
       ? 'The lines leave no space for this.'
