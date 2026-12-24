@@ -10,7 +10,7 @@ import type { AbilityId } from '../types/game'
 export const ABILITIES: Readonly<Record<AbilityId, { name: string; description: string }>> = {
   secondOrder: {
     name: 'Second line',
-    description: 'Can place two orders where everyone else has time for one.',
+    description: 'Studies two things at once, so they decide twice as fast.',
   },
   helpingHands: {
     name: 'Helping hands',

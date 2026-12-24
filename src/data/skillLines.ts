@@ -1,3 +1,4 @@
+import { lastsTicks } from './pace'
 import type { SkillLine } from '../types/game'
 import { fork, mastery, step } from './skillTrees'
 
@@ -263,7 +264,7 @@ export const SKILL_LINES: readonly SkillLine[] = [
         name: 'Friend at the bank',
         description: 'Hears early where the wind is turning.',
         modifiers: {},
-        firmModifiers: { macroLeadTimeTicks: 60 },
+        firmModifiers: { macroLeadTimeTicks: lastsTicks('short', 0.5) },
       }),
       ...fork(
         3,
@@ -288,7 +289,7 @@ export const SKILL_LINES: readonly SkillLine[] = [
         name: 'Knows everyone',
         description: 'There is no door that this name does not open.',
         modifiers: {},
-        firmModifiers: { feeMult: 0.8, slippageMult: 0.85, macroLeadTimeTicks: 100 },
+        firmModifiers: { feeMult: 0.8, slippageMult: 0.85, macroLeadTimeTicks: lastsTicks('short', 0.8) },
       }),
     ],
   },

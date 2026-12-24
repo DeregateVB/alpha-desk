@@ -193,7 +193,7 @@ Engine functions are pure: they return a new state and never mutate the one they
 1. `runSeating`: the office manager decides who sits together, once per market day
 1. `chooseFocus`: traders and analysts pick what they work on, once per market day
 1. `updateKnowledge`: traders and analysts learn about the industry they work in, once per market day
-1. `processStaff`: XP, levels, skill plans, burnout and morale, lessons and good days, then risk officers and at most one trade per trader per market day
+1. `processStaff`: XP, levels, skill plans, burnout and morale, lessons and good days, then risk officers, and traders who study something or trade
 1. `awardItems`: counts what people went through, and hands out personal items, once per market day
 1. `updateRecruits`: recruits leave and arrive, once per market day
 1. `updateInsight`: people at work show more of themselves, and HR talks to someone, once per market day
@@ -274,7 +274,7 @@ Peter's rule: the whole game has one rhythm, and a new feature must not mean tun
 - A stock is pulled toward `getExpectedValue`: the last report, plus growth that investors expect to go on. `getFairValue` is what the company really earns today. It is hidden: the UI shows reports, and staff may only see estimates.
 - Every company reports each `REPORT_INTERVAL_DAYS`, on different days. A surprise is news, and `HEADLINES` picks its cause.
 - Only `PRICE_NOISE` of a stock's `volatility` is pure chance. Do not raise it to make the market livelier. Add a cause.
-- Peter's rule: prices move slowly in real time, and only sudden news about a company may move them sharply. A typical stock moves about 0.2% per second and 4 to 5% per minute. The clock stayed as it was, because it also sets wages, learning, contracts and permits, and slowing it would only add waiting. `EVENT_REACH_MOVE` keeps news about an industry or the whole market milder. `tests/growth.test.ts` watches the pace.
+- Peter's rule: prices move slowly in real time, and only sudden news about a company may move them sharply. The worst half minute of a usual stock in half an hour is about 4%. The clock stayed as it was, because it also sets wages, learning, contracts and permits, and slowing it would only add waiting. `EVENT_REACH_MOVE` says how strong news is by whom it hits. `tests/growth.test.ts` watches the pace.
 - Prices, `DESK_JUDGMENT_SCALE`, `RISK_JUDGMENT_SCALE`, `BIG_WIN` and `BIG_LOSS` go together: if moves get larger or smaller, so should the mistakes of traders and what counts as a big win.
 - `asset.moves` remembers what moved a price lately, by `MoveCause`. A new force source is included by itself and only needs a name in `MOVE_LABELS`.
 - Its swings are the sum of a market move (times `beta`), a sector move and its own. `volatility` is the total, so the own part is what is left. `PRICE_NOISE` scales all of it.
@@ -541,7 +541,8 @@ Where the next parts go:
 - An event in `EVENTS` hits the market, a sector or a company, with a strength and a length. `sectors` limits where it is drawn. An effect with its own `on` hits someone else too, so one event can help a sector and hurt the rest.
 - `followUps` lets a story unfold in steps on the same target, such as an affair, then a probe, then a verdict. The balance test counts the follow-ups too.
 - People and companies in events are made up. Never use a real person.
-- `priceMove` comes mostly in the first days (`EVENT_FRONT_LOAD`). `revenueMult` and `marginMult` last, within `EVENT_COMPANY_RANGE`.
+- Peter's rule: large events and downturns build up, last and fade over many minutes, and never take half a price within half a minute. An event is strongest after 1 / `EVENT_PEAK` of its length. News about one company takes a `short` time, about an industry or the whole market a `medium` one, and the wider it reaches, the rarer it is. A decision that the player makes during an event (map point 4.2) has room there: it would be a field on `ActiveEvent`, read by `getRunningEffects`.
+- `priceMove` is spread over the length of the event. `revenueMult` and `marginMult` last, within `EVENT_COMPANY_RANGE`.
 - Good and bad events must cancel out for every stock, or prices drift away. The content test checks it, so add events in pairs.
 - `getPendingEventMove` is the hidden truth about what is still to come. Staff may only get an estimate of it.
 - `news.ts` turns events and journal entries into news. It never shows the strength, only what an analyst thinks of it. To report another `JournalKind`, add it to `NEWS_KINDS`.
@@ -820,7 +821,11 @@ Peter's rule: every person has a page with all stats, what each one really does,
 - A new game starts without anybody. `FirstHire` offers the `INTERNS` until someone works for the firm. They cost nothing and wait forever, so no firm gets stuck. Recruits never have an archetype with `isFirstJob`.
 - `findLeftovers` lets traders of the firm sell shares that nobody looks after, such as those from an older save. An active rule keeps what it trades.
 - The `interns` scenario checks that a firm can grow from each of them.
-- Once per market day `runDesk` lets every trader do the one thing they believe is best, or nothing. Traders buy with the account's cash.
+- `runDesk` lets a trader pick the one thing that looks best, study it (`DeskLook` in `looks.ts`), and only then decide with fresh numbers whether they really do it. Traders buy with the account's cash.
+- Peter's rule: about a trade a minute, held for minutes. A look takes `LOOK_DAYS`, by `LOOK_PATIENCE`, and less while much of the budget is idle, so that a new firm gets going. The card says what they think about.
+- What cannot wait goes past the look: news marked `isSudden` in `SIGNALS` that moves more than `SUDDEN_MOVE`, investors who leave, the risk officer and rules of the house.
+- `startLook` is the only place that knows how long someone takes. A type or a perk that is faster or more patient would be a key in `PersonModifiers` that it reads. Holding on for longer would be a leaning or a value on the options of `findSales`.
+- These go together, because a trader who trades less has fewer chances: `MEAN_REVERSION_PER_YEAR` and `DESK_HORIZON_DAYS` (how long a chance lasts, which must be several looks), `EVENT_REACH_MOVE`, `POSITION_SHARE`, `ORDER_SLIP`, and `bookLimit`, which replaces speed with larger sums.
 - Signals say what is true, `ORDER_SOURCES` lists what a trader could do, `decide` picks, and `placeOrder` carries it out with `buyAsset` and `sellLot`.
 - A trader only buys what is on their watchlist (`getWatchlist`, about `WATCHLIST_SIZE` assets). An industry fits, the whole market does not. Without it, every new stock would make strong traders richer. It changes bit by bit, and nothing about it is saved. More of it for a skill or a level would be a key in `PersonModifiers`.
 - Signals are forces seen from the other side. A force moves the price, and a signal says how far it still has to go. Traders ignore a force that has no signal.

@@ -1,3 +1,4 @@
+import { lastsTicks } from './pace'
 import type {
   AssignmentScope,
   GameModifiers,
@@ -72,11 +73,11 @@ export const SKILL_NOTES: Readonly<Record<StaffSkill, string>> = {
  */
 export const SKILL_BUFFS: Readonly<Record<StaffSkill, Partial<GameModifiers>>> = {
   execution: { slippageMult: -0.15 },
-  macroSense: { macroLeadTimeTicks: 40 },
+  macroSense: { macroLeadTimeTicks: lastsTicks('short', 0.33) },
   riskControl: { burnoutRateMult: -0.1 },
   quant: { feeMult: -0.1, automationTickSpeedMult: 0.1 },
   research: { traderXpMult: 0.2, analystXpMult: 0.2 },
-  macroModeling: { macroLeadTimeTicks: 100 },
+  macroModeling: { macroLeadTimeTicks: lastsTicks('short', 0.8) },
   valuation: { feeMult: -0.1 },
   quantResearch: { automationTickSpeedMult: 0.2 },
   // These two count in what a risk officer decides, and organization in how clean the office is.

@@ -8,6 +8,7 @@ import {
   MIN_DESK_ORDER,
   MIN_SKILL,
   RESEARCH_MAX_BOOST,
+  SUDDEN_MOVE,
   TICKS_PER_DAY,
 } from '../data/config'
 import { BOOK_BY_SKILL, ORDER_SLIP, POSITION_SHARE } from '../data/skillCurves'
@@ -32,6 +33,7 @@ import { isTradedBy } from './automationRule'
 import { decide, readCurve, type Option } from './decision'
 import { getBookMult, getOwed } from './fund'
 import { noteContribution } from './influence'
+import { endLook, getLook, isWatchingNews, startLook } from './looks'
 import { getContactGain, getFieldBonus } from './knowledge'
 import { getMarket, type Market } from './listings'
 import { getModifiers } from './modifiers'
@@ -51,13 +53,15 @@ import { hasAbility } from './abilities'
 import { canDo } from './staffTasks'
 
 /**
- * The trading desk. Once per market day each trader looks at everything they
- * could do, and does what they believe is best, or nothing. The steps are kept
- * apart so that each can change alone:
+ * The trading desk. A trader looks at everything they could do, picks what looks best,
+ * studies it for a while, and then does it or not. Only big news, a rule of the house, the
+ * risk officer and investors who leave cannot wait. The steps are kept apart so that each
+ * can change alone:
  *
  *   signals.ts       what is true about each asset
  *   ORDER_SOURCES    what a trader could do about it
  *   decision.ts      which of it they pick, given their skill
+ *   looks.ts         how long they study it before they decide
  *   placeOrder       carries it out with the same actions as the player
  */
 
@@ -418,8 +422,7 @@ export function runDesk(state: GameState): GameState {
   return traders.reduce((next, trader) => {
     const getOutlook = outlooks.get(trader.accountId)
     if (!getOutlook) return next
-    const traded = runTrader(next, trader, mods, getOutlook)
-    return hasAbility(trader, 'secondOrder') ? runTrader(traded, trader, mods, getOutlook) : traded
+    return runTrader(next, trader, mods, getOutlook)
   }, state)
 }
 
@@ -435,6 +438,11 @@ function runRiskOfficer(
   return position && trader ? closePosition(next, trader, position, STOPPED) : next
 }
 
+const getSubject = ({ order }: OrderPlan): { assetId: string; action: 'buy' | 'sell' } =>
+  order.kind === 'buy'
+    ? { assetId: order.def.id, action: 'buy' }
+    : { assetId: order.position.assetId, action: 'sell' }
+
 function runTrader(
   state: GameState,
   trader: StaffMember,
@@ -443,37 +451,101 @@ function runTrader(
 ): GameState {
   const account = getAccount(state, trader.accountId)
   if (!account) return state
-  const positions = getPositions(state, trader)
   const mustSell = mustRaiseCash(state, account)
   // A colleague may have raised enough by now.
   if (!mustSell && !isWorking(trader)) return state
-  const reassigned = findReassigned(trader, positions, getMarket(state))
-  if (reassigned) return placeOrder(state, trader, reassigned)
-  const budget = getTraderBudget(state, trader)
-  trader = strain(trader, budget)
+  const look = getLook(state, trader.id)
+  const isStudying = look !== undefined && state.tick < look.untilTick
+  const hearsNews = isWatchingNews(state, trader.id)
+  if (!mustSell && isStudying && !hearsNews) return state
 
-  const view: TraderView = {
+  const view = createView(state, trader, account, mods, getOutlook)
+  if (mustSell) return choose(state, view, findPayoutSales(view), { isChecked: false }).state
+  if (hearsNews) {
+    const options = findOrders(view).filter((option) => isSudden(option, view))
+    const { state: next, isPlaced } = choose(state, view, options)
+    if (isPlaced) return endLook(next, trader.id)
+    if (isStudying) return next
+    state = next
+  }
+
+  if (look?.subject) {
+    const { assetId, action } = look.subject
+    // What spoke for it may be gone by now, or somebody else was faster.
+    const options = findOrders(view)
+      .filter(({ choice }) => {
+        const subject = getSubject(choice)
+        return subject.assetId === assetId && subject.action === action
+      })
+      .map((option) => ({ ...option, isKnown: true }))
+    return endLook(choose(state, view, options).state, trader.id)
+  }
+
+  const { budget } = view
+  const reassigned = findReassigned(trader, view.positions, getMarket(state))
+  const { rngState, picked } = reassigned
+    ? { rngState: state.rngState, picked: null }
+    : decide(state.rngState, findOrders(view), getOwnSkill(view.trader))
+  const next = reassigned ? placeOrder(state, trader, reassigned) : { ...state, rngState }
+  return startLook(
+    next,
+    trader,
+    picked && getSubject(picked.choice),
+    budget.limit > 0 ? budget.invested / budget.limit : 1,
+    getOwnSkill(view.trader),
+    hasAbility(trader, 'secondOrder') ? 0.5 : 1,
+  )
+}
+
+function createView(
+  state: GameState,
+  member: StaffMember,
+  account: AccountState,
+  mods: GameModifiers,
+  getOutlook: TraderView['getOutlook'],
+): TraderView {
+  const budget = getTraderBudget(state, member)
+  const trader = strain(member, budget)
+  return {
     trader,
     account,
     state,
     mods,
-    positions,
+    positions: getPositions(state, trader),
     budget,
     getOutlook,
     getTrap: getTrapReader(state, trader.accountId),
     getInsight: getInsightReader(state, trader),
   }
-  const options = mustSell
-    ? findPayoutSales(view)
-    : ORDER_SOURCES.flatMap((source) => source(view))
+}
+
+const findOrders = (view: TraderView): Option<OrderPlan>[] => ORDER_SOURCES.flatMap((source) => source(view))
+
+/** News is so big, and speaks so much for this order, that it cannot wait. */
+function isSudden({ choice }: Option<OrderPlan>, { state, getOutlook }: TraderView): boolean {
+  const { assetId, action } = getSubject(choice)
+  const def = getMarket(state).byId.get(assetId)
+  const move = def ? getOutlook(def).sudden : 0
+  return (action === 'buy' ? move : -move) > SUDDEN_MOVE
+}
+
+/** Lets a trader pick one of these orders and carries it out, unless the risk officer refuses. */
+function choose(
+  state: GameState,
+  { trader, account }: TraderView,
+  options: readonly Option<OrderPlan>[],
+  { isChecked = true } = {},
+): { state: GameState; isPlaced: boolean } {
+  if (options.length === 0) return { state, isPlaced: false }
   const { rngState, picked } = decide(state.rngState, options, getOwnSkill(trader))
   const next = { ...state, rngState }
-  if (!picked) return next
+  if (!picked) return { state: next, isPlaced: false }
   const plan = options.find(({ choice }) => choice === picked.choice)
-  if (!plan || mustSell) return placeOrder(next, trader, picked.choice, picked.help)
+  if (!plan || !isChecked) return { state: placeOrder(next, trader, picked.choice, picked.help), isPlaced: true }
   const amount = getOrderAmount(state, picked.choice.order)
   const check = checkOrder(next, account.id, plan.value - getSlip(trader, amount), amount)
-  return check.isRefused ? check.state : placeOrder(check.state, trader, picked.choice, picked.help)
+  if (check.isRefused) return { state: check.state, isPlaced: false }
+  return { state: placeOrder(check.state, trader, picked.choice, picked.help), isPlaced: true }
 }
 
 const getOrderAmount = (state: GameState, order: Order): number =>

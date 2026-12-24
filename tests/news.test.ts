@@ -72,7 +72,7 @@ const startOil = (state: GameState, strength = 1) =>
 const MARKET_MOVE = -0.05 * EVENT_REACH_MOVE.market
 const OIL_MOVE = 0.2 * EVENT_REACH_MOVE.sector + MARKET_MOVE
 
-test('the pushes of an event add up to its price move, most of it early', () => {
+test('the pushes of an event add up to its price move, most of it in the first half', () => {
   const start = createInitialState(1)
   const calm = getForces(start)(ENERGY).driftAnnual
   let state = startOil(start)
@@ -82,7 +82,7 @@ test('the pushes of an event add up to its price move, most of it early', () => 
   let sum = 0
   for (let tick = 0; tick < 200; tick++) {
     sum += (getForces({ ...state, tick })(ENERGY).driftAnnual - calm) / 5040
-    if (tick === 49) expect(sum).toBeGreaterThan(OIL_MOVE * 0.6)
+    if (tick === 99) expect(sum).toBeGreaterThan(OIL_MOVE * 0.6)
   }
   expect(sum).toBeCloseTo(OIL_MOVE)
   state = { ...state, tick: 200 }
