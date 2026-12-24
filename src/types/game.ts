@@ -1831,7 +1831,8 @@ export type RuleActionType = 'buy' | 'sell'
 export type RuleSizingMode = 'percent' | 'amount' | 'shares' | 'dividends'
 
 /** One asset, or the best match in a sector. */
-export type RuleTarget = Exclude<StaffAssignment, { scope: 'macro' }>
+/** A trader stands for what they look after, whatever it is. */
+export type RuleTarget = StaffAssignment | { scope: 'trader'; traderId: string }
 
 /** What the player decides about a rule. */
 export interface RuleSettings {
@@ -1865,6 +1866,8 @@ export interface AutomationRule extends RuleSettings {
 
 /** One order placed by a rule. Stays readable after the rule is deleted. */
 export interface AutomationLogEntry {
+  /** Whose trade a rule closed. Missing for shares that nobody looked after. */
+  traderName?: string
   tick: number
   ruleId: string
   triggerType: RuleTriggerType

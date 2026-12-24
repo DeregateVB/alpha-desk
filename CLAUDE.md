@@ -767,7 +767,13 @@ Everything can be switched off without deleting it, to test the balance or becau
 
 - Rules are checked every `AUTOMATION_CHECK_INTERVAL_TICKS`, divided by `automationTickSpeedMult`. Cooldowns count normal ticks.
 - `planRule` decides without acting. The engine and the status badges both use it, so they cannot disagree.
-- Orders go through `buyAsset` and `sellAsset`. Each asset is traded by at most one rule per check.
+- A rule is a rule of the house. Its `target` is everything, an industry, one asset or the trades of one trader (`RuleTarget`). Another kind of target is one more scope there, in `isInTarget`, `isValidTarget` and `getTargetOptions`.
+- `getLots` lists what a rule could sell: shares that nobody looks after, and each trade of a trader on its own. A rule sells all that meet the condition at once, but buys only one thing per check.
+- A trade of a trader is closed by `closeByRule`, so it counts in their record and their log like any other. Free shares go through `buyAsset` and `sellAsset`. Each asset is traded by at most one rule per check.
+- After a rule that sells in fear (`KEEPS_OUT`), nobody buys the asset again for `RISK_STOP_DAYS`, by `forbid` of the risk office. Otherwise a trader would buy it back the next day.
+- A rule never tells a trader what to buy, because people decide that themselves. A trader who left is no error: the rule then has nothing to do.
+- The `house-rules` scenario checks that the ready-made rules do not ruin anyone.
+- Not built yet: rules for the hedge fund in the UI (the engine has `accountId`), and traders who dislike a strict house (a `TRUST_SOURCES` entry once they have a `Mind`).
 - Thresholds and sizes are stored in the unit the player sees: whole percents, dollars, days or shares.
 - A regime rule acts once per regime (`lastRegimeTick`). Once the next shift is in sight, the current regime no longer counts.
 - `sweepableDividends` of an account collects dividends paid as cash, only while a sweep rule is on.

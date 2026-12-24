@@ -12,7 +12,7 @@ import {
   REGIME_OPTIONS,
   type RuleStatus,
   type RuleView,
-  type AssetOptionGroup,
+  type RuleTargetGroups,
 } from '../engine/selectors'
 import { gameStore } from '../engine/store'
 import type { RuleActionType, RuleSettings, RuleSizingMode } from '../types/game'
@@ -29,7 +29,7 @@ const ACTION_LABELS: Readonly<Record<RuleActionType, string>> = { buy: 'Buy', se
 
 interface RuleCardProps {
   rule: RuleView
-  targetOptions: readonly AssetOptionGroup[]
+  targetOptions: RuleTargetGroups
 }
 
 export function RuleCard({ rule, targetOptions }: RuleCardProps) {
@@ -37,7 +37,7 @@ export function RuleCard({ rule, targetOptions }: RuleCardProps) {
     gameStore.dispatch((s) => updateAutomationRule(s, rule.id, changes))
   const setTarget = (key: string) => {
     const target = findAssetOption(targetOptions, key)?.assignment
-    if (target && target.scope !== 'macro') change({ target })
+    if (target) change({ target })
   }
 
   return (
@@ -92,7 +92,11 @@ export function RuleCard({ rule, targetOptions }: RuleCardProps) {
               <option key={action} value={action}>{ACTION_LABELS[action]}</option>
             ))}
           </SelectField>
-          <SelectField label="Asset or sector" value={rule.targetKey} onChange={setTarget}>
+          <SelectField label="Applies to" value={rule.targetKey} onChange={setTarget}>
+            {/* A trader who left stays the target until the player picks something else. */}
+            {!findAssetOption(targetOptions, rule.targetKey) && (
+              <option value={rule.targetKey}>Somebody who left</option>
+            )}
             <AssetOptions groups={targetOptions} />
           </SelectField>
           <SelectField

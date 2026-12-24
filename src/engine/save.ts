@@ -641,6 +641,7 @@ function hydrateAutomation(
         total: toNumber(rest.total, 0, 0),
         costs: toNumber(rest.costs, 0, 0),
         early: rest.early === true,
+        ...(typeof rest.traderName === 'string' && { traderName: rest.traderName }),
       },
     ]
   })
