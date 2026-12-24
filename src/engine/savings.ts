@@ -1,5 +1,6 @@
 import type { AccountId, GameState, SavingsGoal, SavingsPlan } from '../types/game'
 import { COMPANY_GOALS } from './companyGoals'
+import { FIRM_GOALS } from './firmGoals'
 import type { GoalKindDefinition } from './goalKinds'
 import { isFeatureOn } from './switches'
 
@@ -11,7 +12,7 @@ import { isFeatureOn } from './switches'
  * `GOAL_ACTIONS` in `actions.ts`. Prices are never saved, because they change every day.
  */
 
-export const GOAL_KINDS = { ...COMPANY_GOALS } satisfies Record<string, GoalKindDefinition>
+export const GOAL_KINDS = { ...FIRM_GOALS, ...COMPANY_GOALS } satisfies Record<string, GoalKindDefinition>
 
 export type GoalKindId = keyof typeof GOAL_KINDS
 

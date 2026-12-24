@@ -260,10 +260,10 @@ Peter's rule: the whole game has one rhythm, and a new feature must not mean tun
 - Workers, wages and other running costs may use the savings, and so may the player. Otherwise a long list would stop the factory.
 - A goal is a kind with a few arguments, such as a site and a number of lines. Its price is never saved. `GOAL_KINDS` says what it is and costs today, and null once it is done, so it leaves the list by itself. `GOAL_ACTIONS` in `actions.ts` buys it with the normal action.
 - `<SaveFor>` next to a button that buys puts it on the list. `runSavings` buys what the player ticked, in the order of the list.
-- To add something to save for, append an entry to both registries and a `<SaveFor>`. For another world, spread its goals into `GOAL_KINDS` and name its account in `LISTS` and its people in `SPENDERS` in `savingsView.ts`.
-- `companySpenders.ts` lists who may spend money of the company. Anyone new who does goes there too.
-- To remove it, delete the `savings...`, `goalKinds`, `companyGoals` and `companySpenders` files, `SavingsList.tsx`, `SaveFor.tsx`, the slice, the stage, the feature, the topic, the journal kind, and what the compiler then finds.
-- Not built yet: the list of the trading firm, saving only a part of the profit so that a long list does not hold staff back, and loans as a goal.
+- To add something to save for, append an entry to both registries and a `<SaveFor>`. For another world, spread its goals into `GOAL_KINDS` and add it to `SAVINGS_WORLDS` in `savingsView.ts`.
+- `companySpenders.ts` and `firmSpenders.ts` list who may spend money of each world. Anyone new who does goes there too.
+- To remove it, delete the `savings...`, `goalKinds`, `...Goals` and `...Spenders` files, `SavingsList.tsx`, `SaveFor.tsx`, the slice, the stage, the feature, the topic, the journal kind, and what the compiler then finds.
+- Not built yet: hidden gems as a goal (they wait only a short while), saving only a part of the profit so that a long list does not hold staff back, and loans as a goal.
 
 ## Market model
 

@@ -1,6 +1,7 @@
 import { RULE_TEMPLATES_BY_ID } from '../data/automation'
 import {
   CONTRACT_LIMITS,
+  USUAL_FUND_NAME,
   FLEET_LIMITS,
   LOGISTICS_FIRM_FEE,
   FLOAT_OPTIONS,
@@ -444,6 +445,10 @@ export function setReserve(state: GameState, accountId: AccountId, reserve: Cash
 
 /** How each kind of `GOAL_KINDS` is bought. */
 const GOAL_ACTIONS: Record<GoalKindId, (state: GameState, args: readonly GoalArg[]) => ActionResult> = {
+  office: upgradeOffice,
+  gear: (state, [itemId]) => buyEquipment(state, String(itemId)),
+  colleague: (state, [personId]) => hireStaff(state, String(personId)),
+  fund: (state) => openFund(state, USUAL_FUND_NAME),
   permit: (state, [tierId, regionId]) => applyForPermit(state, String(tierId), String(regionId)),
   sections: (state, [siteId, count, crews]) => buildSections(state, Number(siteId), Number(count), Number(crews)),
   lines: (state, [siteId, count]) => buyLines(state, Number(siteId), Number(count)),

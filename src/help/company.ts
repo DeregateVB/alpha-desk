@@ -188,10 +188,10 @@ export const COMPANY = {
     needs: 'feature:savings',
     short: 'Things you want to buy. Staff never spend the money for them, and you can let each be bought by itself.',
     more: [
-      'Press "Save for this" next to anything your company can buy. The list is at the top of every tab of the company.',
+      'Press "Save for this" next to anything you want to buy. The trading firm and your company each have a list, at the top of every tab.',
       'The first thing gets its money first, and you can move or delete each one. What is done or no longer possible leaves the list by itself.',
       'Wages and other running costs may still use the money, and so may you.',
-      'Leaders, managers and officers get a part of what is left. It is a limit and never a target. Together they can never use more than what is left.',
+      'Traders, rules, leaders, managers and officers get a part of what is left. It is a limit and never a target. Together they can never use more than what is left.',
     ],
     sums: [
       'It counts what everything costs right now, so the sum moves with the prices.',

@@ -14,6 +14,7 @@ import { Fact } from './Fact'
 import { formatBonus, formatDays, formatMinuteRate, formatMoney, formatSigned, PER } from './format'
 import { hint } from './hints'
 import { Potential } from './Potential'
+import { SaveFor } from './SaveFor'
 import { SkillBars } from './SkillBars'
 import { Sprite } from './Sprite'
 import { StaffCard } from './StaffCard'
@@ -146,6 +147,7 @@ function Candidate({ candidate }: { candidate: CandidateView }) {
           >
             Hire {formatMoney(candidate.hireCost)}
           </button>
+          <div><SaveFor world="firm" kind="colleague" args={[candidate.id]} label={candidate.name} /></div>
           <div className="mt-1 text-xs text-muted">{formatMinuteRate(candidate.salaryPerMinute)} {PER}</div>
           <div className="min-h-4 text-xs text-muted">{candidate.blockedReason}</div>
         </div>

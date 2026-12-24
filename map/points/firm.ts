@@ -23,7 +23,7 @@ export const FIRM_POINTS: readonly MapPoint[] = [
   { no: '1.2.1', topic: 'netWorth', is: 'game' },
   { no: '1.2.2', topic: 'accounts', is: 'game', wish: true },
   { no: '1.2.3', topic: 'reserve', is: 'game', wish: true },
-  { no: '1.2.4', name: 'Savings list', is: 'building', wish: true, text: 'Works in the company already (2.1.8). Put what you want to buy on one list, from any tab. The game adds it up and keeps that much in reserve, so you never have to.' },
+  { no: '1.2.4', name: 'Savings list', is: 'game', wish: true, text: 'As in the company (2.1.8). Put what you want to buy on one list, from any tab. The game adds it up and keeps that much in reserve, so you never have to.' },
   { no: '1.2.5', topic: 'dividends', is: 'game', wish: true },
   { no: '1.2.6', topic: 'drip', is: 'game', wish: true },
   { no: '1.2.7', topic: 'runningCosts', is: 'game' },

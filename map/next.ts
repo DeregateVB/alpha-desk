@@ -17,7 +17,6 @@ export const NEXT_STEPS: readonly NextStep[] = [
       { no: '1.3', todo: 'Fewer trades, held for longer. Nobody buys and sells within a few seconds.' },
       { no: '1.3.16', todo: 'You can see why every trade was made, also a bad one.' },
       { no: '4.2', todo: 'Large events and downturns take their time. After that some of them ask you for a decision.' },
-      { no: '1.2.4', todo: 'The savings list, also for the trading firm.' },
       { no: '2.1', todo: 'The same check of the pace for the company.' },
     ],
   },

@@ -1452,7 +1452,6 @@ export interface ExecutionView {
 }
 
 export interface AutomationTabView {
-  reserve: ReserveView
   rules: RuleView[]
   targetOptions: Record<RuleActionType, RuleTargetGroups>
   maxRules: number
@@ -1504,7 +1503,6 @@ export function getAutomationTabView(state: GameState): AutomationTabView {
     targetOptions: getTargetOptions(state),
     maxRules: MAX_AUTOMATION_RULES,
     checkIntervalDays: getCheckIntervalDays(mods),
-    reserve: getReserveView(state, state.accounts.firm),
     dividendCash: isSweeping(state, FIRM_ID) ? state.accounts.firm.sweepableDividends : null,
     executions: log.map((entry) => ({
       key: `${entry.tick}:${entry.ruleId}:${entry.assetId}:${entry.traderName}`,

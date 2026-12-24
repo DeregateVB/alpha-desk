@@ -868,3 +868,6 @@ export const CLIENT_MONEY_PER_REPUTATION = 0.05
 /** How far the money of one client is above or below what is usual for the kind. */
 export const CLIENT_MONEY_SPREAD = 0.3
 export const CLIENT_RESULTS_KEPT = 12
+
+/** What a hedge fund is called if the player picks no name. */
+export const USUAL_FUND_NAME = 'My hedge fund'

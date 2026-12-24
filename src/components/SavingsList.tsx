@@ -25,7 +25,7 @@ export function SavingsList({ snapshot, world }: { snapshot: GameSnapshot; world
       </summary>
       <div className="flex flex-col gap-3 border-t border-line p-4">
         <p className="max-w-prose text-muted">
-          <Term id="savings">Staff never spend</Term> what this list and the amount below need. The
+          <Term id="savings">Staff and rules never spend</Term> what this list and the amount below need. The
           money goes to the top of the list first. Wages and other running costs still come first.
         </p>
         {goals.length === 0 ? (

@@ -1,7 +1,8 @@
 import type { WorldId } from '../data/tabs'
 import type { AccountId, GameState } from '../types/game'
-import { getCompanySpenders, type Spender } from './companySpenders'
-import { getAccount } from './accounts'
+import { getCompanySpenders } from './companySpenders'
+import { getFirmSpenders } from './firmSpenders'
+import { FIRM_ID, getAccount } from './accounts'
 import { getGoalProblem } from './actions'
 import { getMainCompany } from './factory'
 import { getInvestable } from './reserve'
@@ -9,16 +10,26 @@ import { getGoals, type GoalStatus } from './savings'
 import type { RuleField } from './selectors'
 import { isFeatureOn } from './switches'
 
-/** Whose list each world shows. Null: this world has none yet. */
-const LISTS: Readonly<Record<WorldId, ((state: GameState) => AccountId | undefined) | null>> = {
-  firm: null,
-  company: (state) => getMainCompany(state)?.id,
+/** Someone who may use money without asking, and the most they use at once now. */
+export interface Spender {
+  key: string
+  name: string
+  purpose: string
+  atMost: number
 }
 
-/** Who may spend money of each world without asking. */
-const SPENDERS: Readonly<Record<WorldId, ((state: GameState) => Spender[]) | null>> = {
-  firm: null,
-  company: getCompanySpenders,
+interface SavingsWorld {
+  getAccountId: (state: GameState) => AccountId | undefined
+  /** `free` is the cash that nobody saves for. */
+  getSpenders: (state: GameState, free: number) => Spender[]
+  /** How fine the amount is that the player always keeps. */
+  step: number
+}
+
+/** Whose list each world shows, and who else uses its money. */
+const SAVINGS_WORLDS: Readonly<Record<WorldId, SavingsWorld>> = {
+  firm: { getAccountId: () => FIRM_ID, getSpenders: getFirmSpenders, step: 100 },
+  company: { getAccountId: (state) => getMainCompany(state)?.id, getSpenders: getCompanySpenders, step: 10_000 },
 }
 
 export interface SavingsView {
@@ -38,11 +49,11 @@ export interface SavingsView {
   /** What staff may still use. */
   free: number
   /** What each of them may use at once, at most. */
-  spenders: (Spender & { atMost: number })[]
+  spenders: Spender[]
 }
 
 export const getSavingsAccount = (state: GameState, world: WorldId): AccountId | null =>
-  (isFeatureOn('savings') && LISTS[world]?.(state)) || null
+  (isFeatureOn('savings') && SAVINGS_WORLDS[world].getAccountId(state)) || null
 
 export function getSavingsView(state: GameState, world: WorldId): SavingsView | null {
   const account = getAccount(state, getSavingsAccount(state, world) ?? '')
@@ -62,10 +73,10 @@ export function getSavingsView(state: GameState, world: WorldId): SavingsView | 
         problem,
       }
     }),
-    cushion: { label: 'Always keep', value: Math.round(cushion), unit: 'money', min: 0, max: 1_000_000_000, step: 10_000 },
+    cushion: { label: 'Always keep', value: Math.round(cushion), unit: 'money', min: 0, max: 1_000_000_000, step: SAVINGS_WORLDS[world].step },
     target,
     kept,
     free,
-    spenders: (SPENDERS[world]?.(state) ?? []).map((spender) => ({ ...spender, atMost: spender.share * free })),
+    spenders: SAVINGS_WORLDS[world].getSpenders(state, free),
   }
 }

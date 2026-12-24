@@ -1,8 +1,13 @@
 import { afterEach, describe, expect, it } from 'vitest'
+import { EQUIPMENT } from '../src/data/equipment'
+import { OFFICE_TIERS } from '../src/data/offices'
+import { STAFF_CANDIDATES } from '../src/data/staff'
+import { createInitialState } from '../src/engine/state'
 import { createTestFactory } from '../balance/setups'
 import {
   addGoal,
   buyGoal,
+  hireStaff,
   moveGoal,
   removeGoal,
   setGoalAutomatic,
@@ -108,5 +113,41 @@ describe('the savings list', () => {
     expect(Object.keys(loaded?.savings ?? {})).toEqual([id])
     setSwitchedOff(['feature:savings'])
     expect(loaded && getSpendable(loaded, id)).toBe(10_000_000)
+  })
+})
+
+describe('the savings list of the trading firm', () => {
+  const FIRM = 'firm'
+  const rich = () => withCash(createInitialState(1), FIRM, 100_000)
+
+  it('saves for an office, gear and people, and buys them', () => {
+    const { office } = rich()
+    const next = OFFICE_TIERS[OFFICE_TIERS.findIndex(({ id }) => id === office.tierId) + 1]
+    const gear = EQUIPMENT[0]
+    const person = STAFF_CANDIDATES.find(({ hireCost }) => hireCost > 0)
+    if (!next || !gear || !person) throw new Error('Nothing to buy')
+    let state = unwrap(addGoal(rich(), FIRM, 'office', [next.id]))
+    state = unwrap(addGoal(state, FIRM, 'gear', [gear.id, 1]))
+    state = unwrap(addGoal(state, FIRM, 'colleague', [person.id]))
+    const total = next.cost + (gear.levels[0]?.cost ?? 0) + person.hireCost
+    expect(getSpendable(state, FIRM)).toBeCloseTo(100_000 - total)
+    expect(addGoal(state, FIRM, 'gear', [gear.id, 2]).ok).toBe(false)
+    for (const { id } of getSavings(state, FIRM).goals) state = unwrap(buyGoal(state, FIRM, id))
+    expect(state.office.tierId).toBe(next.id)
+    expect(state.office.owned.map(({ itemId }) => itemId)).toEqual([gear.id])
+    expect(state.staff.map(({ id }) => id)).toEqual([person.id])
+    expect(kinds(runDays(state, 1), FIRM)).toEqual([])
+  })
+
+  it('saves for a licence, and says who may spend the rest', () => {
+    const hired = unwrap(hireStaff(rich(), 'trader-mina-park'))
+    const [spender] = getSavingsView(hired, 'firm')?.spenders ?? []
+    expect(spender?.atMost).toBeGreaterThan(0)
+    const saving = unwrap(addGoal(hired, FIRM, 'fund', []))
+    const full = unwrap(setReserve(saving, FIRM, { unit: 'money', size: 1_000_000 }))
+    expect(getSavingsView(full, 'firm')?.spenders).toEqual([])
+    expect(unwrap(buyGoal(withCash(saving, FIRM, 10_000_000), FIRM, 1)).fund).toBeTruthy()
+    // Neither world can save for something of the other.
+    expect(addGoal(start().state, start().id, 'fund', []).ok).toBe(false)
   })
 })
