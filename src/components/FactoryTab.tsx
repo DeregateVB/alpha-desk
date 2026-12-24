@@ -23,6 +23,7 @@ import {
   type StockView,
 } from '../engine/factoryView'
 import { gameStore, type GameSnapshot } from '../engine/store'
+import { BigOrders } from './BigOrders'
 import { BrandCard } from './BrandCard'
 import { ConfirmButton } from './ConfirmButton'
 import { Fact } from './Fact'
@@ -201,6 +202,11 @@ function Company({ view, error, onOpenCompany }: CompanyProps) {
       <Section title="Regions and new sites" help="regions">
         <FactoryRegions regions={view.regions} construction={view.construction} />
       </Section>
+      {view.bigOrders && (
+        <Section title="Big orders" help="bigOrders">
+          <BigOrders orders={view.bigOrders} />
+        </Section>
+      )}
       {view.branches.length > 0 && (
         <Section title="Products" help="products">
           <Products branches={view.branches} onOpenCompany={onOpenCompany} />

@@ -101,7 +101,7 @@ const MANAGER_POST = {
   id: MANAGER_SLOT,
   name: 'Factory manager',
   description:
-    'Decides how fast the plant can grow, and does every job below that nobody has. Jobs on the side are done worse. Whoever is replaced takes their experience along.',
+    'Decides how fast the plant can grow, and does every job below that nobody has. Jobs on the side are done worse. Only a manager at the plant can agree on big orders. Whoever is replaced takes their experience along.',
 }
 
 /** Plants that are built. */

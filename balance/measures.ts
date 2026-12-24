@@ -297,6 +297,49 @@ export const factoryProfit: Measure = {
   start: () => ({ read: (state) => getFactoryView(state)?.profitAnnual ?? null }),
 }
 
+/** Finished orders of today. */
+const getNewOrders = (state: GameState) =>
+  (getMainCompany(state)?.factory.bigOrders.done ?? []).filter(({ tick }) => tick === state.tick)
+
+/** Compared with the ordinary profit of the same days, so that size does not matter. */
+export const orderProfitShare: Measure = {
+  id: 'orderProfitShare',
+  label: 'Big orders, compared with the usual profit',
+  format: percent,
+  start: () => {
+    let orders = 0
+    let usual = 0
+    return {
+      watch: (state) => {
+        const main = getMainCompany(state)
+        if (!main) return
+        orders += getNewOrders(state).reduce((sum, { profit }) => sum + profit, 0)
+        usual += getPlainProfit(state, main.company) / DAYS_PER_YEAR
+      },
+      read: () => (usual > 0 ? orders / usual : null),
+    }
+  },
+}
+
+export const ordersInTime: Measure = {
+  id: 'ordersInTime',
+  label: 'Big orders ready in time',
+  format: percent,
+  start: () => {
+    let all = 0
+    let inTime = 0
+    return {
+      watch: (state) => {
+        for (const { isInTime } of getNewOrders(state)) {
+          all += 1
+          if (isInTime) inTime += 1
+        }
+      },
+      read: () => (all > 0 ? inTime / all : null),
+    }
+  },
+}
+
 export const brandLevel: Measure = {
   id: 'brandLevel',
   label: 'Its brand',

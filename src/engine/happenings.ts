@@ -1,6 +1,7 @@
 import { HAPPENING_DAYS, TICKS_PER_DAY } from '../data/config'
 import type { TabId, WorldId } from '../data/tabs'
 import type { GameState } from '../types/game'
+import { getMainCompany } from './factory'
 import { viewContributions, type ContributionView } from './influence'
 import { getAssetLabel } from './listings'
 import { isInWorld } from './worlds'
@@ -39,7 +40,23 @@ const closedTrades: HappeningSource = (state, sinceTick) =>
     ]
   })
 
-const HAPPENING_SOURCES: readonly HappeningSource[] = [closedTrades]
+const bigOrders: HappeningSource = (state, sinceTick) =>
+  (getMainCompany(state)?.factory.bigOrders.done ?? []).flatMap((order): Happening[] => {
+    const { tick, siteId, customer, managerName, isInTime, profit, parts } = order
+    if (tick < sinceTick) return []
+    return [
+      {
+        key: `order:${tick}:${siteId}`,
+        tick,
+        text: `The order that ${managerName} got from ${customer} ${isInTime ? 'was ready in time' : 'came too late'}`,
+        money: profit,
+        parts: viewContributions(parts, managerName),
+        tab: 'factory',
+      },
+    ]
+  })
+
+const HAPPENING_SOURCES: readonly HappeningSource[] = [closedTrades, bigOrders]
 
 /** The one in this world that mattered most lately, so that the line can be read before it changes. */
 export function getHappening(state: GameState, world: WorldId): Happening | null {

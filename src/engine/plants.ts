@@ -31,7 +31,7 @@ import { hasAbility } from './abilities'
 export const createTeam = (): PlantTeam => ({ manager: null, keyPeople: {} })
 
 /** For the player. Ids are never used twice, so a plant keeps its name. */
-export const getPlantName = ({ id }: FactorySite): string => `Plant ${id}`
+export const getPlantName = ({ id }: Pick<FactorySite, 'id'>): string => `Plant ${id}`
 
 export const hasManager = ({ sites }: FactoryState): boolean =>
   sites.some(({ team }) => team.manager !== null)

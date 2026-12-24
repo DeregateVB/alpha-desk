@@ -26,6 +26,7 @@ import type {
   RegionDefinition,
   SiteTier,
 } from '../types/game'
+import { createBigOrders } from './bigOrders'
 import type { CompanyEffects } from './companyEffects'
 import { getDirtOutput, getMoodWork, getSiteUpgrades, getWear } from './conditions'
 import { readCurve } from './decision'
@@ -52,6 +53,7 @@ export const createFactory = ({ id, foundingLoan }: IndustryDefinition): Factory
   freight: [],
   fleet: { trucks: 0, limit: 0 },
   pace: 1,
+  bigOrders: createBigOrders(),
 })
 
 export const getIndustry = ({ industryId }: FactoryState): IndustryDefinition =>

@@ -60,7 +60,7 @@ export const STAFF_TYPES: Readonly<Record<string, StaffType>> = {
     place: 'factory',
     better: 'Growing without trouble, and covering jobs that are empty.',
     worse: 'Each covered job, next to someone who does nothing else.',
-    tasks: [],
+    tasks: ['bigOrder'],
   },
   leader: {
     name: 'Regional leader',
@@ -74,7 +74,7 @@ export const STAFF_TYPES: Readonly<Record<string, StaffType>> = {
     place: 'factory',
     better: 'Getting more out of the same workers and lines.',
     worse: 'Finding new workers.',
-    tasks: [],
+    tasks: ['extraShift'],
   },
   hiring: {
     name: 'Hiring manager',
@@ -186,6 +186,18 @@ export const STAFF_TASKS: Readonly<Record<StaffTaskId, StaffTask>> = {
     feeds: 'quality and sales',
     isSpecial: true,
     isCovered: true,
+  },
+  bigOrder: {
+    name: 'Big orders',
+    description: 'Finds a customer who wants a lot by a fixed date, and agrees on the price.',
+    feeds: 'cash of the company',
+    isSpecial: true,
+  },
+  extraShift: {
+    name: 'Extra shift',
+    description: 'Lets the lines run at night when a big order would be late. The workers do not like it.',
+    feeds: 'big orders, mood and dirt',
+    isSpecial: true,
   },
   fillJobs: {
     name: 'Fill jobs alone',

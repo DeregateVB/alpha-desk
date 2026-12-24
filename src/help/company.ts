@@ -10,6 +10,8 @@ import {
 } from '../components/format'
 import {
   AWAY_SKILL,
+  BIG_ORDER_LATE_COST,
+  BIG_ORDER_MARGIN,
   BRANCH_HEAD_START,
   CONTRACT_DAYS,
   CONTRACT_PRICE_WEIGHT,
@@ -29,6 +31,7 @@ import {
   RESEARCH_CATCH_UP,
   RETOOL_COST,
   SCARCITY_DELAY,
+  SHIFT_COST,
   SIDE_JOB_SKILL,
   SPOT_FREIGHT_PRICE,
   TAKEOVER_PREMIUM,
@@ -47,7 +50,7 @@ import { MINES } from '../data/mines'
 import { REGIONS } from '../data/regions'
 import { SITE_TIERS } from '../data/sites'
 import { SITE_UPGRADES } from '../data/siteUpgrades'
-import { HANDLED_GROWTH, LEADERSHIP, MONEY_WELL_SPENT, RESEARCH_SPEED, SUPPLY_SAVING } from '../data/skillCurves'
+import { HANDLED_GROWTH, LEADERSHIP, MONEY_WELL_SPENT, RESEARCH_SPEED, SHIFT_OUTPUT, SUPPLY_SAVING } from '../data/skillCurves'
 import { WISHES } from '../data/wishes'
 import { WORKER_TIERS } from '../data/workers'
 import { getMoodNotes } from '../engine/conditions'
@@ -107,6 +110,23 @@ export const COMPANY = {
     ],
     tab: 'factory',
     related: ['growth', 'brand', 'quality'],
+  },
+  bigOrders: {
+    title: 'Big orders',
+    needs: 'feature:bigOrders',
+    short: 'One customer wants a lot by a fixed date. A plant needs its own manager for this, who finds and picks them alone.',
+    more: [
+      'Whoever only covers the job of the manager gets no big orders.',
+      'A floor manager can run an extra shift when an order would be late. Nobody else can.',
+    ],
+    sums: [
+      'Only lines without other work make them, so your usual customers lose nothing.',
+      `Their size follows what the plant usually sells. Whoever buys a lot wants it cheaper, so ${percent(BIG_ORDER_MARGIN[0])} to ${percent(BIG_ORDER_MARGIN[1])} of the usual margin is left.`,
+      `The customer gets ${percent(BIG_ORDER_LATE_COST)} of the price back for whatever is not ready in time. Weak managers promise too much.`,
+      `An extra shift adds to what the lines make: ${atSkills(SHIFT_OUTPUT)}. It costs ${percent(SHIFT_COST)} of the price in wages, and spoils mood and cleanliness.`,
+    ],
+    tab: 'factory',
+    related: ['orders', 'plantTeam', 'mood'],
   },
   growth: {
     title: 'How companies grow',

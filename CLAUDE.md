@@ -81,6 +81,7 @@ Engine functions are pure: they return a new state and never mutate the one they
 | `src/engine/investors.ts` | Reports, public figures and what investors expect |
 | `src/engine/companyEffects.ts` | Combines everything that makes a company run better or worse |
 | `src/engine/factory.ts`, `factoryStage.ts` | Sites, lines, managers and loans, and what happens to them each day |
+| `src/engine/bigOrders.ts` | Big orders of single customers, and extra shifts to finish them in time |
 | `src/engine/plants.ts`, `plantView.ts` | Plants and their teams: who does which duty where, how plants add up, and derived values |
 | `src/engine/regions.ts`, `regionStage.ts`, `regionView.ts` | Regions and their leaders, what a leader does alone, and derived values |
 | `src/engine/candidates.ts` | Who can be hired for the jobs in a factory |
@@ -162,27 +163,28 @@ Engine functions are pure: they return a new state and never mutate the one they
 11. `runMaterials`: permits for mines arrive, contracts end, and mines get emptier, once per market day
 12. `runSubsidiaries`: CEOs run their companies, and owners hear what they earn, once per market day
 13. `runFactories`: customers come, permits arrive, lines get finished, and companies with an account are paid their result, once per market day
-14. `runRegions`: leaders of regions trust the player more or less, once per market day, and now and then hire for vacant jobs and buy lines
-15. `processBankruptcies`: closes companies that lost money for too long, once per market day
-16. `processFoundings`: new companies start, and good ones go public, once per market day
-17. `updateStakes`: stakes follow companies that went public or closed, once per market day
-18. `runScouting`: analysts bring companies that nobody knows, once per market day
-19. `publishReports`: companies whose turn it is report to investors, once per market day
-20. `updateMarket`: stock prices, then ETF prices from their constituents
-21. `processDividends`: builds up dividends, then pays cash or reinvests (DRIP)
-22. `runHousekeeping`: cleaners come and go, and the office gets cleaner or dirtier, once per market day
-23. `chooseFocus`: traders and analysts pick what they work on, once per market day
-24. `processStaff`: XP, levels, skill plans, burnout and morale, lessons and good days, then risk officers and at most one trade per trader per market day
-25. `awardItems`: counts what people went through, and hands out personal items, once per market day
-26. `updateRecruits`: recruits leave and arrive, once per market day
-27. `updateInsight`: people at work show more of themselves, and HR talks to someone, once per market day
-28. `runAutomation`: checks the rules by priority and places their orders
-29. `processUpkeep`: each account pays its salaries, rent, cleaners and gear upkeep from built-up dividends, then cash, then `upkeep.unpaid`
-30. `runFund`: the hedge fund pays fees and investors who leave, once per market day, and reports each quarter
-31. `runClients`: jobs for clients end, and clients come and go, once per market day
-32. `followPath`: notes which milestones and stages the firm has reached, once per market day
-33. `repayRescue`: a recovered firm pays back its rescue loan, once per market day
-34. `trackPace`: remembers what each person earns lately, for AFK mode, once per market day
+14. `runBigOrders`: plants work on their big orders, and managers look for new ones, once per market day
+15. `runRegions`: leaders of regions trust the player more or less, once per market day, and now and then hire for vacant jobs and buy lines
+16. `processBankruptcies`: closes companies that lost money for too long, once per market day
+17. `processFoundings`: new companies start, and good ones go public, once per market day
+18. `updateStakes`: stakes follow companies that went public or closed, once per market day
+19. `runScouting`: analysts bring companies that nobody knows, once per market day
+20. `publishReports`: companies whose turn it is report to investors, once per market day
+21. `updateMarket`: stock prices, then ETF prices from their constituents
+22. `processDividends`: builds up dividends, then pays cash or reinvests (DRIP)
+23. `runHousekeeping`: cleaners come and go, and the office gets cleaner or dirtier, once per market day
+24. `chooseFocus`: traders and analysts pick what they work on, once per market day
+25. `processStaff`: XP, levels, skill plans, burnout and morale, lessons and good days, then risk officers and at most one trade per trader per market day
+26. `awardItems`: counts what people went through, and hands out personal items, once per market day
+27. `updateRecruits`: recruits leave and arrive, once per market day
+28. `updateInsight`: people at work show more of themselves, and HR talks to someone, once per market day
+29. `runAutomation`: checks the rules by priority and places their orders
+30. `processUpkeep`: each account pays its salaries, rent, cleaners and gear upkeep from built-up dividends, then cash, then `upkeep.unpaid`
+31. `runFund`: the hedge fund pays fees and investors who leave, once per market day, and reports each quarter
+32. `runClients`: jobs for clients end, and clients come and go, once per market day
+33. `followPath`: notes which milestones and stages the firm has reached, once per market day
+34. `repayRescue`: a recovered firm pays back its rescue loan, once per market day
+35. `trackPace`: remembers what each person earns lately, for AFK mode, once per market day
 
 In AFK mode `runAfkTick` runs instead of all of these.
 
@@ -303,6 +305,17 @@ Every company runs on the same model: the player's own, a subsidiary, a supplier
 - `getKeyCandidates` offers one person per grade. Once someone works for the player, it makes up another one of the same grade from a number, so nothing is saved and nobody runs out. `getVisitor` adds one person per job who moves on after `VISITOR_STAY_DAYS`, also from a number. `getApplicants` is everyone who can be hired.
 - The `plant-teams` scenario checks that large plants need their own team, and that small ones do better with a shared manager.
 - Not built yet: a main plant that the player picks (`getMainSite`), workers, mood, dirt and pace per plant (they are on the factory now, so an officer decides for all plants with the average skill), and promoting someone to another job.
+
+**Big orders.** What only a plant's own manager and floor manager can do (`bigOrder` and `extraShift` in `STAFF_TASKS`). Everything is in `bigOrders.ts` and `factory.bigOrders`.
+
+- A manager finds customers by chance (`BIG_ORDER_CHANCE`) and picks one of a few offers with `decide`. A weak one is tempted by orders that the plant cannot make. Whoever only covers the job gets none.
+- Only lines without other work make them. Their size follows what the plant usually sells, never its lines, or lines that nobody needs would earn money without end.
+- The result comes once, into the account. It is no part of `getResults`, so neither reports nor the stock price know of it.
+- The floor manager looks at the order every `SHIFT_REVIEW_DAYS` and may run an extra shift. It costs wages, mood (`MOOD_SOURCES`) and cleanliness.
+- `done` keeps the last results with the part of the floor manager. The section "Big orders" and the line on every tab show them.
+- The `big-orders` scenario checks what they bring: little for a weak manager, about a tenth of the profit for a good one.
+- To remove them, delete `bigOrders.ts`, `BigOrders.tsx`, its view, the stage, the slice, the two tasks, the feature, the topic, the scenario, the contribution, and what the compiler then finds.
+- Not built yet: leaders who count orders when they hire (`getYearlyWorth`), a customer who stays after a good order (`addSales`), items and news about orders, and orders for subsidiaries.
 
 **Regions and leaders.** A plant stands in a region from `REGIONS` (`site.regionId`, at home if it is missing). The player picks a leader for each region except home, and the leader does the rest there.
 
@@ -587,7 +600,7 @@ Levels run to 99 for everyone who learns: the staff, key people in a factory and
 - An empty job can be covered, but only the everyday part of it. `isCovered` marks special tasks that whoever covers the job still does today: shipping contracts and the next level. They should become truly special.
 - The engine asks `canDo(person, 'trade')` or `findPostHolder(state, 'limitRisk', ...)`, never `role === 'trader'`. So a task can move to another type, or be switched off with `task:scout`, without a change where it is carried out.
 - Skill changes the chance and the size of a task, and never switches it on or off.
-- Still without a special task: office manager, plant manager, floor manager, training officer and the heads in a subsidiary. `WITHOUT_SPECIAL` in the content test lists them. Take a type out there once it has one.
+- Still without a special task: office manager, training officer and the heads in a subsidiary. `WITHOUT_SPECIAL` in the content test lists them. Take a type out there once it has one.
 - To add a task, add an id to `StaffTaskId` and an entry to `STAFF_TASKS`, give it to a type, and ask `canDo` where it is carried out.
 
 ## Posts in the office

@@ -6,6 +6,7 @@ import {
   SPOT_FREIGHT_PRICE,
   RESEARCH_EFFORTS,
   STOCK_FAME_STRENGTH,
+  TICKS_PER_DAY,
   TRUCK_COST_ANNUAL,
   TRUCK_FUEL,
   TRUCK_LIFE_YEARS,
@@ -57,7 +58,9 @@ import {
   getSiteSlots,
   getSiteTier,
 } from './factory'
+import { isFeatureOn, onlyOn } from './switches'
 import { getFreight } from './freight'
+import { viewContributions, type ContributionView } from './influence'
 import { getGoodName, getGoodPrice, getMainGood } from './goods'
 import { getMarket } from './listings'
 import { getPlantName, hasManager } from './plants'
@@ -70,9 +73,36 @@ import { getRegionViews, type RegionView } from './regionView'
 import { getRegion } from './regions'
 import { getFloat, getHeldShare, getScarcity } from './supply'
 import { countWorkers, getPeopleNeeded } from './workforce'
-import { onlyOn } from './switches'
 
 /** Derived values for the player's own company. Only reads. */
+
+export interface BigOrdersView {
+  running: {
+    siteId: number
+    plantName: string
+    customer: string
+    managerName: string
+    amount: number
+    /** How much of it is made. */
+    share: number
+    daysLeft: number
+    /** What it brings if all of it is ready in time, without extra shifts. */
+    profit: number
+    /** Who runs an extra shift for it now. */
+    shiftBy: string | null
+  }[]
+  /** Newest first. */
+  done: {
+    key: string
+    plantName: string
+    customer: string
+    managerName: string
+    isInTime: boolean
+    profit: number
+    daysAgo: number
+    parts: ContributionView[]
+  }[]
+}
 
 export interface FactoryView {
   name: string
@@ -116,6 +146,7 @@ export interface FactoryView {
   conditions: ConditionsView
   freight: FreightView
   /** Where plants are and could be, home first. */
+  bigOrders: BigOrdersView | null
   construction: ConstructionView
   regions: RegionView[]
   hasManager: boolean
@@ -370,6 +401,7 @@ export function getFactoryView(state: GameState): FactoryView | null {
         .sort((a, b) => Math.abs(b.change) - Math.abs(a.change)),
     },
     freight: getFreightView(state, company, factory),
+    bigOrders: getBigOrdersView(state, factory),
     construction: getConstructionView(state, { id, company, factory }),
     regions: getRegionViews(state, { id, company, factory }, cash),
     hasManager: hasManager(factory),
@@ -397,6 +429,36 @@ export function getFactoryView(state: GameState): FactoryView | null {
           : null,
       }
     }),
+  }
+}
+
+/** Null while the feature is off. */
+function getBigOrdersView(state: GameState, factory: FactoryState): BigOrdersView | null {
+  if (!isFeatureOn('bigOrders')) return null
+  const { running, done } = factory.bigOrders
+  const nameOf = (siteId: number) => getPlantName({ id: siteId })
+  return {
+    running: running.map(({ siteId, customer, managerName, amount, made, profitShare, dueTick, hasShift, shiftLeader }) => ({
+      siteId,
+      plantName: nameOf(siteId),
+      customer,
+      managerName,
+      amount,
+      share: made / amount,
+      daysLeft: daysUntil(state, dueTick),
+      profit: amount * profitShare,
+      shiftBy: hasShift ? (shiftLeader?.name ?? null) : null,
+    })),
+    done: done.map(({ tick, siteId, customer, managerName, isInTime, profit, parts }) => ({
+      key: `${tick}-${siteId}`,
+      plantName: nameOf(siteId),
+      customer,
+      managerName,
+      isInTime,
+      profit,
+      daysAgo: Math.floor((state.tick - tick) / TICKS_PER_DAY),
+      parts: viewContributions(parts, managerName),
+    })),
   }
 }
 

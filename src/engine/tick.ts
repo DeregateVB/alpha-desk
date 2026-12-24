@@ -1,5 +1,6 @@
 import type { FeatureId } from '../data/features'
 import type { GameModifiers, GameState } from '../types/game'
+import { runBigOrders } from './bigOrders'
 import { runAfkTick, trackPace } from './afk'
 import { runAutomation } from './automation'
 import { runClients } from './clientStage'
@@ -57,6 +58,7 @@ const STAGES: readonly TickStage[] = [
   partOf('materials', runMaterials),
   runSubsidiaries,
   partOf('ownCompany', runFactories),
+  partOf('bigOrders', runBigOrders),
   runRegions,
   processBankruptcies,
   partOf('founding', processFoundings),

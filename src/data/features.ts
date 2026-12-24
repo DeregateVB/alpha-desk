@@ -28,6 +28,7 @@ export const FEATURES = {
   ownFocus: { name: 'Own focus', whenOff: 'People stay with what they work on.' },
   clients: { name: 'Clients', whenOff: 'No new clients ask for a trader, and running jobs pause.' },
   ownCompany: { name: 'My company', whenOff: 'No company can be founded, and an own one stands still.' },
+  bigOrders: { name: 'Big orders', whenOff: 'No plant takes big orders or runs an extra shift. Running ones wait.' },
   construction: { name: 'Building materials for sites', whenOff: 'Sites always cost the usual price, and are ready the next day.' },
   subsidiaries: { name: 'Subsidiaries', whenOff: 'Nobody can be taken over. Subsidiaries bring their owner nothing.' },
   materials: { name: 'Contracts and mines', whenOff: 'Nothing can be signed or dug. Contracts bring nothing.' },
