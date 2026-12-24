@@ -60,7 +60,7 @@ export const COMPANY_POINTS: readonly MapPoint[] = [
   { no: '2.3.14', name: 'Repairs and breakdowns', is: 'idea', text: 'With a maintenance chief who prevents them.' },
   { no: '2.3.15', name: 'Warehouse', is: 'idea', text: 'Stock costs money, but bridges the gap when a supplier fails.' },
   { no: '2.3.16', name: 'Own power', is: 'idea', text: 'Solar panels or an own power plant.' },
-  { no: '2.3.17', name: 'Pay more to build faster', is: 'idea', text: 'A choice when you order a building.' },
+  { no: '2.3.17', topic: 'crews', is: 'game', feature: 'extraCrews' },
   { no: '2.3.18', name: 'Parts made in your own plants', is: 'idea', text: 'One plant supplies the others. Today only a subsidiary can do that.' },
   { no: '2.3.19', name: 'Managers who order lines and buildings', is: 'game', wish: true, text: 'The manager of your main plant does it at home, if you allow money for it.' },
   { no: '2.3.20', name: 'A larger permit for a full site', is: 'idea', text: 'Today a site that is full needs a second one next to it.' },

@@ -359,6 +359,7 @@ Every company runs on the same model: the player's own, a subsidiary, a supplier
 - `site.area` is what stands there, and missing for all that the permit allows, as in saves from before. `site.sections` says when each ordered section is finished. Crews build one after the other, but every site has its own.
 - The first order is enough for one line, however large it is, and is one piece of work (`getFirstSections`). Otherwise a maker of cars would wait much longer than others for a start.
 - How much to order is the decision: each order also pays for cranes and crews (`SECTION_SETUP`), so many small ones cost more, while space that nobody needs costs upkeep. A large permit is cheaper for its size, but its land costs from the first day (`LAND_UPKEEP`).
+- A second crew halves the time of an order for twice the price (`CREW_OPTIONS`, switch `extraCrews`). It is worth it while customers wait, and wasted while nobody does. Nothing about it is saved, because `site.sections` only holds when each part is finished. To remove it, delete `CREW_OPTIONS`, `getCrewOptions`, `CrewWay`, the feature, the topic and what the compiler then finds.
 - `getSectionOffers` works out what an order costs and could bring. The UI shows only that.
 - An upgrade of a site also covers its later sections, which cost more for it.
 - `BUILDING_MATERIALS` in `src/data/construction.ts` lists what a site is built from. Their prices of the day change the price of sites and site upgrades, and a shortage makes the work longer (`SCARCITY_DELAY`). Nothing stops a building.
@@ -366,7 +367,7 @@ Every company runs on the same model: the player's own, a subsidiary, a supplier
 - `buildTimeMult` of a skill step makes sites and lines faster.
 - The `material-branches` scenario checks that each material earns money.
 - To remove it, delete `BUILDING_MATERIALS` and what reads it. Sections go on at their usual price.
-- Not built yet: mines that need materials (`MineType.cost`), paying more to build faster (a choice in `buildSections`), what the player builds as demand for the materials (`updateProductMarkets`), moving a full site up to a larger permit, and very large projects.
+- Not built yet: mines that need materials (`MineType.cost`), what the player builds as demand for the materials (`updateProductMarkets`), moving a full site up to a larger permit, and very large projects.
 
 **Working conditions.** `conditions.ts` holds the mood of the workers, cleanliness and what site upgrades do.
 

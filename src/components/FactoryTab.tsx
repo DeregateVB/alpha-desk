@@ -42,6 +42,7 @@ import {
   PER,
   PER_LONG,
 } from './format'
+import { topicHint } from './hints'
 import { Meter } from './Meter'
 import { Products, SiteProduct } from './Products'
 import { Section } from './Section'
@@ -399,11 +400,14 @@ function SiteCard({ site }: { site: SiteView }) {
 /** Picks how much to build next, and shows what that costs and what it could bring. */
 function Extension({ site, offers }: { site: SiteView; offers: SectionOffer[] }) {
   const [picked, setPicked] = useState(1)
+  const [crews, setCrews] = useState(1)
   const isFirst = site.builtArea === 0 && !site.work
   // What was picked may be more than what is left.
   const offer = offers.findLast(({ count }) => count <= picked) ?? offers[0]
-  if (!offer) return null
-  const { count, area, cost, days, upkeepAnnual, lines, linesCost, profitAnnual, canPay } = offer
+  const way = offer?.ways.find((option) => option.crews === crews) ?? offer?.ways[0]
+  if (!offer || !way) return null
+  const { count, area, ways, upkeepAnnual, lines, linesCost, profitAnnual } = offer
+  const { cost, days, canPay } = way
   const figures = (
     <dl className="grid grid-cols-2 gap-3">
       <Fact label="Ready in">{formatDays(days)}</Fact>
@@ -431,6 +435,22 @@ function Extension({ site, offers }: { site: SiteView; offers: SectionOffer[] })
           </button>
         ))}
       </div>
+      {ways.length > 1 && (
+        <div role="group" aria-label={`Crews for ${site.name}`} className="flex flex-wrap gap-2">
+          {ways.map((option) => (
+            <button
+              key={option.crews}
+              type="button"
+              {...topicHint('crews')}
+              aria-pressed={option === way}
+              onClick={() => setCrews(option.crews)}
+              className={`${BUTTON} ${option === way ? 'bg-raised text-amber' : ''}`}
+            >
+              {option.crews} {option.crews === 1 ? 'crew' : 'crews'}, {formatWholeMoney(option.cost)}
+            </button>
+          ))}
+        </div>
+      )}
       {figures}
       <p className="text-muted">
         {site.linesWanted > 0
@@ -440,7 +460,7 @@ function Extension({ site, offers }: { site: SiteView; offers: SectionOffer[] })
       <button
         type="button"
         disabled={!canPay}
-        onClick={() => gameStore.dispatch((s) => buildSections(s, site.id, count))}
+        onClick={() => gameStore.dispatch((s) => buildSections(s, site.id, count, way.crews))}
         className={MAIN_BUTTON}
       >
         Build {formatArea(area)} for {formatWholeMoney(cost)}

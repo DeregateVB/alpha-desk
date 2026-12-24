@@ -502,6 +502,13 @@ export interface SiteTier {
   upkeepAnnual: number
 }
 
+/** Static registry entry: a way to build one order. See `src/data/construction.ts`. */
+export interface CrewOption {
+  /** The work takes this many times less. */
+  crews: number
+  priceMult: number
+}
+
 /** Static registry entry: something that a site can have once. */
 export interface SiteUpgrade {
   id: string

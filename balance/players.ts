@@ -304,14 +304,18 @@ function growWith(state: GameState, pick: PickProduct): GameState {
   }
   // The next sections are ordered early enough that they are there when the lines need them.
   const reserve = view.industry.foundingLoan * FACTORY_RESERVE
-  for (const { id, status, lines, building, slots, offers, work } of view.sites) {
+  for (const { id, status, lines, building, slots, offers, work, linesWanted } of view.sites) {
     if (work || (status === 'open' && (lines + building < slots * 0.7 || view.linesShare > 1.3))) continue
     const [least] = offers
     // The first building has to be paid somehow. After that, as much as the lines for it can be paid too.
     const offer =
       offers.findLast(({ count, cost, linesCost }) => count <= 5 && cost + linesCost / 2 < view!.cash - reserve) ??
       (status === 'open' ? undefined : least)
-    if (offer && offer.cost < view.cash) state = attempt(state, buildSections(state, id, offer.count))
+    if (!offer || offer.cost >= view.cash) continue
+    // A second crew is for customers who wait, and for those who can easily pay it.
+    const spare = (view.cash - reserve - offer.linesCost) / 2
+    const way = linesWanted > 0 ? offer.ways.findLast(({ crews, cost }) => crews === 1 || cost < spare) : offer.ways[0]
+    state = attempt(state, buildSections(state, id, offer.count, way?.crews))
   }
 
   view = getFactoryView(state)

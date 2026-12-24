@@ -51,7 +51,7 @@ import {
   VISIT_RESEARCH,
   WORK_FROM_MOOD,
 } from '../data/config'
-import { BUILDING_MATERIALS } from '../data/construction'
+import { BUILDING_MATERIALS, CREW_OPTIONS } from '../data/construction'
 import { FREIGHT_OFFERS } from '../data/freight'
 import { INDUSTRIES } from '../data/industries'
 import { KEY_POSTS } from '../data/keyPeople'
@@ -180,7 +180,21 @@ export const COMPANY = {
       'New parts get the upgrades of the site too, and cost more for it.',
     ],
     tab: 'factory',
-    related: ['sites', 'orders', 'buildingMaterials'],
+    related: ['sites', 'crews', 'orders', 'buildingMaterials'],
+  },
+  crews: {
+    title: 'A second crew',
+    needs: 'feature:extraCrews',
+    short: 'Two crews need half the time for the same order, but stand in each other’s way. So it costs more.',
+    more: [
+      'It is worth it when customers wait and each line earns a lot. While nobody waits, it is wasted money.',
+      'You pick it for each order. Work that has been ordered before is not affected.',
+    ],
+    sums: CREW_OPTIONS.map(
+      ({ crews, priceMult }) => `${crews} ${crews === 1 ? 'crew' : 'crews'}: ${percent(1 / crews)} of the time for ${percent(priceMult)} of the price.`,
+    ),
+    tab: 'factory',
+    related: ['extension', 'buildingMaterials'],
   },
   buildingMaterials: {
     title: 'Building materials',

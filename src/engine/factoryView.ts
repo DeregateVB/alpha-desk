@@ -72,7 +72,7 @@ import { getCompanySeats, getPlantViews, type PlantView, type SeatView } from '.
 import { findLine, getLineDemand } from './products'
 import { getBranchViews, getBuyers, type BranchView } from './productsView'
 import { getExtraResearch } from './research'
-import { getBuildingPrice, getMaterialSupplies, getExtension, getLeastSections, getWorkDays, getUpgradeCost, type Builder, type Extension } from './construction'
+import { getBuildingPrice, getMaterialSupplies, getCrewOptions, getExtension, getExtensionCost, getLeastSections, getWorkDays, getUpgradeCost, type Builder, type Extension } from './construction'
 import { getRegionViews, type RegionView } from './regionView'
 import { getRegion } from './regions'
 import { getFloat, getHeldShare, getScarcity } from './supply'
@@ -290,12 +290,19 @@ export interface SiteView {
 /** An order for more sections, and what it could bring. */
 export interface SectionOffer extends Extension {
   count: number
-  /** Until all of it is finished, after what has been ordered before. */
-  days: number
+  /** How to build it, the usual way first. `cost` is for that one. */
+  ways: CrewWay[]
   /** The price of all lines that would fit. */
   linesCost: number
   /** With all of these lines busy, after all upkeep. */
   profitAnnual: number
+}
+
+export interface CrewWay {
+  crews: number
+  cost: number
+  /** Until all of it is finished, after what has been ordered before. */
+  days: number
   canPay: boolean
 }
 
@@ -650,14 +657,17 @@ function getSectionOffers(
   const counts = new Set([least, ...ORDER_SIZES.filter((count) => count > least && count < open), open])
   return [...counts].map((count) => {
     const extension = getExtension(state, main, site, count)
-    const { cost, lines, upkeepAnnual } = extension
+    const { lines, upkeepAnnual } = extension
     return {
       ...extension,
       count,
-      days: waiting + getWorkDays(state, main, site, count),
+      ways: getCrewOptions().map((crew) => {
+        const cost = getExtensionCost(state, main, site, count, crew)
+        const days = waiting + getWorkDays(state, main, site, count, crew)
+        return { crews: crew.crews, cost, days, canPay: cash >= cost }
+      }),
       linesCost: lines * line.cost,
       profitAnnual: lines * (line.revenueAnnual * netMargin - line.upkeepAnnual) - upkeepAnnual,
-      canPay: cash >= cost,
     }
   })
 }

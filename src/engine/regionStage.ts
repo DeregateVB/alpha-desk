@@ -1,4 +1,5 @@
 import {
+  DAYS_PER_YEAR,
   LEADER_LINE_STEPS,
   LEADER_LINE_YEARS,
   LEADER_REVIEW_DAYS,
@@ -21,7 +22,7 @@ import type {
 import { getAccount } from './accounts'
 import { type ActionResult, buildSections, buyLines, hireKeyPerson, hireManager, setKeySkillPlan } from './actions'
 import { getKeyCandidates, getLeaderLeanings } from './candidates'
-import { getExtension, getLeastSections } from './construction'
+import { getCrewOptions, getExtension, getLeastSections, getWorkDays } from './construction'
 import { decide, type Leanings, type Option, type Reason } from './decision'
 import {
   countAllLines,
@@ -222,18 +223,23 @@ function getSectionOrders(
   const counts = new Set([least, ...LEADER_SECTION_STEPS.filter((count) => count > least)])
   return [...counts]
     .filter((count) => count <= open)
-    .map((count) => ({ count, ...getExtension(state, main, site, count) }))
+    .flatMap((count) =>
+      getCrewOptions().map((crew) => ({ count, crew, ...getExtension(state, main, site, count, crew) })),
+    )
     .filter(({ cost, lines }) => cost <= money && lines > 0)
-    .map(({ count, area, cost, lines, upkeepAnnual }) => {
+    .map(({ count, crew, area, cost, lines, upkeepAnnual }) => {
       const price = cost + lines * branch.line.cost
+      const gain = getLineGain(main, branch, lines, getRoomFor) - upkeepAnnual * LEADER_LINE_YEARS
+      // Sections open one by one, so half of the work is the average wait for what they bring.
+      const waitYears = getWorkDays(state, main, site, count, crew) / 2 / DAYS_PER_YEAR
+      const extra = crew.crews > 1 ? ` with ${crew.crews} crews` : ''
       return {
         choice: {
           site,
-          label: `${area.toLocaleString('en-US')} m² more`,
-          place: (now) => buildSections(now, site.id, count),
+          label: `${area.toLocaleString('en-US')} m² more${extra}`,
+          place: (now) => buildSections(now, site.id, count, crew.crews),
         },
-        value:
-          getLineGain(main, branch, lines, getRoomFor) - price - upkeepAnnual * LEADER_LINE_YEARS,
+        value: gain * Math.max(0, 1 - waitYears / LEADER_LINE_YEARS) - price,
         scale: price,
         leans: { growth: 1 },
       }
