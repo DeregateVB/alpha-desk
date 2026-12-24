@@ -1,4 +1,5 @@
 import { createEventsState } from '../src/engine/events'
+import { INDUSTRIES_BY_ID } from '../src/data/industries'
 import { ROLES } from '../src/data/roles'
 import { STAFF_CANDIDATES } from '../src/data/staff'
 import { setAccount } from '../src/engine/accounts'
@@ -94,8 +95,8 @@ export interface TestFactory {
 }
 
 /** A company with enough lines and customers from the first day. It still has to hire workers. */
-export function createTestFactory(seed: number, test: TestFactory): GameState {
-  let state = unwrap(foundCompany(startGame(seed), test.industryId, 'Brightline'))
+export function createTestFactory(seed: number, test: TestFactory, firm = startGame(seed)): GameState {
+  let state = unwrap(foundCompany(firm, test.industryId, 'Brightline'))
   const main = getMainCompany(state)
   if (!main) return state
   const { lines, tierId } = test
@@ -110,6 +111,16 @@ export function createTestFactory(seed: number, test: TestFactory): GameState {
   state = { ...state, companies: { ...state.companies, [main.id]: company } }
   state = unwrap(hireManager(state, test.managerId))
   return unwrap(setDepartmentBudget(state, 'training', test.budget))
+}
+
+/** A line pays for itself in a few years, so this many loans in lines earn about what investors want to see. */
+const LOANS_IN_LINES = 3.5
+
+/** A company that is about to go public. From the first hall on that takes about two hours. */
+export function createListingFactory(seed: number, industryId: string, firm = startGame(seed)): GameState {
+  const industry = INDUSTRIES_BY_ID.get(industryId)
+  const lines = industry ? Math.ceil((industry.foundingLoan * LOANS_IN_LINES) / industry.line.cost) : 0
+  return createTestFactory(seed, { industryId, lines, tierId: 'plant', managerId: 'manager-raul', budget: 0 }, firm)
 }
 
 /**

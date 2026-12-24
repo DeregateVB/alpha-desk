@@ -36,12 +36,22 @@ import { isFeatureOn } from './switches'
  * owner gets what they earn. Who runs them is in `management.ts`.
  */
 
-export function getSubsidiaries({
-  companies,
-}: Pick<GameState, 'companies'>): { id: CompanyId; company: CompanyState }[] {
-  return Object.entries(companies)
+interface Subsidiary {
+  id: CompanyId
+  company: CompanyState
+}
+
+/** Many ask for them on the same day, so all companies are looked through only once. */
+const subsidiaries = new WeakMap<GameState['companies'], readonly Subsidiary[]>()
+
+export function getSubsidiaries({ companies }: Pick<GameState, 'companies'>): readonly Subsidiary[] {
+  const known = subsidiaries.get(companies)
+  if (known) return known
+  const found = Object.entries(companies)
     .filter(([id, { ownerId }]) => ownerId !== null && getControl(companies, id) === 'subsidiary')
     .map(([id, company]) => ({ id, company }))
+  subsidiaries.set(companies, found)
+  return found
 }
 
 // Taking over a company ------------------------------------------------------------------

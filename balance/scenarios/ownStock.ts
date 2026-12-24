@@ -1,5 +1,4 @@
 import { STARTING_CASH } from '../../src/data/config'
-import { foundCompany } from '../../src/engine/actions'
 import { beats } from '../checks'
 import { factoryProfit, returnPerYear, worth, yearsToListing } from '../measures'
 import {
@@ -11,7 +10,7 @@ import {
   listCompany,
   withHabits,
 } from '../players'
-import { createGame, createTestPerson, unwrap, withCash, withStaff, startGame } from '../setups'
+import { createGame, createListingFactory, createTestPerson, withCash, withStaff } from '../setups'
 import type { Player, Scenario, Variant } from '../types'
 
 const FLOAT_SHARE = 0.25
@@ -23,7 +22,7 @@ const createVariant = (id: string, label: string, cash: number, invest: Player):
   id,
   label,
   create: (seed) =>
-    withCash(unwrap(foundCompany(startGame(seed), 'car-parts', 'Brightline')), cash),
+    withCash(createListingFactory(seed, 'car-parts'), cash),
   player: withHabits(runCompany, invest),
 })
 
@@ -41,7 +40,7 @@ const richOwn = createVariant('rich-own', 'Rich firm, own stock', RICH_CASH, buy
 export const ownStock: Scenario = {
   id: 'own-stock',
   question: 'What does it bring when the trading firm buys shares of the own company?',
-  setup: `A company that makes car parts sells ${FLOAT_SHARE * 100}% to investors as soon as it can. The rich firm starts with $${RICH_CASH / 1e6}M.`,
+  setup: `A company that makes car parts, with enough lines for it, sells ${FLOAT_SHARE * 100}% to investors as soon as it can. The rich firm starts with $${RICH_CASH / 1e6}M.`,
   years: 8,
   games: 8,
   variants: [index, own, trader, richIndex, richOwn],

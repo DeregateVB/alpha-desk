@@ -14,7 +14,7 @@ const SITUATIONS: readonly { label: string; factory: TestFactory }[] = [
   { label: 'large clothing plant', factory: { industryId: 'clothing', lines: 120, tierId: 'plant', managerId: 'manager-raul', budget: 0 } },
   { label: 'large food plant', factory: { industryId: 'food', lines: 120, tierId: 'plant', managerId: 'manager-raul', budget: 0 } },
   { label: 'large car plant', factory: { industryId: 'cars', lines: 14, tierId: 'plant', managerId: 'manager-raul', budget: 0 } },
-  { label: 'busy hall', factory: { industryId: 'electronics', lines: 38, tierId: 'hall', managerId: 'manager-raul', budget: 0 } },
+  { label: 'busy hall', factory: { industryId: 'electronics', lines: 52, tierId: 'hall', managerId: 'manager-raul', budget: 0 } },
 ]
 
 /** Paid like any other, with a larger loan if the cash is not enough. */
@@ -65,7 +65,7 @@ export const siteUpgrades: Scenario = {
   id: 'site-upgrades',
   question: 'Is every site upgrade worth it in some factories, but not in all?',
   setup: 'One upgrade each, no events. The player keeps buying lines.',
-  years: 3,
+  years: 6,
   games: 6,
   variants: groups.flatMap(({ variants }) => variants),
   measures: [factoryWorth, factoryProfit],
