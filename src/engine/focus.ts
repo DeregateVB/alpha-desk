@@ -19,7 +19,7 @@ import {
   MARKET_VOLATILITY,
   MAX_SKILL,
   TICKS_PER_DAY,
-  WATCHLIST_SIZE,
+  USUAL_WATCHLIST,
 } from '../data/config'
 import type {
   AssetDefinition,
@@ -121,7 +121,7 @@ const trader: FocusJudge = {
     }
     const skill = Math.min(1, getEffectiveness(member) + average((bonus) => bonus.skill))
     // Today's chances pass. The more someone follows, the more new ones they see.
-    const fresh = FOCUS_FRESH_CHANCES * Math.sqrt(covered.length / WATCHLIST_SIZE)
+    const fresh = FOCUS_FRESH_CHANCES * Math.sqrt(covered.length / USUAL_WATCHLIST)
     // Contacts help with each purchase. All money in one stock leaves few of them.
     const contacts =
       average((bonus) => bonus.contacts) * KNOWLEDGE_CONTACT_DISCOUNT * FOCUS_TURNOVER * (1 - share)

@@ -12,10 +12,11 @@ import {
   LOOK_DAYS,
   GROWTH_HOPE_YEARS,
   DAYS_PER_YEAR,
+  OPINION_DAYS,
   PRICE_NOISE,
   REPORT_INTERVAL_DAYS,
   SCARCITY,
-  WATCHLIST_SIZE,
+  SIZE_RANGE,
 } from '../data/config'
 import { ETFS } from '../data/assets'
 import { EVENT_CHOICES } from '../data/eventChoices'
@@ -23,11 +24,15 @@ import { SECTORS } from '../data/sectors'
 import { REGIMES } from '../data/regimes'
 import {
   BOOK_BY_SKILL,
+  CLUE_DEPTH,
+  CLUE_NOTICE,
   EARLY_NEWS_CHANCE,
   LOOK_PATIENCE,
   ORDER_SLIP,
   OTHERS_BOOK_BY_LEVEL,
   POSITION_SHARE,
+  SELF_KNOWLEDGE,
+  WATCHLIST_SIZE,
 } from '../data/skillCurves'
 import { TRADER_STYLES } from '../data/traderStyles'
 import { getFactList } from '../engine/companyPage'
@@ -134,11 +139,12 @@ export const TRADING = {
     short: 'Traders pick what looks best, study it, and then do what they believe is right. Or nothing.',
     more: [
       'You do not pick their trades. You pick the trader, what they look at and how much money they get.',
-      `Nobody can follow a whole large market. Someone who works on all of it watches about ${WATCHLIST_SIZE} stocks and funds at a time, and drops or picks up a few every now and then. An industry fits completely.`,
+      `Nobody can follow a whole large market. Someone who works on all of it watches some stocks and funds at a time (${atSkills(WATCHLIST_SIZE, String)}), and drops or picks up a few every now and then. An industry fits completely.`,
     ],
     sums: [
       `They look for signs of where a price goes within about ${formatDays(DESK_HORIZON_DAYS)}.`,
       'They only trade if the gain they expect is larger than the costs.',
+      'Once their budget is used up, they also sell what they still like for something they like clearly more.',
       `Risk control sets how much of their budget goes into one stock: ${atSkills(POSITION_SHARE)}.`,
       'With an analyst who covers the same stock, they judge it better.',
     ],
@@ -164,21 +170,40 @@ export const TRADING = {
     tab: 'staff',
     related: ['desk', 'decisions'],
   },
+  opinions: {
+    title: 'How traders think',
+    short: 'What each trader sees in a stock, what they expect, and how sure they are. Skill changes how they think, not their luck.',
+    more: [
+      'Someone who has watched one video about trading sees a headline and a price that goes up, and is completely sure.',
+      'A master asks how much of it is in the price already, what the next report will say and when the good times end. They also know when they do not know enough.',
+      'Everyone can be wrong. A new surprise is new for the best trader too.',
+    ],
+    sums: [
+      `First, what comes to their mind. The chance for a usual clue, such as the end of good times: ${atSkills(CLUE_NOTICE)}. A headline is easier to see, and the next report much harder. Studying a trade is a second chance.`,
+      `Then, whether they stop at the first thought, such as good news that is in the price already. This much of the way to the truth they go: ${atSkills(CLUE_DEPTH)}.`,
+      'Quant counts for prices and reports, macro sense for the market, and execution for how much of the news is over.',
+      `Then, how sure they are. Risk control says how well they know what they do not know: ${atSkills(SELF_KNOWLEDGE)}.`,
+      `A trade that they are sure of and expect much from gets up to ${SIZE_RANGE[1]} times the usual money, and a doubtful one down to ${percent(SIZE_RANGE[0])}.`,
+      `They think a stock through anew about every ${formatDays(OPINION_DAYS)}.`,
+    ],
+    tab: 'market',
+    related: ['thoughts', 'desk', 'decisions'],
+  },
   thoughts: {
     title: 'Why they made a trade',
     short: 'Click the reason of a trade to see what the trader saw, expected and got wrong.',
     more: [
       'It is written down at the moment of the decision, so nobody makes up a better reason afterwards.',
-      'While a trade is open, you see what they saw and expected. Once it is over, you also see what was really likely and what they could not know.',
+      'While a trade is open, you see what they saw and expected. Once it is over, you also see what was really likely, what never came to their mind and where they thought too simply.',
       'A good idea can lose money and a bad one can win. That is why the end of a trade says which of them it was.',
     ],
     sums: [
       `All of it is about the next ${formatDays(DESK_HORIZON_DAYS)}. A stock has to bring more than ${percent(DESK_HURDLE)} in that time, or the money is better used elsewhere.`,
-      'What they expect is what was really likely, plus what they fell for, plus how far off they judged it. Skill makes the last two smaller.',
+      'What they expect is what was really likely, less what they never thought of, plus what they took too simply or fell for. Skill makes all of these mistakes smaller.',
       'Someone who picks from many stocks often picks the one that they overrate most. So a weak trader expects far too much.',
     ],
     tab: 'staff',
-    related: ['desk', 'decisions', 'style'],
+    related: ['opinions', 'desk', 'decisions', 'style'],
   },
   style: {
     title: 'Trading style',

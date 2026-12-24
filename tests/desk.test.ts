@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest'
 import { STAFF_CANDIDATES } from '../src/data/staff'
 import { ASSET_SECTORS, ASSETS_BY_ID } from '../src/data/assets'
-import { DAYS_PER_YEAR, STARTING_CASH, TICK_DT, TICKS_PER_DAY, WATCHLIST_SIZE } from '../src/data/config'
+import { DAYS_PER_YEAR, STARTING_CASH, TICK_DT, TICKS_PER_DAY, USUAL_WATCHLIST } from '../src/data/config'
 import { lasts } from '../src/data/pace'
 import {
   addAutomationRule,
@@ -60,7 +60,7 @@ const getWorth = (state: GameState, accountId: string): number => {
 
 test('a trader buys and sells on their own, within their budget', () => {
   let state = withStaff(3, createPerson('trader', 'tess', 50))
-  for (let day = 0; day < 200; day++) {
+  for (let day = 0; day < 400; day++) {
     state = runDays(state, 1)
     // A rise in price may lift what is invested, but never by a purchase.
     const { firm } = state.accounts
@@ -77,7 +77,7 @@ test('a trader buys and sells on their own, within their budget', () => {
 })
 
 test('a trader studies something first, and trades about once a minute', () => {
-  let state = withStaff(3, createPerson('trader', 'tess', 50))
+  let state = withStaff(6, createPerson('trader', 'tess', 50))
   const minutes = 10
   let trades = 0
   let looked = 0
@@ -168,7 +168,7 @@ test('signals can be taken away or added one by one', () => {
   const all = getOutlooks(state, mods)(nova).expected
   const each = SIGNALS.map((signal) => getOutlooks(state, mods, [signal])(nova).expected)
   expect(each.reduce((sum, value) => sum + value, 0)).toBeCloseTo(all)
-  expect(getOutlooks(state, mods, [])(nova)).toEqual({ expected: 0, best: null, worst: null, sudden: 0, parts: {} })
+  expect(getOutlooks(state, mods, [])(nova)).toEqual({ expected: 0, best: null, worst: null, sudden: 0, parts: {}, glances: {} })
 
   const rumour = { id: 'rumour', buyReason: '', sellReason: '', read: () => () => 0.5 }
   const more = getOutlooks(state, mods, [...SIGNALS, rumour])(nova)
@@ -294,7 +294,7 @@ test('a trader stops at the money they handle, or gets worse with more', () => {
   const trader = { ...createPerson('trader', 'tess', 10), mandate: { budgetShare: 1 } }
   // More than a beginner can handle.
   const cash = 20_000
-  const start = withAccount(withStaff(3, trader), 'firm', cash)
+  const start = withAccount(withStaff(6, trader), 'firm', cash)
   const { handles, limit, focus } = getTraderBudget(start, trader)
   expect(limit).toBe(handles)
   expect(handles).toBeLessThan(cash / 2)
@@ -318,9 +318,9 @@ test('nobody can follow a whole large market, but an industry fits', () => {
   const state = createInitialState(1)
   const trader = createPerson('trader', 'watcher', 50, 'firm')
   const list = getWatchlist(state, trader)
-  expect(getMarket(state).assets.length).toBeGreaterThan(2 * WATCHLIST_SIZE)
-  expect(list.length).toBeGreaterThan(WATCHLIST_SIZE * 0.6)
-  expect(list.length).toBeLessThan(WATCHLIST_SIZE * 1.4)
+  expect(getMarket(state).assets.length).toBeGreaterThan(2 * USUAL_WATCHLIST)
+  expect(list.length).toBeGreaterThan(USUAL_WATCHLIST * 0.6)
+  expect(list.length).toBeLessThan(USUAL_WATCHLIST * 1.4)
   // It changes bit by bit, and others follow something else.
   const tomorrow = getWatchlist({ ...state, tick: state.tick + TICKS_PER_DAY }, trader)
   const kept = tomorrow.filter((def) => list.includes(def)).length

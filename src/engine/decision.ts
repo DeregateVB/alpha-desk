@@ -1,7 +1,11 @@
 import { LEANING_STRENGTH } from '../data/config'
-import { JUDGMENT_ERROR, NOTICE_CHANCE, TEMPTATION, type SkillCurve } from '../data/skillCurves'
+import { JUDGMENT_ERROR, NOTICE_CHANCE, TEMPTATION } from '../data/skillCurves'
 import type { HelpEffect } from '../types/game'
+import { readCurve } from './curve'
 import { nextGaussian, nextUniform } from './rng'
+
+// Many stages read curves next to their decisions.
+export { readCurve }
 
 /**
  * How everyone in the game makes a choice. A stage lists the options with their
@@ -37,8 +41,18 @@ export interface Option<T> {
   skill?: number
   /** They have it in front of them already, so nobody can overlook it. */
   isKnown?: boolean
+  /** They have thought it through already (`thinking.ts`), so nobody has to guess what they believe. */
+  belief?: Belief
   /** What of it is their own, if that is not their usual skill. The rest is help. */
   alone?: number
+}
+
+/** In the unit of `value`. */
+export interface Belief {
+  estimate: number
+  tempted: number
+  /** What they would believe without help. */
+  alone: number
 }
 
 export type Reason = 'worth' | 'temptation' | LeaningId
@@ -70,21 +84,6 @@ export function addLeanings(...sources: readonly Leanings[]): Leanings {
     }
   }
   return sum
-}
-
-/** Reads a curve between its points. Skill outside the curve uses its ends. */
-export function readCurve(curve: SkillCurve, skill: number): number {
-  let [fromSkill, fromValue] = curve[0] ?? [0, 0]
-  if (skill <= fromSkill) return fromValue
-  for (const [toSkill, toValue] of curve) {
-    if (skill <= toSkill && toSkill > fromSkill) {
-      const share = (skill - fromSkill) / (toSkill - fromSkill)
-      return fromValue + (toValue - fromValue) * share
-    }
-    fromSkill = toSkill
-    fromValue = toValue
-  }
-  return fromValue
 }
 
 /** What a person believes `value` is, such as an analyst guessing a fair price. */
@@ -120,20 +119,21 @@ export function decide<T>(
   // overlook something, so everything they see alone is among what they see with it.
   let alone: { choice: T; estimate: number } | null = null
   let sawAlone = false
-  for (const { choice, value, scale, temptation = 0, leans = {}, isKnown = false, skill: ownSkill = skill, alone: aloneSkill = skill } of options) {
+  for (const { choice, value, scale, temptation = 0, leans = {}, isKnown = false, belief, skill: ownSkill = skill, alone: aloneSkill = skill } of options) {
     const luck = nextUniform(rngState)
     rngState = luck.rngState
     if (!isKnown && luck.value >= readCurve(NOTICE_CHANCE, ownSkill)) continue
-    const tempted = temptation * readCurve(TEMPTATION, ownSkill)
+    const tempted = belief?.tempted ?? temptation * readCurve(TEMPTATION, ownSkill)
     const pulls = getPulls(leans, leanings, scale)
-    const guess = judge(rngState, value + tempted, scale, ownSkill)
+    const guess = belief ? { rngState, estimate: belief.estimate } : judge(rngState, value + tempted, scale, ownSkill)
     const pull = pulls.reduce((sum, [, amount]) => sum + amount, 0)
     const estimate = guess.estimate + pull
     const isHelped = ownSkill > aloneSkill
     const seesAlone = isKnown || !isHelped || luck.value < readCurve(NOTICE_CHANCE, aloneSkill)
     if (seesAlone) {
       const unaided = isHelped
-        ? judge(rngState, value + temptation * readCurve(TEMPTATION, aloneSkill), scale, aloneSkill).estimate + pull
+        ? (belief?.alone ??
+            judge(rngState, value + temptation * readCurve(TEMPTATION, aloneSkill), scale, aloneSkill).estimate) + pull
         : estimate
       if (unaided > (alone?.estimate ?? 0)) alone = { choice, estimate: unaided }
     }
