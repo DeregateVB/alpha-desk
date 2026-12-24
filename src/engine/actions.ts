@@ -117,6 +117,7 @@ import { createFund, getBenchmarkPrice, getFundOffer, payFees } from './fund'
 import { getReserveError } from './reserve'
 import { getSavings, isGoalKind, isSameGoal, readGoal, type GoalKindId } from './savings'
 import { forgetInfluence } from './influence'
+import { forgetMistakes } from './mistakes'
 import { forgetProof } from './proof'
 import { record } from './journal'
 import {
@@ -390,7 +391,7 @@ export function fireStaff(state: GameState, staffId: string): ActionResult {
     { ...free, staff: cleanLessons(free.staff.filter(({ id }) => id !== staffId)) },
     staffId,
   )
-  return ok(record(forgetProof(forgetInfluence(next, staffId), staffId), { kind: 'left', subjectId: member.id, label: member.name }))
+  return ok(record(forgetMistakes(forgetProof(forgetInfluence(next, staffId), staffId), staffId), { kind: 'left', subjectId: member.id, label: member.name }))
 }
 
 /**

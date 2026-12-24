@@ -371,6 +371,7 @@ function view(
     stats: views,
     known: getInsightShare(state, member.id),
     proof: [],
+    learned: [],
   }
 }
 

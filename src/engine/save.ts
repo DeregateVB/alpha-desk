@@ -33,6 +33,7 @@ import { INDUSTRIES, INDUSTRIES_BY_ID } from '../data/industries'
 import { STARTUP_CUSTOMERS, STARTUP_PLACES, STARTUP_TOOLS } from '../data/startup'
 import { OFFICE_TIERS } from '../data/offices'
 import { PERKS_BY_ID } from '../data/perks'
+import { MISTAKES } from '../data/mistakes'
 import { PROOFS } from '../data/proof'
 import { REGIMES_BY_ID } from '../data/regimes'
 import { ROLES } from '../data/roles'
@@ -89,6 +90,8 @@ import type {
   DeskPosition,
   DeskState,
   DeskTrade,
+  Mistake,
+  MistakesState,
   TradeThought,
   FundReport,
   FundState,
@@ -613,13 +616,37 @@ function hydrateProof(raw: unknown, tick: number, staff: readonly StaffMember[])
   )
 }
 
+/** Drops what people learned who are gone, and kinds of mistakes that no longer exist. */
+function hydrateMistakes(raw: unknown, staff: readonly StaffMember[]): MistakesState {
+  const saved = toRecord(raw)
+  return Object.fromEntries(
+    staff.flatMap(({ id }) => {
+      const learned = Object.entries(toRecord(saved[id])).flatMap(([matter, times]): [string, number][] => {
+        const count = Object.hasOwn(MISTAKES, matter) ? toNumber(times, 0, 0) : 0
+        return count > 0 ? [[matter, count]] : []
+      })
+      return learned.length > 0 ? [[id, Object.fromEntries(learned)]] : []
+    }),
+  )
+}
+
+function hydrateMistake(raw: unknown): Mistake | null {
+  const { matter, isLearned } = toRecord(raw)
+  return typeof matter === 'string' && Object.hasOwn(MISTAKES, matter) ? { matter, isLearned: isLearned === true } : null
+}
+
 /** Null if it is not complete, because half a thought would tell something wrong. */
 function hydrateThought(raw: unknown): TradeThought | null {
-  const { price, signals, expected, believed, tempted, trap, nature, read, knows, sure } = toRecord(raw)
+  const { price, signals, expected, believed, tempted, trap, nature, read, knows, sure, chain } = toRecord(raw)
   const numbers = [price, expected, believed, tempted].map((value) => toNumber(value, NaN))
   const [at, truth, guess, fooled] = numbers
   if (at === undefined || truth === undefined || guess === undefined || fooled === undefined) return null
   if (!numbers.every(Number.isFinite)) return null
+  const { links, isSold } = toRecord(chain)
+  const goods = (Array.isArray(links) ? links : []).flatMap((link) => {
+    const { goodId, isDearer } = toRecord(link)
+    return typeof goodId === 'string' ? [{ goodId, isDearer: isDearer === true }] : []
+  })
   const readMoves = (moves: unknown) =>
     Object.fromEntries(
       Object.entries(toRecord(moves)).filter((entry): entry is [string, number] => Number.isFinite(entry[1])),
@@ -637,6 +664,7 @@ function hydrateThought(raw: unknown): TradeThought | null {
       sure: Math.min(1, toNumber(sure, 0, 0)),
     }),
     ...(typeof nature === 'string' && nature in LEANING_WORDS && { nature: nature as keyof typeof LEANING_WORDS }),
+    ...(goods.length > 0 && { chain: { links: goods, isSold: isSold === true } }),
   }
 }
 
@@ -681,6 +709,7 @@ function hydrateDesk(
     const { traderId, traderName, assetId, actionType, reason, profit, critical, contact, parts, costs, cause, ...rest } = toRecord(entry)
     const thought = hydrateThought(rest.thought)
     const opened = hydrateThought(rest.opened)
+    const mistake = hydrateMistake(rest.mistake)
     if (typeof traderId !== 'string' || typeof assetId !== 'string') return []
     if (!isKnownAsset({ listings }, assetId) || (actionType !== 'buy' && actionType !== 'sell')) return []
     return [
@@ -700,6 +729,7 @@ function hydrateDesk(
         ...(typeof costs === 'number' && { costs }),
         ...(typeof cause === 'string' && { cause }),
         ...(thought && { thought }),
+        ...(mistake && { mistake }),
         ...(opened && { opened: { ...opened, tick: toPastTick(toRecord(rest.opened).tick) } }),
       },
     ]
@@ -2060,6 +2090,7 @@ function hydrate(save: RawRecord): GameState {
     savings: hydrateSavings(save.savings, accounts),
     influence: hydrateInfluence(save.influence, staff),
     proof: hydrateProof(save.proof, tick, staff),
+    mistakes: hydrateMistakes(save.mistakes, staff),
     scouting: hydrateScouting(save.scouting, tick, defaults.scouting, companies),
     insight: hydrateInsight(save.insight, defaults.insight),
     stakes,

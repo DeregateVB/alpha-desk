@@ -10,6 +10,9 @@ import {
   EVENT_LEAD_DAYS,
   FIRST_LOOK_SHARE,
   LOOK_DAYS,
+  MISTAKE_HALF,
+  MISTAKE_SKILL,
+  MISTAKE_TRAP,
   GROWTH_HOPE_YEARS,
   DAYS_PER_YEAR,
   OPINION_DAYS,
@@ -17,9 +20,11 @@ import {
   REPORT_INTERVAL_DAYS,
   SCARCITY,
   SIZE_RANGE,
+  SMALLEST_CHAIN,
 } from '../data/config'
 import { ETFS } from '../data/assets'
 import { EVENT_CHOICES } from '../data/eventChoices'
+import { MISTAKES } from '../data/mistakes'
 import { SECTORS } from '../data/sectors'
 import { REGIMES } from '../data/regimes'
 import {
@@ -28,6 +33,7 @@ import {
   CLUE_NOTICE,
   EARLY_NEWS_CHANCE,
   LOOK_PATIENCE,
+  MISTAKE_INSIGHT,
   ORDER_SLIP,
   OTHERS_BOOK_BY_LEVEL,
   POSITION_SHARE,
@@ -181,13 +187,30 @@ export const TRADING = {
     sums: [
       `First, what comes to their mind. The chance for a usual clue, such as the end of good times: ${atSkills(CLUE_NOTICE)}. A headline is easier to see, and the next report much harder. Studying a trade is a second chance.`,
       `Then, whether they stop at the first thought, such as good news that is in the price already. This much of the way to the truth they go: ${atSkills(CLUE_DEPTH)}.`,
-      'Quant counts for prices and reports, macro sense for the market, and execution for how much of the news is over.',
+      'Quant counts for prices and reports, macro sense for the market and for thinking ahead, and execution for how much of the news is over.',
       `Then, how sure they are. Risk control says how well they know what they do not know: ${atSkills(SELF_KNOWLEDGE)}.`,
       `A trade that they are sure of and expect much from gets up to ${SIZE_RANGE[1]} times the usual money, and a doubtful one down to ${percent(SIZE_RANGE[0])}.`,
       `They think a stock through anew about every ${formatDays(OPINION_DAYS)}.`,
     ],
     tab: 'market',
     related: ['thoughts', 'desk', 'decisions'],
+  },
+  chains: {
+    title: 'Thinking ahead',
+    short: 'What follows from a price: dear oil makes transport dearer later, and then whoever ships a lot earns less.',
+    more: [
+      'Everyone sees that oil is dear. Few ask who will pay for it, and that is a chance before the price of the stock moves.',
+      'It also works the other way. Dear oil gets cheaper again, so an oil company that looks great now may not stay great.',
+      'The story of a trade shows what they followed, such as: dear oil, then dearer transport, which it needs.',
+    ],
+    sums: [
+      'The game works out how the price of every good goes on if nothing new happens. Costs pass on along the recipes, a little weaker and later at each step, and events fade.',
+      `Then it works out what each company would earn at those prices, over the next ${formatDays(DESK_HORIZON_DAYS)}.`,
+      `Less than ${percent(SMALLEST_CHAIN)} for a stock is not worth a thought.`,
+      'It is the hardest thing that a trader can think of. Macro sense decides how likely that is, and how far they think it through.',
+    ],
+    tab: 'market',
+    related: ['opinions', 'thoughts', 'desk'],
   },
   thoughts: {
     title: 'Why they made a trade',
@@ -204,6 +227,29 @@ export const TRADING = {
     ],
     tab: 'staff',
     related: ['opinions', 'desk', 'decisions', 'style'],
+  },
+  mistakes: {
+    title: 'Learning from mistakes',
+    short: 'After a trade that was a mistake, a trader may see what they got wrong, and is less likely to do it again.',
+    more: [
+      'It is in the story of the trade, and all of it is on the stats page of the trader.',
+      'After a loss, weak traders blame bad luck. After a lucky win, they think it was skill. Good ones see the mistake in both.',
+      'If it really was a good idea that went another way, there is nothing to learn.',
+      'So two traders with the same skills become different people, by what happened to them.',
+    ],
+    sums: [
+      'What made them expect too much counts: something they fell for, took too simply or never thought of. The largest of them is the mistake.',
+      `The chance to see it after a loss follows from risk control: ${atSkills(MISTAKE_INSIGHT)}. After a win it is much smaller.`,
+      `After ${MISTAKE_HALF} lessons about one thing, half of it is learned. After that each one brings less, but there is always a little more.`,
+      `In the end they fall for hypes and false stories up to ${percent(MISTAKE_TRAP)} less. For everything else, up to ${percent(MISTAKE_SKILL)} of what is missing to top skill comes on top, but only for that one thing.`,
+    ],
+    list: {
+      title: 'What there is to learn',
+      entries: () => Object.values(MISTAKES).map(({ name, lesson }) => ({ name, text: `${lesson}.` })),
+    },
+    tab: 'staff',
+    needs: 'feature:mistakes',
+    related: ['opinions', 'thoughts', 'stats'],
   },
   style: {
     title: 'Trading style',

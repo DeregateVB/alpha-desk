@@ -9,6 +9,7 @@ import type { AccountId, AssetDefinition, AssetId, GameModifiers, GameState, Sta
 import { FIRM_ID } from './accounts'
 import { getNetYield } from './dividends'
 import { getValueOfProfit } from './company'
+import { getChainMove } from './chains'
 import { getPendingEventMove, getWholeEventMove } from './events'
 import { getDaysToReport, getExpectedValue, getNextReport, getReport } from './investors'
 import { getMarket } from './listings'
@@ -53,6 +54,9 @@ type SignalReader = (
   mods: GameModifiers,
   accountId: AccountId,
 ) => (def: AssetDefinition) => number
+
+/** The signal that takes thinking on. A trader notes what they followed. */
+export const CHAINS = 'chains'
 
 /** Nobody expects more than this from one glance at a company. */
 const GLANCE_LIMIT = 0.5
@@ -158,6 +162,8 @@ const glanceAtNews: Signal['read'] = (state) => throughStocks(state, getWholeEve
 const readTips: Signal['read'] = (state, _mods, accountId) =>
   throughStocks(state, isFeatureOn('newsAnalysts') ? getTippedMove(state, accountId) : () => 0)
 
+const readChains: Signal['read'] = (state) => throughStocks(state, getChainMove(state))
+
 const readIncome: Signal['read'] = (_state, mods) => (def) => getNetYield(def, mods) * HORIZON_YEARS
 
 export const SIGNALS: readonly Signal[] = [
@@ -166,6 +172,7 @@ export const SIGNALS: readonly Signal[] = [
   { id: 'market', buyReason: 'Market is rising', sellReason: 'Market is falling', skill: 'macroSense', glance: glanceAtMarket, read: readMarket },
   { id: 'news', buyReason: 'Good news', sellReason: 'Bad news', isSudden: true, skill: 'execution', hardness: 0.2, glance: glanceAtNews, read: readNews },
   { id: 'tips', buyReason: 'Tip from an analyst', sellReason: 'Warning from an analyst', hardness: 0.2, read: readTips },
+  { id: CHAINS, buyReason: 'Its costs or prices will get better', sellReason: 'Its costs or prices will get worse', isSecret: true, skill: 'macroSense', hardness: 2.5, glance: () => () => 0, read: readChains },
   { id: 'income', buyReason: 'Pays well', sellReason: 'Pays little', hardness: 0.4, read: readIncome },
 ]
 

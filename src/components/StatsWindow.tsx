@@ -1,10 +1,11 @@
 import { useMemo, useState, type ReactNode } from 'react'
 import { TICKS_PER_DAY } from '../data/config'
+import type { LearnedView } from '../engine/mistakes'
 import type { ProofView } from '../engine/proof'
 import { PERK_KINDS, type StatGroup, type StatsReader, type StatView } from '../engine/stats'
 import { useGame } from '../hooks/useGame'
 import { Dialog } from './Dialog'
-import { formatAgo } from './format'
+import { formatAgo, formatPercent } from './format'
 import { topicHint } from './hints'
 import { formatStat, formatStatChange } from './statFormat'
 import { Term } from './Term'
@@ -63,6 +64,7 @@ export function Stats({ name, read }: Pick<StatsButtonProps, 'name' | 'read'>) {
         {view.known < 1 && ` You know ${name} ${Math.floor(view.known * 100)}%, so this is only as far as you know them.`}
       </p>
       {view.proof.length > 0 && <Proof perks={view.proof} />}
+      {view.learned.length > 0 && <Learned lessons={view.learned} />}
       <div className="grid items-start gap-6 @3xl:grid-cols-2">
         {GROUPS.map((id) => {
           const stats = view.stats.filter(({ group }) => group === id)
@@ -105,6 +107,30 @@ function Proof({ perks }: { perks: readonly ProofView[] }) {
               </p>
             ))}
             {seen.length === 0 && <p className="mt-0.5 text-xs text-muted">Has not changed a trade yet.</p>}
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}
+
+/** What their own mistakes have taught. */
+function Learned({ lessons }: { lessons: readonly LearnedView[] }) {
+  return (
+    <section aria-label="Learned from mistakes">
+      <h3 className="mb-1 font-semibold">
+        <Term id="mistakes">Learned from mistakes</Term>
+      </h3>
+      <ul className="divide-y divide-line border-y border-line">
+        {lessons.map(({ id, name, lesson, times, share }) => (
+          <li key={id} className="flex items-baseline justify-between gap-4 py-2.5">
+            <span>
+              {name} <span className="block text-xs text-muted">{lesson}.</span>
+            </span>
+            <span className="shrink-0 text-right text-xs text-muted tabular-nums">
+              {times === 1 ? 'Once' : `${times} times`}
+              <span className="block">{formatPercent(share, 0)} learned</span>
+            </span>
           </li>
         ))}
       </ul>

@@ -308,7 +308,9 @@ test('a trader stops at the money they handle, or gets worse with more', () => {
   const [usual, more] = [start, stretched].map((state) => runDays(state, 600))
   const getCosts = (state?: GameState) => {
     const traded = state?.desk.trades.reduce((sum, { total }) => sum + total, 0) ?? 0
-    return (state?.staff[0]?.record.tradingCosts ?? 0) / traded
+    // The record only knows closed trades, so what the open ones cost comes on top.
+    const open = state?.desk.positions.reduce((sum, { costs }) => sum + costs, 0) ?? 0
+    return ((state?.staff[0]?.record.tradingCosts ?? 0) + open) / traded
   }
   expect(more?.desk.positions.length).toBeGreaterThan(0)
   expect(getCosts(more)).toBeGreaterThan(getCosts(usual))

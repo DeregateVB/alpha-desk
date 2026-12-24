@@ -1,8 +1,10 @@
 import { DESK_HORIZON_DAYS, DESK_HURDLE } from '../data/config'
+import { MISTAKES } from '../data/mistakes'
 import { LEANING_WORDS } from '../data/wishes'
-import type { AssetId, DeskPosition, DeskTrade, GameState, TradeThought } from '../types/game'
+import type { AssetId, DeskPosition, DeskTrade, GameState, Mistake, ThoughtChain, TradeThought } from '../types/game'
 import { FIRM_ID } from './accounts'
 import { getThoughts, getTraderStyle, HYPE, RUMOUR } from './desk'
+import { getGoodName } from './goods'
 import { getMarket } from './listings'
 import { getMoveLabel } from './moves'
 import { SIGNALS } from './signals'
@@ -89,6 +91,16 @@ const readSignals = (moves: Moves, sign: number, isOver: boolean, isOwnView: boo
     .slice(0, SHOWN_PARTS)
     .map(({ signal, change }) => ({ text: change > 0 ? signal.buyReason : signal.sellReason, change: isOver ? change : null }))
 
+/** Such as "Dear oil, then dearer transport, which it needs". */
+const describeChain = ({ links, isSold }: ThoughtChain): string => {
+  const words = links.map(({ goodId, isDearer }, i) => {
+    const isLast = i === links.length - 1
+    return `${isLast ? (isDearer ? 'dearer' : 'cheaper') : isDearer ? 'dear' : 'cheap'} ${getGoodName(goodId).toLowerCase()}`
+  })
+  const text = `${words.join(', then ')}, which it ${isSold ? 'sells' : 'needs'}`
+  return text.charAt(0).toUpperCase() + text.slice(1)
+}
+
 /** `isOver`: the player may now hear what the trader could not know, and how far off they were. */
 function tell(thought: TradeThought, side: Side, isOver: boolean): StoryLine[] {
   const sign = side === 'buy' ? 1 : -1
@@ -107,6 +119,7 @@ function tell(thought: TradeThought, side: Side, isOver: boolean): StoryLine[] {
     { label: 'Spoke against it', parts: against },
     { label: 'Never thought of', parts: isOver ? findMissed(thought) : [] },
     { label: 'Thought too simply', parts: isOver ? findMisread(thought) : [] },
+    { label: 'Thought ahead', parts: thought.chain ? [{ text: describeChain(thought.chain), change: null }] : [] },
     { label: 'Fell for', parts: isTrapped ? [{ text: trap, change: thought.tempted }] : [] },
     { label: 'What decided it', parts: nature ? [{ text: nature, change: null }] : [] },
     { label: 'Expected', parts: [{ text: isTooLittle ? 'Too little to keep it' : '', change: thought.believed }] },
@@ -131,15 +144,24 @@ function getVerdict({ profit, costs = 0, opened }: DeskTrade): string | null {
     : `A mistake. They fell for ${opened.trap === RUMOUR ? 'a false story' : 'a price that had just gone up'}.`
 }
 
+/** What they take from it, in their own words. */
+const tellMistake = ({ matter, isLearned }: Mistake, profit: number | null): StoryPart => ({
+  text: isLearned
+    ? (MISTAKES[matter]?.lesson ?? '')
+    : (profit ?? 0) < 0 ? 'Nothing. They blame bad luck' : 'Nothing. They think it was skill',
+  change: null,
+})
+
 /** What stands behind an order. Null if nobody decided it, or if it was never noted. */
 export function getTradeStory(trade: DeskTrade): TradeStory | null {
-  const { actionType, thought, opened, cause } = trade
+  const { actionType, thought, opened, cause, mistake } = trade
   if (actionType === 'buy') return thought ? tellPurchase(thought) : null
   const surprise = cause && getMoveLabel(cause)
   const chapters = [
     { title: 'When they bought', lines: opened ? tell(opened, 'buy', true) : [] },
     { title: 'Meanwhile', lines: surprise ? [{ label: 'Moved the price', parts: [{ text: surprise, change: null }] }] : [] },
     { title: 'When they sold', lines: thought ? tell(thought, 'sell', true) : [] },
+    { title: 'Afterwards', lines: mistake ? [{ label: 'What they learned', parts: [tellMistake(mistake, trade.profit)] }] : [] },
   ].filter(({ lines }) => lines.length > 0)
   return opened || thought ? { verdict: getVerdict(trade), chapters } : null
 }
