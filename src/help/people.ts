@@ -17,6 +17,7 @@ import {
   MIN_MORALE_OUTPUT,
   PEOPLE_PER_CLEANER,
   RESEARCH_MAX_BOOST,
+  RISK_CHECKED_SHARE,
   RISK_REVIEW_DAYS,
   RISK_STOP_DAYS,
   SCOUT_INTERVAL_DAYS,
@@ -143,12 +144,13 @@ export const PEOPLE = {
   riskOfficer: {
     title: 'Risk officer',
     needs: 'role:riskOfficer',
-    short: 'The only one who can stop your traders. Closes dangerous trades, so losses stay smaller. One is enough.',
+    short: 'The only one who can stop your traders. Refuses orders that look like a loss, and closes dangerous trades. One is enough.',
     sums: [
+      `Looks at ${percent(RISK_CHECKED_SHARE)} of all orders before they go out, and refuses what looks like a loss after costs. A weak officer also refuses good ones.`,
       `Limits how much of the money goes into one stock: ${atSkills(RISK_LIMIT)}.`,
       `Looks at all open trades every ${formatDays(RISK_REVIEW_DAYS)} and may close one. Nobody may buy it back for ${formatDays(RISK_STOP_DAYS)}.`,
       'Large trades and wild stocks count as more dangerous. A weak officer panics after a fall.',
-      'Helps weak traders most. Strong ones lose some big wins.',
+      'Helps weak traders most, who trade far too often. Strong ones lose a little. Pays off with a large team.',
       ...getSpecials('riskOfficer'),
     ],
     list: getSkills('riskOfficer'),

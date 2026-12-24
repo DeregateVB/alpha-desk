@@ -10,7 +10,7 @@ export const OFFICER_ARCHETYPES: readonly StaffArchetype[] = [
     role: 'riskOfficer',
     name: 'Risk Officer',
     description:
-      'Closes trades that look too dangerous. Losses stay smaller, but some big wins never happen. One is enough.',
+      'Refuses orders that look like a loss, and closes trades that look too dangerous. Takes a seat and pays off with a large team or weak traders. One is enough.',
     spriteId: 'staff-risk-officer',
     primarySkill: 'riskAnalysis',
   },

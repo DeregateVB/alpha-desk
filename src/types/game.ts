@@ -1286,6 +1286,7 @@ export type StaffTaskId =
   | 'scout'
   | 'limitRisk'
   | 'stopTrades'
+  | 'checkOrders'
   | 'runOffice'
   | 'seatPeople'
   | 'meetPeople'
@@ -1627,6 +1628,8 @@ export interface TradeStop {
 
 export interface RiskState {
   stops: TradeStop[]
+  /** How many orders each officer has refused, by their id. */
+  refused: Record<string, number>
 }
 
 // ---------------------------------------------------------------------------
