@@ -23,7 +23,8 @@ export function NextList({ nodes }: { nodes: readonly MapNode[] }) {
                 return (
                   <li key={no} className="text-sm">
                     <a href={`#${no}`} className="font-semibold hover:text-amber">
-                      <span className={text} role="img" aria-label={label}>{sign}</span>{' '}
+                      {/* What is in the game already only gets better here. */}
+                      {node.is !== 'game' && <span className={text} role="img" aria-label={label}>{sign} </span>}
                       <span className="text-muted underline underline-offset-2">{no}</span> {node.name}
                     </a>
                     <p className="max-w-prose text-muted">{todo}</p>
