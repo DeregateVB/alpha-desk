@@ -92,6 +92,7 @@ Engine functions are pure: they return a new state and never mutate the one they
 | `src/engine/companyEffects.ts` | Combines everything that makes a company run better or worse |
 | `src/engine/startup.ts`, `startupStage.ts`, `startupView.ts`, `helpers.ts` | The garage and the workshop, before the player's company has a factory: what it can make, what happens each day, derived values, and who offers to help |
 | `src/engine/road.ts`, `firmRoad.ts`, `companyRoad.ts` | The next goal for beginners, and the steps of each world |
+| `src/engine/startHelp.ts` | What the bank pays when a factory cannot start for lack of cash |
 | `src/engine/linePrice.ts` | What the next lines of a site cost, by how full its region is |
 | `src/engine/factory.ts`, `factoryStage.ts` | Sites, lines, managers and loans, and what happens to them each day |
 | `src/engine/bigOrders.ts` | Big orders of single customers, and extra shifts to finish them in time |
@@ -378,7 +379,7 @@ Every company runs on the same model: the player's own, a subsidiary, a supplier
 **Factories.** `factory` on a company holds its sites with their teams, lines, loan and pace. Without it a company always has enough of them, so a subsidiary or a rival can get one at any time.
 
 - The player's company starts in a garage, and `openFirstHall` turns it into a factory with `foundCompany` (see "Garage and workshop"). `getMainCompany` finds it, and is null before that. Industries, sites and managers are registries in `src/data/`.
-- Its only money is the founding loan and what it saved before. Nothing goes to or from the trading firm. Losses that cash cannot cover add to the loan, so the player can always go on, or close the company and start again.
+- Its only money is the founding loan and what it saved before. Nothing goes to or from the trading firm. Losses that cash cannot cover add to the loan, and the bank pays for the first building, line and manager if the cash is gone (`startHelp.ts`), so the player can always go on, or close the company and start again.
 - The player gets permits, builds sites, buys lines, picks the teams and sets budgets. Workers and pace are never the player's choice, because the entries of `DEPARTMENTS` decide them.
 - The manager and the key people learn (`keyPeople.ts`). They gain XP each day, and a level brings skill, a higher wage and a point. Their job is the id of their skill tree. Whoever is replaced takes it all along.
 - `factoryModifiers` of a skill step count for the plant where the person works, or for all plants if their job serves the whole company. `getPlantModifiers` combines them, `getFactoryModifiers` is the average, and nothing else may ask who learned what.

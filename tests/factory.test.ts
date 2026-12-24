@@ -115,12 +115,21 @@ test('nothing is sold until a manager hires workers', () => {
   expect(getResults(busy, company).profitAnnual).toBeGreaterThan(0)
 })
 
-test('a company without any cash still gets its first manager, and only that one, from the bank', () => {
-  const state = build()
-  const { id, factory } = main(state)
-  const account = state.accounts[id]
-  if (!account) throw new Error('No account')
-  const broke = { ...state, accounts: { ...state.accounts, [id]: { ...account, cash: 0 } } }
+test('a company without any cash gets its first building, line and manager from the bank, and no second one', () => {
+  const spendAll = (state: GameState): GameState => {
+    const { id } = main(state)
+    const account = state.accounts[id]
+    return account ? { ...state, accounts: { ...state.accounts, [id]: { ...account, cash: 0 } } } : state
+  }
+  const land = spendAll(runDays(unwrap(applyForPermit(found(), 'workshop')), workshop.permitDays))
+  const hall = finishSections(unwrap(buildSections(land, 1, 1)))
+  expect(buildSections(hall, 1, 1).ok).toBe(false)
+  expect(buyLines(hall, 1, 2).ok).toBe(false)
+  expect(getFactoryView(hall)?.sites[0]?.maxBuy).toBe(1)
+  expect(buyLines(unwrap(buyLines(hall, 1, 1)), 1, 1).ok).toBe(false)
+
+  const broke = spendAll(build())
+  const { id, factory } = main(broke)
   const led = unwrap(hireManager(broke, 'manager-greta'))
   expect(main(led).factory.loan).toBeGreaterThan(factory.loan)
   expect(led.accounts[id]?.cash).toBe(0)

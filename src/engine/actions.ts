@@ -110,6 +110,7 @@ import {
   getSiteTier,
 } from './factory'
 import { countAffordableLines, getLinesCost } from './linePrice'
+import { getStartHelp, type StartNeed } from './startHelp'
 import { hasAbility } from './abilities'
 import { canServe, findJobOf, getClientAssignment, getPay, isThankful, getStanding, isOver } from './clients'
 import { hasFocus, holdFocus, withWish } from './focus'
@@ -135,7 +136,7 @@ import {
 } from './keyPeople'
 import { getApplicants, getCeoCandidates } from './candidates'
 import { askFor, createMind } from './minds'
-import { createTeam, getManagerLoan, getPlantLead, getPlantName, hasManager } from './plants'
+import { createTeam, getPlantLead, getPlantName, hasManager } from './plants'
 import { hasFreeItemSlot, isInUse, putAway, putToUse, type ItemOwner } from './items'
 import { getMarket } from './listings'
 import { CEO_ROLE, createManagement, replaceCeo } from './management'
@@ -1354,7 +1355,8 @@ export function buildSections(
   if (!Number.isInteger(count) || count < 1) return fail('Enter a whole number above zero.')
   if (count < least) return fail(`One line needs ${least} sections.`)
   if (count > open) return fail(`The permit only allows ${open} more.`)
-  return changeFactory(state, getExtensionCost(state, main, site, count, crew), (factory) =>
+  const need = count === least ? 'building' : null
+  return startFactory(state, need, getExtensionCost(state, main, site, count, crew), (factory) =>
     changeSite(factory, {
       ...site,
       status: site.status === 'permitted' ? 'building' : site.status,
@@ -1379,7 +1381,7 @@ export function buyLines(state: GameState, siteId: number, quantity: TradeQuanti
   if (count > room) return fail(`This site only has room for ${room} more.`)
   const readyTick = state.tick + getLineBuildDays(main.factory, branch) * TICKS_PER_DAY
   const added = Array.from({ length: count }, () => readyTick)
-  return changeFactory(state, getLinesCost(main.factory, site, count), (factory) =>
+  return startFactory(state, count === 1 ? 'line' : null, getLinesCost(main.factory, site, count), (factory) =>
     changeSite(factory, { ...site, building: [...site.building, ...added] }),
   )
 }
@@ -1463,9 +1465,8 @@ function employ(state: GameState, slot: string, personId: string, siteId?: numbe
   if (!person) return fail('Unknown candidate.')
   const role = getSlotRole(slot)
   const cost = getKeyHireCost(person, role)
-  const lent = slot === MANAGER_SLOT ? getManagerLoan(main.factory, cost, getAccount(state, main.id)?.cash ?? 0) : 0
-  return changeFactory(state, cost - lent, (factory) =>
-    setKeyPerson({ ...factory, loan: factory.loan + lent }, slot, siteId, {
+  return startFactory(state, slot === MANAGER_SLOT ? 'manager' : null, cost, (factory) =>
+    setKeyPerson(factory, slot, siteId, {
       ...createKeyPerson(person, role),
       skillPlan: getFirstPlan(state, role),
     }),
@@ -1663,6 +1664,23 @@ function changeFactory(
   const paid = pay(state, main.id, cost, 'Your company does not have enough cash.')
   if (!paid.ok) return paid
   return changeMain(paid.state, (company) => ({ ...company, factory }))
+}
+
+/** The same for something that a factory cannot start without, if `need` says so. The bank helps with that. */
+function startFactory(
+  state: GameState,
+  need: StartNeed | null,
+  cost: number,
+  change: (factory: FactoryState) => FactoryState,
+): ActionResult {
+  const main = getMainCompany(state)
+  if (!main) return fail(NO_COMPANY)
+  const cash = getAccount(state, main.id)?.cash ?? 0
+  const lent = need ? getStartHelp(main.factory, need, cost, cash) : 0
+  return changeFactory(state, cost - lent, (factory) => {
+    const changed = change(factory)
+    return lent > 0 ? { ...changed, loan: changed.loan + lent } : changed
+  })
 }
 
 function changeMain(state: GameState, change: (company: CompanyState) => CompanyState): ActionResult {

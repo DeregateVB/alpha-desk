@@ -37,13 +37,6 @@ export const hasManager = ({ sites }: FactoryState): boolean =>
   sites.some(({ team }) => team.manager !== null)
 
 /**
- * What the bank adds so that a factory gets its first manager. Nobody hires workers without one,
- * so a company that spent all its cash before could never earn anything again.
- */
-export const getManagerLoan = (factory: FactoryState, cost: number, cash: number): number =>
-  hasManager(factory) ? 0 : Math.max(0, cost - Math.max(0, cash))
-
-/**
  * The largest plant with a manager, at home if there is one. Its people help out where nobody else is. If the
  * player ever picks it, their choice goes here. Undefined without any site.
  */

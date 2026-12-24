@@ -63,6 +63,7 @@ import {
   getSiteTier,
 } from './factory'
 import { isFeatureOn, onlyOn } from './switches'
+import { canStart } from './startHelp'
 import { getFreight } from './freight'
 import { countAffordableLines, getLinesCost } from './linePrice'
 import { viewContributions, type ContributionView } from './influence'
@@ -627,7 +628,13 @@ function getSiteView(
     lineCost: getLinesCost(factory, site, 1),
     maxBuy:
       site.status === 'open'
-        ? countAffordableLines(factory, site, cash, slots - countAllLines(site))
+        ? Math.min(
+            slots - countAllLines(site),
+            Math.max(
+              countAffordableLines(factory, site, cash, slots),
+              canStart(factory, 'line', getLinesCost(factory, site, 1), cash) ? 1 : 0,
+            ),
+          )
         : 0,
     upgrades: site.status === 'open' ? getSiteUpgradeViews(state, main, site) : [],
   }
@@ -667,7 +674,7 @@ function getSectionOffers(
       ways: getCrewOptions().map((crew) => {
         const cost = getExtensionCost(state, main, site, count, crew)
         const days = waiting + getWorkDays(state, main, site, count, crew)
-        return { crews: crew.crews, cost, days, canPay: cash >= cost }
+        return { crews: crew.crews, cost, days, canPay: count === least ? canStart(factory, 'building', cost, cash) : cash >= cost }
       }),
       linesCost: getLinesCost(factory, site, lines),
       profitAnnual: lines * (line.revenueAnnual * netMargin - line.upkeepAnnual) - upkeepAnnual,
