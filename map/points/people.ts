@@ -35,6 +35,7 @@ export const PEOPLE_POINTS: readonly MapPoint[] = [
   { no: '3.1.18', name: 'Personal assistant', is: 'idea', text: 'Handles small decisions and leaves only the important ones to you.' },
   { no: '3.1.19', name: 'Types of traders', is: 'planned', wish: true, text: 'Each type trades in its own way, with other skills, strengths and weaknesses. A patient investor holds for a long time, and most trade slowly and with care.' },
   { no: '3.1.20', name: 'Day trader', is: 'planned', wish: true, text: 'The one type that trades very fast and jumps on every signal. Everyone else is slower.' },
+  { no: '3.1.21', name: 'Gambler', is: 'planned', wish: true, text: 'Trades puts and calls. Needs options with real calculations in the game first (1.3.13).' },
 
   { no: '3.2', topic: 'recruits', is: 'game', wish: true, feature: 'recruits' },
   { no: '3.2.1', name: 'Start with an intern', is: 'game', wish: true, text: 'A new game has nobody. You pick one of a few interns, who cost nothing.', entries: () => INTERNS.map(({ name, story }) => ({ name, text: story })) },

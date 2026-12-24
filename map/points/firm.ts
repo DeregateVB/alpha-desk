@@ -57,6 +57,7 @@ export const FIRM_POINTS: readonly MapPoint[] = [
   { no: '1.3.13', name: 'Options', is: 'idea', text: 'Pay for protection, or for a big bet.' },
   { no: '1.3.14', name: 'Shares before a company goes public', is: 'idea', text: 'Something that only very good traders get.' },
   { no: '1.3.15', name: 'Large orders in small parts', is: 'idea', text: 'Moves the price less, so large firms can still trade small companies.' },
+  { no: '1.3.16', name: 'Why every trade was made', is: 'building', wish: true, text: 'You do not trade, but you can see and understand why a trader did it, also when it was a bad idea.' },
 
   { no: '1.4', topic: 'automation', is: 'game', wish: true, feature: 'automation', tab: 'automation' },
   { no: '1.4.1', name: 'Ready-made rules', is: 'game', text: 'Rules to start with. Add one, then change its numbers.', entries: listNamed(RULE_TEMPLATES) },
