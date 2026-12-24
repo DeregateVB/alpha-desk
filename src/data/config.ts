@@ -195,8 +195,10 @@ export const HAPPENING_DAYS = 6
 export const RESEARCH_MAX_BOOST = 0.5
 
 // Risk officer.
+/** Share of all orders that a risk officer gets to look at. With all of them, they would be a must. */
+export const RISK_CHECKED_SHARE = 0.5
 /** Loss of worth that a position seems to have because it could go wrong, per unit of variance. */
-export const RISK_CAUTION = 1.5
+export const RISK_CAUTION = 0.5
 /** A position with this share of the account counts as normal. Larger ones worry more. */
 export const RISK_NORMAL_SHARE = 0.1
 /** Days in which no trader of the account may buy again what was closed. */
@@ -206,7 +208,7 @@ export const RISK_REVIEW_DAYS = 10
 /** A trade has to be worse than idle money by this return before it is closed. */
 export const RISK_STOP_BAR = 0.05
 /** How far off an officer can be, compared with a trader's 0.6. They only look for danger. */
-export const RISK_JUDGMENT_SCALE = 0.2
+export const RISK_JUDGMENT_SCALE = 0.13
 /** Yearly swings for which `RISK_LIMIT` holds as it is. Wilder assets get a lower limit. */
 export const RISK_NORMAL_VOLATILITY = 0.3
 

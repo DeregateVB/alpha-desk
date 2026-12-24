@@ -584,10 +584,15 @@ function hydrateSeats(raw: unknown): SeatPair[] {
 function hydrateRisk(
   raw: unknown,
   accounts: Accounts,
+  staff: readonly StaffMember[],
   { byId }: Market,
 ): RiskState {
-  const { stops } = toRecord(raw)
+  const { stops, refused } = toRecord(raw)
+  const counts = toRecord(refused)
   return {
+    refused: Object.fromEntries(
+      staff.filter(({ id }) => Object.hasOwn(counts, id)).map(({ id }) => [id, toNumber(counts[id], 0, 0)]),
+    ),
     stops: (Array.isArray(stops) ? stops : []).flatMap((entry): TradeStop[] => {
       const { accountId, assetId, officerId, price, endsTick } = toRecord(entry)
       if (typeof accountId !== 'string' || !accounts[accountId]) return []
@@ -1730,7 +1735,7 @@ function hydrate(save: RawRecord): GameState {
     scouting: hydrateScouting(save.scouting, tick, defaults.scouting, companies),
     insight: hydrateInsight(save.insight, defaults.insight),
     stakes,
-    risk: hydrateRisk(save.risk, accounts, market),
+    risk: hydrateRisk(save.risk, accounts, staff, market),
     office: hydrateOffice(save.office, defaults.office),
     macro: hydrateMacro(save.macro, tick),
     events: hydrateEvents(save.events, tick, market),

@@ -241,7 +241,7 @@ In AFK mode `runAfkTick` runs instead of all of these.
 - Every company reports each `REPORT_INTERVAL_DAYS`, on different days. A surprise is news, and `HEADLINES` picks its cause.
 - Only `PRICE_NOISE` of a stock's `volatility` is pure chance. Do not raise it to make the market livelier. Add a cause.
 - Peter's rule: prices move slowly in real time, and only sudden news about a company may move them sharply. A typical stock moves about 0.2% per second and 4 to 5% per minute. The clock stayed as it was, because it also sets wages, learning, contracts and permits, and slowing it would only add waiting. `EVENT_REACH_MOVE` keeps news about an industry or the whole market milder. `tests/growth.test.ts` watches the pace.
-- Prices, `DESK_JUDGMENT_SCALE`, `BIG_WIN` and `BIG_LOSS` go together: if moves get larger or smaller, so should the mistakes of traders and what counts as a big win.
+- Prices, `DESK_JUDGMENT_SCALE`, `RISK_JUDGMENT_SCALE`, `BIG_WIN` and `BIG_LOSS` go together: if moves get larger or smaller, so should the mistakes of traders and what counts as a big win.
 - `asset.moves` remembers what moved a price lately, by `MoveCause`. A new force source is included by itself and only needs a name in `MOVE_LABELS`.
 - Its swings are the sum of a market move (times `beta`), a sector move and its own. `volatility` is the total, so the own part is what is left. `PRICE_NOISE` scales all of it.
 - Anything else that pushes a stock is a `ForceSource` in `forces.ts`. Regimes and events are sources.
@@ -633,12 +633,13 @@ Levels run to 99 for everyone who learns: the staff, key people in a factory and
 ## Posts in the office
 
 - A role with `isPost` in `ROLES` works on everything at once. It has no assignment, and only the best person at work counts (`findPostHolder`). Another post is a role with `isPost`, people in `officers.ts`, a tree, and a line in `POST_REPORTS`.
-- The risk officer of an account limits how much goes into one asset (`RISK_LIMIT`). Every `RISK_REVIEW_DAYS` they may also close one trade with `decide`, if it is bad enough to be worth the costs (`RISK_STOP_BAR`). More often would eat up the money in fees. Large and wild positions count as more dangerous (`RISK_CAUTION`). A bad officer panics after a fall. Nobody may buy the asset again for `RISK_STOP_DAYS`.
+- The risk officer of an account looks at `RISK_CHECKED_SHARE` of its orders before they go out (`checkOrder`), and refuses what they think is a loss after costs. It is what the job lives from: weak traders lose by trading far too often, and not by putting too much into one stock. With all orders checked, an officer would be a must. `RISK_JUDGMENT_SCALE` and `RISK_CAUTION` also go together with prices, as in "Market model".
+- They also limit how much goes into one asset (`RISK_LIMIT`). Every `RISK_REVIEW_DAYS` they may also close one trade with `decide`, if it is bad enough to be worth the costs (`RISK_STOP_BAR`). More often would eat up the money in fees. Large and wild positions count as more dangerous (`RISK_CAUTION`). A bad officer panics after a fall. Nobody may buy the asset again for `RISK_STOP_DAYS`.
 - `record` counts the stops that are over, and after how many the price was lower.
 - The office manager picks the number of cleaners every `HOUSEKEEPING_REVIEW_DAYS`. Cleanliness changes burnout and morale through the modifier pipeline, as part of the office.
 - `USUAL_CLEANLINESS` changes nothing. A team up to `SELF_CLEANING_TEAM` keeps it without cleaners, and a larger one gets dirtier.
 - To remove one of them, delete its file, slice, role and people. For the risk officer, also the calls in `desk.ts`. For cleanliness, also the stage, the cost and the modifiers.
-- The `risk-officer` and `office-manager` scenarios check this: the first helps weak traders and costs strong ones some of their return, the second is worth the seat only in a large office.
+- The `risk-officer` and `office-manager` scenarios check this: the first helps weak traders and costs strong ones some of their return. `risk-seat` asks for the risk officer what `office-manager` asks for the other: whether they are worth a seat in a large office, but not in a small one.
 - Not built yet: rules of the player for the risk officer (a `mandate`), and investors who like small losses (`MOOD_SOURCES`).
 
 **Seating.** What only an office manager can do (`seatPeople`). Everything is in `seating.ts`, `seatingStage.ts` and `office.seats`.
