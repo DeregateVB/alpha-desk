@@ -146,6 +146,15 @@ test('the result of each day reaches the account of the company', () => {
   expect(cashOf(later)).toBeGreaterThan(cashOf(before))
 })
 
+test('interest that nobody can pay does not make the loan grow while the player is away', () => {
+  const start = found()
+  const { id, factory } = main(start)
+  const broke = { ...start, accounts: { ...start.accounts, [id]: { ...start.accounts[id]!, cash: 0 } } }
+  expect(runDays(broke, 20).companies[id]?.factory?.loan).toBe(factory.loan)
+  const paying = runDays(start, 20)
+  expect(cashOf(paying)).toBeLessThan(cashOf(start))
+})
+
 test('losses that cash cannot cover add to the loan', () => {
   let state = build()
   const { id } = main(state)

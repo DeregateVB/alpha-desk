@@ -60,6 +60,7 @@ export const WORLD_POINTS: readonly MapPoint[] = [
   { no: '4.6', name: 'Time', is: 'game', wish: true, text: 'The game runs in real time and never shows a calendar.' },
   { no: '4.6.1', name: 'Only while it is open', is: 'game', wish: true, text: 'A closed game stands still.' },
   { no: '4.6.2', topic: 'afk', is: 'game', wish: true },
+  { no: '4.6.9', name: 'Runs next to other work', is: 'game', wish: true, text: 'The game goes on for hours without a click, also in a hidden tab. AFK mode is only a small extra. Balance is made for somebody who looks in now and then.' },
   { no: '4.6.3', topic: 'briefing', is: 'game' },
   { no: '4.6.4', name: 'Normal speed and pause', is: 'game', wish: true, text: 'Faster speeds exist only in dev mode.' },
   { no: '4.6.5', name: 'A game for months', is: 'planned', wish: true, text: 'Always something to work towards: one goal within the hour, one for the day, one for weeks. Several parts exist, the whole path does not.' },

@@ -1,6 +1,6 @@
 import type { AssignmentScope, GameSpeed } from '../types/game'
 import { goalPrice } from './money'
-import { CLOCK, lasts, lastsTicks, timesPerYear } from './pace'
+import { CLOCK, PACE, lasts, lastsTicks, timesPerYear } from './pace'
 
 /** Tuning constants. Balance changes belong here, not in engine code. */
 
@@ -17,13 +17,13 @@ export const DEV_GAME_SPEEDS: readonly GameSpeed[] = [0, 1, 2, 5]
 
 // Runtime loop.
 export const UI_FPS = 10
+/** Nobody sees a hidden page. This only keeps the game from falling behind. */
+export const HIDDEN_FPS = 1
 export const AUTOSAVE_INTERVAL_MS = 10_000
 /** Most real time simulated in one go, e.g. after a throttled background tab. */
 export const MAX_CATCH_UP_SECONDS = 120
 
 // AFK mode.
-/** Without a click, a key or scrolling for this long, the game goes into AFK mode by itself. */
-export const AFK_IDLE_MINUTES = 20
 /** Of what everyone earns at the usual pace while the player is here, after costs. */
 export const AFK_EARNING_SHARE = 0.5
 /** Of the XP that work brings while the player is here. */
@@ -89,11 +89,14 @@ export const CHOICE_RESULT_DAYS = lasts('short')
 export const RUMOURS_PER_YEAR = timesPerYear('short', 0.35)
 /** How good a rumour sounds, compared with what believing it costs. */
 export const RUMOUR_APPEAL = 2.5
+/** How many moments of the player are kept, and as many of the wide world. */
 export const JOURNAL_LENGTH = 200
 /** A shorter absence is not worth a briefing. */
 export const BRIEFING_MIN_DAYS = 60
+/** Without a click, a key or scrolling for this long, the player gets a briefing. The game goes on. */
+export const BRIEFING_IDLE_SECONDS = PACE.medium.seconds
 /** How much a briefing says at most. */
-export const BRIEFING_HIGHLIGHTS = 4
+export const BRIEFING_HIGHLIGHTS = 6
 /** How many things that need the player are shown at once. */
 export const NEEDS_SHOWN = 5
 /** A trader who lost this share of the account since the last briefing is worth a decision. */
@@ -946,7 +949,7 @@ export const MAX_CHANCE = 0.9
 export const CLIENT_OFFERS = 3
 export const CLIENT_ARRIVAL_DAYS = lasts('medium', 0.3)
 /** How long one waits for an answer. */
-export const CLIENT_STAY_DAYS = lasts('medium', 2)
+export const CLIENT_STAY_DAYS = lasts('medium', 3)
 /** A disappointed client talks, so the next one takes this much longer. */
 export const CLIENT_DISAPPOINTED_DAYS = lasts('medium', 0.5)
 /** Each point of reputation brings clients with this much more money. 0.02 = 2%. */

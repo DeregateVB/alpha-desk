@@ -23,6 +23,7 @@ import {
   countLines,
   getBranch,
   getBuiltArea,
+  getFactoryCosts,
   getLineCapacity,
   getLinesShare,
   getNearbyReach,
@@ -160,13 +161,18 @@ function advanceSite(site: FactorySite, tick: number): FactorySite {
   return { ...site, lines: site.lines + finished, building }
 }
 
-/** A loss that cash cannot cover adds to the loan, so there is always a way on. */
+/**
+ * A loss that cash cannot cover adds to the loan, so there is always a way on. But the bank
+ * waives interest that nobody can pay, or the loan of a company that stands still would grow
+ * without end while the player does something else.
+ */
 function payResult(state: GameState, id: CompanyId): GameState {
   const account = getAccount(state, id)
   const company = state.companies[id]
   if (!account || !company) return state
   const cash = account.cash + perDay(getResults(state, company).profitAnnual)
   if (cash >= 0 || !company.factory) return setAccount(state, { ...account, cash })
-  const factory = { ...company.factory, loan: company.factory.loan - cash }
+  const unpaid = Math.max(0, -cash - perDay(getFactoryCosts(company.factory).interest))
+  const factory = { ...company.factory, loan: company.factory.loan + unpaid }
   return setCompany(setAccount(state, { ...account, cash: 0 }), id, { ...company, factory })
 }

@@ -1,13 +1,15 @@
 import {
-  AFK_IDLE_MINUTES,
   AUTOSAVE_INTERVAL_MS,
+  BRIEFING_IDLE_SECONDS,
+  HIDDEN_FPS,
   MAX_CATCH_UP_SECONDS,
   TICK_DT,
   UI_FPS,
 } from '../data/config'
 import type { GameState } from '../types/game'
-import { startAfk, type ActionResult } from './actions'
+import type { ActionResult } from './actions'
 import { offerBriefing } from './briefing'
+import { startClock } from './clock'
 import { startSwitches, withOfferedSpeed } from './devMode'
 import { loadGame, saveGame } from './save'
 import { createInitialState } from './state'
@@ -39,6 +41,7 @@ export class GameStore {
   private accumulator = 0
   private lastFrameAt = 0
   private lastInputAt = 0
+  private lastInputTick = 0
   /** When the player last looked away from a running game. */
   private leftTick: number | undefined
   private stopFn: (() => void) | null = null
@@ -73,11 +76,15 @@ export class GameStore {
     if (this.stopFn) return
     startSwitches()
     this.lastFrameAt = performance.now()
-    this.lastInputAt = this.lastFrameAt
     const onInput = () => {
       this.lastInputAt = performance.now()
+      this.lastInputTick = this.state.tick
     }
-    const frameTimer = setInterval(this.frame, 1000 / UI_FPS)
+    onInput()
+    const stopClock = startClock(
+      this.frame,
+      () => 1000 / (document.visibilityState === 'hidden' ? HIDDEN_FPS : UI_FPS),
+    )
     const saveTimer = setInterval(this.save, AUTOSAVE_INTERVAL_MS)
     const onVisibility = () => {
       // What a throttled timer still owes counts for both, so it runs first.
@@ -95,7 +102,7 @@ export class GameStore {
     window.addEventListener('pagehide', this.save)
     for (const name of INPUT_EVENTS) window.addEventListener(name, onInput, { passive: true })
     this.stopFn = () => {
-      clearInterval(frameTimer)
+      stopClock()
       clearInterval(saveTimer)
       document.removeEventListener('visibilitychange', onVisibility)
       window.removeEventListener('pagehide', this.save)
@@ -114,15 +121,15 @@ export class GameStore {
     const elapsed = Math.min((now - this.lastFrameAt) / 1000, MAX_CATCH_UP_SECONDS)
     this.lastFrameAt = now
     if (this.state.speed === 0) return
-    if (!this.state.afk.run && now - this.lastInputAt >= AFK_IDLE_MINUTES * 60_000) {
-      const result = startAfk(this.state, 'idle')
-      if (result.ok) this.state = result.state
-    }
 
     this.accumulator += elapsed * this.state.speed
     while (this.accumulator >= TICK_DT) {
       this.state = runTick(this.state, TICK_DT)
       this.accumulator -= TICK_DT
+    }
+    // Ready before the player is back, because then nothing moves away from under a click.
+    if (now - this.lastInputAt >= BRIEFING_IDLE_SECONDS * 1000) {
+      this.state = offerBriefing(this.state, this.lastInputTick)
     }
     this.publish({})
   }

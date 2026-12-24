@@ -122,6 +122,7 @@ const HIGHLIGHT_KINDS: readonly {
 }[] = [
   { kind: 'afk', onlyLast: true, read: ({ label }) => ({ text: label, tone: 'up' }) },
   { kind: 'subsidiaryClosed', world: 'company', read: ({ label }) => ({ text: label, tone: 'down' }) },
+  { kind: 'fundClosed', world: 'firm', read: ({ label }) => ({ text: label, tone: 'down' }) },
   { kind: 'stakeLost', world: 'firm', read: ({ label }) => ({ text: label, tone: 'down' }) },
   {
     kind: 'regimeStarted',

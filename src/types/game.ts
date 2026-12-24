@@ -1074,7 +1074,6 @@ export interface AfkState {
 }
 
 export interface AfkRun {
-  startedBy: 'player' | 'idle'
   /** The clock of AFK mode, because `tick` stands still. */
   ticks: number
   /** Real time. */

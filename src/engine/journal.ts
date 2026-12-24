@@ -1,11 +1,35 @@
 import { JOURNAL_LENGTH } from '../data/config'
-import type { GameState, JournalEntry } from '../types/game'
+import type { GameState, JournalEntry, JournalKind } from '../types/game'
 
-/** Writes down a notable moment. Newest first, and the oldest drop out. */
+/**
+ * News about anybody in the world. There are dozens a minute, so they have a limit of their
+ * own, or they would push out what happened to the player within minutes.
+ */
+const WORLD_KINDS: ReadonlySet<JournalKind> = new Set([
+  'report',
+  'eventStarted',
+  'eventEnded',
+  'leaderChanged',
+  'breakthrough',
+  'falseRumour',
+  'founded',
+  'listed',
+  'delisted',
+  'bankrupt',
+])
+
+/** Newest first. The oldest of each half drop out. */
+export function trimJournal(entries: readonly JournalEntry[]): JournalEntry[] {
+  let world = 0
+  let own = 0
+  return entries.filter(({ kind }) => (WORLD_KINDS.has(kind) ? ++world : ++own) <= JOURNAL_LENGTH)
+}
+
+/** Writes down a notable moment. */
 export function record(
   state: GameState,
   entry: Omit<JournalEntry, 'tick' | 'targetId'> & { targetId?: string | null },
 ): GameState {
   const full: JournalEntry = { targetId: null, ...entry, tick: state.tick }
-  return { ...state, journal: [full, ...state.journal].slice(0, JOURNAL_LENGTH) }
+  return { ...state, journal: trimJournal([full, ...state.journal]) }
 }
