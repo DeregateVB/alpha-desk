@@ -4,7 +4,8 @@ import { LEADER_SPENDING } from '../data/config'
 import { WISHES } from '../data/wishes'
 import type { FactoryState, GameState, JournalKind, ProductBranch, RegionDefinition, SiteTier, WishDefinition } from '../types/game'
 import { getLeaderLeanings } from './candidates'
-import { getBranch, getLineSlots, getMainCompany, getPermitDays, getSiteCost } from './factory'
+import { getBranch, getLineSlots, getPermitDays } from './factory'
+import { getSiteBuildDays, getSiteCost, type Builder } from './construction'
 import { getMainGood } from './goods'
 import { createMind, describeCharacter, getDeservedTrust, getTrustReasons, getWish } from './minds'
 import { viewSeat, type SeatView } from './plantView'
@@ -50,6 +51,8 @@ export interface MindView {
 export interface PermitView {
   tier: SiteTier
   days: number
+  /** From the start of the work until lines can be bought. */
+  buildDays: number
   cost: number
   upkeepAnnual: number
   /** How many lines would fit. */
@@ -65,7 +68,8 @@ const viewChange = (label: string, factor: number): BonusView[] =>
 
 /** `product` is what the new site makes at first. */
 const getPermits = (
-  factory: FactoryState,
+  state: GameState,
+  builder: Builder,
   product: ProductBranch,
   region: RegionDefinition,
   cash: number,
@@ -74,8 +78,9 @@ const getPermits = (
     const slots = getLineSlots(product, tier)
     return {
       tier,
-      days: getPermitDays(factory, tier, region),
-      cost: getSiteCost(tier, region),
+      days: getPermitDays(builder.factory, tier, region),
+      buildDays: getSiteBuildDays(state, builder, tier),
+      cost: getSiteCost(state, builder, tier, region),
       upkeepAnnual: tier.upkeepAnnual * (region.modifiers.siteUpkeepMult ?? 1),
       slots,
       canApply: slots > 0 && cash >= tier.permitFee,
@@ -124,9 +129,9 @@ function getMindView(factory: FactoryState, region: RegionDefinition): MindView 
   }
 }
 
-export const getRegionViews = (state: GameState, factory: FactoryState, cash: number): RegionView[] => {
-  const main = getMainCompany(state)
-  const product = getBranch(factory, main ? getMainGood(main.company) : undefined)
+export const getRegionViews = (state: GameState, main: Builder, cash: number): RegionView[] => {
+  const { factory } = main
+  const product = getBranch(factory, getMainGood(main.company))
   return REGIONS.map((region) => {
     const { id, name, description } = region
     const isHome = id === HOME_REGION.id
@@ -143,7 +148,7 @@ export const getRegionViews = (state: GameState, factory: FactoryState, cash: nu
       ],
       plantCount: open.length,
       lines: open.reduce((sum, { lines }) => sum + lines, 0),
-      permits: getPermits(factory, product, region, cash),
+      permits: getPermits(state, main, product, region, cash),
       leaderSeat: !isHome && open.length > 0 ? getLeaderSeat(state, factory, region, cash) : null,
       mind: isHome ? null : getMindView(factory, region),
       decided: state.journal

@@ -69,3 +69,9 @@ export const partBranches = createBranchScenario(getIndustry('computer-parts'), 
   question: 'Is every part worth making, and is adding another one a real choice?',
   setup: 'The same as `branches`, for a new maker of computer parts.',
 })
+
+export const materialBranches = createBranchScenario(getIndustry('building-materials'), {
+  id: 'material-branches',
+  question: 'Is every building material worth making, and is adding another one a real choice?',
+  setup: 'The same as `branches`, for a new maker of building materials.',
+})

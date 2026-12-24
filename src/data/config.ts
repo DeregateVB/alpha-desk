@@ -466,6 +466,10 @@ export const WORD_OF_MOUTH = 0.12
 export const BRANCH_HEAD_START = 0.7
 /** Changing the lines of a site to another product, as a share of the price of new ones. */
 export const RETOOL_COST = 0.35
+/** What a company pays for building materials that it or a subsidiary makes, in market prices. */
+export const OWN_MATERIALS_PRICE = 0.75
+/** How much longer building takes when there are twice as many buyers as materials. 1 = twice. */
+export const SCARCITY_DELAY = 1
 /** Below this share of filled orders nobody recommends a company. At 1 everybody does. */
 export const MIN_DELIVERY = 0.8
 /** A manager on site handles this many times the growth that a leader far away does. */

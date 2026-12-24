@@ -21,7 +21,7 @@ import {
   openFund,
   openMine,
   listOwnCompany,
-  openSite,
+  buildSite,
   setRoleSkillPlan,
   setFleetLimit,
   setDepartmentEffort,
@@ -257,7 +257,7 @@ function growWith(state: GameState, pick: PickProduct): GameState {
     const permit = view.sites.length === 0 ? affordable[0] : affordable.at(-1)
     if (permit) state = attempt(state, applyForPermit(state, permit.tier.id, undefined, pick(view)))
   }
-  for (const { id, canOpen } of view.sites) if (canOpen) state = attempt(state, openSite(state, id))
+  for (const { id, canBuild } of view.sites) if (canBuild) state = attempt(state, buildSite(state, id))
 
   view = getFactoryView(state)
   if (!view) return state

@@ -86,6 +86,7 @@ Engine functions are pure: they return a new state and never mutate the one they
 | `src/engine/candidates.ts` | Who can be hired for the jobs in a factory |
 | `src/engine/keyPeople.ts` | The people who run a factory: how they learn, and what their skill trees do for it |
 | `src/engine/conditions.ts` | What it is like to work in a factory: mood, dirt, cleaners and what site upgrades do |
+| `src/engine/construction.ts` | What building a site costs, and how long it takes |
 | `src/engine/freight.ts` | How a factory ships its goods: own trucks, contracts and what they cost |
 | `src/engine/logisticsFirm.ts`, `newSubsidiary.ts` | Turning own trucks into a logistics firm, and how the player's company builds a subsidiary |
 | `src/engine/factoryView.ts` | Derived values for the player's own company |
@@ -290,7 +291,7 @@ Every company runs on the same model: the player's own, a subsidiary, a supplier
 - A good with a `market` has buyers and rivals of its own. `wins` says how much each entry of `STRENGTH_SOURCES` counts there. That is what makes gaming computers different from servers.
 - `updateProductMarkets` compares buyers with all sales. A shortage brings every maker orders and a better price, so makers grow and founders join until it is crowded. So the best product changes, and always for a reason. Events move the buyers with `goodBuyers`, and must cancel out.
 - The `branches` and `part-branches` scenarios check that each product earns money and that looking for buyers pays off.
-- Parts such as memory and screens are goods with a `market` that are no `endProduct`. `PARTS_PULL` of a shortage of computers reaches their makers. Scarce parts cost more, but a line never waits for them. The industry `computer-parts` makes them.
+- Building materials are an industry with branches too. Parts such as memory and screens are goods with a `market` that are no `endProduct`. `PARTS_PULL` of a shortage of computers reaches their makers. Scarce parts cost more, but a line never waits for them. The industry `computer-parts` makes them.
 - Not built yet: several products on one site (a list instead of `productId`), a brand per product, a plant that makes parts for the other plants of the same company (today a subsidiary does that), stock that loses value, and rivals that add products (`addSales` works for every company).
 
 **Plant teams.** Every site is a plant with its own `team`: a manager and the `KEY_POSTS` with the scope `plant`. Jobs with the scope `company`, such as logistics, exist once, in `factory.keyPeople`.
@@ -316,6 +317,16 @@ Every company runs on the same model: the player's own, a subsidiary, a supplier
 - To remove leaders, delete `regionStage.ts`, their part of `regionView.ts`, `fromLeader`, `LEADER_CANDIDATES`, the tree and the scenario. Regions go on without them.
 - The `leader-wishes` scenario checks that wishes change what a leader does, and that none is a mistake.
 - Not built yet: leaders who build plants (a step in `reviewRegion`), who replace or promote people, customers and workers per region (`finishWork` and the hiring department), and more regions.
+
+**Building.** A site needs a permit, then materials and time. `buildSite` pays and sets the status `building`, and `permitTick` says when it is finished.
+
+- `BUILDING_MATERIALS` in `src/data/construction.ts` lists what a site is built from. Their prices of the day change the price of sites and site upgrades, and a shortage makes the work longer (`SCARCITY_DELAY`). Nothing stops a building.
+- Who makes a material, or owns a company that does, pays `OWN_MATERIALS_PRICE` and never waits. So the industry `building-materials` helps itself.
+- `buildTimeMult` of a skill step makes sites and lines faster.
+- Building takes seconds to minutes on purpose. Peter's rule: not at once, but never weeks.
+- The `material-branches` scenario checks that each material earns money.
+- To remove it, delete `construction.ts` and its data, and let `buildSite` open the site for `tier.cost`.
+- Not built yet: mines that need materials (`MineType.cost`), paying more to build faster (a choice in `buildSite`), what the player builds as demand for the materials (`updateProductMarkets`), and very large projects.
 
 **Working conditions.** `conditions.ts` holds the mood of the workers, cleanliness and what site upgrades do.
 

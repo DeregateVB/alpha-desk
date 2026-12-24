@@ -139,6 +139,7 @@ const BASE_FACTORY_MODIFIERS: Readonly<FactoryModifiers> = {
   siteUpkeepMult: 1,
   growthMult: 1,
   wordOfMouthMult: 1,
+  buildTimeMult: 1,
   sideJobMult: 1,
   keySalaryMult: 1,
   workerWageMult: 1,

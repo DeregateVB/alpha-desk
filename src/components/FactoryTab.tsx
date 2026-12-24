@@ -5,7 +5,7 @@ import {
   closeOwnCompany,
   foundCompany,
   listOwnCompany,
-  openSite,
+  buildSite,
   removeSiteUpgrade,
   repayLoan,
   foundLogisticsFirm,
@@ -199,7 +199,7 @@ function Company({ view, error, onOpenCompany }: CompanyProps) {
         <Sites view={view} />
       </Section>
       <Section title="Regions and new sites" help="regions">
-        <FactoryRegions regions={view.regions} />
+        <FactoryRegions regions={view.regions} construction={view.construction} />
       </Section>
       {view.branches.length > 0 && (
         <Section title="Products" help="products">
@@ -338,12 +338,15 @@ function SiteCard({ site }: { site: SiteView }) {
       {site.status === 'permitted' && (
         <button
           type="button"
-          disabled={!site.canOpen}
-          onClick={() => gameStore.dispatch((s) => openSite(s, site.id))}
+          disabled={!site.canBuild}
+          onClick={() => gameStore.dispatch((s) => buildSite(s, site.id))}
           className={`${MAIN_BUTTON} self-start`}
         >
-          Build for {formatWholeMoney(site.cost)}
+          Build for {formatWholeMoney(site.cost)}, takes {formatDays(site.buildDays)}
         </button>
+      )}
+      {site.status === 'building' && (
+        <p className="text-xs">Being built, ready in {formatDays(site.daysLeft)}.</p>
       )}
       {site.status === 'open' && (
         <>

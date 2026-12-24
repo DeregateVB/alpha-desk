@@ -14,7 +14,7 @@ import {
   hireKeyPerson,
   hireManager,
   learnKeySkill,
-  openSite,
+  buildSite,
   repayLoan,
   resetKeySkillBranch,
   setDepartmentBudget,
@@ -55,7 +55,7 @@ const found = (industryId = 'food', seed = 3) =>
 function build(state = found()): GameState {
   state = unwrap(applyForPermit(state, 'workshop'))
   state = runDays(state, 15)
-  state = unwrap(openSite(state, 1))
+  state = runDays(unwrap(buildSite(state, 1)), 20)
   state = unwrap(buyLines(state, 1, 3))
   return runDays(state, 8)
 }
@@ -85,12 +85,16 @@ test('the company and the trading firm never share money', () => {
 
 test('a site needs a permit first, and the permit takes time', () => {
   const applied = unwrap(applyForPermit(found(), 'workshop'))
-  expect(openSite(applied, 1).ok).toBe(false)
-  expect(openSite(runDays(applied, 14), 1).ok).toBe(false)
+  expect(buildSite(applied, 1).ok).toBe(false)
+  expect(buildSite(runDays(applied, 14), 1).ok).toBe(false)
   const permitted = runDays(applied, 15)
   expect(permitted.journal.some(({ kind }) => kind === 'permitGranted')).toBe(true)
-  const open = unwrap(openSite(permitted, 1))
-  expect(openSite(open, 1).ok).toBe(false)
+  const building = unwrap(buildSite(permitted, 1))
+  expect(buildSite(building, 1).ok).toBe(false)
+  expect(buyLines(building, 1, 1).ok).toBe(false)
+  const open = runDays(building, 20)
+  expect(open.journal.some(({ kind }) => kind === 'siteBuilt')).toBe(true)
+  expect(buildSite(open, 1).ok).toBe(false)
   expect(buyLines(open, 1, 6)).toMatchObject({ ok: false, error: expect.stringContaining('5') })
   expect(buyLines(open, 1, 1.5).ok).toBe(false)
   // A car line does not fit into a workshop at all.
