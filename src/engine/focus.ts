@@ -37,6 +37,7 @@ import { getPositionShare, getResearchStrength, getTraderBudget } from './desk'
 import { getFieldBonus, type FieldBonus } from './knowledge'
 import { getMarket } from './listings'
 import { getModifiers } from './modifiers'
+import { getPersonModifiers } from './person'
 import { getPositions } from './positions'
 import { nextUniform } from './rng'
 import { canScout } from './scouting'
@@ -126,7 +127,8 @@ const trader: FocusJudge = {
       average((bonus) => bonus.contacts) * KNOWLEDGE_CONTACT_DISCOUNT * FOCUS_TURNOVER * (1 - share)
     const chances = (FOCUS_TODAY * gain + fresh + contacts) * stake
     const risk = (FOCUS_RISK * variance * DESK_HORIZON_DAYS * stake) / DAYS_PER_YEAR
-    return { total: chances * skill - risk, chances, skill, risk, temptation: FOCUS_TODAY * hype * stake }
+    const temptation = FOCUS_TODAY * hype * stake * getPersonModifiers(member).temptationMult
+    return { total: chances * skill - risk, chances, skill, risk, temptation }
   },
 }
 

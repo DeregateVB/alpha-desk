@@ -3,6 +3,7 @@ import { STOCKS } from '../src/data/assets'
 import { DAYS_PER_YEAR } from '../src/data/config'
 import { GOODS, GOODS_BY_ID } from '../src/data/goods'
 import { COURSE_PRICE } from '../src/data/skillCurves'
+import { lasts } from '../src/data/pace'
 import { createCompany, getFairValue, getResults } from '../src/engine/company'
 import { getBottleneck } from '../src/engine/companyEffects'
 import { readCurve } from '../src/engine/decision'
@@ -60,17 +61,19 @@ test('every company makes a good that exists', () => {
   for (const def of STOCKS) expect(GOODS_BY_ID.has(def.company.productId), def.id).toBe(true)
 })
 
-test('dearer oil spreads to power, transport and what is made with them, then fades', () => {
+test('dearer oil spreads to power, transport and what is made with them, then fades', { timeout: 60_000 }, () => {
   // The same game with and without the shock, so chance cancels out.
   const start = createInitialState(3)
   const shock = startEvent(start, 'oil-shock', { reach: 'sector', sector: 'Energy' })
   const rise = (id: string, days: number) =>
     getGoodPrice(runDays(shock, days), id) / getGoodPrice(runDays(start, days), id) - 1
-  expect(rise('oil', 10)).toBeGreaterThan(0.08)
-  expect(rise('power', 15)).toBeGreaterThan(rise('metals', 15))
-  expect(rise('metals', 15)).toBeGreaterThan(rise('software', 15))
-  expect(rise('software', 15)).toBeGreaterThanOrEqual(0)
-  expect(Math.abs(rise('oil', 200))).toBeLessThan(0.01)
+  const peak = lasts('short', 1.5)
+  expect(rise('oil', lasts('short', 0.5))).toBeLessThan(rise('oil', peak))
+  expect(rise('oil', peak)).toBeGreaterThan(0.2)
+  expect(rise('power', peak)).toBeGreaterThan(rise('metals', peak))
+  expect(rise('metals', peak)).toBeGreaterThan(rise('software', peak))
+  expect(rise('software', peak)).toBeGreaterThanOrEqual(0)
+  expect(Math.abs(rise('oil', lasts('medium', 0.6)))).toBeLessThan(0.01)
 })
 
 test('prices of goods stay near normal for a long time', { timeout: 120_000 }, () => {

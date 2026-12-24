@@ -13,7 +13,7 @@ export const TRADER_ARCHETYPES: readonly StaffArchetype[] = [
     spriteId: 'staff-junior-trader',
     primarySkill: 'execution',
     isFirstJob: true,
-    bookLimit: 12_000,
+    bookLimit: 48_000,
   },
   {
     id: 'junior-trader',
@@ -22,7 +22,7 @@ export const TRADER_ARCHETYPES: readonly StaffArchetype[] = [
     description: 'Clean order entry. Best on a single ticker.',
     spriteId: 'staff-junior-trader',
     primarySkill: 'execution',
-    bookLimit: 15_000,
+    bookLimit: 60_000,
   },
   {
     id: 'macro-trader',
@@ -31,7 +31,7 @@ export const TRADER_ARCHETYPES: readonly StaffArchetype[] = [
     description: 'Reads the big picture. Best on the whole portfolio.',
     spriteId: 'staff-macro-trader',
     primarySkill: 'macroSense',
-    bookLimit: 20_000,
+    bookLimit: 80_000,
   },
   {
     id: 'quant-trader',
@@ -40,7 +40,7 @@ export const TRADER_ARCHETYPES: readonly StaffArchetype[] = [
     description: 'Trades by model. Solid on any assignment.',
     spriteId: 'staff-quant-trader',
     primarySkill: 'quant',
-    bookLimit: 24_000,
+    bookLimit: 96_000,
   },
 ]
 

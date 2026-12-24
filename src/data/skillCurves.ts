@@ -26,13 +26,20 @@ export const NOTICE_CHANCE: SkillCurve = [
   [99, 0.98],
 ]
 
+/** How long a trader studies something before the order, compared with the usual time. */
+export const LOOK_PATIENCE: SkillCurve = [
+  [1, 0.7],
+  [50, 1],
+  [99, 1],
+]
+
 /** Chance per day that an analyst hears of an event that is about to happen. */
 export const EARLY_NEWS_CHANCE: SkillCurve = [
-  [1, 0.002],
-  [20, 0.012],
-  [50, 0.05],
-  [70, 0.1],
-  [99, 0.22],
+  [1, 0.0003],
+  [20, 0.002],
+  [50, 0.008],
+  [70, 0.017],
+  [99, 0.037],
 ]
 
 /**
@@ -66,10 +73,10 @@ export const HANDLED_GROWTH: SkillCurve = [
  * means steadier results.
  */
 export const POSITION_SHARE: SkillCurve = [
-  [1, 0.5],
-  [20, 0.35],
-  [50, 0.2],
-  [99, 0.15],
+  [1, 0.6],
+  [20, 0.45],
+  [50, 0.33],
+  [99, 0.25],
 ]
 
 /**
@@ -153,11 +160,11 @@ export const COURSE_PRICE: SkillCurve = [
  * cannot hide it, so it is what makes the first levels felt.
  */
 export const ORDER_SLIP: SkillCurve = [
-  [1, 0.012],
-  [10, 0.0065],
-  [20, 0.0027],
-  [30, 0.0009],
-  [50, 0.0002],
+  [1, 0.04],
+  [10, 0.02],
+  [20, 0.008],
+  [30, 0.0025],
+  [50, 0.0004],
   [70, 0],
 ]
 

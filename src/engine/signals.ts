@@ -30,6 +30,8 @@ export interface Signal {
   /** Why someone buys when it is positive, and sells when it is negative. */
   buyReason: string
   sellReason: string
+  /** Something that just happened, so that a large one cannot wait. */
+  isSudden?: boolean
   /**
    * Expected return over the next `DESK_HORIZON_DAYS`. 0.05 = 5%. The account only
    * matters for what its own people found out.
@@ -127,7 +129,7 @@ export const SIGNALS: readonly Signal[] = [
   { id: 'value', buyReason: 'Looks cheap', sellReason: 'Looks expensive', read: readValue },
   { id: 'reports', buyReason: 'Expects a strong report', sellReason: 'Expects a weak report', read: readReports },
   { id: 'market', buyReason: 'Market is rising', sellReason: 'Market is falling', read: readMarket },
-  { id: 'news', buyReason: 'Good news', sellReason: 'Bad news', read: readNews },
+  { id: 'news', buyReason: 'Good news', sellReason: 'Bad news', isSudden: true, read: readNews },
   { id: 'tips', buyReason: 'Tip from an analyst', sellReason: 'Warning from an analyst', read: readTips },
   { id: 'income', buyReason: 'Pays well', sellReason: 'Pays little', read: readIncome },
 ]
@@ -138,6 +140,8 @@ export interface Outlook {
   /** The signals that speak most for and against it. Null if none does. */
   best: string | null
   worst: string | null
+  /** The part of it that just happened. */
+  sudden: number
 }
 
 /** The only place where signals are combined. Reads the state once, then answers per asset. */
@@ -147,15 +151,16 @@ export function getOutlooks(
   signals: readonly Signal[] = SIGNALS,
   accountId: AccountId = FIRM_ID,
 ): (def: AssetDefinition) => Outlook {
-  const readers = onlyOn('signal', signals).map(({ id, read }) => ({ id, read: read(state, mods, accountId) }))
+  const readers = onlyOn('signal', signals).map(({ id, isSudden, read }) => ({ id, isSudden, read: read(state, mods, accountId) }))
   return (def) => {
-    const outlook: Outlook = { expected: 0, best: null, worst: null }
+    const outlook: Outlook = { expected: 0, best: null, worst: null, sudden: 0 }
     let highest = 0
     let lowest = 0
-    for (const { id, read } of readers) {
+    for (const { id, isSudden, read } of readers) {
       const value = read(def)
       if (!Number.isFinite(value)) continue
       outlook.expected += value
+      if (isSudden) outlook.sudden += value
       if (value > highest) [highest, outlook.best] = [value, id]
       if (value < lowest) [lowest, outlook.worst] = [value, id]
     }

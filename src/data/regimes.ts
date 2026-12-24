@@ -1,3 +1,4 @@
+import { lasts } from './pace'
 import type { MarketRegime } from '../types/game'
 
 /**
@@ -14,11 +15,11 @@ export const REGIMES: readonly [MarketRegime, ...MarketRegime[]] = [
     description: 'Stocks drift upward and swings are normal.',
     tone: 'up',
     nextId: 'downturn',
-    driftAnnual: 0.06,
+    driftAnnual: 0.12,
     volatilityMult: 0.95,
     demandMult: 1.08,
-    minDays: 120,
-    maxDays: 300,
+    minDays: lasts('long', 0.6),
+    maxDays: lasts('long', 1.2),
   },
   {
     id: 'downturn',
@@ -26,11 +27,11 @@ export const REGIMES: readonly [MarketRegime, ...MarketRegime[]] = [
     description: 'Stocks slide and swing harder. Inverse funds gain.',
     tone: 'down',
     nextId: 'expansion',
-    driftAnnual: -0.14,
+    driftAnnual: -0.27,
     volatilityMult: 1.3,
     demandMult: 0.98,
-    minDays: 60,
-    maxDays: 120,
+    minDays: lasts('long', 0.3),
+    maxDays: lasts('long', 0.5),
   },
 ]
 

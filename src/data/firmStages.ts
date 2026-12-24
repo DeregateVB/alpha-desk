@@ -22,7 +22,7 @@ export const FIRM_STAGES: readonly [FirmStage, ...FirmStage[]] = [
     opens: ['Clients bring money for one of your traders to invest'],
     goals: [
       { id: 'team', amount: 2 },
-      { id: 'goodTrades', amount: 20 },
+      { id: 'goodTrades', amount: 8 },
     ],
   },
 ]

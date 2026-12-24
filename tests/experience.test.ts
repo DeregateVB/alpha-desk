@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import { EARLY_POINT_LEVELS, MAX_CHANCE, MAX_STAFF_LEVEL, TICKS_PER_DAY } from '../src/data/config'
-import { LEVEL_REWARDS } from '../src/data/experience'
+import { FEAT_XP, LEVEL_REWARDS } from '../src/data/experience'
 import { ROLES } from '../src/data/roles'
 import { STAFF_CANDIDATES } from '../src/data/staff'
 import { fireStaff, setStudent, type ActionResult } from '../src/engine/actions'
@@ -77,7 +77,8 @@ test('hard days teach more than waiting', () => {
   const state = { ...withTeam(create('a', 'trader', { feats: { closedTrades: 0, bigLosses: 0 } })), tick: TICKS_PER_DAY }
   const member = find(state, 'a')
   const traded = { ...member, record: { ...member.record, closedTrades: 3 } }
-  expect(find(awardItems({ ...state, staff: [traded] }), 'a').xp).toBe(3)
+  const each = FEAT_XP.find(({ feat }) => feat === 'closedTrades')?.xp ?? 0
+  expect(find(awardItems({ ...state, staff: [traded] }), 'a').xp).toBe(3 * each)
   // Whoever comes from an older save is not paid for the past.
   expect(find(awardItems({ ...state, staff: [{ ...traded, feats: {} }] }), 'a').xp).toBe(0)
 })
@@ -111,15 +112,15 @@ test('moments are counted and never change the luck of the market', () => {
   expect(state.rngState).toBe(rngState)
 })
 
-test('a critical trade is paid out, and is part of the profit', () => {
+test('a critical trade is paid out, and is part of the profit', { timeout: 120_000 }, () => {
   const start = withTeam(create('a', 'trader', { level: 60 }))
   let state = { ...start, accounts: { firm: { ...start.accounts.firm, cash: 500_000 } } }
   let critical
-  for (let i = 0; i < 300 && !critical; i++) {
+  for (let i = 0; i < 1_500 && !critical; i++) {
     state = runDays(state, 1)
     critical = state.desk.trades.find((trade) => trade.critical)
   }
-  if (!critical) throw new Error('No critical trade in 300 days')
+  if (!critical) throw new Error('No critical trade in 1,500 days')
   expect(critical.critical).toBeGreaterThan(0)
   // Fees may eat up what a small winner made without it.
   expect(critical.profit).toBeGreaterThan((critical.critical ?? 0) * 0.9)

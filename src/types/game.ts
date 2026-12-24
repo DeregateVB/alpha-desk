@@ -1773,7 +1773,17 @@ export interface DeskTrade {
   parts?: Contribution[]
 }
 
+/** What a trader thinks about before the next order. */
+export interface DeskLook {
+  /** Null when nothing looks good. */
+  subject: { assetId: AssetId; action: 'buy' | 'sell' } | null
+  /** They decide then. */
+  untilTick: number
+}
+
 export interface DeskState {
+  /** By trader. Whoever has none starts one on the next day. */
+  looks: Readonly<Record<string, DeskLook>>
   positions: DeskPosition[]
   /** Newest first, up to `DESK_LOG_LENGTH`. */
   trades: DeskTrade[]

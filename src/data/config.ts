@@ -1,5 +1,5 @@
 import type { AssignmentScope, GameSpeed } from '../types/game'
-import { CLOCK } from './pace'
+import { CLOCK, lasts, lastsTicks, timesPerYear } from './pace'
 
 /** Tuning constants. Balance changes belong here, not in engine code. */
 
@@ -39,14 +39,14 @@ export const BASE_SLIPPAGE_RATE = 0.0005
 
 // Market.
 /** Pull toward what investors think a stock is worth, per year. Higher = shorter swings. */
-export const MEAN_REVERSION_PER_YEAR = 3
+export const MEAN_REVERSION_PER_YEAR = 2
 /**
  * How much of a stock's volatility is pure chance. The rest has to come from causes,
  * such as reports, events and regimes.
  */
 export const PRICE_NOISE = 0.1
 /** Moves are remembered for about this many days, to tell what moved a price. */
-export const PRICE_MOVES_DAYS = 60
+export const PRICE_MOVES_DAYS = lasts('medium', 0.6)
 /** How often a fund looks which stocks fit its rule by now. */
 export const FUND_REVIEW_DAYS = 60
 /** Annualised volatility of the moves that all stocks share, at beta 1. */
@@ -54,7 +54,7 @@ export const MARKET_VOLATILITY = 0.12
 export const PRICE_FLOOR_MULT = 0.05
 /** Only a safety net, because a young company can grow a lot. */
 export const PRICE_CEILING_MULT = 500
-export const HISTORY_INTERVAL_TICKS = TICKS_PER_DAY
+export const HISTORY_INTERVAL_TICKS = lastsTicks('moment')
 export const HISTORY_LENGTH = 60
 /**
  * How much dearer a stock gets when the game's accounts hold every share, as a log.
@@ -67,21 +67,21 @@ export const SCARCITY = 0.6
 export const EVENT_MIN_STRENGTH = 0.5
 export const EVENT_MAX_STRENGTH = 1.5
 /**
- * How much of an event's price move comes early. 0 = evenly over its length. At 3,
- * a third of it is done after a tenth of the time, and the rest still trickles in.
+ * An event builds up, is strongest after 1 / this of its length, and then fades. So a
+ * large one is felt for minutes, and nobody loses half of everything at once.
  */
-export const EVENT_FRONT_LOAD = 3
+export const EVENT_PEAK = 4
 /**
  * How much of its price move an event does, by whom it hits. News about one company may
  * move its price sharply, but the whole market stays calm.
  */
-export const EVENT_REACH_MOVE = { market: 0.4, sector: 0.6, company: 1 } as const
+export const EVENT_REACH_MOVE = { market: 0.8, sector: 1.2, company: 1 } as const
 /** Events cannot push revenue or margin past this many times its start, or below 1 / this. */
 export const EVENT_COMPANY_RANGE = 2
 /** Events are decided this long before they happen, so that analysts can hear of them. */
-export const EVENT_LEAD_DAYS = 10
+export const EVENT_LEAD_DAYS = lasts('short')
 /** False stories that go around in the whole world. Only some analysts hear and believe them. */
-export const RUMOURS_PER_YEAR = 60
+export const RUMOURS_PER_YEAR = timesPerYear('short', 0.35)
 /** How good a rumour sounds, compared with what believing it costs. */
 export const RUMOUR_APPEAL = 2.5
 export const JOURNAL_LENGTH = 200
@@ -169,11 +169,11 @@ export const BURNOUT_WARNING_LEVEL = 0.7
 export const MIN_MORALE_OUTPUT = 0.6
 export const BURNOUT_OUTPUT_LOSS = 0.5
 
-// Trading desk. Each trader makes at most one trade per market day.
+// Trading desk.
 /** How far ahead traders look, in market days. */
-export const DESK_HORIZON_DAYS = 60
+export const DESK_HORIZON_DAYS = lasts('medium', 0.3)
 /** Yearly return that idle money is worth. Below it, they would rather sell. */
-export const DESK_HURDLE_ANNUAL = 0.1
+export const DESK_HURDLE_ANNUAL = 0.12
 /** The same over the time that traders look ahead. */
 export const DESK_HURDLE = (DESK_HURDLE_ANNUAL * DESK_HORIZON_DAYS) / DAYS_PER_YEAR
 /** A guess of an expected move is off by a share of this, set by skill. */
@@ -192,7 +192,18 @@ export const MIN_DESK_ORDER = 100
 /** How many assets a trader follows at once. An industry fits, and the whole market does not. */
 export const WATCHLIST_SIZE = 60
 /** After how many market days a trader decides anew whether to follow an asset. */
-export const WATCHLIST_DAYS = 60
+export const WATCHLIST_DAYS = lasts('medium', 0.5)
+/** How long a trader studies something before the order, by `LOOK_PATIENCE`. */
+export const LOOK_DAYS = lasts('short', 0.6)
+/** With all their money idle it takes only this part of it, so that a new firm gets going. */
+export const FIRST_LOOK_SHARE = 0.3
+/** A look takes up to this much longer or shorter, by chance. */
+export const LOOK_SPREAD = 0.4
+/** Who finds nothing worth the money searches again after this. */
+export const LOOK_AGAIN_DAYS = lasts('short', 0.3)
+/** How often traders check for news that cannot wait, and how large the move has to be. */
+export const SUDDEN_CHECK_DAYS = lasts('moment')
+export const SUDDEN_MOVE = 0.08
 export const DESK_LOG_LENGTH = 40
 /** Market days for which the line about what just happened shows the same thing. */
 export const HAPPENING_DAYS = 6
@@ -207,9 +218,9 @@ export const RISK_CAUTION = 0.5
 /** A position with this share of the account counts as normal. Larger ones worry more. */
 export const RISK_NORMAL_SHARE = 0.1
 /** Days in which no trader of the account may buy again what was closed. */
-export const RISK_STOP_DAYS = 30
+export const RISK_STOP_DAYS = lasts('medium', 0.5)
 /** Days between two looks at the open trades. Closing trades all the time costs more than it saves. */
-export const RISK_REVIEW_DAYS = 10
+export const RISK_REVIEW_DAYS = lasts('short')
 /** A trade has to be worse than idle money by this return before it is closed. */
 export const RISK_STOP_BAR = 0.05
 /** How far off an officer can be, compared with a trader's 0.6. They only look for danger. */
@@ -291,7 +302,7 @@ export const FUND_QUARTER_DAYS = 63
  */
 export const FUND_BOOK_MULT = 20
 /** After fees. Investors who get less look for something better. */
-export const FUND_EXPECTED_RETURN = 0.06
+export const FUND_EXPECTED_RETURN = 0.03
 /** How much beating the index fund counts, compared with the return itself. */
 export const FUND_MARKET_WEIGHT = 0.5
 /** Each report counts this much of the one after it. */
@@ -810,9 +821,9 @@ export const WISH_CHANGE_TRUST = 0.06
 
 // What traders and analysts work on
 /** Days until someone thinks about their focus again, give or take a quarter. */
-export const FOCUS_DAYS = 90
+export const FOCUS_DAYS = lasts('medium', 0.5)
 /** How much people mind a risk: what they would give up for less variance per year. */
-export const FOCUS_RISK = 1
+export const FOCUS_RISK = 0.33
 /**
  * What someone at top skill finds until then if they follow as much as a person can, as a
  * share of their budget. Measured with the `focus` scenario, by who stays on one thing.
@@ -827,7 +838,7 @@ export const FOCUS_SCOUTING = 0.05
 /** How much a wish of the player weighs next to other leanings. */
 export const FOCUS_WISH = 3
 /** Days until someone who did something else thinks about the wish again. */
-export const FOCUS_WISH_DAYS = 20
+export const FOCUS_WISH_DAYS = lasts('short')
 /** How often a budget is invested anew until then. Each time, contacts in a field can help. */
 export const FOCUS_TURNOVER = 1.5
 /** How well one stock answers a wish for its whole industry. */
@@ -858,11 +869,11 @@ export const MAX_CHANCE = 0.9
 // Clients of the trading firm.
 /** How many offers wait at the same time, and how long until the next one comes. */
 export const CLIENT_OFFERS = 3
-export const CLIENT_ARRIVAL_DAYS = 70
+export const CLIENT_ARRIVAL_DAYS = lasts('medium', 0.3)
 /** How long one waits for an answer. */
-export const CLIENT_STAY_DAYS = 240
+export const CLIENT_STAY_DAYS = lasts('medium', 2)
 /** A disappointed client talks, so the next one takes this much longer. */
-export const CLIENT_DISAPPOINTED_DAYS = 120
+export const CLIENT_DISAPPOINTED_DAYS = lasts('medium', 0.5)
 /** Each point of reputation brings clients with this much more money. 0.05 = 5%. */
 export const CLIENT_MONEY_PER_REPUTATION = 0.05
 /** How far the money of one client is above or below what is usual for the kind. */

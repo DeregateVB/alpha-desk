@@ -193,7 +193,7 @@ export const MOMENT_CHANCE: SkillCurve = [
  */
 export const FEAT_XP: readonly { feat: FeatId; xp: number; roles?: readonly StaffRole[] }[] = [
   { feat: 'downturnDays', xp: 0.5 },
-  { feat: 'closedTrades', xp: 1, roles: ['trader'] },
+  { feat: 'closedTrades', xp: 20, roles: ['trader'] },
   { feat: 'bigWins', xp: 15, roles: ['trader'] },
   { feat: 'bigLosses', xp: 30, roles: ['trader'] },
   { feat: 'rightStories', xp: 30, roles: ['analyst'] },

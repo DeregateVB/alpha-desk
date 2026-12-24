@@ -1,3 +1,4 @@
+import { lastsTicks } from './pace'
 import { MASTERY_COST } from './config'
 import type { SkillBranch, SkillTree, SkillStep } from '../types/game'
 
@@ -273,7 +274,7 @@ const SYSTEMS: SkillBranch = {
       name: 'Early warning',
       description: 'Sees the next market shift sooner.',
       modifiers: {},
-      firmModifiers: { macroLeadTimeTicks: 60 },
+      firmModifiers: { macroLeadTimeTicks: lastsTicks('short', 0.5) },
     }),
     ...fork(
       3,
@@ -290,7 +291,7 @@ const SYSTEMS: SkillBranch = {
         name: 'Weather station',
         description: 'Watches the whole economy, so that nobody is surprised.',
         modifiers: { salaryMult: 1.1 },
-        firmModifiers: { macroLeadTimeTicks: 140 },
+        firmModifiers: { macroLeadTimeTicks: lastsTicks('short', 1.2) },
       },
     ),
     mastery({

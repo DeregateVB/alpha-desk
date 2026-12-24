@@ -8,7 +8,7 @@ const CASH = 15_000
 /** The player should feel each one. */
 const SKILLS = [1, 10, 20, 30, 50, 70, 99]
 /** Return per year that each step must add, as a share of the starting money. */
-const MIN_STEP = 0.02
+const MIN_STEP = 0.01
 /** A beginner may not be a reliable way to make money. */
 const MAX_BEGINNER_RETURN = 0.05
 

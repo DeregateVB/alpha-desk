@@ -1,11 +1,11 @@
 import {
   DAYS_PER_YEAR,
   EVENT_COMPANY_RANGE,
-  EVENT_FRONT_LOAD,
   EVENT_REACH_MOVE,
   EVENT_LEAD_DAYS,
   EVENT_MAX_STRENGTH,
   EVENT_MIN_STRENGTH,
+  EVENT_PEAK,
   TICKS_PER_DAY,
   TICKS_PER_YEAR,
 } from '../data/config'
@@ -293,7 +293,13 @@ const getTimeLeft = ({ startedTick, endTick }: ActiveEvent, tick: number): numbe
 
 /** Share of an event's price move that is still to come at a tick. */
 const getMoveLeft = (event: ActiveEvent, tick: number): number =>
-  getTimeLeft(event, tick) ** (EVENT_FRONT_LOAD + 1)
+  getTimeLeft(event, tick) ** EVENT_PEAK * (1 + EVENT_PEAK * (1 - getTimeLeft(event, tick)))
+
+/** How strong an event is at a tick, from 0 when it begins to 1 at its peak and back to 0. */
+const getPressure = (event: ActiveEvent, tick: number): number => {
+  const left = getTimeLeft(event, tick)
+  return Math.min(1, (1 - left) * EVENT_PEAK, left / (1 - 1 / EVENT_PEAK))
+}
 
 /** The log price move of an effect at strength 1. The more stocks it hits, the calmer it is. */
 export const getPriceMove = ({ priceMove = 0 }: EventEffect, on: EventTarget): number =>
@@ -318,22 +324,22 @@ export function getEventGoodPushes(state: GameState): Record<string, number> {
   const pushes: Record<string, number> = {}
   for (const { event, effect } of getRunningEffects(state)) {
     for (const [goodId, mult] of Object.entries(effect.goodPrices ?? {})) {
-      const push = Math.log(mult) * event.strength * getTimeLeft(event, state.tick)
+      const push = Math.log(mult) * event.strength * getPressure(event, state.tick)
       pushes[goodId] = (pushes[goodId] ?? 0) + push
     }
   }
   return pushes
 }
 
-/** The push is strongest at the start and fades to nothing at the end. */
+/** The push builds up and then fades to nothing at the end. */
 export const eventForces: ForceSource = (state) => {
   const running = getRunningEffects(state).map(({ event, effect, on }) => {
     const moveNow = getMoveLeft(event, state.tick) - getMoveLeft(event, state.tick + 1)
-    const left = getTimeLeft(event, state.tick)
+    const pressure = getPressure(event, state.tick)
     return {
       on,
       driftAnnual: getPriceMove(effect, on) * event.strength * moveNow * TICKS_PER_YEAR,
-      volatilityMult: 1 + ((effect.volatilityMult ?? 1) ** event.strength - 1) * left,
+      volatilityMult: 1 + ((effect.volatilityMult ?? 1) ** event.strength - 1) * pressure,
     }
   })
   return (def) => running.filter(({ on }) => isHit(on, def))

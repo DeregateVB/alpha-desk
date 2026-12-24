@@ -1,4 +1,5 @@
 import type { GameEventDefinition } from '../types/game'
+import { lasts, timesPerYear } from './pace'
 
 /**
  * What can happen in the world. Append to add content, and set `timesPerYear` to
@@ -8,6 +9,9 @@ import type { GameEventDefinition } from '../types/game'
  * Sizes follow what real news does on average: takeovers move a stock by 16 to 30%,
  * earnings surprises and recalls by a few percent. Big news helps some sectors
  * and hurts others, as the pandemic and the rate rises of 2022 did.
+ *
+ * News about one company comes and goes. What hits an industry or the whole market builds
+ * up over minutes, is rare, and leaves time to do something about it.
  *
  * People and companies are made up. Never use a real person, even for a real story.
  *
@@ -21,8 +25,8 @@ export const EVENTS: readonly GameEventDefinition[] = [
     name: 'Interest rate cut',
     description: 'Borrowing gets cheaper. Technology and real estate gain the most.',
     reach: 'market',
-    timesPerYear: 0.8,
-    durationDays: 25,
+    timesPerYear: timesPerYear('long', 0.32),
+    durationDays: lasts('medium'),
     effects: [
       { priceMove: 0.05 },
       { on: { reach: 'sector', sector: 'Technology' }, priceMove: 0.04 },
@@ -34,8 +38,8 @@ export const EVENTS: readonly GameEventDefinition[] = [
     name: 'Interest rate rise',
     description: 'Borrowing gets more expensive. Technology and real estate suffer the most.',
     reach: 'market',
-    timesPerYear: 0.8,
-    durationDays: 25,
+    timesPerYear: timesPerYear('long', 0.32),
+    durationDays: lasts('medium'),
     effects: [
       { priceMove: -0.05 },
       { on: { reach: 'sector', sector: 'Technology' }, priceMove: -0.04 },
@@ -47,8 +51,8 @@ export const EVENTS: readonly GameEventDefinition[] = [
     name: 'Market panic',
     description: 'Everyone sells at once. Prices swing wildly.',
     reach: 'market',
-    timesPerYear: 0.3,
-    durationDays: 12,
+    timesPerYear: timesPerYear('long', 0.84),
+    durationDays: lasts('medium', 0.6),
     effects: [{ priceMove: -0.12, volatilityMult: 1.8 }],
   },
   {
@@ -56,8 +60,8 @@ export const EVENTS: readonly GameEventDefinition[] = [
     name: 'Relief rally',
     description: 'A big worry is gone, and buyers rush back in.',
     reach: 'market',
-    timesPerYear: 0.4,
-    durationDays: 12,
+    timesPerYear: timesPerYear('long', 0.63),
+    durationDays: lasts('medium', 0.6),
     effects: [{ priceMove: 0.09, volatilityMult: 1.2 }],
   },
   {
@@ -65,8 +69,8 @@ export const EVENTS: readonly GameEventDefinition[] = [
     name: 'Pandemic',
     description: 'People stay at home. Medicine, software and streaming are in demand, fuel and offices are not.',
     reach: 'market',
-    timesPerYear: 0.15,
-    durationDays: 40,
+    timesPerYear: timesPerYear('long', 1.68),
+    durationDays: lasts('medium', 2),
     effects: [
       { priceMove: -0.12, volatilityMult: 1.6 },
       { on: { reach: 'sector', sector: 'Healthcare' }, priceMove: 0.18 },
@@ -81,8 +85,8 @@ export const EVENTS: readonly GameEventDefinition[] = [
     name: 'Reopening',
     description: 'Life returns to normal. Travel needs fuel, and home office fades.',
     reach: 'market',
-    timesPerYear: 0.15,
-    durationDays: 40,
+    timesPerYear: timesPerYear('long', 1.68),
+    durationDays: lasts('medium', 2),
     effects: [
       { priceMove: 0.12, volatilityMult: 1.1 },
       { on: { reach: 'sector', sector: 'Healthcare' }, priceMove: -0.18 },
@@ -99,8 +103,8 @@ export const EVENTS: readonly GameEventDefinition[] = [
     name: 'Surging demand',
     description: 'Customers want more than the sector can deliver.',
     reach: 'sector',
-    timesPerYear: 1.5,
-    durationDays: 30,
+    timesPerYear: timesPerYear('medium', 2.8),
+    durationDays: lasts('medium', 0.5),
     effects: [{ priceMove: 0.1, revenueMult: 1.06 }],
   },
   {
@@ -108,8 +112,8 @@ export const EVENTS: readonly GameEventDefinition[] = [
     name: 'Falling demand',
     description: 'Customers across the sector hold back their orders.',
     reach: 'sector',
-    timesPerYear: 1.5,
-    durationDays: 30,
+    timesPerYear: timesPerYear('medium', 2.8),
+    durationDays: lasts('medium', 0.5),
     effects: [{ priceMove: -0.1, revenueMult: 1 / 1.06 }],
   },
   {
@@ -117,8 +121,8 @@ export const EVENTS: readonly GameEventDefinition[] = [
     name: 'Stricter rules',
     description: 'New rules make business more expensive.',
     reach: 'sector',
-    timesPerYear: 0.7,
-    durationDays: 20,
+    timesPerYear: timesPerYear('long', 0.6),
+    durationDays: lasts('medium', 0.33),
     effects: [{ priceMove: -0.08, volatilityMult: 1.3, marginMult: 1 / 1.07 }],
   },
   {
@@ -126,8 +130,8 @@ export const EVENTS: readonly GameEventDefinition[] = [
     name: 'Tax relief',
     description: 'The government lowers the costs of the whole sector.',
     reach: 'sector',
-    timesPerYear: 0.7,
-    durationDays: 20,
+    timesPerYear: timesPerYear('long', 0.6),
+    durationDays: lasts('medium', 0.33),
     effects: [{ priceMove: 0.08, marginMult: 1.07 }],
   },
 
@@ -139,8 +143,8 @@ export const EVENTS: readonly GameEventDefinition[] = [
     description: 'A new game needs a fast computer. Players want gaming computers, now.',
     reach: 'sector',
     sectors: ['Technology'],
-    timesPerYear: 0.5,
-    durationDays: 30,
+    timesPerYear: timesPerYear('long', 0.83),
+    durationDays: lasts('medium', 0.5),
     effects: [{ priceMove: 0.02, goodBuyers: { 'gaming-pcs': 1.35 } }],
   },
   {
@@ -149,8 +153,8 @@ export const EVENTS: readonly GameEventDefinition[] = [
     description: 'The large games are late, so players keep the computers they have.',
     reach: 'sector',
     sectors: ['Technology'],
-    timesPerYear: 0.5,
-    durationDays: 30,
+    timesPerYear: timesPerYear('long', 0.83),
+    durationDays: lasts('medium', 0.5),
     effects: [{ priceMove: -0.02, goodBuyers: { 'gaming-pcs': 1 / 1.35 } }],
   },
   {
@@ -159,8 +163,8 @@ export const EVENTS: readonly GameEventDefinition[] = [
     description: 'Everyone builds data centers at once. Servers are hard to get.',
     reach: 'sector',
     sectors: ['Technology'],
-    timesPerYear: 0.5,
-    durationDays: 40,
+    timesPerYear: timesPerYear('long', 0.83),
+    durationDays: lasts('medium', 0.67),
     effects: [{ priceMove: 0.03, goodBuyers: { servers: 1.4 } }],
   },
   {
@@ -169,8 +173,8 @@ export const EVENTS: readonly GameEventDefinition[] = [
     description: 'Too many were built. The next orders for servers have to wait.',
     reach: 'sector',
     sectors: ['Technology'],
-    timesPerYear: 0.5,
-    durationDays: 40,
+    timesPerYear: timesPerYear('long', 0.83),
+    durationDays: lasts('medium', 0.67),
     effects: [{ priceMove: -0.03, goodBuyers: { servers: 1 / 1.4 } }],
   },
   {
@@ -179,8 +183,8 @@ export const EVENTS: readonly GameEventDefinition[] = [
     description: 'People take their work home. Laptops are wanted, and desks at the office stay empty.',
     reach: 'sector',
     sectors: ['Technology'],
-    timesPerYear: 0.4,
-    durationDays: 30,
+    timesPerYear: timesPerYear('long', 1.05),
+    durationDays: lasts('medium', 0.5),
     effects: [{ priceMove: 0.02, goodBuyers: { laptops: 1.25, 'office-pcs': 1 / 1.15 } }],
   },
   {
@@ -189,8 +193,8 @@ export const EVENTS: readonly GameEventDefinition[] = [
     description: 'Companies call their people back and fill the desks again. Fewer need a laptop.',
     reach: 'sector',
     sectors: ['Technology'],
-    timesPerYear: 0.4,
-    durationDays: 30,
+    timesPerYear: timesPerYear('long', 1.05),
+    durationDays: lasts('medium', 0.5),
     effects: [{ priceMove: -0.02, goodBuyers: { laptops: 1 / 1.25, 'office-pcs': 1.15 } }],
   },
   {
@@ -199,8 +203,8 @@ export const EVENTS: readonly GameEventDefinition[] = [
     description: 'Millions of computers get no more updates. Companies replace them.',
     reach: 'sector',
     sectors: ['Technology'],
-    timesPerYear: 0.4,
-    durationDays: 30,
+    timesPerYear: timesPerYear('long', 1.05),
+    durationDays: lasts('medium', 0.5),
     effects: [{ priceMove: 0.02, goodBuyers: { 'office-pcs': 1.25, workstations: 1.25 } }],
   },
   {
@@ -209,8 +213,8 @@ export const EVENTS: readonly GameEventDefinition[] = [
     description: 'Companies save on equipment and use their old computers a little longer.',
     reach: 'sector',
     sectors: ['Technology'],
-    timesPerYear: 0.4,
-    durationDays: 30,
+    timesPerYear: timesPerYear('long', 1.05),
+    durationDays: lasts('medium', 0.5),
     effects: [{ priceMove: -0.02, goodBuyers: { 'office-pcs': 1 / 1.25, workstations: 1 / 1.25 } }],
   },
   // Parts. They get scarce or cheap, and the makers of computers feel it.
@@ -220,8 +224,8 @@ export const EVENTS: readonly GameEventDefinition[] = [
     description: 'One of the largest plants stands still. Whoever builds computers pays more for memory.',
     reach: 'sector',
     sectors: ['Technology'],
-    timesPerYear: 0.4,
-    durationDays: 30,
+    timesPerYear: timesPerYear('long', 1.05),
+    durationDays: lasts('medium', 0.5),
     effects: [{ priceMove: -0.02, goodPrices: { memory: 1.35 } }],
   },
   {
@@ -230,8 +234,8 @@ export const EVENTS: readonly GameEventDefinition[] = [
     description: 'New plants open all at once. Memory was never this cheap.',
     reach: 'sector',
     sectors: ['Technology'],
-    timesPerYear: 0.4,
-    durationDays: 30,
+    timesPerYear: timesPerYear('long', 1.05),
+    durationDays: lasts('medium', 0.5),
     effects: [{ priceMove: 0.02, goodPrices: { memory: 1 / 1.35 } }],
   },
   {
@@ -240,8 +244,8 @@ export const EVENTS: readonly GameEventDefinition[] = [
     description: 'People buy graphics cards to calculate at home. Gaming computers have to wait for theirs.',
     reach: 'sector',
     sectors: ['Technology'],
-    timesPerYear: 0.4,
-    durationDays: 30,
+    timesPerYear: timesPerYear('long', 1.05),
+    durationDays: lasts('medium', 0.5),
     effects: [{ priceMove: 0.02, goodBuyers: { graphics: 1.4 } }],
   },
   {
@@ -250,8 +254,8 @@ export const EVENTS: readonly GameEventDefinition[] = [
     description: 'Whoever calculated at home sells the old cards. Few people want a new one.',
     reach: 'sector',
     sectors: ['Technology'],
-    timesPerYear: 0.4,
-    durationDays: 30,
+    timesPerYear: timesPerYear('long', 1.05),
+    durationDays: lasts('medium', 0.5),
     effects: [{ priceMove: -0.02, goodBuyers: { graphics: 1 / 1.4 } }],
   },
   {
@@ -260,8 +264,8 @@ export const EVENTS: readonly GameEventDefinition[] = [
     description: 'Ships with boards and screens wait for days. The ones that arrive are expensive.',
     reach: 'sector',
     sectors: ['Technology'],
-    timesPerYear: 0.4,
-    durationDays: 20,
+    timesPerYear: timesPerYear('long', 1.05),
+    durationDays: lasts('medium', 0.33),
     effects: [{ priceMove: -0.02, goodPrices: { boards: 1.2, screens: 1.25 } }],
   },
   {
@@ -270,8 +274,8 @@ export const EVENTS: readonly GameEventDefinition[] = [
     description: 'Boards and screens pile up, and their makers sell them for less.',
     reach: 'sector',
     sectors: ['Technology'],
-    timesPerYear: 0.4,
-    durationDays: 20,
+    timesPerYear: timesPerYear('long', 1.05),
+    durationDays: lasts('medium', 0.33),
     effects: [{ priceMove: 0.02, goodPrices: { boards: 1 / 1.2, screens: 1 / 1.25 } }],
   },
   {
@@ -280,8 +284,8 @@ export const EVENTS: readonly GameEventDefinition[] = [
     description: 'A new generation of chips makes old products look slow.',
     reach: 'sector',
     sectors: ['Technology'],
-    timesPerYear: 0.6,
-    durationDays: 35,
+    timesPerYear: timesPerYear('long', 0.7),
+    durationDays: lasts('medium', 0.58),
     effects: [{ priceMove: 0.15, volatilityMult: 1.3, revenueMult: 1.08 }],
   },
   {
@@ -290,8 +294,8 @@ export const EVENTS: readonly GameEventDefinition[] = [
     description: 'Factories cannot get enough chips, and deliveries are late.',
     reach: 'sector',
     sectors: ['Technology'],
-    timesPerYear: 0.6,
-    durationDays: 35,
+    timesPerYear: timesPerYear('long', 0.7),
+    durationDays: lasts('medium', 0.58),
     effects: [{ priceMove: -0.15, volatilityMult: 1.3, revenueMult: 1 / 1.08 }],
   },
   {
@@ -300,8 +304,8 @@ export const EVENTS: readonly GameEventDefinition[] = [
     description: 'Hospitals get new money and spend it on treatments.',
     reach: 'sector',
     sectors: ['Healthcare'],
-    timesPerYear: 0.6,
-    durationDays: 30,
+    timesPerYear: timesPerYear('long', 0.7),
+    durationDays: lasts('medium', 0.5),
     effects: [{ priceMove: 0.12, revenueMult: 1.07 }],
   },
   {
@@ -310,8 +314,8 @@ export const EVENTS: readonly GameEventDefinition[] = [
     description: 'A common treatment turns out to be risky. Trust in the sector drops.',
     reach: 'sector',
     sectors: ['Healthcare'],
-    timesPerYear: 0.6,
-    durationDays: 30,
+    timesPerYear: timesPerYear('long', 0.7),
+    durationDays: lasts('medium', 0.5),
     effects: [{ priceMove: -0.12, volatilityMult: 1.5, revenueMult: 1 / 1.07 }],
   },
   {
@@ -320,8 +324,8 @@ export const EVENTS: readonly GameEventDefinition[] = [
     description: 'Energy firms earn more. Everyone else pays for it.',
     reach: 'sector',
     sectors: ['Energy'],
-    timesPerYear: 0.6,
-    durationDays: 30,
+    timesPerYear: timesPerYear('long', 0.7),
+    durationDays: lasts('medium', 0.5),
     effects: [
       { priceMove: 0.18, marginMult: 1.08, goodPrices: { oil: 1.3 } },
       { on: { reach: 'market' }, priceMove: -0.04 },
@@ -333,8 +337,8 @@ export const EVENTS: readonly GameEventDefinition[] = [
     description: 'Too much oil on the market. Cheap energy helps everyone else.',
     reach: 'sector',
     sectors: ['Energy'],
-    timesPerYear: 0.6,
-    durationDays: 30,
+    timesPerYear: timesPerYear('long', 0.7),
+    durationDays: lasts('medium', 0.5),
     effects: [
       { priceMove: -0.18, marginMult: 1 / 1.08, goodPrices: { oil: 1 / 1.3 } },
       { on: { reach: 'market' }, priceMove: 0.04 },
@@ -346,8 +350,8 @@ export const EVENTS: readonly GameEventDefinition[] = [
     description: 'Customers queue to take their money out. Lending dries up.',
     reach: 'sector',
     sectors: ['Finance'],
-    timesPerYear: 0.4,
-    durationDays: 20,
+    timesPerYear: timesPerYear('long', 1.05),
+    durationDays: lasts('medium', 0.33),
     effects: [
       { priceMove: -0.15, volatilityMult: 1.6, marginMult: 1 / 1.08 },
       { on: { reach: 'market' }, priceMove: -0.03 },
@@ -359,8 +363,8 @@ export const EVENTS: readonly GameEventDefinition[] = [
     description: 'The banks are safer than feared, and credit flows again.',
     reach: 'sector',
     sectors: ['Finance'],
-    timesPerYear: 0.4,
-    durationDays: 20,
+    timesPerYear: timesPerYear('long', 1.05),
+    durationDays: lasts('medium', 0.33),
     effects: [
       { priceMove: 0.15, marginMult: 1.08 },
       { on: { reach: 'market' }, priceMove: 0.03 },
@@ -372,8 +376,8 @@ export const EVENTS: readonly GameEventDefinition[] = [
     description: 'Shops cannot restock their shelves fast enough.',
     reach: 'sector',
     sectors: ['Consumer'],
-    timesPerYear: 0.5,
-    durationDays: 25,
+    timesPerYear: timesPerYear('long', 0.83),
+    durationDays: lasts('medium', 0.42),
     effects: [{ priceMove: 0.1, revenueMult: 1.06 }],
   },
   {
@@ -382,8 +386,8 @@ export const EVENTS: readonly GameEventDefinition[] = [
     description: 'Households save their money for harder times.',
     reach: 'sector',
     sectors: ['Consumer'],
-    timesPerYear: 0.5,
-    durationDays: 25,
+    timesPerYear: timesPerYear('long', 0.83),
+    durationDays: lasts('medium', 0.42),
     effects: [{ priceMove: -0.1, revenueMult: 1 / 1.06 }],
   },
   {
@@ -392,8 +396,8 @@ export const EVENTS: readonly GameEventDefinition[] = [
     description: 'The government pays for bridges, rails and roads.',
     reach: 'sector',
     sectors: ['Industrials'],
-    timesPerYear: 0.5,
-    durationDays: 35,
+    timesPerYear: timesPerYear('long', 0.83),
+    durationDays: lasts('medium', 0.58),
     effects: [
       { priceMove: 0.12, revenueMult: 1.07 },
       { on: { reach: 'sector', sector: 'Materials' }, priceMove: 0.06 },
@@ -405,8 +409,8 @@ export const EVENTS: readonly GameEventDefinition[] = [
     description: 'Large public projects are put on hold.',
     reach: 'sector',
     sectors: ['Industrials'],
-    timesPerYear: 0.5,
-    durationDays: 35,
+    timesPerYear: timesPerYear('long', 0.83),
+    durationDays: lasts('medium', 0.58),
     effects: [
       { priceMove: -0.12, revenueMult: 1 / 1.07 },
       { on: { reach: 'sector', sector: 'Materials' }, priceMove: -0.06 },
@@ -418,8 +422,8 @@ export const EVENTS: readonly GameEventDefinition[] = [
     description: 'Cranes everywhere. Builders order more concrete and steel than anyone can deliver, and new factories cost more.',
     reach: 'sector',
     sectors: ['Materials'],
-    timesPerYear: 0.4,
-    durationDays: 35,
+    timesPerYear: timesPerYear('long', 1.05),
+    durationDays: lasts('medium', 0.58),
     effects: [{ priceMove: 0.03, goodBuyers: { concrete: 1.3, beams: 1.3, windows: 1.15 } }],
   },
   {
@@ -428,8 +432,8 @@ export const EVENTS: readonly GameEventDefinition[] = [
     description: 'Builders finish what they have and start nothing new. A good time to build a factory.',
     reach: 'sector',
     sectors: ['Materials'],
-    timesPerYear: 0.4,
-    durationDays: 35,
+    timesPerYear: timesPerYear('long', 1.05),
+    durationDays: lasts('medium', 0.58),
     effects: [{ priceMove: -0.03, goodBuyers: { concrete: 1 / 1.3, beams: 1 / 1.3, windows: 1 / 1.15 } }],
   },
   {
@@ -438,8 +442,8 @@ export const EVENTS: readonly GameEventDefinition[] = [
     description: 'Homes from finished parts are in fashion. Their makers have full order books.',
     reach: 'sector',
     sectors: ['Materials'],
-    timesPerYear: 0.4,
-    durationDays: 30,
+    timesPerYear: timesPerYear('long', 1.05),
+    durationDays: lasts('medium', 0.5),
     effects: [{ priceMove: 0.02, goodBuyers: { 'wood-parts': 1.35, windows: 1.15 } }],
   },
   {
@@ -448,8 +452,8 @@ export const EVENTS: readonly GameEventDefinition[] = [
     description: 'Families put off their new homes, and finished parts wait in the yard.',
     reach: 'sector',
     sectors: ['Materials'],
-    timesPerYear: 0.4,
-    durationDays: 30,
+    timesPerYear: timesPerYear('long', 1.05),
+    durationDays: lasts('medium', 0.5),
     effects: [{ priceMove: -0.02, goodBuyers: { 'wood-parts': 1 / 1.35, windows: 1 / 1.15 } }],
   },
   {
@@ -458,8 +462,8 @@ export const EVENTS: readonly GameEventDefinition[] = [
     description: 'A kiln breaks down for weeks. Concrete gets expensive everywhere.',
     reach: 'sector',
     sectors: ['Materials'],
-    timesPerYear: 0.3,
-    durationDays: 20,
+    timesPerYear: timesPerYear('long', 1.4),
+    durationDays: lasts('medium', 0.33),
     effects: [{ priceMove: 0.02, goodPrices: { concrete: 1.3 } }],
   },
   {
@@ -468,8 +472,8 @@ export const EVENTS: readonly GameEventDefinition[] = [
     description: 'Ships full of cement arrive. Concrete has not been this cheap for a long time.',
     reach: 'sector',
     sectors: ['Materials'],
-    timesPerYear: 0.3,
-    durationDays: 20,
+    timesPerYear: timesPerYear('long', 1.4),
+    durationDays: lasts('medium', 0.33),
     effects: [{ priceMove: -0.02, goodPrices: { concrete: 1 / 1.3 } }],
   },
   {
@@ -478,8 +482,8 @@ export const EVENTS: readonly GameEventDefinition[] = [
     description: 'Metals get scarce. Mines earn more, and factories pay for it.',
     reach: 'sector',
     sectors: ['Materials'],
-    timesPerYear: 0.5,
-    durationDays: 30,
+    timesPerYear: timesPerYear('long', 0.83),
+    durationDays: lasts('medium', 0.5),
     effects: [
       { priceMove: 0.15, marginMult: 1.08, goodPrices: { ore: 1.25 } },
       { on: { reach: 'sector', sector: 'Industrials' }, priceMove: -0.05 },
@@ -491,8 +495,8 @@ export const EVENTS: readonly GameEventDefinition[] = [
     description: 'Warehouses are full of metal. Factories buy cheaply.',
     reach: 'sector',
     sectors: ['Materials'],
-    timesPerYear: 0.5,
-    durationDays: 30,
+    timesPerYear: timesPerYear('long', 0.83),
+    durationDays: lasts('medium', 0.5),
     effects: [
       { priceMove: -0.15, marginMult: 1 / 1.08, goodPrices: { ore: 1 / 1.25 } },
       { on: { reach: 'sector', sector: 'Industrials' }, priceMove: 0.05 },
@@ -504,8 +508,8 @@ export const EVENTS: readonly GameEventDefinition[] = [
     description: 'Everyone turns the heating up.',
     reach: 'sector',
     sectors: ['Utilities'],
-    timesPerYear: 0.5,
-    durationDays: 30,
+    timesPerYear: timesPerYear('long', 0.83),
+    durationDays: lasts('medium', 0.5),
     effects: [{ priceMove: 0.08, revenueMult: 1.05 }],
   },
   {
@@ -514,8 +518,8 @@ export const EVENTS: readonly GameEventDefinition[] = [
     description: 'Heaters stay off, and so do the profits.',
     reach: 'sector',
     sectors: ['Utilities'],
-    timesPerYear: 0.5,
-    durationDays: 30,
+    timesPerYear: timesPerYear('long', 0.83),
+    durationDays: lasts('medium', 0.5),
     effects: [{ priceMove: -0.08, revenueMult: 1 / 1.05 }],
   },
   {
@@ -524,8 +528,8 @@ export const EVENTS: readonly GameEventDefinition[] = [
     description: 'Buyers outbid each other. Banks sell more loans.',
     reach: 'sector',
     sectors: ['Real Estate'],
-    timesPerYear: 0.5,
-    durationDays: 40,
+    timesPerYear: timesPerYear('long', 0.83),
+    durationDays: lasts('medium', 0.67),
     effects: [
       { priceMove: 0.12, revenueMult: 1.06 },
       { on: { reach: 'sector', sector: 'Finance' }, priceMove: 0.04 },
@@ -537,8 +541,8 @@ export const EVENTS: readonly GameEventDefinition[] = [
     description: 'Homes stay empty, and some loans go bad.',
     reach: 'sector',
     sectors: ['Real Estate'],
-    timesPerYear: 0.5,
-    durationDays: 40,
+    timesPerYear: timesPerYear('long', 0.83),
+    durationDays: lasts('medium', 0.67),
     effects: [
       { priceMove: -0.12, revenueMult: 1 / 1.06 },
       { on: { reach: 'sector', sector: 'Finance' }, priceMove: -0.04 },
@@ -550,8 +554,8 @@ export const EVENTS: readonly GameEventDefinition[] = [
     description: 'Brands fight for attention and pay well for it.',
     reach: 'sector',
     sectors: ['Communication'],
-    timesPerYear: 0.5,
-    durationDays: 25,
+    timesPerYear: timesPerYear('long', 0.83),
+    durationDays: lasts('medium', 0.42),
     effects: [{ priceMove: 0.1, revenueMult: 1.06 }],
   },
   {
@@ -560,8 +564,8 @@ export const EVENTS: readonly GameEventDefinition[] = [
     description: 'Brands cut their advertising first.',
     reach: 'sector',
     sectors: ['Communication'],
-    timesPerYear: 0.5,
-    durationDays: 25,
+    timesPerYear: timesPerYear('long', 0.83),
+    durationDays: lasts('medium', 0.42),
     effects: [{ priceMove: -0.1, revenueMult: 1 / 1.06 }],
   },
 
@@ -571,8 +575,8 @@ export const EVENTS: readonly GameEventDefinition[] = [
     name: 'Strong earnings',
     description: 'The company earned more than anyone expected.',
     reach: 'company',
-    timesPerYear: 3,
-    durationDays: 8,
+    timesPerYear: timesPerYear('medium', 0.56),
+    durationDays: lasts('short', 0.8),
     effects: [{ priceMove: 0.06, revenueMult: 1.03, marginMult: 1.04 }],
   },
   {
@@ -580,8 +584,8 @@ export const EVENTS: readonly GameEventDefinition[] = [
     name: 'Weak earnings',
     description: 'The company earned less than it had promised.',
     reach: 'company',
-    timesPerYear: 3,
-    durationDays: 8,
+    timesPerYear: timesPerYear('medium', 0.56),
+    durationDays: lasts('short', 0.8),
     effects: [{ priceMove: -0.06, revenueMult: 1 / 1.03, marginMult: 1 / 1.04 }],
   },
   {
@@ -589,8 +593,8 @@ export const EVENTS: readonly GameEventDefinition[] = [
     name: 'Big contract',
     description: 'A major customer signs a long contract.',
     reach: 'company',
-    timesPerYear: 1.2,
-    durationDays: 12,
+    timesPerYear: timesPerYear('medium', 1.4),
+    durationDays: lasts('short', 1.2),
     effects: [{ priceMove: 0.1, revenueMult: 1.08 }],
   },
   {
@@ -598,8 +602,8 @@ export const EVENTS: readonly GameEventDefinition[] = [
     name: 'Major customer lost',
     description: 'One of the largest customers leaves for a rival.',
     reach: 'company',
-    timesPerYear: 1.2,
-    durationDays: 12,
+    timesPerYear: timesPerYear('medium', 1.4),
+    durationDays: lasts('short', 1.2),
     effects: [{ priceMove: -0.1, revenueMult: 1 / 1.08 }],
   },
   {
@@ -607,8 +611,8 @@ export const EVENTS: readonly GameEventDefinition[] = [
     name: 'Accounting scandal',
     description: 'The books were not in order. Investors run for the exit.',
     reach: 'company',
-    timesPerYear: 0.4,
-    durationDays: 25,
+    timesPerYear: timesPerYear('long', 0.42),
+    durationDays: lasts('short', 2.5),
     effects: [{ priceMove: -0.2, volatilityMult: 2, marginMult: 1 / 1.12, brandMult: 0.75 }],
   },
   {
@@ -616,8 +620,8 @@ export const EVENTS: readonly GameEventDefinition[] = [
     name: 'Takeover bid',
     description: 'A buyer offers far more than the current price. Savings are expected.',
     reach: 'company',
-    timesPerYear: 0.4,
-    durationDays: 25,
+    timesPerYear: timesPerYear('long', 0.42),
+    durationDays: lasts('short', 2.5),
     effects: [{ priceMove: 0.2, volatilityMult: 1.5, marginMult: 1.12 }],
   },
   {
@@ -625,8 +629,8 @@ export const EVENTS: readonly GameEventDefinition[] = [
     name: 'Hit product',
     description: 'A new product sells far better than planned.',
     reach: 'company',
-    timesPerYear: 1,
-    durationDays: 15,
+    timesPerYear: timesPerYear('medium', 1.68),
+    durationDays: lasts('short', 1.5),
     effects: [{ priceMove: 0.07, revenueMult: 1.05, brandMult: 1.15 }],
   },
   {
@@ -634,8 +638,8 @@ export const EVENTS: readonly GameEventDefinition[] = [
     name: 'Product recall',
     description: 'A faulty product has to be taken back.',
     reach: 'company',
-    timesPerYear: 1,
-    durationDays: 15,
+    timesPerYear: timesPerYear('medium', 1.68),
+    durationDays: lasts('short', 1.5),
     effects: [{ priceMove: -0.07, revenueMult: 1 / 1.05, brandMult: 0.85 }],
   },
   {
@@ -643,8 +647,8 @@ export const EVENTS: readonly GameEventDefinition[] = [
     name: 'Share buyback',
     description: 'The company buys its own shares, a sign of trust in its future.',
     reach: 'company',
-    timesPerYear: 0.8,
-    durationDays: 10,
+    timesPerYear: timesPerYear('medium', 2.1),
+    durationDays: lasts('short'),
     effects: [{ priceMove: 0.04, brandMult: 1.05 }],
   },
   {
@@ -652,8 +656,8 @@ export const EVENTS: readonly GameEventDefinition[] = [
     name: 'Data breach',
     description: 'Attackers stole customer data.',
     reach: 'company',
-    timesPerYear: 0.8,
-    durationDays: 10,
+    timesPerYear: timesPerYear('medium', 2.1),
+    durationDays: lasts('short'),
     effects: [{ priceMove: -0.04, volatilityMult: 1.2, brandMult: 0.85 }],
   },
 
@@ -663,8 +667,8 @@ export const EVENTS: readonly GameEventDefinition[] = [
     name: 'Affair of the boss',
     description: 'The boss had a secret affair at work. The board looks into it.',
     reach: 'company',
-    timesPerYear: 0.8,
-    durationDays: 15,
+    timesPerYear: timesPerYear('medium', 2.1),
+    durationDays: lasts('short', 1.5),
     effects: [{ priceMove: -0.08, volatilityMult: 1.4, brandMult: 0.9 }],
     followUps: [
       { eventId: 'government-probe', chance: 0.5 },
@@ -676,8 +680,8 @@ export const EVENTS: readonly GameEventDefinition[] = [
     name: 'Government probe',
     description: 'Investigators want to see the files. Nobody knows what they will find.',
     reach: 'company',
-    timesPerYear: 0.4,
-    durationDays: 25,
+    timesPerYear: timesPerYear('long', 0.42),
+    durationDays: lasts('short', 2.5),
     effects: [{ priceMove: -0.1, volatilityMult: 1.5 }],
     followUps: [
       { eventId: 'probe-cleared', chance: 0.4 },
@@ -691,7 +695,7 @@ export const EVENTS: readonly GameEventDefinition[] = [
     description: 'The probe ends without a result. Investors come back.',
     reach: 'company',
     timesPerYear: 0,
-    durationDays: 12,
+    durationDays: lasts('short', 1.2),
     effects: [{ priceMove: 0.1 }],
   },
   {
@@ -700,7 +704,7 @@ export const EVENTS: readonly GameEventDefinition[] = [
     description: 'The probe ends with a fine and strict conditions.',
     reach: 'company',
     timesPerYear: 0,
-    durationDays: 15,
+    durationDays: lasts('short', 1.5),
     effects: [{ priceMove: -0.06, marginMult: 1 / 1.05, brandMult: 0.85 }],
   },
   {
@@ -709,7 +713,7 @@ export const EVENTS: readonly GameEventDefinition[] = [
     description: 'The boss leaves. Investors hope for a fresh start.',
     reach: 'company',
     timesPerYear: 0,
-    durationDays: 10,
+    durationDays: lasts('short'),
     effects: [{ priceMove: 0.02, volatilityMult: 1.3 }],
     followUps: [
       { eventId: 'star-boss', chance: 0.4 },
@@ -720,8 +724,8 @@ export const EVENTS: readonly GameEventDefinition[] = [
     name: 'Star boss hired',
     description: 'A celebrated manager takes over and has big plans.',
     reach: 'company',
-    timesPerYear: 0.77,
-    durationDays: 15,
+    timesPerYear: timesPerYear('medium', 2.18),
+    durationDays: lasts('short', 1.5),
     effects: [{ priceMove: 0.1, revenueMult: 1.03, brandMult: 1.1 }],
   },
   {
@@ -729,8 +733,8 @@ export const EVENTS: readonly GameEventDefinition[] = [
     name: 'Short seller attack',
     description: 'A report calls the numbers too good to be true.',
     reach: 'company',
-    timesPerYear: 0.5,
-    durationDays: 15,
+    timesPerYear: timesPerYear('long', 0.34),
+    durationDays: lasts('short', 1.5),
     effects: [{ priceMove: -0.1, volatilityMult: 1.5 }],
     followUps: [
       { eventId: 'claims-refuted', chance: 0.5 },
@@ -743,7 +747,7 @@ export const EVENTS: readonly GameEventDefinition[] = [
     description: 'An audit finds no mistakes. The short sellers were wrong.',
     reach: 'company',
     timesPerYear: 0,
-    durationDays: 10,
+    durationDays: lasts('short'),
     effects: [{ priceMove: 0.12, brandMult: 1.1 }],
   },
   {
@@ -751,8 +755,8 @@ export const EVENTS: readonly GameEventDefinition[] = [
     name: 'Famous investor buys in',
     description: 'A legend of the stock market takes a large stake.',
     reach: 'company',
-    timesPerYear: 0.8,
-    durationDays: 12,
+    timesPerYear: timesPerYear('medium', 2.1),
+    durationDays: lasts('short', 1.2),
     effects: [{ priceMove: 0.09, brandMult: 1.1 }],
   },
   {
@@ -761,8 +765,8 @@ export const EVENTS: readonly GameEventDefinition[] = [
     description: 'A new medicine is tested on patients. Everything hangs on the result.',
     reach: 'company',
     sectors: ['Healthcare'],
-    timesPerYear: 0.8,
-    durationDays: 20,
+    timesPerYear: timesPerYear('medium', 2.1),
+    durationDays: lasts('short', 2),
     effects: [{ volatilityMult: 1.4 }],
     followUps: [
       { eventId: 'trial-success', chance: 0.5 },
@@ -776,7 +780,7 @@ export const EVENTS: readonly GameEventDefinition[] = [
     reach: 'company',
     sectors: ['Healthcare'],
     timesPerYear: 0,
-    durationDays: 15,
+    durationDays: lasts('short', 1.5),
     effects: [{ priceMove: 0.2, revenueMult: 1.12, brandMult: 1.15 }],
   },
   {
@@ -786,7 +790,7 @@ export const EVENTS: readonly GameEventDefinition[] = [
     reach: 'company',
     sectors: ['Healthcare'],
     timesPerYear: 0,
-    durationDays: 15,
+    durationDays: lasts('short', 1.5),
     effects: [{ priceMove: -0.2, revenueMult: 1 / 1.12, brandMult: 1 / 1.15 }],
   },
   {
@@ -795,8 +799,8 @@ export const EVENTS: readonly GameEventDefinition[] = [
     description: 'A test drill hits far more oil than expected.',
     reach: 'company',
     sectors: ['Energy'],
-    timesPerYear: 0.3,
-    durationDays: 20,
+    timesPerYear: timesPerYear('long', 0.56),
+    durationDays: lasts('short', 2),
     effects: [{ priceMove: 0.12, revenueMult: 1.08 }],
   },
   {
@@ -805,8 +809,8 @@ export const EVENTS: readonly GameEventDefinition[] = [
     description: 'A leak pollutes the coast. The clean-up is expensive.',
     reach: 'company',
     sectors: ['Energy'],
-    timesPerYear: 0.3,
-    durationDays: 20,
+    timesPerYear: timesPerYear('long', 0.56),
+    durationDays: lasts('short', 2),
     effects: [{ priceMove: -0.12, marginMult: 1 / 1.08, brandMult: 0.75 }],
   },
 ]

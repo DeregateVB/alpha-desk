@@ -11,7 +11,7 @@ export const WORLD_POINTS: readonly MapPoint[] = [
   { no: '4.1.3', topic: 'priceChange', is: 'game' },
   { no: '4.1.4', topic: 'yield', is: 'game' },
   { no: '4.1.5', topic: 'scarcity', is: 'game', wish: true },
-  { no: '4.1.6', name: 'Calm prices, sharp only with news', is: 'game', wish: true, text: 'A typical stock moves 4 to 5% per minute. Only sudden news about a company moves it faster.' },
+  { no: '4.1.6', name: 'Calm prices, sharp only with news', is: 'game', wish: true, text: 'The worst half minute of a usual stock costs about 4%. Only sudden news about a company moves it faster.' },
   { no: '4.1.7', name: 'Bonds and gold', is: 'idea', text: 'Calm investments that hold up in a downturn.' },
   { no: '4.1.8', name: 'Very wild investments', is: 'idea', text: 'Crypto or tiny companies with huge swings.' },
   { no: '4.1.9', name: 'Other large investors', is: 'idea', text: 'Groups with their own style, who also buy and sell.' },
@@ -35,6 +35,7 @@ export const WORLD_POINTS: readonly MapPoint[] = [
   { no: '4.2.7', name: 'Seasons', is: 'idea', text: 'Demand that changes in a rhythm, without a calendar.' },
   { no: '4.2.8', name: 'Politics', is: 'idea', text: 'Mayors, laws and taxes. Peter does not want it for now.' },
   { no: '4.2.9', name: 'Rumours spread on purpose', is: 'idea', text: 'Someone wants a price to move.' },
+  { no: '4.2.10', name: 'Large events build up and last', is: 'game', wish: true, text: 'News about one company is common and short. What hits an industry or everyone is rare and takes minutes, and a downturn about half an hour.' },
 
   { no: '4.3', name: 'Other companies', is: 'game', wish: true, tab: 'companies', text: 'Hundreds of companies run on the same rules as yours: rivals, suppliers and customers.' },
   { no: '4.3.1', topic: 'companyFigures', is: 'game', wish: true },
@@ -66,5 +67,5 @@ export const WORLD_POINTS: readonly MapPoint[] = [
   { no: '4.6.4', name: 'Normal speed and pause', is: 'game', wish: true, text: 'Faster speeds exist only in dev mode.' },
   { no: '4.6.5', name: 'A game for months', is: 'planned', wish: true, text: 'Always something to work towards: one goal within the hour, one for the day, one for weeks. Several parts exist, the whole path does not.' },
   { no: '4.6.6', name: 'AFK mode with bonuses', is: 'idea', text: 'People or upgrades that make it earn more.' },
-  { no: '4.6.7', name: 'One pace for everything', is: 'building', wish: true, text: 'Five steps from seconds to many hours. Everything old and new picks one, so the game keeps one rhythm. Trades and events move over first, then your company.', entries: listPace },
+  { no: '4.6.7', name: 'One pace for everything', is: 'building', wish: true, text: 'Five steps from seconds to many hours. Everything old and new picks one, so the game keeps one rhythm. Trades and events are done, and your company follows.', entries: listPace },
 ]

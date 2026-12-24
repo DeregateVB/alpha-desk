@@ -2,6 +2,7 @@ import { expect, test } from 'vitest'
 import { createTestPerson, unwrap, withCash } from '../balance/setups'
 import { TICK_DT, TICKS_PER_DAY } from '../src/data/config'
 import { assignStaff, listOwnCompany, setContractLimit } from '../src/engine/actions'
+import { startEvent } from '../src/engine/events'
 import { getControl } from '../src/engine/ownership'
 import { runTick } from '../src/engine/tick'
 import type { GameState } from '../src/types/game'
@@ -44,10 +45,11 @@ function createFirm(): GameState {
   )
 }
 
-test('people and prices treat the own company exactly like that of a stranger', () => {
-  let state = createFirm()
+test('people and prices treat the own company exactly like that of a stranger', { timeout: 120_000 }, () => {
+  // Without news, the slow traders may never touch a stock that is worth its price.
+  let state = startEvent(createFirm(), 'takeover-bid', { reach: 'company', assetId: ID })
   let trades = 0
-  for (let day = 0; day < 150; day++) {
+  for (let day = 0; day < 300; day++) {
     // The tick that ends a market day is the one in which everybody decides.
     for (let i = 1; i < TICKS_PER_DAY; i++) state = runTick(state, TICK_DT)
     const stranger = withStranger(state)
