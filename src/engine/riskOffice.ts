@@ -143,17 +143,28 @@ export function findStop(
     next = moment.state
     if (moment.happens) return { state: next, position: null }
   }
-  const { assetId } = picked.choice
+  const days = RISK_STOP_DAYS * stopDaysMult
+  return { state: forbid(next, accountId, picked.choice.assetId, officer.id, days), position: picked.choice }
+}
+
+/** Nobody may buy an asset for some days. A rule of the house gives no officer. */
+export function forbid(
+  state: GameState,
+  accountId: AccountId,
+  assetId: AssetId,
+  officerId = '',
+  days = RISK_STOP_DAYS,
+): GameState {
   const stop = {
     accountId,
     assetId,
-    officerId: officer.id,
-    price: priceOf(assetId),
-    endsTick: state.tick + Math.round(RISK_STOP_DAYS * stopDaysMult) * TICKS_PER_DAY,
+    officerId,
+    price: state.assets[assetId]?.price ?? 0,
+    endsTick: state.tick + Math.round(days) * TICKS_PER_DAY,
   }
   // A colleague's part of the same asset does not start a second stop.
   const others = state.risk.stops.filter((s) => s.accountId !== accountId || s.assetId !== assetId)
-  return { state: { ...next, risk: { stops: [...others, stop] } }, position: picked.choice }
+  return { ...state, risk: { stops: [...others, stop] } }
 }
 
 /** Lifts stops that are over, and notes whether the officer was right. */

@@ -140,7 +140,7 @@ test('a bankruptcy costs every holder exactly their shares', () => {
   // Old logs and news keep the name.
   expect(getPastNews(after)[0]).toMatchObject({ targetName: 'Novacore Systems', title: 'Bankrupt' })
   expect(getStaffTabView(after).trades[0]).toMatchObject({ ticker: 'NOVA', reason: 'Left the stock market' })
-  const targets = getAutomationTabView(after).targetOptions.flatMap(({ options }) => options.map(({ key }) => key))
+  const targets = getAutomationTabView(after).targetOptions.buy.flatMap(({ options }) => options.map(({ key }) => key))
   expect(targets).not.toContain('ticker:nova')
   expect(targets).toContain('ticker:helio')
 })

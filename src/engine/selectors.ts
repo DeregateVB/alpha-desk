@@ -38,6 +38,7 @@ import type {
   GameState,
   OfficeTier,
   RuleActionType,
+  RuleTarget,
   RuleSizingMode,
   SlotUsage,
   StaffAssignment,
@@ -526,16 +527,17 @@ function getFocusView(state: GameState, member: StaffMember): FocusView | null {
   }
 }
 
-export interface AssignmentOption {
+export interface AssignmentOption<Target = StaffAssignment> {
   key: string
   label: string
-  assignment: StaffAssignment
+  assignment: Target
 }
 
-export interface AssetOptionGroup {
+export interface AssetOptionGroup<Target = StaffAssignment> {
   label: string
-  options: readonly AssignmentOption[]
+  options: readonly AssignmentOption<Target>[]
 }
+export type RuleTargetGroups = readonly AssetOptionGroup<RuleTarget>[]
 
 /** Built once for each version of the listings, like `getMarket`. */
 const assignmentOptions = new WeakMap<GameState['listings'], readonly AssetOptionGroup[]>()
@@ -578,10 +580,10 @@ function getOptionLabel(state: GameState, assignment: StaffAssignment): string {
 }
 
 /** Finds the choice again that a form gives back. */
-export const findAssetOption = (
-  groups: readonly AssetOptionGroup[],
+export const findAssetOption = <Target,>(
+  groups: readonly AssetOptionGroup<Target>[],
   key: string,
-): AssignmentOption | undefined =>
+): AssignmentOption<Target> | undefined =>
   groups.flatMap(({ options }) => options).find((option) => option.key === key)
 
 function getAssignmentKey(assignment: StaffAssignment): string {
@@ -1379,13 +1381,15 @@ export interface ExecutionView {
   total: number
   costs: number
   early: boolean
+  /** Whose trade it was. Null for shares that nobody looked after. */
+  traderName: string | null
   daysAgo: number
 }
 
 export interface AutomationTabView {
   reserve: ReserveView
   rules: RuleView[]
-  targetOptions: readonly AssetOptionGroup[]
+  targetOptions: Record<RuleActionType, RuleTargetGroups>
   maxRules: number
   checkIntervalDays: number
   /** Waiting for a sweep rule. Null when no such rule is on. */
@@ -1393,16 +1397,29 @@ export interface AutomationTabView {
   executions: ExecutionView[]
 }
 
-/** Everything a rule can trade: whatever a person can be assigned to, except all of it. */
-const targetOptions = new WeakMap<readonly AssetOptionGroup[], readonly AssetOptionGroup[]>()
+const getTargetKey = (target: RuleTarget): string =>
+  target.scope === 'trader' ? `trader:${target.traderId}` : getAssignmentKey(target)
 
-function getTargetOptions(state: GameState): readonly AssetOptionGroup[] {
-  const all = getAssignmentOptions(state)
-  const known = targetOptions.get(all)
-  if (known) return known
-  const groups = all.filter(({ options }) => options.some(({ assignment }) => assignment.scope !== 'macro'))
-  targetOptions.set(all, groups)
-  return groups
+/** The last list for each version of the listings, and for which traders it was made. */
+const sellTargets = new WeakMap<RuleTargetGroups, { traders: string; groups: RuleTargetGroups }>()
+
+/**
+ * What a rule can trade. Selling can also be for the trades of one trader. The lists stay
+ * the same until a stock or a trader joins or leaves, so they are not drawn again and again.
+ */
+function getTargetOptions(state: GameState): Record<RuleActionType, RuleTargetGroups> {
+  const buy = getAssignmentOptions(state)
+  const team = state.staff.filter((member) => canDo(member, 'trade') && member.accountId === FIRM_ID)
+  const traders = team.map(({ id, name }) => `${id}:${name}`).join()
+  const known = sellTargets.get(buy)
+  if (known?.traders === traders) return { buy, sell: known.groups }
+  const options = team.map(({ id, name }) => {
+    const target: RuleTarget = { scope: 'trader', traderId: id }
+    return { key: getTargetKey(target), label: name, assignment: target }
+  })
+  const groups = options.length > 0 ? [{ label: 'Trades of one person', options }, ...buy] : buy
+  sellTargets.set(buy, { traders, groups })
+  return { buy, sell: groups }
 }
 
 export const REGIME_OPTIONS = REGIMES.map(({ id, name }) => ({ id, name }))
@@ -1425,7 +1442,7 @@ export function getAutomationTabView(state: GameState): AutomationTabView {
     reserve: getReserveView(state, state.accounts.firm),
     dividendCash: isSweeping(state, FIRM_ID) ? state.accounts.firm.sweepableDividends : null,
     executions: log.map((entry) => ({
-      key: `${entry.tick}:${entry.ruleId}`,
+      key: `${entry.tick}:${entry.ruleId}:${entry.assetId}:${entry.traderName}`,
       ruleName: getRuleName(entry),
       actionType: entry.actionType,
       ticker: getAssetLabel(state, entry.assetId).ticker,
@@ -1433,6 +1450,7 @@ export function getAutomationTabView(state: GameState): AutomationTabView {
       total: entry.total,
       costs: entry.costs,
       early: entry.early,
+      traderName: entry.traderName ?? null,
       daysAgo: Math.floor((state.tick - entry.tick) / TICKS_PER_DAY),
     })),
   }
@@ -1449,7 +1467,7 @@ function getRuleView(state: GameState, rule: AutomationRule, mods: GameModifiers
     isFirst: rule.priority === 1,
     isLast: rule.priority === state.automation.rules.length,
     status: getRuleStatus(state, rule, mods),
-    targetKey: getAssignmentKey(rule.target),
+    targetKey: getTargetKey(rule.target),
     regimeId: rule.triggerType === 'regime' ? rule.regimeId : null,
     threshold: {
       ...trigger.threshold,

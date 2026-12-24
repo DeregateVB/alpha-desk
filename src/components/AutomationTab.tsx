@@ -37,7 +37,8 @@ function RuleStack({ view, error }: { view: AutomationTabView; error: string | n
       </h2>
       <p className="max-w-prose text-xs text-muted tabular-nums">
         Rules are checked every {formatDays(view.checkIntervalDays)} from the top down, so the first
-        rule gets the cash first. Each asset is traded by one rule per check.
+        rule gets the cash first. A rule that sells
+        checks each trade in its reach and closes all that meet it. Each asset is traded by one rule per check.
         {view.dividendCash !== null &&
           ` Dividend cash waiting for a sweep: ${formatMoney(view.dividendCash)}.`}
       </p>
@@ -46,7 +47,7 @@ function RuleStack({ view, error }: { view: AutomationTabView; error: string | n
       {view.rules.length > 0 ? (
         <ol className="flex flex-col gap-3">
           {view.rules.map((rule) => (
-            <RuleCard key={rule.id} rule={rule} targetOptions={view.targetOptions} />
+            <RuleCard key={rule.id} rule={rule} targetOptions={view.targetOptions[rule.actionType]} />
           ))}
         </ol>
       ) : (
@@ -104,7 +105,7 @@ function Executions({ executions }: { executions: readonly ExecutionView[] }) {
 }
 
 function Execution({ execution }: { execution: ExecutionView }) {
-  const { ruleName, actionType, ticker, shares, total, costs, early, daysAgo } = execution
+  const { ruleName, actionType, ticker, shares, total, costs, early, traderName, daysAgo } = execution
   return (
     <li className="px-4 py-2">
       <div className="flex justify-between gap-3">
@@ -116,6 +117,7 @@ function Execution({ execution }: { execution: ExecutionView }) {
       <div className="flex justify-between gap-3 text-muted">
         <span>
           {ruleName}
+          {traderName && `, a trade of ${traderName}`}
           {early && ', ahead of the shift'}
         </span>
         <span className="shrink-0">

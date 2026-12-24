@@ -206,6 +206,8 @@ export const TRADING = {
     needs: 'feature:automation',
     short: 'Rules that buy or sell by themselves when something happens, such as a fall in price.',
     more: [
+      'A rule applies to everything, one industry, one stock or the trades of one trader. The trader carries it out.',
+      'After a stop loss nobody buys the same stock again for a while.',
       'They run in order, the first one first. Each stock is traded by at most one rule at a time.',
       'After a trade a rule waits for its cooldown. Rules leave your cash reserve alone.',
     ],

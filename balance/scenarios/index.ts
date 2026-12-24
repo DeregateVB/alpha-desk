@@ -15,6 +15,7 @@ import { siteUpgrades } from './siteUpgrades'
 import { focus } from './focus'
 import { hedgeFund } from './hedgeFund'
 import { hiddenGems } from './hiddenGems'
+import { houseRules } from './houseRules'
 import { industries } from './industries'
 import { interns } from './interns'
 import { keyPeople } from './keyPeople'
@@ -56,6 +57,7 @@ export const SCENARIOS: readonly Scenario[] = [
   officeTiers,
   officeTrees,
   riskOfficer,
+  houseRules,
   officeManager,
   interns,
   career,
