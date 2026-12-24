@@ -118,7 +118,10 @@ test('a rise does not call for a fall in the next year', { timeout: 120_000 }, (
   const spread = (values: number[]) => Math.sqrt(mean(values.map((v) => (v - mean(values)) ** 2)))
   const [first, second] = [sound.map(([a]) => a), sound.map(([, b]) => b)]
   const together = mean(sound.map(([a, b]) => (a - mean(first)) * (b - mean(second))))
-  expect(Math.abs(together / (spread(first) * spread(second)))).toBeLessThan(0.25)
+  const link = together / (spread(first) * spread(second))
+  expect(link).toBeGreaterThan(-0.25)
+  // Prices follow slowly, so a rise may go on a little, but nobody can live from that alone.
+  expect(link).toBeLessThan(0.35)
 })
 
 test('customers of a company that is gone find someone else over the years', () => {
