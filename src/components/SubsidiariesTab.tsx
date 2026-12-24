@@ -1,5 +1,5 @@
 import { SaveFor } from './SaveFor'
-import { Fragment } from 'react'
+import { Fragment, type ReactNode } from 'react'
 import {
   hireCeo,
   learnCeoSkill,
@@ -23,8 +23,10 @@ import {
   type SupplyView,
   type VisitView,
 } from '../engine/subsidiaryView'
+import { useKept } from '../hooks/useKept'
 import { Quality } from './CompanyPage'
 import { ConfirmButton } from './ConfirmButton'
+import { Explain } from './Explain'
 import { Fact } from './Fact'
 import {
   formatDays,
@@ -38,10 +40,15 @@ import {
   PER_LONG,
 } from './format'
 import { hint } from './hints'
+import { ListDetail } from './ListDetail'
 import { Meter } from './Meter'
+import { Row } from './Row'
+import type { Navigation } from './screens'
 import { Section } from './Section'
-import { SkillTree, STATUS_LABELS } from './SkillTree'
+import { OpenSkillTree, STATUS_LABELS } from './SkillTree'
 import { StatsButton } from './StatsWindow'
+import { TabPages } from './TabPages'
+import { TabStrip } from './TabStrip'
 import { Term } from './Term'
 import { Traits } from './Traits'
 
@@ -49,8 +56,14 @@ const BUTTON = 'rounded border border-line px-3 py-1.5 text-xs tabular-nums hove
 const MAIN_BUTTON =
   'rounded border border-amber px-3 py-1.5 text-xs whitespace-nowrap text-amber tabular-nums hover:bg-raised disabled:border-line disabled:text-muted disabled:opacity-60 disabled:hover:bg-transparent'
 
+interface SubsidiariesTabProps {
+  snapshot: GameSnapshot
+  navigation: Navigation
+}
+
 /** Companies that the player's own company has taken over, and those it could buy. */
-export function SubsidiariesTab({ snapshot }: { snapshot: GameSnapshot }) {
+export function SubsidiariesTab({ snapshot, navigation }: SubsidiariesTabProps) {
+  const { pickedId, pick } = navigation
   const view = getGroupView(snapshot.state)
   if (!view) {
     return (
@@ -61,21 +74,56 @@ export function SubsidiariesTab({ snapshot }: { snapshot: GameSnapshot }) {
     )
   }
   return (
-    <div className="flex flex-col gap-8">
-      <Overview view={view} error={snapshot.error} />
-      {view.visits.length > 0 && <Visits visits={view.visits} />}
-      {view.companies.map((company) => (
-        <Subsidiary key={company.id} company={company} />
-      ))}
-      {view.offers.map(({ relation, title, hint, entries }) => (
-        <Section key={relation} title={`${title} you could take over`}>
-          <p className="mb-2 text-xs text-muted">{hint}</p>
-          <Offers entries={entries} />
-        </Section>
-      ))}
-      <Section title="Your money in rivals and suppliers">
-        <Interests entries={view.interests} />
-      </Section>
+    <TabPages
+      tabId="subsidiaries"
+      snapshot={snapshot}
+      navigation={navigation}
+      pages={{
+        own: () => <Own view={view} pickedId={pickedId} onPick={pick} />,
+        buy: () => (
+          <div className="flex flex-col gap-6">
+            {view.offers.map(({ relation, title, hint: why, entries }) => (
+              <Section key={relation} title={`${title} you could take over`}>
+                <p className="mb-2 text-xs text-muted">{why}</p>
+                <Offers entries={entries} />
+              </Section>
+            ))}
+          </div>
+        ),
+        shares: () => <Interests entries={view.interests} />,
+      }}
+    />
+  )
+}
+
+interface OwnProps {
+  view: GroupView
+  pickedId: string | null
+  onPick: (id: string | null) => void
+}
+
+function Own({ view, pickedId, onPick }: OwnProps) {
+  const { companies, visits } = view
+  return (
+    <div className="flex flex-col gap-6">
+      <div>
+        <Overview view={view} />
+        {companies.length === 0 && (
+          <p className="text-sm">None yet. Under “Take over” you see who would sell.</p>
+        )}
+        <ListDetail
+          label="Your subsidiaries"
+          back="Your companies"
+          items={companies}
+          openId={pickedId}
+          onOpen={onPick}
+          row={({ name, profitAnnual, ceo }) => (
+            <Row title={name} value={<Rate annual={profitAnnual} />} note={ceo.name} end={PER} />
+          )}
+          detail={(company) => <Subsidiary key={company.id} company={company} />}
+        />
+      </div>
+      {visits.length > 0 && <Visits visits={visits} />}
     </div>
   )
 }
@@ -86,24 +134,23 @@ function Rate({ annual }: { annual: number }) {
   return <span className={className}>{text}</span>
 }
 
-function Overview({ view, error }: { view: GroupView; error: string | null }) {
+function Overview({ view }: { view: GroupView }) {
   return (
-    <Section title="Your group" help="subsidiaries">
-      <div className="flex flex-col gap-3 rounded border border-line bg-panel p-4 text-sm">
-        <p className="max-w-prose text-xs text-muted">
-          Your company pays for a takeover and gets what the other one earns. If it has a stock,
-          everyone who holds shares gets paid, and the stock is gone. Your trading firm knows of
-          the plan, so it only gets the market price. A subsidiary runs itself. You only choose its CEO, who picks everyone else.
-        </p>
-        <dl className="grid grid-cols-2 gap-3 tabular-nums sm:grid-cols-4">
+    <>
+      <Explain id="subsidiaries">
+        Your company pays for a takeover and gets what the other one earns. If it has a stock,
+        everyone who holds shares gets paid, and the stock is gone. Your trading firm knows of
+        the plan, so it only gets the market price. A subsidiary runs itself. You only choose its CEO, who picks everyone else.
+      </Explain>
+      {view.companies.length > 0 && (
+        <dl className="mb-4 grid grid-cols-2 gap-3 rounded border border-line bg-panel px-4 py-3 text-sm tabular-nums sm:grid-cols-4">
           <Fact label="Company cash">{formatWholeMoney(view.cash)}</Fact>
           <Fact label="Subsidiaries">{view.companies.length}</Fact>
           <Fact label={`They earn ${PER}`}><Rate annual={view.profitAnnual} /></Fact>
           <Fact label={`Saved on supplies ${PER}`} help="supplier"><Rate annual={view.savedAnnual} /></Fact>
         </dl>
-      </div>
-      <p role="alert" className="mt-2 min-h-5 text-sm text-down">{error}</p>
-    </Section>
+      )}
+    </>
   )
 }
 
@@ -129,59 +176,111 @@ function Visits({ visits }: { visits: VisitView[] }) {
   )
 }
 
+/** What there is to see and decide about a subsidiary. Each part fits on a screen. */
+const PARTS = [
+  { id: 'business', label: 'Business', show: (company) => <Business company={company} /> },
+  { id: 'ceo', label: 'CEO', show: (company) => <Ceo company={company} /> },
+  { id: 'skills', label: 'Skill tree', show: (company) => <CeoSkills company={company} /> },
+  { id: 'team', label: 'Team', show: (company) => <Team company={company} /> },
+] as const satisfies readonly { id: string; label: string; show: (company: SubsidiaryView) => ReactNode }[]
+
+const canLearn = ({ skillTree }: ManagerView): boolean =>
+  skillTree.branches.some(({ stages }) => stages.flat().some((step) => step.canLearn))
+
 function Subsidiary({ company }: { company: SubsidiaryView }) {
   const { id, name, ceo } = company
+  // Stays open for the next company, so that they can be compared.
+  const [partId, setPartId] = useKept<string>('subsidiary', PARTS[0].id)
+  const open = PARTS.find((part) => part.id === partId) ?? PARTS[0]
   return (
-    <Section title={name}>
-      <div className="grid items-start gap-4 lg:grid-cols-2">
-        <div className="flex min-w-0 flex-col gap-4 rounded border border-line bg-panel p-4 text-sm">
-          <dl className="grid grid-cols-2 gap-3 tabular-nums sm:grid-cols-3">
-            <Fact label={`Sales ${PER}`}>{formatRate(company.revenueAnnual)}</Fact>
-            <Fact label={`Profit ${PER}`}><Rate annual={company.profitAnnual} /></Fact>
-            <Fact label={`Wages of the managers ${PER}`}>{formatRate(company.wagesAnnual)}</Fact>
-          </dl>
-          {company.products.map((product) => (
-            <div key={product.name} className="text-xs">
-              <div className="font-semibold">{product.name}</div>
-              <Quality quality={product.quality} label="Quality" />
-            </div>
-          ))}
-          {company.supplies.map((supply) => (
-            <Supply key={supply.goodId} companyId={id} supply={supply} />
-          ))}
-          <ExtraMoney company={company} />
-          <ConfirmButton
-            label={`Sell ${name}`}
-            onConfirm={() => gameStore.dispatch((s) => sellSubsidiary(s, id))}
-            className={`${BUTTON} self-start`}
-          >
-            Sell for {formatWholeMoney(company.saleValue)}
-          </ConfirmButton>
-        </div>
-        <div className="min-w-0 rounded border border-line bg-panel p-4">
-          <h3 className="mb-2 text-sm font-semibold"><Term id="ceo">CEO</Term>: {ceo.name}</h3>
-          <div className="mb-2"><StatsOf companyId={id} postId={null} person={ceo} /></div>
-          <Person person={ceo} note={company.style} />
-          <div className="mt-2">
-            <SkillTree
-              name={ceo.name}
-              tree={ceo.skillTree}
-              stats={(state, more) => getManagerStatsView(state, id, null, more)}
-              onLearn={(branch, step) => gameStore.dispatch((s) => learnCeoSkill(s, id, branch, step))}
-              onReset={(branch) => gameStore.dispatch((s) => resetCeoSkillBranch(s, id, branch))}
-              onPlan={(plan) => gameStore.dispatch((s) => setCeoSkillPlan(s, id, plan))}
-            />
-            <Successors company={company} />
-          </div>
-        </div>
+    <article aria-label={name} className="min-w-0 rounded border border-line bg-panel text-sm">
+      <div className="flex flex-wrap items-center justify-between gap-2 px-4 pt-3 pb-1">
+        <h3 className="font-semibold">{name}</h3>
+        <ConfirmButton
+          label={`Sell ${name}`}
+          onConfirm={() => gameStore.dispatch((s) => sellSubsidiary(s, id))}
+          className={`${BUTTON}`}
+        >
+          Sell for {formatWholeMoney(company.saleValue)}
+        </ConfirmButton>
       </div>
-      <p className="mt-4 mb-2 text-xs text-muted">
+      <TabStrip
+        label={`About ${name}`}
+        look="part"
+        tabs={PARTS.map((part) => ({
+          id: part.id,
+          label: part.label,
+          waiting: part.id === 'skills' && canLearn(ceo) ? ceo.skillTree.pointsFree : 0,
+        }))}
+        open={open.id}
+        onOpen={setPartId}
+      />
+      <div className="p-4">{open.show(company)}</div>
+    </article>
+  )
+}
+
+function Business({ company }: { company: SubsidiaryView }) {
+  return (
+    <div className="flex flex-col gap-4">
+      <dl className="grid grid-cols-2 gap-3 tabular-nums sm:grid-cols-3">
+        <Fact label={`Sales ${PER}`}>{formatRate(company.revenueAnnual)}</Fact>
+        <Fact label={`Profit ${PER}`}><Rate annual={company.profitAnnual} /></Fact>
+        <Fact label={`Wages of the managers ${PER}`}>{formatRate(company.wagesAnnual)}</Fact>
+      </dl>
+      {company.products.map((product) => (
+        <div key={product.name} className="text-xs">
+          <div className="font-semibold">{product.name}</div>
+          <Quality quality={product.quality} label="Quality" />
+        </div>
+      ))}
+      {company.supplies.map((supply) => (
+        <Supply key={supply.goodId} companyId={company.id} supply={supply} />
+      ))}
+      <ExtraMoney company={company} />
+    </div>
+  )
+}
+
+function Ceo({ company }: { company: SubsidiaryView }) {
+  const { id, ceo, style } = company
+  return (
+    <div className="flex flex-col gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h4 className="font-semibold"><Term id="ceo">CEO</Term>: {ceo.name}</h4>
+        <StatsOf companyId={id} postId={null} person={ceo} />
+      </div>
+      <Person person={ceo} note={style} />
+      <Successors company={company} />
+    </div>
+  )
+}
+
+function CeoSkills({ company: { id, ceo } }: { company: SubsidiaryView }) {
+  return (
+    <OpenSkillTree
+      name={ceo.name}
+      tree={ceo.skillTree}
+      stats={(state, more) => getManagerStatsView(state, id, null, more)}
+      onLearn={(branch, step) => gameStore.dispatch((s) => learnCeoSkill(s, id, branch, step))}
+      onReset={(branch) => gameStore.dispatch((s) => resetCeoSkillBranch(s, id, branch))}
+      onPlan={(plan) => gameStore.dispatch((s) => setCeoSkillPlan(s, id, plan))}
+    />
+  )
+}
+
+/** Whom the CEO has picked. */
+function Team({ company }: { company: SubsidiaryView }) {
+  const { id, ceo } = company
+  return (
+    <>
+      <p className="mb-3 text-xs text-muted">
         {ceo.name} chooses these people and what they learn, and looks at the team again{' '}
         {company.reviewDays > 0 ? `in ${formatDays(company.reviewDays)}` : 'very soon'}.
       </p>
-      <ul className="grid items-start gap-4 md:grid-cols-3">
+      <ul className="grid items-start gap-4 lg:grid-cols-2">
         {company.posts.map((post) => (
-          <li key={post.id} className="min-w-0 rounded border border-line bg-panel p-4">
+          <li key={post.id} className="min-w-0 rounded border border-line p-4">
             <h3 className="text-sm font-semibold">{post.name}</h3>
             <p className="mt-1 mb-2 text-xs text-muted">{post.description}</p>
             {post.person ? (
@@ -201,7 +300,7 @@ function Subsidiary({ company }: { company: SubsidiaryView }) {
           </li>
         ))}
       </ul>
-    </Section>
+    </>
   )
 }
 

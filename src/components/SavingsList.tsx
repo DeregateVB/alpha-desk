@@ -10,7 +10,7 @@ import { Term } from './Term'
 const BUTTON =
   'rounded border border-line px-2 py-1 text-xs hover:bg-raised disabled:opacity-40 disabled:hover:bg-transparent'
 
-/** What the player saves for, in view on every tab of a world that has such a list. */
+/** What the player saves for, for the overview of a world that has such a list. */
 export function SavingsList({ snapshot, world }: { snapshot: GameSnapshot; world: WorldId }) {
   const view = getSavingsView(snapshot.state, world)
   if (!view) return null

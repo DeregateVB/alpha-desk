@@ -25,6 +25,7 @@ import { gameStore, type GameSnapshot } from '../engine/store'
 import { BigOrders } from './BigOrders'
 import { BrandCard } from './BrandCard'
 import { ConfirmButton } from './ConfirmButton'
+import { Explain } from './Explain'
 import { Fact } from './Fact'
 import { FactoryRegions } from './FactoryRegions'
 import {
@@ -41,12 +42,17 @@ import {
   PER_LONG,
 } from './format'
 import { topicHint } from './hints'
+import { ListDetail } from './ListDetail'
 import { Meter } from './Meter'
 import { Products, SiteProduct } from './Products'
 import { Founding } from './Founding'
+import { Row } from './Row'
 import { SaveFor } from './SaveFor'
+import type { Navigation } from './screens'
 import { Startup } from './Startup'
 import { Section } from './Section'
+import { TabPages } from './TabPages'
+import { Term } from './Term'
 
 const BUTTON = 'rounded border border-line px-3 py-1.5 text-xs tabular-nums hover:bg-raised'
 const MAIN_BUTTON =
@@ -56,95 +62,101 @@ const LINE_QUANTITIES = [1, 10, 'max'] as const
 
 interface FactoryTabProps {
   snapshot: GameSnapshot
-  onOpenCompany: (id: string) => void
+  navigation: Navigation
 }
 
 /** The player's own company, or the choice of what to found. */
-export function FactoryTab({ snapshot, onOpenCompany }: FactoryTabProps) {
-  const view = getFactoryView(snapshot.state)
-  const startup = getStartupView(snapshot.state)
+export function FactoryTab({ snapshot, navigation }: FactoryTabProps) {
+  const { state, error } = snapshot
+  const view = getFactoryView(state)
+  if (view) return <Company view={view} snapshot={snapshot} navigation={navigation} />
+  const startup = getStartupView(state)
   return (
     <div className="flex flex-col gap-8">
-      {view ? (
-        <Company view={view} error={snapshot.error} onOpenCompany={onOpenCompany} />
-      ) : startup ? (
-        <Startup view={startup} error={snapshot.error} />
-      ) : (
-        <Founding state={snapshot.state} error={snapshot.error} />
-      )}
+      {startup ? <Startup view={startup} error={error} /> : <Founding state={state} error={error} />}
     </div>
   )
 }
 
-const ErrorLine = ({ error }: { error: string | null }) => (
-  <p role="alert" className="mt-2 min-h-5 text-sm text-down">{error}</p>
-)
-
 // Running ---------------------------------------------------------------------
 
-interface CompanyProps extends Pick<FactoryTabProps, 'onOpenCompany'> {
-  view: FactoryView
-  error: string | null
-}
-
-function Company({ view, error, onOpenCompany }: CompanyProps) {
+function Company({ view, snapshot, navigation }: FactoryTabProps & { view: FactoryView }) {
+  const { openCompany, pickedId, pick } = navigation
   return (
-    <>
-      <Section title={`${view.name}, ${view.industry.name.toLowerCase()}`}>
-        <Overview view={view} />
-        <ErrorLine error={error} />
-      </Section>
-      <Section title="Sites and lines" help="sites">
-        <Sites view={view} />
-      </Section>
-      <Section title="Regions and new sites" help="regions">
-        <FactoryRegions regions={view.regions} construction={view.construction} />
-      </Section>
-      {view.bigOrders && (
-        <Section title="Big orders" help="bigOrders">
-          <BigOrders orders={view.bigOrders} />
-        </Section>
-      )}
-      {view.branches.length > 0 && (
-        <Section title="Products" help="products">
-          <Products branches={view.branches} onOpenCompany={onOpenCompany} />
-        </Section>
-      )}
-      <Section title="Working conditions" help="mood">
-        <Conditions conditions={view.conditions} />
-      </Section>
-      <Section title="Shipping" help="shipping">
-        <Freight freight={view.freight} />
-      </Section>
-      <Section title={view.brand.kind === 'brand' ? 'Brand' : 'Reputation'} help="brand">
-        <BrandCard brand={view.brand} />
-      </Section>
-      <Section title="Stock market" help="goingPublic">
-        <Stock stock={view.stock} onOpenCompany={onOpenCompany} />
-      </Section>
-      <div>
-        <ConfirmButton
-          label={`Close ${view.name}`}
-          onConfirm={() => gameStore.dispatch(closeOwnCompany)}
-          className={BUTTON}
-        >
-          Close the company
-        </ConfirmButton>
-        <p className="mt-2 text-xs text-muted">
-          Everything it owns goes to the bank.
-          {view.stock.isListed && ' Its shares are worth nothing then, also yours.'} You can found another one after that.
-        </p>
-      </div>
-    </>
+    <TabPages
+      tabId="factory"
+      snapshot={snapshot}
+      navigation={navigation}
+      aside={<p className="text-xs text-amber">{view.advice}</p>}
+      pages={{
+        sites: () => <Sites view={view} pickedId={pickedId} onPick={pick} />,
+        regions: () => <FactoryRegions regions={view.regions} construction={view.construction} />,
+        sales: () => (
+          <div className="flex flex-col gap-6">
+            <Section title={view.brand.kind === 'brand' ? 'Brand' : 'Reputation'} help="brand">
+              <BrandCard brand={view.brand} />
+            </Section>
+            {view.bigOrders && (
+              <Section title="Big orders" help="bigOrders">
+                <BigOrders orders={view.bigOrders} />
+              </Section>
+            )}
+            {view.branches.length > 0 && (
+              <Section title="Products" help="products">
+                <Products branches={view.branches} onOpenCompany={openCompany} />
+              </Section>
+            )}
+          </div>
+        ),
+        work: () => (
+          <div className="flex flex-col gap-6">
+            <Section title="Working conditions" help="mood">
+              <Conditions conditions={view.conditions} />
+            </Section>
+            <Section title="Shipping" help="shipping">
+              <Freight freight={view.freight} />
+            </Section>
+          </div>
+        ),
+        money: () => (
+          <div className="flex flex-col gap-6">
+            <Section title={`${view.name}, ${view.industry.name.toLowerCase()}`}>
+              <Money view={view} />
+            </Section>
+            <Section title="Stock market" help="goingPublic">
+              <Stock stock={view.stock} onOpenCompany={openCompany} />
+            </Section>
+            <Close view={view} />
+          </div>
+        ),
+      }}
+    />
   )
 }
 
-function Overview({ view }: { view: FactoryView }) {
+function Close({ view }: { view: FactoryView }) {
+  return (
+    <div>
+      <ConfirmButton
+        label={`Close ${view.name}`}
+        onConfirm={() => gameStore.dispatch(closeOwnCompany)}
+        className={BUTTON}
+      >
+        Close the company
+      </ConfirmButton>
+      <p className="mt-2 text-xs text-muted">
+        Everything it owns goes to the bank.
+        {view.stock.isListed && ' Its shares are worth nothing then, also yours.'} You can found another one after that.
+      </p>
+    </div>
+  )
+}
+
+function Money({ view }: { view: FactoryView }) {
   const profit = formatSigned(view.profitAnnual, formatRate)
   return (
     <div className="grid rounded border border-line bg-panel text-sm lg:grid-cols-[3fr_2fr]">
       <div className="flex flex-col gap-4 p-4">
-        <p className="text-amber">{view.advice}</p>
         <dl className="grid grid-cols-2 gap-x-6 gap-y-3 tabular-nums sm:grid-cols-3">
           <Fact label="Company cash">{formatWholeMoney(view.cash)}</Fact>
           <Fact label={`Orders ${PER}`} help="orders">{formatRate(view.ordersAnnual)}</Fact>
@@ -216,81 +228,121 @@ function Overview({ view }: { view: FactoryView }) {
   )
 }
 
-function Sites({ view }: { view: FactoryView }) {
-  if (view.sites.length === 0) return <p className="text-xs text-muted">Apply for a permit below.</p>
+interface SitesProps {
+  view: FactoryView
+  pickedId: string | null
+  onPick: (id: string | null) => void
+}
+
+function Sites({ view: { sites }, pickedId, onPick }: SitesProps) {
+  if (sites.length === 0) {
+    return <p className="text-sm text-muted">You have no site yet. Apply for a permit under “Regions & new sites”.</p>
+  }
   return (
-    <ul className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-      {view.sites.map((site) => (
-        <SiteCard key={site.id} site={site} />
-      ))}
-    </ul>
+    <ListDetail
+      label="Your sites"
+      back="Sites"
+      items={sites.map((site) => ({ id: String(site.id), site }))}
+      openId={pickedId}
+      onOpen={onPick}
+      row={({ site }) => <SiteRow site={site} />}
+      detail={({ site }) => <SiteCard key={site.id} site={site} />}
+    />
   )
 }
 
+/** One line about a site, for the list. */
+function SiteRow({ site }: { site: SiteView }) {
+  const { name, regionName, status, lines, building, slots, product, daysLeft, work } = site
+  const next = status === 'applied' ? daysLeft : (site.nextLineDays ?? work?.nextDays ?? null)
+  return (
+    <Row
+      title={name}
+      value={status === 'open' ? `${lines + building} / ${slots}` : SITE_STATUS[status]}
+      note={`${product.name}, ${regionName}`}
+      end={next !== null && formatDays(next)}
+    />
+  )
+}
+
+const SITE_STATUS: Record<SiteView['status'], string> = {
+  applied: 'Permit applied',
+  permitted: 'Ready to build',
+  building: 'Being built',
+  open: 'Open',
+}
+
+/** What a site makes and its upgrades on one side, and what can be built next on the other. */
 function SiteCard({ site }: { site: SiteView }) {
   const { line } = site.product
   return (
-    <li className="flex flex-col gap-3 rounded border border-line bg-panel p-4 text-sm">
-      <div>
-        <h3 className="font-semibold">{site.name}</h3>
-        <div className="text-xs text-muted">{site.siteName}, {formatArea(site.builtArea)} of {formatArea(site.area)}, {site.regionName}</div>
-      </div>
-      <SiteProduct site={site} />
-      {site.status === 'applied' && (
-        <p className="text-xs">Permit arrives in {formatDays(site.daysLeft)}.</p>
-      )}
-      {site.status === 'open' && (
-        <>
-          <Meter
-            label="Lines"
-            share={(site.lines + site.building) / site.slots}
-            text={`${site.lines + site.building} / ${site.slots}`}
-          />
-          <p className="min-h-4 text-xs text-muted">
-            {site.nextLineDays !== null &&
-              `${site.building} being built, the next is ready in ${formatDays(site.nextLineDays)}.`}
-          </p>
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="mr-1 text-xs tabular-nums">
-              {line.name}, {formatWholeMoney(line.cost)}
-            </span>
-            {LINE_QUANTITIES.map((quantity) => (
-              <button
-                key={quantity}
-                type="button"
-                aria-label={`Buy ${quantity} for ${site.name}`}
-                disabled={site.maxBuy < (quantity === 'max' ? 1 : quantity)}
-                onClick={() => gameStore.dispatch((s) => buyLines(s, site.id, quantity))}
-                className={MAIN_BUTTON}
-              >
-                {quantity === 'max' ? `Max (${site.maxBuy})` : `Buy ${quantity}`}
-              </button>
-            ))}
-            <SaveFor world="company" kind="lines" args={[site.id, 1]} label={`a line in ${site.name}`} />
+    <article aria-label={site.name} className="@container rounded border border-line bg-panel p-4 text-sm">
+      <div className="grid items-start gap-x-8 gap-y-4 @3xl:grid-cols-2">
+        <div className="flex flex-col gap-3">
+          <div>
+            <h3 className="font-semibold">{site.name}</h3>
+            <div className="text-xs text-muted">{site.siteName}, {formatArea(site.builtArea)} of {formatArea(site.area)}, {site.regionName}</div>
           </div>
-          <details className="text-xs">
-            <summary className="cursor-pointer">
-              Upgrades{' '}
-              <span className="text-muted">
+          <SiteProduct site={site} />
+          {site.status === 'applied' && (
+            <p className="text-xs">Permit arrives in {formatDays(site.daysLeft)}.</p>
+          )}
+          {site.status === 'open' && (
+            <>
+              <Meter
+                label="Lines"
+                share={(site.lines + site.building) / site.slots}
+                text={`${site.lines + site.building} / ${site.slots}`}
+              />
+              <p className="min-h-4 text-xs text-muted">
+                {site.nextLineDays !== null &&
+                  `${site.building} being built, the next is ready in ${formatDays(site.nextLineDays)}.`}
+              </p>
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="mr-1 text-xs tabular-nums">
+                  {line.name}, {formatWholeMoney(line.cost)}
+                </span>
+                {LINE_QUANTITIES.map((quantity) => (
+                  <button
+                    key={quantity}
+                    type="button"
+                    aria-label={`Buy ${quantity} for ${site.name}`}
+                    disabled={site.maxBuy < (quantity === 'max' ? 1 : quantity)}
+                    onClick={() => gameStore.dispatch((s) => buyLines(s, site.id, quantity))}
+                    className={MAIN_BUTTON}
+                  >
+                    {quantity === 'max' ? `Max (${site.maxBuy})` : `Buy ${quantity}`}
+                  </button>
+                ))}
+                <SaveFor world="company" kind="lines" args={[site.id, 1]} label={`a line in ${site.name}`} />
+              </div>
+            </>
+          )}
+          {site.work && (
+            <p className="text-xs">
+              Building {formatArea(site.work.area)}. The next part opens in {formatDays(site.work.nextDays)}
+              {site.work.allDays > site.work.nextDays && `, all of it in ${formatDays(site.work.allDays)}`}.
+            </p>
+          )}
+          {site.offers.length > 0 && <Extension site={site} offers={site.offers} />}
+        </div>
+        {site.upgrades.length > 0 && (
+          <div className="text-xs">
+            <h4 className="mb-2 font-semibold">
+              <Term id="siteUpgrades">Upgrades</Term>{' '}
+              <span className="font-normal text-muted">
                 {site.upgrades.filter(({ isOwned }) => isOwned).length} of {site.upgrades.length}
               </span>
-            </summary>
-            <ul className="mt-2 flex flex-col gap-3">
+            </h4>
+            <ul className="flex flex-col">
               {site.upgrades.map((entry) => (
                 <Upgrade key={entry.upgrade.id} siteId={site.id} entry={entry} />
               ))}
             </ul>
-          </details>
-        </>
-      )}
-      {site.work && (
-        <p className="text-xs">
-          Building {formatArea(site.work.area)}. The next part opens in {formatDays(site.work.nextDays)}
-          {site.work.allDays > site.work.nextDays && `, all of it in ${formatDays(site.work.allDays)}`}.
-        </p>
-      )}
-      {site.offers.length > 0 && <Extension site={site} offers={site.offers} />}
-    </li>
+          </div>
+        )}
+      </div>
+    </article>
   )
 }
 
@@ -393,35 +445,42 @@ function Upgrade({ siteId, entry }: { siteId: number; entry: SiteUpgradeView }) 
   const { id, name, description } = upgrade
   const count = `${Math.abs(lines)} ${Math.abs(lines) === 1 ? 'line' : 'lines'}`
   return (
-    <li className="flex flex-col items-start gap-1 border-t border-line pt-3">
-      <span className={isOwned ? 'text-amber' : ''}>{name}</span>
-      <span className="text-muted">{description}</span>
-      <span className="tabular-nums">
-        {formatRate(upkeepAnnual)} {PER_LONG}
-        {lines > 0 && `, takes the space of ${count}`}
-        {lines < 0 && `, room for ${count} more`}
-      </span>
-      {isOwned ? (
-        <ConfirmButton
-          label={`Remove ${name}`}
-          onConfirm={() => gameStore.dispatch((s) => removeSiteUpgrade(s, siteId, id))}
-          className={BUTTON}
-        >
-          Remove
-        </ConfirmButton>
-      ) : (
-        <button
-          type="button"
-          aria-label={`Add ${name}`}
-          disabled={problem !== null}
-          onClick={() => gameStore.dispatch((s) => buySiteUpgrade(s, siteId, id))}
-          className={MAIN_BUTTON}
-        >
-          Add for {formatWholeMoney(cost)}
-        </button>
-      )}
-      <SaveFor world="company" kind="siteUpgrade" args={[siteId, id]} label={name} />
-      {problem && <span className="text-muted">{problem}</span>}
+    <li className="border-t border-line">
+      <details>
+        <summary className="cursor-pointer py-2">
+          <span className={isOwned ? 'text-amber' : ''}>{name}</span>
+          <span className="float-right text-muted tabular-nums">{isOwned ? 'Built' : formatWholeMoney(cost)}</span>
+        </summary>
+        <div className="flex flex-col items-start gap-1 pb-3">
+          <span className="text-muted">{description}</span>
+          <span className="tabular-nums">
+            {formatRate(upkeepAnnual)} {PER_LONG}
+            {lines > 0 && `, takes the space of ${count}`}
+            {lines < 0 && `, room for ${count} more`}
+          </span>
+          {isOwned ? (
+            <ConfirmButton
+              label={`Remove ${name}`}
+              onConfirm={() => gameStore.dispatch((s) => removeSiteUpgrade(s, siteId, id))}
+              className={BUTTON}
+            >
+              Remove
+            </ConfirmButton>
+          ) : (
+            <button
+              type="button"
+              aria-label={`Add ${name}`}
+              disabled={problem !== null}
+              onClick={() => gameStore.dispatch((s) => buySiteUpgrade(s, siteId, id))}
+              className={MAIN_BUTTON}
+            >
+              Add for {formatWholeMoney(cost)}
+            </button>
+          )}
+          <SaveFor world="company" kind="siteUpgrade" args={[siteId, id]} label={name} />
+          {problem && <span className="text-muted">{problem}</span>}
+        </div>
+      </details>
     </li>
   )
 }
@@ -431,11 +490,11 @@ function Conditions({ conditions }: { conditions: ConditionsView }) {
   return (
     <div className="grid rounded border border-line bg-panel text-sm lg:grid-cols-2">
       <div className="flex flex-col gap-4 p-4">
-        <p className="max-w-prose text-xs text-muted">
+        <Explain id="conditions">
           People in a good mood get more done and stay longer. Whoever quits takes their training
           along. Dirt costs output, wears out the lines and spoils the mood, so your hiring manager
           takes on cleaners.
-        </p>
+        </Explain>
         <div className="flex flex-col gap-1.5">
           <Meter label="Mood" help="mood" share={mood} tone={mood < 0.4 ? 'amber' : 'up'} />
           <Meter label="Cleanliness" help="factoryCleanliness" share={cleanliness} tone={cleanliness < 0.6 ? 'amber' : 'up'} />
@@ -473,11 +532,11 @@ function Freight({ freight }: { freight: FreightView }) {
   return (
     <div className="grid rounded border border-line bg-panel text-sm lg:grid-cols-2">
       <div className="flex flex-col gap-4 p-4">
-        <p className="max-w-prose text-xs text-muted">
+        <Explain id="shipping">
           A partner ships what your own trucks do not. Dearer oil makes trucks dearer. Booked
           trucks keep their price and are paid even if they stand still. Trucks booked at
           the last minute cost more. Whoever runs your logistics decides.
-        </p>
+        </Explain>
         <dl className="grid grid-cols-2 gap-x-6 gap-y-3 tabular-nums">
           <Fact label="Price of transport">{formatPercent(price, 0)} of normal</Fact>
           <Fact label={`Shipping ${PER}`} help="shipping">{formatRate(costAnnual)}</Fact>
@@ -578,16 +637,16 @@ function Freight({ freight }: { freight: FreightView }) {
   )
 }
 
-function Stock({ stock, onOpenCompany }: { stock: StockView } & Pick<FactoryTabProps, 'onOpenCompany'>) {
+function Stock({ stock, onOpenCompany }: { stock: StockView } & { onOpenCompany: Navigation['openCompany'] }) {
   if (!stock.isListed) {
     return (
       <div className="flex flex-col gap-3 rounded border border-line bg-panel p-4 text-sm">
-        <p className="max-w-prose text-xs text-muted">
+        <Explain id="goingPublic">
           Take your company public once. Investors buy a part of it, and the money goes to the
           company. From then on your trading firm and its traders can buy the shares like any other.
           The fewer are left, the more they cost and the more orders the company gets. When they are
           sold again, both go back. A public company can also get into the news, good or bad.
-        </p>
+        </Explain>
         {stock.options.length > 0 ? (
           <div className="flex flex-wrap gap-2">
             {stock.options.map(({ share, proceeds }) => (

@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import {
   addStartupHelper,
   buyStartupTool,
@@ -8,35 +9,59 @@ import {
 } from '../engine/actions'
 import type { StartupPersonView, StartupView } from '../engine/startupView'
 import { gameStore } from '../engine/store'
+import { useKept } from '../hooks/useKept'
 import { ConfirmButton } from './ConfirmButton'
 import { Fact } from './Fact'
 import { formatAgo, formatDays, formatMinuteRate, formatPercent, formatSigned, formatWholeMoney, PER } from './format'
 import { HelperFacts } from './Founding'
 import { Meter } from './Meter'
 import { Section } from './Section'
+import { TabStrip } from './TabStrip'
 
 const BUTTON = 'rounded border border-line px-3 py-1.5 text-xs hover:bg-raised'
 const MAIN_BUTTON =
   'rounded border border-amber px-3 py-1.5 text-xs text-amber tabular-nums hover:bg-raised disabled:border-line disabled:text-muted disabled:opacity-60 disabled:hover:bg-transparent'
 const CARD = 'rounded border border-line bg-panel p-4 text-sm'
 
+/** What there is to do below the overview, one at a time. */
+const PARTS = [
+  {
+    id: 'people',
+    label: 'At work',
+    show: (view) => <Section title="At work" help="startupPeople"><People view={view} /></Section>,
+  },
+  {
+    id: 'customers',
+    label: 'Customers',
+    show: (view) => <Section title="Who you work for" help="startupCustomers"><Customers view={view} /></Section>,
+  },
+  {
+    id: 'tools',
+    label: 'Tools',
+    show: (view) => <Section title="For the workbench" help="startupTools"><Tools view={view} /></Section>,
+  },
+] as const satisfies readonly { id: string; label: string; show: (view: StartupView) => ReactNode }[]
+
 /** The player's company while it is still a garage or a rented workshop. */
 export function Startup({ view, error }: { view: StartupView; error: string | null }) {
+  const [partId, setPartId] = useKept<string>('startup', PARTS[0].id)
+  const part = PARTS.find(({ id }) => id === partId) ?? PARTS[0]
   return (
     <>
       <Section title={`${view.name}, ${view.place.name.toLowerCase()}`} help="startup">
         <Overview view={view} />
         <p role="alert" className="mt-2 min-h-5 text-sm text-down">{error}</p>
       </Section>
-      <Section title="At work" help="startupPeople">
-        <People view={view} />
-      </Section>
-      <Section title="Who you work for" help="startupCustomers">
-        <Customers view={view} />
-      </Section>
-      <Section title="For the workbench" help="startupTools">
-        <Tools view={view} />
-      </Section>
+      <div>
+        <TabStrip
+          label={`Inside ${view.name}`}
+          look="page"
+          tabs={PARTS}
+          open={part.id}
+          onOpen={setPartId}
+        />
+        <div className="mt-4">{part.show(view)}</div>
+      </div>
       <div>
         <ConfirmButton
           label={`Give up ${view.name}`}

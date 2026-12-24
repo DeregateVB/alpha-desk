@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import { hint } from './hints'
+import { Waiting } from './Waiting'
 
 export interface TabItem<Id extends string> {
   id: Id
@@ -70,15 +70,7 @@ export function TabStrip<Id extends string>({ label, look, tabs, open, onOpen }:
           className={`shrink-0 whitespace-nowrap -outline-offset-2 ${tab} ${id === open ? on : off}`}
         >
           {name}
-          {waiting > 0 && (
-            <span
-              className="ml-1.5 rounded bg-raised px-1.5 py-0.5 text-xs text-amber tabular-nums"
-              {...hint(note)}
-            >
-              {waiting}
-              <span className="sr-only"> {note ?? 'waiting'}</span>
-            </span>
-          )}
+          <Waiting count={waiting} note={note} />
         </button>
       ))}
     </nav>

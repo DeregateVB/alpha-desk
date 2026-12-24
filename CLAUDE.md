@@ -124,6 +124,7 @@ Engine functions are pure: they return a new state and never mutate the one they
 | `src/engine/events.ts`, `journal.ts` | Things that happen, and the record of notable moments |
 | `src/engine/eventChoices.ts`, `eventChoiceStage.ts`, `eventChoiceView.ts` | Decisions of the player during events: what they do, who gets asked and what an answer costs, and derived values |
 | `src/engine/news.ts` | What the player sees of events |
+| `src/engine/overview.ts`, `needs.ts` | The overview of each world: its cards, and what waits for a decision of the player |
 | `src/engine/briefing.ts`, `briefingView.ts` | The report for a player who comes back: when it opens and what it compares with, and what it says |
 | `src/engine/afk.ts` | AFK mode: what goes on while the player is away, and what it brings |
 | `src/engine/devMode.ts` | Dev mode, and the speeds that the player can pick |
@@ -254,16 +255,24 @@ Peter's rule: the whole game has one rhythm, and a new feature must not mean tun
 - `openTab` of `Navigation` also changes the world if it has to, so anything can send the player to any tab.
 - The header shows the numbers of the open world, from `STATS` in `TopHud.tsx`. Never show money of one world in the other.
 - A tab of every world gets `world` and shows only what belongs to it, such as the news without the firm's analysts.
-- The briefing speaks about the open world: `world` on `FIGURES` and `HIGHLIGHT_KINDS`, and the tab of a decision. It only counts what waits in the other one.
+- The briefing speaks about the open world, by `world` on `FIGURES` and `HIGHLIGHT_KINDS`. The number on the button of the other world counts what waits there.
 - `needsFactory` hides a tab until the player's company has its first hall, so that beginners see only what they can use.
 - A third world is one entry in `WORLDS` and one in `STATS`.
+
+**Overview.** The first tab of each world (`isOverview`) shows what needs the player, the briefing, the savings list and a card for each part of the world.
+
+- A card is one entry in `FIRM_CARDS` or `COMPANY_CARDS`, and what needs the player is one entry in `NEEDS`, the most urgent first. Both name the exact place they lead to (`Destination`), and go away by themselves when that place is switched off or there is nothing to show. A new system adds one of each.
+- Nothing is changed on a card. The player does that where it leads.
+- `App.tsx` shows notices in full only on the first tab. Every other one gets a line of each (`ShortLines`). A company without a factory has no overview, because the road says what is next.
+- To remove it, delete the two files, `Overview.tsx`, `NeedsYou.tsx`, `ShortLines.tsx`, both tabs and both topics, and show the notices on every tab.
+- Not built yet: cards that the player picks or moves (`useKept`).
 
 **Layout.** Peter's rule: nobody should scroll through a whole tab to find something, and every screen has to work on a phone, a small laptop (1280 x 720) and a large monitor.
 
 - A tab with more than about one screen has `pages` in `TABS`, its subtabs, but only where a player would look for them apart. Its screen is a `<TabPages>` with one function per page, and the compiler finds a missing one. A page can have its own `feature` and `worlds`. `openTab(id, { page, picked })` sends the player to the exact place.
 - `TabStrip` is every row of tabs, on each level (`look`). `waiting` is the small number for what needs the player. It comes from `NOTES` in `tabNotes.ts`, where something new that waits is one entry.
 - `ListDetail` is a short list with the details beside it. A phone shows one of the two, with a way back. The row holds the numbers that people compare, usually as a `<Row>`. A long list goes through `cutList`.
-- A person is one card with `PARTS` in `StaffCard.tsx`. A new part is one entry there. On a wide screen (`WIDE_SCREEN` in `layout.ts`) the trades move into a third column.
+- A person is one card with `PARTS`: the staff in `StaffCard.tsx`, a job of a factory in `FactoryPeople.tsx`, a subsidiary with its CEO in `SubsidiariesTab.tsx`. A new part is one entry there. On a wide screen (`WIDE_SCREEN` in `layout.ts`) the trades move into a third column.
 - Inside a card, use container queries such as `@3xl:`, because the same card is narrow on a phone and wide on a monitor.
 - `Open...` components, such as `OpenSkillTree`, are for a page of their own, and the ones without it fold up inside a card that has much else.
 - `<Explain id="...">` is a longer explanation in a tab. It is open at first, and stays closed once the player closed it.
@@ -614,7 +623,7 @@ Where the next parts go:
 ## Briefing
 
 - A closed game stands still, and a background tab goes on. So the briefing covers the time since the player closed the last one (`briefing.look`). It opens after `BRIEFING_MIN_DAYS`: in a new visit since that look, and in a background tab since the player left.
-- It only reads the game. Each part is a list: `FIGURES` for the numbers, `HIGHLIGHT_KINDS` for journal entries and `DECISIONS` for what needs the player, both in order of importance. A new system adds one entry. A decision names the place to open (`Destination`), and goes away by itself once it is done.
+- It only reads the game. Each part is a list: `FIGURES` for the numbers and `HIGHLIGHT_KINDS` for journal entries, in order of importance. A new system adds one entry. What needs the player is no part of it (see "Overview").
 - Highlights come from the journal, which keeps `JOURNAL_LENGTH` entries. After a very long time they only cover the end of it, while figures and people cover all of it.
 - To remove it, delete the two files, `Briefing.tsx`, the slice, `hydrateBriefing`, `closeBriefing`, `offerBriefing` in `store.ts` and the `BRIEFING_...` constants.
 - Peter decided that no time passes while the game is closed. AFK mode takes that place, and its end opens the briefing.

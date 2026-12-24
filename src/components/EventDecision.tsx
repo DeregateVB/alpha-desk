@@ -8,7 +8,7 @@ import { Term } from './Term'
 const BUTTON =
   'rounded border border-line px-3 py-1.5 text-xs hover:bg-raised disabled:opacity-40 disabled:hover:bg-transparent'
 
-/** One line on every tab while a large event asks for a decision. Opening it is up to the player. */
+/** One line on the first tab while a large event asks for a decision. Opening it is up to the player. */
 export function EventDecision({ snapshot, world }: { snapshot: GameSnapshot; world: WorldId }) {
   const question = getQuestionView(snapshot.state, world)
   if (!question) return <Answer snapshot={snapshot} world={world} />

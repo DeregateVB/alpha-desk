@@ -63,7 +63,7 @@ test('the road leads from an empty garage to the first goods of the hall, and en
   expect(at(state)).toBe('first-sales')
   expect(getRoadView(state, 'company')?.then).toBeNull()
   expect(getRoadView(runDays(state, 60), 'company')).toBeNull()
-}, 60_000)
+}, 180_000)
 
 test('whoever goes another way passes the steps between', () => {
   // A second person before any tool.

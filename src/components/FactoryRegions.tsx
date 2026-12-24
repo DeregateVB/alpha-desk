@@ -8,6 +8,7 @@ import { BonusList } from './BonusList'
 import { Seat } from './FactoryPeople'
 import { formatArea, formatDays, formatPercent, formatRate, formatWholeMoney, PER } from './format'
 import { Meter } from './Meter'
+import { TabStrip } from './TabStrip'
 import { Term } from './Term'
 
 const TAB =
@@ -22,21 +23,18 @@ export function FactoryRegions({ regions, construction }: { regions: RegionView[
   if (!chosen) return null
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap gap-2">
-        {regions.map(({ id, name, plantCount, leaderSeat }) => (
-          <button
-            key={id}
-            type="button"
-            aria-pressed={id === chosen.id}
-            onClick={() => setChosenId(id)}
-            className={TAB}
-          >
-            {name}
-            {plantCount > 0 && <span className="text-muted"> · {plantCount} {plantCount === 1 ? 'plant' : 'plants'}</span>}
-            {leaderSeat && !leaderSeat.person && <span className="text-amber"> · no leader</span>}
-          </button>
-        ))}
-      </div>
+      <TabStrip
+        label="Regions"
+        look="part"
+        tabs={regions.map(({ id, name, plantCount, leaderSeat }) => ({
+          id,
+          label: plantCount > 0 ? `${name}, ${plantCount} ${plantCount === 1 ? 'plant' : 'plants'}` : name,
+          waiting: leaderSeat && !leaderSeat.person ? 1 : 0,
+          note: 'The plants here have no leader',
+        }))}
+        open={chosen.id}
+        onOpen={setChosenId}
+      />
       <Region region={chosen} />
       <Materials construction={construction} />
     </div>
@@ -80,11 +78,11 @@ function Region({ region }: { region: RegionView }) {
         <Permits regionId={region.id} permits={permits} />
       </div>
       {leaderSeat ? (
-        <ul className="flex min-w-0 flex-col gap-4">
+        <div className="flex min-w-0 flex-col gap-4">
           <Seat key={leaderSeat.slot} seat={leaderSeat} />
           {mind && <Wishes regionId={region.id} mind={mind} />}
-          {decided.length > 0 && <li><Decided decided={decided} /></li>}
-        </ul>
+          {decided.length > 0 && <Decided decided={decided} />}
+        </div>
       ) : (
         <div className="flex min-w-0 flex-col gap-4 text-xs">
           <div className="flex flex-col gap-3 rounded border border-line bg-panel p-4">
@@ -115,7 +113,7 @@ function Wishes({ regionId, mind }: { regionId: string; mind: MindView }) {
   const current = wishes.find(({ id }) => id === wishId)
   const trend = Math.abs(deserved - trust) < 0.02 ? '' : deserved > trust ? ', rising' : ', falling'
   return (
-    <li className="flex flex-col gap-3 rounded border border-line bg-panel p-4 text-xs">
+    <div className="flex flex-col gap-3 rounded border border-line bg-panel p-4 text-xs">
       <h4 className="text-sm font-semibold"><Term id="wishes">What you ask for</Term></h4>
       {character && <p className="text-muted">{character}.</p>}
       <div className="flex flex-wrap gap-2">
@@ -143,7 +141,7 @@ function Wishes({ regionId, mind }: { regionId: string; mind: MindView }) {
         </ul>
       )}
       <Spending regionId={regionId} value={spending} options={spendingOptions} />
-    </li>
+    </div>
   )
 }
 

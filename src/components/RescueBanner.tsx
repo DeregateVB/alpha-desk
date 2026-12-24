@@ -3,7 +3,7 @@ import { getRescueView } from '../engine/selectors'
 import { gameStore, type GameSnapshot } from '../engine/store'
 import { formatMoney } from './format'
 
-/** Offers the loan on every tab, because a broke player may be on any of them. */
+/** Offers the loan on the first tab. A short line on every other one leads there. */
 export function RescueBanner({ snapshot }: { snapshot: GameSnapshot }) {
   const offer = getRescueView(snapshot.state).offer
   if (!offer) return null

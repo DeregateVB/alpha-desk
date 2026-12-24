@@ -7,7 +7,7 @@ import { SkillBars } from './SkillBars'
 import { Sprite } from './Sprite'
 import { Traits } from './Traits'
 
-/** On every tab while nobody works for the firm, because then nothing happens at all. */
+/** On the first tab while nobody works for the firm, because then nothing happens at all. */
 export function FirstHire({ snapshot }: { snapshot: GameSnapshot }) {
   const view = getFirstHireView(snapshot.state)
   if (!view) return null

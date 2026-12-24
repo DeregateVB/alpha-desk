@@ -1,4 +1,4 @@
-import { Fragment, useState } from 'react'
+import { Fragment } from 'react'
 import {
   dismissKeyPerson,
   hireKeyPerson,
@@ -16,15 +16,20 @@ import { MANAGER_SLOT } from '../engine/keyPeople'
 import type { HolderView, KeyPersonView, ManagerView, PlantView, SeatView } from '../engine/plantView'
 import { getKeyStatsView } from '../engine/companyStats'
 import { gameStore } from '../engine/store'
+import { useKept } from '../hooks/useKept'
 import { Quality } from './CompanyPage'
 import { ConfirmButton } from './ConfirmButton'
+import { Explain } from './Explain'
 import { Fact } from './Fact'
 import { formatDays, formatPercent, formatRate, formatSigned, formatWholeMoney, PER } from './format'
+import { ListDetail } from './ListDetail'
 import { Meter } from './Meter'
-import { PersonalItems } from './PersonalItems'
+import { OpenPersonalItems } from './PersonalItems'
+import { Row } from './Row'
 import { SaveFor } from './SaveFor'
-import { SkillTree } from './SkillTree'
+import { OpenSkillTree } from './SkillTree'
 import { StatsButton } from './StatsWindow'
+import { TabStrip } from './TabStrip'
 import { Term } from './Term'
 import { Traits } from './Traits'
 
@@ -32,92 +37,139 @@ const BUTTON = 'rounded border border-line px-3 py-1.5 text-xs tabular-nums hove
 const MAIN_BUTTON =
   'rounded border border-amber px-3 py-1.5 text-xs text-amber tabular-nums hover:bg-raised disabled:border-line disabled:text-muted disabled:opacity-60 disabled:hover:bg-transparent'
 
-/** The team of each plant, and the people who work for all of them. */
-export function FactoryPeople({ view }: { view: FactoryView }) {
-  const [chosenId, setChosenId] = useState<number | null>(null)
-  const { plants } = view
-  const chosen =
-    plants.find(({ siteId }) => siteId === chosenId) ??
-    plants.find(({ isMain }) => isMain) ??
-    plants[0]
+/** The team of a plant, or whoever works for all of them. */
+interface Group {
+  id: string
+  label: string
+  waiting: number
+  seats: SeatView[]
+}
+
+const FOR_ALL = 'all'
+const getSeatId = ({ slot, siteId }: SeatView): string => `${siteId ?? FOR_ALL}/${slot}`
+
+const getGroups = ({ plants, companySeats, hasManager }: FactoryView): Group[] => [
+  ...plants.map(({ siteId, name, isMain, lead, learners, seats }) => ({
+    id: String(siteId),
+    label: isMain && plants.length > 1 ? `${name}, main plant` : name,
+    waiting: learners,
+    // Without anybody in charge, the manager comes first.
+    seats: lead ? seats : seats.slice(0, 1),
+  })),
+  ...(hasManager
+    ? [{ id: FOR_ALL, label: 'Whole company', waiting: countLearners(companySeats), seats: companySeats }]
+    : []),
+]
+
+const countLearners = (seats: readonly SeatView[]): number =>
+  seats.filter(({ person }) => person && canLearn(person)).length
+
+const canLearn = ({ skillTree }: KeyPersonView): boolean =>
+  skillTree.branches.some(({ stages }) => stages.flat().some((step) => step.canLearn))
+
+interface KeyPeopleProps {
+  view: FactoryView
+  /** A plant and a job, as `getSeatId` writes them. */
+  pickedId: string | null
+  onPick: (id: string | null) => void
+}
+
+/** Every job in a factory, with whoever has it and who could. */
+export function KeyPeople({ view, pickedId, onPick }: KeyPeopleProps) {
+  const groups = getGroups(view)
+  const open =
+    groups.find(({ id }) => id === pickedId?.split('/')[0]) ??
+    groups.find(({ id }) => view.plants.some(({ siteId, isMain }) => isMain && String(siteId) === id)) ??
+    groups[0]
+  if (!open) return <p className="text-sm text-muted">Build a plant first. Then you can hire its team.</p>
   return (
-    <div className="flex flex-col gap-4">
-      {plants.length > 1 && (
-        <Plants plants={plants} chosenId={chosen?.siteId} onChoose={setChosenId} />
-      )}
-      {chosen ? (
-        <div>
-          <h3 className="mb-2 text-sm font-semibold">Team of {chosen.name}</h3>
-          <Seats seats={chosen.lead ? chosen.seats : chosen.seats.slice(0, 1)} />
-        </div>
-      ) : (
-        <p className="text-xs text-muted">Build a plant first. Then you can hire its team.</p>
-      )}
-      {view.hasManager && (
-        <div>
-          <h3 className="mb-2 text-sm font-semibold">For the whole company</h3>
-          <Seats seats={view.companySeats} />
+    <>
+      {groups.length > 1 && (
+        <div className="mb-3">
+          <TabStrip label="Plants" look="part" tabs={groups} open={open.id} onOpen={(id) => onPick(`${id}/`)} />
         </div>
       )}
-      <Workers view={view} />
-    </div>
+      <ListDetail
+        label={`Jobs, ${open.label}`}
+        back="Jobs"
+        items={open.seats.map((seat) => ({ id: getSeatId(seat), seat }))}
+        openId={pickedId}
+        onOpen={(id) => onPick(id ?? `${open.id}/`)}
+        row={({ seat }) => <SeatRow seat={seat} />}
+        detail={({ id, seat }) => <Seat key={id} seat={seat} />}
+      />
+    </>
+  )
+}
+
+function SeatRow({ seat: { name, person, holder } }: { seat: SeatView }) {
+  return (
+    <Row
+      title={name}
+      value={holder ? Math.round(holder.skill) : ''}
+      note={person ? person.name : 'Nobody has this job'}
+      end={person && canLearn(person) && <span className="text-amber">Can learn</span>}
+    />
   )
 }
 
 interface PlantsProps {
   plants: PlantView[]
-  chosenId: number | undefined
+  /** Shows the team of a plant. */
   onChoose: (siteId: number) => void
 }
 
-function Plants({ plants, chosenId, onChoose }: PlantsProps) {
+/** All plants next to each other. */
+export function Plants({ plants, onChoose }: PlantsProps) {
+  if (plants.length === 0) return <p className="text-sm text-muted">No plant is built yet.</p>
   return (
-    <div className="overflow-x-auto rounded border border-line bg-panel px-4 py-2">
-      <p className="my-2 max-w-prose text-xs text-muted">
+    <>
+      <Explain id="plants">
         Each plant can have its own team, and what the team learns counts there. Without a manager,
         the leader of the region or people from the main plant look after it. They do it worse from
         far away, and worse still the more plants they have to look after.
-      </p>
-      <table className="w-full text-xs tabular-nums">
-        <thead className="text-muted">
-          <tr>
-            {['Plant', 'Region', 'Lines', 'Run by', 'Skill there', 'Work per person', ''].map((label) => (
-              <th key={label} scope="col" className="py-1.5 pr-4 text-left font-normal">{label}</th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {plants.map(({ siteId, name, siteName, regionName, isMain, lines, lead, leadership, learners }) => (
-            <tr key={siteId} className="border-t border-line">
-              <th scope="row" className="py-2 pr-4 text-left">
-                {name} <span className="font-normal text-muted">{isMain ? 'Main plant' : siteName}</span>
-              </th>
-              <td className="py-2 pr-4">{regionName}</td>
-              <td className="py-2 pr-4">{lines}</td>
-              <td className="py-2 pr-4">{describeHolder(lead)}</td>
-              <td className={`py-2 pr-4 ${lead?.how === 'away' ? 'text-amber' : ''}`}>
-                {lead ? Math.round(lead.skill) : 'None'}
-              </td>
-              <td className="py-2 pr-4">{formatPercent(leadership, 0)}</td>
-              <td className="py-2 text-right whitespace-nowrap">
-                {learners > 0 && (
-                  <span className="mr-3 text-amber">{learners} can learn</span>
-                )}
-                <button
-                  type="button"
-                  aria-pressed={siteId === chosenId}
-                  aria-label={`Show the team of ${name}`}
-                  onClick={() => onChoose(siteId)}
-                  className={`${BUTTON} aria-pressed:border-amber aria-pressed:text-amber`}
-                >
-                  Team
-                </button>
-              </td>
+      </Explain>
+      <div className="overflow-x-auto rounded border border-line bg-panel px-4 py-2">
+        <table className="w-full text-xs tabular-nums">
+          <thead className="text-muted">
+            <tr>
+              {['Plant', 'Region', 'Lines', 'Run by', 'Skill there', 'Work per person', ''].map((label) => (
+                <th key={label} scope="col" className="py-1.5 pr-4 text-left font-normal">{label}</th>
+              ))}
             </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+          </thead>
+          <tbody>
+            {plants.map(({ siteId, name, siteName, regionName, isMain, lines, lead, leadership, learners }) => (
+              <tr key={siteId} className="border-t border-line">
+                <th scope="row" className="py-2 pr-4 text-left">
+                  {name} <span className="font-normal text-muted">{isMain ? 'Main plant' : siteName}</span>
+                </th>
+                <td className="py-2 pr-4">{regionName}</td>
+                <td className="py-2 pr-4">{lines}</td>
+                <td className="py-2 pr-4">{describeHolder(lead)}</td>
+                <td className={`py-2 pr-4 ${lead?.how === 'away' ? 'text-amber' : ''}`}>
+                  {lead ? Math.round(lead.skill) : 'None'}
+                </td>
+                <td className="py-2 pr-4">{formatPercent(leadership, 0)}</td>
+                <td className="py-2 text-right whitespace-nowrap">
+                  {learners > 0 && (
+                    <span className="mr-3 text-amber">{learners} can learn</span>
+                  )}
+                  <button
+                    type="button"
+                    aria-label={`Show the team of ${name}`}
+                    onClick={() => onChoose(siteId)}
+                    className={BUTTON}
+                  >
+                    Team
+                  </button>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </>
   )
 }
 
@@ -131,17 +183,21 @@ const HOW: Readonly<Record<HolderView['how'], string>> = {
 const describeHolder = (holder: HolderView | null): string =>
   holder ? `${holder.name}${HOW[holder.how]}` : 'Nobody'
 
-const Seats = ({ seats }: { seats: SeatView[] }) => (
-  <ul className="grid items-start gap-4 lg:grid-cols-2">
-    {seats.map((seat) => (
-      <Seat key={`${seat.slot}-${seat.siteId}`} seat={seat} />
-    ))}
-  </ul>
-)
+const PARTS = [
+  { id: 'work', label: 'Work' },
+  { id: 'skills', label: 'Skill tree' },
+  { id: 'items', label: 'Items' },
+  { id: 'hire', label: 'Someone else' },
+] as const
 
+/** A job: who has it, in parts that each fit on a screen, or who could have it. */
 export function Seat({ seat }: { seat: SeatView }) {
   const { slot, siteId, name, description, person, holder, candidates } = seat
+  // Stays open for the next person, so that people can be compared.
+  const [partId, setPartId] = useKept<string>('job', 'work')
   const isManager = slot === MANAGER_SLOT
+  const parts = PARTS.filter(({ id }) => id !== 'items' || (person && person.personalItems.items.length > 0))
+  const open = parts.find(({ id }) => id === partId)?.id ?? 'work'
   const hiring = (
     <Candidates
       candidates={candidates.filter(({ status }) => status !== 'hired')}
@@ -155,46 +211,55 @@ export function Seat({ seat }: { seat: SeatView }) {
     />
   )
   return (
-    <li className="min-w-0 rounded border border-line bg-panel p-4">
-      <h4 className="text-sm font-semibold">{name}</h4>
-      <p className="mt-1 text-xs text-muted">{description}</p>
-      <div className="my-2 flex min-h-8 flex-wrap items-center justify-between gap-2 text-xs">
-        <span>
-          {describeHolder(holder)}
-          {holder && `, skill ${Math.round(holder.skill)}`}
-        </span>
-        <div className="flex flex-wrap gap-2">
-          {person && (
-            <StatsButton
-              name={person.name}
-              read={(state, more) => getKeyStatsView(state, slot, siteId, more)}
-              className={BUTTON}
-            />
-          )}
-          <Moves seat={seat} />
-          {person && !isManager && (
-            <ConfirmButton
-              label={`Let ${person.name} go`}
-              onConfirm={() => gameStore.dispatch((s) => dismissKeyPerson(s, slot, siteId))}
-              className={BUTTON}
-            >
-              Let go
-            </ConfirmButton>
-          )}
+    <article aria-label={name} className="min-w-0 rounded border border-line bg-panel">
+      <div className="px-4 pt-3 pb-1 text-xs">
+        <div className="flex flex-wrap items-start justify-between gap-2">
+          <div>
+            <h3 className="text-sm font-semibold">{name}</h3>
+            <p>
+              {describeHolder(holder)}
+              {holder && `, skill ${Math.round(holder.skill)}`}
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {person && (
+              <StatsButton
+                name={person.name}
+                read={(state, more) => getKeyStatsView(state, slot, siteId, more)}
+                className={BUTTON}
+              />
+            )}
+            <Moves seat={seat} />
+            {person && !isManager && (
+              <ConfirmButton
+                label={`Let ${person.name} go`}
+                onConfirm={() => gameStore.dispatch((s) => dismissKeyPerson(s, slot, siteId))}
+                className={BUTTON}
+              >
+                Let go
+              </ConfirmButton>
+            )}
+          </div>
         </div>
+        <p className="mt-1 max-w-prose text-muted">{description}</p>
       </div>
-      {person ? (
-        <>
-          <Learning seat={seat} person={person} />
-          <details className="mt-3 border-t border-line pt-3 text-xs">
-            <summary className="cursor-pointer">Hire someone else for this job</summary>
-            {hiring}
-          </details>
-        </>
-      ) : (
-        hiring
+      {person && (
+        <TabStrip
+          label={`About ${person.name}`}
+          look="part"
+          tabs={parts.map(({ id, label }) => ({
+            id,
+            label,
+            waiting: id === 'skills' && canLearn(person) ? person.skillTree.pointsFree : 0,
+          }))}
+          open={open}
+          onOpen={setPartId}
+        />
       )}
-    </li>
+      <div className="p-4 text-xs">
+        {!person || open === 'hire' ? hiring : <Person part={open} seat={seat} person={person} />}
+      </div>
+    </article>
   )
 }
 
@@ -255,14 +320,17 @@ function Work({ person: { work, salaryAnnual } }: { person: KeyPersonView }) {
   )
 }
 
-function Learning({ seat: { slot, siteId }, person }: { seat: SeatView; person: NonNullable<SeatView['person']> }) {
+interface PersonProps {
+  part: Exclude<(typeof PARTS)[number]['id'], 'hire'>
+  seat: SeatView
+  person: KeyPersonView
+}
+
+function Person({ part, seat: { slot, siteId }, person }: PersonProps) {
   const { name, level, progress, traits, skillTree, personalItems } = person
-  return (
-    <div className="mt-2 flex flex-col gap-2 border-t border-line pt-3 text-xs">
-      <Work person={person} />
-      <Traits traits={traits} />
-      <Meter label={`Level ${level}`} share={progress} text={progress < 1 ? formatPercent(progress, 0) : 'Highest'} tone="up" />
-      <SkillTree
+  if (part === 'skills') {
+    return (
+      <OpenSkillTree
         name={name}
         tree={skillTree}
         stats={(state, more) => getKeyStatsView(state, slot, siteId, more)}
@@ -270,16 +338,28 @@ function Learning({ seat: { slot, siteId }, person }: { seat: SeatView; person: 
         onReset={(id) => gameStore.dispatch((s) => resetKeySkillBranch(s, slot, id, siteId))}
         onPlan={(plan) => gameStore.dispatch((s) => setKeySkillPlan(s, slot, plan, siteId))}
       />
-      <PersonalItems
+    )
+  }
+  if (part === 'items') {
+    return (
+      <OpenPersonalItems
         name={name}
         view={personalItems}
         onToggle={(id) => gameStore.dispatch((s) => toggleKeyItem(s, slot, id, siteId))}
       />
+    )
+  }
+  return (
+    <div className="flex flex-col gap-3">
+      <Work person={person} />
+      <Traits traits={traits} />
+      <Meter label={`Level ${level}`} share={progress} text={progress < 1 ? formatPercent(progress, 0) : 'Highest'} tone="up" />
     </div>
   )
 }
 
-function Workers({ view }: { view: FactoryView }) {
+/** What the player sets for the workers, and what the lines make in the end. */
+export function Workers({ view }: { view: FactoryView }) {
   const { workers } = view
   return (
     <div className="flex flex-col gap-3 rounded border border-line bg-panel p-4 text-xs">
@@ -372,7 +452,7 @@ function Candidates({ slot, siteId, candidates, onHire }: CandidatesProps) {
         <thead className="text-muted">
           <tr>
             {['Name', 'Skill', `Wage ${PER}`, ''].map((label) => (
-              <th key={label} scope="col" className="py-1.5 pr-3 text-left font-normal whitespace-nowrap">{label}</th>
+              <th key={label} scope="col" className="py-1.5 pr-2 sm:pr-3 text-left font-normal whitespace-nowrap">{label}</th>
             ))}
           </tr>
         </thead>
@@ -380,15 +460,15 @@ function Candidates({ slot, siteId, candidates, onHire }: CandidatesProps) {
           {candidates.map(({ manager, traits, leavesInDays, hireCost, note, status }) => (
             <Fragment key={manager.id}>
             <tr className="border-t border-line">
-              <th scope="row" className="py-2 pr-3 text-left">
+              <th scope="row" className="py-2 pr-2 sm:pr-3 text-left">
                 {manager.name}
                 {note && <div className="font-normal text-muted">{note}</div>}
                 {leavesInDays !== null && (
                   <div className="font-normal text-muted">Only here for {formatDays(leavesInDays)}</div>
                 )}
               </th>
-              <td className="py-2 pr-3">{Math.round(manager.skill)}</td>
-              <td className="py-2 pr-3">{formatRate(manager.salaryAnnual)}</td>
+              <td className="py-2 pr-2 sm:pr-3">{Math.round(manager.skill)}</td>
+              <td className="py-2 pr-2 sm:pr-3">{formatRate(manager.salaryAnnual)}</td>
               <td className="py-2 text-right">
                 <button
                   type="button"

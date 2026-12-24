@@ -3,14 +3,14 @@ import { AfkPanel } from './components/AfkPanel'
 import { Briefing } from './components/Briefing'
 import { DevSwitches } from './components/DevSwitches'
 import { EventDecision } from './components/EventDecision'
-import { FindNotice } from './components/FindNotice'
 import { FirstHire } from './components/FirstHire'
 import { HintLayer } from './components/HintLayer'
 import { JustHappened } from './components/JustHappened'
+import { NeedsYou } from './components/NeedsYou'
 import { NewsTicker } from './components/NewsTicker'
 import { RescueBanner } from './components/RescueBanner'
 import { RoadCard } from './components/RoadCard'
-import { SavingsList } from './components/SavingsList'
+import { ShortLines } from './components/ShortLines'
 import { PAGE_WIDTH } from './components/layout'
 import { SCREENS, type Place } from './components/screens'
 import { TabStrip } from './components/TabStrip'
@@ -19,7 +19,7 @@ import { WORLDS, type TabId, type WorldId } from './data/tabs'
 import { getAfkView } from './engine/afk'
 import { isDevMode } from './engine/devMode'
 import { getWaiting } from './engine/tabNotes'
-import { findWorld, getPages, getTabs, getWorlds } from './engine/worlds'
+import { findWorld, getHome, getPages, getTabs, getWorlds } from './engine/worlds'
 import type { TopicId } from './help'
 import { useGame } from './hooks/useGame'
 
@@ -40,7 +40,7 @@ export function App() {
   const tabs = getTabs(world, snapshot.state)
   const active = tabs.find(({ id }) => id === lastTabs[world]) ?? tabs[0]
 
-  const isHome = active?.id === tabs[0]?.id
+  const isHome = active?.id === getHome(world, snapshot.state)
   const pages: readonly { id: string }[] = active ? getPages(active.id, world) : []
   const pageId = pages.find(({ id }) => id === lastPages[active?.id ?? 'wiki'])?.id ?? pages[0]?.id ?? null
   const pickKey = `${active?.id}/${pageId}`
@@ -93,24 +93,22 @@ export function App() {
       <div className={`mx-auto px-4 pb-10 ${PAGE_WIDTH}`}>
         <NewsTicker snapshot={snapshot} onOpen={() => openTab('news')} />
         <JustHappened snapshot={snapshot} world={world} onOpenTab={openTab} />
-        <EventDecision snapshot={snapshot} world={world} />
-        <RoadCard snapshot={snapshot} world={world} tab={active?.id} onOpenTab={openTab} />
-        <SavingsList snapshot={snapshot} world={world} />
-        {world === 'firm' && (
+        {isHome ? (
           <>
-            <FindNotice snapshot={snapshot} onOpen={() => openTab('market', { page: 'gems' })} />
-            <RescueBanner snapshot={snapshot} />
-            <FirstHire snapshot={snapshot} />
+            <NeedsYou snapshot={snapshot} world={world} openTab={openTab} />
+            {world === 'firm' && (
+              <>
+                <RescueBanner snapshot={snapshot} />
+                <FirstHire snapshot={snapshot} />
+              </>
+            )}
+            <EventDecision snapshot={snapshot} world={world} />
+            <Briefing snapshot={snapshot} world={world} />
           </>
+        ) : (
+          <ShortLines snapshot={snapshot} world={world} onOpen={() => openTab(getHome(world, snapshot.state))} />
         )}
-        <Briefing
-          key={isHome ? 'home' : 'elsewhere'}
-          snapshot={snapshot}
-          world={world}
-          startsFolded={!isHome}
-          onOpenTab={openTab}
-          onOpenWorld={setWorld}
-        />
+        <RoadCard snapshot={snapshot} world={world} tab={active?.id} onOpenTab={openTab} />
         <main ref={main} className="scroll-mt-[calc(var(--header-height)+1rem)] pt-2">
           {active &&
             SCREENS[active.id](snapshot, {

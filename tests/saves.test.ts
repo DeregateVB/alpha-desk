@@ -24,6 +24,7 @@ import { SKILL_LINES } from '../src/data/skillLines'
 import { SKILL_TREES } from '../src/data/skillTrees'
 import { ARCHETYPES_BY_ID, STAFF_CANDIDATES } from '../src/data/staff'
 import { STARTUP_CUSTOMERS, STARTUP_PLACES, STARTUP_TOOLS } from '../src/data/startup'
+import { WORLDS } from '../src/data/tabs'
 import { WISHES } from '../src/data/wishes'
 import { WORKER_TIERS } from '../src/data/workers'
 import { getBriefingView } from '../src/engine/briefingView'
@@ -32,6 +33,8 @@ import { DEPARTMENTS } from '../src/engine/departments'
 import { getFactoryView } from '../src/engine/factoryView'
 import { getFundView } from '../src/engine/fundView'
 import { getMaterialsView } from '../src/engine/materialsView'
+import { getNeeds } from '../src/engine/needs'
+import { getOverview } from '../src/engine/overview'
 import { PLAYER_ID } from '../src/engine/ownership'
 import { migrateSave } from '../src/engine/save'
 import { getScoutingView } from '../src/engine/scoutingView'
@@ -154,6 +157,10 @@ const VIEWS: readonly ((state: GameState) => unknown)[] = [
   getFundView,
   (state) => getBriefingView(state, 'firm'),
   (state) => getBriefingView(state, 'company'),
+  ...WORLDS.flatMap(({ id }) => [
+    (state: GameState) => getNeeds(state, id),
+    (state: GameState) => getOverview(state, id),
+  ]),
 ]
 
 /** A save cannot tell an id that was deleted from one that never existed. */

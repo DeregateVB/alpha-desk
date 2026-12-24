@@ -11,6 +11,7 @@ import { MarketTab } from './MarketTab'
 import { MaterialsTab } from './MaterialsTab'
 import { NewsTab } from './NewsTab'
 import { OfficeTab } from './OfficeTab'
+import { Overview } from './Overview'
 import { StaffTab } from './StaffTab'
 import { SubsidiariesTab } from './SubsidiariesTab'
 import { TeamTab } from './TeamTab'
@@ -46,15 +47,17 @@ export interface Navigation {
 
 /** What each tab of `data/tabs.ts` shows. */
 export const SCREENS: Record<TabId, (snapshot: GameSnapshot, navigation: Navigation) => ReactNode> = {
+  overview: (snapshot, navigation) => <Overview snapshot={snapshot} navigation={navigation} />,
   market: (snapshot, navigation) => <MarketTab snapshot={snapshot} navigation={navigation} />,
   firm: (snapshot, navigation) => <FirmTab snapshot={snapshot} navigation={navigation} />,
   staff: (snapshot, navigation) => <StaffTab snapshot={snapshot} navigation={navigation} />,
   automation: (snapshot, navigation) => <AutomationTab snapshot={snapshot} navigation={navigation} />,
   office: (snapshot, navigation) => <OfficeTab snapshot={snapshot} navigation={navigation} />,
-  factory: (snapshot, { openCompany }) => <FactoryTab snapshot={snapshot} onOpenCompany={openCompany} />,
-  team: (snapshot) => <TeamTab snapshot={snapshot} />,
-  subsidiaries: (snapshot) => <SubsidiariesTab snapshot={snapshot} />,
-  materials: (snapshot) => <MaterialsTab snapshot={snapshot} />,
+  group: (snapshot, navigation) => <Overview snapshot={snapshot} navigation={navigation} />,
+  factory: (snapshot, navigation) => <FactoryTab snapshot={snapshot} navigation={navigation} />,
+  team: (snapshot, navigation) => <TeamTab snapshot={snapshot} navigation={navigation} />,
+  subsidiaries: (snapshot, navigation) => <SubsidiariesTab snapshot={snapshot} navigation={navigation} />,
+  materials: (snapshot, navigation) => <MaterialsTab snapshot={snapshot} navigation={navigation} />,
   companies: (snapshot, { companyId, openCompany }) => (
     <CompaniesTab snapshot={snapshot} companyId={companyId} onOpen={openCompany} />
   ),

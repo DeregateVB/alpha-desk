@@ -2,12 +2,14 @@ import { SaveFor } from './SaveFor'
 import { applyForMine, openMine, setContractLimit, signContract } from '../engine/actions'
 import {
   getMaterialsView,
+  type MaterialsView,
   type MaterialView,
   type MineTypeView,
   type MineView,
 } from '../engine/materialsView'
 import { gameStore, type GameSnapshot } from '../engine/store'
 import { ConfirmButton } from './ConfirmButton'
+import { Explain } from './Explain'
 import { Fact } from './Fact'
 import {
   formatDays,
@@ -19,16 +21,25 @@ import {
   PER,
   PER_LONG,
 } from './format'
+import { ListDetail } from './ListDetail'
 import { NumberField } from './NumberField'
+import { Row } from './Row'
+import type { Navigation } from './screens'
 import { Section } from './Section'
+import { TabPages } from './TabPages'
 import { Term } from './Term'
 
 const MAIN_BUTTON =
   'rounded border border-amber px-3 py-1.5 text-xs whitespace-nowrap text-amber tabular-nums hover:bg-raised disabled:border-line disabled:text-muted disabled:opacity-60 disabled:hover:bg-transparent'
 const PANEL = 'min-w-0 rounded border border-line bg-panel p-4'
 
+interface MaterialsTabProps {
+  snapshot: GameSnapshot
+  navigation: Navigation
+}
+
 /** Where the parts and raw materials of the player's own company come from. */
-export function MaterialsTab({ snapshot }: { snapshot: GameSnapshot }) {
+export function MaterialsTab({ snapshot, navigation }: MaterialsTabProps) {
   const view = getMaterialsView(snapshot.state)
   if (!view) {
     return (
@@ -38,61 +49,94 @@ export function MaterialsTab({ snapshot }: { snapshot: GameSnapshot }) {
     )
   }
   return (
-    <div className="flex flex-col gap-8">
-      <Section title="What your company needs" help="materials">
-        <p className="mb-3 max-w-prose text-xs text-muted">
-          Raw materials include what the makers of your parts need, because you pay for it in the
-          end. Your lines never wait for a delivery, but scarce goods cost more. Without a
-          contract you pay the current price. A contract fixes the price for{' '}
-          {formatDays(view.contractDays)}. It pays off when the price rises. When it falls you lose, because you have to take everything
-          you ordered.
-        </p>
-        <div className="mb-4 flex flex-wrap items-end gap-x-6 gap-y-3 rounded border border-line bg-panel p-4 text-xs">
-          <label className="flex items-center gap-2 leading-8">
-            <input
-              type="checkbox"
-              checked={view.signsAlone}
-              onChange={(event) =>
-                gameStore.dispatch((s) => setContractLimit(s, event.target.checked ? view.limit.value : null))
-              }
-            />
-            <Term id="contractRule">Sign and renew contracts by itself</Term>
-          </label>
-          {view.signsAlone && (
-            <NumberField field={view.limit} onCommit={(limit) => gameStore.dispatch((s) => setContractLimit(s, limit))} />
-          )}
-          <p className="leading-8 tabular-nums">
-            All contracts so far, compared with buying without one: <SignedMoney amount={view.contractsSaved} />
-          </p>
-        </div>
-        {view.materials.length === 0 ? (
-          <p className="text-xs">Your factory does not make anything yet, so it needs nothing.</p>
-        ) : (
-          <div className="flex flex-col gap-4">
-            <Materials title="Parts" materials={view.materials.filter(({ isRaw }) => !isRaw)} contractDays={view.contractDays} />
-            <Materials title="Raw materials" materials={view.materials.filter(({ isRaw }) => isRaw)} contractDays={view.contractDays} />
+    <TabPages
+      tabId="materials"
+      snapshot={snapshot}
+      navigation={navigation}
+      pages={{
+        needs: () => <Needs view={view} pickedId={navigation.pickedId} onPick={navigation.pick} />,
+        mines: () => (
+          <div className="flex flex-col gap-6">
+            {view.mines.length > 0 && (
+              <Section title="Your mines and farms" help="mines">
+                <Mines mines={view.mines} />
+              </Section>
+            )}
+            <Section title="Open a new one" help="mines">
+              <Explain id="mines">
+                Your own mine earns more when its material gets expensive, just when your factory pays
+                more for it. When the price falls it earns little or even loses money, and at some
+                point it is empty.
+              </Explain>
+              <ul className="grid items-start gap-4 md:grid-cols-2 lg:grid-cols-3">
+                {view.types.map((entry) => (
+                  <MineOffer key={entry.type.id} entry={entry} />
+                ))}
+              </ul>
+            </Section>
           </div>
+        ),
+      }}
+    />
+  )
+}
+
+interface NeedsProps {
+  view: MaterialsView
+  pickedId: string | null
+  onPick: (id: string | null) => void
+}
+
+function Needs({ view, pickedId, onPick }: NeedsProps) {
+  // Parts come first, because fewer things can take their place.
+  const materials = [...view.materials].sort((a, b) => Number(a.isRaw) - Number(b.isRaw))
+  return (
+    <>
+      <Explain id="materials">
+        Raw materials include what the makers of your parts need, because you pay for it in the
+        end. Your lines never wait for a delivery, but scarce goods cost more. Without a
+        contract you pay the current price. A contract fixes the price for{' '}
+        {formatDays(view.contractDays)}. It pays off when the price rises. When it falls you lose, because you have to take everything
+        you ordered.
+      </Explain>
+      <div className="mb-4 flex flex-wrap items-end gap-x-6 gap-y-3 rounded border border-line bg-panel px-4 py-2 text-xs">
+        <label className="flex min-h-8 items-center gap-2">
+          <input
+            type="checkbox"
+            checked={view.signsAlone}
+            onChange={(event) =>
+              gameStore.dispatch((s) => setContractLimit(s, event.target.checked ? view.limit.value : null))
+            }
+          />
+          <Term id="contractRule">Sign and renew contracts by itself</Term>
+        </label>
+        {view.signsAlone && (
+          <NumberField field={view.limit} onCommit={(limit) => gameStore.dispatch((s) => setContractLimit(s, limit))} />
         )}
-        <p role="alert" className="mt-2 min-h-5 text-sm text-down">{snapshot.error}</p>
-      </Section>
-      {view.mines.length > 0 && (
-        <Section title="Your mines and farms" help="mines">
-          <Mines mines={view.mines} />
-        </Section>
-      )}
-      <Section title="Open a new one" help="mines">
-        <p className="mb-3 max-w-prose text-xs text-muted">
-          Your own mine earns more when its material gets expensive, just when your factory pays
-          more for it. When the price falls it earns little or even loses money, and at some
-          point it is empty. Company cash: {formatWholeMoney(view.cash)}.
+        <p className="py-2 tabular-nums">
+          All contracts so far, compared with buying without one: <SignedMoney amount={view.contractsSaved} />
         </p>
-        <ul className="grid items-start gap-4 md:grid-cols-3">
-          {view.types.map((entry) => (
-            <MineOffer key={entry.type.id} entry={entry} />
-          ))}
-        </ul>
-      </Section>
-    </div>
+      </div>
+      {materials.length === 0 && (
+        <p className="text-xs">Your factory does not make anything yet, so it needs nothing.</p>
+      )}
+      <ListDetail
+        label="Parts and raw materials"
+        back="Materials"
+        items={materials}
+        openId={pickedId}
+        onOpen={onPick}
+        row={({ name, price, isRaw, contract, ownSupplier }) => (
+          <Row
+            title={name}
+            value={formatPrice(price)}
+            note={isRaw ? 'Raw material' : 'Part'}
+            end={contract ? 'Contract' : ownSupplier ? 'Your own' : ''}
+          />
+        )}
+        detail={(material) => <Material material={material} contractDays={view.contractDays} />}
+      />
+    </>
   )
 }
 
@@ -110,20 +154,6 @@ function SignedMoney({ amount }: { amount: number }) {
 /** 1.05 reads as 105% of the normal price. */
 const formatPrice = (price: number): string => formatPercent(price, 0)
 
-function Materials({ title, materials, contractDays }: { title: string; materials: MaterialView[]; contractDays: number }) {
-  if (materials.length === 0) return null
-  return (
-    <div>
-      <h3 className="mb-2 text-xs text-muted">{title}</h3>
-      <ul className="grid items-start gap-4 lg:grid-cols-2">
-        {materials.map((material) => (
-          <Material key={material.id} material={material} contractDays={contractDays} />
-        ))}
-      </ul>
-    </div>
-  )
-}
-
 const SUPPLY: Readonly<Record<NonNullable<MaterialView['demand']>, string>> = {
   waiting: 'Scarce. Makers of computers and others want more than there is.',
   enough: 'Enough for everyone.',
@@ -133,7 +163,7 @@ const SUPPLY: Readonly<Record<NonNullable<MaterialView['demand']>, string>> = {
 function Material({ material, contractDays }: { material: MaterialView; contractDays: number }) {
   const { id, name, price, neededAnnual, extraAnnual, demand, contract, ownSupplier, offers } = material
   return (
-    <li className={PANEL}>
+    <article aria-label={name} className={PANEL}>
       <h4 className="mb-2 text-sm font-semibold">{name}</h4>
       <dl className="grid grid-cols-3 gap-3 text-sm tabular-nums">
         <Fact label={`Needed ${PER}`}>{formatRate(neededAnnual)}</Fact>
@@ -183,7 +213,7 @@ function Material({ material, contractDays }: { material: MaterialView; contract
           </p>
         </div>
       )}
-    </li>
+    </article>
   )
 }
 
