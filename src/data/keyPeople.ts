@@ -1,4 +1,4 @@
-import type { FactoryManager, KeyPost } from '../types/game'
+import type { KeyPost, PersonGrade } from '../types/game'
 
 /**
  * Jobs beside the factory manager, one entry each. Whoever has the job does its
@@ -49,39 +49,39 @@ export const KEY_POSTS: readonly KeyPost[] = [
 ]
 
 /**
- * People for each job, one per grade. Once someone has a job, `candidates.ts` offers
- * another person of the same grade, so that there are enough for any number of plants.
+ * How good the people for each job are. `candidates.ts` makes up someone for each grade, anew
+ * in each game, and another one once they have a job. So there are enough for any number of plants.
  */
-export const KEY_CANDIDATES: Readonly<Record<string, readonly FactoryManager[]>> = {
+export const KEY_GRADES: Readonly<Record<string, readonly PersonGrade[]>> = {
   floor: [
-    { id: 'floor-bruno', name: 'Bruno Saller', skill: 22, salaryAnnual: 30_000 },
-    { id: 'floor-nadia', name: 'Nadia Kowal', skill: 42, salaryAnnual: 60_000 },
-    { id: 'floor-jonas', name: 'Jonas Arvid', skill: 66, salaryAnnual: 170_000 },
-    { id: 'floor-mei', name: 'Mei Tanaka', skill: 90, salaryAnnual: 550_000 },
+    { id: 'floor-bruno', skill: 22, salaryAnnual: 30_000 },
+    { id: 'floor-nadia', skill: 42, salaryAnnual: 60_000 },
+    { id: 'floor-jonas', skill: 66, salaryAnnual: 170_000 },
+    { id: 'floor-mei', skill: 90, salaryAnnual: 550_000 },
   ],
   hiring: [
-    { id: 'hiring-pia', name: 'Pia Lorenz', skill: 24, salaryAnnual: 20_000 },
-    { id: 'hiring-samuel', name: 'Samuel Adeyemi', skill: 45, salaryAnnual: 35_000 },
-    { id: 'hiring-clara', name: 'Clara Whitmore', skill: 68, salaryAnnual: 75_000 },
-    { id: 'hiring-idris', name: 'Idris Falk', skill: 91, salaryAnnual: 180_000 },
+    { id: 'hiring-pia', skill: 24, salaryAnnual: 20_000 },
+    { id: 'hiring-samuel', skill: 45, salaryAnnual: 35_000 },
+    { id: 'hiring-clara', skill: 68, salaryAnnual: 75_000 },
+    { id: 'hiring-idris', skill: 91, salaryAnnual: 180_000 },
   ],
   training: [
-    { id: 'training-tom', name: 'Tom Beck', skill: 26, salaryAnnual: 20_000 },
-    { id: 'training-elena', name: 'Elena Marin', skill: 48, salaryAnnual: 35_000 },
-    { id: 'training-hugo', name: 'Hugo Lindberg', skill: 70, salaryAnnual: 65_000 },
-    { id: 'training-asha', name: 'Asha Raman', skill: 93, salaryAnnual: 120_000 },
+    { id: 'training-tom', skill: 26, salaryAnnual: 20_000 },
+    { id: 'training-elena', skill: 48, salaryAnnual: 35_000 },
+    { id: 'training-hugo', skill: 70, salaryAnnual: 65_000 },
+    { id: 'training-asha', skill: 93, salaryAnnual: 120_000 },
   ],
   logistics: [
-    { id: 'logistics-ed', name: 'Ed Marlow', skill: 23, salaryAnnual: 20_000 },
-    { id: 'logistics-yuna', name: 'Yuna Seo', skill: 44, salaryAnnual: 40_000 },
-    { id: 'logistics-carlos', name: 'Carlos Vega', skill: 67, salaryAnnual: 90_000 },
-    { id: 'logistics-freya', name: 'Freya Holm', skill: 92, salaryAnnual: 220_000 },
+    { id: 'logistics-ed', skill: 23, salaryAnnual: 20_000 },
+    { id: 'logistics-yuna', skill: 44, salaryAnnual: 40_000 },
+    { id: 'logistics-carlos', skill: 67, salaryAnnual: 90_000 },
+    { id: 'logistics-freya', skill: 92, salaryAnnual: 220_000 },
   ],
   technology: [
-    { id: 'technology-lena', name: 'Lena Brandt', skill: 28, salaryAnnual: 30_000 },
-    { id: 'technology-kofi', name: 'Kofi Mensah', skill: 50, salaryAnnual: 60_000 },
-    { id: 'technology-yara', name: 'Yara Nilsen', skill: 71, salaryAnnual: 90_000 },
-    { id: 'technology-rafe', name: 'Rafe Okoro', skill: 94, salaryAnnual: 200_000 },
+    { id: 'technology-lena', skill: 28, salaryAnnual: 30_000 },
+    { id: 'technology-kofi', skill: 50, salaryAnnual: 60_000 },
+    { id: 'technology-yara', skill: 71, salaryAnnual: 90_000 },
+    { id: 'technology-rafe', skill: 94, salaryAnnual: 200_000 },
   ],
 }
 

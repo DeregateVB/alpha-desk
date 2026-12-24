@@ -1,5 +1,6 @@
 import { WISHES } from '../../src/data/wishes'
-import { hireKeyPerson, setLeaderWish } from '../../src/engine/actions'
+import { setLeaderWish } from '../../src/engine/actions'
+import { hireKeyPerson } from '../grades'
 import { getKeyCandidates } from '../../src/engine/candidates'
 import { getMainCompany } from '../../src/engine/factory'
 import { getLeaderSlot, LED_REGIONS } from '../../src/engine/regions'

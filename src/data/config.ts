@@ -637,9 +637,9 @@ export const LEADER_LINE_YEARS = 4
 /** Most of the company's cash that a leader may spend on lines or buildings at once. The player picks one. */
 export const LEADER_SPENDING: readonly number[] = [0, 0.1, 0.25, 0.5]
 export const USUAL_LEADER_SPENDING = 0.25
-/** How far the skill of someone else of the same grade can be off, and what one point does to the wage. */
-export const STAND_IN_SKILL_SPREAD = 4
-export const STAND_IN_WAGE_PER_SKILL = 0.04
+/** How far the skill of a person can be off from their grade, and what one point does to the wage. */
+export const GRADE_SKILL_SPREAD = 5
+export const GRADE_WAGE_PER_SKILL = 0.04
 /** How long someone who is only passing through looks for a job in a factory. */
 export const VISITOR_STAY_DAYS = 480
 /** Talents among the workers. How many can wait for a job at once. The oldest one makes room. */

@@ -721,8 +721,8 @@ export interface RegionDefinition {
 }
 
 /** Someone who can lead a region. */
-export interface LeaderCandidate extends FactoryManager {
-  /** Their character: what they are drawn to when they choose. */
+export interface LeaderGrade extends PersonGrade {
+  /** Character of people from older saves. */
   leanings: Leanings
 }
 
@@ -746,6 +746,9 @@ export interface PlantTeam {
 }
 
 /** Runs the departments of a factory. */
+/** One step of how good people for a job are. Someone of it is made up in each game. */
+export type PersonGrade = Pick<FactoryManager, 'id' | 'skill' | 'salaryAnnual'>
+
 export interface FactoryManager {
   id: string
   name: string
@@ -1047,6 +1050,8 @@ export interface GameState {
   automation: AutomationState
   /** The report for a player who comes back. */
   briefing: BriefingState
+  /** Worlds whose road the player does not want to see. See `road.ts`. */
+  hiddenRoads: readonly string[]
   /** What goes on while the player is away. */
   afk: AfkState
 }

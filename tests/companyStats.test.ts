@@ -1,8 +1,9 @@
+import { asPerson } from '../balance/grades'
 import { expect, test } from 'vitest'
 import { createTestFactory } from '../balance/setups'
-import { KEY_CANDIDATES, KEY_POSTS } from '../src/data/keyPeople'
-import { CEO_CANDIDATES, MANAGEMENT_POSTS } from '../src/data/management'
-import { LEADER_CANDIDATES } from '../src/data/regions'
+import { KEY_GRADES, KEY_POSTS } from '../src/data/keyPeople'
+import { CEO_GRADES, MANAGEMENT_POSTS } from '../src/data/management'
+import { LEADER_GRADES } from '../src/data/regions'
 import { SKILL_LINES } from '../src/data/skillLines'
 import { TRAITS } from '../src/data/traits'
 import { getKeyStatsView, getManagerStatsView } from '../src/engine/companyStats'
@@ -38,12 +39,12 @@ function build(): GameState {
   const [site] = factory.sites
   const away = { ...site!, id: 99, regionId: LED_REGIONS[0]!.id, lines: 5, team: createTeam() }
   let next: FactoryState = { ...factory, sites: [...factory.sites, away] }
-  for (const { id } of KEY_POSTS) next = setKeyPerson(next, id, undefined, createKeyPerson(KEY_CANDIDATES[id]![2]!, id))
-  next = setKeyPerson(next, LEADER_SLOT, undefined, createKeyPerson(LEADER_CANDIDATES[0]!, LEADER_ROLE))
+  for (const { id } of KEY_POSTS) next = setKeyPerson(next, id, undefined, createKeyPerson(asPerson(KEY_GRADES[id]![2]!), id))
+  next = setKeyPerson(next, LEADER_SLOT, undefined, createKeyPerson(asPerson(LEADER_GRADES[0]!), LEADER_ROLE))
   const state = change(start, MAIN, { factory: next, workers: company.workers ?? createWorkers(200) })
   const management = createManagement(SUBSIDIARY, state.companies[SUBSIDIARY]!.leader, 0, 7)
   const team = Object.fromEntries(
-    MANAGEMENT_POSTS.map(({ id }) => [id, createKeyPerson({ ...CEO_CANDIDATES[3]!, id: `test-${id}` }, id)]),
+    MANAGEMENT_POSTS.map(({ id }) => [id, createKeyPerson({ ...asPerson(CEO_GRADES[3]!), id: `test-${id}` }, id)]),
   )
   return knowEveryone(change(state, SUBSIDIARY, { ownerId: MAIN, management: { ...management, team } }))
 }

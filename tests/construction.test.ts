@@ -1,8 +1,9 @@
+import { asPerson } from '../balance/grades'
 import { describe, expect, it } from 'vitest'
 import { SITE_TIERS } from '../src/data/sites'
 import { BUILDING_MATERIALS } from '../src/data/construction'
 import { GOODS_BY_ID } from '../src/data/goods'
-import { MANAGER_CANDIDATES } from '../src/data/managers'
+import { MANAGER_GRADES } from '../src/data/managers'
 import { REGIONS } from '../src/data/regions'
 import { applyForPermit, buildSections, buyLines, foundCompany, setLeaderSpending } from '../src/engine/actions'
 import {
@@ -102,9 +103,9 @@ describe('building', () => {
   it('goes faster with a manager who learned it', () => {
     const state = found()
     const { factory } = main(state)
-    const [person] = MANAGER_CANDIDATES
+    const [person] = MANAGER_GRADES
     if (!person) throw new Error('Nobody to hire')
-    const manager = { ...createKeyPerson(person, 'manager'), perks: ['manager-ready-to-grow'] }
+    const manager = { ...createKeyPerson(asPerson(person), 'manager'), perks: ['manager-ready-to-grow'] }
     const staffed = withLine(factory, manager)
     const [site] = staffed.sites
     if (!site) throw new Error('No site')

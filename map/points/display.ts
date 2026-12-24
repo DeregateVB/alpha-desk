@@ -26,7 +26,7 @@ export const DISPLAY_POINTS: readonly MapPoint[] = [
   { no: '5.2.4', name: 'Changelog', is: 'game', wish: true, text: 'A click on the version shows what is new.' },
   { no: '5.2.5', name: 'Sign for something new', is: 'idea', text: 'Shows that the game changed since your last visit.' },
   { no: '5.2.6', name: 'Help for new players', is: 'idea', text: 'Hints that open by themselves the first time.' },
-  { no: '5.2.7', name: 'A road for the beginning', is: 'planned', wish: true, text: 'Shows what to aim for next and brings in new parts one by one. It only suggests, and it ends after the beginning. From then on you are free.' },
+  { no: '5.2.7', name: 'A road for the beginning', is: 'building', wish: true, text: 'Shows what to aim for next and brings in new parts one by one. It only suggests, and it ends after the beginning. From then on you are free. Done for the company (2.1.5.4), and still to come for the trading firm.' },
 
   { no: '5.3', name: 'Saves and where to play', is: 'game', wish: true, text: 'The game saves by itself, and old saves always load.' },
   { no: '5.3.1', name: 'Save window', is: 'game', wish: true, text: 'Download the game, copy it as text, or load another one.' },

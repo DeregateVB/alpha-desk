@@ -9,6 +9,7 @@ import { HintLayer } from './components/HintLayer'
 import { JustHappened } from './components/JustHappened'
 import { NewsTicker } from './components/NewsTicker'
 import { RescueBanner } from './components/RescueBanner'
+import { RoadCard } from './components/RoadCard'
 import { SavingsList } from './components/SavingsList'
 import { PAGE_WIDTH } from './components/layout'
 import { SCREENS, type Place } from './components/screens'
@@ -93,6 +94,7 @@ export function App() {
         <NewsTicker snapshot={snapshot} onOpen={() => openTab('news')} />
         <JustHappened snapshot={snapshot} world={world} onOpenTab={openTab} />
         <EventDecision snapshot={snapshot} world={world} />
+        <RoadCard snapshot={snapshot} world={world} tab={active?.id} onOpenTab={openTab} />
         <SavingsList snapshot={snapshot} world={world} />
         {world === 'firm' && (
           <>

@@ -11,13 +11,6 @@ export interface NextStep {
 
 export const NEXT_STEPS: readonly NextStep[] = [
   {
-    title: 'Start the company in a garage',
-    goal: 'A real way up from almost nothing.',
-    points: [
-      { no: '2.1.5.4', todo: 'The garage is in the game. Now a road that shows the way to the first hall.' },
-    ],
-  },
-  {
     title: 'Other people in every game',
     goal: 'No two games have the same people.',
     points: [

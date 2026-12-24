@@ -20,7 +20,7 @@ export const COMPANY_POINTS: readonly MapPoint[] = [
   { no: '2.1.5.1', topic: 'startupPeople', is: 'game' },
   { no: '2.1.5.2', topic: 'startupCustomers', is: 'game', wish: true },
   { no: '2.1.5.3', topic: 'startupTools', is: 'game' },
-  { no: '2.1.5.4', name: 'A road for the first steps', is: 'building', wish: true, text: 'Shows the next goal and the one behind it. It only suggests, can be hidden, and ends with the first hall.' },
+  { no: '2.1.5.4', topic: 'road', is: 'game', wish: true, feature: 'road' },
   { no: '2.1.5.5', name: 'Regular customers and a prototype', is: 'idea', text: 'Someone comes back every time, and one special piece becomes the first product of the factory.' },
   { no: '2.1.6', name: 'A long path for the company', is: 'planned', wish: true, text: 'Stages as in the trading firm. A first guess: workshop, first plant, second plant, region, world company.' },
   { no: '2.1.7', name: 'Finance chief', is: 'idea', text: 'Warns early when money runs low, and handles loans.' },

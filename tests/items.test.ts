@@ -2,17 +2,13 @@ import { describe, expect, test } from 'vitest'
 import { createTestFactory } from '../balance/setups'
 import { TICKS_PER_DAY } from '../src/data/config'
 import { PERSONAL_ITEMS } from '../src/data/items'
-import { KEY_CANDIDATES } from '../src/data/keyPeople'
+import { getGradeId } from '../src/engine/candidates'
+import { KEY_GRADES } from '../src/data/keyPeople'
 import { RARITIES } from '../src/data/rarities'
 import { ROLES } from '../src/data/roles'
 import { SKILL_TREES } from '../src/data/skillTrees'
-import {
-  hireKeyPerson,
-  hireStaff,
-  toggleItem,
-  toggleKeyItem,
-  type ActionResult,
-} from '../src/engine/actions'
+import { hireStaff, toggleItem, toggleKeyItem, type ActionResult } from '../src/engine/actions'
+import { hireKeyPerson } from '../balance/grades'
 import { getMainCompany } from '../src/engine/factory'
 import {
   changeKeyPerson,
@@ -181,7 +177,7 @@ describe('in the factory', () => {
   })
 
   test('the team photo lets the best of the team step in', () => {
-    const [candidate] = KEY_CANDIDATES.floor?.slice(-1) ?? []
+    const [candidate] = KEY_GRADES.floor?.slice(-1) ?? []
     if (!candidate) throw new Error('Nobody for the floor')
     const id = getMainCompany(hired)?.id ?? ''
     const account = { ...hired.accounts[id], cash: 1e7 } as AccountState
@@ -194,6 +190,6 @@ describe('in the factory', () => {
     }
     expect(getHiring(withFloor)).toBe(getManager(withFloor).id)
     const helped = changeManager(withFloor, { items: ['team-photo'], perks: ['team-photo'] })
-    expect(getHiring(helped)).toBe(candidate.id)
+    expect(getGradeId(getHiring(helped) ?? '')).toBe(candidate.id)
   })
 })

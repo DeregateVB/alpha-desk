@@ -1,4 +1,4 @@
-import { hireKeyPerson } from '../../src/engine/actions'
+import { hireKeyPerson } from '../grades'
 import { getKeyCandidates } from '../../src/engine/candidates'
 import { getMainCompany } from '../../src/engine/factory'
 import { createTeam } from '../../src/engine/plants'

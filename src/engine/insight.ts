@@ -6,11 +6,10 @@ import {
   MAX_SKILL,
   TICKS_PER_DAY,
 } from '../data/config'
-import { CEO_CANDIDATES } from '../data/management'
 import { KEY_POSTS } from '../data/keyPeople'
 import { TRAIT_RARITIES } from '../data/traits'
 import type { GameState, InsightState, StaffMember, Trait } from '../types/game'
-import { getApplicants } from './candidates'
+import { getApplicants, getCeoCandidates } from './candidates'
 import { decide, judge } from './decision'
 import { getMainCompany } from './factory'
 import { record } from './journal'
@@ -95,7 +94,7 @@ const getCompanySeekers = (state: GameState): Subject[] => {
   const bySlot = [MANAGER_SLOT, ...KEY_POSTS.map(({ id }) => id)].flatMap((slot) =>
     getApplicants(state, slot).map((person) => ({ ...person, role: slot })),
   )
-  return [...bySlot, ...CEO_CANDIDATES.map((person) => ({ ...person, role: CEO_ROLE }))]
+  return [...bySlot, ...getCeoCandidates(state).map((person) => ({ ...person, role: CEO_ROLE }))]
     .filter(({ id }) => !known.has(id))
     .map((person) => ({ ...person, ...WAITING }))
 }

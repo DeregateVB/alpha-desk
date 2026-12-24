@@ -1,7 +1,8 @@
 import { DAYS_PER_YEAR, TICKS_PER_DAY } from '../../src/data/config'
-import { CEO_CANDIDATES } from '../../src/data/management'
+import { CEO_GRADES } from '../../src/data/management'
 import { getAccount, setAccount } from '../../src/engine/accounts'
-import { foundLogisticsFirm, hireCeo, setFleetLimit } from '../../src/engine/actions'
+import { foundLogisticsFirm, setFleetLimit } from '../../src/engine/actions'
+import { hireCeo } from '../grades'
 import { getMainCompany } from '../../src/engine/factory'
 import { getSubsidiaries } from '../../src/engine/subsidiaries'
 import type { GameState } from '../../src/types/game'
@@ -63,7 +64,7 @@ const createVariant = (
   world: withoutEvents,
 })
 
-const bySkill = [...CEO_CANDIDATES].sort((a, b) => a.skill - b.skill)
+const bySkill = [...CEO_GRADES].sort((a, b) => a.skill - b.skill)
 
 const smallPartner = createVariant('small-partner', 'Small: partner only', SMALL, 0)
 const smallAllowed = createVariant('small-allowed', 'Small: own trucks allowed', SMALL, 1)

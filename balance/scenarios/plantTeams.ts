@@ -1,5 +1,5 @@
 import { KEY_POSTS } from '../../src/data/keyPeople'
-import { hireKeyPerson, hireManager } from '../../src/engine/actions'
+import { hireKeyPerson, hireManager } from '../grades'
 import { getKeyCandidates } from '../../src/engine/candidates'
 import { getMainCompany } from '../../src/engine/factory'
 import { MANAGER_SLOT } from '../../src/engine/keyPeople'
