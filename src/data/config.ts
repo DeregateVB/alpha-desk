@@ -176,6 +176,10 @@ export const DEFAULT_BUDGET_SHARE = 0.5
 export const BOOK_PER_LEVEL = 0.35
 /** Smallest purchase, in dollars. */
 export const MIN_DESK_ORDER = 100
+/** How many assets a trader follows at once. An industry fits, and the whole market does not. */
+export const WATCHLIST_SIZE = 60
+/** After how many market days a trader decides anew whether to follow an asset. */
+export const WATCHLIST_DAYS = 60
 export const DESK_LOG_LENGTH = 40
 /** Market days for which the line about what just happened shows the same thing. */
 export const HAPPENING_DAYS = 6
