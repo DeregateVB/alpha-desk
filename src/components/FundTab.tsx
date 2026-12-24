@@ -158,8 +158,8 @@ function Team({ view }: { view: FundView }) {
       <p className="mb-3 max-w-prose text-xs text-muted">
         The fund pays the wages of its people, which lowers its return. Analysts only help traders
         of the same side. When a trader changes sides, their shares stay behind: your firm keeps
-        its shares, and the fund sells its own. A trader may handle {view.traderMoneyMult} times as
-        much money here as for your firm, because investors carry the losses.
+        its shares, and the fund sells its own. An experienced trader handles much
+        more money here than for your firm.
       </p>
       {!view.hasTrader && (
         <p className="mb-3 text-sm text-down">

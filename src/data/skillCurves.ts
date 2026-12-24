@@ -93,6 +93,18 @@ export const BOOK_BY_SKILL: SkillCurve = [
 ]
 
 /**
+ * How much more a trader handles for investors and clients than for the firm, by LEVEL. A
+ * beginner handles no more, because it takes experience to stay calm with money of others.
+ */
+export const OTHERS_BOOK_BY_LEVEL: SkillCurve = [
+  [5, 1],
+  [10, 2],
+  [20, 5],
+  [30, 10],
+  [50, 20],
+]
+
+/**
  * Most of an account that a risk officer lets its traders put into one asset. A weak
  * officer cannot hold them back.
  */

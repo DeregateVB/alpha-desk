@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest'
-import { FUND_BOOK_MULT, FUND_QUARTER_DAYS } from '../src/data/config'
+import { getBookMult } from '../src/engine/handledMoney'
+import { FUND_QUARTER_DAYS } from '../src/data/config'
 import { STAFF_CANDIDATES } from '../src/data/staff'
 import { FIRM_ID, FUND_ID, setAccount } from '../src/engine/accounts'
 import { closeFund, fireStaff, hireStaff, moveStaff, openFund } from '../src/engine/actions'
@@ -93,7 +94,9 @@ test('investors join after good results, leave after bad ones, and never change 
   // Losing less than everyone else counts for something.
   expect(getFlowShare([report(-0.05, -0.1)])).toBeGreaterThan(getFlowShare([report(-0.05)]))
 
-  const good = withTrader(open())
+  const opened = withTrader(open())
+  // Investors bring no more than the team can handle, and that takes experience.
+  const good = { ...opened, staff: opened.staff.map((member) => ({ ...member, level: 30 })) }
   const fund = { ...getFund(good), reports: Array.from({ length: 8 }, () => report(0.1)) }
   const state = runDays({ ...good, fund }, FUND_QUARTER_DAYS)
   expect(getFund(state).reports[0]?.joined).toBeGreaterThan(0)
@@ -106,7 +109,10 @@ test('a trader handles more money for investors, who bring no more than that', (
   if (!inFund) throw new Error('Nobody')
   const forFirm = getTraderBudget(state, { ...inFund, accountId: FIRM_ID }).handles
   const capacity = getDeskCapacity(state, FUND_ID)
-  expect(capacity).toBeCloseTo(forFirm * FUND_BOOK_MULT)
+  // Beginners handle no more for others than for the firm.
+  expect(capacity).toBeCloseTo(forFirm * getBookMult(FUND_ID, inFund.level))
+  expect(getBookMult(FUND_ID, 5)).toBe(1)
+  expect(getBookMult(FUND_ID, 50)).toBeGreaterThan(10)
 
   const joinedWith = (level: number) => {
     const fund = { ...getFund(state), reports: Array.from({ length: 8 }, () => report(0.1)) }

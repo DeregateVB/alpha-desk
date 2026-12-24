@@ -1,6 +1,5 @@
 import {
   FUND_BENCHMARK_ID,
-  FUND_BOOK_MULT,
   FUND_EXPECTED_RETURN,
   FUND_FIRST_MONEY,
   FUND_LICENCE_COST,
@@ -16,7 +15,7 @@ import {
   DAYS_PER_YEAR,
 } from '../data/config'
 import type { AccountId, FundReport, FundState, GameState } from '../types/game'
-import { FUND_ID, getAccount, isMoneyOfOthers, setAccount } from './accounts'
+import { FUND_ID, getAccount, setAccount } from './accounts'
 import { getRescueDebt } from './rescue'
 import { getAccountWorth } from './worth'
 
@@ -77,10 +76,6 @@ export function getOwed(state: GameState, accountId: AccountId): number {
   if (accountId !== FUND_ID || !state.fund) return 0
   return state.fund.feesOwed + state.fund.unitsLeaving * getUnitPrice(state)
 }
-
-/** How much more than for the firm a trader may invest for this account. */
-export const getBookMult = (accountId: AccountId): number =>
-  isMoneyOfOthers(accountId) ? FUND_BOOK_MULT : 1
 
 // Fees ------------------------------------------------------------------------
 

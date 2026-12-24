@@ -1282,6 +1282,7 @@ export type JournalKind =
   | 'milestone'
   | 'clientPaid'
   | 'clientLeft'
+  | 'clientThanked'
   | 'startupMoved'
 
 /** What one analyst believes about a story, before or while it happens. */
@@ -1567,7 +1568,7 @@ export interface StaffTask {
   isCovered?: boolean
 }
 
-export type AbilityId = 'secondOrder' | 'onTheWire' | 'helpingHands'
+export type AbilityId = 'secondOrder' | 'onTheWire' | 'helpingHands' | 'overreaches'
 
 /** From the usual to the rarest. `src/data/rarities.ts` says what each means. */
 export type Rarity = 'common' | 'uncommon' | 'rare' | 'epic' | 'legendary' | 'mythical'
@@ -1796,8 +1797,8 @@ export interface ClientType {
   id: string
   name: string
   description: string
-  /** What they bring to a firm that nobody knows. It grows with reputation. */
-  money: number
+  /** How much they bring, as a part of what the best trader of the firm handles well for them. */
+  size: number
   days: number
   /** They want one sector only, drawn for each of them. */
   isSectorOnly?: true
@@ -1844,6 +1845,8 @@ export interface ClientResult {
   gain: number
   /** 0 if the client was not happy. */
   pay: number
+  /** No pay, but also no hard feelings: the market fell, and the trader lost less. */
+  isThanked?: true
 }
 
 export interface ClientsState {

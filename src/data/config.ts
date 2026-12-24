@@ -306,11 +306,6 @@ export const FUND_MANAGEMENT_FEE = 0.02
 /** Share of the gains above the best value so far. */
 export const FUND_PERFORMANCE_FEE = 0.2
 export const FUND_QUARTER_DAYS = 63
-/**
- * How much more money a trader may handle in the fund. The firm limits what one person can
- * lose of its own money, but investors carry the loss themselves.
- */
-export const FUND_BOOK_MULT = 20
 /** After fees. Investors who get less look for something better. */
 export const FUND_EXPECTED_RETURN = 0.03
 /** How much beating the index fund counts, compared with the return itself. */
@@ -884,8 +879,10 @@ export const CLIENT_ARRIVAL_DAYS = lasts('medium', 0.3)
 export const CLIENT_STAY_DAYS = lasts('medium', 2)
 /** A disappointed client talks, so the next one takes this much longer. */
 export const CLIENT_DISAPPOINTED_DAYS = lasts('medium', 0.5)
-/** Each point of reputation brings clients with this much more money. 0.05 = 5%. */
-export const CLIENT_MONEY_PER_REPUTATION = 0.05
+/** Each point of reputation brings clients with this much more money. 0.02 = 2%. */
+export const CLIENT_MONEY_PER_REPUTATION = 0.02
+/** What clients think a firm can handle that has nobody to show yet, in dollars. */
+export const CLIENT_MIN_TRUST = 5_000
 /** How far the money of one client is above or below what is usual for the kind. */
 export const CLIENT_MONEY_SPREAD = 0.3
 export const CLIENT_RESULTS_KEPT = 12

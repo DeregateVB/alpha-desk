@@ -33,6 +33,10 @@ export const formatMoney = (value: number) =>
 export const formatWholeMoney = (value: number) =>
   Math.abs(value) >= 10_000_000 ? usdCompact.format(value) : usdWhole.format(value)
 
+/** Two digits that count, for what is only an estimate: 14,873.21 is "about $15,000". */
+export const formatAbout = (value: number) =>
+  `about ${formatWholeMoney(Number(value.toPrecision(2)))}`
+
 export const formatShares = (value: number) => shares.format(value)
 
 export const formatPercent = (value: number, digits = 2) => `${(value * 100).toFixed(digits)}%`

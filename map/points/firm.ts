@@ -103,6 +103,8 @@ export const FIRM_POINTS: readonly MapPoint[] = [
   { no: '1.5.2', name: 'Clients who come back', is: 'idea', text: 'Someone who was happy brings more money the next time.' },
   { no: '1.5.3', name: 'Clients for a whole desk', is: 'idea', text: 'Large clients who want a team instead of one trader.' },
   { no: '1.5.4', name: 'A leader who picks clients', is: 'idea', text: 'Takes the small ones off your hands.' },
+  { no: '1.5.5', name: 'Clients that fit the firm', is: 'game', wish: true, text: 'The first clients bring little money. More comes once your best trader can handle more of it.' },
+  { no: '1.5.6', name: 'Thanked for losing less', is: 'game', wish: true, text: 'Losing less than a falling market earns thanks and a good name, but no pay.' },
 
   {
     no: '1.6', topic: 'fund', is: 'game', wish: true, feature: 'hedgeFund', tab: 'fund',

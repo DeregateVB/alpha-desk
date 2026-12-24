@@ -27,7 +27,7 @@ import { getTopic } from '../help'
 import { AssetOptions } from './AssetOptions'
 import { ConfirmButton } from './ConfirmButton'
 import { Teamwork } from './Contributions'
-import { formatDays, formatMinuteRate, formatMoney, formatPercent, formatSigned } from './format'
+import { formatDays, formatMinuteRate, formatAbout, formatMoney, formatPercent, formatSigned } from './format'
 import { hint } from './hints'
 import { Growth } from './Growth'
 import { Meter } from './Meter'
@@ -249,7 +249,7 @@ function TraderDesk({ member, desk }: { member: StaffView; desk: TraderDeskView 
       </div>
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 tabular-nums">
         <span>
-          <Term id="handles">Handles</Term> {formatMoney(desk.handles)} well{' '}
+          <Term id="handles">Handles</Term> {formatAbout(desk.handles)} well{' '}
           <span className="text-muted">(more with skill and level)</span>
         </span>
         {(desk.choosesLimit || desk.stretch) && (

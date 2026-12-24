@@ -1,5 +1,4 @@
 import {
-  FUND_BOOK_MULT,
   FUND_EXPECTED_RETURN,
   FUND_MANAGEMENT_FEE,
   FUND_MIN_FIRM_WORTH,
@@ -89,7 +88,6 @@ export interface FundView {
   others: FundPersonView[]
   hasTrader: boolean
   /** How much more than for the firm a trader may invest here. */
-  traderMoneyMult: number
   /** Newest first. */
   reports: FundReportView[]
 }
@@ -123,7 +121,6 @@ export function getFundView(state: GameState): FundView | null {
         : null,
     team,
     others: getPeople(FIRM_ID),
-    traderMoneyMult: FUND_BOOK_MULT,
     hasTrader: team.some(({ isTrader }) => isTrader),
     reports: reports.map(({ tick, ...report }) => ({
       ...report,
