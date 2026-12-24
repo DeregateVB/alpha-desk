@@ -103,7 +103,17 @@ import { getPotentialGuess, type PotentialGuess } from './potential'
 import { getJobSeekers } from './recruits'
 import { getRescueDebt, getRescueOffer, type RescueOffer } from './rescue'
 import { canFindLine, findLine } from './skillLines'
-import { getNextSteps, getOwnBranches, getPointsIn, getResetCost, getSkillPoints, getStages, hasLearned } from './skillTree'
+import {
+  canLearn,
+  getNextSteps,
+  getOwnBranches,
+  getPointsIn,
+  getResetCost,
+  getSkillPoints,
+  getStages,
+  getUsualPlan,
+  hasLearned,
+} from './skillTree'
 import { isWorking } from './staffMember'
 import { getAvailableShares, getFloat } from './supply'
 import { maxAffordableShares } from './trading'
@@ -362,6 +372,8 @@ export interface StaffView {
   focus: FocusView | null
   /** For such a job: what they do now, one line each. */
   postReport: string[]
+  /** Has skill points that wait for the player. */
+  canLearn: boolean
   skillTree: SkillTreeView
   personalItems: ItemsView
   /** Everyone of this role, such as "traders". */
@@ -412,6 +424,8 @@ export interface SkillTreeView {
   nextPointLevel: number | null
   branches: SkillBranchView[]
   plan: SkillPlan
+  /** What they would learn if nobody picks the branches. */
+  usualPlan: SkillPlan
   /** Something in this person that nobody has seen yet. */
   hasHiddenLine: boolean
 }
@@ -820,6 +834,7 @@ export function getSkillTreeView(
     pointsTotal: total,
     nextPointLevel: getNextPointLevel(member.level),
     plan: member.skillPlan,
+    usualPlan: getUsualPlan(member),
     hasHiddenLine: canFindLine(member),
     branches: getOwnBranches(member).map((branch) => {
       const next = getNextSteps(member, branch)
@@ -1008,6 +1023,7 @@ function getStaffView(state: GameState, member: StaffMember): StaffView {
     burnoutWarning,
     focus: getFocusView(state, member),
     postReport: POST_REPORTS[member.role]?.(state, member) ?? [],
+    canLearn: canLearn(member),
     skillTree: getSkillTreeView(
       member,
       getAccount(state, member.accountId)?.cash ?? 0,

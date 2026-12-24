@@ -8,6 +8,7 @@ import {
   type StaffTabView,
 } from '../engine/selectors'
 import { gameStore, type GameSnapshot } from '../engine/store'
+import { countLearners } from '../engine/tabNotes'
 import { getPages } from '../engine/worlds'
 import { getTopic } from '../help'
 import type { StaffRole } from '../types/game'
@@ -57,7 +58,7 @@ export function StaffTab({ snapshot, navigation: { pageId, openTab, pickedId, pi
   const open = pages.find(({ id }) => id === pageId)?.id ?? 'team'
   const Page = PAGES[open]
   const waiting: Partial<Record<PageId<'staff'>, number>> = {
-    team: view.members.filter(({ skillTree }) => skillTree.pointsFree > 0).length,
+    team: countLearners('staff', snapshot.state),
   }
   const result = formatSigned(view.openResult, formatWholeMoney)
   return (

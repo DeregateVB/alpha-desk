@@ -1,7 +1,9 @@
 import { useId, useMemo, useState } from 'react'
 import { TICKS_PER_DAY } from '../data/config'
+import { setNewLearnAlone } from '../engine/actions'
 import type { SkillBranchView, SkillStepView, SkillTreeView } from '../engine/selectors'
 import { previewStep, type StatsReader } from '../engine/stats'
+import { gameStore } from '../engine/store'
 import { useGame } from '../hooks/useGame'
 import { BonusList } from './BonusList'
 import { ConfirmButton } from './ConfirmButton'
@@ -11,7 +13,7 @@ import { formatStat } from './statFormat'
 import { Term } from './Term'
 
 /** How many branches a plan can name here. Nobody gets points for more. */
-const PLAN_SLOTS = ['Learns on their own', 'Then', 'Then'] as const
+const PLAN_SLOTS = ['First', 'Then', 'Then'] as const
 
 const BUTTON = 'rounded border border-line px-2 py-1 text-xs hover:bg-raised disabled:opacity-50'
 
@@ -180,19 +182,20 @@ function Points({ tree: { pointsFree, pointsTotal, nextPointLevel } }: { tree: S
 
 function PlanSelect({ tree, onPlan, forAll }: SkillTreeProps) {
   const id = useId()
-  const { plan, branches } = tree
+  const { plan, usualPlan, branches } = tree
+  const { newLearnAlone } = useGame().state
   const change = (slot: number, branchId: string) => {
     const next = PLAN_SLOTS.map((_, i) => (i === slot ? branchId : (plan[i] ?? '')))
-    // Without a first branch there is no plan.
-    onPlan(next[0] ? next.filter(Boolean) : [])
+    onPlan(next.filter(Boolean))
   }
   return (
     <div
       className="flex flex-wrap items-center gap-x-3 gap-y-2"
       {...hint('Where they can learn only one of several steps, they choose for themselves')}
     >
+      <Check label="Learns on their own" checked={plan.length > 0} onChange={(on) => onPlan(on ? usualPlan : [])} />
       {PLAN_SLOTS.map((label, slot) => {
-        if (slot > plan.length) return null
+        if (plan.length === 0 || slot > plan.length) return null
         return (
           <div key={slot} className="flex items-center gap-2">
             <label htmlFor={`${id}-${slot}`} className="text-muted">{label}</label>
@@ -202,7 +205,7 @@ function PlanSelect({ tree, onPlan, forAll }: SkillTreeProps) {
               onChange={(event) => change(slot, event.target.value)}
               className="rounded border border-line bg-raised px-2 py-1.5"
             >
-              <option value="">{slot === 0 ? 'Off, I decide' : 'Nothing else'}</option>
+              {slot > 0 && <option value="">Nothing else</option>}
               {branches
                 .filter((branch) => !plan.slice(0, slot).includes(branch.id))
                 .map((branch) => (
@@ -222,7 +225,21 @@ function PlanSelect({ tree, onPlan, forAll }: SkillTreeProps) {
           {forAll.label}
         </button>
       )}
+      <Check
+        label="So does everyone I hire from now on"
+        checked={newLearnAlone}
+        onChange={(on) => gameStore.dispatch((s) => setNewLearnAlone(s, on))}
+      />
     </div>
+  )
+}
+
+function Check({ label, checked, onChange }: { label: string; checked: boolean; onChange: (on: boolean) => void }) {
+  return (
+    <label className="flex items-center gap-1.5">
+      <input type="checkbox" checked={checked} onChange={(event) => onChange(event.target.checked)} className="accent-amber" />
+      {label}
+    </label>
   )
 }
 

@@ -85,7 +85,7 @@ const PARTS = [
     id: 'skills',
     label: 'Skill tree',
     isFor: ({ skillTree }) => skillTree.branches.length > 0,
-    waiting: ({ skillTree }) => skillTree.pointsFree,
+    waiting: ({ canLearn, skillTree }) => (canLearn ? skillTree.pointsFree : 0),
     show: ({ member }) => <Skills member={member} />,
   },
   { id: 'person', label: 'Person', show: ({ member }) => <Person member={member} /> },
@@ -167,7 +167,7 @@ export function StaffRow({ member }: { member: StaffView }) {
           {member.status !== 'working' ? (
             <span className={`shrink-0 ${STATUS[member.status].className}`}>{STATUS[member.status].short}</span>
           ) : (
-            pointsFree > 0 && (
+            member.canLearn && (
               <span className="shrink-0 text-amber">{pointsFree} {pointsFree === 1 ? 'point' : 'points'}</span>
             )
           )}

@@ -1,10 +1,13 @@
 import { useEffect, useRef } from 'react'
+import { hint } from './hints'
 
 export interface TabItem<Id extends string> {
   id: Id
   label: string
   /** How many things wait there. Nothing shows for 0. */
   waiting?: number
+  /** What waits, for whoever points at the number. */
+  note?: string
 }
 
 const LOOKS = {
@@ -58,7 +61,7 @@ export function TabStrip<Id extends string>({ label, look, tabs, open, onOpen }:
 
   return (
     <nav ref={strip} aria-label={label} className={`flex overflow-x-auto [scrollbar-width:none] ${list}`}>
-      {tabs.map(({ id, label: name, waiting = 0 }) => (
+      {tabs.map(({ id, label: name, waiting = 0, note }) => (
         <button
           key={id}
           type="button"
@@ -68,9 +71,12 @@ export function TabStrip<Id extends string>({ label, look, tabs, open, onOpen }:
         >
           {name}
           {waiting > 0 && (
-            <span className="ml-1.5 text-amber tabular-nums">
+            <span
+              className="ml-1.5 rounded bg-raised px-1.5 py-0.5 text-xs text-amber tabular-nums"
+              {...hint(note)}
+            >
               {waiting}
-              <span className="sr-only"> waiting</span>
+              <span className="sr-only"> {note ?? 'waiting'}</span>
             </span>
           )}
         </button>

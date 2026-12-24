@@ -17,6 +17,7 @@ import { TopHud } from './components/TopHud'
 import { WORLDS, type TabId, type WorldId } from './data/tabs'
 import { getAfkView } from './engine/afk'
 import { isDevMode } from './engine/devMode'
+import { countLearners } from './engine/tabNotes'
 import { findWorld, getPages, getTabs, getWorlds } from './engine/worlds'
 import type { TopicId } from './help'
 import { useGame } from './hooks/useGame'
@@ -79,7 +80,17 @@ export function App() {
       <div ref={watchHeader} className="sticky top-0 z-10 bg-ink">
         <TopHud {...hud} onOpenWiki={() => openTab('wiki')} />
         <div className={`mx-auto px-4 ${PAGE_WIDTH}`}>
-          <TabStrip label="Sections" look="main" tabs={tabs} open={active?.id} onOpen={(id) => openTab(id)} />
+          <TabStrip
+            label="Sections"
+            look="main"
+            tabs={tabs.map(({ id, label }) => {
+              const waiting = countLearners(id, snapshot.state)
+              const people = waiting === 1 ? 'person has' : 'people have'
+              return { id, label, waiting, note: `${waiting} ${people} skill points to spend` }
+            })}
+            open={active?.id}
+            onOpen={(id) => openTab(id)}
+          />
         </div>
       </div>
       <div className={`mx-auto px-4 pb-10 ${PAGE_WIDTH}`}>
