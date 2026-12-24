@@ -48,6 +48,15 @@ export const getInsight = ({ insight }: Pick<GameState, 'insight'>, id: string):
 export const getInsightShare = (state: Pick<GameState, 'insight'>, id: string): number =>
   Math.min(1, getInsight(state, id) / INSIGHT_FULL_DAYS)
 
+/**
+ * The person as the player knows them. Whatever shows numbers about somebody asks this, or
+ * the numbers would give away what is still hidden.
+ */
+export const asKnown = <T extends Pick<Born, 'id' | 'traits'>>(state: Pick<GameState, 'insight'>, person: T): T => ({
+  ...person,
+  traits: getKnownTraits(person, getInsight(state, person.id)).map(({ id }) => id),
+})
+
 // Who there is ---------------------------------------------------------------------------
 
 interface Subject extends Born {
@@ -169,6 +178,10 @@ export function getHiddenWorth(state: GameState, person: Born): number {
   return worthAfter(INSIGHT_FULL_DAYS) - worthAfter(getInsight(state, person.id))
 }
 
+/** What one talk is worth, in days of working together. */
+export const getTalkDays = (skill: number, mult: number): number =>
+  (INTERVIEW_DAYS + (INTERVIEW_SKILL_DAYS * skill) / MAX_SKILL) * mult
+
 /** One talk. Skill sets how much comes out, and how well the rest is judged. */
 function talk(state: GameState, { id, name, skill, mult, subjects }: Judge): GameState {
   const options = subjects
@@ -183,7 +196,7 @@ function talk(state: GameState, { id, name, skill, mult, subjects }: Judge): Gam
   if (!picked) return luck
   const { choice } = picked
   const { state: after, happens } = rollMoment(luck, id, 'heartToHeart')
-  const days = (INTERVIEW_DAYS + (INTERVIEW_SKILL_DAYS * skill) / MAX_SKILL) * mult
+  const days = getTalkDays(skill, mult)
   const next = getToKnow(after, choice, happens ? INSIGHT_FULL_DAYS : days)
   const guess = judge(rngState, getHiddenWorth(next, choice), 1, skill)
   const opinion = { by: name, worth: guess.estimate }

@@ -9,11 +9,10 @@ import { getCoursePrice, getOfficerSkill, getTrainedShare } from './departments'
 import { getLeadership, getMainCompany } from './factory'
 import { getFreight } from './freight'
 import { getHandledGrowth } from './growth'
-import { getInsight } from './insight'
+import { asKnown } from './insight'
 import { getKeyPersonIn, getKeySalary, setKeyPerson } from './keyPeople'
 import { getDutySkill } from './plants'
 import { getResearchCost } from './research'
-import { getKnownTraits } from './traits'
 import { countWorkers, getPeopleNeeded } from './workforce'
 
 /**
@@ -154,14 +153,14 @@ export function getPersonWork(state: GameState, slot: string, siteId?: number): 
   const person = main && getKeyPersonIn(main.factory, slot, siteId)
   if (!main || !person) return null
   // Only what the player knows of them, or the numbers would give away what is hidden.
-  const traits = getKnownTraits(person, getInsight(state, person.id)).map(({ id }) => id)
+  const shown = asKnown(state, person)
   const works = known.get(main.company) ?? new Map<string, PersonWork>()
   known.set(main.company, works)
-  const key = [slot, siteId, ...traits].join(':')
+  const key = [slot, siteId, ...(shown.traits ?? [])].join(':')
   const before = works.get(key)
   if (before) return before
 
-  const company = withPerson(main.company, main.factory, slot, siteId, { ...person, traits })
+  const company = withPerson(main.company, main.factory, slot, siteId, shown)
   const factory = company.factory ?? main.factory
   const without = withPerson(main.company, main.factory, slot, siteId, null)
   const effects = WORK_EFFECTS.flatMap(({ label, isLessBetter = false, read }): WorkEffectView[] => {

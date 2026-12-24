@@ -68,6 +68,10 @@ export function getNewsSkill(member: StaffMember): number {
   return Math.min(MAX_SKILL, Math.max(MIN_SKILL, skill * getOutput(member) * getPersonModifiers(member).newsMult))
 }
 
+/** Chance per market day to hear of a story in their field before everyone else does. */
+export const getEarlyNewsChance = (analyst: StaffMember): number =>
+  readCurve(EARLY_NEWS_CHANCE, getNewsSkill(analyst)) * EARLY_NEWS_REACH[analyst.assignment.scope]
+
 function follows(state: GameState, { assignment }: StaffMember, target: EventTarget): boolean {
   if (assignment.scope === 'macro') return true
   if (target.reach === 'market') return false
@@ -178,9 +182,7 @@ function hearNews(
   let next = state
   const tips = [...state.tips.tips]
   for (const analyst of analysts) {
-    const chance =
-      readCurve(EARLY_NEWS_CHANCE, getNewsSkill(analyst)) *
-      EARLY_NEWS_REACH[analyst.assignment.scope]
+    const chance = getEarlyNewsChance(analyst)
     for (const story of stories) {
       if (!follows(state, analyst, story.target)) continue
       if (tips.some((t) => t.storyId === story.id && t.analystId === analyst.id)) continue

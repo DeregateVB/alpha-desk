@@ -107,6 +107,22 @@ export const PEOPLE = {
     },
     related: ['decisions', 'level', 'assignment'],
   },
+  stats: {
+    title: 'Stats',
+    short: 'What someone can really do now, and which skill, item, perk or colleague each part of it comes from.',
+    more: [
+      'Open it with the button on their card.',
+      'It only counts what you know of a person. Something they still hide changes no number until it shows.',
+    ],
+    sums: [
+      'It starts with the bare person: their skills, at the first level, happy and rested.',
+      'Then one thing after the other is added, and each line shows what that changed: level, perks, skill steps, items, morale, burnout, the office and colleagues.',
+      'So all lines together are always the value above. Some bonuses are worth less after others.',
+      'Every number comes from the same rule that the game uses.',
+    ],
+    tab: 'staff',
+    related: ['skill', 'decisions', 'skillTree', 'stacking'],
+  },
   decisions: {
     title: 'How people decide',
     short: 'Everyone does what they believe is best. Skill decides how much they see and how well they judge it.',

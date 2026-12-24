@@ -1,0 +1,492 @@
+import {
+  DESK_HYPE_SCALE,
+  DESK_JUDGMENT_SCALE,
+  EVENT_LEAD_DAYS,
+  MAX_SKILL,
+  RESEARCH_MAX_BOOST,
+  RISK_JUDGMENT_SCALE,
+} from '../data/config'
+import { PERKS_BY_ID } from '../data/perks'
+import { JUDGMENT_ERROR, NOTICE_CHANCE, TEMPTATION } from '../data/skillCurves'
+import { SKILL_LABELS } from '../data/staff'
+import type { GameModifiers, GameState, Perk, StaffMember, StaffSkill, StaffTaskId } from '../types/game'
+import { readCurve } from './decision'
+import {
+  getInsightReader,
+  getPositionShare,
+  getResearchStrength,
+  getSlip,
+  getTraderBudget,
+  strain,
+} from './desk'
+import { getTeaching } from './experience'
+import { getPeoplePerCleaner } from './housekeeping'
+import { asKnown, getInsightShare, getTalkDays } from './insight'
+import { BASE_MODIFIERS, getModifiers, getSourceModifiers, OFFSET_KEYS } from './modifiers'
+import { getMomentChance, MOMENT_IDS } from './moments'
+import { getPersonModifiers, getSalary } from './person'
+import { getAssetLimit, getStopDays } from './riskOffice'
+import { getScoutSkill } from './scouting'
+import { BONUS_INFO } from './selectors'
+import { getBurnoutRate, getLessons, getXpRate } from './staff'
+import { getEffectiveness, getOutput } from './staffMember'
+import { canDo } from './staffTasks'
+import { getEarlyNewsChance } from './tips'
+import { getWatchlist } from './watchlist'
+
+/**
+ * Everything a person can do as numbers, and where each part of a number comes from.
+ *
+ * Nothing is calculated here. A stat reads the same function that the game uses, and the
+ * sources are found by reading it again and again: first with the bare person, then with one
+ * more thing each time (`LAYERS`). So a new skill, item or perk shows up by itself, and a
+ * change of the rules cannot make the page wrong.
+ *
+ * Everything is as the player knows it. A hidden perk changes no number until it shows.
+ */
+
+/** A person and the world around them, with some parts still missing. */
+interface Scene {
+  state: GameState
+  person: StaffMember
+  /** The same person while they work. Too much money makes them worse. */
+  worker: StaffMember
+  mods: GameModifiers
+}
+
+/** How a value is written. `skill` is a number up to 99, and `change` a share more or less than usual. */
+export type StatUnit = 'skill' | 'share' | 'change' | 'times' | 'money' | 'wage' | 'days' | 'count' | 'xp' | 'ticks'
+
+export type StatGroup = 'work' | 'person' | 'firm'
+
+interface Stat {
+  id: string
+  label: string
+  group: StatGroup
+  unit: StatUnit
+  /** Less of it is better. Null if neither is. */
+  isLessBetter?: boolean | null
+  has: (person: StaffMember) => boolean
+  /** A level opens it, and until then the value is 0. */
+  opensLater?: boolean
+  read: (scene: Scene) => number
+  /** What the number means in the game, as one sentence. */
+  says?: (value: number) => string
+}
+
+const percent = (share: number, digits = 0): string => `${(share * 100).toFixed(digits)}%`
+const does = (task: StaffTaskId) => (person: StaffMember) => canDo(person, task)
+const everyone = () => true
+
+/** Asked by several stats for the same scene, and it looks at every asset that they follow. */
+const skills = new WeakMap<Scene, number>()
+
+/** The skill that counts in their decisions. For a trader, the average of what they follow now. */
+function getSkillAtWork(scene: Scene): number {
+  const before = skills.get(scene)
+  if (before !== undefined) return before
+  const { state, worker } = scene
+  let skill = Math.min(MAX_SKILL, getEffectiveness(worker) * MAX_SKILL)
+  if (canDo(worker, 'trade')) {
+    const read = getInsightReader(state, worker)
+    const followed = getWatchlist(state, worker)
+    if (followed.length > 0) skill = followed.reduce((sum, def) => sum + read(def).skill, 0) / followed.length
+  }
+  skills.set(scene, skill)
+  return skill
+}
+
+/** An order of this size shows what clumsy orders cost. */
+const SAMPLE_ORDER = 1_000
+/** A price that ran up by this much shows what hype does. */
+const SAMPLE_HYPE = 0.05
+
+/** In the order of the page, the most important first. To add one, append it to its job. */
+const STATS: readonly Stat[] = [
+  {
+    id: 'skill',
+    label: 'Skill at work',
+    group: 'work',
+    unit: 'skill',
+    has: everyone,
+    read: getSkillAtWork,
+    says: () => 'Out of 99, for what they work on now. It counts in every decision they make.',
+  },
+  {
+    id: 'hype',
+    label: 'Falls for hype',
+    group: 'work',
+    unit: 'share',
+    isLessBetter: true,
+    has: does('trade'),
+    read: (scene) => readCurve(TEMPTATION, getSkillAtWork(scene)) * getPersonModifiers(scene.worker).temptationMult,
+    says: (value) =>
+      `When a price has just run up ${percent(SAMPLE_HYPE)}, they believe that about ${percent(SAMPLE_HYPE * DESK_HYPE_SCALE * value, 1)} more will follow. After a fall they panic in the same way.`,
+  },
+  {
+    id: 'notice',
+    label: 'Sees a chance',
+    group: 'work',
+    unit: 'share',
+    has: does('trade'),
+    read: (scene) => readCurve(NOTICE_CHANCE, getSkillAtWork(scene)),
+    says: (value) => `Of 100 possible trades, good or bad, they notice ${Math.round(value * 100)} each time they look.`,
+  },
+  {
+    id: 'error',
+    label: 'Misjudges a trade',
+    group: 'work',
+    unit: 'share',
+    isLessBetter: true,
+    has: does('trade'),
+    read: (scene) => readCurve(JUDGMENT_ERROR, getSkillAtWork(scene)) * DESK_JUDGMENT_SCALE,
+    says: (value) => `What they expect from a trade is usually off by ${percent(value, 1)} of the money in it.`,
+  },
+  {
+    id: 'slip',
+    label: 'Lost by clumsy orders',
+    group: 'work',
+    unit: 'money',
+    isLessBetter: true,
+    has: does('trade'),
+    read: ({ worker }) => getSlip(worker, SAMPLE_ORDER),
+    says: () => `With every order of $${SAMPLE_ORDER.toLocaleString('en-US')}.`,
+  },
+  {
+    id: 'handles',
+    label: 'Money they handle well',
+    group: 'work',
+    unit: 'money',
+    has: does('trade'),
+    read: ({ state, person }) => getTraderBudget(state, person).handles,
+    says: () => 'They invest no more than this, unless you let them.',
+  },
+  {
+    id: 'position',
+    label: 'Most in one trade',
+    group: 'work',
+    unit: 'share',
+    isLessBetter: null,
+    has: does('trade'),
+    read: ({ state, worker }) => getPositionShare(worker, getWatchlist(state, worker).length),
+    says: () => 'Of all the money they may invest. Less means steadier results, more means larger wins and losses.',
+  },
+  {
+    id: 'research',
+    label: 'Help for traders',
+    group: 'work',
+    unit: 'share',
+    has: does('advise'),
+    read: ({ state, person }) =>
+      RESEARCH_MAX_BOOST *
+      getResearchStrength(state, person, person.assignment.scope === 'sector' ? person.assignment.sector : ''),
+    says: (value) => `Traders who cover the same assets get ${percent(value)} closer to top skill there.`,
+  },
+  {
+    id: 'news',
+    label: 'Hears news early',
+    group: 'work',
+    unit: 'share',
+    has: does('advise'),
+    read: ({ person }) => 1 - (1 - getEarlyNewsChance(person)) ** EVENT_LEAD_DAYS,
+    says: (value) => `Of 100 stories in their field, they hear ${Math.round(value * 100)} before everyone else does.`,
+  },
+  {
+    id: 'gems',
+    label: 'Misjudges a hidden gem',
+    group: 'work',
+    unit: 'share',
+    isLessBetter: true,
+    has: does('scout'),
+    read: ({ person }) => readCurve(JUDGMENT_ERROR, getScoutSkill(person)),
+    says: () => 'How far off their guess about an unknown company usually is.',
+  },
+  {
+    id: 'riskError',
+    label: 'Misjudges an order',
+    group: 'work',
+    unit: 'share',
+    isLessBetter: true,
+    has: does('checkOrders'),
+    read: (scene) => readCurve(JUDGMENT_ERROR, getSkillAtWork(scene)) * RISK_JUDGMENT_SCALE,
+    says: () => 'How far off they usually are when they refuse an order or let it pass.',
+  },
+  {
+    id: 'limit',
+    label: 'Most in one asset',
+    group: 'work',
+    unit: 'share',
+    isLessBetter: null,
+    has: does('limitRisk'),
+    read: ({ person }) => getAssetLimit(person),
+    says: () => 'Of all your money, for an asset with normal swings. Wild ones get less.',
+  },
+  {
+    id: 'caution',
+    label: 'Worry about large trades',
+    group: 'work',
+    unit: 'times',
+    isLessBetter: null,
+    has: does('stopTrades'),
+    read: ({ person }) => getPersonModifiers(person).cautionMult,
+    says: () => 'Next to a usual risk officer. More worry closes more trades.',
+  },
+  {
+    id: 'stop',
+    label: 'Length of a stop',
+    group: 'work',
+    unit: 'days',
+    isLessBetter: null,
+    has: does('stopTrades'),
+    read: ({ person }) => getStopDays(person),
+    says: () => 'How long nobody may buy again what they closed.',
+  },
+  {
+    id: 'cleaning',
+    label: 'People per cleaner',
+    group: 'work',
+    unit: 'count',
+    has: does('runOffice'),
+    read: ({ person }) => getPeoplePerCleaner(person),
+    says: () => 'How many colleagues one cleaner can clean up after.',
+  },
+  {
+    id: 'talk',
+    label: 'Found out per talk',
+    group: 'work',
+    unit: 'days',
+    has: does('meetPeople'),
+    read: (scene) => getTalkDays(getSkillAtWork(scene), getPersonModifiers(scene.person).insightMult),
+    says: () => 'One talk tells as much about a person as working with them for this long.',
+  },
+  {
+    id: 'moment',
+    label: 'Chance of a special moment',
+    group: 'work',
+    unit: 'share',
+    opensLater: true,
+    has: everyone,
+    read: ({ person }) => Math.max(0, ...MOMENT_IDS.map((id) => getMomentChance(person, id))),
+    says: (value) => (value > 0 ? 'Each time there is an occasion for it.' : 'Their level has not opened it yet. Until then, bonuses for it do nothing.'),
+  },
+  {
+    id: 'output',
+    label: 'Output',
+    group: 'person',
+    unit: 'share',
+    has: everyone,
+    read: ({ person }) => getOutput(person),
+    says: () => 'How much of their skill they can use. Morale and burnout change it.',
+  },
+  {
+    id: 'xp',
+    label: 'XP',
+    group: 'person',
+    unit: 'xp',
+    has: everyone,
+    read: ({ state, person, mods }) => getXpRate(person, mods, getLessons(state).get(person.id) ?? 1),
+    says: () => 'For time at work. What happens on hard days comes on top.',
+  },
+  {
+    id: 'burnout',
+    label: 'Burnout speed',
+    group: 'person',
+    unit: 'times',
+    isLessBetter: true,
+    has: everyone,
+    read: ({ person, mods }) => getBurnoutRate(person, mods) / getBurnoutRate(getBare(person), BASE_MODIFIERS),
+    says: (value) => (value < 1 ? 'They tire more slowly than usual.' : 'Next to someone happy without any bonuses.'),
+  },
+  {
+    id: 'teaching',
+    label: 'XP of a student',
+    group: 'person',
+    unit: 'times',
+    opensLater: true,
+    has: everyone,
+    read: ({ person }) => getTeaching(person),
+    says: (value) => (value > 0 ? 'How much faster a student learns with them.' : 'Their level does not allow teaching yet. Until then, bonuses for it do nothing.'),
+  },
+  {
+    id: 'salary',
+    label: 'Salary',
+    group: 'person',
+    unit: 'wage',
+    isLessBetter: true,
+    has: everyone,
+    read: ({ person }) => getSalary(person),
+  },
+  // What they add for everybody. A new bonus of the firm is here by itself.
+  ...BONUS_INFO.map(({ key, label, inSeconds, isLessBetter }): Stat => ({
+    id: `firm-${key}`,
+    label,
+    group: 'firm',
+    unit: inSeconds ? 'ticks' : 'change',
+    isLessBetter,
+    has: everyone,
+    read: ({ state, person }) => {
+      const value = getSourceModifiers({ ...state, staff: [person] }, 'staff')[key]
+      return OFFSET_KEYS.has(key) ? value : value - BASE_MODIFIERS[key]
+    },
+  })),
+]
+
+/** Somebody without anything that changes how they work, at the first level. */
+function getBare(person: StaffMember): StaffMember {
+  return {
+    ...person,
+    level: 1,
+    traits: [],
+    perks: [],
+    studentId: null,
+    morale: 1,
+    burnout: 0,
+    // Someone who rests or is burned out is shown as they are at work.
+    resting: false,
+    burnedOut: false,
+  }
+}
+
+interface Layer {
+  label: string
+  kind: string
+  add: (scene: Scene) => Scene
+}
+
+const KINDS: Readonly<Record<Perk['kind'], string>> = {
+  skill: 'Skill tree',
+  line: 'Skill line',
+  item: 'Item',
+  trait: 'Perk',
+}
+
+const withPerson = (scene: Scene, change: Partial<StaffMember>): Scene => {
+  const person = { ...scene.person, ...change }
+  return { ...scene, person, worker: person }
+}
+
+/** What makes up a person, from the inside out. Each one is added to those before. */
+function getLayers(state: GameState, member: StaffMember): Layer[] {
+  const known = { ...state, staff: state.staff.map((person) => asKnown(state, person)) }
+  const { traits = [], perks, level, morale, burnout, studentId } = asKnown(state, member)
+  const perkLayers = [...traits, ...perks].flatMap((id): Layer[] => {
+    const perk = PERKS_BY_ID.get(id)
+    if (!perk) return []
+    return [{
+      label: perk.name,
+      kind: KINDS[perk.kind],
+      add: (scene) =>
+        withPerson(scene, perk.kind === 'trait'
+          ? { traits: [...(scene.person.traits ?? []), id] }
+          : { perks: [...scene.person.perks, id] }),
+    }]
+  })
+  const others = (keep: boolean) => known.staff.filter(({ id }) => id === member.id || keep)
+  return [
+    { label: `Level ${level}`, kind: 'Experience', add: (scene) => withPerson(scene, { level }) },
+    ...perkLayers,
+    {
+      label: 'Knowledge of industries',
+      kind: 'Experience',
+      add: (scene) => ({ ...scene, state: { ...scene.state, knowledge: state.knowledge } }),
+    },
+    ...(studentId ? [{ label: 'Teaches a colleague', kind: 'Now', add: (scene: Scene) => withPerson(scene, { studentId }) }] : []),
+    { label: `Morale ${percent(morale)}`, kind: 'Now', add: (scene) => withPerson(scene, { morale }) },
+    { label: `Burnout ${percent(burnout)}`, kind: 'Now', add: (scene) => withPerson(scene, { burnout }) },
+    {
+      label: 'Office',
+      kind: 'Firm',
+      add: (scene) => ({ ...scene, mods: getSourceModifiers({ ...known, staff: others(false) }, 'office') }),
+    },
+    {
+      label: 'Equipment',
+      kind: 'Firm',
+      add: (scene) => ({ ...scene, mods: getSourceModifiers(known, 'office', 'equipment') }),
+    },
+    {
+      label: 'Colleagues',
+      kind: 'Firm',
+      add: (scene) => ({ ...scene, state: { ...scene.state, staff: known.staff }, mods: getModifiers(known) }),
+    },
+    {
+      label: 'More money than they handle well',
+      kind: 'Now',
+      add: (scene) => ({ ...scene, worker: strain(scene.person, getTraderBudget(scene.state, scene.person)) }),
+    },
+  ]
+}
+
+export interface StatSource {
+  key: string
+  label: string
+  kind: string
+  /** What it added to the value. */
+  change: number
+  /** Whether it is good for the player. Null if that depends. */
+  isGood: boolean | null
+}
+
+export interface StatView {
+  id: string
+  label: string
+  group: StatGroup
+  unit: StatUnit
+  value: number
+  /** Their level has not opened it yet. */
+  isLocked: boolean
+  says: string | null
+  /** The value of the bare person. */
+  start: number
+  /** What changed it since, in order. Together with `start` they are the value. */
+  sources: StatSource[]
+}
+
+export interface StatsView {
+  id: string
+  name: string
+  /** What `start` of each stat comes from. */
+  startLabel: string
+  stats: StatView[]
+  /** How well the player knows them, from 0 to 1. */
+  known: number
+}
+
+/** Smaller changes come from rounding. */
+const SMALLEST = 1e-9
+
+/** All stats of someone in the trading firm. Null if they have left. */
+export function getStatsView(state: GameState, staffId: string): StatsView | null {
+  const member = state.staff.find(({ id }) => id === staffId)
+  if (!member) return null
+  const { [member.id]: _known, ...knowledge } = state.knowledge
+  const bare = getBare(member)
+  const layers = getLayers(state, member)
+  let scene: Scene = { state: { ...state, knowledge, staff: [bare] }, person: bare, worker: bare, mods: BASE_MODIFIERS }
+  const scenes = [scene]
+  for (const { add } of layers) {
+    scene = add(scene)
+    // Whoever looks for the person in the state has to find them as they are in this scene.
+    const { person } = scene
+    scene = { ...scene, state: { ...scene.state, staff: scene.state.staff.map((m) => (m.id === person.id ? person : m)) } }
+    scenes.push(scene)
+  }
+
+  const stats = STATS.filter(({ has }) => has(member)).map((stat): StatView => {
+    const { id, label, group, unit, isLessBetter = false, opensLater = false, read, says } = stat
+    const values = scenes.map(read)
+    const [start = 0] = values
+    const value = values.at(-1) ?? start
+    const sources = layers.flatMap(({ label: name, kind }, i): StatSource[] => {
+      const change = (values[i + 1] ?? 0) - (values[i] ?? 0)
+      if (Math.abs(change) < SMALLEST) return []
+      return [{ key: `${i}:${name}`, label: name, kind, change, isGood: isLessBetter === null ? null : change < 0 === isLessBetter }]
+    })
+    return { id, label, group, unit, value, isLocked: opensLater && value === 0, says: says?.(value) ?? null, start, sources }
+  })
+    // Nobody does something for every bonus of the firm.
+    .filter(({ group, value, sources }) => group !== 'firm' || value !== 0 || sources.length > 0)
+  const own = (Object.entries(member.skills) as [StaffSkill, number][])
+    .map(([skill, value]) => `${SKILL_LABELS[skill]} ${Math.round(value)}`)
+    .join(', ')
+  return { id: member.id, name: member.name, startLabel: own, stats, known: getInsightShare(state, member.id) }
+}

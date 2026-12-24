@@ -129,6 +129,7 @@ Engine functions are pure: they return a new state and never mutate the one they
 | `src/engine/decision.ts` | How skill turns options into a choice |
 | `src/engine/minds.ts` | People with minds of their own: what the player asks them for, and how far they trust the player |
 | `src/engine/person.ts` | Bonuses of one person |
+| `src/engine/stats.ts` | What a person can really do, and where each part of a number comes from |
 | `src/engine/traits.ts` | What people are born with: how it is drawn, what it costs and what the player may see |
 | `src/engine/insight.ts` | How well the player knows each person, and who finds out more |
 | `src/engine/potential.ts` | How far a person can grow, and what others may guess of it |
@@ -798,6 +799,17 @@ The player calls them perks. In the code, a perk is anything that changes how a 
 - Every item has a downside. A rarer one may bring more, and the rarest only pay off for a master, because it takes years to earn them. The `personal-items` scenario checks those of traders, and `factory-items` those of the people in a factory. The others in the office have no such check yet.
 - To remove them, delete `src/data/items.ts`, `items.ts`, `PersonalItems.tsx`, the stage, the two actions, the scenario, `ItemsView`, `itemSlots`, `BIG_WIN`, `BIG_LOSS`, `FULL_DELIVERY`, `CLEAN_PLANT`, and `items` and `feats` on `StaffMember` and `KeyPerson`.
 - Not built yet: items for CEOs (call `giveItems` for them, as `awardInFactory` does), items that get better with use (a list of goals instead of one), a sprite per item, a `JournalKind` for news about a new item, and swapping by a plan.
+
+## Stats of a person
+
+Peter's rule: every person has a page with all stats, what each one really does, and where every part of it comes from. The button is on their card.
+
+- `stats.ts` calculates nothing. An entry of `STATS` reads the function that the game itself uses. If there is none, take the formula out of the stage into a function and call it from both, such as `getTalkDays`. Never write a formula twice.
+- Sources are found by reading each stat again and again: first for the bare person, then with one more of `getLayers` each time. So new skills, items and perks show up by themselves, and the lines always add up to the value. A new kind of cause, such as a mentor, is one more layer.
+- Everything uses `asKnown`, the person without the perks that the player has not found out. Whatever else shows numbers of a person needs it too, or it gives secrets away.
+- `tests/stats.test.ts` fails for a skill step, item or perk that changes no stat of its job. Then either it does nothing, or a stat is missing.
+- To remove the page, delete `stats.ts`, `StatsWindow.tsx`, its button, the topic, the test and what the compiler then finds.
+- Not built yet: people of the player's company and CEOs, what a skill point changes before it is spent (read the stats with one more perk), and proof from decisions that somebody made.
 
 ## Trading desk
 

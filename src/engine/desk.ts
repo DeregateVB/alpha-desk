@@ -162,7 +162,7 @@ export function getTraderBudget(state: GameState, trader: StaffMember): TraderBu
 }
 
 /** Someone with more money than they handle well does everything worse, buying and selling. */
-function strain(trader: StaffMember, { focus }: TraderBudget): StaffMember {
+export function strain(trader: StaffMember, { focus }: TraderBudget): StaffMember {
   if (!trader.mandate.stretch || focus >= 1) return trader
   const skills = Object.entries(trader.skills).map(([id, skill]) => [id, Math.max(MIN_SKILL, skill * focus)])
   return { ...trader, skills: Object.fromEntries(skills) }
@@ -355,7 +355,7 @@ export const getResearchStrength = (
   )
 
 /** An analyst closes part of the gap between the trader and top skill. */
-function getInsightReader(state: GameState, trader: StaffMember): TraderView['getInsight'] {
+export function getInsightReader(state: GameState, trader: StaffMember): TraderView['getInsight'] {
   const usual = getEffectiveness(trader)
   const toSkill = (value: number) => Math.min(MAX_SKILL, Math.max(MIN_SKILL, value * MAX_SKILL))
   const analysts = state.staff.filter(
@@ -516,7 +516,7 @@ export function getTraderStyle(trader: StaffMember): TraderStyle {
 }
 
 /** What a clumsy order of this size costs. */
-const getSlip = (trader: StaffMember, amount: number): number =>
+export const getSlip = (trader: StaffMember, amount: number): number =>
   amount *
   readCurve(ORDER_SLIP, (trader.skills.execution ?? MIN_SKILL) * getOutput(trader)) *
   getPersonModifiers(trader).slipMult
