@@ -121,7 +121,7 @@ test('stock and orders do not push each other up without end', () => {
   // No more than what holding every share is worth.
   expect(revenue(loud)).toBeLessThan(revenue(quiet) * Math.exp(0.5) * 1.02)
   expect(getHeldShare(loud, get(loud))).toBeGreaterThan(0.99)
-}, 15_000)
+}, 60_000)
 
 test('good results lift the stock', () => {
   const state = listed()

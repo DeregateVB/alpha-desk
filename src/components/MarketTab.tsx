@@ -2,7 +2,13 @@ import { useState } from 'react'
 import { SECTORS } from '../data/sectors'
 import { buyAsset, sellAsset, toggleDrip, type TradeQuantity } from '../engine/actions'
 import { isDevMode } from '../engine/devMode'
-import { getMarketRows, getRegimeView, type MarketRow } from '../engine/selectors'
+import {
+  getMarketRows,
+  getRegimeView,
+  MARKET_SORTS,
+  matchesSearch,
+  type MarketRow,
+} from '../engine/selectors'
 import { gameStore, type GameSnapshot } from '../engine/store'
 import {
   formatGrowth,
@@ -30,6 +36,9 @@ const VIEWS: readonly { id: string; label: string; shows: (row: MarketRow) => bo
   ...SECTORS.map(({ id }) => ({ id, label: id, shows: (row: MarketRow) => row.def.sector === id })),
 ]
 const SHOWN_REASONS = 2
+/** Rows at first, and how many more each click brings. */
+const PAGE_SIZE = 30
+const FIELD = 'rounded border border-line bg-raised px-2 py-1.5 text-text'
 const HEAD = 'px-3 py-2 font-normal'
 const CELL = 'px-3 py-3'
 
@@ -40,25 +49,47 @@ interface MarketTabProps {
 
 export function MarketTab({ snapshot, onOpenCompany }: MarketTabProps) {
   const [viewId, setViewId] = useState('all')
+  const [sortId, setSortId] = useState('size')
+  const [search, setSearch] = useState('')
+  const [limit, setLimit] = useState(PAGE_SIZE)
   const shows = VIEWS.find(({ id }) => id === viewId)?.shows ?? (() => true)
-  const rows = getMarketRows(snapshot.state).filter(shows)
+  const compare = MARKET_SORTS.find(({ id }) => id === sortId)?.compare
+  const rows = getMarketRows(snapshot.state)
+    .filter((row) => shows(row) && matchesSearch(row, search))
+    .sort(compare)
   const canTrade = isDevMode()
   return (
     <section aria-label="Market and ETFs">
       <RegimeBar regime={getRegimeView(snapshot.state)} />
-      <label className="mb-3 flex items-center gap-3 text-xs text-muted">
-        Show
-        <select
-          value={viewId}
-          onChange={(event) => setViewId(event.target.value)}
-          className="rounded border border-line bg-raised px-2 py-1.5 text-text"
-        >
-          {VIEWS.map(({ id, label }) => (
-            <option key={id} value={id}>{label}</option>
-          ))}
-        </select>
-        <span className="tabular-nums">{rows.length} listed</span>
-      </label>
+      <div className="mb-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-muted">
+        <label className="flex items-center gap-2">
+          Show
+          <select value={viewId} onChange={(event) => setViewId(event.target.value)} className={FIELD}>
+            {VIEWS.map(({ id, label }) => (
+              <option key={id} value={id}>{label}</option>
+            ))}
+          </select>
+        </label>
+        <label className="flex items-center gap-2">
+          Sort by
+          <select value={sortId} onChange={(event) => setSortId(event.target.value)} className={FIELD}>
+            {MARKET_SORTS.map(({ id, label }) => (
+              <option key={id} value={id}>{label}</option>
+            ))}
+          </select>
+        </label>
+        <label className="flex items-center gap-2">
+          Find
+          <input
+            type="search"
+            value={search}
+            placeholder="Name or ticker"
+            onChange={(event) => setSearch(event.target.value)}
+            className={FIELD}
+          />
+        </label>
+        <span className="tabular-nums"><Term id="stocks">{rows.length} listed</Term></span>
+      </div>
       <div className="overflow-x-auto rounded border border-line bg-panel">
         <table className="w-full min-w-[1180px] text-sm tabular-nums">
           <thead className="border-b border-line text-left text-xs text-muted">
@@ -75,7 +106,7 @@ export function MarketTab({ snapshot, onOpenCompany }: MarketTabProps) {
             </tr>
           </thead>
           <tbody>
-            {rows.map((row) => (
+            {rows.slice(0, limit).map((row) => (
               <AssetRow
                 key={row.def.id}
                 row={row}
@@ -85,8 +116,21 @@ export function MarketTab({ snapshot, onOpenCompany }: MarketTabProps) {
             ))}
           </tbody>
         </table>
-        {rows.length === 0 && <p className="px-3 py-4 text-sm text-muted">Your firm owns nothing yet.</p>}
+        {rows.length === 0 && (
+          <p className="px-3 py-4 text-sm text-muted">
+            {search ? 'Nothing here has that name.' : 'Your firm owns nothing yet.'}
+          </p>
+        )}
       </div>
+      {rows.length > limit && (
+        <button
+          type="button"
+          onClick={() => setLimit(limit + PAGE_SIZE)}
+          className="mt-3 rounded border border-line px-3 py-1.5 text-xs hover:bg-raised"
+        >
+          Show {Math.min(PAGE_SIZE, rows.length - limit)} more
+        </button>
+      )}
       <p role="alert" className="mt-3 min-h-5 text-sm text-down">{snapshot.error}</p>
       <p className="max-w-prose text-sm text-muted">
         Your traders and your automation rules buy and sell here. DRIP reinvests dividends into

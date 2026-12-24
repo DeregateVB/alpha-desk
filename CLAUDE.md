@@ -56,6 +56,7 @@ Engine functions are pure: they return a new state and never mutate the one they
 | `src/engine/market.ts`, `dividends.ts`, `staff.ts`, `upkeep.ts` | Working stages |
 | `src/engine/realTime.ts` | Turns market time into the real time that the player sees |
 | `src/engine/desk.ts` | Trades that traders make on their own, called by `processStaff` |
+| `src/engine/watchlist.ts` | Which assets a trader follows closely enough to buy |
 | `src/engine/focus.ts` | What traders and analysts work on, which they choose themselves |
 | `src/engine/signals.ts` | What there is to know about an asset before trading it |
 | `src/engine/positions.ts` | Which shares a trader looks after, and which are the player's |
@@ -401,6 +402,7 @@ Every company runs on the same model: the player's own, a subsidiary, a supplier
 - `goPublic` moves no money. The caller does, as `listOwnCompany` shows. `floatShare` is the part of the shares that can be traded, and all of them if it is missing.
 - `processFoundings` calls `goPublic` for a background company that is large and sound.
 - The player's main company never closes by itself.
+- A game starts with more than 170 stocks. The market tab shows a page at a time, and an order of its list is one entry in `MARKET_SORTS`. Lists of assets in a form use `AssetOptions`, which draws them only when the listings change.
 
 **Many companies.** Plan for a thousand and more. Look at all of them once and remember the result, as `getBestOffers` does, and never loop over all companies for each company. Measured on 2026-12-23: 1,000 companies with officers and workers take 4.5 ms per market day and 0.5 MB in the save, 5,000 take 25 ms and 2 MB. Browsers allow about 5 MB.
 
@@ -670,6 +672,7 @@ The player calls them perks. In the code, a perk is anything that changes how a 
 - The `interns` scenario checks that a firm can grow from each of them.
 - Once per market day `runDesk` lets every trader do the one thing they believe is best, or nothing. Traders buy with the account's cash.
 - Signals say what is true, `ORDER_SOURCES` lists what a trader could do, `decide` picks, and `placeOrder` carries it out with `buyAsset` and `sellLot`.
+- A trader only buys what is on their watchlist (`getWatchlist`, about `WATCHLIST_SIZE` assets). An industry fits, the whole market does not. Without it, every new stock would make strong traders richer. It changes bit by bit, and nothing about it is saved. More of it for a skill or a level would be a key in `PersonModifiers`.
 - Signals are forces seen from the other side. A force moves the price, and a signal says how far it still has to go. Traders ignore a force that has no signal.
 - `state.desk.positions` only says who looks after which shares. The shares are normal holdings, so dividends and net worth need not know. When a trader leaves, they become the player's.
 - A budget is any share of the free cash plus the trader's own positions. So traders share what is there, and none of them can use up the last dollar.
@@ -805,7 +808,7 @@ Peter's rule: everything gets a hint on hover and a page in the wiki that also t
 
 **Feature.** Append it to `FEATURES`, then ask for it as described in "Switches". A new registry gets a word in `SwitchKind` and a group in `SWITCH_GROUPS`.
 
-**Stock.** Append one line to `LISTED_STOCKS` in `src/data/stocks.ts`. It needs a sector from `SECTORS` and a `product` from `GOODS`. The logo comes from the sector until `public/sprites/assets/<id>.png` exists.
+**Stock.** Append one line to `LISTED_STOCKS` in `src/data/stocks.ts`. It needs a sector from `SECTORS` and a `product` from `GOODS`. The logo comes from the sector until `public/sprites/assets/<id>.png` exists. Keep small, wild and calm ones in every sector, and raise `COMPANY_ROOM` and `LISTING_ROOM` with many new ones. Older saves get it on load, with buyers of its own (`bringBuyers`).
 
 **Fund.** Append to `ASSETS` in `src/data/assets.ts` and add its sprite. Set `kind: 'etf'` and `constituents` with weights that sum to 1 and refer to stocks only, not other ETFs. `inverse: true` makes it rise when they fall. `dividendYieldAnnual` is before the expense ratio. Existing saves pick the asset up on load. Never rename or delete a shipped id, because players would lose that holding.
 

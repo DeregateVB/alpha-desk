@@ -1553,6 +1553,17 @@ function returnFromClients(state: GameState): GameState {
   }
 }
 
+/** Stocks that are newer than a save bring their own buyers, or they would crowd out the others. */
+function bringBuyers(goods: GoodsState, rawCompanies: unknown, { stocks }: Market): void {
+  const saved = toRecord(rawCompanies)
+  for (const { id, company } of stocks) {
+    const good = goods[company.productId]
+    if (Object.hasOwn(saved, id) || !good?.buyers) continue
+    const annual = good.buyers.annual + company.revenueAnnual
+    goods[company.productId] = { ...good, buyers: { ...good.buyers, annual } }
+  }
+}
+
 /** Fills gaps with defaults and replaces invalid values. */
 function hydrate(save: RawRecord): GameState {
   const defaults = createInitialState()
@@ -1563,6 +1574,7 @@ function hydrate(save: RawRecord): GameState {
   const accounts = hydrateAccounts(save.accounts, assets)
   const staff = hydrateStaff(save.staff, accounts, market)
   const goods = hydrateGoods(save.goods)
+  bringBuyers(goods, save.companies, market)
   const companies = hydrateCompanies(save.companies, market)
   const stakes = hydrateStakes(save.stakes, tick, accounts, companies)
   const state = complete<Omit<GameState, 'briefing'>>({

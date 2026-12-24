@@ -11,11 +11,14 @@ import {
   PRICE_NOISE,
   REPORT_INTERVAL_DAYS,
   SCARCITY,
+  WATCHLIST_SIZE,
 } from '../data/config'
+import { SECTORS } from '../data/sectors'
 import { REGIMES } from '../data/regimes'
 import { BOOK_BY_SKILL, EARLY_NEWS_CHANCE, ORDER_SLIP, POSITION_SHARE } from '../data/skillCurves'
 import { TRADER_STYLES } from '../data/traderStyles'
 import { getFactList } from '../engine/companyPage'
+import { getMarket } from '../engine/listings'
 import { SIGNALS } from '../engine/signals'
 import { onlyOn } from '../engine/switches'
 import { atSkills, percent } from './text'
@@ -23,6 +26,21 @@ import type { Topic } from './types'
 
 /** Stocks, prices and how people trade them. */
 export const TRADING = {
+  stocks: {
+    title: 'Stocks to choose from',
+    short: 'Every company here can be traded. A wide market means more chances, but also more to keep an eye on.',
+    more: [
+      'Your people look through the market themselves. Weak ones overlook most of it, and good ones find the best chances.',
+      'Good young companies join the stock market, and bad ones go bankrupt and leave it.',
+    ],
+    now: (state) =>
+      SECTORS.map(({ id }) => ({
+        label: id,
+        value: String(getMarket(state).stocks.filter(({ sector }) => sector === id).length),
+      })),
+    tab: 'market',
+    related: ['prices', 'etf'],
+  },
   prices: {
     title: 'What moves a price',
     short: 'A price follows how the company does and what investors expect. Every large move has a reason.',
@@ -92,7 +110,10 @@ export const TRADING = {
   desk: {
     title: 'How traders trade',
     short: 'Traders look at what they could buy or sell, and do what they believe is best. Or nothing.',
-    more: ['You do not pick their trades. You pick the trader, what they look at and how much money they get.'],
+    more: [
+      'You do not pick their trades. You pick the trader, what they look at and how much money they get.',
+      `Nobody can follow a whole large market. Someone who works on all of it watches about ${WATCHLIST_SIZE} stocks and funds at a time, and drops or picks up a few every now and then. An industry fits completely.`,
+    ],
     sums: [
       `They look for signs of where a price goes within about ${formatDays(DESK_HORIZON_DAYS)}.`,
       'They only trade if the gain they expect is larger than the costs.',

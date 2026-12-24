@@ -39,7 +39,6 @@ import type {
   OfficeTier,
   RuleActionType,
   RuleSizingMode,
-  RuleTarget,
   SlotUsage,
   StaffAssignment,
   StaffCandidate,
@@ -235,6 +234,33 @@ export function getMarketRows(state: GameState): MarketRow[] {
       ),
     }
   })
+}
+
+/** Orders of the market list. Funds have no size of their own, so they come last there. */
+export const MARKET_SORTS: readonly {
+  id: string
+  label: string
+  compare: (a: MarketRow, b: MarketRow) => number
+}[] = [
+  {
+    id: 'size',
+    label: 'Largest first',
+    compare: (a, b) => (b.company?.marketCap ?? 0) - (a.company?.marketCap ?? 0),
+  },
+  { id: 'rise', label: 'Biggest rise', compare: (a, b) => b.change - a.change },
+  { id: 'fall', label: 'Biggest fall', compare: (a, b) => a.change - b.change },
+  { id: 'yield', label: 'Highest yield', compare: (a, b) => b.netYield - a.netYield },
+  {
+    id: 'cheap',
+    label: 'Lowest P/E',
+    compare: (a, b) => (a.company?.priceEarnings ?? Infinity) - (b.company?.priceEarnings ?? Infinity) || 0,
+  },
+  { id: 'name', label: 'Ticker', compare: (a, b) => a.def.ticker.localeCompare(b.def.ticker) },
+]
+
+export function matchesSearch({ def }: MarketRow, search: string): boolean {
+  const text = search.trim().toLowerCase()
+  return `${def.ticker} ${def.name}`.toLowerCase().includes(text)
 }
 
 export interface RegimeView {
@@ -457,7 +483,7 @@ export interface BonusView {
 
 export interface StaffTabView {
   members: StaffView[]
-  assignmentOptions: AssignmentOption[]
+  assignmentOptions: readonly AssetOptionGroup[]
   candidates: CandidateView[]
   slots: number
   salariesPerMinute: number
@@ -505,14 +531,57 @@ export interface AssignmentOption {
   assignment: StaffAssignment
 }
 
-/** Everything a person can be assigned to. The key identifies it in a form. */
-function getAssignmentOptions(state: GameState): AssignmentOption[] {
-  return getAssignments(state).map((assignment) => ({
-    key: getAssignmentKey(assignment),
-    label: getAssignmentLabel(state, assignment),
-    assignment,
-  }))
+export interface AssetOptionGroup {
+  label: string
+  options: readonly AssignmentOption[]
 }
+
+/** Built once for each version of the listings, like `getMarket`. */
+const assignmentOptions = new WeakMap<GameState['listings'], readonly AssetOptionGroup[]>()
+
+/** Everything a person can be assigned to. The key identifies it in a form. */
+function getAssignmentOptions(state: GameState): readonly AssetOptionGroup[] {
+  const known = assignmentOptions.get(state.listings)
+  if (known) return known
+  const groups = new Map<string, AssignmentOption[]>()
+  for (const assignment of getAssignments(state)) {
+    const label = getAssignmentGroup(state, assignment)
+    const option = {
+      key: getAssignmentKey(assignment),
+      label: getOptionLabel(state, assignment),
+      assignment,
+    }
+    groups.set(label, [...(groups.get(label) ?? []), option])
+  }
+  const options = [...groups].map(([label, entries]) => ({ label, options: entries }))
+  assignmentOptions.set(state.listings, options)
+  return options
+}
+
+function getAssignmentGroup(state: GameState, assignment: StaffAssignment): string {
+  switch (assignment.scope) {
+    case 'macro':
+      return 'Everything'
+    case 'sector':
+      return 'A whole industry'
+    case 'ticker':
+      return getMarket(state).byId.get(assignment.assetId)?.sector ?? 'Other'
+  }
+}
+
+/** Tickers alone say little in a long list. */
+function getOptionLabel(state: GameState, assignment: StaffAssignment): string {
+  if (assignment.scope !== 'ticker') return getAssignmentLabel(state, assignment)
+  const { ticker, name } = getAssetLabel(state, assignment.assetId)
+  return `${ticker}, ${name}`
+}
+
+/** Finds the choice again that a form gives back. */
+export const findAssetOption = (
+  groups: readonly AssetOptionGroup[],
+  key: string,
+): AssignmentOption | undefined =>
+  groups.flatMap(({ options }) => options).find((option) => option.key === key)
 
 function getAssignmentKey(assignment: StaffAssignment): string {
   switch (assignment.scope) {
@@ -1315,7 +1384,7 @@ export interface ExecutionView {
 export interface AutomationTabView {
   reserve: ReserveView
   rules: RuleView[]
-  targetOptions: TargetOption[]
+  targetOptions: readonly AssetOptionGroup[]
   maxRules: number
   checkIntervalDays: number
   /** Waiting for a sweep rule. Null when no such rule is on. */
@@ -1323,17 +1392,17 @@ export interface AutomationTabView {
   executions: ExecutionView[]
 }
 
-export interface TargetOption {
-  key: string
-  label: string
-  target: RuleTarget
-}
+/** Everything a rule can trade: whatever a person can be assigned to, except all of it. */
+const targetOptions = new WeakMap<readonly AssetOptionGroup[], readonly AssetOptionGroup[]>()
 
-/** Everything a rule can trade. The key identifies it in a form. */
-const getTargetOptions = (state: GameState): TargetOption[] =>
-  getAssignmentOptions(state).flatMap(({ key, label, assignment }) =>
-    assignment.scope === 'macro' ? [] : { key, label, target: assignment },
-  )
+function getTargetOptions(state: GameState): readonly AssetOptionGroup[] {
+  const all = getAssignmentOptions(state)
+  const known = targetOptions.get(all)
+  if (known) return known
+  const groups = all.filter(({ options }) => options.some(({ assignment }) => assignment.scope !== 'macro'))
+  targetOptions.set(all, groups)
+  return groups
+}
 
 export const REGIME_OPTIONS = REGIMES.map(({ id, name }) => ({ id, name }))
 export const TEMPLATE_OPTIONS = RULE_TEMPLATES.map(({ id, name, description }) => ({

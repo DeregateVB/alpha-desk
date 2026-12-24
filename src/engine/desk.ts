@@ -44,6 +44,7 @@ import { capChance } from './stacking'
 import { covers, getEffectiveness, getOutput, isWorking } from './staffMember'
 import { getAvailableShares, getFloat } from './supply'
 import { getRoundTripCosts, getSharesFor, quoteSell } from './trading'
+import { getWatchlist } from './watchlist'
 import { hasAbility } from './abilities'
 
 /**
@@ -175,12 +176,12 @@ export function getPositionShare(trader: StaffMember, assetCount: number): numbe
   return Math.min(1, Math.max(share, 1 / assetCount))
 }
 
-/** Opens a position in anything the trader covers and does not hold yet. */
+/** Opens a position in anything the trader follows and does not hold yet. */
 const findPurchases: OrderSource = (view) => {
   const { state, mods, trader, account, positions, budget } = view
   // Wages and investors who leave come before new shares.
   if (account.upkeep.unpaid > 0 || getOwed(state, account.id) > 0) return []
-  const covered = getMarket(state).assets.filter((def) => covers(trader.assignment, def))
+  const covered = getWatchlist(state, trader)
   const personal = getPersonModifiers(trader)
   const positionShare = getPositionShare(trader, covered.length)
   const money = Math.min(

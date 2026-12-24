@@ -21,7 +21,7 @@ export const longGame: Scenario = {
   checks: [
     staysWithin(world, worldSales, 0.8, 1.5, 'The economy neither dries up nor explodes'),
     staysWithin(world, largestCompany, 2e10, 3e11, 'There are still giants to look up to'),
-    staysWithin(world, stockCount, 50, 100, 'There is always something to trade'),
+    staysWithin(world, stockCount, 120, 240, 'There is always something to trade'),
     staysWithin(world, saveSize, 0, 1_500, 'Saves stay small'),
   ],
 }

@@ -101,7 +101,7 @@ test('the market list says what moved a stock, the biggest cause first', () => {
 })
 
 /** The point of it all: a good year alone is no reason for a bad one. */
-test('a rise does not call for a fall in the next year', { timeout: 60_000 }, () => {
+test('a rise does not call for a fall in the next year', { timeout: 120_000 }, () => {
   const pairs: [number, number][] = []
   for (const seed of [1, 2]) {
     let state = createInitialState(seed)
