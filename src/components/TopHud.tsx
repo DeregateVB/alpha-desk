@@ -10,7 +10,7 @@ import type { GameState } from '../types/game'
 import { BuildLabel } from './BuildLabel'
 import { formatMinuteRate, formatMoney, formatPercent, formatRate, PER } from './format'
 import { hint, topicHint } from './hints'
-import { SaveFileButtons } from './SaveFileButtons'
+import { SaveWindow } from './SaveWindow'
 import { Term } from './Term'
 
 const BUTTON = 'rounded border border-line px-3 py-1.5 text-sm hover:bg-raised'
@@ -25,7 +25,8 @@ interface TopHudProps {
 }
 
 export function TopHud({ snapshot, worlds, world, onOpenWorld, onOpenWiki }: TopHudProps) {
-  const { state, saveStatus, lastSavedAt } = snapshot
+  const { state, saveStatus } = snapshot
+  const [isSavesOpen, setSavesOpen] = useState(false)
   const Stats = STATS[world]
 
   return (
@@ -84,27 +85,26 @@ export function TopHud({ snapshot, worlds, world, onOpenWorld, onOpenWiki }: Top
               AFK
             </button>
           )}
-          <button
-            type="button"
-            onClick={gameStore.save}
-            className={BUTTON}
-            {...hint(lastSavedAt ? `Last saved ${new Date(lastSavedAt).toLocaleTimeString()}` : 'Saves every 10 seconds')}
-          >
-            Save
-          </button>
           {onOpenWiki && (
             <button type="button" onClick={onOpenWiki} className={BUTTON} {...hint('Explains everything in the game')}>
               Wiki
             </button>
           )}
-          <SaveFileButtons state={state} className={BUTTON} />
+          <button
+            type="button"
+            onClick={() => {
+              gameStore.save()
+              setSavesOpen(true)
+            }}
+            className={saveStatus === 'failed' ? `${BUTTON} border-down text-down` : BUTTON}
+            {...hint('Saves the game now. Here you also download, copy or import a save.')}
+          >
+            {saveStatus === 'failed' ? 'Save failed' : 'Save / Load'}
+          </button>
           <ResetButton />
-          <span role="status" className="w-24 text-xs text-muted">
-            {saveStatus === 'saved' && 'Saved'}
-            {saveStatus === 'failed' && <span className="text-down">Save failed</span>}
-          </span>
         </div>
       </div>
+      {isSavesOpen && <SaveWindow snapshot={snapshot} onClose={() => setSavesOpen(false)} />}
     </header>
   )
 }

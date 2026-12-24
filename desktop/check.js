@@ -41,7 +41,7 @@ async function launch() {
   if (process.platform === 'linux') args.push('--no-sandbox')
   const app = await _electron.launch({ executablePath, args })
   const page = await app.firstWindow()
-  await page.getByRole('button', { name: 'Save', exact: true }).waitFor()
+  await page.getByRole('button', { name: 'Save / Load' }).waitFor()
   return { app, page }
 }
 
@@ -67,6 +67,6 @@ const saved = readTick()
 expect(saved >= SECONDS * 4 * 15, `the game went on all the time: ${saved} ticks`)
 
 ;({ app, page } = await launch())
-await page.getByRole('button', { name: 'Save', exact: true }).click()
+await page.getByRole('button', { name: 'Save / Load' }).click()
 expect(readTick() >= saved, 'goes on with the saved game')
 await app.close()
