@@ -1,0 +1,48 @@
+import { listTabs } from '../lists'
+import type { MapPoint } from '../types'
+
+/** 5: what the player sees, how the game is saved, and the tools behind it. */
+export const DISPLAY_POINTS: readonly MapPoint[] = [
+  { no: '5', name: 'Saving and display', is: 'game', wish: true, text: 'What you see, how the game is kept, and the tools to build and balance it.' },
+
+  { no: '5.1', name: 'Screens', is: 'game', wish: true, text: 'Two worlds, each with tabs of its own.', entries: listTabs },
+  { no: '5.1.1', name: 'One world at a time', is: 'game', wish: true, text: 'You only see the tabs, people and numbers of the one that is open.' },
+  { no: '5.1.2', name: 'Header', is: 'game', text: 'The most important numbers of the open world.' },
+  { no: '5.1.3', name: 'Tidy look', is: 'planned', wish: true, text: 'A first simple style, then cleaning up every screen. Waits for later on purpose.' },
+  { no: '5.1.4', name: 'Pictures', is: 'planned', wish: true, text: 'Made with AI. There is a place for every picture already.' },
+  { no: '5.1.5', name: 'New parts appear one after another', is: 'idea', text: 'Instead of all tabs in the first minute.' },
+
+  { no: '5.2', name: 'Understanding the game', is: 'game', wish: true, topic: 'start' },
+  { no: '5.2.1', name: 'Hints', is: 'game', wish: true, text: 'Point at a word, or tap it, and it is explained.' },
+  { no: '5.2.2', name: 'Wiki', is: 'game', wish: true, tab: 'wiki', text: 'A page for everything, with the idea behind the numbers.' },
+  { no: '5.2.3', name: 'What just happened', is: 'game', wish: true, text: 'A line on every tab with what happened, why, and who caused it.' },
+  { no: '5.2.4', name: 'Changelog', is: 'game', wish: true, text: 'A click on the version shows what is new.' },
+  { no: '5.2.5', name: 'Sign for something new', is: 'idea', text: 'Shows that the game changed since your last visit.' },
+  { no: '5.2.6', name: 'Help for new players', is: 'idea', text: 'Hints that open by themselves the first time.' },
+
+  { no: '5.3', name: 'Saves and where to play', is: 'game', wish: true, text: 'The game saves by itself, and old saves always load.' },
+  { no: '5.3.1', name: 'Save window', is: 'game', wish: true, text: 'Download the game, copy it as text, or load another one.' },
+  { no: '5.3.2', name: 'In the browser', is: 'game', wish: true, text: 'Always the newest version, behind a login so far.' },
+  { no: '5.3.3', name: 'As a Windows app', is: 'game', wish: true, text: 'Runs at full speed in the background.' },
+  { no: '5.3.4', name: 'Version and time of the update', is: 'game', wish: true, text: 'Below the title.' },
+  { no: '5.3.5', name: 'App that updates itself', is: 'idea', text: 'Needs a public place for the installer.' },
+  { no: '5.3.6', name: 'Saves that follow you', is: 'idea', text: 'The same game in the browser and in the app.' },
+  { no: '5.3.7', name: 'Share it with friends', is: 'idea', text: 'One setting makes the link open for others.' },
+  { no: '5.3.8', name: 'Achievements', is: 'idea', text: 'In the game, and later maybe on Steam.' },
+
+  { no: '5.4', name: 'Tools behind the game', is: 'game', wish: true, text: 'Nothing here is part of normal play.' },
+  { no: '5.4.1', name: 'Switches', is: 'game', wish: true, text: 'Every feature and every entry can be turned off without deleting it.', group: 'Whole features' },
+  { no: '5.4.2', name: 'Balance tool', is: 'game', wish: true, text: 'Plays many games by itself and reports what is too strong or too weak.' },
+  { no: '5.4.3', name: 'This map', is: 'game', wish: true, text: 'Everything in the game and every wish, with fixed numbers.' },
+  { no: '5.4.4', name: 'Dev board', is: 'planned', wish: true, text: 'All switches in one place, with the last balance result of each feature and the numbers of this map.' },
+  { no: '5.4.5', name: 'Dev mode', is: 'game', wish: true, text: 'Faster speeds, trade buttons and the switches, only for testing.' },
+  { no: '5.4.6', name: 'Balance check of the whole game', is: 'planned', wish: true, text: 'Also with a rich firm that uses everything at once.' },
+  { no: '5.4.7', name: 'Known weak spots of the balance', is: 'planned', wish: true, text: 'What the balance tool found and nobody has fixed yet.', entries: () => [
+    { name: 'Average traders', text: 'Earn about 3% a year less with their own focus than on the whole market.' },
+    { name: 'Rich firm of beginners', text: 'With $1,000,000 and six new traders it only matches an index fund, and officers cost it money.' },
+    { name: 'AFK income of the firm', text: 'Only about a tenth of what playing brings.' },
+    { name: 'One branch too strong', text: 'One branch of the analyst and one of the technology officer win every test.' },
+  ] },
+
+  { no: '5.5', topic: 'stacking', is: 'game', wish: true },
+]
