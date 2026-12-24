@@ -2,6 +2,7 @@ import type { Perk } from '../types/game'
 import { PERSONAL_ITEMS } from './items'
 import { SKILL_LINES } from './skillLines'
 import { SKILL_STEPS } from './skillTrees'
+import { ARCHETYPES_BY_ID, getNatureId } from './staff'
 import { TRAITS } from './traits'
 
 /**
@@ -11,6 +12,9 @@ import { TRAITS } from './traits'
  * that is deleted disappears from saves.
  */
 export const PERKS: readonly Perk[] = [
+  ...[...ARCHETYPES_BY_ID.values()].flatMap(({ id, name, description, nature }): Perk[] =>
+    nature ? [{ id: getNatureId(id), kind: 'type', name, description, ...nature }] : [],
+  ),
   ...SKILL_STEPS,
   ...SKILL_LINES.flatMap(({ steps }) => steps.map((step): Perk => ({ ...step, kind: 'line' }))),
   ...PERSONAL_ITEMS,

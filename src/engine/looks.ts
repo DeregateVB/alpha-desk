@@ -3,7 +3,9 @@ import {
   LOOK_AGAIN_DAYS,
   LOOK_DAYS,
   LOOK_SPREAD,
+  SMALL_SUDDEN_MOVE,
   SUDDEN_CHECK_DAYS,
+  SUDDEN_MOVE,
   TICKS_PER_DAY,
 } from '../data/config'
 import { LOOK_PATIENCE } from '../data/skillCurves'
@@ -11,6 +13,7 @@ import type { DeskLook, GameState, StaffMember } from '../types/game'
 import { hasAbility } from './abilities'
 import { readCurve } from './decision'
 import { getAssetLabel } from './listings'
+import { getPersonModifiers } from './person'
 import { hashText, nextUniform } from './rng'
 
 /**
@@ -28,7 +31,7 @@ export function endLook(state: GameState, traderId: string): GameState {
 
 /** How long someone with this skill studies something, before hurry and luck. */
 export const getLookDays = (trader: StaffMember, skill: number): number =>
-  LOOK_DAYS * readCurve(LOOK_PATIENCE, skill) * (hasAbility(trader, 'secondOrder') ? 0.5 : 1)
+  LOOK_DAYS * readCurve(LOOK_PATIENCE, skill) * getPersonModifiers(trader).lookMult * (hasAbility(trader, 'secondOrder') ? 0.5 : 1)
 
 /** `subject` is null when nothing looks good, so they wait a little and search again. */
 export function startLook(
@@ -52,8 +55,12 @@ export function startLook(
 }
 
 /** Whoever studies something still hears big news, but not every moment. Not all at once either. */
-export const isWatchingNews = ({ tick }: GameState, traderId: string): boolean =>
-  (Math.floor(tick / TICKS_PER_DAY) + hashText(traderId)) % SUDDEN_CHECK_DAYS === 0
+export const isWatchingNews = ({ tick }: GameState, trader: StaffMember): boolean =>
+  hasAbility(trader, 'onTheWire') || (Math.floor(tick / TICKS_PER_DAY) + hashText(trader.id)) % SUDDEN_CHECK_DAYS === 0
+
+/** How much news has to move a price before someone drops everything for it. */
+export const getSuddenMove = (trader: StaffMember): number =>
+  hasAbility(trader, 'onTheWire') ? SMALL_SUDDEN_MOVE : SUDDEN_MOVE
 
 export interface LookView {
   /** Null when they found nothing worth the money. */

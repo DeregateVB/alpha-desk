@@ -1,6 +1,8 @@
 import {
+  COMEBACK_LOSS,
   DESK_HYPE_SCALE,
   DESK_JUDGMENT_SCALE,
+  LEANING_STRENGTH,
   EVENT_LEAD_DAYS,
   MAX_SKILL,
   RESEARCH_MAX_BOOST,
@@ -24,7 +26,8 @@ import { getPeoplePerCleaner } from './housekeeping'
 import { asKnown, getInsightShare, getTalkDays } from './insight'
 import { BASE_MODIFIERS, getModifiers, getSourceModifiers, OFFSET_KEYS } from './modifiers'
 import { getMomentChance, MOMENT_IDS } from './moments'
-import { getPersonModifiers, getSalary } from './person'
+import { getLookDays } from './looks'
+import { getNature, getPersonModifiers, getSalary } from './person'
 import { getAssetLimit, getStopDays } from './riskOffice'
 import { getScoutSkill } from './scouting'
 import { BONUS_INFO } from './selectors'
@@ -103,6 +106,13 @@ const SAMPLE_ORDER = 1_000
 /** A price that ran up by this much shows what hype does. */
 const SAMPLE_HYPE = 0.05
 
+/** What a full leaning is worth against a sale, as a share of the money in the trade. */
+const SALE_LEANING = LEANING_STRENGTH * DESK_JUDGMENT_SCALE
+const tellHolding = (value: number, what: string): string =>
+  value === 0
+    ? `They sell ${what} as soon as it seems right.`
+    : `They sell ${what} ${value > 0 ? 'later' : 'earlier'}, as if it would rise ${percent(Math.abs(value), 1)} ${value > 0 ? 'more' : 'less'} than they think.`
+
 /** In the order of the page, the most important first. To add one, append it to its job. */
 const STATS: readonly Stat[] = [
   {
@@ -172,6 +182,36 @@ const STATS: readonly Stat[] = [
     has: does('trade'),
     read: ({ state, worker }) => getPositionShare(worker, getWatchlist(state, worker).length),
     says: () => 'Of all the money they may invest. Less means steadier results, more means larger wins and losses.',
+  },
+  {
+    id: 'study',
+    label: 'Studies a trade',
+    group: 'work',
+    unit: 'days',
+    isLessBetter: null,
+    has: does('trade'),
+    read: (scene) => getLookDays(scene.worker, getSkillAtWork(scene)),
+    says: () => 'Before they buy or sell. With idle money they are faster.',
+  },
+  {
+    id: 'hold',
+    label: 'Holds on',
+    group: 'work',
+    unit: 'change',
+    isLessBetter: null,
+    has: does('trade'),
+    read: ({ worker }) => (getNature(worker).hold ?? 0) * SALE_LEANING,
+    says: (value) => tellHolding(value, 'any trade'),
+  },
+  {
+    id: 'comeback',
+    label: 'Holds on to a loss',
+    group: 'work',
+    unit: 'change',
+    isLessBetter: null,
+    has: does('trade'),
+    read: ({ worker }) => (getNature(worker).comeback ?? 0) * SALE_LEANING,
+    says: (value) => tellHolding(value, `a trade that has lost ${percent(COMEBACK_LOSS)} or more`),
   },
   {
     id: 'research',
@@ -361,6 +401,7 @@ export const PERK_KINDS: Readonly<Record<Perk['kind'], string>> = {
   line: 'Skill line',
   item: 'Item',
   trait: 'Perk',
+  type: 'Type',
 }
 
 const withPerson = (scene: Scene, change: Partial<StaffMember>): Scene => {

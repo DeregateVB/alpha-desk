@@ -38,6 +38,7 @@ import { PERSONAL_ITEMS } from '../data/items'
 import { KNOWLEDGE_RANKS } from '../data/knowledge'
 import { RARITIES } from '../data/rarities'
 import { ROLES } from '../data/roles'
+import { TRADER_ARCHETYPES } from '../data/traders'
 import { JUDGMENT_ERROR, NOTICE_CHANCE, RISK_LIMIT, TEMPTATION } from '../data/skillCurves'
 import { LINE_LEVELS } from '../data/skillLines'
 import { SKILL_LABELS, SKILL_NOTES } from '../data/staff'
@@ -145,7 +146,23 @@ export const PEOPLE = {
     sums: getSpecials('trader'),
     list: getSkills('trader'),
     tab: 'staff',
-    related: ['desk', 'style', 'budget', 'assignment'],
+    related: ['traderTypes', 'desk', 'style', 'budget', 'assignment'],
+  },
+  traderTypes: {
+    title: 'Types of traders',
+    needs: 'feature:staffNatures',
+    short: 'Most traders study a stock before they buy. A day trader does not, and makes many small, quick trades.',
+    more: [
+      'A day trader reads the news every second and jumps on small stories too. That is why they are often in and out again before others have decided.',
+      'Being fast has its price. They judge each trade less carefully, lose more by clumsy orders, get tired sooner and cannot handle as much money.',
+      'So a weak day trader loses money, and a good one earns about as much for each dollar as the others.',
+    ],
+    list: {
+      title: 'All types',
+      entries: () => TRADER_ARCHETYPES.map(({ name, description }) => ({ name, text: description })),
+    },
+    tab: 'staff',
+    related: ['trader', 'desk', 'look'],
   },
   analyst: {
     title: 'Analyst',
