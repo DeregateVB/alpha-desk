@@ -3,7 +3,7 @@ import { KEY_POSTS } from '../data/keyPeople'
 import type { FactoryManager, FactorySite, FactoryState, GameState, KeyPerson, KeyPost } from '../types/game'
 import { getKeyCandidates, getVisitor } from './candidates'
 import { getPlantLeadership, getSiteTier } from './factory'
-import { getKeyHireCost, getKeyPersonIn, getKeyResetCost, getKeySalary, getSeats, getStartingSalary, MANAGER_SLOT } from './keyPeople'
+import { getKeyHireCost, getKeyPersonIn, getKeyPotential, getKeyResetCost, getKeySalary, getSeats, getStartingSalary, MANAGER_SLOT } from './keyPeople'
 import {
   getCompanyDutyHolder,
   getDutyHolder,
@@ -12,11 +12,14 @@ import {
   getPlantName,
   type DutyHolder,
 } from './plants'
+import { withOneSkill } from './potential'
 import { getRegion, getSlotRole } from './regions'
 import {
   getItemsView,
   getSkillTreeView,
+  getPotentialView,
   getTraitsView,
+  type PotentialView,
   type ItemsView,
   type SkillTreeView,
   type TraitsView,
@@ -74,6 +77,7 @@ export interface SeatView {
 export interface ManagerView {
   manager: FactoryManager
   traits: TraitsView
+  potential: PotentialView | null
   /** Market days until they are gone. Null if they wait. */
   leavesInDays: number | null
   hireCost: number
@@ -94,6 +98,7 @@ export interface KeyPersonView {
   work: PersonWork
   salaryAnnual: number
   traits: TraitsView
+  potential: PotentialView | null
   skillTree: SkillTreeView
   personalItems: ItemsView
 }
@@ -193,6 +198,7 @@ const viewKeyPerson = (state: GameState, person: KeyPerson, cash: number): Omit<
   level: person.level,
   progress: person.level < MAX_STAFF_LEVEL ? person.xp / getXpToNextLevel(person.level) : 1,
   traits: getTraitsView(state, person),
+  potential: getPotentialView(state, person.id, withOneSkill(person)),
   skillTree: getSkillTreeView(person, cash, (branch) => getKeyResetCost(person, branch)),
   personalItems: getItemsView(person),
 })
@@ -209,11 +215,13 @@ function viewCandidate(
   const hireCost = getKeyHireCost(profile, role)
   const traits = getTraitsView(state, { id: profile.id, role, traits: getBornTraits({ ...profile, role }) })
   const isHired = current?.id === profile.id
+  const person = isHired ? current : { ...profile, potential: getKeyPotential(profile) }
   return {
     manager: isHired
       ? { ...current, salaryAnnual: getKeySalary(current) }
       : { ...profile, salaryAnnual: getStartingSalary(profile, role) },
     traits,
+    potential: getPotentialView(state, person.id, withOneSkill(person)),
     leavesInDays,
     hireCost,
     status: isHired ? 'hired' : cash >= hireCost ? 'available' : 'tooExpensive',

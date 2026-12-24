@@ -5,7 +5,6 @@ import {
   BURNOUT_RETURN_LEVEL,
   LOW_MORALE_BURNOUT,
   MAX_STAFF_LEVEL,
-  MIN_SKILL,
   MORALE_BURNOUT_PENALTY,
   MORALE_DRIFT_RATE,
   MORALE_TARGET_RESTING,
@@ -25,7 +24,7 @@ import { canTeach, endLessons, getRaise, getSkillGain, getTeaching, getXpToNextL
 import { record } from './journal'
 import { haveGoodDay } from './moments'
 import { getPersonModifiers } from './person'
-import { growSkill } from './potential'
+import { growSkills } from './potential'
 import { findLine, findOutLine } from './skillLines'
 import { followPlan } from './skillTree'
 import { getSeatXp } from './seating'
@@ -110,14 +109,15 @@ function stepXp(member: StaffMember, dt: number, mods: GameModifiers, lesson: nu
 
 function levelUp(member: StaffMember): StaffMember {
   const primary = ARCHETYPES_BY_ID.get(member.archetypeId)?.primarySkill
-  const skills = { ...member.skills }
-  for (const skill of ROLES[member.role].skills) {
-    const first = skill === primary ? PRIMARY_SKILL_GAIN_PER_LEVEL : SKILL_GAIN_PER_LEVEL
-    skills[skill] = growSkill(member, skills[skill] ?? MIN_SKILL, getSkillGain(first, member.level))
-  }
+  const gains = Object.fromEntries(
+    ROLES[member.role].skills.map((skill) => {
+      const first = skill === primary ? PRIMARY_SKILL_GAIN_PER_LEVEL : SKILL_GAIN_PER_LEVEL
+      return [skill, getSkillGain(first, member.level)]
+    }),
+  )
   return {
     ...member,
-    skills,
+    skills: growSkills(member, member.skills, gains),
     level: member.level + 1,
     salaryPerMinute: member.salaryPerMinute * getRaise(member.level),
   }

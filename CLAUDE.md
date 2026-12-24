@@ -866,16 +866,22 @@ Levels run to 99 for everyone who learns: the staff, key people in a factory and
 
 ## Potential and recruits
 
-- `potential.limit` is the most that any skill of a person can reach. It is fixed when the person is created, never by dice later. `null` means no limit, as for people from old saves.
-- The limit is hidden. The UI and everyone in the game read `getPotentialGuess`, which always holds the truth and gets narrower with each level. `growSkill` is the only place that applies the limit.
+- `potential.limit` is the most that any skill of a person can reach. It is fixed when the person is created, never by dice later. `null` means no limit, as for people from old saves. Everyone who learns has one, also in the garage, a factory and a subsidiary, where it follows from the id (`getBornPotential`).
+- The limit is hidden. The UI and everyone in the game read `getPotentialGuess`, which always holds the truth and gets narrower with time. `growSkill` is the only place that applies the limit.
+- Peter's rule: nobody sees at once who can become great. It takes hours (`POTENTIAL_FULL_DAYS`), counted in `insight.watched`, apart from the days in which hidden perks show. Whoever knows people makes it faster (`getPotentialTalkDays`), and names one rank (`judgePotential`), which can be wrong. That is always the same for two people, or asking again would find the truth.
+- Peter's rule: none of the first people of either world can reach the top (`FIRST_PEOPLE_LIMIT`).
+- Talent sets how fast somebody learns (`TALENT_SPEED`), so the player can notice a gem before anyone says it. `growSkills` gives what a full skill cannot use to the others, or nobody would ever become a master: side skills alone only gain about 37 points in 99 levels. Someone with the limit 99 ends at 99 and about 88, and someone with 66 at 66 in everything.
+- The first time that everyone can see the top rank of somebody is news (`gemShown`).
+- What skill is called is only words: `TRADER_STYLES` for traders, and `SKILL_RANKS` for all others.
+- `POTENTIAL_RANKS` are only labels, from F to S. Append or move one at any time.
 - A price must never follow from the potential, or it gives it away. It follows from the skills that everyone can see.
 - `getJobSeekers` lists everyone who can be hired: those of `applicants.ts`, who wait forever, and `state.recruits`, who find another job after a while.
 - Peter's rule: nobody important is the same in two games. `STAFF_CANDIDATES` only holds models. `applicants.ts` makes up someone like each of them from `state.seed` and a number: name, skills, potential and born traits. So nothing is saved, and whoever was hired keeps what they were. `APPLICANTS_PER_GRADE` is how many there are of each. More of them make a rich firm stronger, so check the balance.
-- One of the first interns can always grow to `DECENT_LIMIT`, and the game does not say who.
+- One of the first interns can always grow to `DECENT_LIMIT`, further than most, and the game does not say who.
 - In tests and the balance tool, `hireLike` of `balance/grades.ts` hires whoever is like a model, and `hireModel` makes them exactly like it.
 - Recruits have their own random numbers in `state.recruits.rngState`, so changing them never changes the market.
 - Names, skills, prices and the length of a stay are in `src/data/recruits.ts`. Change them at any time.
-- Not built yet: a talent for another role (another field next to `limit`).
+- Not built yet: a talent for another role (another field next to `limit`), and big moments such as a crash that show more of somebody (a call of `watch`).
 
 ## Skill trees
 
@@ -912,6 +918,7 @@ The player calls them perks. In the code, a perk is anything that changes how a 
 - Traits never change. They are in `traits` of a person, apart from `perks`, which holds what a person got later: skill steps and items in use. So no reset, new job or full drawer can touch them.
 - `getPerks` in `person.ts` puts both together, and every pipeline asks it. Never read `traits` or `perks` for a bonus elsewhere.
 - `TRAIT_RARITIES` says how often each rarity is drawn, what it does to the price of hiring, and how long such a person looks for a job. Building a team of people with rare traits is a goal for months, so keep `legendary` rare instead of making it weaker.
+- `mythical` traits are blessings: about one in 1,200 of all perks, always hidden, and one of them for each kind of job. Another one is one entry with the theme `blessing`. Measured with 36 pairs in the same markets: the Touch of Midas adds about 1% a year to $60,000, which is within chance, and about $39,000 ± 12,000 (skill 40) or $22,000 ± 19,000 (skill 75) a year in a firm with more money than its traders can handle.
 - Two traits with the same `theme` never come together.
 - `getKnownTraits` is what the player may see after some days with a person. The UI, news and leaders who hire use only that, and prices what everyone sees on the first day. See "Hidden sides".
 - Recruits draw theirs with `drawTraits`. Everyone who is made up from an id, in a factory or as a CEO, gets them from it by `getBornTraits`, so old saves agree with new ones. Only the team that a CEO picks has none.
@@ -928,7 +935,7 @@ The player calls them perks. In the code, a perk is anything that changes how a 
 - The price only follows what a person tells. So whoever finds out more than others gets great people cheaply, and that is what HR is for.
 - `JUDGES` lists who finds out about people: the HR manager for the trading firm, and the best hiring manager for the factory. Each picks someone with `decide`. A talk is worth many days, by skill, and brings an opinion of what is still hidden, which can be wrong.
 - The HR manager also invites one of `INVITE_PICKS` people who ask for a job (`findRecruit` in `recruits.ts`), by skill, potential and all perks. Talks alone were not worth a seat, because few recruits come by. Whoever comes without an HR manager comes by chance.
-- The guess of the potential gets narrower by the same number.
+- How far somebody can grow has a number of its own that takes hours (`watched`). See "Potential and recruits".
 - The UI must never show that something is hidden, only how well the player knows a person.
 - `hiddenSides` switches all of it off, and then nobody has secrets. To remove it, delete `insight.ts`, its slice, stage and AFK step, the role with its people, tree and traits, `hideChance`, `isSecret`, and the days in `getKnownTraits`.
 - Not built yet: the player asking HR to look at one person (a leaning in `talk`), a cheap trial period, HR that warns before someone leaves, and leaders of regions as candidates.

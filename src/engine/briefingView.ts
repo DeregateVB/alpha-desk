@@ -137,6 +137,7 @@ const HIGHLIGHT_KINDS: readonly {
     read: ({ subjectId, label }, { recruits }) =>
       recruits.pool.some(({ person }) => person.id === subjectId) ? { text: label, tone: 'up' } : null,
   },
+  { kind: 'gemShown', read: tellFoundOut('up') },
   { kind: 'talentShown', read: tellFoundOut('up') },
   { kind: 'talentFound', world: 'company', read: ({ label }) => ({ text: label, tone: 'up' }) },
   { kind: 'flawShown', read: tellFoundOut('down') },

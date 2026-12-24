@@ -2,6 +2,7 @@ import { HELPER_CARE_SPREAD, HELPER_SPREAD, HELPERS_AT_ONCE } from '../data/conf
 import { FIRST_NAMES, LAST_NAMES } from '../data/recruits'
 import { HELPER_TYPES } from '../data/startup'
 import type { GameState, StartupHelper } from '../types/game'
+import { getBornPotential, getFirstPotential } from './potential'
 import { hashText, nextUniform } from './rng'
 
 /**
@@ -38,11 +39,14 @@ function createHelper(seed: number, index: number): StartupHelper {
   const isDecent = index === hashText(`decent-${seed}`) % HELPERS_AT_ONCE
   const [least, most] = type.skill
   const luck = isDecent ? 0.8 + 0.2 * roll() : roll()
+  const skill = Math.round(least + (most - least) * luck)
+  const isFirst = index < HELPERS_AT_ONCE
   return {
     ...type,
     id,
     name,
-    skill: Math.round(least + (most - least) * luck),
+    skill,
+    potential: isFirst ? getFirstPotential({ id, skill }) : getBornPotential({ id, skill }),
     speed: type.speed * (1 + vary(HELPER_SPREAD)),
     care: type.care + Math.round(vary(HELPER_CARE_SPREAD)),
     share: Math.round(type.share * (1 + vary(HELPER_SPREAD)) * 100) / 100,
