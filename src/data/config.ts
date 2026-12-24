@@ -38,12 +38,12 @@ export const BASE_SLIPPAGE_RATE = 0.0005
 
 // Market.
 /** Pull toward what investors think a stock is worth, per year. Higher = shorter swings. */
-export const MEAN_REVERSION_PER_YEAR = 5
+export const MEAN_REVERSION_PER_YEAR = 3
 /**
  * How much of a stock's volatility is pure chance. The rest has to come from causes,
  * such as reports, events and regimes.
  */
-export const PRICE_NOISE = 0.5
+export const PRICE_NOISE = 0.1
 /** Moves are remembered for about this many days, to tell what moved a price. */
 export const PRICE_MOVES_DAYS = 60
 /** Annualised volatility of the moves that all stocks share, at beta 1. */
@@ -68,6 +68,11 @@ export const EVENT_MAX_STRENGTH = 1.5
  * a third of it is done after a tenth of the time, and the rest still trickles in.
  */
 export const EVENT_FRONT_LOAD = 3
+/**
+ * How much of its price move an event does, by whom it hits. News about one company may
+ * move its price sharply, but the whole market stays calm.
+ */
+export const EVENT_REACH_MOVE = { market: 0.4, sector: 0.6, company: 1 } as const
 /** Events cannot push revenue or margin past this many times its start, or below 1 / this. */
 export const EVENT_COMPANY_RANGE = 2
 /** Events are decided this long before they happen, so that analysts can hear of them. */
@@ -167,7 +172,7 @@ export const DESK_HURDLE_ANNUAL = 0.1
 /** The same over the time that traders look ahead. */
 export const DESK_HURDLE = (DESK_HURDLE_ANNUAL * DESK_HORIZON_DAYS) / DAYS_PER_YEAR
 /** A guess of an expected move is off by a share of this, set by skill. */
-export const DESK_JUDGMENT_SCALE = 0.6
+export const DESK_JUDGMENT_SCALE = 0.4
 /** How tempting a recent rise is. 1 = a 10% rise looks like 10% more to come. */
 export const DESK_HYPE_SCALE = 4
 /** Share of the cash outside the reserve, plus their own trades, that a new trader may invest. */
