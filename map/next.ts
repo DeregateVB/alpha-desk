@@ -20,13 +20,6 @@ export const NEXT_STEPS: readonly NextStep[] = [
     ],
   },
   {
-    title: 'The pace of the company',
-    goal: 'Nothing important is over in seconds.',
-    points: [
-      { no: '2.1', todo: 'Use the time scale that the trading firm has already.' },
-    ],
-  },
-  {
     title: 'Speed',
     goal: 'The game stays fast after months and on weak computers.',
     points: [

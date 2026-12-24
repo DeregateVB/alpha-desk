@@ -276,11 +276,11 @@ export const TALENT_CHANCE: SkillCurve = [
 
 /** Chance per market day that a manager without a big order finds customers for one. */
 export const BIG_ORDER_CHANCE: SkillCurve = [
-  [1, 0.004],
-  [20, 0.006],
-  [50, 0.009],
-  [70, 0.012],
-  [99, 0.016],
+  [1, 0.002],
+  [20, 0.003],
+  [50, 0.0045],
+  [70, 0.006],
+  [99, 0.008],
 ]
 
 /** What an extra shift makes on top, as a share of what the lines make, by the skill of the floor manager. */

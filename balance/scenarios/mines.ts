@@ -33,7 +33,7 @@ const mines = MINES.map((type) => ({
   variant: createVariant(type.id, `One of its own: ${type.name}`, ownMine(type.id)),
 }))
 const contracts = createVariant('contracts', 'Always a contract for everything', signContracts)
-const byRule = [96, USUAL_CONTRACT_LIMIT, 104].map(
+const byRule = [USUAL_CONTRACT_LIMIT - 4, USUAL_CONTRACT_LIMIT, USUAL_CONTRACT_LIMIT + 4].map(
   (limit): Variant => ({
     id: `rule-${limit}`,
     label: `Contracts by themselves, up to ${limit}% of the normal price`,
