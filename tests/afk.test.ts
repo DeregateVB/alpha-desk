@@ -134,7 +134,7 @@ describe('start and end', () => {
     expect(migrateSave(saveV4)?.afk).toEqual({ run: null, pace: {} })
     const broken = { ...createInitialState(1), afk: { run: { earned: 3, ticks: 'x' }, pace: [7] } }
     expect(migrateSave(JSON.parse(JSON.stringify(broken)))?.afk).toEqual({
-      run: { startedBy: 'player', ticks: 0, seconds: 0, earned: {} },
+      run: { ticks: 0, seconds: 0, earned: {} },
       pace: {},
     })
   })

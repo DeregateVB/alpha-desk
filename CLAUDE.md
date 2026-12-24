@@ -168,6 +168,7 @@ Engine functions are pure: they return a new state and never mutate the one they
 | `src/engine/saveStorage.ts` | Where saves are kept: in the browser, or as files of the desktop app |
 | `src/engine/saveText.ts` | A save as packed text to copy or download. `PACKED` names the format, so that another one can follow |
 | `src/engine/store.ts` | Live state, game loop, autosave, snapshots |
+| `src/engine/clock.ts`, `clock.worker.ts` | Keeps the loop going in a hidden page |
 | `src/engine/selectors.ts` | Derived values for the UI |
 | `tests/` | Vitest. `content.test.ts` checks every registry |
 | `balance/` | Balance tool for developers. Never part of the game |
@@ -377,7 +378,7 @@ Every company runs on the same model: the player's own, a subsidiary, a supplier
 **Factories.** `factory` on a company holds its sites with their teams, lines, loan and pace. Without it a company always has enough of them, so a subsidiary or a rival can get one at any time.
 
 - The player's company starts in a garage, and `openFirstHall` turns it into a factory with `foundCompany` (see "Garage and workshop"). `getMainCompany` finds it, and is null before that. Industries, sites and managers are registries in `src/data/`.
-- Its only money is the founding loan and what it saved before. Nothing goes to or from the trading firm. Losses that cash cannot cover add to the loan, so the player can always go on, or close the company and start again.
+- Its only money is the founding loan and what it saved before. Nothing goes to or from the trading firm. Losses that cash cannot cover add to the loan, so the player can always go on, or close the company and start again. The bank waives interest that nobody can pay (`payResult`). Before this, the loan of a company that stood still grew by about 15% an hour.
 - The player gets permits, builds sites, buys lines, picks the teams and sets budgets. Workers and pace are never the player's choice, because the entries of `DEPARTMENTS` decide them.
 - The manager and the key people learn (`keyPeople.ts`). They gain XP each day, and a level brings skill, a higher wage and a point. Their job is the id of their skill tree. Whoever is replaced takes it all along.
 - `factoryModifiers` of a skill step count for the plant where the person works, or for all plants if their job serves the whole company. `getPlantModifiers` combines them, `getFactoryModifiers` is the average, and nothing else may ask who learned what.
@@ -634,7 +635,7 @@ Where the next parts go:
 - `getPendingEventMove` is the hidden truth about what is still to come. Staff may only get an estimate of it.
 - `news.ts` turns events and journal entries into news. It never shows the strength, only what an analyst thinks of it. To report another `JournalKind`, add it to `NEWS_KINDS`.
 - `startEvent` starts one now, so other systems can make news too. Events drawn by chance wait in `events.upcoming` for `EVENT_LEAD_DAYS` first, and follow-ups are drawn when a story starts.
-- `record` in `journal.ts` writes down notable moments. News, missions, achievements and diaries read `state.journal`. Add a `JournalKind` for a new kind of moment. It keeps the last `JOURNAL_LENGTH` entries, so never count lifetime totals from it.
+- `record` in `journal.ts` writes down notable moments. News, missions, achievements and diaries read `state.journal`. Add a `JournalKind` for a new kind of moment. It keeps the last `JOURNAL_LENGTH` entries about the player and as many about the world, so never count lifetime totals from it.
 
 **Decisions during events.** Some large events ask the player one question per world: a falling or rising market in the firm, and more or fewer customers of the industry in the company.
 
@@ -649,22 +650,32 @@ Where the next parts go:
 
 ## Briefing
 
-- A closed game stands still, and a background tab goes on. So the briefing covers the time since the player closed the last one (`briefing.look`). It opens after `BRIEFING_MIN_DAYS`: in a new visit since that look, and in a background tab since the player left.
+- A closed game stands still, and a background tab goes on. So the briefing covers the time since the player closed the last one (`briefing.look`). It opens after `BRIEFING_MIN_DAYS`: in a new visit since that look, and in a background tab since the player left. In an open window it is ready after `BRIEFING_IDLE_SECONDS` without a click, a key or scrolling, so that nothing moves away under the first click.
 - It only reads the game. Each part is a list: `FIGURES` for the numbers and `HIGHLIGHT_KINDS` for journal entries, in order of importance. A new system adds one entry. What needs the player is no part of it (see "Overview").
-- Highlights come from the journal, which keeps `JOURNAL_LENGTH` entries. After a very long time they only cover the end of it, while figures and people cover all of it.
+- Highlights come from the journal. News about the wide world (`WORLD_KINDS`) comes dozens of times a minute, so it has a limit of its own, and what happened to the player stays for hours. A new `JournalKind` about anybody in the world goes on that list.
 - To remove it, delete the two files, `Briefing.tsx`, the slice, `hydrateBriefing`, `closeBriefing`, `offerBriefing` in `store.ts` and the `BRIEFING_...` constants.
 - Peter decided that no time passes while the game is closed. AFK mode takes that place, and its end opens the briefing.
 
+## A game that runs next to other work
+
+Peter's rule: Peter is the standard, with the game open 6 to 8 hours a day on a second monitor and few active phases. So balance everything for somebody who looks in now and then.
+
+- Without a click the game goes on as usual. A break may never ruin anybody: whatever can go wrong slowly needs people who handle it, a limit, or a sensible default. No answer of the player is always a safe answer.
+- What is offered to the player waits about half an hour (`CLIENT_STAY_DAYS`), or something as good comes again soon, such as hidden gems. A find keeps its price, so a longer wait would be a free look into the future.
+- `startClock` in `clock.ts` runs the loop with a worker, because browsers slow the timers of a hidden page down to one a minute. Measured in Chromium: a hidden page now stays within a second, and before it fell behind by up to three minutes, of which it only caught up `MAX_CATCH_UP_SECONDS`. A browser that puts a tab to sleep or closes it to save memory or energy still stops the game.
+- The `unattended` scenario plays two hours without a click.
+
 ## AFK mode
 
-- Peter's rule: the player still earns, but nothing that punishes can happen. The button starts it, and so do `AFK_IDLE_MINUTES` without a click, a key or scrolling. Only the player ends it, also after a reload.
+- Peter's rule: the player still earns, but nothing that punishes can happen. Only the player starts and ends it, also after a reload.
+- Peter's rule: it plays a secondary role. Peter has the game open 6 to 8 hours a day next to other work, and it should go on and be balanced for that. See "A game that runs next to other work".
 - `state.tick` stands still, and with it everything that waits for a tick: prices, contracts, events and other companies. So a new system is safe by default, and only what should go on needs an entry in `AFK_STEPS`.
 - `AFK_SOURCES` says what each account earns per day. Costs come off first, then `AFK_EARNING_SHARE` counts, and the result is never below 0. A new way to earn money is one entry.
 - What traders earn is their own average (`trackPace`), without losses. It moves slowly (`AFK_PACE_DAYS`), or a lucky trade just before a night away would pay for all of it. Money that the player makes by hand does not count, for the same reason.
 - Income does not grow with the money it brings, so a long absence never runs away.
 - Permits and lines come closer, but arrive only once the player is back.
 - The `afk` scenario checks that playing brings more. The firm falls further behind than the company, because its traders also grow with their money.
-- To remove it, delete `afk.ts`, `AfkPanel.tsx`, the slice, `hydrateAfk`, the two actions, the scenario, the idle check in `store.ts` and the `AFK_...` constants. `learnAtWork` and `getAverageFees` serve only this.
+- To remove it, delete `afk.ts`, `AfkPanel.tsx`, the slice, `hydrateAfk`, the two actions, the scenario and the `AFK_...` constants. `learnAtWork` and `getAverageFees` serve only this.
 - Not built yet: bonuses for AFK income (a key in `GameModifiers`), decisions that wait for the player, and automation rules that trade while away.
 
 ## News analysts
@@ -1095,7 +1106,7 @@ Everything can be switched off without deleting it, to test the balance or becau
 - There is one game. Vercel builds `main` for the browser, and `desktop/` puts the same `dist` into an Electron window. Never write a feature for only one of them.
 - `window.alphaDeskApp` is all that the app offers the game, and `preload.cjs` is its only source. It holds `saves` for now. Everything else must work without it. More of it, such as Steam achievements, would be one entry there and one place in `src/` that reads it.
 - Electron, because it is the only one that lets a minimized or covered window run at full speed on Windows (`backgroundThrottling: false`). Tauri has no such switch there. `desktop/check.js` tests this with the packaged app.
-- The page therefore never counts as hidden in the app, so `visibilitychange` does not tell when the player looks away. AFK mode does not need it.
+- The page therefore never counts as hidden in the app, so `visibilitychange` does not tell when the player looks away. The briefing goes by the last click instead.
 - A save in the app is a file in `%APPDATA%/Alpha Desk/saves`. The one from before the last start is next to it, as `.previous`.
 - The window behind `Save / Load` (`SaveWindow.tsx`) moves a game between the two, as a text file or as text to copy. They are separate copies after that.
 - The version in the header and its time come from git (`buildInfo.js`): every merge to `main` raises the number by one, so never raise it by hand. That needs the whole history, which `VERCEL_DEEP_CLONE` on Vercel and `fetch-depth: 0` in the workflow bring. Without it only the time shows.

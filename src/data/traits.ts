@@ -30,7 +30,7 @@ export const TRAIT_RARITIES: Readonly<Record<TraitRarity, RarityInfo>> = {
   flaw: { name: 'Flaw', weight: 22, hireCostMult: 0.75, stayMult: 1, isNews: false, hideChance: 0.6, worth: -1 },
   common: { name: 'Common', weight: 68, hireCostMult: 1.1, stayMult: 1, isNews: false, hideChance: 0.3, worth: 0.3 },
   rare: { name: 'Rare', weight: 9, hireCostMult: 1.8, stayMult: 1.5, isNews: false, hideChance: 0.35, worth: 1 },
-  legendary: { name: 'Legendary', weight: 1, hireCostMult: 4, stayMult: 5, isNews: true, hideChance: 0.5, worth: 2 },
+  legendary: { name: 'Legendary', weight: 1, hireCostMult: 4, stayMult: 10, isNews: true, hideChance: 0.5, worth: 2 },
   // Peter's idea: blessed by a god or a king. Nobody tells you, because nobody would believe it.
   mythical: { name: 'Blessing', weight: 0.08, hireCostMult: 1, stayMult: 1, isNews: false, hideChance: 1, worth: 3 },
 }

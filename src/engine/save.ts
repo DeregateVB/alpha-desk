@@ -13,7 +13,6 @@ import {
   FUND_REPORTS_KEPT,
   DEV_GAME_SPEEDS,
   HISTORY_LENGTH,
-  JOURNAL_LENGTH,
   MAX_AUTOMATION_RULES,
   MAX_QUALITY,
   MAX_SKILL,
@@ -177,6 +176,7 @@ import { getEventDefinition, isValidTarget } from './events'
 import { createFactory, getBranches } from './factory'
 import { CEO_ROLE } from './management'
 import { cleanItems, FEAT_IDS } from './items'
+import { trimJournal } from './journal'
 import { MANAGER_SLOT } from './keyPeople'
 import { catchUp } from './firmPath'
 import { createMind } from './minds'
@@ -1654,8 +1654,8 @@ function hydrateTips(
 
 /** Kinds from a removed feature stay: readers pick the kinds they know. */
 function hydrateJournal(raw: unknown): JournalEntry[] {
-  return (Array.isArray(raw) ? raw : [])
-    .flatMap((entry): JournalEntry[] => {
+  return trimJournal(
+    (Array.isArray(raw) ? raw : []).flatMap((entry): JournalEntry[] => {
       const { tick, kind, subjectId, label, targetId } = toRecord(entry)
       if (typeof kind !== 'string' || typeof subjectId !== 'string') return []
       return [
@@ -1667,8 +1667,8 @@ function hydrateJournal(raw: unknown): JournalEntry[] {
           targetId: typeof targetId === 'string' ? targetId : null,
         },
       ]
-    })
-    .slice(0, JOURNAL_LENGTH)
+    }),
+  )
 }
 
 /**
@@ -1875,7 +1875,6 @@ function hydrateAfk(raw: unknown): AfkState {
   return {
     run: isRecord(run)
       ? {
-          startedBy: run.startedBy === 'idle' ? 'idle' : 'player',
           ticks: Math.floor(toNumber(run.ticks, 0, 0)),
           seconds: toNumber(run.seconds, 0, 0),
           earned: Object.fromEntries(

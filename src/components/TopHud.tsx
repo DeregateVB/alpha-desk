@@ -34,17 +34,6 @@ export function TopHud({ snapshot, worlds, world, onOpenWorld, onOpenWiki }: Top
   const [isSavesOpen, setSavesOpen] = useState(false)
   const Stats = STATS[world]
 
-  const afkButton = !state.afk.run && (
-    <button
-      type="button"
-      onClick={() => gameStore.dispatch((s) => startAfk(s))}
-      className={BUTTON}
-      {...topicHint('afk')}
-    >
-      AFK
-    </button>
-  )
-
   return (
     <header className="border-b border-line bg-panel">
       <div className={`mx-auto flex flex-wrap items-center gap-x-2 gap-y-2 px-4 py-2 sm:gap-x-3 xl:gap-x-5 min-[1600px]:gap-x-8 min-[1600px]:py-3.5 ${PAGE_WIDTH}`}>
@@ -93,10 +82,8 @@ export function TopHud({ snapshot, worlds, world, onOpenWorld, onOpenWiki }: Top
               </button>
             ))}
           </div>
-          <div className="max-sm:hidden">{afkButton}</div>
           <Menu label="Menu" isAlarmed={saveStatus === 'failed'}>
             <div className="sm:hidden"><BuildLabel /></div>
-            <div className="grid sm:hidden">{afkButton}</div>
             {onOpenWiki && (
               <button type="button" onClick={onOpenWiki} className={BUTTON} {...hint('Explains everything in the game')}>
                 Wiki
@@ -113,6 +100,11 @@ export function TopHud({ snapshot, worlds, world, onOpenWorld, onOpenWiki }: Top
             >
               {saveStatus === 'failed' ? 'Save failed' : 'Save / Load'}
             </button>
+            {!state.afk.run && (
+              <button type="button" onClick={() => gameStore.dispatch(startAfk)} className={BUTTON} {...topicHint('afk')}>
+                AFK mode
+              </button>
+            )}
             <ResetButton />
           </Menu>
         </div>

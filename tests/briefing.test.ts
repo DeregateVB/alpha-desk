@@ -1,6 +1,6 @@
 import { hireModel } from '../balance/grades'
 import { describe, expect, it } from 'vitest'
-import { NEEDS_SHOWN, BRIEFING_HIGHLIGHTS, BRIEFING_MIN_DAYS } from '../src/data/config'
+import { JOURNAL_LENGTH, NEEDS_SHOWN, BRIEFING_HIGHLIGHTS, BRIEFING_MIN_DAYS } from '../src/data/config'
 import type { WorldId } from '../src/data/tabs'
 import { closeBriefing, fireStaff, foundCompany } from '../src/engine/actions'
 import { offerBriefing } from '../src/engine/briefing'
@@ -95,7 +95,7 @@ describe('what it says', () => {
     const old = record(game, { kind: 'burnedOut', subjectId: 'a', label: 'Old' })
     let state: GameState = { ...old, tick: old.tick + 1 }
     state = record(state, { kind: 'report', subjectId: 'strong', label: 'Strong report', targetId: 'nobody-holds-this' })
-    for (const id of ['b', 'c', 'd', 'e']) {
+    for (const id of ['b', 'c', 'd', 'e', 'f', 'g']) {
       state = record(state, { kind: 'burnedOut', subjectId: id, label: id })
     }
     state = record(state, { kind: 'stakeLost', subjectId: 'x', label: 'X went bankrupt' })
@@ -103,6 +103,22 @@ describe('what it says', () => {
     expect(highlights).toHaveLength(BRIEFING_HIGHLIGHTS)
     expect(highlights[0]?.text).toBe('X went bankrupt')
     expect(highlights.some(({ text }) => text.includes('Old') || text.includes('report'))).toBe(false)
+  })
+
+  it('still knows after hours of news from everywhere what happened to the player', () => {
+    let state = record({ ...game, tick: game.tick + 1 }, { kind: 'burnedOut', subjectId: 'a', label: 'Alva' })
+    for (let i = 0; i < JOURNAL_LENGTH * 3; i++) {
+      state = record(state, { kind: 'report', subjectId: 'strong', label: 'Strong report', targetId: `stock-${i}` })
+    }
+    expect(state.journal.filter(({ kind }) => kind === 'report')).toHaveLength(JOURNAL_LENGTH)
+    expect(view(state).highlights.map(({ text }) => text)).toContain('Alva burned out')
+    const loaded = migrateSave(JSON.parse(JSON.stringify(state)))
+    expect(loaded?.journal).toEqual(state.journal)
+  })
+
+  it('says when the fund had to close', () => {
+    const closed = record({ ...game, tick: game.tick + 1 }, { kind: 'fundClosed', subjectId: 'fund', label: 'Test Fund closed' })
+    expect(view(closed).highlights).toMatchObject([{ text: 'Test Fund closed', tone: 'down' }])
   })
 
   it('speaks about one world', () => {

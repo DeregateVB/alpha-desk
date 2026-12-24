@@ -177,6 +177,7 @@ export const COMPANY = {
   loan: {
     title: 'Loan of the company',
     short: 'The bank pays for the first hall. What the company cannot pay is added to the loan, so it never just stops.',
+    more: ['The bank waives interest that the company cannot pay, so a loan never grows by itself.'],
     sums: [`The interest is ${formatShareRate(LOAN_INTEREST_ANNUAL)} ${PER_LONG}.`],
     tab: 'factory',
     page: 'money',

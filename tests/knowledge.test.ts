@@ -90,7 +90,7 @@ test('what a contact takes off shows in the trade, and the books agree', () => {
 })
 
 test('people keep learning in AFK mode, and a save drops industries that are gone', () => {
-  const away = runDays(unwrap(startAfk(start(energy), 'player')), 5)
+  const away = runDays(unwrap(startAfk(start(energy))), 5)
   expect(away.knowledge[model.id]?.Energy).toBe(5)
   const raw = JSON.parse(JSON.stringify(start(energy, 7)))
   raw.knowledge[model.id].Whaling = 9
