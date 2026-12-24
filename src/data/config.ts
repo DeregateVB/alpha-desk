@@ -396,7 +396,7 @@ export const WANTED_STRENGTH = 0.3
 /** What a wanted level adds to the price, as a share of the usual profit margin. */
 export const QUALITY_PRICE = 0.1
 /** Days that buyers and prices take to follow a change of what is on sale. */
-export const QUALITY_DELAY_DAYS = 100
+export const QUALITY_DELAY_DAYS = lasts('short', 1.5)
 /** Most of a good that companies buy. The rest goes to people, who all want something else. */
 export const MAX_BUSINESS_DEMAND = 0.7
 
@@ -429,7 +429,7 @@ export const MARKETING_SHARE = 0.1
 /** What an owner can pick. 1 = usual. */
 export const MARKETING_EFFORTS: readonly number[] = [0, 0.5, 1, 1.5, 2, 3]
 /** Days between two decisions of a leader about marketing. */
-export const MARKETING_PLAN_DAYS = 63
+export const MARKETING_PLAN_DAYS = lasts('short')
 
 // Research. Its costs are counted in years of what is usual for the size of a company.
 /** What companies usually spend on research, as a share of their normal profit. */
@@ -444,8 +444,8 @@ export const RESEARCH_MIN_SHARE = 0.2
 /** A company ten times as large pays this much more for each level, for its size. */
 export const RESEARCH_SIZE_COST = 0.1
 /** Days between two decisions of the officer, and between two of the owner about the effort. */
-export const RESEARCH_INTERVAL_DAYS = 10
-export const RESEARCH_PLAN_DAYS = 21
+export const RESEARCH_INTERVAL_DAYS = lasts('moment', 1.5)
+export const RESEARCH_PLAN_DAYS = lasts('short', 0.35)
 /** What the player can pick. 1 = usual. */
 export const RESEARCH_EFFORTS: readonly number[] = [0, 0.5, 1, 1.5, 2, 3]
 /** How far ahead an officer counts what a new level brings. */
@@ -500,7 +500,7 @@ export const LEADER_SKILL_MEAN = 50
 export const LEADER_SKILL_SPREAD = 20
 
 // Reports and investors.
-export const REPORT_INTERVAL_DAYS = 63
+export const REPORT_INTERVAL_DAYS = lasts('short')
 /** Investors expect growth to go on for this many years. That is often too hopeful. */
 export const GROWTH_HOPE_YEARS = 0.4
 /** Growth beyond this looks like a one-time thing to them. */
@@ -510,13 +510,13 @@ export const REPORT_NEWS_SIZE = 0.12
 
 // Officers.
 /** Days between two decisions of a department. */
-export const HIRING_INTERVAL_DAYS = 5
-export const TRAINING_INTERVAL_DAYS = 10
+export const HIRING_INTERVAL_DAYS = lasts('moment')
+export const TRAINING_INTERVAL_DAYS = lasts('moment', 1.5)
 /** Sizes of the changes that a hiring officer considers, as shares of all workers. */
 export const HIRING_STEPS: readonly number[] = [0.01, 0.03, 0.1, 0.25]
 /** How far ahead an officer counts what a change brings. */
-export const HIRING_HORIZON_DAYS = 120
-export const TRAINING_HORIZON_DAYS = 504
+export const HIRING_HORIZON_DAYS = lasts('short', 2)
+export const TRAINING_HORIZON_DAYS = lasts('medium', 0.8)
 /** One-time costs per person, as shares of their yearly wage. */
 export const HIRE_COST = 0.03
 export const SEVERANCE_COST = 0.06
@@ -560,11 +560,11 @@ export const LINE_PACES: readonly number[] = [0.25, 0.5, 0.75, 1, 1.25, 1.5]
 export const TRUCK_COST_ANNUAL = 100_000
 /** Price of a truck without a contract. 1 = the normal price of transport. */
 export const SPOT_FREIGHT_PRICE = 1.15
-export const LOGISTICS_INTERVAL_DAYS = 5
+export const LOGISTICS_INTERVAL_DAYS = lasts('moment')
 /** Sizes of the contracts that an officer considers, as shares of all trucks needed. */
 export const FREIGHT_BOOKING_STEPS: readonly number[] = [0.1, 0.25, 0.5, 1]
 /** How long an unusual price of transport usually lasts. */
-export const FREIGHT_PRICE_MEMORY_DAYS = 90
+export const FREIGHT_PRICE_MEMORY_DAYS = lasts('short', 1.5)
 /** How easy a contract is to misjudge, as a share of what it costs. */
 export const FREIGHT_RISK = 0.4
 /** What an own truck costs once. */
@@ -606,8 +606,8 @@ export const MOOD_FROM_LEADER = 0.12
 export const MOOD_FROM_OVERTIME = 0.5
 export const MOOD_FROM_SHORTAGE = 0.4
 /** Days until mood and cleanliness have moved most of the way to where they are going. */
-export const MOOD_DAYS = 40
-export const CLEANLINESS_DAYS = 15
+export const MOOD_DAYS = lasts('short', 0.7)
+export const CLEANLINESS_DAYS = lasts('moment', 2.5)
 /** Share of the workers who quit per year in the best mood, and what the worst adds. */
 export const QUIT_RATE_MIN = 0.02
 export const QUIT_RATE_UNHAPPY = 0.5
@@ -616,16 +616,16 @@ export const CLEANER_AREA = 1_000
 export const CLEANER_WAGE_ANNUAL = 30_000
 /** How much more upkeep a line needs in a place that nobody cleans. */
 export const DIRT_WEAR = 0.5
-export const CLEANING_INTERVAL_DAYS = 10
+export const CLEANING_INTERVAL_DAYS = lasts('moment', 1.5)
 /** Changes that an officer considers, as shares of the cleaners needed. */
 export const CLEANING_STEPS: readonly number[] = [0.1, 0.3, 1]
 /** Upkeep of a line rises with its pace to this power, because it wears out faster. */
 export const PACE_WEAR = 3
-export const PRODUCTION_INTERVAL_DAYS = 5
+export const PRODUCTION_INTERVAL_DAYS = lasts('moment')
 /** Big orders. Offers that a manager compares at once, and what these can be like. */
 export const BIG_ORDER_OFFERS = 3
 /** Time to make one. */
-export const BIG_ORDER_DAYS: readonly number[] = [30, 60, 90]
+export const BIG_ORDER_DAYS: readonly number[] = [lasts('short'), lasts('short', 2), lasts('short', 3)]
 /** Size, as a share of what the plant usually sells in that time. */
 export const BIG_ORDER_SIZES: readonly number[] = [0.1, 0.25, 0.5, 0.8]
 /** Whoever buys a lot wants it cheaper. This is how much of the usual margin is left, at least and at most. */
@@ -637,7 +637,7 @@ export const BIG_ORDER_APPEAL = 0.1
 /** Finished ones that the player can still look at. */
 export const BIG_ORDER_LOG = 8
 /** How often a floor manager thinks about an extra shift while there is a big order. */
-export const SHIFT_REVIEW_DAYS = 5
+export const SHIFT_REVIEW_DAYS = lasts('moment')
 /** How much of a full extra shift managers count on when they agree on an order. The floor manager decides. */
 export const SHIFT_RELIANCE = 0.6
 /** Extra wages, as a share of the price of what the shift makes. */
@@ -659,7 +659,7 @@ export const LEADER_REACH = 0.85
 /** The same again for each further plant there that they look after. */
 export const LEADER_STRETCH = 0.85
 /** How often the leader of a region looks for people to hire. */
-export const LEADER_REVIEW_DAYS = 30
+export const LEADER_REVIEW_DAYS = lasts('short', 0.5)
 /** Lines that a leader thinks about buying at once, and the years in which they should pay off. */
 export const LEADER_LINE_STEPS: readonly number[] = [1, 2, 5, 10, 20]
 /** The same for sections of a site. */
@@ -687,7 +687,7 @@ export const DECENT_LIMIT = 66
 /** How far the skill of people in a factory can still grow. Like for recruits, the levels can bring that much. */
 export const KEY_GROWTH = { min: 6, max: 38 } as const
 /** How long someone who is only passing through looks for a job in a factory. */
-export const VISITOR_STAY_DAYS = 480
+export const VISITOR_STAY_DAYS = lasts('medium')
 /** Talents among the workers. How many can wait for a job at once. The oldest one makes room. */
 export const TALENT_ROOM = 4
 /** With this many workers a talent is found half as often as among very many. */
@@ -699,7 +699,7 @@ export const TALENT_SKILL_SPREAD = 14
 /** What they ask for, as a share of the usual wage for their skill. */
 export const TALENT_WAGE = 0.6
 /** Heads of subsidiaries who help another company of the group: how long they stay. */
-export const VISIT_DAYS = 60
+export const VISIT_DAYS = lasts('short')
 /** What the best head of production takes off the costs, as a share. */
 export const VISIT_COSTS = 0.025
 /** How much more growth a company can take with the best head of staff. 0.4 = 40%. */
@@ -779,7 +779,7 @@ export const TAKEOVER_PREMIUM = 1.25
 /** Companies that the player can pick from, for suppliers and for rivals. */
 export const TAKEOVER_CHOICES = 6
 /** How often a CEO thinks about the team, and how many people they meet for each job. */
-export const TEAM_REVIEW_DAYS = 84
+export const TEAM_REVIEW_DAYS = lasts('short', 1.5)
 export const TEAM_APPLICANTS = 5
 export const APPLICANT_SKILL = { mean: 45, spread: 18 } as const
 /** The wage of a manager in a subsidiary. It rises by this power of e per point of skill. */
@@ -789,7 +789,7 @@ export const CEO_WAGE = 2
 /** What an owner can give a subsidiary on top, as a share of its sales per year. */
 export const EXTRA_MONEY_SHARES: readonly number[] = [0, 0.005, 0.01, 0.02, 0.04]
 /** Days between two times that a CEO spends it. */
-export const EXTRA_MONEY_DAYS = 42
+export const EXTRA_MONEY_DAYS = lasts('short', 0.7)
 /** The most that trained workers save, as a share of all costs. */
 export const KNOW_HOW_SAVING = 0.08
 /** Half of that takes this much well spent money, as a share of the costs of a year. */
@@ -802,14 +802,14 @@ export const SHOW_OFF_APPEAL = 2.5
 export const TEAM_GROWTH_YEARS = 3
 
 // Raw materials.
-export const CONTRACT_DAYS = 252
+export const CONTRACT_DAYS = lasts('medium')
 /**
  * Contracts get signed by themselves when they cost at most this many percent of the normal price.
  * An unusual price passes, so the time to sign is while a material is cheap. Comparing with the
  * price of today does the opposite, and lost money in every test. Lower waits for bargains, and
  * higher buys safety.
  */
-export const USUAL_CONTRACT_LIMIT = 100
+export const USUAL_CONTRACT_LIMIT = 96
 export const CONTRACT_LIMITS = { min: 50, max: 200 } as const
 /** Suppliers that offer a contract for each material. */
 export const CONTRACT_OFFERS = 3
@@ -854,7 +854,7 @@ export const SCOUT_INTERVAL_DAYS = 189
 /** Companies that one analyst gets to look at in that time. */
 export const SCOUT_SAMPLE = 15
 /** How long the owners wait for an answer. */
-export const FIND_OPEN_DAYS = 126
+export const FIND_OPEN_DAYS = lasts('medium')
 /** How far ahead an analyst thinks. */
 export const SCOUT_HORIZON_YEARS = 3
 /** A find must promise this much in that time, or the analyst says nothing. 0.2 = 20%. */
