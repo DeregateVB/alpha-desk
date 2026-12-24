@@ -1,14 +1,16 @@
 import { DESK_HORIZON_DAYS, DESK_HURDLE } from '../data/config'
 import { LEANING_WORDS } from '../data/wishes'
-import type { DeskPosition, DeskTrade, TradeThought } from '../types/game'
-import { HYPE, RUMOUR } from './desk'
+import type { AssetId, DeskPosition, DeskTrade, GameState, TradeThought } from '../types/game'
+import { FIRM_ID } from './accounts'
+import { getThoughts, getTraderStyle, HYPE, RUMOUR } from './desk'
+import { getMarket } from './listings'
 import { getMoveLabel } from './moves'
 import { SIGNALS } from './signals'
 
 /**
  * Tells why a trade was made, from what was noted at that moment. Nothing here is made up
- * afterwards. What nobody can know yet stays out of an open trade: a report that is still
- * to come, how much each thing counts, and how far off the trader is.
+ * afterwards. What nobody can know yet stays out of an open trade: how much each thing
+ * counts, what the trader overlooks, and how far off they are.
  */
 
 type Side = 'buy' | 'sell'
@@ -42,10 +44,46 @@ const TRAPS: Readonly<Record<string, Record<Side, string>>> = {
   [RUMOUR]: { buy: 'A story that was not true', sell: 'A story that was not true' },
 }
 
+type Moves = Readonly<Record<string, number>>
+
+/** How sure someone says they are, the surest first. */
+const SURENESS: readonly { from: number; text: string }[] = [
+  { from: 0.8, text: 'Completely sure' },
+  { from: 0.62, text: 'Fairly sure' },
+  { from: 0.45, text: 'Has doubts' },
+  { from: 0, text: 'More of a guess' },
+]
+/** Someone who feels this much surer than they should be overrates themselves. */
+const MUCH_TOO_SURE = 0.25
+
+const describeSureness = ({ sure = 0, knows = 0 }: TradeThought, isOver: boolean): string => {
+  const word = SURENESS.find(({ from }) => sure >= from)?.text ?? ''
+  return isOver && sure - knows >= MUCH_TOO_SURE ? `${word}, but knew little about it` : word
+}
+
+const describe = (id: string, change: number): string => {
+  const signal = SIGNALS.find((s) => s.id === id)
+  return (change > 0 ? signal?.buyReason : signal?.sellReason) ?? ''
+}
+
+/** What was there to see but never came to their mind, the largest first. */
+const findMissed = ({ signals, read }: TradeThought): StoryPart[] =>
+  Object.entries(signals)
+    .filter(([id, move]) => read && !(id in read) && Math.abs(move) >= JUDGED_RIGHT && describe(id, move))
+    .sort(([, a], [, b]) => Math.abs(b) - Math.abs(a))
+    .slice(0, SHOWN_PARTS)
+    .map(([id, move]) => ({ text: describe(id, move), change: move }))
+
+/** What they took for more or less than it was, because they stopped at the first thought. */
+const findMisread = ({ signals, read = {} }: TradeThought): StoryPart[] =>
+  Object.entries(read)
+    .filter(([id, move]) => Math.abs(move - (signals[id] ?? 0)) >= JUDGED_RIGHT && describe(id, move))
+    .map(([id, move]) => ({ text: `${describe(id, move)}, taken for`, change: move }))
+
 /** The signals that speak for a higher price (`sign` 1) or a lower one, the strongest first. */
-const readSignals = ({ signals }: TradeThought, sign: number, isOver: boolean): StoryPart[] =>
-  SIGNALS.filter(({ isSecret }) => isOver || !isSecret)
-    .map((signal) => ({ signal, change: signals[signal.id] ?? 0 }))
+const readSignals = (moves: Moves, sign: number, isOver: boolean, isOwnView: boolean): StoryPart[] =>
+  SIGNALS.filter(({ isSecret }) => isOver || isOwnView || !isSecret)
+    .map((signal) => ({ signal, change: moves[signal.id] ?? 0 }))
     .filter(({ change }) => change * sign >= MIN_SHOWN)
     .sort((a, b) => (b.change - a.change) * sign)
     .slice(0, SHOWN_PARTS)
@@ -54,8 +92,10 @@ const readSignals = ({ signals }: TradeThought, sign: number, isOver: boolean): 
 /** `isOver`: the player may now hear what the trader could not know, and how far off they were. */
 function tell(thought: TradeThought, side: Side, isOver: boolean): StoryLine[] {
   const sign = side === 'buy' ? 1 : -1
-  const saw = readSignals(thought, sign, isOver)
-  const against = readSignals(thought, -sign, isOver)
+  // What they saw themselves, and afterwards what was really there.
+  const moves = isOver ? thought.signals : (thought.read ?? thought.signals)
+  const saw = readSignals(moves, sign, isOver, thought.read !== undefined)
+  const against = readSignals(moves, -sign, isOver, thought.read !== undefined)
   const trap = thought.trap === null ? undefined : TRAPS[thought.trap]?.[side]
   const isTrapped = trap && Math.abs(thought.tempted) >= MIN_SHOWN && (isOver || thought.trap !== RUMOUR)
   const isOff = Math.abs(thought.believed - thought.expected) >= JUDGED_RIGHT
@@ -65,9 +105,12 @@ function tell(thought: TradeThought, side: Side, isOver: boolean): StoryLine[] {
   return [
     { label: 'Spoke for it', parts: saw.length > 0 ? saw : [{ text: isOver ? 'Nothing' : 'Little that anyone could see', change: null }] },
     { label: 'Spoke against it', parts: against },
+    { label: 'Never thought of', parts: isOver ? findMissed(thought) : [] },
+    { label: 'Thought too simply', parts: isOver ? findMisread(thought) : [] },
     { label: 'Fell for', parts: isTrapped ? [{ text: trap, change: thought.tempted }] : [] },
     { label: 'What decided it', parts: nature ? [{ text: nature, change: null }] : [] },
     { label: 'Expected', parts: [{ text: isTooLittle ? 'Too little to keep it' : '', change: thought.believed }] },
+    { label: 'How sure', parts: thought.sure === undefined ? [] : [{ text: describeSureness(thought, isOver), change: null }] },
     {
       label: 'Really likely then',
       parts: isOver ? [{ text: isOff ? '' : 'They judged it well', change: thought.expected }] : [],
@@ -108,6 +151,36 @@ const tellPurchase = (thought: TradeThought): TradeStory => ({
 
 export const getPositionStory = ({ thought }: DeskPosition): TradeStory | null =>
   thought ? tellPurchase(thought) : null
+
+export interface OpinionView {
+  traderId: string
+  name: string
+  style: string
+  /** What they would put into it, in dollars. 0 if they would not buy it. */
+  wants: number
+  lines: readonly StoryLine[]
+}
+
+/** Nothing has happened yet, so it is told as it is now. */
+const NOW: Readonly<Record<string, string>> = {
+  'Spoke for it': 'Speaks for it',
+  'Spoke against it': 'Speaks against it',
+  'Fell for': 'Impressed by',
+  Expected: 'Expects',
+}
+
+/** What the traders of the firm think of an asset now, side by side. */
+export const getOpinionViews = (state: GameState, assetId: AssetId): OpinionView[] => {
+  const def = getMarket(state).byId.get(assetId)
+  if (!def) return []
+  return getThoughts(state, FIRM_ID, def).map(({ trader, thought, wants }) => ({
+    traderId: trader.id,
+    name: trader.name,
+    style: getTraderStyle(trader).name,
+    wants,
+    lines: tell(thought, 'buy', false).map((line) => ({ ...line, label: NOW[line.label] ?? line.label })),
+  }))
+}
 
 /** For how long traders look ahead. */
 export const STORY_DAYS = DESK_HORIZON_DAYS

@@ -1,4 +1,4 @@
-import { STORY_DAYS, type StoryPart, type TradeStory as Story } from '../engine/tradeStory'
+import { STORY_DAYS, type StoryLine, type StoryPart, type TradeStory as Story } from '../engine/tradeStory'
 import { formatDays, formatPercent, formatSigned } from './format'
 
 /** What a trader saw, expected and got wrong. */
@@ -9,25 +9,31 @@ export function TradeStory({ story: { verdict, chapters } }: { story: Story }) {
       {chapters.map(({ title, lines }) => (
         <div key={title}>
           <h4 className="text-text">{title}</h4>
-          <dl className="text-muted">
-            {lines.map(({ label, parts }) => (
-              <div key={label}>
-                <dt className="inline">{label}: </dt>
-                <dd className="inline">
-                  {parts.map((part, i) => (
-                    <span key={part.text}>
-                      {i > 0 && ', '}
-                      <Part {...part} />
-                    </span>
-                  ))}
-                </dd>
-              </div>
-            ))}
-          </dl>
+          <StoryLines lines={lines} />
         </div>
       ))}
       <p className="text-muted">Moves are over the next {formatDays(STORY_DAYS)}.</p>
     </div>
+  )
+}
+
+export function StoryLines({ lines }: { lines: readonly StoryLine[] }) {
+  return (
+    <dl className="text-muted">
+      {lines.map(({ label, parts }) => (
+        <div key={label}>
+          <dt className="inline">{label}: </dt>
+          <dd className="inline">
+            {parts.map((part, i) => (
+              <span key={part.text}>
+                {i > 0 && ', '}
+                <Part {...part} />
+              </span>
+            ))}
+          </dd>
+        </div>
+      ))}
+    </dl>
   )
 }
 

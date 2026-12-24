@@ -615,21 +615,27 @@ function hydrateProof(raw: unknown, tick: number, staff: readonly StaffMember[])
 
 /** Null if it is not complete, because half a thought would tell something wrong. */
 function hydrateThought(raw: unknown): TradeThought | null {
-  const { price, signals, expected, believed, tempted, trap, nature } = toRecord(raw)
+  const { price, signals, expected, believed, tempted, trap, nature, read, knows, sure } = toRecord(raw)
   const numbers = [price, expected, believed, tempted].map((value) => toNumber(value, NaN))
   const [at, truth, guess, fooled] = numbers
   if (at === undefined || truth === undefined || guess === undefined || fooled === undefined) return null
   if (!numbers.every(Number.isFinite)) return null
-  const known = Object.entries(toRecord(signals)).flatMap(([id, move]) =>
-    typeof move === 'number' && Number.isFinite(move) ? [[id, move] as const] : [],
-  )
+  const readMoves = (moves: unknown) =>
+    Object.fromEntries(
+      Object.entries(toRecord(moves)).filter((entry): entry is [string, number] => Number.isFinite(entry[1])),
+    )
   return {
     price: at,
-    signals: Object.fromEntries(known),
+    signals: readMoves(signals),
     expected: truth,
     believed: guess,
     tempted: fooled,
     trap: typeof trap === 'string' ? trap : null,
+    ...(typeof read === 'object' && read !== null && {
+      read: readMoves(read),
+      knows: Math.min(1, toNumber(knows, 0, 0)),
+      sure: Math.min(1, toNumber(sure, 0, 0)),
+    }),
     ...(typeof nature === 'string' && nature in LEANING_WORDS && { nature: nature as keyof typeof LEANING_WORDS }),
   }
 }

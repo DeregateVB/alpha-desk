@@ -1943,6 +1943,11 @@ export interface TradeThought {
   /** The part of that which a trap made them believe, and which one. 0 without. */
   tempted: number
   trap: string | null
+  /** What they took each signal for. One that never came to their mind is missing. */
+  read?: Readonly<Record<string, number>>
+  /** From 0 to 1: how much of it they really understood, and how much they thought they did. */
+  knows?: number
+  sure?: number
   /** What decided it if it was their nature and not what they expected. */
   nature?: LeaningId
 }
