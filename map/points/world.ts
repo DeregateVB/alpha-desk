@@ -56,6 +56,7 @@ export const WORLD_POINTS: readonly MapPoint[] = [
   { no: '4.5.2', name: 'Takeovers of stocks your firm holds', is: 'game', wish: true, text: 'The company pays the firm the normal market price. Peter chose to keep it so.' },
   { no: '4.5.3', name: 'Analysts help the company', is: 'idea', text: 'They warn of a supplier in trouble, or find someone to take over.' },
   { no: '4.5.4', name: 'A scandal hurts both sides', is: 'idea', text: 'And a good name on one side opens doors on the other.' },
+  { no: '4.5.5', name: 'No cheating', is: 'game', wish: true, text: 'Your traders treat the stock of your own company like that of a stranger. They buy it only if it is worth it.' },
 
   { no: '4.6', name: 'Time', is: 'game', wish: true, text: 'The game runs in real time and never shows a calendar.' },
   { no: '4.6.1', name: 'Only while it is open', is: 'game', wish: true, text: 'A closed game stands still.' },
