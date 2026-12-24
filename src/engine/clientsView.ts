@@ -1,7 +1,7 @@
 import { TICKS_PER_DAY } from '../data/config'
 import { CLIENT_TYPES_BY_ID } from '../data/clients'
 import type { ClientJob, ClientOffer, GameState, StaffMember } from '../types/game'
-import { FIRM_ID, getClientAccountId } from './accounts'
+import { getClientAccountId } from './accounts'
 import {
   canServe,
   getClientAssignment,
@@ -138,6 +138,6 @@ export function getClientsView(state: GameState): ClientsView | null {
     disappointed: clients.disappointed,
     earned: clients.earned,
     nextInDays: daysUntil(clients.nextArrivalTick),
-    hasTrader: state.staff.some(({ role, accountId }) => role === 'trader' && accountId === FIRM_ID),
+    hasTrader: state.staff.some(canServe),
   }
 }

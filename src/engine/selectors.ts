@@ -109,6 +109,7 @@ import { getUpkeepBreakdown, type UpkeepBreakdown } from './upkeep'
 import { getAccountWorth } from './worth'
 import { onlyOn } from './switches'
 import { getKnownTraits, getPossibleTraits, type Born } from './traits'
+import { canDo } from './staffTasks'
 import { TRAIT_RARITIES } from '../data/traits'
 import { ABILITIES } from '../data/abilities'
 import { RARITIES } from '../data/rarities'
@@ -935,7 +936,7 @@ function getGrowthView({ staff }: GameState, member: StaffMember): GrowthView {
 }
 
 function getStaffView(state: GameState, member: StaffMember): StaffView {
-  const desk = member.role === 'trader' ? getTraderDeskView(state, member) : null
+  const desk = canDo(member, 'trade') ? getTraderDeskView(state, member) : null
   const archetype = ARCHETYPES_BY_ID.get(member.archetypeId)
   const { record } = member
   const netAlpha = record.grossAlpha - record.tradingCosts

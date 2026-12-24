@@ -37,6 +37,7 @@ import { canScout } from './scouting'
 import { getHype, getOutlooks, SIGNALS, type Outlook } from './signals'
 import { covers, getEffectiveness, isWorking } from './staffMember'
 import { getRoundTripCosts } from './trading'
+import { canDo } from './staffTasks'
 
 /**
  * What people work on: one stock, one industry or the whole market. They choose it
@@ -122,16 +123,16 @@ const trader: FocusJudge = {
 const analyst: FocusJudge = {
   getStake: ({ state }, { accountId }) =>
     state.staff
-      .filter((m) => m.role === 'trader' && m.accountId === accountId)
+      .filter((m) => canDo(m, 'trade') && m.accountId === accountId)
       .reduce((sum, m) => sum + getTraderBudget(state, m).limit, 0),
   getAppeal: ({ state }, member, stake) => {
     const mine = getResearchStrength(member)
     const others = state.staff
-      .filter((m) => m.role === 'analyst' && m.accountId === member.accountId && m.id !== member.id)
+      .filter((m) => canDo(m, 'advise') && m.accountId === member.accountId && m.id !== member.id)
       .map((m) => ({ assignment: m.assignment, strength: getResearchStrength(m) }))
     let chances = canScout(member) ? FOCUS_SCOUTING * stake : 0
     for (const m of state.staff) {
-      if (m.role !== 'trader' || m.accountId !== member.accountId) continue
+      if (!canDo(m, 'trade') || m.accountId !== member.accountId) continue
       const covered = getCovered(state, m.assignment)
       let help = 0
       for (const def of covered) {

@@ -25,6 +25,7 @@ import { getGoodPrice, getRecipe } from './goods'
 import { getFactoryModifiers } from './keyPeople'
 import { getDutySkill } from './plants'
 import { onlyOn } from './switches'
+import { isTaskOn } from './staffTasks'
 
 /**
  * How a factory gets its goods to the customers. A partner has as many trucks as
@@ -139,7 +140,7 @@ export function getFreightOptions(
   output: number,
 ): Option<FactoryState>[] {
   const { factory } = company
-  if (!factory) return []
+  if (!factory || !isTaskOn('bookTrucks')) return []
   const { needed, own, spot } = getFreight(company, factory, output)
   if (needed <= own) return []
   const priceNow = getGoodPrice(state, TRANSPORT_ID)

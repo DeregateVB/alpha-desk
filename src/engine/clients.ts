@@ -22,6 +22,7 @@ import { getBenchmarkPrice } from './fund'
 import { nextUniform } from './rng'
 import { getAccountWorth } from './worth'
 import { onlyOn } from './switches'
+import { canDo } from './staffTasks'
 
 /**
  * Clients who give the firm money for a while. One trader is lent to each: they work with
@@ -94,7 +95,7 @@ export function addOffer(state: GameState): ClientsState {
 
 /** Traders of the firm who could go now. Analysts and officers stay. */
 export const canServe = (member: StaffMember): boolean =>
-  member.role === 'trader' && member.accountId === FIRM_ID
+  canDo(member, 'trade') && member.accountId === FIRM_ID
 
 export const getClientAssignment = ({ sector }: Pick<ClientOffer, 'sector'>): StaffAssignment =>
   sector === null ? { scope: 'macro' } : { scope: 'sector', sector }
