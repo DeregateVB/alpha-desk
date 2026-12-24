@@ -4,12 +4,10 @@ import { setAccount } from '../src/engine/accounts'
 import {
   buyAsset,
   closeOwnCompany,
-  foundCompany,
   listOwnCompany,
   sellAsset,
   type ActionResult,
 } from '../src/engine/actions'
-import { getMainCompany } from '../src/engine/factory'
 import { getFactoryView } from '../src/engine/factoryView'
 import { getDemand } from '../src/engine/growth'
 import { getExpectedValue } from '../src/engine/investors'
@@ -17,9 +15,8 @@ import { getMarket } from '../src/engine/listings'
 import { migrateSave } from '../src/engine/save'
 import { createInitialState } from '../src/engine/state'
 import { getAvailableShares, getFloat, getHeldShare } from '../src/engine/supply'
-import { createTeam } from '../src/engine/plants'
 import type { GameState, StockDefinition } from '../src/types/game'
-import { runDays } from './helpers'
+import { runDays, withCompany } from './helpers'
 
 const unwrap = (result: ActionResult): GameState => {
   if (!result.ok) throw new Error(result.error)
@@ -39,21 +36,6 @@ const demandOf = (state: GameState) => {
 }
 const priceOf = (state: GameState) => state.assets[ID]?.price ?? NaN
 
-/** A company of a sound size, without the way there: enough lines, workers and customers, and a usual brand. */
-function withCompany(revenueAnnual = 20_000_000): GameState {
-  const state = unwrap(foundCompany(createInitialState(4), 'food', 'Brightline'))
-  const main = getMainCompany(state)
-  if (!main) throw new Error('No company')
-  const { factory: _factory, brand: _brand, ...rest } = main.company
-  const company = { ...rest, revenueAnnual, demandAnnual: revenueAnnual, workers: null }
-  const factory = {
-    ...main.factory,
-    sites: [
-      { id: 1, tierId: 'hall', status: 'open' as const, permitTick: 0, lines: 50, building: [], upgrades: [], team: createTeam() },
-    ],
-  }
-  return { ...state, companies: { ...state.companies, [ID]: { ...company, factory } } }
-}
 const listed = (share = 0.25) => withFirmCash(unwrap(listOwnCompany(withCompany(), share)), 1e9)
 
 test('investors pay the company, and never the trading firm', () => {
