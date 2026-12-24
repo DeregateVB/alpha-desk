@@ -36,6 +36,7 @@ export const PEOPLE_POINTS: readonly MapPoint[] = [
   { no: '3.1.19', name: 'Types of traders', is: 'planned', wish: true, text: 'Each type trades in its own way, with other skills, strengths and weaknesses. A patient investor holds for a long time, and most trade slowly and with care.' },
   { no: '3.1.20', topic: 'traderTypes', is: 'game', wish: true, feature: 'staffNatures' },
   { no: '3.1.21', name: 'Gambler', is: 'planned', wish: true, text: 'Trades puts and calls. Needs options with real calculations in the game first (1.3.13).' },
+  { no: '3.1.22', name: 'Analysts who look for whom to help', is: 'planned', wish: true, text: 'An analyst sees what your traders work on and joins the one they can help most. A loner would rather work alone, and a team player is better together with others.' },
 
   { no: '3.2', topic: 'recruits', is: 'game', wish: true, feature: 'recruits' },
   { no: '3.2.1', name: 'Start with an intern', is: 'game', wish: true, text: 'A new game has nobody. You pick one of a few interns, who cost nothing.', entries: () => INTERNS.map(({ name, story }) => ({ name, text: story })) },
@@ -81,7 +82,7 @@ export const PEOPLE_POINTS: readonly MapPoint[] = [
   {
     no: '3.4', topic: 'skillTree', is: 'game', wish: true, feature: 'skillTrees', group: 'Skill steps',
   },
-  { no: '3.4.1', name: 'Plans that spend points', is: 'game', wish: true, text: 'Pick branches in order, for one person or for everyone new in a job.' },
+  { no: '3.4.1', name: 'Plans that spend points', is: 'game', wish: true, text: 'Off until you want it: you spend the points by hand, or tick that someone learns alone. Then pick branches in order, for one person or for everyone new in a job.' },
   { no: '3.4.2', name: 'Forks', is: 'game', wish: true, text: 'Choose one of two or more steps, such as success more often or more money each time.' },
   { no: '3.4.3', name: 'Reset a branch', is: 'game', wish: true, text: 'Possible, but expensive on purpose.' },
   { no: '3.4.4', topic: 'skillLine', is: 'game', wish: true, feature: 'skillLines', entries: listNamed(SKILL_LINES) },

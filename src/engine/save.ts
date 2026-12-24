@@ -289,6 +289,22 @@ const MIGRATIONS: Readonly<Record<number, (save: RawRecord) => RawRecord>> = {
       companies: dropUnusedPlans(companies),
     }
   },
+  // Version 8 leaves skill points to the player at first. Whoever still has the plan that
+  // everybody got before is asked about it, and what they have learned stays. CEOs and people
+  // hired by leaders go on by themselves.
+  7: (save) => {
+    const companies: RawRecord = {}
+    for (const [id, value] of Object.entries(toRecord(save.companies))) {
+      const company = toRecord(value)
+      companies[id] = isRecord(company.factory) ? { ...company, factory: dropUsualPlans(company.factory) } : value
+    }
+    // A plan for a whole role is the player's own choice.
+    const chosen = toRecord(save.skillPlans)
+    const staff = (Array.isArray(save.staff) ? save.staff : []).map((member) =>
+      Array.isArray(chosen[String(toRecord(member).role)]) ? member : dropUsualPlans(member),
+    )
+    return { ...save, saveVersion: 8, staff, companies }
+  },
 }
 
 /** Looks for people at any depth, because a company has them in many places. */
@@ -303,6 +319,18 @@ function dropUnusedPlans(value: unknown): unknown {
       .filter(([key]) => !(isUnused && key === 'skillPlan'))
       .map(([key, entry]) => [key, dropUnusedPlans(entry)]),
   )
+}
+
+/** The first branches of the job in this order, with or without the skill line, is what nobody chose. */
+function dropUsualPlans(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(dropUsualPlans)
+  if (!isRecord(value)) return value
+  const entries = Object.entries(value).map(([key, entry]) => [key, dropUsualPlans(entry)])
+  const { role, perks, line, skillPlan } = value
+  if (typeof role !== 'string' || !Array.isArray(perks)) return Object.fromEntries(entries)
+  const usual = [null, readLine(line)].map((known) => getUsualPlan({ role, line: known }).join())
+  const isUsual = !Array.isArray(skillPlan) || usual.includes(skillPlan.join())
+  return { ...Object.fromEntries(entries), ...(isUsual && { skillPlan: [] }) }
 }
 
 const STEP_IDS: ReadonlySet<unknown> = new Set(SKILL_STEPS.map(({ id }) => id))
@@ -1995,6 +2023,7 @@ function hydrate(save: RawRecord): GameState {
     staff,
     recruits: hydrateRecruits(save.recruits, tick, toNumber(save.rngState, defaults.rngState)),
     skillPlans: hydrateSkillPlans(save.skillPlans),
+    newLearnAlone: save.newLearnAlone === true,
     rescue: isRecord(save.rescue) ? { owed: toNumber(save.rescue.owed, 0, 0) } : null,
     fund: hydrateFund(save.fund, { tick, accounts, assets, companies, goods, listings, stakes }),
     desk: hydrateDesk(save.desk, tick, staff, accounts, listings),

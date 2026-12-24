@@ -2,12 +2,11 @@ import { INDUSTRIES, INDUSTRIES_BY_ID } from '../../src/data/industries'
 import { foundCompany } from '../../src/engine/actions'
 import { getBranches } from '../../src/engine/factory'
 import type { FactoryView } from '../../src/engine/factoryView'
-import { createInitialState } from '../../src/engine/state'
 import type { IndustryDefinition } from '../../src/types/game'
 import { beats, staysWithin } from '../checks'
 import { factoryCash, factoryLines, factoryProfit, factoryWorth, yearsToListing } from '../measures'
 import { fillKeyPosts, growProducts, hireFactoryManager, withHabits } from '../players'
-import { unwrap } from '../setups'
+import { unwrap, startGame } from '../setups'
 import type { Scenario, Variant } from '../types'
 
 /** The same question for every industry with several products. */
@@ -25,7 +24,7 @@ function createBranchScenario(
     id,
     label,
     create: (seed) =>
-      unwrap(foundCompany(createInitialState(seed), industry.id, 'Brightline', firstProduct)),
+      unwrap(foundCompany(startGame(seed), industry.id, 'Brightline', firstProduct)),
     player: withHabits(growProducts(pick), hireFactoryManager(0.03), fillKeyPosts(0.006)),
   })
 

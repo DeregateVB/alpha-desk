@@ -1,6 +1,7 @@
 import { RESET_COST_SALARY_MINUTES, USUAL_PLAN_BRANCHES } from '../data/config'
+import { ROLES } from '../data/roles'
 import { SKILL_TREES } from '../data/skillTrees'
-import type { Learner, SkillBranch, SkillPlan, SkillStep, SkillTree, StaffMember } from '../types/game'
+import type { GameState, Learner, SkillBranch, SkillPlan, SkillStep, SkillTree, StaffMember, StaffRole } from '../types/game'
 import { getPointsAt } from './experience'
 import { hashText } from './rng'
 import { findLine } from './skillLines'
@@ -103,14 +104,28 @@ export const cleanPlan = (raw: unknown, person: Pick<Learner, 'role' | 'line'>):
   )
 
 /**
- * What people learn as long as nobody decides for them, so that no points wait for a click. Few
- * branches, because the masteries come last and would otherwise never be reached.
+ * What people learn who learn on their own, unless somebody picks other branches. Few of them, because the masteries come last and would otherwise never be reached.
  */
 export const getUsualPlan = (person: Pick<Learner, 'role' | 'line'>): SkillPlan => {
   const line = findLine(person)
   const branches = getSkillTree(person.role).branches.slice(0, USUAL_PLAN_BRANCHES)
   return (line ? [...branches, line] : branches).map(({ id }) => id)
 }
+
+/**
+ * What somebody starts with whom the player hired: their own choice for the role, or the usual
+ * plan if new people learn on their own. Empty means that the player spends the points.
+ */
+export const getFirstPlan = (
+  { skillPlans, newLearnAlone }: Pick<GameState, 'skillPlans' | 'newLearnAlone'>,
+  role: string,
+): SkillPlan => {
+  const chosen = isStaffRole(role) ? skillPlans[role] : undefined
+  if (chosen && chosen.length > 0) return chosen
+  return newLearnAlone ? getUsualPlan({ role, line: null }) : []
+}
+
+const isStaffRole = (role: string): role is StaffRole => Object.hasOwn(ROLES, role)
 
 /**
  * Spends points the way the plan says: one branch after the other. Saves up for
@@ -135,6 +150,10 @@ export function followPlan<T extends Learner>(member: T): T {
   return next
 }
 
-/** Has points that no plan will spend. */
+/** Has points that no plan will spend. While a plan has steps left, points are saved for them. */
 export const canLearn = (person: Learner): boolean =>
+  !person.skillPlan.some((id) => {
+    const branch = findBranch(person, id)
+    return branch !== undefined && getNextSteps(person, branch).length > 0
+  }) &&
   getOwnBranches(person).some((branch) => learnNext(person, branch) !== undefined)
