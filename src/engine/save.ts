@@ -1,6 +1,7 @@
 import { CONTRIBUTIONS } from '../data/contributions'
 import { ASSET_SECTORS, ETFS } from '../data/assets'
 import {
+  BIG_ORDER_LOG,
   AUTOMATION_LOG_LENGTH,
   CLIENT_RESULTS_KEPT,
   DEFAULT_BUDGET_SHARE,
@@ -61,6 +62,9 @@ import type {
   CompanyState,
   DepartmentState,
   Constituent,
+  BigOrder,
+  BigOrderResult,
+  BigOrdersState,
   Contribution,
   ContributionKind,
   DeskPosition,
@@ -971,6 +975,7 @@ function hydrateFactory(saved: RawRecord): FactoryState {
     freight: hydrateFreight(saved.freight),
     fleet: hydrateFleet(saved.fleet),
     pace: toNumber(saved.pace, fresh.pace, 0),
+    bigOrders: hydrateBigOrders(saved.bigOrders, sites),
   })
 }
 
@@ -1003,6 +1008,48 @@ function hydrateTeam(raw: unknown): PlantTeam {
 function hydrateFleet(raw: unknown): Fleet {
   const { trucks, limit } = toRecord(raw)
   return { trucks: toNumber(trucks, 0, 0), limit: Math.min(1, toNumber(limit, 0, 0)) }
+}
+
+/** Drops orders of plants that are gone. */
+function hydrateBigOrders(raw: unknown, sites: readonly FactorySite[]): BigOrdersState {
+  const { rngState, running, done } = toRecord(raw)
+  const toText = (value: unknown) => (typeof value === 'string' ? value : '')
+  return complete<BigOrdersState>({
+    rngState: typeof rngState === 'number' ? toNumber(rngState, 1, 0) >>> 0 : null,
+    running: (Array.isArray(running) ? running : []).flatMap((entry): BigOrder[] => {
+      const { siteId, customer, managerName, amount, made, byShift, profitShare, dueTick, hasShift, shiftLeader } =
+        toRecord(entry)
+      const size = toNumber(amount, 0, 0)
+      if (size === 0 || !sites.some(({ id }) => id === siteId)) return []
+      const { id, name } = toRecord(shiftLeader)
+      return [
+        complete<BigOrder>({
+          siteId: Number(siteId),
+          customer: toText(customer),
+          managerName: toText(managerName),
+          amount: size,
+          made: Math.min(size, toNumber(made, 0, 0)),
+          byShift: Math.min(size, toNumber(byShift, 0, 0)),
+          profitShare: toNumber(profitShare, 0),
+          dueTick: toNumber(dueTick, 0, 0),
+          hasShift: hasShift === true,
+          shiftLeader: typeof id === 'string' && typeof name === 'string' ? { id, name } : null,
+        }),
+      ]
+    }),
+    done: (Array.isArray(done) ? done : []).slice(0, BIG_ORDER_LOG).map((entry) => {
+      const { tick, siteId, customer, managerName, isInTime, profit, parts } = toRecord(entry)
+      return complete<BigOrderResult>({
+        tick: toNumber(tick, 0, 0),
+        siteId: toNumber(siteId, 0, 0),
+        customer: toText(customer),
+        managerName: toText(managerName),
+        isInTime: isInTime === true,
+        profit: toNumber(profit, 0),
+        parts: hydrateParts(parts),
+      })
+    }),
+  })
 }
 
 function hydrateFreight(raw: unknown): FreightContract[] {

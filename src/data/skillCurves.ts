@@ -161,6 +161,24 @@ export const ORDER_SLIP: SkillCurve = [
   [70, 0],
 ]
 
+/** Chance per market day that a manager without a big order finds customers for one. */
+export const BIG_ORDER_CHANCE: SkillCurve = [
+  [1, 0.004],
+  [20, 0.006],
+  [50, 0.009],
+  [70, 0.012],
+  [99, 0.016],
+]
+
+/** What an extra shift makes on top, as a share of what the lines make, by the skill of the floor manager. */
+export const SHIFT_OUTPUT: SkillCurve = [
+  [1, 0.12],
+  [20, 0.17],
+  [50, 0.24],
+  [70, 0.29],
+  [99, 0.35],
+]
+
 /** How much research gets out of its money. 1 = normal. */
 export const RESEARCH_SPEED: SkillCurve = [
   [1, 0.6],

@@ -8,14 +8,17 @@ import {
   MOOD_FROM_CLEANLINESS,
   MOOD_FROM_LEADER,
   MOOD_FROM_OVERTIME,
+  MOOD_FROM_SHIFT,
   MOOD_FROM_SHORTAGE,
   NORMAL_MOOD,
   QUIT_RATE_MIN,
   QUIT_RATE_UNHAPPY,
+  SHIFT_DIRT,
   WORK_FROM_MOOD,
 } from '../data/config'
 import { SITE_UPGRADES_BY_ID } from '../data/siteUpgrades'
 import type { CompanyState, FactorySite, FactoryState, SiteUpgrade } from '../types/game'
+import { getShiftShare } from './bigOrders'
 import { getIndustry, getSiteBranch } from './factory'
 import { getDutySkill } from './plants'
 import { stackModifiers } from './stacking'
@@ -64,7 +67,8 @@ export function getCleanersNeeded(factory: FactoryState): number {
     (sum, site) => sum + site.lines * getSiteBranch(factory, site).line.area,
     0,
   )
-  return (area * factory.pace * getUpgradeEffects(factory).dirtMult) / CLEANER_AREA
+  const shift = 1 + SHIFT_DIRT * getShiftShare(factory)
+  return (area * factory.pace * shift * getUpgradeEffects(factory).dirtMult) / CLEANER_AREA
 }
 
 /** Where cleanliness ends up with the cleaners of today. 1 = spotless. */
@@ -106,6 +110,11 @@ const MOOD_SOURCES: readonly {
     label: 'Fast lines',
     note: 'Faster than normal spoils it.',
     getMood: (_company, { pace }) => -MOOD_FROM_OVERTIME * Math.max(0, pace - 1),
+  },
+  {
+    label: 'Extra shifts',
+    note: 'Work at night for a big order spoils it until the shift is over.',
+    getMood: (_company, factory) => -MOOD_FROM_SHIFT * getShiftShare(factory),
   },
   {
     label: 'Too few people',

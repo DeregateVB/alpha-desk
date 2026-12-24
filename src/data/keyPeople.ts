@@ -15,7 +15,7 @@ export const KEY_POSTS: readonly KeyPost[] = [
     id: 'floor',
     name: 'Floor manager',
     scope: 'plant',
-    description: 'Leads the workers of a plant, so they get more done, and sets the pace of the lines.',
+    description: 'Leads the workers of a plant, so they get more done, and sets the pace of the lines. Only they can run an extra shift when a big order would be late.',
     duties: ['leadership', 'production'],
   },
   {

@@ -25,4 +25,12 @@ export const CONTRIBUTIONS: Readonly<Record<ContributionKind, ContributionText>>
       agreed: null,
     },
   },
+  extraShift: {
+    verb: 'finish orders',
+    effects: {
+      found: (helper) => `The extra shift of ${helper} made it in time`,
+      convinced: null,
+      agreed: (helper) => `${helper} ran an extra shift`,
+    },
+  },
 }

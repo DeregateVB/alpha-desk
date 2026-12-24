@@ -543,6 +543,30 @@ export const CLEANING_STEPS: readonly number[] = [0.1, 0.3, 1]
 /** Upkeep of a line rises with its pace to this power, because it wears out faster. */
 export const PACE_WEAR = 3
 export const PRODUCTION_INTERVAL_DAYS = 5
+/** Big orders. Offers that a manager compares at once, and what these can be like. */
+export const BIG_ORDER_OFFERS = 3
+/** Time to make one. */
+export const BIG_ORDER_DAYS: readonly number[] = [30, 60, 90]
+/** Size, as a share of what the plant usually sells in that time. */
+export const BIG_ORDER_SIZES: readonly number[] = [0.1, 0.25, 0.5, 0.8]
+/** Whoever buys a lot wants it cheaper. This is how much of the usual margin is left, at least and at most. */
+export const BIG_ORDER_MARGIN: readonly [number, number] = [0.35, 0.75]
+/** What the customer gets back for goods that are not ready in time, as a share of their price. */
+export const BIG_ORDER_LATE_COST = 0.25
+/** How good a large order looks, whether the plant can make it or not, as a share of its price. */
+export const BIG_ORDER_APPEAL = 0.1
+/** Finished ones that the player can still look at. */
+export const BIG_ORDER_LOG = 8
+/** How often a floor manager thinks about an extra shift while there is a big order. */
+export const SHIFT_REVIEW_DAYS = 5
+/** How much of a full extra shift managers count on when they agree on an order. The floor manager decides. */
+export const SHIFT_RELIANCE = 0.6
+/** Extra wages, as a share of the price of what the shift makes. */
+export const SHIFT_COST = 0.03
+/** What an extra shift does to the mood if all lines work it. */
+export const MOOD_FROM_SHIFT = 0.15
+/** How much more dirt lines with an extra shift make. */
+export const SHIFT_DIRT = 0.25
 /** Skill of a manager in a job on the side, as a share of their own. A person for it does better. */
 export const SIDE_JOB_SKILL = 0.9
 /** Skill of people from the main plant in a plant without a manager, as a share of their own. */

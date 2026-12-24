@@ -663,6 +663,45 @@ export interface FactoryState {
   fleet: Fleet
   /** How fast the lines run. 1 = normal. Whoever runs production sets it. */
   pace: number
+  bigOrders: BigOrdersState
+}
+
+/** A lot of goods for one customer, by a fixed date. Amounts are in dollars at normal prices. */
+export interface BigOrder {
+  /** The plant that makes it. One at a time. */
+  siteId: number
+  /** Name of the customer. */
+  customer: string
+  /** Who agreed on it. Their name, because people leave. */
+  managerName: string
+  amount: number
+  made: number
+  /** The part of it that extra shifts made. */
+  byShift: number
+  /** What is left of the price after the usual costs. */
+  profitShare: number
+  dueTick: number
+  hasShift: boolean
+  /** Who ran the last extra shift for it. */
+  shiftLeader: { id: string; name: string } | null
+}
+
+export interface BigOrderResult {
+  tick: number
+  siteId: number
+  customer: string
+  managerName: string
+  isInTime: boolean
+  profit: number
+  parts: Contribution[]
+}
+
+export interface BigOrdersState {
+  /** Own random numbers. Null until they are needed. */
+  rngState: number | null
+  running: BigOrder[]
+  /** Newest first. */
+  done: BigOrderResult[]
 }
 
 export interface AssetState {
@@ -1218,6 +1257,8 @@ export type StaffTaskId =
   | 'meetWorkers'
   | 'bookTrucks'
   | 'nextLevel'
+  | 'bigOrder'
+  | 'extraShift'
   | 'fillJobs'
   | 'orderLines'
   | 'pickTeam'
@@ -1577,7 +1618,7 @@ export interface DeskPosition {
 export type HelpEffect = 'found' | 'convinced' | 'agreed'
 
 /** A way to have a part in what somebody else does. */
-export type ContributionKind = 'pick' | 'timing'
+export type ContributionKind = 'pick' | 'timing' | 'extraShift'
 
 /** The part of one person in something that somebody else did. */
 export interface Contribution {
