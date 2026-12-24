@@ -7,7 +7,6 @@ import {
   buyGear,
   buyOwnStock,
   fillKeyPosts,
-  fillPosts,
   growFactory,
   hireFactoryManager,
   hirePeople,
@@ -53,7 +52,11 @@ export const runEverything = withHabits(
   growGroup,
 )
 
-/** The same strategies from a different start, since what is best may change with the money. */
+/**
+ * The same strategies from a different start, since what is best may change with the money.
+ * Nobody here has a post of their own: these firms stay at six seats, which is too few for
+ * one. `office-manager` and `risk-seat` ask when they pay off.
+ */
 function createScenario(id: string, name: string, cash: number, years: number): Scenario {
   const createVariant = (variantId: string, label: string, player: Player): Variant => ({
     id: variantId,
@@ -79,11 +82,6 @@ function createScenario(id: string, name: string, cash: number, years: number): 
     'Team and hidden gems',
     withHabits(runTeam, investInFinds(HOLD_YEARS)),
   )
-  const posts = createVariant(
-    'posts',
-    'Team, risk officer and office manager',
-    withHabits(fillPosts(4, 0.25), runTeam),
-  )
   const own = withCompany(
     createVariant('own', 'Own company, all cash in its stock', withHabits(runCompany, buyOwnStock)),
   )
@@ -108,15 +106,14 @@ function createScenario(id: string, name: string, cash: number, years: number): 
     setup: `A firm with $${cash.toLocaleString('en-US')} and nobody in it, played by simple stand-ins for a player.`,
     years,
     games: 8,
-    variants: [index, team, posts, fund, clients, gems, own, group, all],
+    variants: [index, team, fund, clients, gems, own, group, all],
     measures: [worth, worstFall, daysInDebt, teamSize, fundFees, stakesBought, factoryProfit],
     checks: [
       beats(team, index, worth, 0, 'A team beats the index fund'),
-      beats(posts, team, worth, 0, 'Officers are worth their seats'),
       beats(group, own, worth, 0, 'Buying other companies pays off'),
       beats(fund, team, worth, 0, 'Opening a hedge fund pays off'),
       beats(clients, team, worth, 0, 'Working for clients pays off'),
-      ...[index, team, posts, fund, clients, gems, own, group].map((single) =>
+      ...[index, team, fund, clients, gems, own, group].map((single) =>
         beats(all, single, worth, 0, `Using everything beats "${single.label}"`),
       ),
     ],

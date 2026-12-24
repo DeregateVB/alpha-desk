@@ -39,7 +39,7 @@ import { getCriticalGain, rollMoment } from './moments'
 import { getPersonModifiers } from './person'
 import { getFreeHolding, getPositions } from './positions'
 import { getInvestable } from './reserve'
-import { findStop, getRoomReader, isStopped, reviewStops } from './riskOffice'
+import { checkOrder, findStop, getRoomReader, isStopped, reviewStops } from './riskOffice'
 import { getHype, getOutlooks, getRumour, SIGNALS, type Outlook } from './signals'
 import { capChance } from './stacking'
 import { getSeatResearch } from './seating'
@@ -468,8 +468,18 @@ function runTrader(
     : ORDER_SOURCES.flatMap((source) => source(view))
   const { rngState, picked } = decide(state.rngState, options, getOwnSkill(trader))
   const next = { ...state, rngState }
-  return picked ? placeOrder(next, trader, picked.choice, picked.help) : next
+  if (!picked) return next
+  const plan = options.find(({ choice }) => choice === picked.choice)
+  if (!plan || mustSell) return placeOrder(next, trader, picked.choice, picked.help)
+  const amount = getOrderAmount(state, picked.choice.order)
+  const check = checkOrder(next, account.id, plan.value - getSlip(trader, amount), amount)
+  return check.isRefused ? check.state : placeOrder(check.state, trader, picked.choice, picked.help)
 }
+
+const getOrderAmount = (state: GameState, order: Order): number =>
+  order.kind === 'buy'
+    ? order.shares * priceOf(state, order.def.id)
+    : order.position.shares * priceOf(state, order.position.assetId)
 
 /** `help` is what an analyst did to this choice. */
 function placeOrder(
@@ -505,7 +515,13 @@ export function getTraderStyle(trader: StaffMember): TraderStyle {
   return TRADER_STYLES.findLast(({ minSkill }) => skill >= minSkill) ?? TRADER_STYLES[0]
 }
 
-/** Takes what a clumsy order costs. Traders do not see it coming. */
+/** What a clumsy order of this size costs. */
+const getSlip = (trader: StaffMember, amount: number): number =>
+  amount *
+  readCurve(ORDER_SLIP, (trader.skills.execution ?? MIN_SKILL) * getOutput(trader)) *
+  getPersonModifiers(trader).slipMult
+
+/** Takes what a clumsy order costs. Traders do not see it coming, only a risk officer does. */
 function paySlip(
   state: GameState,
   trader: StaffMember,
@@ -514,8 +530,7 @@ function paySlip(
 ): GameState {
   const account = getAccount(state, accountId)
   if (!account) return state
-  const execution = (trader.skills.execution ?? MIN_SKILL) * getOutput(trader)
-  const slip = Math.min(Math.max(0, account.cash), amount * readCurve(ORDER_SLIP, execution) * getPersonModifiers(trader).slipMult)
+  const slip = Math.min(Math.max(0, account.cash), getSlip(trader, amount))
   return slip > 0 ? setAccount(state, { ...account, cash: account.cash - slip }) : state
 }
 

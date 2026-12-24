@@ -37,9 +37,9 @@ export const STAFF_TYPES: Readonly<Record<string, StaffType>> = {
   riskOfficer: {
     name: 'Risk officer',
     place: 'office',
-    better: 'Keeping losses small.',
-    worse: 'Bold ideas. Strong traders lose some big wins.',
-    tasks: ['limitRisk', 'stopTrades'],
+    better: 'Keeping losses small, and weak traders from trading too often.',
+    worse: 'Small teams, and bold ideas. Strong traders lose some big wins.',
+    tasks: ['limitRisk', 'checkOrders', 'stopTrades'],
   },
   officeManager: {
     name: 'Office manager',
@@ -154,6 +154,12 @@ export const STAFF_TASKS: Readonly<Record<StaffTaskId, StaffTask>> = {
     isSpecial: true,
   },
   limitRisk: { name: 'Limit trades', description: 'Limits how much goes into one stock.', feeds: 'trades' },
+  checkOrders: {
+    name: 'Check orders',
+    description: 'Refuses orders that look like a loss, before they go out.',
+    feeds: 'trades',
+    isSpecial: true,
+  },
   stopTrades: {
     name: 'Stop a trade',
     description: 'Closes a trade of someone else, and nobody may buy it back for a while.',

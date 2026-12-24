@@ -1009,9 +1009,9 @@ const POST_REPORTS: Partial<
     const tickers = stops.map(({ assetId }) => getAssetLabel(state, assetId).ticker).join(', ')
     const { closedTrades, goodTrades } = member.record
     return [
-      ...(getRiskOfficer(state, member.accountId) === member || !isWorking(member)
-        ? []
-        : ['A better colleague does this job already.']),
+      ...(getRiskOfficer(state, member.accountId) === member
+        ? [`They have refused ${countOf(state.risk.refused[member.id] ?? 0, 'order')} that looked like a loss.`]
+        : isWorking(member) ? ['A better colleague does this job already.'] : []),
       stops.length > 0 ? `Nobody may buy now: ${tickers}.` : 'No trades are stopped now.',
       closedTrades > 0
         ? `${countOf(closedTrades, 'earlier stop')}. The price was lower afterwards in ${goodTrades} of them.`

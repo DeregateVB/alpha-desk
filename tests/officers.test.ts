@@ -8,7 +8,7 @@ import {
 } from '../src/data/config'
 import { assignStaff } from '../src/engine/actions'
 import { getModifiers } from '../src/engine/modifiers'
-import { isStopped } from '../src/engine/riskOffice'
+import { checkOrder, isStopped } from '../src/engine/riskOffice'
 import { migrateSave } from '../src/engine/save'
 import { createInitialState } from '../src/engine/state'
 import { getUpkeepBreakdown } from '../src/engine/upkeep'
@@ -69,6 +69,30 @@ test('a risk officer closes a trade, and nobody buys it back until the stop is o
   }
   state = runDays(state, RISK_STOP_DAYS + 1)
   expect(state.staff.find(({ role }) => role === 'riskOfficer')?.record.closedTrades).toBeGreaterThan(0)
+})
+
+test('an officer refuses orders that lose money, and a better one judges them better', () => {
+  const start = withStaff(createInitialState(1), createTestPerson('riskOfficer', 80))
+  const weak = withStaff(createInitialState(1), createTestPerson('riskOfficer', 5))
+  const countRefused = (state: GameState, value: number) => {
+    let refused = 0
+    for (let i = 0; i < 200; i++) {
+      const check = checkOrder(state, 'firm', value, 1_000)
+      state = check.state
+      if (check.isRefused) refused += 1
+    }
+    expect(Object.values(state.risk.refused).reduce((sum, count) => sum + count, 0)).toBe(refused)
+    return refused
+  }
+  // They never get to all of them.
+  expect(countRefused(start, -40)).toBeGreaterThan(60)
+  expect(countRefused(start, -40)).toBeLessThan(140)
+  expect(countRefused(start, 40)).toBeLessThan(5)
+  expect(countRefused(weak, 40)).toBeGreaterThan(20)
+  expect(countRefused(createInitialState(1), -40)).toBe(0)
+
+  const saved = checkOrder({ ...start, risk: { stops: [], refused: { [start.staff[0]?.id ?? '']: 7, gone: 3 } } }, 'firm', 1, 0).state
+  expect(Object.values(migrateSave(JSON.parse(JSON.stringify(saved)))?.risk.refused ?? {})).toEqual([7])
 })
 
 test('people with a post of their own have no assignment', () => {

@@ -6,6 +6,7 @@ import {
   MARKET_VOLATILITY,
   MAX_SKILL,
   RISK_CAUTION,
+  RISK_CHECKED_SHARE,
   RISK_JUDGMENT_SCALE,
   RISK_NORMAL_SHARE,
   RISK_NORMAL_VOLATILITY,
@@ -26,9 +27,10 @@ import type {
   StaffMember,
 } from '../types/game'
 import { getAccount } from './accounts'
-import { decide, readCurve } from './decision'
+import { decide, judge, readCurve } from './decision'
 import { getMarket } from './listings'
 import { rollMoment } from './moments'
+import { nextUniform } from './rng'
 import { getPersonModifiers } from './person'
 import { getHype, type Outlook } from './signals'
 import { findPostHolder, getEffectiveness } from './staffMember'
@@ -38,15 +40,15 @@ import { getAccountWorth } from './worth'
 import { canDo } from './staffTasks'
 
 /**
- * The risk officer of an account. They limit how much of it goes into one asset, and now
- * and then close a trade that is not worth its danger, which nobody may buy again for a
- * while. Skill decides how well traders are held back, and whether the right trade is
- * closed: a bad officer panics after a fall.
+ * The risk officer of an account. They look at orders before they go out, limit how much of
+ * the account goes into one asset, and now and then close a trade that is not worth its
+ * danger, which nobody may buy again for a while. Skill decides whether the right orders are
+ * refused and the right trades closed: a bad officer panics after a fall.
  *
  * This file only decides. The desk carries it out, like every other trade.
  */
 
-export const createRiskState = (): RiskState => ({ stops: [] })
+export const createRiskState = (): RiskState => ({ stops: [], refused: {} })
 
 export const isStopped = (state: GameState, accountId: AccountId, assetId: AssetId): boolean =>
   state.risk.stops.some((stop) => stop.accountId === accountId && stop.assetId === assetId)
@@ -84,6 +86,28 @@ export function getRoomReader(
 function getDanger(def: AssetDefinition, shareOfAccount: number): number {
   const variance = getVolatility(def) ** 2 * (DESK_HORIZON_DAYS / DAYS_PER_YEAR)
   return RISK_CAUTION * variance * (shareOfAccount / RISK_NORMAL_SHARE)
+}
+
+/**
+ * The officer looks at some orders before they go out, and refuses what they think loses
+ * money. `value` is what it is really worth, costs included. A weak officer also refuses
+ * good ones, and lets bad ones pass.
+ */
+export function checkOrder(
+  state: GameState,
+  accountId: AccountId,
+  value: number,
+  amount: number,
+): { state: GameState; isRefused: boolean } {
+  const officer = getRiskOfficer(state, accountId)
+  if (!officer || !canDo(officer, 'checkOrders')) return { state, isRefused: false }
+  const luck = nextUniform(state.rngState)
+  if (luck.value >= RISK_CHECKED_SHARE) return { state: { ...state, rngState: luck.rngState }, isRefused: false }
+  const skill = getEffectiveness(officer) * MAX_SKILL
+  const { rngState, estimate } = judge(luck.rngState, value, amount * RISK_JUDGMENT_SCALE, skill)
+  if (estimate >= 0) return { state: { ...state, rngState }, isRefused: false }
+  const refused = { ...state.risk.refused, [officer.id]: (state.risk.refused[officer.id] ?? 0) + 1 }
+  return { state: { ...state, rngState, risk: { ...state.risk, refused } }, isRefused: true }
 }
 
 interface StopChoice {
@@ -164,7 +188,7 @@ export function forbid(
   }
   // A colleague's part of the same asset does not start a second stop.
   const others = state.risk.stops.filter((s) => s.accountId !== accountId || s.assetId !== assetId)
-  return { ...state, risk: { stops: [...others, stop] } }
+  return { ...state, risk: { ...state.risk, stops: [...others, stop] } }
 }
 
 /** Lifts stops that are over, and notes whether the officer was right. */
@@ -187,5 +211,5 @@ export function reviewStops(state: GameState): GameState {
     }
   })
   const stops = state.risk.stops.filter((stop) => !over.includes(stop))
-  return { ...state, staff, risk: { stops } }
+  return { ...state, staff, risk: { ...state.risk, stops } }
 }

@@ -32,7 +32,7 @@ import { moneyHandled } from './moneyHandled'
 import { newsTips } from './newsTips'
 import { officeTiers } from './offices'
 import { officeTrees } from './officeTrees'
-import { officeManager } from './officeManager'
+import { officeManager, riskSeat } from './officeSeats'
 import { ownStock } from './ownStock'
 import { personalItems } from './personalItems'
 import { leaderWishes } from './leaderWishes'
@@ -64,6 +64,7 @@ export const SCENARIOS: readonly Scenario[] = [
   riskOfficer,
   houseRules,
   officeManager,
+  riskSeat,
   interns,
   career,
   clients,
