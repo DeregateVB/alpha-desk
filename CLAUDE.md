@@ -148,6 +148,7 @@ Engine functions are pure: they return a new state and never mutate the one they
 | `src/engine/person.ts` | Bonuses of one person |
 | `src/engine/stats.ts` | What a person can really do, and where each part of a number comes from |
 | `src/engine/proof.ts` | What the skills, items and perks of a trader changed in real decisions |
+| `src/engine/staffReports.ts`, `staffReportView.ts` | What each person of the firm brought and cost, and whether they are worth it |
 | `src/engine/companyStats.ts` | The same for the people of the player's company |
 | `src/engine/traits.ts` | What people are born with: how it is drawn, what it costs and what the player may see |
 | `src/engine/insight.ts` | How well the player knows each person, and who finds out more |
@@ -229,6 +230,7 @@ Engine functions are pure: they return a new state and never mutate the one they
 1. `followPath`: notes which milestones and stages the firm has reached, once per market day
 1. `repayRescue`: a recovered firm pays back its rescue loan, once per market day
 1. `trackPace`: remembers what each person earns lately, for AFK mode, once per market day
+1. `updateStaffReports`: adds up what each person of the firm brought and cost, once per market day
 
 In AFK mode `runAfkTick` runs instead of all of these.
 
@@ -846,7 +848,7 @@ Levels run to 99 for everyone who learns: the staff, key people in a factory and
 
 ## Posts in the office
 
-- A role with `isPost` in `ROLES` works on everything at once. It has no assignment, and only the best person at work counts (`findPostHolder`). Another post is a role with `isPost`, people in `officers.ts`, a tree, and a line in `POST_REPORTS`.
+- A role with `isPost` in `ROLES` works on everything at once. It has no assignment, and only the best person at work counts (`findPostHolder`). Another post is a role with `isPost`, people in `officers.ts`, a tree, and a report in `staffReportView.ts`.
 - The risk officer of an account looks at `RISK_CHECKED_SHARE` of its orders before they go out (`checkOrder`), and refuses what they think is a loss after costs. It is what the job lives from: weak traders lose by trading far too often, and not by putting too much into one stock. With all orders checked, an officer would be a must. `RISK_JUDGMENT_SCALE` and `RISK_CAUTION` also go together with prices, as in "Market model".
 - They also limit how much goes into one asset (`RISK_LIMIT`). Every `RISK_REVIEW_DAYS` they may also close one trade with `decide`, if it is bad enough to be worth the costs (`RISK_STOP_BAR`). More often would eat up the money in fees. Large and wild positions count as more dangerous (`RISK_CAUTION`). A bad officer panics after a fall. Nobody may buy the asset again for `RISK_STOP_DAYS`.
 - `record` counts the stops that are over, and after how many the price was lower.
@@ -1002,6 +1004,17 @@ Peter's rule: every person has a page with all stats, what each one really does,
 - Hidden perks count too, but the page shows them only once the player knows them.
 - To remove it, delete `proof.ts`, `src/data/proof.ts`, the slice, the topic, the test, `Proof` in `StatsWindow.tsx` and what the compiler then finds.
 - Not built yet: other jobs than traders, perks that change skill, and what the avoided trade would have cost.
+
+**Report cards.** Peter's rule: the player always sees whether somebody is worth it and how good they are at their job. `state.staffReports` only counts, and nothing in it changes the game.
+
+- `getBrought` is everything that somebody brought before their wage: their part in closed trades, open trades at the price of now, and what a risk officer saved. "Lately" is a sum in which older days count less (`REPORT_MEMORY_DAYS`).
+- A trade that a risk officer refuses or closes waits in `waiting` and counts by what the price really did (`watchCall`). One trade counts once, however often a trader asks.
+- `judgeMoney` gives the verdict. A trader who would earn their wage with as much money as they handle is "too expensive for your size", and not bad.
+- What an office manager and an HR manager do has no price, so never make one up. Their report says what they changed.
+- The card shows one line, and the rest is the part `report`. A new job adds a label in `HIT_LABELS` and calls `noteCall`, or gets a function like `reportOnOffice`. A new post also joins `POSTS`.
+- The reports hint at no combinations. Peter wants to find good builds alone.
+- To remove them, delete the two files, `ReportCard.tsx` (keep its `Results`), the slice, the stage, the calls, `getCleaningGain`, the feature, the topic, the test and what the compiler then finds.
+- Not built yet: a comparison with the index fund, money from hidden gems and early tips, and reports for the people of the company (`teamWorth.ts` has the numbers).
 
 ## Trading desk
 

@@ -48,6 +48,7 @@ import { getFreeHolding, getPositions } from './positions'
 import { findAvoided, findCaused, getDecidingPerks, noteProof, withoutPerk, type Outcome } from './proof'
 import { reviewTrade } from './mistakes'
 import { getMainClue, getOpinion, getSelfKnowledge, getSize } from './opinions'
+import { noteCall } from './staffReports'
 import { getInvestable } from './reserve'
 import { checkOrder, findStop, getRoomReader, isStopped, reviewStops } from './riskOffice'
 import { CHAINS, getHype, getOutlooks, getRumour, SIGNALS, type Outlook } from './signals'
@@ -705,7 +706,14 @@ function choose(
   // Whoever has to raise cash has no choice, so there is nothing to explain.
   if (!plan || !isChecked) return { state: placeOrder(next, trader, picked.choice, picked.help), isPlaced: true }
   const amount = getOrderAmount(state, picked.choice.order)
-  const check = checkOrder(next, account.id, plan.value - getSlip(trader, amount), amount)
+  const { assetId, action } = getSubject(picked.choice)
+  const { fee, slippage } = getRoundTripCosts(amount, view.mods)
+  const check = checkOrder(next, account.id, plan.value - getSlip(trader, amount), amount, {
+    assetId,
+    side: action === 'buy' ? -1 : 1,
+    // A sale only comes later, so nothing is saved by not doing it now.
+    costs: action === 'buy' ? fee + slippage : 0,
+  })
   if (check.isRefused) return note(check.state, false)
   return note(placeOrder(check.state, trader, picked.choice, picked.help, getThought(view, plan.choice, picked.reason)), true)
 }
@@ -950,7 +958,7 @@ const noteParts = (state: GameState, traderId: string, parts: readonly Contribut
  */
 function creditResult(
   state: GameState,
-  { traderId, accountId, research }: DeskPosition,
+  { traderId, accountId, assetId, research }: DeskPosition,
   gross: number,
   costs: number,
 ): GameState {
@@ -958,8 +966,9 @@ function creditResult(
   // An analyst who has left leaves the whole result to the trader.
   const analystId = state.staff.find((m) => m.id === research?.analystId)?.id
   const helped = analystId ? gross * (research?.share ?? 0) : 0
+  const noted = firmShare === 0 ? state : noteCall(state, traderId, assetId, gross - helped - costs)
   return {
-    ...state,
+    ...(analystId ? noteCall(noted, analystId, assetId, helped) : noted),
     staff: state.staff.map((member) => {
       const { id, record } = member
       if (id === analystId) {

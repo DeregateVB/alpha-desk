@@ -144,6 +144,10 @@ import type {
   InfluenceLink,
   ProofCount,
   ProofState,
+  StaffReportsState,
+  WaitingCall,
+  WorkCall,
+  WorkReport,
   StaffPotential,
   StaffRole,
   StudyState,
@@ -616,6 +620,58 @@ function hydrateProof(raw: unknown, tick: number, staff: readonly StaffMember[])
       return perks.length > 0 ? [[id, Object.fromEntries(perks)]] : []
     }),
   )
+}
+
+function hydrateStaffReports(raw: unknown, accounts: Accounts, staff: readonly StaffMember[], { byId }: Market): StaffReportsState {
+  const saved = toRecord(raw)
+  const people = toRecord(saved.people)
+  const readCall = (value: unknown): WorkCall | null => {
+    const { assetId, money, tick } = toRecord(value)
+    // The company may be gone. Its label still says which one it was.
+    return typeof assetId === 'string' ? { assetId, money: toNumber(money, 0), tick: toNumber(tick, 0, 0) } : null
+  }
+  return {
+    people: Object.fromEntries(
+      staff.flatMap((member) => {
+        if (!Object.hasOwn(people, member.id)) return []
+        const report = toRecord(people[member.id])
+        const recent = toRecord(report.recent)
+        const seen = toRecord(report.seen)
+        return [[member.id, complete<WorkReport>({
+          saved: toNumber(report.saved, 0),
+          right: toNumber(report.right, 0, 0),
+          wrong: toNumber(report.wrong, 0, 0),
+          best: readCall(report.best),
+          worst: readCall(report.worst),
+          found: toNumber(report.found, 0, 0),
+          recent: { brought: toNumber(recent.brought, 0), paid: toNumber(recent.paid, 0, 0), days: toNumber(recent.days, 0, 0) },
+          seen: {
+            accountId: typeof seen.accountId === 'string' ? seen.accountId : member.accountId,
+            brought: toNumber(seen.brought, 0),
+            paid: toNumber(seen.paid, 0, 0),
+          },
+        })]]
+      }),
+    ),
+    waiting: (Array.isArray(saved.waiting) ? saved.waiting : []).flatMap((entry): WaitingCall[] => {
+      const { personId, accountId, assetId, side, price, amount, costs, endsTick } = toRecord(entry)
+      if (typeof personId !== 'string' || typeof accountId !== 'string' || !accounts[accountId]) return []
+      if (typeof assetId !== 'string' || !byId.has(assetId) || toNumber(price, 0, 0) <= 0) return []
+      return [{
+        personId,
+        accountId,
+        assetId,
+        side: side === 1 ? 1 : -1,
+        price: toNumber(price, 0, 0),
+        amount: toNumber(amount, 0, 0),
+        costs: toNumber(costs, 0),
+        endsTick: toNumber(endsTick, 0, 0),
+      }]
+    }),
+    invited: Object.fromEntries(
+      Object.entries(toRecord(saved.invited)).filter((entry): entry is [string, string] => typeof entry[1] === 'string'),
+    ),
+  }
 }
 
 /** Drops what people learned who are gone, and kinds of mistakes that no longer exist. */
@@ -2110,6 +2166,7 @@ function hydrate(save: RawRecord): GameState {
     savings: hydrateSavings(save.savings, accounts),
     influence: hydrateInfluence(save.influence, staff),
     proof: hydrateProof(save.proof, tick, staff),
+    staffReports: hydrateStaffReports(save.staffReports, accounts, staff, market),
     mistakes: hydrateMistakes(save.mistakes, staff),
     scouting: hydrateScouting(save.scouting, tick, defaults.scouting, companies),
     insight: hydrateInsight(save.insight, defaults.insight, staff),

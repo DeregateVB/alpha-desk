@@ -54,11 +54,24 @@ export function getCleanlinessGoal(
   return alone + (1 - alone) * Math.min(1, (cleaners * getPeoplePerCleaner(manager)) / people)
 }
 
-export function getCleanlinessModifiers(state: GameState): Partial<GameModifiers> {
-  const above = state.office.housekeeping.cleanliness - USUAL_CLEANLINESS
+export const getCleanlinessModifiers = (state: GameState) =>
+  getModifiersAt(state.office.housekeeping.cleanliness)
+
+function getModifiersAt(cleanliness: number): Pick<GameModifiers, 'burnoutRateMult' | 'moraleOffset'> {
+  const above = cleanliness - USUAL_CLEANLINESS
   return {
     burnoutRateMult: 1 - above * CLEANLINESS_BURNOUT,
     moraleOffset: above * CLEANLINESS_MORALE,
+  }
+}
+
+/** What the office manager and the cleaners change about the team, compared with an office without them. */
+export function getCleaningGain(state: GameState): { slowerBurnout: number; morale: number } {
+  const now = getCleanlinessModifiers(state)
+  const alone = getModifiersAt(getCleanlinessGoal(countSeatedStaff(state), 0, undefined))
+  return {
+    slowerBurnout: 1 - now.burnoutRateMult / alone.burnoutRateMult,
+    morale: now.moraleOffset - alone.moraleOffset,
   }
 }
 

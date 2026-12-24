@@ -101,7 +101,7 @@ import { getAssignments, getFocusReason, hasFocus } from './focus'
 import { getKnownFields, type KnownField } from './knowledge'
 import { getSalary } from './person'
 import { getFreeHolding, getPositions } from './positions'
-import { asKnown, getHrManager, getInsight, getInsightShare } from './insight'
+import { asKnown, getInsight, getInsightShare } from './insight'
 import { getPotentialGuess, getPotentialRank, getPotentialShare, type PotentialGuess } from './potential'
 import { getJobSeekers } from './recruits'
 import { getRescueDebt, getRescueOffer, type RescueOffer } from './rescue'
@@ -119,10 +119,11 @@ import {
 } from './skillTree'
 import { getCoursesView, type CoursesView } from './courses'
 import { getBreakAt, getEffectiveness, isWorking } from './staffMember'
+import { getBrought } from './staffReports'
+import { getReportView, type ReportView } from './staffReportView'
 import { getAvailableShares, getFloat } from './supply'
 import { maxAffordableShares } from './trading'
 import { getOfficeManager } from './housekeeping'
-import { getRiskOfficer } from './riskOffice'
 import { getInterns, getStory } from './applicants'
 import { getUpkeepBreakdown, type UpkeepBreakdown } from './upkeep'
 import { getAccountWorth } from './worth'
@@ -379,8 +380,6 @@ export interface StaffView {
   breakAt: (RuleField & { isOwn: boolean }) | null
   /** Null for a job that covers everything. */
   focus: FocusView | null
-  /** For such a job: what they do now, one line each. */
-  postReport: string[]
   /** Has skill points that wait for the player. */
   canLearn: boolean
   skillTree: SkillTreeView
@@ -400,6 +399,8 @@ export interface StaffView {
   salaryTotal: number
   /** Net alpha and open trades less salary. */
   contribution: number
+  /** Whether they are worth their wage. Null while nothing is known. */
+  report: ReportView | null
 }
 
 /** What someone's level has opened, and what comes next. */
@@ -1076,7 +1077,6 @@ function getStaffView(state: GameState, member: StaffMember): StaffView {
       ? { label: 'Takes a break at', value: toPercent(getBreakAt(state, member)), unit: 'percent', min: MIN_BREAK_AT * 100, max: 100, step: 5, isOwn: member.mandate.breakAt !== undefined }
       : null,
     focus: getFocusView(state, member),
-    postReport: POST_REPORTS[member.role]?.(state, member) ?? [],
     canLearn: canLearn(member),
     skillTree: getSkillTreeView(
       member,
@@ -1092,46 +1092,9 @@ function getStaffView(state: GameState, member: StaffMember): StaffView {
     netAlpha,
     tradingCosts: record.tradingCosts,
     salaryTotal: record.salary,
-    contribution: netAlpha + (desk?.openResult ?? 0) - record.salary,
+    contribution: getBrought(state, member) - record.salary,
+    report: getReportView(state, member),
   }
-}
-
-const countOf = (count: number, one: string, many = `${one}s`): string =>
-  `${count} ${count === 1 ? one : many}`
-
-/** What people with a post of their own did lately. A role without an entry shows nothing. */
-const POST_REPORTS: Partial<
-  Record<StaffRole, (state: GameState, member: StaffMember) => string[]>
-> = {
-  riskOfficer: (state, member) => {
-    const stops = state.risk.stops.filter(({ accountId }) => accountId === member.accountId)
-    const tickers = stops.map(({ assetId }) => getAssetLabel(state, assetId).ticker).join(', ')
-    const { closedTrades, goodTrades } = member.record
-    return [
-      ...(getRiskOfficer(state, member.accountId) === member
-        ? [`They have refused ${countOf(state.risk.refused[member.id] ?? 0, 'order')} that looked like a loss.`]
-        : isWorking(member) ? ['A better colleague does this job already.'] : []),
-      stops.length > 0 ? `Nobody may buy now: ${tickers}.` : 'No trades are stopped now.',
-      closedTrades > 0
-        ? `${countOf(closedTrades, 'earlier stop')}. The price was lower afterwards in ${goodTrades} of them.`
-        : 'No results yet.',
-    ]
-  },
-  officeManager: (state, member) => {
-    const { cleaners, cleanliness } = state.office.housekeeping
-    if (!isWorking(member)) return []
-    if (getOfficeManager(state) !== member) return ['A better colleague does this job already.']
-    return [
-      `The office is ${Math.round(cleanliness * 100)}% clean, with ${countOf(cleaners, 'cleaner')}.`,
-      ...(isFeatureOn('seating') ? [`${countOf(state.office.seats.length, 'pair')} of colleagues share a desk.`] : []),
-    ]
-  },
-  hrManager: (state, member) => {
-    if (!isWorking(member)) return []
-    if (getHrManager(state) !== member) return ['A better colleague does this job already.']
-    const count = Object.values(state.insight.opinions).filter(({ by }) => by === member.name).length
-    return [`Has an opinion about ${countOf(count, 'person', 'people')} who may still hide something.`]
-  },
 }
 
 /** Every bonus the UI shows, in order. Dormant ones feed systems not in the game yet. */

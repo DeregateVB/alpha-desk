@@ -31,6 +31,7 @@ import { updateProductMarkets } from './productMarkets'
 import { updateQuality } from './qualityMarket'
 import { updateRecruits } from './recruits'
 import { updateInsight } from './insight'
+import { updateStaffReports } from './staffReports'
 import { runRegions } from './regionStage'
 import { repayRescue } from './rescue'
 import { planResearch } from './research'
@@ -98,6 +99,7 @@ const STAGES: readonly TickStage[] = [
   followPath,
   partOf('rescueLoan', repayRescue),
   trackPace,
+  partOf('reportCards', updateStaffReports),
 ]
 
 /**
