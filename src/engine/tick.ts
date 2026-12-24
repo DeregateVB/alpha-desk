@@ -13,6 +13,7 @@ import { runFund } from './fundStage'
 import { growCompanies } from './growth'
 import { updateGoods } from './goodsMarket'
 import { chooseFocus } from './focus'
+import { updateKnowledge } from './knowledge'
 import { runHousekeeping } from './housekeeping'
 import { updateBrands } from './brandStage'
 import { publishReports } from './investors'
@@ -67,6 +68,7 @@ const STAGES: readonly TickStage[] = [
   processDividends,
   partOf('cleanliness', runHousekeeping),
   partOf('ownFocus', chooseFocus),
+  partOf('fieldKnowledge', updateKnowledge),
   processStaff,
   partOf('items', awardItems),
   partOf('recruits', updateRecruits),

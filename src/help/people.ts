@@ -8,6 +8,12 @@ import {
   INTERVIEW_DAYS,
   INTERVIEW_INTERVAL_DAYS,
   INTERVIEW_SKILL_DAYS,
+  KNOWLEDGE_CONTACT_CHANCE,
+  KNOWLEDGE_CONTACT_DISCOUNT,
+  KNOWLEDGE_DAYS,
+  KNOWLEDGE_SKILL,
+  KNOWLEDGE_USE,
+  MAX_SKILL,
   MIN_MORALE_OUTPUT,
   PEOPLE_PER_CLEANER,
   RESEARCH_MAX_BOOST,
@@ -23,6 +29,7 @@ import {
 import { LEVEL_REWARDS, MOMENT_CHANCE } from '../data/experience'
 import { ABILITIES } from '../data/abilities'
 import { PERSONAL_ITEMS } from '../data/items'
+import { KNOWLEDGE_RANKS } from '../data/knowledge'
 import { RARITIES } from '../data/rarities'
 import { ROLES } from '../data/roles'
 import { JUDGMENT_ERROR, NOTICE_CHANCE, RISK_LIMIT, TEMPTATION } from '../data/skillCurves'
@@ -195,12 +202,32 @@ export const PEOPLE = {
     sums: [
       `They look at it again about every ${formatDays(FOCUS_DAYS)}.`,
       'They compare the chances there, their own skill for it, how much can go wrong and the cost of moving. Better people judge this better.',
-      'The narrower it is, the better they do it, but the fewer new chances come up.',
+      'The narrower it is, the better they do it, but the fewer new chances come up. Over time they get to know an industry, and that counts too.',
       'Only stocks that their desk holds already come to mind as a focus of their own, unless you ask for one.',
       `You can say what you would like. That counts a lot, but it is no order. If they do something else, they think about it again after about ${formatDays(FOCUS_WISH_DAYS)}.`,
     ],
     tab: 'staff',
-    related: ['skill', 'desk', 'decisions'],
+    related: ['skill', 'desk', 'decisions', 'knowledge'],
+  },
+  knowledge: {
+    title: 'Knowledge of an industry',
+    needs: 'feature:fieldKnowledge',
+    short: 'Traders and analysts get to know the industry they work in. Nobody ever forgets it.',
+    more: [
+      'Someone who knows an industry judges it better, and has contacts there who now and then sell below the price.',
+      'Working on a single stock teaches less about its industry, and watching the whole market teaches nothing.',
+    ],
+    sums: [
+      `After ${formatDays(KNOWLEDGE_DAYS)} in an industry, someone knows half of it. The first days teach the most, and there is always more to learn.`,
+      `Someone who knows everything would work like a person with ${Math.round(KNOWLEDGE_SKILL * MAX_SKILL)} more skill there. ${percent(KNOWLEDGE_CONTACT_CHANCE)} of their purchases would come from a contact, up to ${percent(KNOWLEDGE_CONTACT_DISCOUNT)} below the price. The better they are at their job, the better the deal.`,
+      `While they watch the whole market, they can use only ${percent(KNOWLEDGE_USE.macro)} of what they know.`,
+    ],
+    list: {
+      title: 'How well they know it',
+      entries: () => KNOWLEDGE_RANKS.map(({ from, name }) => ({ name, text: `From ${percent(from)}` })),
+    },
+    tab: 'staff',
+    related: ['assignment', 'skill'],
   },
   level: {
     title: 'Level and XP',

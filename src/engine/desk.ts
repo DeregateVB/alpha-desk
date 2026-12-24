@@ -32,6 +32,7 @@ import { isTradedBy } from './automationRule'
 import { decide, readCurve, type Option } from './decision'
 import { getBookMult, getOwed } from './fund'
 import { noteContribution } from './influence'
+import { getContactGain, getFieldBonus } from './knowledge'
 import { getMarket, type Market } from './listings'
 import { getModifiers } from './modifiers'
 import { getCriticalGain, rollMoment } from './moments'
@@ -91,6 +92,8 @@ interface Trap {
 
 interface Insight {
   skill: number
+  /** Without the analyst. */
+  alone: number
   research: DeskPosition['research']
 }
 
@@ -208,7 +211,7 @@ const findPurchases: OrderSource = (view) => {
     const { expected, best } = view.getOutlook(def)
     const trap = view.getTrap(def)
     const { fee, slippage } = getRoundTripCosts(amount, mods)
-    const { skill, research } = view.getInsight(def)
+    const { skill, alone, research } = view.getInsight(def)
     return {
       choice: {
         order: { kind: 'buy', def, shares, research },
@@ -219,6 +222,7 @@ const findPurchases: OrderSource = (view) => {
       temptation: amount * trap.move * personal.temptationMult,
       scale: amount * DESK_JUDGMENT_SCALE,
       skill,
+      alone,
     }
   })
 }
@@ -239,7 +243,7 @@ const findSales: OrderSource = ({
     const amount = position.shares * priceOf(state, def.id)
     const { expected, worst } = getOutlook(def)
     const trap = getTrap(def)
-    const { skill, research } = getInsight(def)
+    const { skill, alone, research } = getInsight(def)
     const costs =
       amount - quoteSell(priceOf(state, def.id), position.shares, mods, getFloat(def)).total
     return {
@@ -251,6 +255,7 @@ const findSales: OrderSource = ({
       temptation: -amount * trap.move * getPersonModifiers(trader).temptationMult,
       scale: amount * DESK_JUDGMENT_SCALE,
       skill,
+      alone,
     }
   })
 
@@ -337,22 +342,35 @@ function findPayoutSales(view: TraderView): Option<OrderPlan>[] {
   }))
 }
 
-export const getResearchStrength = (analyst: StaffMember): number =>
-  capChance(getEffectiveness(analyst) * getPersonModifiers(analyst).researchMult)
+export const getResearchStrength = (
+  state: GameState,
+  analyst: StaffMember,
+  field: string,
+  ahead = 0,
+): number =>
+  capChance(
+    (getEffectiveness(analyst) + getFieldBonus(state, analyst, field, ahead).skill) *
+      getPersonModifiers(analyst).researchMult,
+  )
 
 /** An analyst closes part of the gap between the trader and top skill. */
 function getInsightReader(state: GameState, trader: StaffMember): TraderView['getInsight'] {
-  const own = getEffectiveness(trader)
-  const analysts = state.staff
-    .filter((m) => canDo(m, 'advise') && m.accountId === trader.accountId && isWorking(m))
-    .map((member) => ({ member, strength: getResearchStrength(member) }))
-    .sort((a, b) => b.strength - a.strength)
+  const usual = getEffectiveness(trader)
+  const toSkill = (value: number) => Math.min(MAX_SKILL, Math.max(MIN_SKILL, value * MAX_SKILL))
+  const analysts = state.staff.filter(
+    (m) => canDo(m, 'advise') && m.accountId === trader.accountId && isWorking(m),
+  )
   return (def) => {
-    const best = analysts.find(({ member }) => covers(member.assignment, def))
+    const own = usual + getFieldBonus(state, trader, def.sector).skill
+    const [best] = analysts
+      .filter(({ assignment }) => covers(assignment, def))
+      .map((member) => ({ member, strength: getResearchStrength(state, member, def.sector) }))
+      .sort((a, b) => b.strength - a.strength)
     const help = best ? Math.max(0, 1 - own) * RESEARCH_MAX_BOOST * best.strength : 0
     const total = own + help
     return {
-      skill: Math.min(MAX_SKILL, Math.max(MIN_SKILL, total * MAX_SKILL)),
+      skill: toSkill(total),
+      alone: toSkill(own),
       research: best && help > 0 ? { analystId: best.member.id, share: help / total } : null,
     }
   }
@@ -512,6 +530,19 @@ function tryCriticalTrade(
   return { state: setAccount(next, { ...account, cash: account.cash + critical }), critical }
 }
 
+/** A contact in the industry took less for the shares that were just bought. */
+function payBack(state: GameState, accountId: AccountId, assetId: string, amount: number): GameState {
+  const account = getAccount(state, accountId)
+  const holding = account?.holdings[assetId]
+  if (!account || !holding) return state
+  const costBasis = Math.max(0, holding.costBasis - amount)
+  return setAccount(state, {
+    ...account,
+    cash: account.cash + amount,
+    holdings: { ...account.holdings, [assetId]: { ...holding, costBasis } },
+  })
+}
+
 function openPosition(
   state: GameState,
   trader: StaffMember,
@@ -521,7 +552,10 @@ function openPosition(
   const { accountId } = trader
   const result = buyAsset(state, def.id, shares, accountId)
   if (!result.ok) return state
-  const bought = paySlip(result.state, trader, accountId, shares * priceOf(state, def.id))
+  const amount = shares * priceOf(state, def.id)
+  const paid = paySlip(result.state, trader, accountId, amount)
+  const contact = getContactGain(state, trader, def, amount)
+  const bought = contact > 0 ? payBack(paid, accountId, def.id, contact) : paid
   const before = getAccount(state, accountId)?.cash ?? 0
   const total = before - (getAccount(bought, accountId)?.cash ?? 0)
   const position: DeskPosition = {
@@ -530,7 +564,8 @@ function openPosition(
     assetId: def.id,
     shares,
     costBasis: total,
-    costs: total - shares * priceOf(state, def.id),
+    // Without what a contact took off, which is a result and no saved cost.
+    costs: total + contact - amount,
     openedTick: state.tick,
     research,
   }
@@ -538,7 +573,7 @@ function openPosition(
     ...bought,
     desk: { ...bought.desk, positions: [...bought.desk.positions, position] },
   }
-  return logTrade(next, trader, { assetId: def.id, actionType: 'buy', shares, total, reason, profit: null, parts: getParts(state, 'pick', research, null) })
+  return logTrade(next, trader, { assetId: def.id, actionType: 'buy', shares, total, reason, profit: null, parts: getParts(state, 'pick', research, null), ...(contact > 0 && { contact }) })
 }
 
 function closePosition(

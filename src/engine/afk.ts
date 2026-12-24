@@ -30,6 +30,7 @@ import { getMarket } from './listings'
 import { learnInTeam } from './management'
 import { getModifiers } from './modifiers'
 import { getSalary } from './person'
+import { learnFields } from './knowledge'
 import { learnAtWork } from './staff'
 import { isWorking } from './staffMember'
 import { getUpkeepBreakdown } from './upkeep'
@@ -207,7 +208,7 @@ const build: AfkStep = (state) => {
 }
 
 /** Everything else stands still. */
-const AFK_STEPS: readonly AfkStep[] = [earn, learnStaff, learnInCompanies, workTogether, build]
+const AFK_STEPS: readonly AfkStep[] = [earn, learnStaff, learnFields, learnInCompanies, workTogether, build]
 
 /** Takes the place of all normal stages while the player is away. */
 export function runAfkTick(state: GameState, run: AfkRun, dt: number): GameState {
