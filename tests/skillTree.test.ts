@@ -11,6 +11,7 @@ import {
   hireStaff,
   learnSkill,
   resetSkillBranch,
+  setNewLearnAlone,
   setRoleSkillPlan,
   setSkillPlan,
   type ActionResult,
@@ -23,7 +24,7 @@ import { getSalary } from '../src/engine/person'
 import { getJobSeekers } from '../src/engine/recruits'
 import { migrateSave } from '../src/engine/save'
 import { getBonusViews } from '../src/engine/selectors'
-import { getNextSteps, getOwnPath, getPaths, getPointsIn, getSkillPoints, getSkillTree, getUsualPlan } from '../src/engine/skillTree'
+import { canLearn, getNextSteps, getOwnPath, getPaths, getPointsIn, getSkillPoints, getSkillTree } from '../src/engine/skillTree'
 import { stackMults } from '../src/engine/stacking'
 import { createStaffMember } from '../src/engine/staffMember'
 import { createInitialState } from '../src/engine/state'
@@ -156,23 +157,35 @@ test('a plan for a role also counts for people hired later', () => {
   expect(state.staff.map(({ skillPlan }) => skillPlan)).toEqual([
     [one.id],
     [one.id],
-    getUsualPlan({ role: 'analyst', line: null }),
+    [],
   ])
 })
 
-test('everyone starts with a plan, unless the player wants to decide', () => {
-  const hired = unwrap(hireStaff(createInitialState(1), MINA))
-  expect(first(hired).skillPlan).toEqual([one.id, two.id])
-  const off = unwrap(setRoleSkillPlan(createInitialState(1), 'trader', []))
-  expect(first(unwrap(hireStaff(off, MINA))).skillPlan).toEqual([])
+test('the player spends the points, until people should learn alone', () => {
+  const planOf = (state: GameState) => first(unwrap(hireStaff(state, MINA))).skillPlan
+  const fresh = createInitialState(1)
+  const usual = [one.id, two.id]
+  expect(planOf(fresh)).toEqual([])
+  const alone = unwrap(setNewLearnAlone(fresh, true))
+  expect(planOf(alone)).toEqual(usual)
+  // The plan for a role comes first, whatever the others do.
+  expect(planOf(unwrap(setRoleSkillPlan(alone, 'trader', [two.id])))).toEqual([two.id])
+  expect(migrateSave(JSON.parse(JSON.stringify(alone)))?.newLearnAlone).toBe(true)
 
-  // That choice survives a save. Someone from before who never learned anything gets the plan.
-  const saved = JSON.parse(JSON.stringify(start(5)))
-  expect(first(migrateSave(saved)!).skillPlan).toEqual([])
-  const old = first(migrateSave({ ...saved, saveVersion: 6 })!)
-  expect(old.skillPlan).toEqual([one.id, two.id])
-  const taught = JSON.parse(JSON.stringify(unwrap(learnSkill(start(5), MINA, two.id))))
-  expect(first(migrateSave({ ...taught, saveVersion: 6 })!).skillPlan).toEqual([])
+  expect(canLearn(first(start(3)))).toBe(true)
+  expect(canLearn(first(unwrap(setSkillPlan(start(3), MINA, usual))))).toBe(false)
+})
+
+test('an older save keeps only plans that somebody picked', () => {
+  const planAfter = (plan: string[], more: object = {}) => {
+    const saved = JSON.parse(JSON.stringify(unwrap(setSkillPlan(start(5), MINA, plan))))
+    return first(migrateSave({ ...saved, ...more, saveVersion: 7 })!)
+  }
+  const usual = [one.id, two.id]
+  expect(planAfter(usual).skillPlan).toEqual([])
+  expect(planAfter(usual).perks.length).toBeGreaterThan(0)
+  expect(planAfter([two.id]).skillPlan).toEqual([two.id])
+  expect(planAfter(usual, { skillPlans: { trader: usual } }).skillPlan).toEqual(usual)
 })
 
 test('a reset costs a lot, gives the points back and stops the plan', () => {

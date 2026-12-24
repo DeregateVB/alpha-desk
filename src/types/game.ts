@@ -1012,6 +1012,8 @@ export interface GameState {
   recruits: RecruitsState
   /** The plan that new people of a role start with. */
   skillPlans: Partial<Record<StaffRole, SkillPlan>>
+  /** Whoever the player hires from now on spends skill points on their own. */
+  newLearnAlone: boolean
   /** Null until the firm takes the loan. Stays at 0 owed once it is paid back. */
   rescue: RescueState | null
   /** The player's hedge fund. Its money is in the account `FUND_ID`. */

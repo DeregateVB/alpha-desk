@@ -5,6 +5,7 @@ import { DevSwitches } from './components/DevSwitches'
 import { EventDecision } from './components/EventDecision'
 import { FindNotice } from './components/FindNotice'
 import { FirstHire } from './components/FirstHire'
+import { hint } from './components/hints'
 import { HintLayer } from './components/HintLayer'
 import { JustHappened } from './components/JustHappened'
 import { NewsTicker } from './components/NewsTicker'
@@ -15,6 +16,7 @@ import { TopHud } from './components/TopHud'
 import { WORLDS, type TabId, type WorldId } from './data/tabs'
 import { getAfkView } from './engine/afk'
 import { isDevMode } from './engine/devMode'
+import { countLearners } from './engine/tabNotes'
 import { findWorld, getTabs, getWorlds } from './engine/worlds'
 import type { TopicId } from './help'
 import { useGame } from './hooks/useGame'
@@ -88,6 +90,7 @@ export function App() {
               }`}
             >
               {label}
+              <Learners count={countLearners(id, snapshot.state)} />
             </button>
           ))}
         </nav>
@@ -98,5 +101,16 @@ export function App() {
       </div>
       <HintLayer onOpenTopic={openTopic} />
     </>
+  )
+}
+
+/** People in a tab who wait for the player to spend their skill points. */
+function Learners({ count }: { count: number }) {
+  if (count === 0) return null
+  const text = `${count} ${count === 1 ? 'person has' : 'people have'} skill points to spend`
+  return (
+    <span aria-label={text} className="ml-1.5 rounded bg-raised px-1.5 py-0.5 text-xs text-amber tabular-nums" {...hint(text)}>
+      {count}
+    </span>
   )
 }

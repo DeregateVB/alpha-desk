@@ -124,6 +124,7 @@ Engine functions are pure: they return a new state and never mutate the one they
 | `src/engine/briefing.ts`, `briefingView.ts` | The report for a player who comes back: when it opens and what it compares with, and what it says |
 | `src/engine/afk.ts` | AFK mode: what goes on while the player is away, and what it brings |
 | `src/engine/devMode.ts` | Dev mode, and the speeds that the player can pick |
+| `src/engine/tabNotes.ts` | The number next to the name of a tab: who waits there for the player |
 | `src/engine/worlds.ts` | Which worlds and tabs there are, and which tab belongs where |
 | `src/engine/switches.ts`, `switchList.ts` | Turns features and single entries off, and the names of all that can be |
 | `src/engine/tips.ts` | Analysts who follow the news: early tips, opinions and rumours |
@@ -778,7 +779,9 @@ Levels run to 99 for everyone who learns: the staff, key people in a factory and
 - Points are never saved. They follow from the level (`getPointsAt`), less the learned steps, so a deleted step gives its points back.
 - No branch may be the best everywhere. Give each a situation in its `description`, and a downside to its strongest steps. The `skill-trees` scenario checks this for traders, and `factory-trees` for a factory. `office-trees` does it for the others in the office.
 - A `skillPlan` lists branches, and `followPlan` spends points in that order. `state.skillPlans` holds the plan that new people of a role start with. A person that the player may not control, such as the staff of a subsidiary, only needs a plan that someone else picks.
-- Nobody waits for a click: without a plan from the player people follow `getUsualPlan`, the first `USUAL_PLAN_BRANCHES` of their tree. So the first branch in `SKILL_TREES` is the one that suits most people. An empty plan means that the player decides, also in `state.skillPlans`.
+- Peter's rule: the player spends the points by hand at first, and people learn alone only once the player wants it. `getFirstPlan` is what everyone starts with whom the player hires: the plan for their role, the usual one if `newLearnAlone` is on, or nothing. Whoever is hired by a leader or a CEO always has a plan.
+- `getUsualPlan` is the first `USUAL_PLAN_BRANCHES` of a tree. So the first branch in `SKILL_TREES` is the one that suits most people.
+- `canLearn` says who waits for the player, and `tabNotes.ts` counts them on the tab. The balance tool starts with `startGame`, where people learn alone.
 - `resetSkillBranch` is expensive on purpose, and switches the plan off.
 
 **Skill lines.** One more branch that everyone finds in themselves at work (`SKILL_LINES` in `src/data/skillLines.ts`). It is unknown when hiring, and shows between `LINE_LEVELS`.
