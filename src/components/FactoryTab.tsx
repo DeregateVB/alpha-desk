@@ -432,6 +432,11 @@ function Extension({ site, offers }: { site: SiteView; offers: SectionOffer[] })
         ))}
       </div>
       {figures}
+      <p className="text-muted">
+        {site.linesWanted > 0
+          ? `Customers wait for ${site.linesWanted} more ${site.linesWanted === 1 ? 'line' : 'lines'} now.`
+          : 'Nobody waits for more lines now. New ones have to win customers first.'}
+      </p>
       <button
         type="button"
         disabled={!canPay}

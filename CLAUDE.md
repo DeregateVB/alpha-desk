@@ -348,15 +348,20 @@ Every company runs on the same model: the player's own, a subsidiary, a supplier
 - The `leader-wishes` scenario checks that wishes change what a leader does, and that none is a mistake.
 - Not built yet: leaders who build plants (a step in `reviewRegion`), who replace or promote people, customers and workers per region (`finishWork` and the hiring department), and more regions.
 
-**Building.** A site needs a permit, then materials and time. `buildSite` pays and sets the status `building`, and `permitTick` says when it is finished.
+**Building.** A site needs a permit, then materials and time. The permit says how large it may get, and `buildSections` adds as much of it as the player wants, in sections of `SECTION_AREA`.
 
+- Peter's rule: a full industrial plant takes a few hours, and it grows in small steps. So a section opens on its own as soon as it is finished, and lines go in at once. The wait is never for nothing.
+- `site.area` is what stands there, and missing for all that the permit allows, as in saves from before. `site.sections` says when each ordered section is finished. Crews build one after the other, but every site has its own.
+- The first order is enough for one line, however large it is, and is one piece of work (`getFirstSections`). Otherwise a maker of cars would wait much longer than others for a start.
+- How much to order is the decision: each order also pays for cranes and crews (`SECTION_SETUP`), so many small ones cost more, while space that nobody needs costs upkeep. A large permit is cheaper for its size, but its land costs from the first day (`LAND_UPKEEP`).
+- `getSectionOffers` works out what an order costs and could bring. The UI shows only that.
+- An upgrade of a site also covers its later sections, which cost more for it.
 - `BUILDING_MATERIALS` in `src/data/construction.ts` lists what a site is built from. Their prices of the day change the price of sites and site upgrades, and a shortage makes the work longer (`SCARCITY_DELAY`). Nothing stops a building.
 - Who makes a material, or owns a company that does, pays `OWN_MATERIALS_PRICE` and never waits. So the industry `building-materials` helps itself.
 - `buildTimeMult` of a skill step makes sites and lines faster.
-- Building takes seconds to minutes on purpose. Peter's rule: not at once, but never weeks.
 - The `material-branches` scenario checks that each material earns money.
-- To remove it, delete `construction.ts` and its data, and let `buildSite` open the site for `tier.cost`.
-- Not built yet: mines that need materials (`MineType.cost`), paying more to build faster (a choice in `buildSite`), what the player builds as demand for the materials (`updateProductMarkets`), and very large projects.
+- To remove it, delete `BUILDING_MATERIALS` and what reads it. Sections go on at their usual price.
+- Not built yet: mines that need materials (`MineType.cost`), paying more to build faster (a choice in `buildSections`), what the player builds as demand for the materials (`updateProductMarkets`), moving a full site up to a larger permit, and very large projects.
 
 **Working conditions.** `conditions.ts` holds the mood of the workers, cleanliness and what site upgrades do.
 

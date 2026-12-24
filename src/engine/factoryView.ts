@@ -70,7 +70,7 @@ import { getGoodName, getGoodPrice, getMainGood } from './goods'
 import { getMarket } from './listings'
 import { getPlantName, hasManager } from './plants'
 import { getCompanySeats, getPlantViews, type PlantView, type SeatView } from './plantView'
-import { getLineDemand } from './products'
+import { findLine, getLineDemand } from './products'
 import { getBranchViews, getBuyers, type BranchView } from './productsView'
 import { getExtraResearch } from './research'
 import { getBuildingPrice, getMaterialSupplies, getExtensionCost, getFirstSections, getWorkDays, getUpgradeCost, type Builder } from './construction'
@@ -269,6 +269,8 @@ export interface SiteView {
   daysLeft: number
   /** Sections being built or waiting for the crews. Null when there are none. */
   work: { area: number; nextDays: number; allDays: number } | null
+  /** Lines that customers for this product could keep busy, besides all there are and those ordered. */
+  linesWanted: number
   /** What the player can order now. Empty once the permit is used up. */
   offers: SectionOffer[]
   /** What it makes, and the line for it. */
@@ -602,6 +604,7 @@ function getSiteView(
             allDays: daysUntil(state, Math.max(...sections)),
           }
         : null,
+    linesWanted: getLinesWanted(main, product),
     offers: site.status === 'applied' ? [] : getSectionOffers(state, main, site, cash),
     product,
     otherProducts: getBranches(getIndustry(factory))
@@ -624,6 +627,15 @@ function getSiteView(
         : 0,
     upgrades: site.status === 'open' ? getSiteUpgradeViews(state, main, site) : [],
   }
+}
+
+function getLinesWanted({ company, factory }: Builder, { goodId, line }: ProductBranch): number {
+  const product = findLine(company, goodId)
+  if (!product) return 0
+  const lines = factory.sites
+    .filter((site) => getSiteBranch(factory, site).goodId === goodId)
+    .reduce((sum, site) => sum + countAllLines(site), 0)
+  return Math.max(0, Math.floor(getLineDemand(company, product) / line.revenueAnnual) - lines)
 }
 
 /** Orders that the player can pick from, besides all that the permit allows. */
