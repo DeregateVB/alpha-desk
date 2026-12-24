@@ -12,7 +12,7 @@ const HELP = `Usage: npm run balance -- [scenario ...] [options]
 
   --games <n>   Games per variant. More games give more certain results.
   --years <n>   Market years per game.
-  --journey     Plays only the company, for many hours, with someone who looks in now and
+  --journey     Plays only the company or the firm, for many hours, with someone who looks in now and
                 then. Name industries instead of scenarios.
   --hours <n>   Hours of a journey. 60 if it is missing.
   --off <keys>  Switches things off in all games, such as feature:clients,job:floor.
@@ -50,7 +50,7 @@ async function main() {
 
   const pool = createPool(bundle)
   if (values.journey) {
-    console.log(`Where a player should be:\n${CHAPTERS.map(({ hours, company }) => `- after ${hours} hours: ${company}`).join('\n')}\n`)
+    console.log(`Where a player should be:\n${CHAPTERS.map(({ hours, company, firm }) => `- after ${hours} hours: ${company}. In the firm: ${firm}`).join('\n')}\n`)
     const hours = readNumber('hours', values.hours) ?? 60
     const jobs = (positionals.length > 0 ? positionals : JOURNEY_IDS).map((id) => ({ journey: { id, hours, off } }))
     console.log((await pool.run(jobs)).join('\n'))

@@ -162,7 +162,7 @@ describe('the savings list of the trading firm', () => {
     const saving = unwrap(addGoal(hired, FIRM, 'fund', []))
     const full = unwrap(setReserve(saving, FIRM, { unit: 'money', size: 1_000_000 }))
     expect(getSavingsView(full, 'firm')?.spenders).toEqual([])
-    expect(unwrap(buyGoal(withCash(saving, FIRM, 10_000_000), FIRM, 1)).fund).toBeTruthy()
+    expect(unwrap(buyGoal(withCash(saving, FIRM, 100_000_000), FIRM, 1)).fund).toBeTruthy()
     // Neither world can save for something of the other.
     expect(addGoal(start().state, start().id, 'fund', []).ok).toBe(false)
   })

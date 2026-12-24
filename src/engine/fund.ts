@@ -1,7 +1,7 @@
 import {
   FUND_BENCHMARK_ID,
   FUND_EXPECTED_RETURN,
-  FUND_FIRST_MONEY,
+  FUND_LEAST_MONEY,
   FUND_LICENCE_COST,
   FUND_MANAGEMENT_FEE,
   FUND_MARKET_WEIGHT,
@@ -16,7 +16,9 @@ import {
 } from '../data/config'
 import type { AccountId, FundReport, FundState, GameState } from '../types/game'
 import { FUND_ID, getAccount, setAccount } from './accounts'
+import { getHandledMoney } from './handledMoney'
 import { getRescueDebt } from './rescue'
+import { canDo } from './staffTasks'
 import { getAccountWorth } from './worth'
 
 /**
@@ -57,7 +59,11 @@ export interface FundOffer {
 
 export function getFundOffer(state: GameState): FundOffer {
   const worth = getAccountWorth(state, state.accounts.firm) - getRescueDebt(state)
-  const money = Math.max(worth, FUND_MIN_FIRM_WORTH) * FUND_FIRST_MONEY
+  // More than that would only lie around, and the firm would earn fees for nothing.
+  const handled = state.staff
+    .filter((member) => canDo(member, 'trade'))
+    .reduce((sum, trader) => sum + getHandledMoney(trader, FUND_ID), 0)
+  const money = Math.max(FUND_LEAST_MONEY, handled)
   return { isTrusted: worth >= FUND_MIN_FIRM_WORTH, money, licence: money * FUND_LICENCE_COST }
 }
 

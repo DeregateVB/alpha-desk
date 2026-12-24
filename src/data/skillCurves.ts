@@ -160,15 +160,31 @@ export const BOOK_BY_SKILL: SkillCurve = [
 ]
 
 /**
+ * How much more a trader handles than at level 1, by LEVEL. This sets the pace of the whole
+ * trading firm: money that nobody handles earns nothing, and a market year is over in
+ * minutes, so whatever grows with the money itself would run away within an hour. The first
+ * levels come within minutes and count little, and it never ends.
+ */
+export const BOOK_BY_LEVEL: SkillCurve = [
+  [1, 1],
+  [10, 1.4],
+  [20, 2],
+  [35, 3],
+  [50, 5],
+  [99, 12],
+]
+
+/**
  * How much more a trader handles for investors and clients than for the firm, by LEVEL. A
  * beginner handles no more, because it takes experience to stay calm with money of others.
  */
 export const OTHERS_BOOK_BY_LEVEL: SkillCurve = [
   [5, 1],
   [10, 2],
-  [20, 5],
-  [30, 10],
-  [50, 20],
+  [20, 3],
+  [30, 4],
+  [50, 6],
+  [99, 8],
 ]
 
 /**

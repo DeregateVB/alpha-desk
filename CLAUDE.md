@@ -272,9 +272,20 @@ Peter's rule: big prices are nice numbers from one calculation, so that all of t
 - `tests/money.test.ts` fails for a new `cost` with a number of its own.
 - Money alone does not set the speed of a company. `WORD_OF_MOUTH` does as well, because lines need customers. Change both together.
 - The `company-pace` scenario plays the company from the garage for four hours. Measured on 2026-12-24, one game each: first hall after about an hour, ten lines after two, public after nearly three and 50 lines after more than three. Before, it was public after an hour and a half.
-- The `firm-start` scenario compares what a firm starts with. Measured in two runs with a first office for $25,000, over an hour: $10,000 got there in 17 of 18 games, after about 45 minutes, $5,000 in 9 and $20,000 in 11. What the firm is worth after an hour differs too much between games to tell the three apart.
+- The `firm-start` scenario compares what a firm starts with. Measured in two runs with a first office for $25,000, over an hour: $10,000 got there in 17 of 18 games, after about 45 minutes, $5,000 in 9 and $20,000 in 11. That was before the firm got slower (see "Pace of the trading firm"). What the firm is worth after an hour differs too much between games to tell the three apart.
 - Older saves keep their money. Only prices change for them.
 - Not built yet: stages after `giant`, and a look at what players really earn per stage.
+
+## Pace of the trading firm
+
+Peter's rule: Peter is the standard, with the game open 6 to 8 hours a day beside other things for months. So count in open hours. `CHAPTERS` in `balance/journey.ts` says where both worlds should be after 1, 45, 125 and 500 of them.
+
+- A market year is over in 4.2 minutes, so an open day has more than a hundred of them. Whatever earns a share of the money, however small, explodes. Only a limit that does not grow with the money can hold the firm, and that is what its people handle (`getHandledMoney`). It is the same idea as in the company, where people limit the lines.
+- What a trader brings per minute is what they handle, times what they earn a year, divided by 4.2. Skill counts in both, and levels only in the first (`BOOK_BY_LEVEL`). To make the firm slower or faster, change `bookLimit` for the first hours and this curve for the rest, never the returns.
+- Offices and the trust of investors (`FUND_MIN_FIRM_WORTH`) are priced for the hour in which they should come.
+- Before, each level added 35% of what someone handles at level 1. Measured in the real game, $8,000 and two beginners without a click made $250,000 to $375,000 in 100 minutes (4 games). It was no bug and came from no single change: traders earned about as much a year on their shares before they learned to think.
+- Now, with someone who looks in every half hour: the first office after 50 minutes to 3 hours, and $50,000 to $135,000 after 3.5 hours (4 real games). `npm run balance -- --journey firm --hours 500` works out the rest without a market, from measured returns (`RETURNS`): $2M to $5M after 45 hours, the trading floor at 45 to 60, and a fund at about 100. That is rough: over the first hours the real game brought about twice as much.
+- Everyone reaches level 99 there after about 200 hours, because gear and offices speed up learning, and then nothing grows any more. Not built yet: something that follows after that.
 
 ## Worlds and tabs
 
@@ -1025,7 +1036,7 @@ Peter's rule: every person has a page with all stats, what each one really does,
 - Signals are forces seen from the other side. A force moves the price, and a signal says how far it still has to go. Traders ignore a force that has no signal.
 - `state.desk.positions` only says who looks after which shares. The shares are normal holdings, so dividends and net worth need not know. When a trader leaves, they become the player's.
 - A budget is any share of the free cash plus the trader's own positions. So traders share what is there, and none of them can use up the last dollar.
-- Within it, a trader stops at the money they handle well (`getHandledMoney`): `bookLimit` of the job, `BOOK_BY_SKILL`, `BOOK_PER_LEVEL` and `bookLimitMult`. This keeps one good trader from making a new firm rich, and a weak one from ruining it. Levels count little on purpose, because the first ones come within minutes.
+- Within it, a trader stops at the money they handle well (`getHandledMoney`): `bookLimit` of the job, `BOOK_BY_SKILL`, `BOOK_BY_LEVEL` and `bookLimitMult`. This keeps one good trader from making a new firm rich, and a weak one from ruining it. Levels count little on purpose, because the first ones come within minutes. See "Pace of the trading firm".
 - With `mandate.stretch` they invest the whole budget, and `strain` lowers all their skills by how much it is too much. It is never free money. The `money-handled` scenario checks all of this, and `rich-firm` what a million needs: experience, because six new traders leave about nine tenths of it idle.
 - A clumsy order costs extra, by `execution` (`ORDER_SLIP`, paid in `paySlip`). Luck cannot hide it, so it is what makes low levels felt. To remove it, delete both.
 - `TRADER_STYLES` puts the skill curves into words for the trader card. Keep them true when a curve changes.
@@ -1046,8 +1057,8 @@ Peter's rule: every person has a page with all stats, what each one really does,
 - The fund's traders are normal staff with `accountId: FUND_ID`, and the desk trades for them as for the firm. The player never buys or sells here. `moveStaff` lets people change sides, and their shares stay behind. The fund sells what nobody looks after.
 - The fund pays its people's wages. They sit in the same office (`OFFICE_ACCOUNTS`).
 - Once per `FUND_QUARTER_DAYS` the firm charges every entry of `FUND_FEES`, investors get a `FundReport`, and `getFlowShare` says how much money joins or leaves. It adds up `MOOD_SOURCES`, which read the reports alone. A new fee or a new reason to join is one entry.
-- One person can handle only so much money. For investors and clients it grows with the level (`OTHERS_BOOK_BY_LEVEL`): a beginner handles no more than for the firm, and someone at level 50 twenty times as much. It was twenty times for everyone before, so an intern looked after half a million after 20 minutes. Without that, a person in the fund would bring the firm far less than at its own desk.
-- Investors never bring more than the traders can handle (`getDeskCapacity`), so the team limits how large the fund gets.
+- One person can handle only so much money. For investors and clients it grows with the level (`OTHERS_BOOK_BY_LEVEL`): a beginner handles no more than for the firm, and someone at level 50 six times as much. It was twenty times for everyone once, so an intern looked after half a million after 20 minutes. Without that, a person in the fund would bring the firm far less than at its own desk.
+- Investors never bring more than the traders can handle (`getDeskCapacity`), so the team limits how large the fund gets. The first money follows the same rule (`getFundOffer`). It was as much as the firm is worth, and a large firm would have earned fees for money that nobody can invest.
 - `getOwed` is what must be paid out. While it is more than the cash, traders of that account sell and pick what goes themselves, even at rest.
 - A good person in the fund is missing in the firm. The `hedge-fund` scenario checks that a fund pays off for a firm that gives it some of its people, and that nobody gets paid for an empty one for long.
 - Not built yet: several funds (make the slice a record by account id), fund types with their own fees and investors (a registry that `createFund` reads), and single large investors.

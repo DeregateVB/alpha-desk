@@ -225,11 +225,6 @@ export const SWAP_TRUST = 0.7
 export const DESK_HYPE_SCALE = 4
 /** Share of the cash outside the reserve, plus their own trades, that a new trader may invest. */
 export const DEFAULT_BUDGET_SHARE = 0.5
-/**
- * Each level adds this share of the money that a trader handles at level 1. The first levels
- * come within minutes, so more of it lets a new firm explode.
- */
-export const BOOK_PER_LEVEL = 0.35
 /** Smallest purchase, in dollars. */
 export const MIN_DESK_ORDER = 100
 /** Assets that a field needs to bring the usual number of new chances, see `FOCUS_FRESH_CHANCES`. */
@@ -336,9 +331,9 @@ export const RESCUE_REPAY_SHARE = 0.1
 
 // Hedge fund. All rates are per year unless they say otherwise.
 /** The firm must be worth this much before anyone trusts it with their money. */
-export const FUND_MIN_FIRM_WORTH = goalPrice('small', 'medium', 2)
-/** What the first investors bring, as a share of what the firm is worth. */
-export const FUND_FIRST_MONEY = 1
+export const FUND_MIN_FIRM_WORTH = goalPrice('giant', 'long', 2)
+/** The first investors bring what the traders of the firm would handle for them, but at least this much. */
+export const FUND_LEAST_MONEY = goalPrice('large', 'medium')
 /** Licence and lawyers, as a share of that. So closing and starting again never pays. */
 export const FUND_LICENCE_COST = 0.1
 export const FUND_MANAGEMENT_FEE = 0.02

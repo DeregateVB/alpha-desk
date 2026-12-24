@@ -1,7 +1,7 @@
 import { hireModel } from '../balance/grades'
 import { expect, test } from 'vitest'
 import { getBookMult } from '../src/engine/handledMoney'
-import { FUND_QUARTER_DAYS } from '../src/data/config'
+import { FUND_LEAST_MONEY, FUND_MIN_FIRM_WORTH, FUND_QUARTER_DAYS } from '../src/data/config'
 import { STAFF_CANDIDATES } from '../src/data/staff'
 import { FIRM_ID, FUND_ID, setAccount } from '../src/engine/accounts'
 import { closeFund, fireStaff, moveStaff, openFund } from '../src/engine/actions'
@@ -26,7 +26,9 @@ const createFirm = (cash: number): GameState => {
   const state = createInitialState(3)
   return setAccount(state, { ...state.accounts.firm, cash })
 }
-const open = (cash = 200_000) => unwrap(openFund(createFirm(cash), 'Northlight'))
+/** Just enough for investors to trust it. */
+const RICH = FUND_MIN_FIRM_WORTH
+const open = (cash = RICH) => unwrap(openFund(createFirm(cash), 'Northlight'))
 
 const trader = STAFF_CANDIDATES.find(({ role }) => role === 'trader')
 if (!trader) throw new Error('No trader')
@@ -43,16 +45,26 @@ const report = (gain: number, marketGain = 0): FundReport =>
   ({ tick: 0, gain, marketGain, fees: 0, joined: 0, left: 0 })
 
 test('only an established firm can open a fund, and only one', () => {
-  expect(openFund(createFirm(20_000), 'Northlight').ok).toBe(false)
-  expect(openFund(createFirm(200_000), '  ').ok).toBe(false)
+  expect(openFund(createFirm(RICH - 1), 'Northlight').ok).toBe(false)
+  expect(openFund(createFirm(RICH), '  ').ok).toBe(false)
 
-  const before = createFirm(200_000)
+  const before = createFirm(RICH)
   const { money, licence } = getFundOffer(before)
   const state = open()
-  expect(state.accounts.firm.cash).toBe(200_000 - licence)
+  expect(state.accounts.firm.cash).toBe(RICH - licence)
   expect(getFundWorth(state)).toBe(money)
   expect(getUnitPrice(state)).toBe(1)
   expect(openFund(state, 'Second').ok).toBe(false)
+})
+
+test('the first investors bring what the team can handle for them', () => {
+  const team = (level: number) => ({ ...createFirm(RICH), staff: [{ ...createStaffMember(trader), level }] })
+  expect(getFundOffer(team(1)).money).toBe(FUND_LEAST_MONEY)
+  const master = team(99)
+  expect(getFundOffer(master).money).toBeGreaterThan(FUND_LEAST_MONEY)
+  const opened = unwrap(openFund(master, 'Northlight'))
+  const moved = unwrap(moveStaff(opened, trader.id, FUND_ID))
+  expect(getFundWorth(moved)).toBeCloseTo(getDeskCapacity(moved, FUND_ID))
 })
 
 test('a trader of the fund trades with its money and leaves that of the firm alone', () => {
@@ -60,7 +72,7 @@ test('a trader of the fund trades with its money and leaves that of the firm alo
   expect(state.desk.positions.length).toBeGreaterThan(0)
   expect(state.desk.positions.every(({ accountId }) => accountId === FUND_ID)).toBe(true)
   expect(state.accounts.firm.holdings).toEqual({})
-  expect(state.accounts.firm.cash).toBe(180_000)
+  expect(state.accounts.firm.cash).toBe(RICH - getFundOffer(createFirm(RICH)).licence)
   expect(state.accounts[FUND_ID]?.upkeep.paidFromCash).toBeGreaterThan(0)
 })
 
@@ -68,11 +80,11 @@ test('at the end of a quarter the firm gets its fees, exactly what the fund pays
   const opened = open()
   const state = runDays(opened, FUND_QUARTER_DAYS)
   const [first] = getFund(state).reports
-  expect(first?.fees).toBeCloseTo((200_000 * 0.02) / 4)
+  expect(first?.fees).toBeCloseTo((FUND_LEAST_MONEY * 0.02) / 4)
   expect(state.accounts.firm.cash - opened.accounts.firm.cash).toBeCloseTo(first?.fees ?? 0)
   // Nobody invested the money, so some investors leave at once.
   expect(first?.left).toBeGreaterThan(0)
-  expect(fundCash(state)).toBeCloseTo(200_000 - (first?.fees ?? 0) - (first?.left ?? 0))
+  expect(fundCash(state)).toBeCloseTo(FUND_LEAST_MONEY - (first?.fees ?? 0) - (first?.left ?? 0))
 })
 
 test('a performance fee is due only above the best value so far', () => {
@@ -80,12 +92,12 @@ test('a performance fee is due only above the best value so far', () => {
     const state = open()
     const account = state.accounts[FUND_ID]
     if (!account) throw new Error('No account')
-    const rich = setAccount(state, { ...account, cash: 200_000 * price })
+    const rich = setAccount(state, { ...account, cash: FUND_LEAST_MONEY * price })
     return runDays({ ...rich, fund: { ...getFund(rich), highestUnitPrice: highest } }, FUND_QUARTER_DAYS)
   }
   const feesOf = (state: GameState) => getFund(state).reports[0]?.fees ?? 0
-  expect(feesOf(atPrice(1.1, 1.2))).toBeCloseTo((220_000 * 0.02) / 4)
-  expect(feesOf(atPrice(1.1, 1))).toBeCloseTo((220_000 * 0.02) / 4 + 20_000 * 0.2)
+  expect(feesOf(atPrice(1.1, 1.2))).toBeCloseTo((FUND_LEAST_MONEY * 1.1 * 0.02) / 4)
+  expect(feesOf(atPrice(1.1, 1))).toBeCloseTo((FUND_LEAST_MONEY * 1.1 * 0.02) / 4 + FUND_LEAST_MONEY * 0.1 * 0.2)
 })
 
 test('investors join after good results, leave after bad ones, and never change the unit price', () => {
@@ -97,7 +109,7 @@ test('investors join after good results, leave after bad ones, and never change 
 
   const opened = withTrader(open())
   // Investors bring no more than the team can handle, and that takes experience.
-  const good = { ...opened, staff: opened.staff.map((member) => ({ ...member, level: 30 })) }
+  const good = { ...opened, staff: opened.staff.map((member) => ({ ...member, level: 99 })) }
   const fund = { ...getFund(good), reports: Array.from({ length: 8 }, () => report(0.1)) }
   const state = runDays({ ...good, fund }, FUND_QUARTER_DAYS)
   expect(getFund(state).reports[0]?.joined).toBeGreaterThan(0)
@@ -105,7 +117,7 @@ test('investors join after good results, leave after bad ones, and never change 
 })
 
 test('a trader handles more money for investors, who bring no more than that', () => {
-  const state = withTrader(open(1_000_000))
+  const state = withTrader(open())
   const inFund = state.staff[0]
   if (!inFund) throw new Error('Nobody')
   const forFirm = getTraderBudget(state, { ...inFund, accountId: FIRM_ID }).handles
@@ -113,7 +125,7 @@ test('a trader handles more money for investors, who bring no more than that', (
   // Beginners handle no more for others than for the firm.
   expect(capacity).toBeCloseTo(forFirm * getBookMult(FUND_ID, inFund.level))
   expect(getBookMult(FUND_ID, 5)).toBe(1)
-  expect(getBookMult(FUND_ID, 50)).toBeGreaterThan(10)
+  expect(getBookMult(FUND_ID, 50)).toBeGreaterThan(5)
 
   const joinedWith = (level: number) => {
     const fund = { ...getFund(state), reports: Array.from({ length: 8 }, () => report(0.1)) }
@@ -121,11 +133,13 @@ test('a trader handles more money for investors, who bring no more than that', (
     return getFund(runDays({ ...state, staff: team, fund }, FUND_QUARTER_DAYS)).reports[0]?.joined
   }
   expect(joinedWith(1)).toBe(0)
-  expect(joinedWith(50)).toBeGreaterThan(0)
+  expect(joinedWith(99)).toBeGreaterThan(0)
 })
 
 test('traders sell when investors want more than the cash, even at rest', () => {
-  const invested = runDays(withTrader(open(), 1), 80)
+  const opened = withTrader(open(), 1)
+  // Someone who can invest nearly all of it.
+  const invested = runDays({ ...opened, staff: opened.staff.map((member) => ({ ...member, level: 99 })) }, 80)
   const units = getFund(invested).units
   const asked: GameState = {
     ...invested,
@@ -140,7 +154,7 @@ test('traders sell when investors want more than the cash, even at rest', () => 
 })
 
 test('people can change sides, but not their shares', () => {
-  const hired = unwrap(hireModel(createFirm(300_000), trader.id))
+  const hired = unwrap(hireModel(createFirm(RICH * 1.1), trader.id))
   const traded = runDays(hired, 40)
   expect(traded.desk.positions.length).toBeGreaterThan(0)
   expect(moveStaff(traded, trader.id, FUND_ID).ok).toBe(false)
@@ -172,7 +186,12 @@ test('closing gives investors their money and the firm its team', () => {
 })
 
 test('a fund that investors have left closes by itself', () => {
-  let state = open(60_000)
+  const opened = open()
+  const account = opened.accounts[FUND_ID]
+  if (!account) throw new Error('No account')
+  // Most of them have left already.
+  const units = FUND_LEAST_MONEY / 5
+  let state: GameState = { ...setAccount(opened, { ...account, cash: units }), fund: { ...getFund(opened), units } }
   for (let i = 0; i < 60 && state.fund; i++) state = runDays(state, FUND_QUARTER_DAYS)
   expect(state.fund).toBeNull()
   expect(state.journal.some(({ kind }) => kind === 'fundClosed')).toBe(true)

@@ -29,20 +29,20 @@ import { companyPace } from './scenarios/companyPace'
 /** What a player should have reached after so many hours that the game was open. A direction, not a rule. */
 export const CHAPTERS = [
   { hours: 1, company: 'out of the garage and into the first hall', firm: 'the first people, and the first office in sight' },
-  { hours: 45, company: 'a real plant with a good team', firm: 'a small team who know their job' },
-  { hours: 125, company: 'going public', firm: 'a trading floor and a fund' },
+  { hours: 45, company: 'a real plant with a good team', firm: 'a small team who know their job, and some millions' },
+  { hours: 125, company: 'going public', firm: 'a full trading floor and a fund' },
   { hours: 500, company: 'regions with leaders of their own', firm: 'masters at every desk' },
 ] as const
 
-const DAYS_PER_HOUR = 3_600
-const REPORT_HOURS = [1, 2, 3, 5, 8, 12, 20, 30, 45, 60, 80, 100, 125, 150, 200, 300, 500]
+export const DAYS_PER_HOUR = 3_600
+export const REPORT_HOURS = [1, 2, 3, 5, 8, 12, 20, 30, 45, 60, 80, 100, 125, 150, 200, 300, 500]
 /** Looks in for a minute, every half hour. */
-const LOOKS_EVERY = DAYS_PER_HOUR / 2
-const LOOKS_FOR = 60
+export const LOOKS_EVERY = DAYS_PER_HOUR / 2
+export const LOOKS_FOR = 60
 
 const STAGES = [growCompanies, runDepartments, updateBrands, runFactories, runStartup, runRegions]
 
-export const JOURNEY_IDS = companyPace.variants.map(({ id }) => id)
+export const COMPANY_JOURNEYS = companyPace.variants.map(({ id }) => id)
 
 function describe(state: GameState): string[] {
   const main = getMainCompany(state)
@@ -59,7 +59,7 @@ function describe(state: GameState): string[] {
 }
 
 /** Plays one industry and returns a Markdown table. */
-export function playJourney({ id, hours, off }: { id: string; hours: number; off?: readonly string[] }): string {
+export function playCompanyJourney({ id, hours, off }: { id: string; hours: number; off?: readonly string[] }): string {
   const variant = companyPace.variants.find((entry) => entry.id === id)
   if (!variant?.player) throw new Error(`Unknown industry: ${id}`)
   setSwitchedOff([...SWITCHED_OFF, ...(off ?? [])])

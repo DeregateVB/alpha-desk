@@ -31,7 +31,7 @@ export const firmStart: Scenario = {
   id: 'firm-start',
   question: 'With how much money should a new firm start?',
   setup: 'A new game with one intern, played by a sensible beginner. An office that was never reached counts for nothing in the average.',
-  years: 18,
+  years: 43,
   games: 12,
   variants,
   measures: [
@@ -44,7 +44,7 @@ export const firmStart: Scenario = {
     ...(toSecond ? [toSecond] : []),
   ],
   checks: [
-    ...(usual && toFirst ? [staysWithin(usual, toFirst, HOUR / 2, HOUR * 1.1, 'The first office takes half an hour to an hour')] : []),
+    ...(usual && toFirst ? [staysWithin(usual, toFirst, HOUR / 2, HOUR * 3, 'The first office takes an evening, not minutes')] : []),
     ...(usual ? [staysWithin(usual, lowestWorth, 0.6, 1, 'A beginner does not lose the start')] : []),
   ],
 }

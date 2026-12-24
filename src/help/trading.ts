@@ -3,7 +3,6 @@ import {
   FUND_REVIEW_DAYS,
   BASE_FEE_RATE,
   BASE_SLIPPAGE_RATE,
-  BOOK_PER_LEVEL,
   DESK_HORIZON_DAYS,
   CHOICE_PAUSE_DAYS,
   DESK_HURDLE,
@@ -28,6 +27,7 @@ import { MISTAKES } from '../data/mistakes'
 import { SECTORS } from '../data/sectors'
 import { REGIMES } from '../data/regimes'
 import {
+  BOOK_BY_LEVEL,
   BOOK_BY_SKILL,
   CLUE_DEPTH,
   CLUE_NOTICE,
@@ -280,7 +280,7 @@ export const TRADING = {
     sums: [
       'An amount for the job × skill × level × skill tree and items.',
       `By the average of all skills, this part of it counts: ${atSkills(BOOK_BY_SKILL)}.`,
-      `Each level adds ${percent(BOOK_PER_LEVEL)} of the amount at level 1.`,
+      `Experience counts on top, compared with level 1: ${atLevels(BOOK_BY_LEVEL)}.`,
       `Experienced people handle more in your fund and for clients: ${atLevels(OTHERS_BOOK_BY_LEVEL)}.`,
       'With twice as much money as they handle, half of their skill is left.',
     ],
