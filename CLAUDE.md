@@ -92,6 +92,8 @@ Engine functions are pure: they return a new state and never mutate the one they
 | `src/engine/companyEffects.ts` | Combines everything that makes a company run better or worse |
 | `src/engine/startup.ts`, `startupStage.ts`, `startupView.ts`, `helpers.ts` | The garage and the workshop, before the player's company has a factory: what it can make, what happens each day, derived values, and who offers to help |
 | `src/engine/road.ts`, `firmRoad.ts`, `companyRoad.ts` | The next goal for beginners, and the steps of each world |
+| `src/engine/startHelp.ts` | What the bank pays when a factory cannot start for lack of cash |
+| `src/engine/linePrice.ts` | What the next lines of a site cost, by how full its region is |
 | `src/engine/factory.ts`, `factoryStage.ts` | Sites, lines, managers and loans, and what happens to them each day |
 | `src/engine/bigOrders.ts` | Big orders of single customers, and extra shifts to finish them in time |
 | `src/engine/talents.ts` | Workers who turn out to be made for a job in the team |
@@ -270,7 +272,7 @@ Peter's rule: big prices are nice numbers from one calculation, so that all of t
 - The `company-pace` scenario plays the company from the garage for four hours. Measured on 2026-12-24, one game each: first hall after about an hour, ten lines after two, public after nearly three and 50 lines after more than three. Before, it was public after an hour and a half.
 - The `firm-start` scenario compares what a firm starts with. Measured in two runs with a first office for $25,000, over an hour: $10,000 got there in 17 of 18 games, after about 45 minutes, $5,000 in 9 and $20,000 in 11. What the firm is worth after an hour differs too much between games to tell the three apart.
 - Older saves keep their money. Only prices change for them.
-- Not built yet: enough to buy for a listed company with 50 lines, which saves money faster than it can use it, stages after `giant`, and a look at what players really earn per stage.
+- Not built yet: stages after `giant`, and a look at what players really earn per stage.
 
 ## Worlds and tabs
 
@@ -377,10 +379,11 @@ Every company runs on the same model: the player's own, a subsidiary, a supplier
 **Factories.** `factory` on a company holds its sites with their teams, lines, loan and pace. Without it a company always has enough of them, so a subsidiary or a rival can get one at any time.
 
 - The player's company starts in a garage, and `openFirstHall` turns it into a factory with `foundCompany` (see "Garage and workshop"). `getMainCompany` finds it, and is null before that. Industries, sites and managers are registries in `src/data/`.
-- Its only money is the founding loan and what it saved before. Nothing goes to or from the trading firm. Losses that cash cannot cover add to the loan, so the player can always go on, or close the company and start again.
+- Its only money is the founding loan and what it saved before. Nothing goes to or from the trading firm. Losses that cash cannot cover add to the loan, and the bank pays for the first building, line and manager if the cash is gone (`startHelp.ts`), so the player can always go on, or close the company and start again.
 - The player gets permits, builds sites, buys lines, picks the teams and sets budgets. Workers and pace are never the player's choice, because the entries of `DEPARTMENTS` decide them.
 - The manager and the key people learn (`keyPeople.ts`). They gain XP each day, and a level brings skill, a higher wage and a point. Their job is the id of their skill tree. Whoever is replaced takes it all along.
 - `factoryModifiers` of a skill step count for the plant where the person works, or for all plants if their job serves the whole company. `getPlantModifiers` combines them, `getFactoryModifiers` is the average, and nothing else may ask who learned what.
+- Each further line in the same region costs more once there are lines for `REGION_ROOM_LOANS` founding loans (`linePrice.ts`). Without it every line paid for itself equally fast, so a public company doubled about every 15 minutes, and now it adds about the same in the same time. Another region starts at the usual price. Never read `line.cost` for what somebody buys, but `getLinesCost`. To remove it, delete `REGION_ROOM_LOANS`, the feature and the topic, and let `getNextPrices` give `line.cost`.
 - Three causes limit how fast it grows, all in `config.ts`. A finished line brings customers from close by, and fewer the more there are already (`NEARBY_LINES`). After that they come by `WORD_OF_MOUTH`, only while orders are filled (`MIN_DELIVERY`) and until `marketAnnual` is reached. And the manager's skill sets how much growth the factory can take (`getHandledGrowth`).
 - Money alone must not buy growth without end. Lines used to bring their own customers, and the own stock then beat every trader by far. The `own-stock` scenario watches it.
 - `listOwnCompany` takes it public once, when its yearly profit is `LISTING_PROFIT_OF_LOAN` founding loans (`getListingProfit`). A fixed sum would be nothing for a maker of cars. The `industries` scenario checks that the own stock is no money machine in any of them. Investors pay into the company's own account, never into the firm's. If more shares are ever sold later, leave the scarcity premium out of their price, or the firm could pay for the factory by bidding it up.

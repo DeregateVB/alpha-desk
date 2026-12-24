@@ -24,6 +24,7 @@ import {
   type SkillTreeView,
   type TraitsView,
 } from './selectors'
+import { canStart } from './startHelp'
 import { canLearn } from './skillTree'
 import { onlyOn } from './switches'
 import { getXpToNextLevel } from './experience'
@@ -166,15 +167,15 @@ export function viewSeat(
     holder: viewHolder(holder),
     candidates: [
       ...getTalents(factory, slot).map((talent) => ({
-        ...viewCandidate(state, talent, getSlotRole(slot), person, cash),
+        ...viewCandidate(state, talent, slot, factory, person, cash),
         note: talent.foundBy
           ? `A talent from your workers, found by ${talent.foundBy}`
           : 'Has been with you since the workshop',
       })),
       ...getKeyCandidates(state, slot, site?.id).map((candidate) =>
-        viewCandidate(state, candidate, getSlotRole(slot), person, cash),
+        viewCandidate(state, candidate, slot, factory, person, cash),
       ),
-      ...(visitor ? [viewCandidate(state, visitor.person, getSlotRole(slot), person, cash, visitor.leavesInDays)] : []),
+      ...(visitor ? [viewCandidate(state, visitor.person, slot, factory, person, cash, visitor.leavesInDays)] : []),
     ],
     moves:
       site && person
@@ -207,12 +208,15 @@ const viewKeyPerson = (state: GameState, person: KeyPerson, cash: number): Omit<
 function viewCandidate(
   state: GameState,
   profile: FactoryManager,
-  role: string,
+  slot: string,
+  factory: FactoryState,
   current: KeyPerson | null,
   cash: number,
   leavesInDays: number | null = null,
 ): ManagerView {
+  const role = getSlotRole(slot)
   const hireCost = getKeyHireCost(profile, role)
+  const canPay = slot === MANAGER_SLOT ? canStart(factory, 'manager', hireCost, cash) : cash >= hireCost
   const traits = getTraitsView(state, { id: profile.id, role, traits: getBornTraits({ ...profile, role }) })
   const isHired = current?.id === profile.id
   const person = isHired ? current : { ...profile, potential: getKeyPotential(profile) }
@@ -224,6 +228,6 @@ function viewCandidate(
     potential: getPotentialView(state, person.id, withOneSkill(person)),
     leavesInDays,
     hireCost,
-    status: isHired ? 'hired' : cash >= hireCost ? 'available' : 'tooExpensive',
+    status: isHired ? 'hired' : canPay ? 'available' : 'tooExpensive',
   }
 }

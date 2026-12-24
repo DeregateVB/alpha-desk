@@ -182,17 +182,21 @@ describe('leaders', () => {
       const { id, company } = main(state)
       return { ...state, companies: { ...state.companies, [id]: { ...company, demandAnnual: company.demandAnnual * 3 } } }
     }
-    const roomy = withFactory(start(2), (factory) => ({
-      ...factory,
-      sites: factory.sites.map((site) => ({ ...site, tierId: 'plant' })),
-    }))
-    const led = hungry(withLeader(roomy))
+    const withLines = (lines: number) =>
+      withFactory(start(2), (factory) => ({
+        ...factory,
+        sites: factory.sites.map((site) => ({ ...site, tierId: 'plant', lines: site.id === 1 ? site.lines : lines })),
+      }))
+    const led = hungry(withLeader(withLines(5)))
     const count = (state: GameState) =>
       main(state).factory.sites.reduce((sum, { lines, building }) => sum + lines + building.length, 0)
     const grown = runDays(led, 2)
     expect(count(grown)).toBeGreaterThan(count(led))
     expect(grown.journal.find(({ kind }) => kind === 'leaderBuilt')?.label).toContain('"')
     expect(siteOf(grown, 1).building).toHaveLength(0)
+    // Where there are many already, another line costs far more than it brings.
+    const full = hungry(withLeader(withLines(40)))
+    expect(count(runDays(full, 2))).toBe(count(full))
     const stopped = unwrap(setLeaderSpending(led, REGION.id, 0))
     expect(count(runDays(stopped, 2))).toBe(count(led))
     expect(setLeaderSpending(led, REGION.id, 0.33).ok).toBe(false)
