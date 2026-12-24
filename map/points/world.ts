@@ -20,11 +20,6 @@ export const WORLD_POINTS: readonly MapPoint[] = [
 
   {
     no: '4.2', topic: 'events', is: 'game', wish: true, feature: 'events', group: 'Events', tab: 'news',
-    review: {
-      kind: 'watch', phase: 'early',
-      why: 'Events are only news. You read them, but there is never anything to decide.',
-      fix: 'A few events a day ask you for a decision between two or three ways, each with a risk. If you do nothing, your people decide.',
-    },
   },
   { no: '4.2.1', name: 'Stories in several steps', is: 'game', wish: true, text: 'An affair, then a probe, then a verdict. People in them are always made up.' },
   { no: '4.2.2', topic: 'news', is: 'game', wish: true, feature: 'newsAnalysts' },
@@ -36,6 +31,8 @@ export const WORLD_POINTS: readonly MapPoint[] = [
   { no: '4.2.8', name: 'Politics', is: 'idea', text: 'Mayors, laws and taxes. Peter does not want it for now.' },
   { no: '4.2.9', name: 'Rumours spread on purpose', is: 'idea', text: 'Someone wants a price to move.' },
   { no: '4.2.10', name: 'Large events build up and last', is: 'game', wish: true, text: 'News about one company is common and short. What hits an industry or everyone is rare and takes minutes, and a downturn about half an hour.' },
+  { no: '4.2.11', topic: 'eventChoices', is: 'game', wish: true, feature: 'eventChoices' },
+  { no: '4.2.12', name: 'Decisions about single companies', is: 'idea', text: 'A question when news hits your own company, such as a recall, or a subsidiary.' },
 
   { no: '4.3', name: 'Other companies', is: 'game', wish: true, tab: 'companies', text: 'Hundreds of companies run on the same rules as yours: rivals, suppliers and customers.' },
   { no: '4.3.1', topic: 'companyFigures', is: 'game', wish: true },

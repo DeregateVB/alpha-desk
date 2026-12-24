@@ -80,6 +80,10 @@ export const EVENT_REACH_MOVE = { market: 0.8, sector: 1.2, company: 1 } as cons
 export const EVENT_COMPANY_RANGE = 2
 /** Events are decided this long before they happen, so that analysts can hear of them. */
 export const EVENT_LEAD_DAYS = lasts('short')
+/** From one question to the next in the same world, so that events never keep the player busy. */
+export const CHOICE_PAUSE_DAYS = lasts('medium', 1.5)
+/** How long the result of a decision stays in view. */
+export const CHOICE_RESULT_DAYS = lasts('short')
 /** False stories that go around in the whole world. Only some analysts hear and believe them. */
 export const RUMOURS_PER_YEAR = timesPerYear('short', 0.35)
 /** How good a rumour sounds, compared with what believing it costs. */

@@ -7,6 +7,7 @@ import { runClients } from './clientStage'
 import { runDepartments } from './departmentStage'
 import { processDividends } from './dividends'
 import { processEvents } from './events'
+import { runEventChoices } from './eventChoiceStage'
 import { runFactories } from './factoryStage'
 import { runSavings } from './savingsStage'
 import { followPath } from './firmPath'
@@ -54,6 +55,7 @@ const partOf = (id: FeatureId, stage: TickStage): TickStage => whenOn(id, stage,
 const STAGES: readonly TickStage[] = [
   updateMacro,
   partOf('events', processEvents),
+  partOf('eventChoices', runEventChoices),
   partOf('newsAnalysts', followNews),
   updateProductMarkets,
   updateGoods,

@@ -11,32 +11,35 @@ export interface NextStep {
 
 export const NEXT_STEPS: readonly NextStep[] = [
   {
-    title: 'Finish what is open',
-    goal: 'The trading firm and the company run without chores, and at a pace that feels right.',
+    title: 'Other people in every game',
+    goal: 'No two games have the same people.',
     points: [
-      { no: '4.2', todo: 'Some large events ask you for a decision while they last.' },
-      { no: '2.1', todo: 'The same check of the pace for the company.' },
-    ],
-  },
-  {
-    title: 'Traders with a style of their own',
-    goal: 'Everyone trades in their own way, and you can see why.',
-    points: [
-      { no: '3.5.7', todo: 'Items that suit a type of trader.' },
-      { no: '3.5.8', todo: 'Items from achievements.' },
-      { no: '3.5.9', todo: 'Hidden achievements with a unique item for one person.' },
-      { no: '3.1.19', todo: 'More types of traders.' },
-      { no: '1.3.13', todo: 'Options last, because they need calculations of their own.' },
-      { no: '3.1.21', todo: 'The gambler, who trades them.' },
+      { no: '3.2.11', todo: 'Traders, managers and leaders by chance instead of a fixed list, in both worlds.' },
+      { no: '5.4.7', todo: 'Check again what the risk officer is worth.' },
     ],
   },
   {
     title: 'The first hours',
     goal: 'Both paths are fun from zero. There is always a next goal, and you never get stuck.',
     points: [
-      { no: '1.1', todo: 'Play the trading firm from the start like a new player, and fix what is in the way.' },
-      { no: '1.1', todo: 'The road for beginners in the trading firm, too.' },
+      { no: '5.2.7', todo: 'The same road for beginners in the trading firm.' },
+      { no: '5.1.5', todo: 'New parts come once you need them.' },
+      { no: '1.1', todo: 'Play the trading firm from zero, and fix what is boring, confusing or stuck.' },
       { no: '2.1', todo: 'The same for the company.' },
+    ],
+  },
+  {
+    title: 'The pace of the company',
+    goal: 'Nothing important is over in seconds.',
+    points: [
+      { no: '2.1', todo: 'Use the time scale that the trading firm has already.' },
+    ],
+  },
+  {
+    title: 'Speed',
+    goal: 'The game stays fast after months and on weak computers.',
+    points: [
+      { no: '5.4.8', todo: 'Measure very long games, then fix what is slow.' },
     ],
   },
   {
@@ -49,12 +52,32 @@ export const NEXT_STEPS: readonly NextStep[] = [
     ],
   },
   {
+    title: 'Items and achievements',
+    goal: 'Something rare to hunt for.',
+    points: [
+      { no: '3.5.7', todo: 'Items that suit a type of trader.' },
+      { no: '3.5.8', todo: 'Items from achievements.' },
+      { no: '3.5.9', todo: 'Hidden achievements with a unique item for one person, really hard to get.' },
+    ],
+  },
+  {
+    title: 'Life and character',
+    goal: 'People and rivals feel alive.',
+    points: [
+      { no: '3.6.7', todo: 'People with goals of their own.' },
+      { no: '3.6.8', todo: 'Friendships and rivalries.' },
+      { no: '3.3.3', todo: 'More personal moments.' },
+      { no: '4.3.9', todo: 'A rival with a personality, also in the news.' },
+    ],
+  },
+  {
     title: 'The middle of the game',
     goal: 'You lead through people, and pick directions instead of single steps.',
     points: [
       { no: '3.1.8', todo: 'Desks with leaders who make a difference.' },
       { no: '2.8.3', todo: 'Leaders of regions who build whole plants.' },
       { no: '2.2.4', todo: 'More products to choose from in every industry.' },
+      { no: '3.1.19', todo: 'More types of traders.' },
     ],
   },
   {
@@ -63,10 +86,10 @@ export const NEXT_STEPS: readonly NextStep[] = [
     points: [
       { no: '1.1.2', todo: 'The trading firm becomes a fund company.' },
       { no: '2.1.6', todo: 'The company grows around the world.' },
-      { no: '3.6.7', todo: 'People with goals of their own.' },
+      { no: '1.4', todo: 'Endless fine-tuning of the automation.' },
     ],
   },
 ]
 
-/** Waits until the first two paths are done. */
-export const PARKED: readonly string[] = ['6', '7']
+/** Waits until the first two paths are done: options, the gambler who trades them, shops and coins. */
+export const PARKED: readonly string[] = ['1.3.13', '3.1.21', '6', '7']

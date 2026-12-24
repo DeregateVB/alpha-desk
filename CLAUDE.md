@@ -120,6 +120,7 @@ Engine functions are pure: they return a new state and never mutate the one they
 | `src/engine/goods.ts`, `goodsMarket.ts` | Goods, their recipes and prices |
 | `src/engine/forces.ts` | Combines everything that pushes a stock |
 | `src/engine/events.ts`, `journal.ts` | Things that happen, and the record of notable moments |
+| `src/engine/eventChoices.ts`, `eventChoiceStage.ts`, `eventChoiceView.ts` | Decisions of the player during events: what they do, who gets asked and what an answer costs, and derived values |
 | `src/engine/news.ts` | What the player sees of events |
 | `src/engine/briefing.ts`, `briefingView.ts` | The report for a player who comes back: when it opens and what it compares with, and what it says |
 | `src/engine/afk.ts` | AFK mode: what goes on while the player is away, and what it brings |
@@ -170,6 +171,7 @@ Engine functions are pure: they return a new state and never mutate the one they
 
 1. `updateMacro`: starts the next market regime when the current one is over
 1. `processEvents`: ends and starts events that are due, and draws new ones once per market day
+1. `runEventChoices`: decisions of the player end with their event, and a new question may open, once per market day
 1. `followNews`: analysts hear of news and rumours, and old tips turn out true or false, once per market day
 1. `updateProductMarkets`: how many buyers there are for goods with a market of their own, once per market day
 1. `updateGoods`: prices of goods, once per market day
@@ -572,13 +574,24 @@ Where the next parts go:
 - An event in `EVENTS` hits the market, a sector or a company, with a strength and a length. `sectors` limits where it is drawn. An effect with its own `on` hits someone else too, so one event can help a sector and hurt the rest.
 - `followUps` lets a story unfold in steps on the same target, such as an affair, then a probe, then a verdict. The balance test counts the follow-ups too.
 - People and companies in events are made up. Never use a real person.
-- Peter's rule: large events and downturns build up, last and fade over many minutes, and never take half a price within half a minute. An event is strongest after 1 / `EVENT_PEAK` of its length. News about one company takes a `short` time, about an industry or the whole market a `medium` one, and the wider it reaches, the rarer it is. A decision that the player makes during an event (map point 4.2) has room there: it would be a field on `ActiveEvent`, read by `getRunningEffects`.
+- Peter's rule: large events and downturns build up, last and fade over many minutes, and never take half a price within half a minute. An event is strongest after 1 / `EVENT_PEAK` of its length. News about one company takes a `short` time, about an industry or the whole market a `medium` one, and the wider it reaches, the rarer it is.
 - `priceMove` is spread over the length of the event. `revenueMult` and `marginMult` last, within `EVENT_COMPANY_RANGE`.
 - Good and bad events must cancel out for every stock, or prices drift away. The content test checks it, so add events in pairs.
 - `getPendingEventMove` is the hidden truth about what is still to come. Staff may only get an estimate of it.
 - `news.ts` turns events and journal entries into news. It never shows the strength, only what an analyst thinks of it. To report another `JournalKind`, add it to `NEWS_KINDS`.
 - `startEvent` starts one now, so other systems can make news too. Events drawn by chance wait in `events.upcoming` for `EVENT_LEAD_DAYS` first, and follow-ups are drawn when a story starts.
 - `record` in `journal.ts` writes down notable moments. News, missions, achievements and diaries read `state.journal`. Add a `JournalKind` for a new kind of moment. It keeps the last `JOURNAL_LENGTH` entries, so never count lifetime totals from it.
+
+**Decisions during events.** Some large events ask the player one question per world: a falling or rising market in the firm, and more or fewer customers of the industry in the company.
+
+- Peter's rule: a few choices with a real price, and never a chore. No answer changes nothing, so nobody is punished for being away.
+- `EVENT_CHOICES` in `src/data/eventChoices.ts` holds questions and options. An option is a `ChoiceEffects`: what counts while the event lasts, and what happens at once. `SITUATION_READERS` in `eventChoiceStage.ts` says what an event means for the player, so new events join by themselves.
+- A decision never changes the event or a price. It only changes the player's own people and company.
+- `state.eventChoices` holds what is open. The company carries a copy (`eventAnswer`), because `getResults` knows no other state. It is no part of `getLastingProfit`, so nobody can go public with raised prices, and it does not count in AFK mode.
+- `CHOICE_PAUSE_DAYS` keeps questions rare. What a decision about prices brought is worked out with and without it, each day.
+- The scenarios `event-choices-firm` and `event-choices-company` compare every option with no answer, in two situations each. Differences in the money of the firm are too small to tell from chance. Tried and dropped: letting traders hold cash back or stop trading while the market falls. It cost even weak traders money. Dropped as well: slower lines while people study, because officers then let workers go, and faster learning in the factory, because higher wages came sooner than their use.
+- To remove it, delete the three `eventChoice...` files in the engine, the registry, `EventDecision.tsx`, the slice, `eventAnswer`, the stage, the action, `inviteBest`, the feature, the topic, both scenarios and what the compiler then finds.
+- Not built yet: questions about single companies, such as a recall (a reader for `company` targets), questions for the hedge fund, and a rule that answers by itself (map point 4.2.5).
 
 ## Briefing
 
@@ -1099,6 +1112,8 @@ Peter's rule: everything gets a hint on hover and a page in the wiki that also t
 **Born trait.** Append to `TRAITS` in `src/data/traits.ts`. A trait can be deleted at any time.
 
 **Event.** Append to `EVENTS` in `src/data/events.ts`. An event can be deleted at any time. News about it stays readable.
+
+**Decision during an event.** Append an option or a question to `EVENT_CHOICES` in `src/data/eventChoices.ts`, with a price and a case in which it is wrong. For a new kind of effect, add a field to `ChoiceEffects`, its words in `eventChoiceView.ts`, and read it where it counts. Both can be deleted at any time.
 
 **Office or equipment.** Append to `OFFICE_TIERS` (cheapest first) or `EQUIPMENT` with its `modifiers`, and add its sprite. Never rename or delete a shipped id. Do not give an item only dormant bonuses, because buying it would do nothing.
 

@@ -24,6 +24,8 @@ import {
 } from '../data/config'
 import { CLIENT_TYPES_BY_ID } from '../data/clients'
 import { EQUIPMENT_BY_ID } from '../data/equipment'
+import { findOption, getEventChoice } from '../data/eventChoices'
+import { WORLDS } from '../data/tabs'
 import { FIRM_MILESTONES, FIRM_STAGES } from '../data/firmStages'
 import { GOODS_BY_ID } from '../data/goods'
 import { INDUSTRIES, INDUSTRIES_BY_ID } from '../data/industries'
@@ -89,6 +91,7 @@ import type {
   TradeThought,
   FundReport,
   FundState,
+  EventChoicesState,
   EventsState,
   KeyPerson,
   ManagementState,
@@ -116,6 +119,7 @@ import type {
   JournalEntry,
   JournalKind,
   NewsTip,
+  OpenEventChoice,
   TipsState,
   UpcomingEvent,
   ListingsState,
@@ -161,6 +165,7 @@ import { createCompanies } from './company'
 import { createBrand } from './brand'
 import { DEPARTMENTS } from './departments'
 import { cleanLessons } from './experience'
+import { createEventChoices } from './eventChoiceStage'
 import { getEventDefinition, isValidTarget } from './events'
 import { createFactory, getBranches } from './factory'
 import { CEO_ROLE } from './management'
@@ -1107,6 +1112,7 @@ function hydrateCompanies(raw: unknown, { stocks }: Market): Record<CompanyId, C
           : undefined,
       contractsSaved: toNumber(contractsSaved, 0) || undefined,
       visits: Array.isArray(visits) ? hydrateVisits(visits) : undefined,
+      eventAnswer: hydrateEventAnswer(toRecord(entry).eventAnswer),
     })
   }
   return dropBrokenOwners(companies)
@@ -1206,6 +1212,13 @@ function hydrateTeam(raw: unknown): PlantTeam {
 function hydrateFleet(raw: unknown): Fleet {
   const { trucks, limit } = toRecord(raw)
   return { trucks: toNumber(trucks, 0, 0), limit: Math.min(1, toNumber(limit, 0, 0)) }
+}
+
+/** An option that is gone ends right away. */
+function hydrateEventAnswer(raw: unknown): CompanyState['eventAnswer'] {
+  const { choiceId, optionId } = toRecord(raw)
+  if (typeof choiceId !== 'string' || typeof optionId !== 'string') return undefined
+  return findOption(choiceId, optionId) && { choiceId, optionId }
 }
 
 /** Drops kinds of visits that are gone. */
@@ -1489,6 +1502,29 @@ function hydrateEvents(raw: unknown, tick: number, { stocks }: Market): EventsSt
   )
   const lastId = Math.max(0, ...[...active, ...upcoming].map((event) => event.id))
   return { upcoming, active, nextId: Math.max(lastId + 1, toNumber(saved.nextId, 1, 1)) }
+}
+
+/** Questions and answers that are not in the game any more are dropped. */
+function hydrateEventChoices(raw: unknown): EventChoicesState {
+  const saved = toRecord(raw)
+  const [open, nextTick] = [toRecord(saved.open), toRecord(saved.nextTick)]
+  const choices = createEventChoices()
+  for (const { id: world } of WORLDS) {
+    if (nextTick[world] !== undefined) choices.nextTick[world] = toNumber(nextTick[world], 0, 0)
+    const { eventId, choiceId, optionId, note, endTick, brought } = toRecord(open[world])
+    if (typeof eventId !== 'string' || typeof choiceId !== 'string') continue
+    if (getEventChoice(choiceId)?.world !== world) continue
+    if (optionId !== null && (typeof optionId !== 'string' || !findOption(choiceId, optionId))) continue
+    choices.open[world] = complete<OpenEventChoice>({
+      eventId,
+      choiceId,
+      optionId,
+      note: typeof note === 'string' ? note : null,
+      endTick: toNumber(endTick, 0, 0),
+      brought: toNumber(brought, 0),
+    })
+  }
+  return choices
 }
 
 /** Tips of people who left and about unknown events are dropped. */
@@ -1974,6 +2010,7 @@ function hydrate(save: RawRecord): GameState {
     office: hydrateOffice(save.office, defaults.office),
     macro: hydrateMacro(save.macro, tick),
     events: hydrateEvents(save.events, tick, market),
+    eventChoices: hydrateEventChoices(save.eventChoices),
     moments: { rngState: toNumber(toRecord(save.moments).rngState, defaults.moments.rngState) >>> 0 },
     tips: hydrateTips(save.tips, tick, defaults.tips, staff, market),
     journal: hydrateJournal(save.journal),

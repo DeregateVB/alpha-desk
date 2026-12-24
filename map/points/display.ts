@@ -10,7 +10,7 @@ export const DISPLAY_POINTS: readonly MapPoint[] = [
   { no: '5.1.2', name: 'Header', is: 'game', text: 'The most important numbers of the open world.' },
   { no: '5.1.3', name: 'Tidy look', is: 'planned', wish: true, text: 'A first simple style, then cleaning up every screen. Waits for later on purpose.' },
   { no: '5.1.4', name: 'Pictures', is: 'planned', wish: true, text: 'Made with AI. There is a place for every picture already.' },
-  { no: '5.1.5', name: 'New parts appear one after another', is: 'idea', text: 'Instead of all tabs in the first minute.' },
+  { no: '5.1.5', name: 'New parts appear one after another', is: 'planned', wish: true, text: 'Instead of all tabs in the first minute, so that nobody is overwhelmed.' },
 
   { no: '5.2', name: 'Understanding the game', is: 'game', wish: true, topic: 'start' },
   { no: '5.2.1', name: 'Hints', is: 'game', wish: true, text: 'Point at a word, or tap it, and it is explained.' },
@@ -19,6 +19,7 @@ export const DISPLAY_POINTS: readonly MapPoint[] = [
   { no: '5.2.4', name: 'Changelog', is: 'game', wish: true, text: 'A click on the version shows what is new.' },
   { no: '5.2.5', name: 'Sign for something new', is: 'idea', text: 'Shows that the game changed since your last visit.' },
   { no: '5.2.6', name: 'Help for new players', is: 'idea', text: 'Hints that open by themselves the first time.' },
+  { no: '5.2.7', name: 'A road for the beginning', is: 'building', wish: true, text: 'Shows what to aim for next and brings in new parts one by one. It only suggests, and it ends after the beginning. From then on you are free. Done for the company (2.1.5.4), and still to come for the trading firm.' },
 
   { no: '5.3', name: 'Saves and where to play', is: 'game', wish: true, text: 'The game saves by itself, and old saves always load.' },
   { no: '5.3.1', name: 'Save window', is: 'game', wish: true, text: 'Download the game, copy it as text, or load another one.' },
@@ -43,6 +44,7 @@ export const DISPLAY_POINTS: readonly MapPoint[] = [
     { name: 'AFK income of the firm', text: 'Only about a tenth of what playing brings.' },
     { name: 'One branch too strong', text: 'One branch of the analyst and one of the technology officer win every test.' },
   ] },
+  { no: '5.4.8', name: 'Fast in very long games', is: 'planned', text: 'Speed, memory and the size of a save after months of play, also on weak computers.' },
 
   { no: '5.5', topic: 'stacking', is: 'game', wish: true },
 ]

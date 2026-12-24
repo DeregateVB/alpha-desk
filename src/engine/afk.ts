@@ -22,6 +22,7 @@ import { getEarned } from './briefing'
 import { getResults } from './company'
 import { getNetYield } from './dividends'
 import { countLines, perDay } from './factory'
+import { withoutAnswer } from './eventChoices'
 import { getAverageFees } from './fund'
 import { workTogether } from './insight'
 import { record } from './journal'
@@ -107,7 +108,7 @@ const fromCompanies: AfkSource = (state) =>
   Object.fromEntries(
     Object.keys(state.accounts).flatMap((id) => {
       const company = Object.hasOwn(state.companies, id) ? state.companies[id] : undefined
-      return company ? [[id, perDay(getResults(state, company).profitAnnual)]] : []
+      return company ? [[id, perDay(getResults(state, withoutAnswer(company)).profitAnnual)]] : []
     }),
   )
 

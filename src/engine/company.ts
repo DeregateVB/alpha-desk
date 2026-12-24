@@ -7,6 +7,7 @@ import type {
   GoodsState,
   StockDefinition,
 } from '../types/game'
+import { withoutAnswer } from './eventChoices'
 import { getCompanyEffects } from './companyEffects'
 import { getGoodPrice, getRecipe } from './goods'
 import { getLevelPremium, getNeededLevel } from './quality'
@@ -89,11 +90,11 @@ export function getResults(
 const lastingProfits = new WeakMap<CompanyState, { goods: GoodsState; profitAnnual: number }>()
 const plainProfits = new WeakMap<CompanyState, { goods: GoodsState; profitAnnual: number }>()
 
-/** Per year, without what is unusual about today's prices of goods. */
+/** Per year, without what is unusual about today: prices of goods, and what was decided for as long as an event lasts. */
 export function getLastingProfit({ goods }: Pick<GameState, 'goods'>, company: CompanyState): number {
   const known = lastingProfits.get(company)
   if (known?.goods === goods) return known.profitAnnual
-  const { profitAnnual } = getResults({ goods }, company, GOOD_PRICE_PERSISTENCE)
+  const { profitAnnual } = getResults({ goods }, withoutAnswer(company), GOOD_PRICE_PERSISTENCE)
   lastingProfits.set(company, { goods, profitAnnual })
   return profitAnnual
 }
