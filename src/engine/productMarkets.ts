@@ -72,10 +72,10 @@ export const getShortageOrders = (goods: GoodsState, goodId: GoodId): number =>
   SHORTAGE_ORDERS * getShortage(goods, goodId)
 
 /** A push source of `goodsMarket.ts`. */
-export const getShortagePushes = ({ goods }: GameState): Record<GoodId, number> =>
-  Object.fromEntries(
-    OWN_MARKETS.map(({ id, market }) => [
-      id,
-      SHORTAGE_PRICE * (market?.swing ?? 1) * getShortage(goods, id),
-    ]),
-  )
+export function getShortagePushes({ goods }: GameState): Record<GoodId, number> {
+  const pushes: Record<GoodId, number> = {}
+  for (const { id, market } of OWN_MARKETS) {
+    pushes[id] = SHORTAGE_PRICE * (market?.swing ?? 1) * getShortage(goods, id)
+  }
+  return pushes
+}

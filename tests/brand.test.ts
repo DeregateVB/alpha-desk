@@ -97,7 +97,7 @@ test('a level rises slowly, falls faster, and a scandal takes a part at once', (
   expect(getBrand(get(after, id)).level).toBeCloseTo(60)
 })
 
-test('what one brand earns more, its rivals earn less', () => {
+test('what one brand earns more, its rivals earn less', { tags: 'slow' }, () => {
   const state = runDays(createInitialState(3), 2 * DAYS_PER_YEAR)
   const premiums = Object.values(state.companies).map(getBrandPremium)
   expect(Math.min(...premiums)).toBeLessThan(0)

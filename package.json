@@ -6,8 +6,10 @@
   "scripts": {
     "dev": "vite",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run",
+    "test": "vitest run --reporter=agent",
+    "test:quick": "vitest run --reporter=agent --tagsFilter=!slow --testTimeout=10000",
     "balance": "node balance/run.js",
+    "fingerprint": "node balance/run.js --fingerprint",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "desktop": "npm --prefix desktop start",

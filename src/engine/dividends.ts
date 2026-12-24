@@ -63,9 +63,11 @@ function stepDividends(
   let paidInCash = 0
 
   for (const def of getMarket(state).assets) {
+    const holding = holdings[def.id]
+    // Runs for every asset and account in every tick, and most accounts hold only a few.
+    if (!holding && !accruedDividends[def.id]) continue
     const asset = state.assets[def.id]
     if (!asset) continue
-    const holding = holdings[def.id]
     const earned = holding
       ? (holding.shares * asset.price * getNetYield(def, mods) * dt) / SECONDS_PER_YEAR
       : 0

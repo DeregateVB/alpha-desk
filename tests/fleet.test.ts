@@ -71,7 +71,7 @@ test('trucks pay off for a large company and not for a small one', () => {
   expect(best(100)).toBeGreaterThan(0)
 })
 
-test('the officer buys only what the owner allows and the company can pay', () => {
+test('the officer buys only what the owner allows and the company can pay', { tags: 'slow' }, () => {
   const none = unwrap(setFleetLimit(start(120), 0))
   expect(freightOf(runDays(none, 60)).own).toBe(0)
   // An officer may also sign a contract for everything first, so one game alone proves nothing.

@@ -112,7 +112,7 @@ test('moments are counted and never change the luck of the market', () => {
   expect(state.rngState).toBe(rngState)
 })
 
-test('a critical trade is paid out, and is part of the profit', { timeout: 120_000 }, () => {
+test('a critical trade is paid out, and is part of the profit', { tags: 'slow', timeout: 120_000 }, () => {
   const start = withTeam(create('a', 'trader', { level: 60 }))
   let state = { ...start, accounts: { firm: { ...start.accounts.firm, cash: 500_000 } } }
   let critical

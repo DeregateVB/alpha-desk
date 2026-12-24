@@ -76,7 +76,7 @@ test('every industry has a good, and its loan pays for a site and a line', () =>
   expect(new Set(ids).size).toBe(ids.length)
 })
 
-test('the company and the trading firm never share money', () => {
+test('the company and the trading firm never share money', { tags: 'slow' }, () => {
   const start = createInitialState(3)
   const founded = found()
   expect(founded.accounts.firm).toEqual(start.accounts.firm)
@@ -86,7 +86,7 @@ test('the company and the trading firm never share money', () => {
   expect(foundCompany(founded, 'cars', 'Second').ok).toBe(false)
 })
 
-test('a site needs a permit first, and the permit takes time', () => {
+test('a site needs a permit first, and the permit takes time', { tags: 'slow' }, () => {
   const applied = unwrap(applyForPermit(found(), 'workshop'))
   expect(buildSections(applied, 1, 1).ok).toBe(false)
   expect(buildSections(runDays(applied, workshop.permitDays - 1), 1, 1).ok).toBe(false)
@@ -104,7 +104,7 @@ test('a site needs a permit first, and the permit takes time', () => {
   expect(applyForPermit(found('cars'), 'workshop').ok).toBe(false)
 })
 
-test('nothing is sold until a manager hires workers', () => {
+test('nothing is sold until a manager hires workers', { tags: 'slow' }, () => {
   const idle = runDays(build(), 30)
   expect(getResults(idle, main(idle).company).revenueAnnual).toBe(0)
   expect(getBottleneck(main(idle).company)).toBe('workers')
@@ -136,7 +136,7 @@ test('a company without any cash gets its first building, line and manager from 
   expect(hireManager(led, 'manager-omar').ok).toBe(false)
 })
 
-test('the result of each day reaches the account of the company', () => {
+test('the result of each day reaches the account of the company', { tags: 'slow' }, () => {
   const before = runDays(unwrap(hireManager(build(), 'manager-greta')), 126)
   const after = runDays(before, 1)
   const oneDay = getResults(after, main(after).company).profitAnnual / 252
@@ -166,7 +166,7 @@ test('losses that cash cannot cover add to the loan', () => {
   expect(main(later).factory.loan).toBeGreaterThan(main(state).factory.loan)
 })
 
-test('a better manager earns more in a large factory, and less than a cheap one in a small one', () => {
+test('a better manager earns more in a large factory, and less than a cheap one in a small one', { tags: 'slow' }, () => {
   const profitWith = (managerId: string, lines: number) => {
     let sum = 0
     for (const seed of [1, 2, 3]) {
@@ -264,7 +264,7 @@ test('key people gain levels at work, with more skill and a higher wage', () => 
   expect(after.salaryAnnual).toBeGreaterThan(before.salaryAnnual)
 })
 
-test('a learned step helps the whole factory, and the company pays to take it back', () => {
+test('a learned step helps the whole factory, and the company pays to take it back', { tags: 'slow' }, () => {
   expect(learnKeySkill(employ(1), 'floor', lead.id).ok).toBe(false)
   expect(learnKeySkill(employ(5), 'floor', 'no-such-branch').ok).toBe(false)
   expect(learnKeySkill(employ(5), 'training', lead.id).ok).toBe(false)
@@ -330,7 +330,7 @@ test('a new line brings fewer customers to a company that has many', () => {
   expect(gain(10_000_000)).toBeGreaterThan(0)
 })
 
-test('a better manager can handle more growth', () => {
+test('a better manager can handle more growth', { tags: 'slow' }, () => {
   const handledBy = (id: string) =>
     getHandledGrowth(main(unwrap(hireManager(build(), id))).company)
   expect(handledBy('manager-viktor')).toBeGreaterThan(handledBy('manager-omar') * 2)

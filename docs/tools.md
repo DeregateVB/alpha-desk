@@ -15,6 +15,16 @@ Balance tool, changelog, map and the desktop app.
 - The limits in the checks are opinions about good balance, not rules. A `PROBLEM` never fails `npm test`.
 - `src/` never imports from `balance/`. Only `run.js` knows Node. To compare two saved reports by machine, add an output format next to `formatReport`.
 
+**Fingerprint.** `npm run fingerprint` plays 14 fixed games in about 15 seconds and prints a few letters for how each one ended, with its speed. Whatever must not change the game, such as moving code or making it faster, prints the same letters before and after. Run it with your change put away (`git stash`), then with it. It finds what tests with ranges miss, so it is the first check for such a change. A save in `tests/saves/` joins by itself.
+
+## Tests
+
+- `npm run test:quick` leaves out the tests with `tags: 'slow'` and takes about 2 minutes. Use it while you work, or only the files that matter (`npx vitest run tests/desk.test.ts`).
+- `npm test` runs everything, once before a merge.
+- A test that plays for more than about 3 seconds gets `tags: 'slow'`. An untagged one that takes 10 fails in the quick run.
+- Only files run at the same time. So one very long test gets a file of its own and a place in `LONGEST` of `tests/sequencer.ts`.
+- What the engine worked out before is kept in a `WeakMap` by the object that it follows from. That only works because nothing in the state is ever edited, so a test must not edit it either.
+
 ## Changelog
 
 Peter's rule: the player can read what changed in the version they play. The version at the top opens it.

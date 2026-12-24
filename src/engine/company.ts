@@ -83,30 +83,29 @@ export function getResults(
 }
 
 /**
- * Remembers the last result of each company. The market asks every tick, but prices
- * of goods change once a day and companies rarely. Both are replaced when they
- * change, never edited, so the same objects always give the same answer.
+ * Remembers results by prices of goods and company. The market asks every tick, but prices
+ * change once a day and companies rarely. Both are replaced when they change, never edited, so
+ * the same objects always give the same answer. A forecast has prices of its own.
  */
-const lastingProfits = new WeakMap<CompanyState, { goods: GoodsState; profitAnnual: number }>()
-const plainProfits = new WeakMap<CompanyState, { goods: GoodsState; profitAnnual: number }>()
+type Remembered = WeakMap<GoodsState, WeakMap<CompanyState, number>>
+const lastingProfits: Remembered = new WeakMap()
+const plainProfits: Remembered = new WeakMap()
+
+function remember(profits: Remembered, goods: GoodsState, company: CompanyState, calculate: () => number): number {
+  let byCompany = profits.get(goods)
+  if (!byCompany) profits.set(goods, (byCompany = new WeakMap()))
+  let profit = byCompany.get(company)
+  if (profit === undefined) byCompany.set(company, (profit = calculate()))
+  return profit
+}
 
 /** Per year, without what is unusual about today: prices of goods, and what was decided for as long as an event lasts. */
-export function getLastingProfit({ goods }: Pick<GameState, 'goods'>, company: CompanyState): number {
-  const known = lastingProfits.get(company)
-  if (known?.goods === goods) return known.profitAnnual
-  const { profitAnnual } = getResults({ goods }, withoutAnswer(company), GOOD_PRICE_PERSISTENCE)
-  lastingProfits.set(company, { goods, profitAnnual })
-  return profitAnnual
-}
+export const getLastingProfit = ({ goods }: Pick<GameState, 'goods'>, company: CompanyState): number =>
+  remember(lastingProfits, goods, company, () => getResults({ goods }, withoutAnswer(company), GOOD_PRICE_PERSISTENCE).profitAnnual)
 
 /** Per year, with every good at its normal price. How wanted its quality is counts. */
-export function getPlainProfit({ goods }: Pick<GameState, 'goods'>, company: CompanyState): number {
-  const known = plainProfits.get(company)
-  if (known?.goods === goods) return known.profitAnnual
-  const { profitAnnual } = getResults({ goods }, company, 0)
-  plainProfits.set(company, { goods, profitAnnual })
-  return profitAnnual
-}
+export const getPlainProfit = ({ goods }: Pick<GameState, 'goods'>, company: CompanyState): number =>
+  remember(plainProfits, goods, company, () => getResults({ goods }, company, 0).profitAnnual)
 
 export const getStockCompany = (state: GameState, def: StockDefinition): CompanyState =>
   state.companies[def.id] ?? createCompany(def.name, def.company)

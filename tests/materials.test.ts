@@ -89,7 +89,7 @@ test('raw materials count along the whole chain, and parts only directly', () =>
   expect(getNeed('food', 'crops')).toBeCloseTo(0.35, 1)
 })
 
-test('a contract keeps the price, costs a little, and ends', () => {
+test('a contract keeps the price, costs a little, and ends', { tags: 'slow' }, () => {
   const state = withPrice(start(), 'ore', 1)
   const { company } = getMain(state)
   const offers = getContractOffers(state, company, 'ore')
@@ -121,7 +121,7 @@ test('a contract keeps the price, costs a little, and ends', () => {
   expect(getMain(failed).company.groupIncome).toBeUndefined()
 })
 
-test('contracts get signed by themselves while a material is cheap', () => {
+test('contracts get signed by themselves while a material is cheap', { tags: 'slow' }, () => {
   const id = 'ore'
   const signs = (state: GameState) =>
     runDays(state, 1).companies[getMain(state).id]?.contracts?.some(({ goodId }) => goodId === id) ?? false

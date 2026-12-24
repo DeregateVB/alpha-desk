@@ -5,7 +5,9 @@ A stock market and fund management idle game. Vite, React, TypeScript (strict), 
 ```
 npm run dev        # play locally. Add ?dev to the address for 2x and 5x speed and the switches
 npx tsc --noEmit   # type check, 1 s
-npm test           # all tests
+npm run test:quick # 2 minutes, while you work
+npm test           # all tests, about 8 minutes, once before a merge
+npm run fingerprint # 15 s. Same letters before and after = the game plays exactly the same
 npm run build      # type check + production build
 npm run balance    # play many games without the screen and report on the balance
 ```
@@ -95,7 +97,8 @@ Engine functions are pure: they return a new state and never mutate the one they
 
 - Work on a short-lived branch: `feat/...`, `fix/...` or `chore/...`. Keep `main` playable.
 - Use Conventional Commits, such as `feat: add trader hiring`. One logical change per commit, and explain why in the body when it is not obvious.
-- Run all checks before committing, and review `git diff --staged`.
+- Before a commit, run the type check and the quick tests, and review `git diff --staged`. All tests run once, before the merge.
+- For a change that must not change the game, `npm run fingerprint` comes first.
 - Add a file to the changelog if the player will notice the change.
 - Bring `map/points/` up to date: what is new, what is finished and what is gone.
 - Right before a merge, merge the latest `origin/main` into the branch, then run `npm run build` and `npm test` on that with a clean `git status`, and wait for the `build` check on GitHub. Check the balance of whatever changes numbers. If `main` moves meanwhile, start again: two branches that each pass alone can break the build together.
