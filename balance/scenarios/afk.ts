@@ -13,7 +13,7 @@ const YEARS = 4
 const player = withHabits(hirePeople(0.25), saveForOffice(0.3), buyGear(0.1))
 
 /** A firm and a factory that have been running for a while. */
-function createRunningGame(seed: number) {
+export function createRunningGame(seed: number) {
   const factory = { industryId: 'car-parts', lines: 4, tierId: 'workshop', managerId: 'manager-omar', budget: 10_000 }
   let state = withCash(createTestFactory(seed, factory), 100_000)
   for (let day = 0; day < YEARS_BEFORE * DAYS_PER_YEAR; day++) {
@@ -33,7 +33,7 @@ const away: Variant = {
 
 export const afk: Scenario = {
   id: 'afk',
-  question: 'Is AFK mode worth it, but less than playing?',
+  question: 'Is AFK mode worth it, but less than leaving the game on?',
   setup: `The same firm with a factory after ${YEARS_BEFORE} years, for the time of ${YEARS} more years.`,
   years: YEARS,
   games: 16,

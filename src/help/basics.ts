@@ -1,12 +1,12 @@
 import { formatDays, formatMoney, formatWholeMoney, PER_LONG } from '../components/format'
 import {
   AFK_EARNING_SHARE,
-  AFK_IDLE_MINUTES,
   AFK_LEARNING_SHARE,
   RESCUE_FEE,
   RESCUE_LIMIT,
   RESCUE_LOAN,
   RESCUE_REPAY_FROM,
+  BRIEFING_IDLE_SECONDS,
   BRIEFING_MIN_DAYS,
 } from '../data/config'
 import { getHudView } from '../engine/selectors'
@@ -94,7 +94,7 @@ export const BASICS = {
     title: 'AFK mode',
     short: 'For when you leave. You earn less, but nothing bad can happen.',
     more: [
-      `It starts with the button, or by itself after ${AFK_IDLE_MINUTES} minutes without a click or a key. Only you end it.`,
+      'Only you start and end it. Without it the game simply goes on while you do something else, and earns more.',
       'Prices, news and contracts stand still. The game does nothing at all while it is closed.',
     ],
     sums: [
@@ -106,7 +106,9 @@ export const BASICS = {
   briefing: {
     title: 'Briefing',
     short: 'What happened while you were gone, and what needs you now.',
-    more: [`It opens when you come back after ${formatDays(BRIEFING_MIN_DAYS)} or more.`],
+    more: [
+      `It is there once you have not clicked for ${BRIEFING_IDLE_SECONDS / 60} minutes, or when you come back to a hidden page after ${formatDays(BRIEFING_MIN_DAYS)} or more. The game goes on meanwhile.`,
+    ],
     related: ['afk', 'overview'],
   },
   overview: {

@@ -127,12 +127,12 @@ test('the best of several people asks for a job', () => {
 })
 
 test('nothing of it counts in AFK mode', () => {
-  const prices = beginAfk(pick('more-buyers', 'raise-prices'), 'player')
+  const prices = beginAfk(pick('more-buyers', 'raise-prices'))
   const { id, company } = getMain(prices)
   const usual = { ...prices, companies: { ...prices.companies, [id]: { ...company, eventAnswer: undefined } } }
   expect(getAfkIncome(prices)[id]).toBe(getAfkIncome(usual)[id])
   const team = pick('falling-market', 'all-hands')
-  expect(getModifiers(team).traderXpMult).toBeGreaterThan(getModifiers(beginAfk(team, 'player')).traderXpMult)
+  expect(getModifiers(team).traderXpMult).toBeGreaterThan(getModifiers(beginAfk(team)).traderXpMult)
 })
 
 test('decisions survive a save, and do nothing while they are switched off', () => {

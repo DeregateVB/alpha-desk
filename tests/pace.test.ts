@@ -16,7 +16,7 @@ const NOT_MOVED: Readonly<Record<string, readonly string[]>> = {
   'assets.ts': ['payoutIntervalTicks'],
   'automation.ts': ['cooldownTicks'],
   'config.ts': [
-    'AFK_BRIEFING_SECONDS', 'AFK_IDLE_MINUTES', 'AFK_PACE_DAYS',
+    'AFK_BRIEFING_SECONDS', 'AFK_PACE_DAYS',
     'AUTOMATION_CHECK_INTERVAL_TICKS', 'BANKRUPTCY_LOSS_DAYS', 'BRIEFING_MIN_DAYS',
     'BURNOUT_RATE', 'BURNOUT_RECOVERY_RATE', 'FIRST_LEADER_RATE', 'FLEET_HORIZON_YEARS',
     'FOUNDING_RATE', 'FUND_QUARTER_DAYS', 'FUND_REVIEW_DAYS', 'GROWTH_HOPE_YEARS',

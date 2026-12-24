@@ -230,10 +230,10 @@ export function runAfkTick(state: GameState, run: AfkRun, dt: number): GameState
 // Start and end --------------------------------------------------------------------------
 
 /** A paused game goes on, or nothing would be earned. */
-export const beginAfk = (state: GameState, startedBy: AfkRun['startedBy']): GameState => ({
+export const beginAfk = (state: GameState): GameState => ({
   ...state,
   speed: state.speed === 0 ? 1 : state.speed,
-  afk: { ...state.afk, run: { startedBy, ticks: 0, seconds: 0, earned: {} } },
+  afk: { ...state.afk, run: { ticks: 0, seconds: 0, earned: {} } },
 })
 
 /** The normal game goes on. After more than a moment, the briefing says what happened. */
@@ -266,7 +266,6 @@ export function formatDuration(seconds: number): string {
 // View -----------------------------------------------------------------------------------
 
 export interface AfkView {
-  startedBy: AfkRun['startedBy']
   duration: string
   accounts: { id: AccountId; name: string; earned: number; perMinute: number }[]
   earningShare: number
@@ -279,7 +278,6 @@ export function getAfkView(state: GameState): AfkView | null {
   if (!run) return null
   const income = getAfkIncome(state)
   return {
-    startedBy: run.startedBy,
     duration: formatDuration(run.seconds),
     accounts: Object.entries(income).flatMap(([id, amount]) => {
       const name = getAccount(state, id)?.name

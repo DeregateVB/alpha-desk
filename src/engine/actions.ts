@@ -40,7 +40,6 @@ import { SITE_TIERS_BY_ID } from '../data/sites'
 import { SITE_UPGRADES_BY_ID } from '../data/siteUpgrades'
 import type {
   AccountId,
-  AfkRun,
   AssetDefinition,
   AssetId,
   AutomationRule,
@@ -2046,8 +2045,8 @@ export function importSave(_state: GameState, text: string): ActionResult {
 }
 
 /** The game goes on without the player, who earns less but loses nothing. */
-export function startAfk(state: GameState, startedBy: AfkRun['startedBy'] = 'player'): ActionResult {
-  return state.afk.run ? fail('AFK mode is on already.') : ok(beginAfk(state, startedBy))
+export function startAfk(state: GameState): ActionResult {
+  return state.afk.run ? fail('AFK mode is on already.') : ok(beginAfk(state))
 }
 
 export function endAfk(state: GameState): ActionResult {
