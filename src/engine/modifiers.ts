@@ -1,6 +1,7 @@
 import { ALONE_BURNOUT, CLOSE_TEAM_SIZE } from '../data/config'
 import { SKILL_BUFFS } from '../data/staff'
 import type { GameModifiers, GameState } from '../types/game'
+import { getFirmChoice } from './eventChoices'
 import { getCleanlinessModifiers } from './housekeeping'
 import { getInstalledLevels, getOfficeTier } from './office'
 import { getFirmContributions } from './person'
@@ -58,12 +59,19 @@ const closeTeamModifiers: ModifierSource = ({ staff }) => {
   return missing > 0 ? [{ burnoutRateMult: 1 - missing * (1 - ALONE_BURNOUT) }] : []
 }
 
+/** What the player decided for as long as an event lasts. */
+const eventChoiceModifiers: ModifierSource = (state) => {
+  const { modifiers } = getFirmChoice(state)
+  return modifiers ? [modifiers] : []
+}
+
 /** To connect a system that gives bonuses, add a source. */
 const MODIFIER_SOURCES = {
   staff: staffModifiers,
   office: officeModifiers,
   equipment: equipmentModifiers,
   closeTeam: closeTeamModifiers,
+  eventChoice: eventChoiceModifiers,
 } satisfies Record<string, ModifierSource>
 
 export type ModifierSourceId = keyof typeof MODIFIER_SOURCES

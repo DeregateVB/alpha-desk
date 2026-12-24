@@ -1,3 +1,4 @@
+import type { WorldId } from '../data/tabs'
 import type { LeaningId, Leanings } from '../engine/decision'
 /** Core domain types. Pure types only: no values, no logic. */
 
@@ -336,6 +337,8 @@ export interface CompanyState {
   contractsSaved?: number
   /** Help from the heads of other companies in the group, the newest first. */
   visits?: GroupVisit[]
+  /** What the player decided for as long as an event lasts. Only the main company has it. */
+  eventAnswer?: { choiceId: string; optionId: string }
 }
 
 /** Someone from another company of the group who helps for a while. */
@@ -1035,6 +1038,7 @@ export interface GameState {
   office: OfficeState
   macro: MacroState
   events: EventsState
+  eventChoices: EventChoicesState
   tips: TipsState
   moments: MomentsState
   journal: JournalEntry[]
@@ -1175,6 +1179,46 @@ export interface ActiveEvent {
   strength: number
   startedTick: number
   endTick: number
+}
+
+/** What an event means for the player, whatever it is called. */
+export type EventSituation = 'marketUp' | 'marketDown' | 'demandUp' | 'demandDown'
+
+/** What a decision of the player does. Everything is as usual where it says nothing. */
+export interface ChoiceEffects {
+  // While the event lasts, for the trading firm.
+  modifiers?: Partial<GameModifiers>
+  // While the event lasts, for the company.
+  /** Raises prices, as a share of the profit margin. Below 0 lowers them. */
+  priceShare?: number
+  // At once.
+  /** Costs such a share of all that the firm has. */
+  worthShare?: number
+  /** Out of so many people without a job, the best one looks for one at the firm. */
+  recruitPicks?: number
+  /** Costs such a share of a year's profit of the company. */
+  profitShare?: number
+  brandMult?: number
+  demandMult?: number
+}
+
+export interface OpenEventChoice {
+  eventId: string
+  choiceId: string
+  /** Null until the player answers. */
+  optionId: string | null
+  /** What came of it at once, such as who asks for a job. */
+  note: string | null
+  endTick: number
+  /** What the answer has changed in the profit of the company so far. */
+  brought: number
+}
+
+/** At most one question at a time in each world. */
+export interface EventChoicesState {
+  open: Partial<Record<WorldId, OpenEventChoice>>
+  /** When the next question may come. */
+  nextTick: Partial<Record<WorldId, number>>
 }
 
 /** An event that will happen. The world knows it, and people may hear of it. */

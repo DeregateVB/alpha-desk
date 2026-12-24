@@ -150,6 +150,20 @@ export function updateRecruits(state: GameState): GameState {
   return recruits === state.recruits ? state : { ...state, recruits }
 }
 
+/** Meets several people who look for a job. The one with the most in them joins the others, also if there are many. */
+export function inviteBest(state: GameState, picks: number): { state: GameState; person: StaffCandidate } {
+  let { rngState, nextNumber } = state.recruits
+  const met = Array.from({ length: Math.max(1, picks) }, () => {
+    const { recruit, rngState: after } = createRecruit(rngState, nextNumber, state.tick)
+    rngState = after
+    return recruit
+  })
+  const best = met.reduce((a, b) => (getPromise(b.person, state.staff) > getPromise(a.person, state.staff) ? b : a))
+  nextNumber++
+  const recruits = { ...state.recruits, rngState, nextNumber, pool: [...state.recruits.pool, best] }
+  return { state: { ...state, recruits }, person: best.person }
+}
+
 export interface JobSeeker {
   person: StaffCandidate
   /** Null for people who wait forever. */
