@@ -147,6 +147,7 @@ Engine functions are pure: they return a new state and never mutate the one they
 | `src/engine/selectors.ts` | Derived values for the UI |
 | `tests/` | Vitest. `content.test.ts` checks every registry |
 | `balance/` | Balance tool for developers. Never part of the game |
+| `map/` | Everything in the game and every wish, with fixed numbers. Never part of the game. See "Map of the game" |
 | `desktop/` | The Windows app around the web build. Never part of the game |
 | `src/changelog/` | What changed for the player, one file per change. See "Changelog" |
 | `src/help/` | What the hints and the wiki say. One file per group, and `index.ts` is the list |
@@ -892,6 +893,21 @@ Peter's rule: the player can read what changed in the version they play. The ver
 - Not built yet: a sign that there is something new since the last visit (needs the last version seen, next to the save), and kinds of changes to filter by (a word in the file, read by `parseChange`).
 - To remove it, delete `src/changelog/`, `ChangelogWindow.tsx`, `tests/changelog.test.ts`, and `dates` and `changes` in `buildInfo.js`.
 
+## Map of the game
+
+Peter's rule: one page shows everything in the game and every wish for it, and it is always up to date. Peter talks about points by number, such as 2.3.1. It is `/map.html` next to the game, so every merge puts the newest one online.
+
+- `map/points/` has one file per big part. A point is one entry with its number, and its place follows from the number alone. Append new ones at the end of their group.
+- A number never changes and is never used twice. When a point is gone for good, delete it and add its number to `RETIRED` in `map/map.ts`.
+- `is` says how far it is: `game`, `building`, `planned` (agreed or asked for) or `idea`. Every pull request sets it for what it starts or finishes, and adds what it leaves for later.
+- `wish` marks what Peter asked for. Add every new wish on the day it comes, also if nobody builds it yet. Never mark a proposal by Claude as a wish.
+- Words come from the wiki with `topic`, and lists from the registries with `topic`, `group` or `entries`, so they stay true by themselves.
+- `review` says where the player only watches or clicks without a reason, with a suggestion. Delete it once that is fixed.
+- `tests/map.test.ts` fails when a feature, tab, topic or group of switches has no point.
+- `src/` never imports from `map/`. Whoever can open the game can also open the map, so think of that before the link is shared.
+- Not built yet: the dev board (5.4.4), which would show the switches and balance results by the same numbers.
+- To remove it, delete `map/`, `map.html`, its test, `input` in `vite.config.ts` and `map` in `tsconfig.json`.
+
 ## Hints and wiki
 
 Peter's rule: everything gets a hint on hover and a page in the wiki that also tells the idea behind its calculation. Both read the same `Topic` in `src/help/`, so a new feature adds its topic in the same pull request.
@@ -1000,6 +1016,7 @@ Peter's rule: everything gets a hint on hover and a page in the wiki that also t
 - Use Conventional Commits, such as `feat: add trader hiring`. One logical change per commit, and explain why in the body when it is not obvious.
 - Run all checks before committing, and review `git diff --staged`.
 - Add a file to the changelog if the player will notice the change.
+- Bring `map/points/` up to date: what is new, what is finished and what is gone.
 - Right before a merge, merge the latest `origin/main` into the branch, then run `npm run build` and `npm test` on that with a clean `git status`, and wait for the `build` check on GitHub. Check the balance of whatever changes numbers. If `main` moves meanwhile, start again: two branches that each pass alone can break the build together.
 - After a merge, check that the production deployment of `alpha-desk` on Vercel is ready. If it failed, fix that before anything else, because players only get the newest version from there.
 - Keep balance changes apart from engine changes.
