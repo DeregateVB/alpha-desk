@@ -139,7 +139,7 @@ test.each(STOCKS.map((def) => [def.ticker, def] as const))('news about %s cancel
 })
 
 /** They still need something that nobody else can do. Take one out here once it has it. */
-const WITHOUT_SPECIAL = ['officeManager']
+const WITHOUT_SPECIAL: string[] = []
 
 test('every type of employee has its own work', () => {
   // Everyone who can be hired has a skill tree, so that is the list of all types.

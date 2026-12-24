@@ -31,6 +31,7 @@ import { updateInsight } from './insight'
 import { runRegions } from './regionStage'
 import { repayRescue } from './rescue'
 import { planResearch } from './research'
+import { runSeating } from './seatingStage'
 import { runScouting } from './scouting'
 import { runSubsidiaries } from './subsidiaries'
 import { processStaff } from './staff'
@@ -73,6 +74,7 @@ const STAGES: readonly TickStage[] = [
   updateMarket,
   processDividends,
   partOf('cleanliness', runHousekeeping),
+  partOf('seating', runSeating),
   partOf('ownFocus', chooseFocus),
   partOf('fieldKnowledge', updateKnowledge),
   processStaff,

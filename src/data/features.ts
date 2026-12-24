@@ -22,6 +22,7 @@ export const FEATURES = {
   skillLines: { name: 'Skill lines', whenOff: 'Nobody finds a new side at work, and what was learned in one does nothing.' },
   equipment: { name: 'Office gear', whenOff: 'Gear gives no bonus and costs nothing.' },
   cleanliness: { name: 'Clean office', whenOff: 'The office stays as clean as usual, without cleaners.' },
+  seating: { name: 'Seating', whenOff: 'It does not matter who sits together.' },
   automation: { name: 'Automation', whenOff: 'Rules place no orders.' },
   rescueLoan: { name: 'Rescue loan', whenOff: 'A broke firm gets no loan.' },
   hedgeFund: { name: 'Hedge fund', whenOff: 'No fund can be opened. An open one pays no fees and nobody joins or leaves.' },

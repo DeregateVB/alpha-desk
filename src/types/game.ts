@@ -1287,6 +1287,7 @@ export type StaffTaskId =
   | 'limitRisk'
   | 'stopTrades'
   | 'runOffice'
+  | 'seatPeople'
   | 'meetPeople'
   | 'meetWorkers'
   | 'bookTrucks'
@@ -1884,6 +1885,14 @@ export interface OfficeState {
   /** Owned items in use. The others are in storage: no bonus, upkeep or slot. */
   installedIds: string[]
   housekeeping: HousekeepingState
+  /** Who sits beside whom. Everyone has one neighbour at most. */
+  seats: SeatPair[]
+}
+
+/** Belongs to `seating.ts`. */
+export interface SeatPair {
+  ids: readonly [string, string]
+  sinceTick: number
 }
 
 /** Belongs to `insight.ts`. */

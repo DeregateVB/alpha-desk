@@ -3,6 +3,7 @@ import { branches, materialBranches, partBranches } from './branches'
 import { bornTraits } from './bornTraits'
 import { afk } from './afk'
 import { bigOrders } from './bigOrders'
+import { seating } from './seating'
 import { groupVisits } from './groupVisits'
 import { brands } from './brands'
 import { career } from './career'
@@ -71,6 +72,7 @@ export const SCENARIOS: readonly Scenario[] = [
   keyPeople,
   plantTeams,
   bigOrders,
+  seating,
   groupVisits,
   talents,
   regionLeaders,

@@ -26,6 +26,7 @@ import { getPersonModifiers } from './person'
 import { growSkill } from './potential'
 import { findLine, findOutLine } from './skillLines'
 import { followPlan } from './skillTree'
+import { getSeatXp } from './seating'
 import { isWorking } from './staffMember'
 
 /** XP, levels, skill plans, burnout and morale for everyone, then the day's trading. */
@@ -40,15 +41,22 @@ export function processStaff(state: GameState, dt: number, mods: GameModifiers):
   return runDesk(haveGoodDay(endLessons(recordProgress({ ...state, staff }, state.staff))))
 }
 
-/** What the XP of each student is multiplied by. Both have to be at work. */
-const getLessons = ({ staff }: GameState): Map<string, number> =>
-  new Map(
+/**
+ * What the XP of each student is multiplied by. Both have to be at work. Whoever sits beside
+ * them helps on top.
+ */
+function getLessons(state: GameState): Map<string, number> {
+  const { staff } = state
+  const lessons = new Map(
     staff.flatMap((teacher): [string, number][] => {
       const student = teacher.studentId && staff.find(({ id }) => id === teacher.studentId)
       if (!student || !isWorking(teacher) || !canTeach(teacher, student)) return []
       return [[student.id, getTeaching(teacher)]]
     }),
   )
+  if (state.office.seats.length === 0) return lessons
+  return new Map(staff.map((member) => [member.id, (lessons.get(member.id) ?? 1) + getSeatXp(state, member) - 1]))
+}
 
 /** XP, levels and skill plans, and rest for those who need it. For AFK mode, where nobody tires. */
 export function learnAtWork(

@@ -41,6 +41,11 @@ export function OfficeTab({ snapshot }: { snapshot: GameSnapshot }) {
         </section>
       </div>
 
+      <section aria-labelledby="seating-heading">
+        <h2 id="seating-heading" className="mb-2 text-sm font-semibold"><Term id="seating">Who sits together</Term></h2>
+        <Seating view={view} />
+      </section>
+
       <section aria-labelledby="gear-heading">
         <h2 id="gear-heading" className="mb-2 text-sm font-semibold"><Term id="gear">Gear</Term></h2>
         <p className="mb-3 max-w-prose text-xs text-muted">
@@ -62,6 +67,31 @@ export function OfficeTab({ snapshot }: { snapshot: GameSnapshot }) {
         </ol>
       </section>
     </div>
+  )
+}
+
+function Seating({ view: { seating, hasOfficeManager } }: { view: OfficeTabView }) {
+  if (seating.length === 0) {
+    return (
+      <p className="max-w-prose text-xs text-muted">
+        {hasOfficeManager
+          ? 'Your office manager is still looking for people who are good for each other.'
+          : 'Nobody decides about it. An office manager brings people together who are good for each other.'}
+      </p>
+    )
+  }
+  return (
+    <ul className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+      {seating.map(({ key, names, closeness, effects }) => (
+        <li key={key} className="rounded border border-line bg-panel p-4 text-sm">
+          <div className="mb-2">{names.join(' and ')}</div>
+          <Meter label="Used to each other" share={closeness} tone="up" />
+          {effects.map((effect) => (
+            <p key={effect} className="mt-1 text-xs text-muted">{effect}</p>
+          ))}
+        </li>
+      ))}
+    </ul>
   )
 }
 

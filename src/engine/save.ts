@@ -66,6 +66,7 @@ import type {
   BigOrder,
   BigOrderResult,
   BigOrdersState,
+  SeatPair,
   Talent,
   GroupVisit,
   VisitTaskId,
@@ -562,7 +563,21 @@ function hydrateOffice(raw: unknown, defaults: OfficeState): OfficeState {
       cleaners: Math.floor(toNumber(housekeeping.cleaners, 0, 0)),
       rngState: toNumber(housekeeping.rngState, usual.rngState) >>> 0,
     },
+    seats: hydrateSeats(saved.seats),
   }
+}
+
+/** Nobody sits in two places. Pairs with people who are gone end on the next day. */
+function hydrateSeats(raw: unknown): SeatPair[] {
+  const seated = new Set<unknown>()
+  return (Array.isArray(raw) ? raw : []).flatMap((entry): SeatPair[] => {
+    const { ids, sinceTick } = toRecord(entry)
+    const [a, b] = Array.isArray(ids) ? ids : []
+    if (typeof a !== 'string' || typeof b !== 'string' || a === b) return []
+    if (seated.has(a) || seated.has(b)) return []
+    seated.add(a).add(b)
+    return [{ ids: [a, b], sinceTick: toNumber(sinceTick, 0, 0) }]
+  })
 }
 
 /** Stops of unknown accounts or assets are dropped. */

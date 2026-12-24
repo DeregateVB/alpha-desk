@@ -109,8 +109,9 @@ import { getOfficeManager } from './housekeeping'
 import { getRiskOfficer } from './riskOffice'
 import { getUpkeepBreakdown, type UpkeepBreakdown } from './upkeep'
 import { getAccountWorth } from './worth'
-import { onlyOn } from './switches'
+import { isFeatureOn, onlyOn } from './switches'
 import { getKnownTraits, getPossibleTraits, type Born } from './traits'
+import { getCloseness, getSeatResearch, getSeatXp } from './seating'
 import { canDo } from './staffTasks'
 import { TRAIT_RARITIES } from '../data/traits'
 import { ABILITIES } from '../data/abilities'
@@ -1023,6 +1024,7 @@ const POST_REPORTS: Partial<
     if (getOfficeManager(state) !== member) return ['A better colleague does this job already.']
     return [
       `The office is ${Math.round(cleanliness * 100)}% clean, with ${countOf(cleaners, 'cleaner')}.`,
+      ...(isFeatureOn('seating') ? [`${countOf(state.office.seats.length, 'pair')} of colleagues share a desk.`] : []),
     ]
   },
   hrManager: (state, member) => {
@@ -1214,6 +1216,14 @@ export interface BonusRow {
   total: BonusView
 }
 
+export interface SeatView {
+  key: string
+  names: [string, string]
+  /** 0 to 1: how well they know each other's way of working. */
+  closeness: number
+  effects: string[]
+}
+
 export interface OfficeTabView {
   current: OfficeTierView
   tiers: OfficeTierView[]
@@ -1228,6 +1238,8 @@ export interface OfficeTabView {
   cleaners: number
   /** Someone decides about cleaners. */
   hasOfficeManager: boolean
+  /** Who sits together, and what it brings now. */
+  seating: SeatView[]
   installed: { id: string; name: string; slots: number }[]
   equipment: EquipmentView[]
   upkeep: UpkeepBreakdown
@@ -1252,6 +1264,7 @@ export function getOfficeTabView(state: GameState): OfficeTabView {
     cleanliness: state.office.housekeeping.cleanliness,
     cleaners: state.office.housekeeping.cleaners,
     hasOfficeManager: getOfficeManager(state) !== undefined,
+    seating: getSeating(state),
     installed: equipment.filter((item) => item.installed),
     equipment,
     upkeep: getUpkeepBreakdown(state),
@@ -1259,6 +1272,25 @@ export function getOfficeTabView(state: GameState): OfficeTabView {
     overheadCoverage: hud.overheadCoverage,
     bonusRows: getBonusRows(state),
   }
+}
+
+function getSeating(state: GameState): SeatView[] {
+  if (!isFeatureOn('seating')) return []
+  return state.office.seats.flatMap((pair) => {
+    const [a, b] = pair.ids.map((id) => state.staff.find((member) => member.id === id))
+    if (!a || !b) return []
+    const effects = [a, b].flatMap((member) => {
+      const other = member === a ? b : a
+      const xp = getSeatXp(state, member) - 1
+      const help = canDo(member, 'advise') && canDo(other, 'trade') && member.accountId === other.accountId
+      const research = help ? getSeatResearch(state, member.id, other.id) - 1 : 0
+      return [
+        ...(xp > 0 ? [`${member.name} learns ${toPercent(xp)}% faster`] : []),
+        ...(research > 0 ? [`${member.name} helps ${other.name} ${toPercent(research)}% more`] : []),
+      ]
+    })
+    return [{ key: pair.ids.join(':'), names: [a.name, b.name], closeness: getCloseness(pair, state.tick), effects }]
+  })
 }
 
 function getTierView(tier: OfficeTier, offset: number): OfficeTierView {

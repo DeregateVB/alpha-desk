@@ -1,5 +1,5 @@
 import { DAYS_PER_YEAR, LOGISTICS_FIRM_FEE, TICKS_PER_YEAR, TRUCK_PRICE } from '../src/data/config'
-import type { GameState, JournalKind, OfficeTier } from '../src/types/game'
+import type { GameState, JournalKind, OfficeTier, StaffMember } from '../src/types/game'
 import { getPlainProfit } from '../src/engine/company'
 import { getMainCompany } from '../src/engine/factory'
 import { getFactoryView } from '../src/engine/factoryView'
@@ -14,6 +14,8 @@ import { mean } from './statistics'
 import type { Measure } from './types'
 import { getAccount } from '../src/engine/accounts'
 import { getVisitSaving } from '../src/engine/groupVisits'
+import { getPair, getSeatResearch, getSeatXp } from '../src/engine/seating'
+import { canDo } from '../src/engine/staffTasks'
 import { getSaleValue, getSubsidiaries } from '../src/engine/subsidiaries'
 import { getAccountWorth } from '../src/engine/worth'
 
@@ -342,6 +344,32 @@ export const visitSavings: Measure = {
     }
   },
 }
+
+/** An average over all days and everyone in the office, of what a neighbour adds. */
+const averageAtDesks = (id: string, label: string, read: (state: GameState, member: StaffMember) => number): Measure => ({
+  id,
+  label,
+  format: percent,
+  start: () => {
+    const days: number[] = []
+    return {
+      watch: (state) => {
+        days.push(mean(state.staff.map((member) => read(state, member))))
+      },
+      read: () => mean(days),
+    }
+  },
+})
+
+export const seatLessons = averageAtDesks('seatLessons', 'Faster learning beside colleagues', (state, member) => getSeatXp(state, member) - 1)
+
+export const seatResearch = averageAtDesks('seatResearch', 'More help from the analyst next door', (state, { id }) => {
+  const other = getPair(state, id)?.ids.find((neighbour) => neighbour !== id)
+  const analyst = state.staff.find((member) => member.id === other && canDo(member, 'advise'))
+  return analyst && state.staff.some((member) => member.id === id && canDo(member, 'trade'))
+    ? getSeatResearch(state, analyst.id, id) - 1
+    : 0
+})
 
 export const ordersInTime: Measure = {
   id: 'ordersInTime',
