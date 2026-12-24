@@ -1,10 +1,12 @@
 import { expect, test } from 'vitest'
+import { PERSONAL_ITEMS } from '../src/data/items'
 import { KEY_POSTS } from '../src/data/keyPeople'
 import { MANAGEMENT_POSTS } from '../src/data/management'
 import { OFFICE_TIERS } from '../src/data/offices'
 import { ROLES } from '../src/data/roles'
 import { SKILL_LINES } from '../src/data/skillLines'
 import { SKILL_STEPS, SKILL_TREES } from '../src/data/skillTrees'
+import { TRAITS } from '../src/data/traits'
 import {
   hireStaff,
   learnSkill,
@@ -16,13 +18,16 @@ import {
 import { getXpToNextLevel } from '../src/engine/experience'
 import { CEO_ROLE } from '../src/engine/management'
 import { MANAGER_SLOT } from '../src/engine/keyPeople'
-import { getModifiers } from '../src/engine/modifiers'
+import { BASE_MODIFIERS, getModifiers } from '../src/engine/modifiers'
 import { getSalary } from '../src/engine/person'
+import { getJobSeekers } from '../src/engine/recruits'
 import { migrateSave } from '../src/engine/save'
+import { getBonusViews } from '../src/engine/selectors'
 import { getNextSteps, getOwnPath, getPaths, getPointsIn, getSkillPoints, getSkillTree, getUsualPlan } from '../src/engine/skillTree'
 import { stackMults } from '../src/engine/stacking'
+import { createStaffMember } from '../src/engine/staffMember'
 import { createInitialState } from '../src/engine/state'
-import type { GameState, StaffMember } from '../src/types/game'
+import type { GameState, Perk, PersonModifiers, StaffMember } from '../src/types/game'
 import { runDays } from './helpers'
 import saveV4 from './save-v4.json'
 
@@ -59,6 +64,63 @@ test('every role has a sound tree', () => {
     const effects = { ...modifiers, ...firmModifiers, ...factoryModifiers, ...companyModifiers }
     expect(Object.keys(effects).length, id).toBeGreaterThan(0)
   }
+})
+
+/** Bonuses of a person that only count in some jobs. All others count for everyone in the office. */
+const ONLY_FOR: Readonly<Partial<Record<keyof PersonModifiers, readonly string[]>>> = {
+  bookLimitMult: ['trader'],
+  positionShareMult: ['trader'],
+  temptationMult: ['trader'],
+  slipMult: ['trader'],
+  researchMult: ['analyst'],
+  newsMult: ['analyst'],
+  scoutMult: ['analyst'],
+  macroFocusMult: ['trader', 'analyst'],
+  sectorFocusMult: ['trader', 'analyst'],
+  tickerFocusMult: ['trader', 'analyst'],
+  cautionMult: ['riskOfficer'],
+  stopDaysMult: ['riskOfficer'],
+  cleaningMult: ['officeManager'],
+  insightMult: ['hrManager', 'hiring'],
+}
+/** What still counts for someone in a company. */
+const EVERYWHERE: readonly string[] = ['xpMult', 'salaryMult', 'insightMult']
+
+test('no skill, item or perk has an effect that its job cannot use', () => {
+  const inOffice = Object.keys(ROLES)
+  const allJobs = Object.keys(SKILL_TREES)
+  const owners: [Perk, readonly string[]][] = [
+    ...allJobs.flatMap((job) => getSkillTree(job).branches.flatMap(({ steps }) => steps.map((step): [Perk, string[]] => [step, [job]]))),
+    ...SKILL_LINES.flatMap(({ steps, roles }) => steps.map((step): [Perk, readonly string[]] => [{ ...step, kind: 'line' }, roles])),
+    ...PERSONAL_ITEMS.map((item): [Perk, readonly string[]] => [item, item.roles ?? inOffice]),
+    ...TRAITS.map((trait): [Perk, readonly string[]] => [trait, trait.roles ?? allJobs]),
+  ]
+  const useless = owners.flatMap(([{ id, modifiers, firmModifiers, factoryModifiers, companyModifiers }, jobs]) =>
+    jobs.flatMap((job) => {
+      const office = inOffice.includes(job)
+      const inCompany = job === CEO_ROLE || MANAGEMENT_POSTS.some((post) => post.id === job)
+      const wrong = (Object.keys(modifiers) as (keyof PersonModifiers)[]).filter((key) => {
+        const jobsFor = ONLY_FOR[key]
+        return (jobsFor && !jobsFor.includes(job)) || (!office && !EVERYWHERE.includes(key))
+      })
+      if (firmModifiers && !office) wrong.push('firmModifiers' as never)
+      if (factoryModifiers && (office || inCompany)) wrong.push('factoryModifiers' as never)
+      if (companyModifiers && !inCompany) wrong.push('companyModifiers' as never)
+      return wrong.map((key) => `${id} for ${job}: ${key}`)
+    }),
+  )
+  expect(useless).toEqual([])
+})
+
+test('every bonus of the firm has a name that the player sees', () => {
+  expect(getBonusViews(BASE_MODIFIERS)).toHaveLength(Object.keys(BASE_MODIFIERS).length)
+})
+
+test('a step that moved to another job gives its points back on load', () => {
+  const [member] = getJobSeekers(createInitialState(1)).filter(({ person }) => person.role === 'officeManager')
+  const staff = [{ ...createStaffMember(member!.person), perks: ['hr-reads-the-room', 'office-spotless'] }]
+  const saved = JSON.parse(JSON.stringify({ ...createInitialState(1), staff }))
+  expect(first(migrateSave(saved)!).perks).toEqual(['office-spotless'])
 })
 
 test('steps cost points and are learned in order', () => {

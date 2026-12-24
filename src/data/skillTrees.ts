@@ -434,12 +434,6 @@ const CLEAN_HOUSE: SkillBranch = {
       modifiers: { cleaningMult: 1.6 },
       firmModifiers: { moraleOffset: -0.01 },
     }),
-    mastery({
-      id: 'hr-reads-the-room',
-      name: 'Reads the room',
-      description: 'Knows what someone is like before they sit down. That is hard to switch off.',
-      modifiers: { insightMult: 1.6, burnoutRateMult: 1.15 },
-    }),
   ],
 }
 
@@ -515,6 +509,12 @@ const SHARP_QUESTIONS: SkillBranch = {
       description: 'People leave the room and wonder why they said all that. The team is a bit careful now.',
       modifiers: { insightMult: 1.5 },
       firmModifiers: { moraleOffset: -0.01 },
+    }),
+    mastery({
+      id: 'hr-reads-the-room',
+      name: 'Reads the room',
+      description: 'Knows what someone is like before they sit down. That is hard to switch off.',
+      modifiers: { insightMult: 1.6, burnoutRateMult: 1.15 },
     }),
   ],
 }

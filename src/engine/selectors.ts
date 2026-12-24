@@ -1068,6 +1068,7 @@ const BONUS_INFO: readonly {
 }[] = [
   { key: 'slippageMult', label: 'Slippage' },
   { key: 'feeMult', label: 'Fees' },
+  { key: 'dividendYieldMult', label: 'Dividends' },
   { key: 'traderXpMult', label: 'Trader XP' },
   { key: 'analystXpMult', label: 'Analyst XP' },
   { key: 'burnoutRateMult', label: 'Burnout speed' },

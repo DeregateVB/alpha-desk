@@ -74,6 +74,7 @@ export const PEOPLE_POINTS: readonly MapPoint[] = [
   { no: '3.3.8', name: 'Teach a perk or a skill step', is: 'idea', text: 'A master passes on something of their own.' },
   { no: '3.3.9', name: 'Signature move', is: 'idea', text: 'One strong move of their own for people with a very high level.' },
   { no: '3.3.10', name: 'Courses for people', is: 'idea', text: 'Pay to send someone away, and they come back better.' },
+  { no: '3.3.11', name: 'Stats page for every person', is: 'building', wish: true, text: 'Every stat of a person, what it really does, and where each part of it comes from. Before you spend a point you see what changes.' },
 
   {
     no: '3.4', topic: 'skillTree', is: 'game', wish: true, feature: 'skillTrees', group: 'Skill steps',
