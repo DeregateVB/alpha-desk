@@ -48,6 +48,7 @@ import type {
   Learner,
   PersonModifiers,
   Perk,
+  Rarity,
   SkillBranch,
   SkillPlan,
 } from '../types/game'
@@ -69,7 +70,7 @@ import { getTeamwork, viewContributions, type ContributionView, type TeamworkVie
 import { getReasonLabel, getTraderBudget, getTraderStyle } from './desk'
 import { getNetYield } from './dividends'
 import { getCompanyFigures } from './investors'
-import { FEATS, getItemsInUse, getPossibleItems, isInUse } from './items'
+import { FEATS, getItemsInUse, getPossibleItems, isInUse, type ItemOwner } from './items'
 import { getAssetLabel, getMarket } from './listings'
 import { getInvestable } from './reserve'
 import { getRegime, getRegimeForecast } from './macro'
@@ -109,6 +110,8 @@ import { getAccountWorth } from './worth'
 import { onlyOn } from './switches'
 import { getKnownTraits, getPossibleTraits, type Born } from './traits'
 import { TRAIT_RARITIES } from '../data/traits'
+import { ABILITIES } from '../data/abilities'
+import { RARITIES } from '../data/rarities'
 
 /** Derived values for the UI, so that components never do game math. */
 
@@ -622,7 +625,7 @@ export function getStaffTabView(state: GameState): StaffTabView {
     openResult: members.reduce((sum, { desk }) => sum + (desk?.openResult ?? 0), 0),
     reserve: getReserveView(state, state.accounts.firm),
     trades: state.desk.trades.map((trade) => ({
-      key: `${trade.tick}:${trade.traderId}`,
+      key: `${trade.tick}:${trade.traderId}:${trade.actionType}:${trade.assetId}`,
       traderName: trade.traderName,
       actionType: trade.actionType,
       ticker: getAssetLabel(state, trade.assetId).ticker,
@@ -870,6 +873,10 @@ export interface ItemView {
   id: string
   name: string
   description: string
+  rarity: Rarity
+  rarityName: string
+  /** What only its owner can do. */
+  ability: string | null
   bonuses: BonusView[]
   status: 'inUse' | 'stored' | 'locked'
   /** What to do for it, and how much of it is done. */
@@ -878,7 +885,7 @@ export interface ItemView {
   goal: number
 }
 
-function getItemsView(member: StaffMember): ItemsView {
+export function getItemsView(member: ItemOwner): ItemsView {
   return {
     inUse: getItemsInUse(member).flatMap((id) => ITEMS_BY_ID.get(id)?.name ?? []),
     slots: getItemSlots(member.role, member.level),
@@ -887,6 +894,9 @@ function getItemsView(member: StaffMember): ItemsView {
       id: item.id,
       name: item.name,
       description: item.description,
+      rarity: item.rarity,
+      rarityName: item.isUnique ? `${RARITIES[item.rarity].name}, the only one` : RARITIES[item.rarity].name,
+      ability: item.ability ? ABILITIES[item.ability].description : null,
       bonuses: getPerkBonuses(item),
       status: isInUse(member, item.id) ? 'inUse' : member.items.includes(item.id) ? 'stored' : 'locked',
       task: FEATS[item.feat].label,

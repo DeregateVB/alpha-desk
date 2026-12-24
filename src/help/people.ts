@@ -21,7 +21,9 @@ import {
   LATE_POINT_INTERVAL,
 } from '../data/config'
 import { LEVEL_REWARDS, MOMENT_CHANCE } from '../data/experience'
+import { ABILITIES } from '../data/abilities'
 import { PERSONAL_ITEMS } from '../data/items'
+import { RARITIES } from '../data/rarities'
 import { ROLES } from '../data/roles'
 import { JUDGMENT_ERROR, NOTICE_CHANCE, RISK_LIMIT, TEMPTATION } from '../data/skillCurves'
 import { LINE_LEVELS } from '../data/skillLines'
@@ -287,10 +289,18 @@ export const PEOPLE = {
     title: 'Personal items',
     needs: 'feature:items',
     short: 'People earn them by what happens to them at work. Each has a good and a bad side.',
-    more: ['You decide which ones are in use. They belong to the person and leave with them.'],
+    more: [
+      'You decide which ones are in use. They belong to the person and leave with them.',
+      `They come in tiers: ${Object.values(RARITIES).map(({ name }) => name.toLowerCase()).join(', ')}. The rarer one is, the longer it takes to earn.`,
+      'Of a few items there is only one in the world. They let their owner do something that nobody else can.',
+    ],
     list: {
       title: 'All items',
-      entries: () => onlyOn('perk', PERSONAL_ITEMS).map(({ name, description }) => ({ name, text: description })),
+      entries: () =>
+        onlyOn('perk', PERSONAL_ITEMS).map(({ name, description, rarity, ability }) => ({
+          name,
+          text: [`${RARITIES[rarity].name}.`, description, ability && ABILITIES[ability].description].filter(Boolean).join(' '),
+        })),
     },
     tab: 'staff',
     related: ['stacking'],

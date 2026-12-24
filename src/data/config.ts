@@ -97,6 +97,9 @@ export const MAX_STAFF_LEVEL = 99
 /** Return of a trade that counts as a big win or a big loss. */
 export const BIG_WIN = 0.2
 export const BIG_LOSS = 0.1
+/** Shares that count as a good day in the factory: of the orders filled, and of the plant clean. */
+export const FULL_DELIVERY = 0.97
+export const CLEAN_PLANT = 0.9
 export const STAFF_XP_PER_SECOND = 1
 /** XP from level n to n + 1 is this times n ^ XP_LEVEL_EXPONENT. */
 export const XP_BASE = 110

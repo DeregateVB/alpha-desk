@@ -8,6 +8,7 @@ import { clients } from './clients'
 import { events } from './events'
 import { extraMoney } from './extraMoney'
 import { factory } from './factory'
+import { factoryItems } from './factoryItems'
 import { factoryTraits } from './factoryTraits'
 import { factoryTrees } from './factoryTrees'
 import { siteUpgrades } from './siteUpgrades'
@@ -66,6 +67,7 @@ export const SCENARIOS: readonly Scenario[] = [
   regionLeaders,
   leaderWishes,
   factoryTrees,
+  factoryItems,
   factoryTraits,
   siteUpgrades,
   logistics,

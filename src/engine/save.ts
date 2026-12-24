@@ -1077,18 +1077,20 @@ function hydrateKeyPeople(
 
 /** People from before skill trees start at level 1. */
 function hydrateKeyPerson(raw: unknown, role: string): KeyPerson | null {
-  const { id, name, traits, skill, salaryAnnual, level, xp, perks, line, skillPlan, mind } = toRecord(raw)
+  const { id, name, traits, skill, salaryAnnual, level, xp, perks, line, skillPlan, mind, items, feats } = toRecord(raw)
   if (typeof id !== 'string' || typeof name !== 'string') return null
+  const reached = Math.min(MAX_STAFF_LEVEL, Math.floor(toNumber(level, 1, 1)))
   return {
     id,
     name,
     skill: Math.min(MAX_SKILL, toNumber(skill, MIN_SKILL, MIN_SKILL)),
     salaryAnnual: toNumber(salaryAnnual, 0, 0),
     role,
-    level: Math.min(MAX_STAFF_LEVEL, Math.floor(toNumber(level, 1, 1))),
+    level: reached,
     xp: toNumber(xp, 0, 0),
     traits: readTraits(traits, { id, role }),
-    perks: hydratePerks(perks),
+    ...cleanItems(items, hydratePerks(perks), role, reached),
+    feats: hydrateFeats(feats),
     line: readLine(line),
     skillPlan: cleanPlan(skillPlan, { role, line: readLine(line) }),
     ...(isRecord(mind) && { mind: hydrateMind(mind) }),

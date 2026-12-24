@@ -591,6 +591,10 @@ export interface Mind {
 /** Someone who runs a factory or has a job in it, with what they learned there. */
 export interface KeyPerson extends FactoryManager, Learner {
   xp: number
+  /** Ids of all personal items they have earned. Those in use are also in `perks`. */
+  items: string[]
+  /** How often each feat has been counted. */
+  feats: Partial<Record<FeatId, number>>
   /** Only people whom the player can ask for something. */
   mind?: Mind
 }
@@ -1190,10 +1194,18 @@ export interface Perk {
   factoryModifiers?: Partial<FactoryModifiers>
   /** What it does for the subsidiary that the person helps to run. */
   companyModifiers?: Partial<CompanyModifiers>
+  /** Something that others cannot do at all. See `src/data/abilities.ts`. */
+  ability?: AbilityId
 }
 
+/** `src/data/abilities.ts` says what each one is. */
+export type AbilityId = 'secondOrder' | 'helpingHands'
+
+/** From the usual to the rarest. `src/data/rarities.ts` says what each means. */
+export type Rarity = 'common' | 'uncommon' | 'rare' | 'epic' | 'legendary' | 'mythical'
+
 /** From worst to best. `TRAIT_RARITIES` says what each means. */
-export type TraitRarity = 'flaw' | 'common' | 'rare' | 'legendary'
+export type TraitRarity = 'flaw' | Extract<Rarity, 'common' | 'rare' | 'legendary'>
 
 /** Static registry entry: something a person is born with. */
 export interface Trait extends Perk {
@@ -1219,13 +1231,18 @@ export type FeatId =
   | 'rightStories'
   | 'rightStops'
   | 'cleanDays'
+  | 'deliveryDays'
+  | 'cleanPlantDays'
   | 'moments'
 
 /** Static registry entry: something a person gets for what they went through. */
 export interface PersonalItem extends Perk {
   kind: 'item'
-  /** Who can earn it. Everyone if it is missing. */
-  roles?: readonly StaffRole[]
+  rarity: Rarity
+  /** There is only one in the world. Nobody else can earn it while its owner works for the player. */
+  isUnique?: boolean
+  /** Who can earn it: roles of the staff, or jobs in the factory. All staff if it is missing. */
+  roles?: readonly string[]
   /** It is earned once this feat has been counted `goal` times. */
   feat: FeatId
   goal: number

@@ -13,7 +13,14 @@ import {
   type DutyHolder,
 } from './plants'
 import { getRegion, getSlotRole } from './regions'
-import { getSkillTreeView, getTraitsView, type SkillTreeView, type TraitsView } from './selectors'
+import {
+  getItemsView,
+  getSkillTreeView,
+  getTraitsView,
+  type ItemsView,
+  type SkillTreeView,
+  type TraitsView,
+} from './selectors'
 import { canLearn } from './skillTree'
 import { onlyOn } from './switches'
 import { getXpToNextLevel } from './experience'
@@ -87,6 +94,7 @@ export interface KeyPersonView {
   salaryAnnual: number
   traits: TraitsView
   skillTree: SkillTreeView
+  personalItems: ItemsView
 }
 
 const MANAGER_POST = {
@@ -179,6 +187,7 @@ const viewKeyPerson = (state: GameState, person: KeyPerson, cash: number): Omit<
   progress: person.level < MAX_STAFF_LEVEL ? person.xp / getXpToNextLevel(person.level) : 1,
   traits: getTraitsView(state, person),
   skillTree: getSkillTreeView(person, cash, (branch) => getKeyResetCost(person, branch)),
+  personalItems: getItemsView(person),
 })
 
 /** A candidate, or how they are by now if they were hired. */

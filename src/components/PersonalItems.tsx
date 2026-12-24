@@ -1,5 +1,6 @@
 import type { ItemView, ItemsView } from '../engine/selectors'
 import { BonusList } from './BonusList'
+import { RARITY_COLORS } from './rarityColors'
 import { hint, topicHint } from './hints'
 
 interface PersonalItemsProps {
@@ -39,9 +40,13 @@ function Item({ name, item, isFull, onToggle }: ItemProps) {
   const inUse = item.status === 'inUse'
   return (
     <li className="flex items-start justify-between gap-3 py-2">
-      <div className={item.status === 'locked' ? 'text-muted' : ''}>
-        <div className={inUse ? 'text-amber' : ''}>{item.name}</div>
+      <div className={`border-l-2 pl-3 ${RARITY_COLORS[item.rarity]} ${item.status === 'locked' ? 'opacity-70' : ''}`}>
+        <div>
+          <span className="font-semibold">{item.name}</span>{' '}
+          <span className="text-muted">{item.rarityName}</span>
+        </div>
         <p className="mb-1 text-muted">{item.description}</p>
+        {item.ability && <p className="mb-1 text-text">{item.ability}</p>}
         <BonusList bonuses={item.bonuses} />
       </div>
       {item.status === 'locked' ? (

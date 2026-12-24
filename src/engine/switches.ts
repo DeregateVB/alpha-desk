@@ -19,6 +19,7 @@ export type SwitchKind =
   | 'job'
   | 'department'
   | 'perk'
+  | 'ability'
   | 'event'
   | 'signal'
   | 'client'
