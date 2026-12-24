@@ -22,7 +22,7 @@ export const WORLDS = [
 
 export type WorldId = (typeof WORLDS)[number]['id']
 
-interface TabDefinition {
+export interface TabDefinition {
   id: string
   label: string
   /** Where it shows up. What belongs to nobody, such as the news, is in every world. */
@@ -31,6 +31,17 @@ interface TabDefinition {
   feature?: FeatureId
   /** Hidden until the player's company has its first factory. */
   needsFactory?: true
+  /** The subtabs in it, in the order of the screen. The first one is where it opens. */
+  pages?: readonly PageDefinition[]
+}
+
+export interface PageDefinition {
+  id: string
+  label: string
+  /** Hidden while this is switched off. */
+  feature?: FeatureId
+  /** Only in these worlds. Missing: wherever its tab is. */
+  worlds?: readonly WorldId[]
 }
 
 const FIRM = ['firm'] as const
@@ -39,21 +50,82 @@ const EVERYWHERE: readonly WorldId[] = WORLDS.map(({ id }) => id)
 
 /** In the order of the screen. The first tab of a world is the one it opens with. */
 export const TABS = [
-  { id: 'market', label: 'Market & ETFs', worlds: FIRM },
-  { id: 'firm', label: 'My Firm', worlds: FIRM },
-  { id: 'gems', label: 'Hidden Gems', worlds: FIRM, feature: 'hiddenGems' },
-  { id: 'fund', label: 'My Fund', worlds: FIRM, feature: 'hedgeFund' },
-  { id: 'staff', label: 'Staff', worlds: FIRM },
-  { id: 'automation', label: 'Automation', worlds: FIRM, feature: 'automation' },
-  { id: 'office', label: 'Office & Gear', worlds: FIRM },
+  {
+    id: 'market',
+    label: 'Market',
+    worlds: FIRM,
+    pages: [
+      { id: 'assets', label: 'Stocks & funds' },
+      { id: 'gems', label: 'Hidden gems', feature: 'hiddenGems' },
+    ],
+  },
+  {
+    id: 'firm',
+    label: 'My Firm',
+    worlds: FIRM,
+    pages: [
+      { id: 'goals', label: 'Goals' },
+      { id: 'clients', label: 'Clients' },
+      { id: 'fund', label: 'My fund', feature: 'hedgeFund' },
+    ],
+  },
+  {
+    id: 'staff',
+    label: 'Staff',
+    worlds: FIRM,
+    pages: [
+      { id: 'team', label: 'Team' },
+      { id: 'trades', label: 'Trades' },
+      { id: 'hire', label: 'Hire' },
+      { id: 'money', label: 'Money' },
+    ],
+  },
+  {
+    id: 'automation',
+    label: 'Automation',
+    worlds: FIRM,
+    feature: 'automation',
+    pages: [
+      { id: 'rules', label: 'Rules' },
+      { id: 'add', label: 'Add a rule' },
+      { id: 'log', label: 'What they did' },
+    ],
+  },
+  {
+    id: 'office',
+    label: 'Office & Gear',
+    worlds: FIRM,
+    pages: [
+      { id: 'office', label: 'Office' },
+      { id: 'gear', label: 'Gear' },
+      { id: 'seats', label: 'Who sits together', feature: 'seating' },
+      { id: 'costs', label: 'Costs & bonuses' },
+    ],
+  },
   { id: 'factory', label: 'Production', worlds: COMPANY, feature: 'ownCompany' },
   { id: 'team', label: 'Staff', worlds: COMPANY, feature: 'ownCompany', needsFactory: true },
   { id: 'subsidiaries', label: 'Subsidiaries', worlds: COMPANY, feature: 'subsidiaries', needsFactory: true },
   { id: 'materials', label: 'Materials', worlds: COMPANY, feature: 'materials', needsFactory: true },
   { id: 'companies', label: 'Companies', worlds: EVERYWHERE },
-  { id: 'news', label: 'News', worlds: EVERYWHERE },
+  {
+    id: 'news',
+    label: 'News',
+    worlds: EVERYWHERE,
+    pages: [
+      { id: 'now', label: 'Now' },
+      { id: 'early', label: 'Heard early', feature: 'newsAnalysts', worlds: FIRM },
+      { id: 'past', label: 'Earlier' },
+    ],
+  },
   { id: 'wiki', label: 'Wiki', worlds: EVERYWHERE },
 ] as const satisfies readonly TabDefinition[]
 
 /** A section of the game, for whatever sends the player there. */
 export type TabId = (typeof TABS)[number]['id']
+
+/** The subtabs of one tab. */
+export type PageId<Tab extends TabId> =
+  Extract<(typeof TABS)[number], { id: Tab }> extends { pages: readonly { id: infer Page }[] } ? Page & string : never
+
+/** An exact place in the game: a tab, and one of its own subtabs if it has some. */
+export type Destination = { [Tab in TabId]: { tab: Tab; page?: PageId<Tab> } }[TabId]

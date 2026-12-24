@@ -105,7 +105,7 @@ export const FIRM_POINTS: readonly MapPoint[] = [
   { no: '1.5.4', name: 'A leader who picks clients', is: 'idea', text: 'Takes the small ones off your hands.' },
 
   {
-    no: '1.6', topic: 'fund', is: 'game', wish: true, feature: 'hedgeFund', tab: 'fund',
+    no: '1.6', topic: 'fund', is: 'game', wish: true, feature: 'hedgeFund', tab: 'firm',
     review: {
       kind: 'watch', phase: 'late',
       why: 'After you open the fund and move people into it, there is nothing left to decide.',
@@ -121,7 +121,7 @@ export const FIRM_POINTS: readonly MapPoint[] = [
   { no: '1.6.7', name: 'A fund manager', is: 'idea', text: 'Someone who runs a whole fund without you.' },
 
   {
-    no: '1.7', topic: 'gems', is: 'game', wish: true, feature: 'hiddenGems', tab: 'gems',
+    no: '1.7', topic: 'gems', is: 'game', wish: true, feature: 'hiddenGems', tab: 'market',
     review: {
       kind: 'click', phase: 'middle',
       why: 'A find is gone after about two minutes. If you look at the other world, you miss it.',

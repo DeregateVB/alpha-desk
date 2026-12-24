@@ -7,8 +7,6 @@ import { AutomationTab } from './AutomationTab'
 import { CompaniesTab } from './CompaniesTab'
 import { FactoryTab } from './FactoryTab'
 import { FirmTab } from './FirmTab'
-import { FundTab } from './FundTab'
-import { GemsTab } from './GemsTab'
 import { MarketTab } from './MarketTab'
 import { MaterialsTab } from './MaterialsTab'
 import { NewsTab } from './NewsTab'
@@ -17,6 +15,14 @@ import { StaffTab } from './StaffTab'
 import { SubsidiariesTab } from './SubsidiariesTab'
 import { TeamTab } from './TeamTab'
 import { WikiTab } from './WikiTab'
+
+/** Where in a tab to go. */
+export interface Place {
+  /** A subtab. Without it, the one that was open last. */
+  page?: string
+  /** Who or what to show there. Needs `page`. Null: the list. */
+  picked?: string | null
+}
 
 /** What a tab may do outside itself. */
 export interface Navigation {
@@ -30,18 +36,21 @@ export interface Navigation {
   topicId: TopicId | null
   openTopic: (id: TopicId) => void
   /** Also changes the world if the tab is in the other one. */
-  openTab: (id: TabId) => void
+  openTab: (id: TabId, place?: Place) => void
+  /** The open subtab. Null for a tab without any. */
+  pageId: string | null
+  /** Who or what is picked in the list of this page. */
+  pickedId: string | null
+  pick: (id: string | null) => void
 }
 
 /** What each tab of `data/tabs.ts` shows. */
 export const SCREENS: Record<TabId, (snapshot: GameSnapshot, navigation: Navigation) => ReactNode> = {
-  market: (snapshot, { openCompany }) => <MarketTab snapshot={snapshot} onOpenCompany={openCompany} />,
-  firm: (snapshot) => <FirmTab snapshot={snapshot} />,
-  gems: (snapshot) => <GemsTab snapshot={snapshot} />,
-  fund: (snapshot) => <FundTab snapshot={snapshot} />,
-  staff: (snapshot) => <StaffTab snapshot={snapshot} />,
-  automation: (snapshot) => <AutomationTab snapshot={snapshot} />,
-  office: (snapshot) => <OfficeTab snapshot={snapshot} />,
+  market: (snapshot, navigation) => <MarketTab snapshot={snapshot} navigation={navigation} />,
+  firm: (snapshot, navigation) => <FirmTab snapshot={snapshot} navigation={navigation} />,
+  staff: (snapshot, navigation) => <StaffTab snapshot={snapshot} navigation={navigation} />,
+  automation: (snapshot, navigation) => <AutomationTab snapshot={snapshot} navigation={navigation} />,
+  office: (snapshot, navigation) => <OfficeTab snapshot={snapshot} navigation={navigation} />,
   factory: (snapshot, { openCompany }) => <FactoryTab snapshot={snapshot} onOpenCompany={openCompany} />,
   team: (snapshot) => <TeamTab snapshot={snapshot} />,
   subsidiaries: (snapshot) => <SubsidiariesTab snapshot={snapshot} />,
@@ -49,7 +58,7 @@ export const SCREENS: Record<TabId, (snapshot: GameSnapshot, navigation: Navigat
   companies: (snapshot, { companyId, openCompany }) => (
     <CompaniesTab snapshot={snapshot} companyId={companyId} onOpen={openCompany} />
   ),
-  news: (snapshot, { world }) => <NewsTab snapshot={snapshot} world={world} />,
+  news: (snapshot, navigation) => <NewsTab snapshot={snapshot} navigation={navigation} />,
   wiki: (snapshot, { topicId, openTopic, openTab }) => (
     <WikiTab snapshot={snapshot} topicId={topicId} tabLabels={getTabLabels()} onOpen={openTopic} onOpenTab={openTab} />
   ),

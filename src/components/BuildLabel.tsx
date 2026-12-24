@@ -17,12 +17,10 @@ export function BuildLabel() {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="group text-left text-xs text-muted"
+        className="block text-left text-xs whitespace-nowrap text-muted hover:text-text"
         {...hint('Shows what changed in each version')}
       >
-        {version && <span className="block">Version {version}</span>}
-        {updatedAt && <span className="block">Updated {SHORT.format(new Date(updatedAt))}</span>}
-        <span className="block text-amber group-hover:underline">What’s new</span>
+        {[version && `v${version}`, updatedAt && SHORT.format(new Date(updatedAt))].filter(Boolean).join(', ') || 'What’s new'}
       </button>
       {isOpen && <ChangelogWindow facts={__BUILD_INFO__} onClose={() => setOpen(false)} />}
     </>

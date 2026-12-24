@@ -37,7 +37,7 @@ export function Meter({ label, share, text = formatPercent(share, 0), help, note
       >
         <div className={`h-full rounded-full ${TONES[tone]}`} style={{ width: `${percent}%` }} />
       </div>
-      <span className="w-10 shrink-0 text-right tabular-nums">{text}</span>
+      <span className="min-w-10 shrink-0 text-right whitespace-nowrap tabular-nums">{text}</span>
     </div>
   )
 }

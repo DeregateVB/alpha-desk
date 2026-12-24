@@ -30,8 +30,9 @@ export interface SkillTreeProps {
   forAll?: { label: string; onPlan: (plan: string[]) => void }
 }
 
+/** The tree in a box that folds, for a card with much else on it. */
 export function SkillTree(props: SkillTreeProps) {
-  const { branches, pointsFree, pointsTotal, nextPointLevel, hasHiddenLine } = props.tree
+  const { branches, hasHiddenLine } = props.tree
   // Only an open tree works out what its steps would change.
   const [isOpen, setIsOpen] = useState(false)
   if (branches.length === 0) return null
@@ -39,14 +40,7 @@ export function SkillTree(props: SkillTreeProps) {
     <details className="text-xs" onToggle={(event) => setIsOpen(event.currentTarget.open)}>
       <summary className="cursor-pointer rounded py-1 hover:bg-raised" {...topicHint('skillTree')}>
         <span className="font-semibold">Skill tree</span>{' '}
-        <span className={pointsFree > 0 ? 'text-amber' : 'text-muted'}>
-          {pointsTotal > 0 &&
-            `${pointsFree} of ${pointsTotal} ${pointsTotal === 1 ? 'point' : 'points'} free`}
-        </span>
-        <span className="text-muted">
-          {nextPointLevel !== null &&
-            `${pointsTotal > 0 ? ', next' : 'First'} point at level ${nextPointLevel}`}
-        </span>
+        <Points tree={props.tree} />
       </summary>
       <div className="mt-2 flex flex-col gap-3">
         <PlanSelect {...props} />
@@ -55,11 +49,134 @@ export function SkillTree(props: SkillTreeProps) {
         ))}
         {hasHiddenLine && (
           <p className="rounded border border-dashed border-line p-3 text-muted">
-            <Term id="skillLine">Skill line</Term>: there is more in {props.name} than anyone knows yet. It shows after some time at work.
+            <HiddenLine name={props.name} />
           </p>
         )}
       </div>
     </details>
+  )
+}
+
+/**
+ * The whole tree as a map, for a page of its own. Every branch is one row, and a click on a
+ * step shows what it does. So all branches fit on one screen.
+ */
+export function OpenSkillTree(props: SkillTreeProps) {
+  const { tree, name, onReset } = props
+  /** By the first step of the stage. Undefined: the player has not picked any yet. */
+  const [picked, setPicked] = useState<string | null>()
+  const stages = tree.branches.flatMap((branch) => branch.stages)
+  const open = picked === undefined ? stages.find((stage) => stage.some((step) => step.canLearn))?.[0]?.id : picked
+  return (
+    <div className="@container flex flex-col gap-3 text-xs">
+      <p><Points tree={tree} /></p>
+      <PlanSelect {...props} />
+      <ul className="divide-y divide-line rounded border border-line">
+        {tree.branches.map((branch) => (
+          <li key={branch.id} className="p-3">
+            <div className="grid items-start gap-x-4 gap-y-2 @2xl:grid-cols-[9rem_minmax(0,1fr)_auto]">
+              <h4 className="font-semibold @2xl:py-1.5">
+                {branch.name}
+                {branch.rarityName && (
+                  <span className="font-normal text-amber @2xl:block"> Found at work, {branch.rarityName.toLowerCase()}</span>
+                )}
+              </h4>
+              <ol className="flex flex-wrap items-center gap-y-2">
+                {branch.stages.map((stage, i) => (
+                  <li key={stage[0]?.id} className="flex items-center">
+                    {i > 0 && <span aria-hidden className="w-3 border-t border-line" />}
+                    <StageButton
+                      stage={stage}
+                      isOpen={stage[0]?.id === open}
+                      onToggle={() => setPicked(stage[0]?.id === open ? null : (stage[0]?.id ?? null))}
+                    />
+                  </li>
+                ))}
+              </ol>
+              <ResetButton name={name} branch={branch} onReset={onReset} />
+            </div>
+            {branch.stages.map((stage) => stage[0]?.id === open && (
+              <div key={open} className="mt-3 rounded bg-raised p-3">
+                <p className="mb-2 text-muted">{branch.description}</p>
+                <Stage {...props} branchId={branch.id} stage={stage} />
+              </div>
+            ))}
+          </li>
+        ))}
+        {tree.hasHiddenLine && (
+          <li className="p-3 text-muted">
+            <HiddenLine name={name} />
+          </li>
+        )}
+      </ul>
+    </div>
+  )
+}
+
+const STEP_LOOKS: Record<SkillStepView['status'], string> = {
+  learned: 'text-amber',
+  next: '',
+  locked: 'text-muted',
+  passed: 'text-muted line-through',
+}
+
+interface StageButtonProps {
+  stage: readonly SkillStepView[]
+  isOpen: boolean
+  onToggle: () => void
+}
+
+/** One place in a branch. Steps that exclude each other share it. */
+function StageButton({ stage, isOpen, onToggle }: StageButtonProps) {
+  const canLearn = stage.some((step) => step.canLearn)
+  return (
+    <button
+      type="button"
+      aria-expanded={isOpen}
+      onClick={onToggle}
+      className={`rounded border px-2 py-1.5 text-left hover:bg-raised ${isOpen ? 'bg-raised' : ''} ${
+        canLearn || stage.some(({ status }) => status === 'learned') ? 'border-amber' : 'border-line'
+      }`}
+    >
+      {stage.map((step, i) => (
+        <span key={step.id}>
+          {i > 0 && <span className="text-muted"> or </span>}
+          <span className={STEP_LOOKS[step.status]}>
+            {step.status === 'learned' && '✓ '}
+            {step.name}
+          </span>
+        </span>
+      ))}
+      {stage.some(({ status }) => status === 'next' || status === 'locked') && (
+        <span className={`ml-2 tabular-nums ${canLearn ? 'text-amber' : 'text-muted'}`}>
+          {stage[0]?.cost}
+          <span className="sr-only"> points</span>
+        </span>
+      )}
+    </button>
+  )
+}
+
+function HiddenLine({ name }: { name: string }) {
+  return (
+    <>
+      <Term id="skillLine">Skill line</Term>: there is more in {name} than anyone knows yet. It shows after some time at work.
+    </>
+  )
+}
+
+function Points({ tree: { pointsFree, pointsTotal, nextPointLevel } }: { tree: SkillTreeView }) {
+  return (
+    <>
+      <span className={pointsFree > 0 ? 'text-amber' : 'text-muted'}>
+        {pointsTotal > 0 &&
+          `${pointsFree} of ${pointsTotal} ${pointsTotal === 1 ? 'point' : 'points'} free`}
+      </span>
+      <span className="text-muted">
+        {nextPointLevel !== null &&
+          `${pointsTotal > 0 ? ', next' : 'First'} point at level ${nextPointLevel}`}
+      </span>
+    </>
   )
 }
 
@@ -147,34 +264,56 @@ function Branch({ name, branch, stats, onLearn, onReset }: BranchProps) {
           </h4>
           <p className="text-muted">{branch.description}</p>
         </div>
-        {branch.resetCost !== null &&
-          (branch.canReset ? (
-            <ConfirmButton
-              label={`Reset ${branch.name} of ${name} for ${formatMoney(branch.resetCost)}`}
-              onConfirm={() => onReset(branch.id)}
-              className={`${BUTTON} shrink-0`}
-            >
-              Reset {formatMoney(branch.resetCost)}
-            </ConfirmButton>
-          ) : (
-            <button type="button" disabled {...hint('Not enough cash')} className={`${BUTTON} shrink-0`}>
-              Reset {formatMoney(branch.resetCost)}
-            </button>
-          ))}
+        <ResetButton name={name} branch={branch} onReset={onReset} />
       </div>
       <ol className="mt-2 divide-y divide-line">
         {branch.stages.map((stage) => (
           <li key={stage[0]?.id} className="py-2">
-            {stage.length > 1 && <p className="mb-1 font-semibold">Only one of these</p>}
-            <div className={stage.length > 1 ? 'grid gap-x-6 gap-y-2 sm:grid-cols-2' : ''}>
-              {stage.map((step) => (
-                <Step key={step.id} name={name} step={step} stats={stats} onLearn={(id) => onLearn(branch.id, id)} />
-              ))}
-            </div>
+            <Stage name={name} branchId={branch.id} stage={stage} stats={stats} onLearn={onLearn} />
           </li>
         ))}
       </ol>
     </section>
+  )
+}
+
+interface StageProps extends Pick<BranchProps, 'name' | 'stats' | 'onLearn'> {
+  branchId: string
+  stage: readonly SkillStepView[]
+}
+
+/** One step, or several of which a person can learn only one. */
+function Stage({ name, branchId, stage, stats, onLearn }: StageProps) {
+  return (
+    <>
+      {stage.length > 1 && <p className="mb-1 font-semibold">Only one of these</p>}
+      <div className={stage.length > 1 ? 'grid gap-x-6 gap-y-2 sm:grid-cols-2' : ''}>
+        {stage.map((step) => (
+          <Step key={step.id} name={name} step={step} stats={stats} onLearn={(id) => onLearn(branchId, id)} />
+        ))}
+      </div>
+    </>
+  )
+}
+
+function ResetButton({ name, branch, onReset }: Pick<BranchProps, 'name' | 'branch' | 'onReset'>) {
+  if (branch.resetCost === null) return null
+  const text = `Reset ${formatMoney(branch.resetCost)}`
+  if (!branch.canReset) {
+    return (
+      <button type="button" disabled {...hint('Not enough cash')} className={`${BUTTON} shrink-0 justify-self-start`}>
+        {text}
+      </button>
+    )
+  }
+  return (
+    <ConfirmButton
+      label={`Reset ${branch.name} of ${name} for ${formatMoney(branch.resetCost)}`}
+      onConfirm={() => onReset(branch.id)}
+      className={`${BUTTON} shrink-0 justify-self-start`}
+    >
+      {text}
+    </ConfirmButton>
   )
 }
 

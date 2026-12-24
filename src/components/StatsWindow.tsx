@@ -41,21 +41,29 @@ interface StatsWindowProps extends Pick<StatsButtonProps, 'name' | 'read'> {
   onClose: () => void
 }
 
-/** Every stat of one person, what it does, and where each part of it comes from. */
 function StatsWindow({ name, read, onClose }: StatsWindowProps) {
+  return (
+    <Dialog title={`Stats of ${name}`} onClose={onClose}>
+      <Stats name={name} read={read} />
+    </Dialog>
+  )
+}
+
+/** Every stat of one person, what it does, and where each part of it comes from. */
+export function Stats({ name, read }: Pick<StatsButtonProps, 'name' | 'read'>) {
   const { state } = useGame()
   // Once per market day is enough, because nothing here changes faster.
   const day = Math.floor(state.tick / TICKS_PER_DAY)
   const view = useMemo(() => read(state), [day, name])
   if (!view) return null
   return (
-    <Dialog title={`Stats of ${name}`} onClose={onClose}>
-      <div className="flex flex-col gap-6">
-        <p className="text-xs text-muted">
-          Tap a <Term id="stats">stat</Term> to see where it comes from.
-          {view.known < 1 && ` You know ${name} ${Math.floor(view.known * 100)}%, so this is only as far as you know them.`}
-        </p>
-        {view.proof.length > 0 && <Proof perks={view.proof} />}
+    <div className="@container flex flex-col gap-6">
+      <p className="text-xs text-muted">
+        Tap a <Term id="stats">stat</Term> to see where it comes from.
+        {view.known < 1 && ` You know ${name} ${Math.floor(view.known * 100)}%, so this is only as far as you know them.`}
+      </p>
+      {view.proof.length > 0 && <Proof perks={view.proof} />}
+      <div className="grid items-start gap-6 @3xl:grid-cols-2">
         {GROUPS.map((id) => {
           const stats = view.stats.filter(({ group }) => group === id)
           if (stats.length === 0) return null
@@ -71,7 +79,7 @@ function StatsWindow({ name, read, onClose }: StatsWindowProps) {
           )
         })}
       </div>
-    </Dialog>
+    </div>
   )
 }
 

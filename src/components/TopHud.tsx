@@ -11,6 +11,8 @@ import type { GameState } from '../types/game'
 import { BuildLabel } from './BuildLabel'
 import { formatMinuteRate, formatMoney, formatPercent, formatRate, PER } from './format'
 import { hint, topicHint } from './hints'
+import { Menu } from './Menu'
+import { PAGE_WIDTH } from './layout'
 import { SaveWindow } from './SaveWindow'
 import { Term } from './Term'
 
@@ -30,11 +32,22 @@ export function TopHud({ snapshot, worlds, world, onOpenWorld, onOpenWiki }: Top
   const [isSavesOpen, setSavesOpen] = useState(false)
   const Stats = STATS[world]
 
+  const afkButton = !state.afk.run && (
+    <button
+      type="button"
+      onClick={() => gameStore.dispatch((s) => startAfk(s))}
+      className={BUTTON}
+      {...topicHint('afk')}
+    >
+      AFK
+    </button>
+  )
+
   return (
-    <header className="sticky top-0 z-10 border-b border-line bg-panel">
-      <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-8 gap-y-3 px-4 py-3">
-        <div>
-          <h1 className="text-base font-bold text-amber">Alpha Desk</h1>
+    <header className="border-b border-line bg-panel">
+      <div className={`mx-auto flex flex-wrap items-center gap-x-2 gap-y-2 px-4 py-2 sm:gap-x-3 xl:gap-x-5 min-[1600px]:gap-x-8 min-[1600px]:py-3.5 ${PAGE_WIDTH}`}>
+        <div className="max-sm:hidden">
+          <h1 className="text-base leading-5 font-bold text-amber">Alpha Desk</h1>
           <BuildLabel />
         </div>
 
@@ -46,7 +59,7 @@ export function TopHud({ snapshot, worlds, world, onOpenWorld, onOpenWiki }: Top
                 type="button"
                 aria-pressed={id === world}
                 onClick={() => onOpenWorld(id)}
-                className={`px-3 py-1.5 text-sm whitespace-nowrap -outline-offset-2 ${
+                className={`px-1.5 py-1.5 text-xs whitespace-nowrap -outline-offset-2 sm:px-3 sm:text-sm ${
                   id === world ? 'bg-amber font-semibold text-ink' : 'text-amber hover:bg-raised'
                 }`}
               >
@@ -56,11 +69,12 @@ export function TopHud({ snapshot, worlds, world, onOpenWorld, onOpenWiki }: Top
           </div>
         )}
 
-        <dl className="grid grow grid-cols-2 gap-x-8 gap-y-2 sm:flex sm:flex-wrap">
+        {/* Below the buttons until there is room for one line with everything. */}
+        <dl className="grid grow grid-cols-2 gap-x-6 gap-y-1 max-xl:order-last max-xl:w-full sm:flex sm:flex-wrap min-[1600px]:gap-x-10">
           <Stats state={state} />
         </dl>
 
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="ml-auto flex items-center gap-2">
           <div role="group" aria-label="Game speed" className="flex overflow-hidden rounded border border-line">
             {getOfferedSpeeds().map((speed) => (
               <button
@@ -68,7 +82,7 @@ export function TopHud({ snapshot, worlds, world, onOpenWorld, onOpenWiki }: Top
                 type="button"
                 aria-pressed={state.speed === speed}
                 onClick={() => gameStore.dispatch((s) => setGameSpeed(s, speed))}
-                className={`px-3 py-1.5 text-sm -outline-offset-2 ${
+                className={`px-2 py-1.5 text-xs -outline-offset-2 sm:px-3 sm:text-sm ${
                   state.speed === speed ? 'bg-amber font-semibold text-ink' : 'hover:bg-raised'
                 }`}
               >
@@ -76,33 +90,28 @@ export function TopHud({ snapshot, worlds, world, onOpenWorld, onOpenWiki }: Top
               </button>
             ))}
           </div>
-          {!state.afk.run && (
+          <div className="max-sm:hidden">{afkButton}</div>
+          <Menu label="Menu" isAlarmed={saveStatus === 'failed'}>
+            <div className="sm:hidden"><BuildLabel /></div>
+            <div className="grid sm:hidden">{afkButton}</div>
+            {onOpenWiki && (
+              <button type="button" onClick={onOpenWiki} className={BUTTON} {...hint('Explains everything in the game')}>
+                Wiki
+              </button>
+            )}
             <button
               type="button"
-              onClick={() => gameStore.dispatch((s) => startAfk(s))}
-              className={BUTTON}
-              {...topicHint('afk')}
+              onClick={() => {
+                gameStore.save()
+                setSavesOpen(true)
+              }}
+              className={saveStatus === 'failed' ? `${BUTTON} border-down text-down` : BUTTON}
+              {...hint('Saves the game now. Here you also download, copy or import a save.')}
             >
-              AFK
+              {saveStatus === 'failed' ? 'Save failed' : 'Save / Load'}
             </button>
-          )}
-          {onOpenWiki && (
-            <button type="button" onClick={onOpenWiki} className={BUTTON} {...hint('Explains everything in the game')}>
-              Wiki
-            </button>
-          )}
-          <button
-            type="button"
-            onClick={() => {
-              gameStore.save()
-              setSavesOpen(true)
-            }}
-            className={saveStatus === 'failed' ? `${BUTTON} border-down text-down` : BUTTON}
-            {...hint('Saves the game now. Here you also download, copy or import a save.')}
-          >
-            {saveStatus === 'failed' ? 'Save failed' : 'Save / Load'}
-          </button>
-          <ResetButton />
+            <ResetButton />
+          </Menu>
         </div>
       </div>
       {isSavesOpen && <SaveWindow snapshot={snapshot} onClose={() => setSavesOpen(false)} />}
@@ -184,11 +193,11 @@ interface StatProps {
 
 function Stat({ label, value, help, warn = false }: StatProps) {
   return (
-    <div className="sm:min-w-28">
-      <dt className="text-xs text-muted">
+    <div className="flex flex-wrap items-baseline justify-between gap-x-2 text-xs xl:block">
+      <dt className="text-muted">
         <Term id={help}>{label}</Term>
       </dt>
-      <dd className={`text-lg font-semibold tabular-nums ${warn ? 'text-down' : ''}`}>{value}</dd>
+      <dd className={`font-semibold tabular-nums sm:text-sm xl:text-base min-[1600px]:text-lg ${warn ? 'text-down' : ''}`}>{value}</dd>
     </div>
   )
 }

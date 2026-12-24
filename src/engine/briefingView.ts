@@ -5,7 +5,7 @@ import {
   BRIEFING_RESTED_LEVEL,
   TICKS_PER_DAY,
 } from '../data/config'
-import type { TabId, WorldId } from '../data/tabs'
+import type { Destination, WorldId } from '../data/tabs'
 import { REGIMES_BY_ID } from '../data/regimes'
 import { canServe } from './clients'
 import type { GameState, JournalEntry, JournalKind, StaffMember } from '../types/game'
@@ -45,14 +45,14 @@ export interface BriefingDecision {
   id: string
   text: string
   /** Where the player can do something about it. */
-  tab: TabId
+  place: Destination
 }
 
 /** Null while there is nothing to show. */
 export function getBriefingView(state: GameState, world: WorldId): BriefingView | null {
   if (!state.briefing.isOpen) return null
   const decisions = getDecisions(state)
-  const getOwn = (id: WorldId) => decisions.filter(({ tab }) => isInWorld(tab, id))
+  const getOwn = (id: WorldId) => decisions.filter(({ place }) => isInWorld(place.tab, id))
   return {
     days: Math.floor((state.tick - state.briefing.look.tick) / TICKS_PER_DAY),
     figures: getFigures(state, world),
@@ -233,12 +233,12 @@ const listNames = (names: readonly string[]): string =>
  */
 const DECISIONS: readonly {
   id: string
-  tab: TabId
+  place: Destination
   read: (state: GameState) => string | null
 }[] = [
   {
     id: 'unpaid',
-    tab: 'market',
+    place: { tab: 'market' },
     read: ({ accounts }) =>
       accounts.firm.upkeep.unpaid > 0
         ? 'Your firm cannot pay its running costs. Sell something or spend less.'
@@ -246,7 +246,7 @@ const DECISIONS: readonly {
   },
   {
     id: 'finds',
-    tab: 'gems',
+    place: { tab: 'market', page: 'gems' },
     read: ({ scouting: { finds } }) => {
       if (finds.length === 0) return null
       return finds.length === 1
@@ -256,7 +256,7 @@ const DECISIONS: readonly {
   },
   {
     id: 'clients',
-    tab: 'firm',
+    place: { tab: 'firm', page: 'clients' },
     read: ({ clients, staff }) => {
       const count = clients.offers.length
       if (count === 0 || !staff.some(canServe)) return null
@@ -265,7 +265,7 @@ const DECISIONS: readonly {
   },
   {
     id: 'site',
-    tab: 'factory',
+    place: { tab: 'factory' },
     read: (state) =>
       getMainCompany(state)?.factory.sites.some(({ status }) => status === 'permitted')
         ? 'You have a permit for a new site. Build it when you can pay for it.'
@@ -273,7 +273,7 @@ const DECISIONS: readonly {
   },
   {
     id: 'manager',
-    tab: 'team',
+    place: { tab: 'team' },
     read: (state) => {
       const main = getMainCompany(state)
       return main && !hasManager(main.factory) && countLines(main.factory) > 0
@@ -283,7 +283,7 @@ const DECISIONS: readonly {
   },
   {
     id: 'losses',
-    tab: 'staff',
+    place: { tab: 'staff', page: 'team' },
     read: (state) => {
       const worst = getEarners(state).findLast(({ member }) => canDo(member, 'trade'))
       if (!worst) return null
@@ -296,7 +296,7 @@ const DECISIONS: readonly {
   },
   {
     id: 'rested',
-    tab: 'staff',
+    place: { tab: 'staff', page: 'team' },
     read: ({ staff }) => {
       const rested = staff.filter(
         ({ resting, burnout }) => resting && burnout <= BRIEFING_RESTED_LEVEL,
@@ -308,7 +308,7 @@ const DECISIONS: readonly {
   },
   {
     id: 'staff-skills',
-    tab: 'staff',
+    place: { tab: 'staff', page: 'team' },
     read: ({ staff }) => {
       const learners = staff.filter(canLearn)
       return learners.length > 0
@@ -318,7 +318,7 @@ const DECISIONS: readonly {
   },
   {
     id: 'factory-skills',
-    tab: 'team',
+    place: { tab: 'team' },
     read: (state) => {
       const factory = getMainCompany(state)?.factory
       if (!factory) return null
@@ -331,7 +331,7 @@ const DECISIONS: readonly {
 ]
 
 const getDecisions = (state: GameState): BriefingDecision[] =>
-  DECISIONS.flatMap(({ id, tab, read }) => {
+  DECISIONS.flatMap(({ id, place, read }) => {
     const text = read(state)
-    return text ? [{ id, tab, text }] : []
+    return text ? [{ id, place, text }] : []
   })

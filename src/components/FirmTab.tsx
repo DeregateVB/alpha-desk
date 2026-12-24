@@ -1,4 +1,4 @@
-import { useId, useState } from 'react'
+import { useId, useState, type ReactNode } from 'react'
 import { acceptClient, endClientJob } from '../engine/actions'
 import {
   getClientsView,
@@ -7,8 +7,13 @@ import {
   type ClientsView,
 } from '../engine/clientsView'
 import { getFirmPathView, type FirmPathView, type GoalView } from '../engine/firmPath'
+import { getJobProgress, type JobProgress } from '../engine/jobProgress'
+import type { TradeView } from '../engine/selectors'
 import { gameStore, type GameSnapshot } from '../engine/store'
+import type { GameState } from '../types/game'
 import { ConfirmButton } from './ConfirmButton'
+import { DeskTrades } from './DeskTrades'
+import { Explain } from './Explain'
 import { Fact } from './Fact'
 import {
   formatAgo,
@@ -17,25 +22,57 @@ import {
   formatSigned,
   formatWholeMoney,
 } from './format'
+import { FundPage } from './FundPage'
+import { ListDetail } from './ListDetail'
+import { Meter } from './Meter'
+import { OpenTrades } from './OpenTrades'
+import { Row } from './Row'
+import type { Navigation } from './screens'
 import { Section } from './Section'
+import { TabPages } from './TabPages'
+import { Term } from './Term'
 
 const BUTTON = 'rounded border border-line px-3 py-1.5 text-xs hover:bg-raised'
 const MAIN_BUTTON =
   'rounded border border-amber px-3 py-1.5 text-xs text-amber tabular-nums hover:bg-raised disabled:border-line disabled:text-muted disabled:opacity-60 disabled:hover:bg-transparent'
 const PANEL = 'rounded border border-line bg-panel p-4 text-sm'
 
-/** How far the trading firm has come, what comes next, and its clients. */
-export function FirmTab({ snapshot }: { snapshot: GameSnapshot }) {
-  const path = getFirmPathView(snapshot.state)
-  const clients = getClientsView(snapshot.state)
+interface FirmTabProps {
+  snapshot: GameSnapshot
+  navigation: Navigation
+}
+
+/** How far the trading firm has come and what comes next, its clients and its fund. */
+export function FirmTab({ snapshot, navigation }: FirmTabProps) {
+  const { pickedId, pick } = navigation
+  const { state } = snapshot
   return (
-    <div className="flex flex-col gap-8">
-      <Stage path={path} />
-      {clients && <Clients view={clients} error={snapshot.error} />}
-      <Milestones path={path} />
-    </div>
+    <TabPages
+      tabId="firm"
+      snapshot={snapshot}
+      navigation={navigation}
+      pages={{
+        goals: () => <Goals path={getFirmPathView(state)} />,
+        clients: () => {
+          const view = getClientsView(state)
+          return view ? (
+            <Clients view={view} state={state} pickedId={pickedId} onPick={pick} />
+          ) : (
+            <p className="text-sm text-muted">Nobody knows your firm yet. Clients come from the second stage on.</p>
+          )
+        },
+        fund: () => <FundPage state={state} />,
+      }}
+    />
   )
 }
+
+const Goals = ({ path }: { path: FirmPathView }) => (
+  <div className="flex flex-col gap-6">
+    <Stage path={path} />
+    <Milestones path={path} />
+  </div>
+)
 
 function Signed({ value }: { value: number }) {
   const { text, className } = formatSigned(value, (abs) => formatPercent(abs, 1))
@@ -132,35 +169,70 @@ function Milestones({ path: { upcoming, reached } }: { path: FirmPathView }) {
 
 // Clients -------------------------------------------------------------------------------
 
-function Clients({ view, error }: { view: ClientsView; error: string | null }) {
+type ClientEntry = { id: string } & ({ job: ClientJobView } | { offer: ClientOfferView })
+
+interface ClientsProps {
+  view: ClientsView
+  state: GameState
+  pickedId: string | null
+  onPick: (id: string | null) => void
+}
+
+function Clients({ view, state, pickedId, onPick }: ClientsProps) {
+  const entries: ClientEntry[] = [
+    ...view.jobs.map((job) => ({ id: `client-${job.id}`, job })),
+    ...view.offers.map((offer) => ({ id: `client-${offer.id}`, offer })),
+  ]
   return (
-    <Section title="Clients" help="clients">
-      <p className="mb-3 max-w-prose text-xs text-muted">
+    <>
+      <Explain id="clients">
         A client gives you money for a while. The trader you send works alone, without your
         analysts, and leaves their own trades waiting. If the client gets what they asked for, they
         pay. If not, you get nothing and the next client takes longer to come.
-      </p>
-      <p role="alert" className="mb-2 min-h-5 text-sm text-down">{error}</p>
-      {view.jobs.length > 0 && (
-        <ul className="mb-4 grid gap-4 lg:grid-cols-2">
-          {view.jobs.map((job) => <Job key={job.id} job={job} />)}
-        </ul>
-      )}
-      {view.offers.length > 0 ? (
-        <ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-          {view.offers.map((offer) => (
-            <Offer key={offer.id} offer={offer} hasTrader={view.hasTrader} />
-          ))}
-        </ul>
+      </Explain>
+      {entries.length > 0 ? (
+        <ListDetail
+          label="Clients"
+          back="Clients"
+          items={entries}
+          openId={pickedId}
+          onOpen={onPick}
+          row={(entry) => ('job' in entry ? <JobRow job={entry.job} /> : <OfferRow offer={entry.offer} />)}
+          detail={(entry) =>
+            'job' in entry ? (
+              <Job job={entry.job} state={state} />
+            ) : (
+              <Offer key={entry.id} offer={entry.offer} hasTrader={view.hasTrader} />
+            )
+          }
+        />
       ) : (
         <p className="text-sm text-muted">
           Nobody waits for an answer. The next client should come in {formatDays(view.nextInDays)}.
         </p>
       )}
       <Results view={view} />
-    </Section>
+    </>
   )
 }
+
+const JobRow = ({ job }: { job: ClientJobView }) => (
+  <Row
+    title={job.name}
+    value={<Signed value={job.gain} />}
+    note={job.traderName}
+    end={`${formatDays(job.daysLeft)} left`}
+  />
+)
+
+const OfferRow = ({ offer }: { offer: ClientOfferView }) => (
+  <Row
+    title={offer.name}
+    value={formatWholeMoney(offer.money)}
+    note={offer.kind}
+    end={<span className="text-amber">Waits for you</span>}
+  />
+)
 
 function getPayText({ fee, gainShare }: Pick<ClientOfferView, 'fee' | 'gainShare'>): string {
   const parts = [
@@ -175,7 +247,7 @@ function Offer({ offer, hasTrader }: { offer: ClientOfferView; hasTrader: boolea
   const [picked, setPicked] = useState('')
   const trader = offer.traders.find((t) => t.id === picked) ?? offer.traders[0]
   return (
-    <li className={`${PANEL} flex flex-col gap-3`}>
+    <article aria-label={offer.name} className={`${PANEL} flex flex-col gap-3`}>
       <div className="flex items-start justify-between gap-3">
         <div>
           <h3 className="font-semibold">{offer.name}</h3>
@@ -232,13 +304,15 @@ function Offer({ offer, hasTrader }: { offer: ClientOfferView; hasTrader: boolea
           </p>
         )}
       </div>
-    </li>
+    </article>
   )
 }
 
-function Job({ job }: { job: ClientJobView }) {
+function Job({ job, state }: { job: ClientJobView; state: GameState }) {
+  const running = state.clients.jobs.find(({ id }) => id === job.id)
+  const progress = running && getJobProgress(state, running)
   return (
-    <li className={`${PANEL} flex flex-col gap-3`}>
+    <article aria-label={`${job.traderName} for ${job.name}`} className={`${PANEL} flex flex-col gap-4`}>
       <div className="flex items-start justify-between gap-3">
         <div>
           <h3 className="font-semibold">{job.traderName} for {job.name}</h3>
@@ -268,7 +342,79 @@ function Job({ job }: { job: ClientJobView }) {
           </li>
         ))}
       </ul>
-    </li>
+      {progress && <Progress progress={progress} />}
+    </article>
+  )
+}
+
+/** Where the result comes from, and what helps or hinders the trader. */
+function Progress({ progress }: { progress: JobProgress }) {
+  const { time, result, openResult, closedResult, indexResult, paceGain, missing, lossLeft, notes, style } = progress
+  return (
+    <div className="@container border-t border-line pt-4 text-xs">
+      <Meter label="Time" share={time} />
+      <div className="mt-4 grid items-start gap-x-8 gap-y-5 @2xl:grid-cols-2">
+        <div>
+          <h4 className="mb-1 font-semibold">Where the result comes from</h4>
+          <dl className="tabular-nums">
+            <Line label="Closed trades, dividends and costs"><SignedMoney value={closedResult} /></Line>
+            <Line label="Open trades, if sold now"><SignedMoney value={openResult} /></Line>
+            <Line label="Together" isTotal><SignedMoney value={result} /></Line>
+            <Line label="The index fund would have made"><SignedMoney value={indexResult} /></Line>
+            {paceGain !== null && <Line label="If it goes on like this, at the end"><Signed value={paceGain} /></Line>}
+            {missing !== null && missing > 0 && <Line label="Still missing for the client">{formatWholeMoney(missing)}</Line>}
+            {lossLeft !== null && <Line label="May still lose before the client leaves">{formatWholeMoney(lossLeft)}</Line>}
+          </dl>
+        </div>
+        <div>
+          <h4 className="mb-1 font-semibold">Why it goes this way</h4>
+          <p className="py-1">
+            <Term id="style">{style.name}</Term>. <span className="text-muted">{style.description}</span>
+          </p>
+          <ul>
+            {notes.map(({ id, text, isGood }) => (
+              <li key={id} className="py-1">
+                <span aria-hidden className={isGood ? 'text-up' : 'text-down'}>{isGood ? '▲' : '▼'}</span> {text}
+              </li>
+            ))}
+          </ul>
+        </div>
+      </div>
+      <div className="mt-5 grid items-start gap-x-8 gap-y-5 @2xl:grid-cols-2">
+        {progress.best && <Highlight title="Best trade" trade={progress.best} />}
+        {progress.worst && <Highlight title="Worst trade" trade={progress.worst} />}
+      </div>
+      <h4 className="mt-5 mb-2 font-semibold">Open trades</h4>
+      <OpenTrades positions={progress.positions} />
+      <h4 className="mt-5 mb-2 font-semibold">Latest trades for this client</h4>
+      <DeskTrades trades={progress.trades} />
+    </div>
+  )
+}
+
+function Line({ label, isTotal = false, children }: { label: string; isTotal?: boolean; children: ReactNode }) {
+  return (
+    <div className={`flex justify-between gap-4 border-t border-line py-1 ${isTotal ? 'font-semibold' : ''}`}>
+      <dt>{label}</dt>
+      <dd className="shrink-0">{children}</dd>
+    </div>
+  )
+}
+
+function SignedMoney({ value }: { value: number }) {
+  const { text, className } = formatSigned(value, formatWholeMoney)
+  return <span className={className}>{text}</span>
+}
+
+function Highlight({ title, trade }: { title: string; trade: TradeView }) {
+  return (
+    <div>
+      <h4 className="mb-1 font-semibold">{title}</h4>
+      <p className="tabular-nums">
+        {trade.ticker} <SignedMoney value={trade.profit ?? 0} />
+        <span className="text-muted">, {formatAgo(trade.daysAgo)}. {trade.story?.verdict ?? trade.reason}</span>
+      </p>
+    </div>
   )
 }
 
