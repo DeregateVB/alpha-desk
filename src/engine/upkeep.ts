@@ -53,7 +53,7 @@ export function processUpkeep(state: GameState, dt: number, _mods: GameModifiers
 }
 
 /**
- * Dividends that have built up pay first, before DRIP or cash gets them, then
+ * Dividends that have built up pay first, before new shares or cash get them, then
  * cash pays. So at 100% coverage or more, running costs hardly touch cash. What
  * is left becomes a debt that lowers morale.
  */

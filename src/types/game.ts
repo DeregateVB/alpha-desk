@@ -26,8 +26,6 @@ interface AssetBase {
   expenseRatioAnnual: number
   dividendYieldAnnual: number
   payoutIntervalTicks: number
-  /** Initial DRIP setting. The player's choice lives in `AccountState`. */
-  dripEnabled: boolean
 }
 
 /** A business on day one. */
@@ -304,6 +302,13 @@ export interface CompanyState {
   claims?: MineClaim[]
   /** Raw materials at a fixed price. */
   contracts?: SupplyContract[]
+  /**
+   * Contracts get signed without the player when they cost at most this many percent of the normal
+   * price. Null: never. Missing: `USUAL_CONTRACT_LIMIT`.
+   */
+  contractLimit?: number | null
+  /** What contracts have saved so far, compared with the price of each day. Below 0 is a loss. */
+  contractsSaved?: number
   /** Help from the heads of other companies in the group, the newest first. */
   visits?: GroupVisit[]
 }
@@ -767,7 +772,7 @@ export interface CompanyReport {
 }
 
 export interface Holding {
-  /** Can be fractional, because DRIP buys fractions. */
+  /** Can be fractional, because dividends buy fractions. */
   shares: number
   /** Total cash paid for the shares still held, fees included. */
   costBasis: number
@@ -820,8 +825,8 @@ export interface AccountState {
   holdings: Record<AssetId, Holding>
   /** Dividends earned per asset since its last payout. */
   accruedDividends: Record<AssetId, number>
-  /** The player's DRIP choices. Assets not listed use their default. */
-  drip: Record<AssetId, boolean>
+  /** Dividends buy more of the same shares instead of being paid as cash. */
+  reinvestsDividends: boolean
   /** Dividends paid out as cash that no sweep rule has invested yet. */
   sweepableDividends: number
   upkeep: UpkeepState

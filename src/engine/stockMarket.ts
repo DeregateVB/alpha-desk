@@ -135,14 +135,12 @@ const settleAccounts: LeavingStep = (state, { assetId, getPayout }) => {
 function settleAccount(account: AccountState, assetId: AssetId, payout: number): AccountState {
   const { [assetId]: holding, ...holdings } = account.holdings
   const { [assetId]: accrued = 0, ...accruedDividends } = account.accruedDividends
-  const { [assetId]: _choice, ...drip } = account.drip
   const received = (holding?.shares ?? 0) * payout
   return {
     ...account,
     cash: account.cash + received + accrued,
     holdings,
     accruedDividends,
-    drip,
     stats: {
       ...account.stats,
       totalDividends: account.stats.totalDividends + accrued,

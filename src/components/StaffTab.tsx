@@ -74,7 +74,7 @@ function TeamSummary({ view }: { view: StaffTabView }) {
         <Fact label="Costs paid by cash">{formatMoney(view.paidFromCash)}</Fact>
       </dl>
       <p className="mt-3 max-w-prose text-xs text-muted">
-        Salaries, rent and gear upkeep come out of your dividends before DRIP or cash gets them.
+        Salaries, rent and gear upkeep come out of your dividends before anything else gets them.
         Cash pays only what dividends cannot. A bigger office seats more people.
       </p>
       {view.members.length > 0 && (

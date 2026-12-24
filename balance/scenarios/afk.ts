@@ -3,14 +3,14 @@ import { startAfk } from '../../src/engine/actions'
 import { runTick } from '../../src/engine/tick'
 import { beats, staysWithin } from '../checks'
 import { companyGain, gain } from '../measures'
-import { buyGear, hirePeople, planSkills, saveForOffice, withHabits } from '../players'
+import { buyGear, hirePeople, saveForOffice, withHabits } from '../players'
 import { createTestFactory, unwrap, withCash } from '../setups'
 import type { Scenario, Variant } from '../types'
 
 const YEARS_BEFORE = 4
 const YEARS = 4
 
-const player = withHabits(planSkills, hirePeople(0.25), saveForOffice(0.3), buyGear(0.1))
+const player = withHabits(hirePeople(0.25), saveForOffice(0.3), buyGear(0.1))
 
 /** A firm and a factory that have been running for a while. */
 function createRunningGame(seed: number) {

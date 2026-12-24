@@ -1,11 +1,13 @@
 import {
   CONTRACT_DAYS,
+  CONTRACT_LIMITS,
   CONTRACT_MARGIN,
   CONTRACT_OFFERS,
   CONTRACT_PRICE_WEIGHT,
   CONTRACT_SUPPLIER_SHARE,
   MINE_COST_RISE,
   TICKS_PER_DAY,
+  USUAL_CONTRACT_LIMIT,
 } from '../data/config'
 import { GOODS } from '../data/goods'
 import { MINES_BY_ID } from '../data/mines'
@@ -25,6 +27,7 @@ import { getGoodPrice, getNeed } from './goods'
 import { record } from './journal'
 import { createSubsidiary } from './newSubsidiary'
 import { closeCompany } from './stockMarket'
+import { getSubsidiaries, withSupplier } from './subsidiaries'
 
 /**
  * Raw materials and parts: contracts with companies that make them, and mines of one's own. A
@@ -75,6 +78,10 @@ const getMargin = (revenueAnnual: number): number => {
   return min + (max - min) * Math.min(1, Math.max(0, size))
 }
 
+/** What suppliers think a good will cost on average. */
+const getExpectedPrice = (state: Pick<GameState, 'goods'>, goodId: GoodId): number =>
+  1 + (getGoodPrice(state, goodId) - 1) * CONTRACT_PRICE_WEIGHT
+
 /**
  * Who would deliver a material or part at a fixed price. They expect that a part of an unusual
  * price is gone soon. None while a contract for it runs, or if nobody makes enough.
@@ -84,7 +91,7 @@ export function getContractOffers(state: GameState, owner: CompanyState, goodId:
   const own = owner.lines.some(({ suppliers }) => Object.hasOwn(suppliers, goodId))
   const volumeAnnual = own ? 0 : getNeededAnnual(owner, goodId)
   if (volumeAnnual <= 0) return []
-  const expected = 1 + (getGoodPrice(state, goodId) - 1) * CONTRACT_PRICE_WEIGHT
+  const expected = getExpectedPrice(state, goodId)
   const able = Object.entries(state.companies)
     .filter(([, { ownerId, lines, revenueAnnual }]) => {
       const line = ownerId === null && lines.find((entry) => entry.goodId === goodId)
@@ -110,6 +117,46 @@ export const createContract = (offer: ContractOffer, tick: number): SupplyContra
   price: offer.price,
   endTick: tick + CONTRACT_DAYS * TICKS_PER_DAY,
 })
+
+export const isValidContractLimit = (limit: number): boolean =>
+  limit >= CONTRACT_LIMITS.min && limit <= CONTRACT_LIMITS.max
+
+/** Percent of the normal price, or null while the player signs everything by hand. */
+export const getContractLimit = ({ contractLimit = USUAL_CONTRACT_LIMIT }: CompanyState): number | null => contractLimit
+
+/**
+ * Contracts that are cheap enough for the player's limit, each with the cheapest supplier. Never for
+ * what the company makes itself or will soon: that takes over once a contract has `ended`.
+ */
+function signCheapContracts(state: GameState, ended: readonly GoodId[]): GameState {
+  const main = getMainCompany(state)
+  const limit = main && getContractLimit(main.company)
+  if (!main || limit === null || limit === undefined) return state
+  const atMost = limit / 100
+  const makers = new Map(
+    getSubsidiaries(state).flatMap(({ id, company }) => company.lines.map(({ goodId }): [GoodId, CompanyId] => [goodId, id])),
+  )
+  const planned = new Set(main.company.claims?.map(({ typeId }) => MINES_BY_ID.get(typeId)?.goodId))
+  const supplied = ended.reduce(
+    (company, goodId) => {
+      const own = makers.get(goodId)
+      const isChosen = company.lines.some(({ suppliers }) => Object.hasOwn(suppliers, goodId))
+      return own && !isChosen ? withSupplier(company, goodId, own) : company
+    },
+    main.company,
+  )
+  const signed = SUPPLY_GOODS.flatMap(({ id }): SupplyContract[] => {
+    if (makers.has(id) || planned.has(id)) return []
+    // Looking for suppliers takes time, and no one asks for less than this.
+    if (getExpectedPrice(state, id) * (1 + CONTRACT_MARGIN.min) > atMost) return []
+    const offers = getContractOffers(state, main.company, id).filter(({ price }) => price <= atMost)
+    const cheapest = offers.sort((a, b) => a.price - b.price)[0]
+    return cheapest ? [createContract(cheapest, state.tick)] : []
+  })
+  if (signed.length === 0 && ended.length === 0) return state
+  const company = withContracts(supplied, [...(supplied.contracts ?? []), ...signed])
+  return { ...state, companies: { ...state.companies, [main.id]: company } }
+}
 
 // Mines ------------------------------------------------------------------------------------
 
@@ -139,7 +186,7 @@ export const getYearsLeft = ({ mine, revenueAnnual }: CompanyState): number | nu
   mine && mine.left !== null && revenueAnnual > 0 ? mine.left / revenueAnnual : null
 
 /**
- * Once per market day: permits arrive, contracts end, and mines get emptier. An empty one
+ * Once per market day: permits arrive, contracts end and new ones get signed, and mines get emptier. An empty one
  * closes. A contract also ends when its supplier is gone or belongs to someone.
  */
 export function runMaterials(state: GameState, _dt: number, _mods: GameModifiers): GameState {
@@ -155,6 +202,11 @@ export function runMaterials(state: GameState, _dt: number, _mods: GameModifiers
           endTick > state.tick && state.companies[supplierId]?.ownerId === null,
       )
       if (contracts.length < company.contracts.length) next = withContracts(next, contracts)
+      const saved = company.contracts.reduce(
+        (sum, { goodId, volumeAnnual, price }) => sum + perDay(volumeAnnual * (getGoodPrice(state, goodId) - price)),
+        company.contractsSaved ?? 0,
+      )
+      next = { ...next, contractsSaved: saved }
     }
     if (next.mine && next.mine.left !== null) {
       const { capacity } = getCompanyEffects(next)
@@ -178,10 +230,13 @@ export function runMaterials(state: GameState, _dt: number, _mods: GameModifiers
       label: `Permit granted: ${type.name}`,
     })
   }
-  return empty.reduce(
+  const closed = empty.reduce(
     (next, id) => closeCompany(next, id, `${next.companies[id]?.name ?? ''} is empty`),
     result,
   )
+  const left = getMainCompany(closed)?.company.contracts ?? []
+  const ended = (main?.company.contracts ?? []).filter(({ goodId }) => !left.some((contract) => contract.goodId === goodId))
+  return signCheapContracts(closed, ended.map(({ goodId }) => goodId))
 }
 
 /** Without the field when there are none. */

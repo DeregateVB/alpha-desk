@@ -183,7 +183,7 @@ Engine functions are pure: they return a new state and never mutate the one they
 22. `runScouting`: analysts bring companies that nobody knows, once per market day
 23. `publishReports`: companies whose turn it is report to investors, once per market day
 24. `updateMarket`: stock prices, then ETF prices from their constituents
-25. `processDividends`: builds up dividends, then pays cash or reinvests (DRIP)
+25. `processDividends`: builds up dividends, then pays cash or buys more of the same shares
 26. `runHousekeeping`: cleaners come and go, and the office gets cleaner or dirtier, once per market day
 27. `runSeating`: the office manager decides who sits together, once per market day
 28. `chooseFocus`: traders and analysts pick what they work on, once per market day
@@ -233,10 +233,11 @@ In AFK mode `runAfkTick` runs instead of all of these.
 ## Accounts
 
 - `state.accounts` holds separate pots of money. `firm` is the trading firm and always exists. The hedge fund (`FUND_ID`) and a factory company are entries made with `createAccount`.
-- An account has its own cash, holdings, dividends, DRIP choices, debt and totals. Staff and automation rules name theirs in `accountId`.
-- `buyAsset`, `sellAsset` and `toggleDrip` take an account id and use the firm by default. The office, its gear and hiring belong to the firm.
+- An account has its own cash, holdings, dividends, debt and totals. Staff and automation rules name theirs in `accountId`.
+- `buyAsset`, `sellAsset` and `setReinvesting` take an account id and use the firm by default. The office, its gear and hiring belong to the firm.
 - `sellAsset` sells only what no trader looks after. Read the player's own part with `getFreeHolding`, never from `holdings`.
 - `reserve` is cash that nothing invests by itself. Whatever buys on its own reads `getInvestable(...).cash` in `reserve.ts`, never `account.cash`. Costs and the player's own purchases may use it. A reserve of 0 changes nothing. Not built yet: a reserve for the hedge fund in the UI (the engine has it for every account).
+- `reinvestsDividends` is one switch for all dividends of an account. The new shares go to whoever looks after the old ones, or the desk would sell them at once. Until the reserve is full, dividends come as cash.
 - `getAccount` returns undefined for an unknown id. Never fall back to the firm, or money lands in the wrong pot.
 
 ## Savings lists
@@ -438,10 +439,11 @@ Every company runs on the same model: the player's own, a subsidiary, a supplier
 **Raw materials and parts.** Goods that are `raw` come from the ground. `getNeed` counts them along the whole chain, so a maker of cars also needs ore. Everything here is in `materials.ts`.
 
 - A `SupplyContract` fixes the price of one of the `SUPPLY_GOODS`, a raw material or a part, for `CONTRACT_DAYS`, for as much as the company needs on that day. It is a bet: the maker's own product gets dearer with its inputs anyway, so a contract pays off when the price rises and costs when it falls. The price holds a part of what is unusual today (`CONTRACT_PRICE_WEIGHT`) plus `CONTRACT_MARGIN`. Small suppliers are cheaper, but the contract ends if one goes bankrupt.
+- `signCheapContracts` signs without the player, up to `contractLimit` percent of the normal price. An unusual price passes, so the time to sign is while a material is cheap. Comparing with the price of today lost money, because it signs what is dear. `contractsSaved` is what all contracts have brought. It never signs for what an own mine makes or will soon, and hands over to the mine when a contract ends.
 - A mine is a subsidiary with a CEO, from `MINES`. The player gets a permit (`claims`), then builds it. So who runs it, what it saves its owner and how it is sold needs no code of its own.
 - It earns with the price of its material. `mine.left` falls with what it sells, and an empty mine closes. `getSaleValue` counts only the years that are left, and never more than it cost to build.
 - `MINE_COST_RISE` makes each further one of a kind dearer, because the best places go first.
-- The `mines` scenario checks that each kind pays off without being a money machine, and that contracts signed without a look at the price cost a little.
+- The `mines` scenario checks that each kind pays off without being a money machine, that contracts signed without a look at the price cost a little, and that the rule brings a little.
 - To remove it, delete `materials.ts`, its view, tab, registry, stage and actions, and the three fields on `CompanyState`. Mines in a save go on as normal subsidiaries.
 - Not built yet: contracts for parts without a `market`, contracts for longer or for less than everything, a buyer who signs them (an officer with `decide`), finding deposits of different size (a roll in `createMine`), upgrades of a mine, events for crops and timber, and mines of rivals that run empty (give them `mine`).
 
@@ -628,7 +630,7 @@ A bonus for a system that is not in the game yet is marked `dormant` in `BONUS_I
 - `mandate` holds the limits that the player sets for a person. New limits go there.
 - A small team burns out slowly (`closeTeamModifiers`), from `ALONE_BURNOUT` for one person to the normal speed at `CLOSE_TEAM_SIZE`.
 - At full burnout a person rests by force and returns alone. `resting` is the player's own switch.
-- Salaries take accrued dividends before DRIP does. Unpaid costs are a debt that lowers morale, and are settled first.
+- Salaries take accrued dividends before anything else does. Unpaid costs are a debt that lowers morale, and are settled first.
 - The office's `staffSlots` caps hiring. A team can be larger than that only in a save from before offices. Nobody is fired, but hiring waits for room.
 
 ## Levels
@@ -724,6 +726,7 @@ Levels run to 99 for everyone who learns: the staff, key people in a factory and
 - Points are never saved. They follow from the level (`getPointsAt`), less the learned steps, so a deleted step gives its points back.
 - No branch may be the best everywhere. Give each a situation in its `description`, and a downside to its strongest steps. The `skill-trees` scenario checks this for traders, and `factory-trees` for a factory. `office-trees` does it for the others in the office.
 - A `skillPlan` lists branches, and `followPlan` spends points in that order. `state.skillPlans` holds the plan that new people of a role start with. A person that the player may not control, such as the staff of a subsidiary, only needs a plan that someone else picks.
+- Nobody waits for a click: without a plan from the player people follow `getUsualPlan`, the first `USUAL_PLAN_BRANCHES` of their tree. So the first branch in `SKILL_TREES` is the one that suits most people. An empty plan means that the player decides, also in `state.skillPlans`.
 - `resetSkillBranch` is expensive on purpose, and switches the plan off.
 
 **Skill lines.** One more branch that everyone finds in themselves at work (`SKILL_LINES` in `src/data/skillLines.ts`). It is unknown when hiring, and shows between `LINE_LEVELS`.

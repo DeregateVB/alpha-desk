@@ -1,4 +1,4 @@
-import { setReserve } from '../engine/actions'
+import { setReinvesting, setReserve } from '../engine/actions'
 import type { ReserveView } from '../engine/selectors'
 import { gameStore } from '../engine/store'
 import type { CashReserve as Reserve } from '../types/game'
@@ -40,6 +40,14 @@ export function CashReserve({ view }: { view: ReserveView }) {
         Traders and rules never buy with the reserve. It is there for upgrades, new people and
         wages. Income and sales fill it up again, and nothing is sold early for it.
       </p>
+      <label className="mt-3 flex items-center gap-2 text-xs">
+        <input
+          type="checkbox"
+          checked={view.reinvests}
+          onChange={(event) => gameStore.dispatch((s) => setReinvesting(s, accountId, event.target.checked))}
+        />
+        <Term id="drip">Put dividends back into the same shares</Term>
+      </label>
     </div>
   )
 }

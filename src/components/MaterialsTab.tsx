@@ -1,5 +1,5 @@
 import { SaveFor } from './SaveFor'
-import { applyForMine, openMine, signContract } from '../engine/actions'
+import { applyForMine, openMine, setContractLimit, signContract } from '../engine/actions'
 import {
   getMaterialsView,
   type MaterialView,
@@ -19,7 +19,9 @@ import {
   PER,
   PER_LONG,
 } from './format'
+import { NumberField } from './NumberField'
 import { Section } from './Section'
+import { Term } from './Term'
 
 const MAIN_BUTTON =
   'rounded border border-amber px-3 py-1.5 text-xs whitespace-nowrap text-amber tabular-nums hover:bg-raised disabled:border-line disabled:text-muted disabled:opacity-60 disabled:hover:bg-transparent'
@@ -45,6 +47,24 @@ export function MaterialsTab({ snapshot }: { snapshot: GameSnapshot }) {
           {formatDays(view.contractDays)}. It pays off when the price rises. When it falls you lose, because you have to take everything
           you ordered.
         </p>
+        <div className="mb-4 flex flex-wrap items-end gap-x-6 gap-y-3 rounded border border-line bg-panel p-4 text-xs">
+          <label className="flex items-center gap-2 leading-8">
+            <input
+              type="checkbox"
+              checked={view.signsAlone}
+              onChange={(event) =>
+                gameStore.dispatch((s) => setContractLimit(s, event.target.checked ? view.limit.value : null))
+              }
+            />
+            <Term id="contractRule">Sign and renew contracts by itself</Term>
+          </label>
+          {view.signsAlone && (
+            <NumberField field={view.limit} onCommit={(limit) => gameStore.dispatch((s) => setContractLimit(s, limit))} />
+          )}
+          <p className="leading-8 tabular-nums">
+            All contracts so far, compared with buying without one: <SignedMoney amount={view.contractsSaved} />
+          </p>
+        </div>
         {view.materials.length === 0 ? (
           <p className="text-xs">Your factory does not make anything yet, so it needs nothing.</p>
         ) : (
@@ -79,6 +99,11 @@ export function MaterialsTab({ snapshot }: { snapshot: GameSnapshot }) {
 /** Money per period of time, from a yearly amount. */
 function Rate({ annual }: { annual: number }) {
   const { text, className } = formatSigned(annual, formatRate)
+  return <span className={className}>{text}</span>
+}
+
+function SignedMoney({ amount }: { amount: number }) {
+  const { text, className } = formatSigned(amount, formatWholeMoney)
   return <span className={className}>{text}</span>
 }
 

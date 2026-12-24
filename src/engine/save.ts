@@ -1,3 +1,5 @@
+import { isValidContractLimit } from './materials'
+import { SKILL_STEPS } from '../data/skillTrees'
 import { CONTRIBUTIONS } from '../data/contributions'
 import { ASSET_SECTORS, ETFS } from '../data/assets'
 import {
@@ -40,6 +42,8 @@ import { SITE_UPGRADES_BY_ID } from '../data/siteUpgrades'
 import { ARCHETYPES_BY_ID, CANDIDATES_BY_ID } from '../data/staff'
 import { WORKER_TIERS } from '../data/workers'
 import type {
+  Learner,
+  SkillPlan,
   CashReserve,
   GoalArg,
   SavingsGoal,
@@ -167,7 +171,7 @@ import { isGoalKind } from './savings'
 import { getUsualSpending, LEADER_ROLE } from './regions'
 import { saveStorage } from './saveStorage'
 import { readLine } from './skillLines'
-import { cleanPlan } from './skillTree'
+import { cleanPlan, getUsualPlan } from './skillTree'
 import { createStaffMember, isValidAssignment } from './staffMember'
 import { createInitialState, SAVE_VERSION } from './state'
 import { createWorkers } from './workforce'
@@ -249,7 +253,43 @@ const MIGRATIONS: Readonly<Record<number, (save: RawRecord) => RawRecord>> = {
     }
     return { ...save, saveVersion: 6, companies }
   },
+  // Version 7 has one switch for all dividends of an account, and everyone has a skill plan.
+  // Whoever had none and has learned nothing yet gets the usual one.
+  6: (save) => {
+    const accounts: RawRecord = {}
+    for (const [id, value] of Object.entries(toRecord(save.accounts))) {
+      const { drip, ...account } = toRecord(value)
+      const choices = toRecord(drip)
+      const held = Object.keys(toRecord(account.holdings))
+      const reinvested = held.filter((assetId) => choices[assetId] === true)
+      accounts[id] = { ...account, reinvestsDividends: reinvested.length * 2 > held.length }
+    }
+    const { staff, companies, ...rest } = save
+    return {
+      ...rest,
+      saveVersion: 7,
+      accounts,
+      staff: dropUnusedPlans(staff),
+      companies: dropUnusedPlans(companies),
+    }
+  },
 }
+
+/** Looks for people at any depth, because a company has them in many places. */
+function dropUnusedPlans(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(dropUnusedPlans)
+  if (!isRecord(value)) return value
+  const { skillPlan, perks } = value
+  const isUnused =
+    Array.isArray(skillPlan) && skillPlan.length === 0 && Array.isArray(perks) && !perks.some((id) => STEP_IDS.has(id))
+  return Object.fromEntries(
+    Object.entries(value)
+      .filter(([key]) => !(isUnused && key === 'skillPlan'))
+      .map(([key, entry]) => [key, dropUnusedPlans(entry)]),
+  )
+}
+
+const STEP_IDS: ReadonlySet<unknown> = new Set(SKILL_STEPS.map(({ id }) => id))
 
 function moveTeamToPlant({ manager, keyPeople, ...factory }: RawRecord): RawRecord {
   const { floor, hiring, ...others } = toRecord(keyPeople)
@@ -386,7 +426,7 @@ function hydrateStaff(raw: unknown, accounts: Accounts, market: Market): StaffMe
       ...cleanItems(saved.items, hydratePerks(saved.perks), fresh.role, level),
       feats: hydrateFeats(saved.feats),
       line: readLine(saved.line),
-      skillPlan: cleanPlan(saved.skillPlan, { role: fresh.role, line: readLine(saved.line) }),
+      skillPlan: readPlan(saved.skillPlan, { role: fresh.role, line: readLine(saved.line) }),
       level,
       xp: toNumber(saved.xp, 0, 0),
       studentId: typeof saved.studentId === 'string' ? saved.studentId : null,
@@ -421,12 +461,19 @@ function hydrateFeats(raw: unknown): StaffMember['feats'] {
   )
 }
 
+/** Empty when the player wants to decide. Missing for people from before everyone had a plan. */
+const readPlan = (raw: unknown, person: Pick<Learner, 'role' | 'line'>): SkillPlan =>
+  Array.isArray(raw) ? cleanPlan(raw, person) : getUsualPlan(person)
+
 function hydrateSkillPlans(raw: unknown): GameState['skillPlans'] {
   const saved = toRecord(raw)
   const plans: GameState['skillPlans'] = {}
   for (const { id } of Object.values(ROLES)) {
-    const plan = cleanPlan(saved[id], { role: id })
-    if (plan.length > 0) plans[id] = plan
+    const raw = saved[id]
+    if (!Array.isArray(raw)) continue
+    const plan = cleanPlan(raw, { role: id })
+    // An empty one is a choice too. One whose branches are all gone is not.
+    if (plan.length > 0 || raw.length === 0) plans[id] = plan
   }
   return plans
 }
@@ -724,13 +771,11 @@ function hydrateAccount(
   const saved = toRecord(raw)
   const rawHoldings = toRecord(saved.holdings)
   const rawAccrued = toRecord(saved.accruedDividends)
-  const rawDrip = toRecord(saved.drip)
   const upkeep = toRecord(saved.upkeep)
   const stats = toRecord(saved.stats)
 
   const holdings: Record<AssetId, Holding> = {}
   const accruedDividends: Record<AssetId, number> = {}
-  const drip: Record<AssetId, boolean> = {}
   for (const id of Object.keys(assets)) {
     const holding = toRecord(rawHoldings[id])
     const shares = toNumber(holding.shares, 0, 0)
@@ -740,8 +785,6 @@ function hydrateAccount(
     }
     const accrued = toNumber(rawAccrued[id], 0, 0)
     if (accrued > 0) accruedDividends[id] = accrued
-    const choice = rawDrip[id]
-    if (typeof choice === 'boolean') drip[id] = choice
   }
 
   return {
@@ -751,7 +794,7 @@ function hydrateAccount(
     reserve: hydrateReserve(saved.reserve, fresh.reserve),
     holdings,
     accruedDividends,
-    drip,
+    reinvestsDividends: saved.reinvestsDividends === true,
     sweepableDividends: toNumber(saved.sweepableDividends, 0, 0),
     upkeep: {
       unpaid: toNumber(upkeep.unpaid, 0, 0),
@@ -943,7 +986,7 @@ function hydrateCompanies(raw: unknown, { stocks }: Market): Record<CompanyId, C
   for (const [id, entry] of Object.entries(saved)) {
     const { name, ownerId, revenueAnnual, netMargin, demandAnnual, leader, strain, trust } = toRecord(entry)
     const { lines, workers, departments, lossDays, fixedCostsAnnual, factory } = toRecord(entry)
-    const { management, groupIncome, mine, claims, contracts, brand, visits } = toRecord(entry)
+    const { management, groupIncome, mine, claims, contracts, contractLimit, contractsSaved, brand, visits } = toRecord(entry)
     const listed = Object.hasOwn(companies, id) ? companies[id] : undefined
     if (!listed && typeof name !== 'string') continue
     const revenue = toNumber(revenueAnnual, listed?.revenueAnnual ?? 0, 0)
@@ -978,6 +1021,11 @@ function hydrateCompanies(raw: unknown, { stocks }: Market): Record<CompanyId, C
       brand: isRecord(brand) ? hydrateBrand(brand) : undefined,
       claims: Array.isArray(claims) ? hydrateClaims(claims) : undefined,
       contracts: Array.isArray(contracts) ? hydrateContracts(contracts) : undefined,
+      contractLimit:
+        contractLimit === null || (typeof contractLimit === 'number' && isValidContractLimit(contractLimit))
+          ? contractLimit
+          : undefined,
+      contractsSaved: toNumber(contractsSaved, 0) || undefined,
       visits: Array.isArray(visits) ? hydrateVisits(visits) : undefined,
     })
   }
@@ -1257,7 +1305,7 @@ function hydrateKeyPerson(raw: unknown, role: string): KeyPerson | null {
     ...cleanItems(items, hydratePerks(perks), role, reached),
     feats: hydrateFeats(feats),
     line: readLine(line),
-    skillPlan: cleanPlan(skillPlan, { role, line: readLine(line) }),
+    skillPlan: readPlan(skillPlan, { role, line: readLine(line) }),
     ...(isRecord(mind) && { mind: hydrateMind(mind) }),
   }
 }

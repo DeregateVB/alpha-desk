@@ -73,11 +73,6 @@ export const PEOPLE_POINTS: readonly MapPoint[] = [
 
   {
     no: '3.4', topic: 'skillTree', is: 'game', wish: true, feature: 'skillTrees', group: 'Skill steps',
-    review: {
-      kind: 'click', phase: 'early',
-      why: 'New people start without a plan, so points wait until you spend them one by one.',
-      fix: 'Everyone gets a sensible plan from the start. You change it when you care, mostly at forks.',
-    },
   },
   { no: '3.4.1', name: 'Plans that spend points', is: 'game', wish: true, text: 'Pick branches in order, for one person or for everyone new in a job.' },
   { no: '3.4.2', name: 'Forks', is: 'game', wish: true, text: 'Choose one of two or more steps, such as success more often or more money each time.' },

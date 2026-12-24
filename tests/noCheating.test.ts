@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest'
 import { createTestPerson, unwrap, withCash } from '../balance/setups'
 import { TICK_DT, TICKS_PER_DAY } from '../src/data/config'
-import { assignStaff, listOwnCompany } from '../src/engine/actions'
+import { assignStaff, listOwnCompany, setContractLimit } from '../src/engine/actions'
 import { getControl } from '../src/engine/ownership'
 import { runTick } from '../src/engine/tick'
 import type { GameState } from '../src/types/game'
@@ -27,7 +27,8 @@ const getTrading = ({ accounts, staff, desk, focus, assets, reports, risk, tips,
 })
 
 function createFirm(): GameState {
-  const listed = unwrap(listOwnCompany(withCompany(), 0.25))
+  // A stranger has nobody who signs contracts for them, so the player signs none here either.
+  const listed = unwrap(setContractLimit(unwrap(listOwnCompany(withCompany(), 0.25)), null))
   // The first two pairs know only this stock, so that it is traded for sure. The others may find it by themselves.
   const people = [15, 45, 75, 95].flatMap((skill) => {
     const trader = { ...createTestPerson('trader', skill), id: `trader-${skill}` }

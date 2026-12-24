@@ -49,7 +49,7 @@ const SUPPLIER: Situation = {
 
 const ID = 'test-subsidiary'
 
-/** The CEO knows what `perks` say, and is at the highest level, so nobody learns anything else. */
+/** The CEO knows what `perks` say, and has no plan, so nobody learns anything else. */
 function createGroup(seed: number, situation: Situation, skill: number, perks: string[]): GameState {
   const { goodId, revenueAnnual, netMargin, demand } = situation
   const state = createTestFactory(seed, {
@@ -68,7 +68,7 @@ function createGroup(seed: number, situation: Situation, skill: number, perks: s
     demandAnnual: revenueAnnual * demand,
     ownerId: main.id,
     leader,
-    management: { ...management, ceo: { ...management.ceo, level: BRANCH_LEVEL, perks } },
+    management: { ...management, ceo: { ...management.ceo, level: BRANCH_LEVEL, perks, skillPlan: [] } },
   }
   const owner = situation.isSupplier ? withSupplier(main.company, goodId, ID) : main.company
   return { ...state, companies: { ...state.companies, [main.id]: owner, [ID]: company } }

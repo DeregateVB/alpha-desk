@@ -22,7 +22,6 @@ export const ASSETS: readonly AssetDefinition[] = [
     expenseRatioAnnual: 0,
     dividendYieldAnnual: 0.01,
     payoutIntervalTicks: 1260,
-    dripEnabled: false,
   },
   {
     id: 'helio',
@@ -39,7 +38,6 @@ export const ASSETS: readonly AssetDefinition[] = [
     expenseRatioAnnual: 0,
     dividendYieldAnnual: 0.045,
     payoutIntervalTicks: 1260,
-    dripEnabled: false,
   },
   {
     id: 'mercy',
@@ -56,7 +54,6 @@ export const ASSETS: readonly AssetDefinition[] = [
     expenseRatioAnnual: 0,
     dividendYieldAnnual: 0.03,
     payoutIntervalTicks: 1260,
-    dripEnabled: false,
   },
   ...LISTED_STOCKS,
   {
@@ -76,7 +73,6 @@ export const ASSETS: readonly AssetDefinition[] = [
     // The weighted yield of its constituents.
     dividendYieldAnnual: 0.0245,
     payoutIntervalTicks: 420,
-    dripEnabled: false,
   },
   {
     id: 'adxi',
@@ -95,7 +91,6 @@ export const ASSETS: readonly AssetDefinition[] = [
     expenseRatioAnnual: 0.009,
     dividendYieldAnnual: 0,
     payoutIntervalTicks: 420,
-    dripEnabled: false,
   },
 ]
 

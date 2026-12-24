@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { SECTORS } from '../data/sectors'
-import { buyAsset, sellAsset, toggleDrip, type TradeQuantity } from '../engine/actions'
+import { buyAsset, sellAsset, type TradeQuantity } from '../engine/actions'
 import { isDevMode } from '../engine/devMode'
 import {
   getMarketRows,
@@ -91,7 +91,7 @@ export function MarketTab({ snapshot, onOpenCompany }: MarketTabProps) {
         <span className="tabular-nums"><Term id="stocks">{rows.length} listed</Term></span>
       </div>
       <div className="overflow-x-auto rounded border border-line bg-panel">
-        <table className="w-full min-w-[1180px] text-sm tabular-nums">
+        <table className="w-full min-w-[1100px] text-sm tabular-nums">
           <thead className="border-b border-line text-left text-xs text-muted">
             <tr>
               <th scope="col" className={HEAD}>Asset</th>
@@ -101,7 +101,6 @@ export function MarketTab({ snapshot, onOpenCompany }: MarketTabProps) {
               <th scope="col" className={`${HEAD} text-right whitespace-nowrap`}><Term id="yield">Yield {PER}</Term></th>
               <th scope="col" className={`${HEAD} text-right`}><Term id="companyFigures">Company</Term></th>
               <th scope="col" className={`${HEAD} text-right`}>Position</th>
-              <th scope="col" className={HEAD}><Term id="drip">DRIP</Term></th>
               {canTrade && <th scope="col" className={HEAD}>Trade</th>}
             </tr>
           </thead>
@@ -133,8 +132,7 @@ export function MarketTab({ snapshot, onOpenCompany }: MarketTabProps) {
       )}
       <p role="alert" className="mt-3 min-h-5 text-sm text-down">{snapshot.error}</p>
       <p className="max-w-prose text-sm text-muted">
-        Your traders and your automation rules buy and sell here. DRIP reinvests dividends into
-        the same asset instead of paying cash.
+        Your traders and your automation rules buy and sell here.
       </p>
     </section>
   )
@@ -215,20 +213,6 @@ function AssetRow({ row, canTrade, onOpenCompany }: AssetRowProps) {
         ) : (
           <span className="text-muted">None</span>
         )}
-      </td>
-      <td className={CELL}>
-        <button
-          type="button"
-          role="switch"
-          aria-checked={row.dripEnabled}
-          aria-label={`Reinvest ${def.ticker} dividends`}
-          onClick={() => gameStore.dispatch((s) => toggleDrip(s, def.id))}
-          className={`w-12 rounded border py-1.5 text-xs ${
-            row.dripEnabled ? 'border-amber text-amber' : 'border-line text-muted hover:bg-raised'
-          }`}
-        >
-          {row.dripEnabled ? 'On' : 'Off'}
-        </button>
       </td>
       {canTrade && (
         <td className={CELL}>

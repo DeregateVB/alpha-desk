@@ -25,14 +25,7 @@ export const FIRM_POINTS: readonly MapPoint[] = [
   { no: '1.2.3', topic: 'reserve', is: 'game', wish: true },
   { no: '1.2.4', name: 'Savings list', is: 'building', wish: true, text: 'Works in the company already (2.1.8). Put what you want to buy on one list, from any tab. The game adds it up and keeps that much in reserve, so you never have to.' },
   { no: '1.2.5', topic: 'dividends', is: 'game', wish: true },
-  {
-    no: '1.2.6', topic: 'drip', is: 'game', wish: true,
-    review: {
-      kind: 'click', phase: 'early',
-      why: 'DRIP is a switch on every single stock, although you never pick the stocks yourself.',
-      fix: 'One rule for the whole firm: keep dividends as cash, or put them back into the shares.',
-    },
-  },
+  { no: '1.2.6', topic: 'drip', is: 'game', wish: true },
   { no: '1.2.7', topic: 'runningCosts', is: 'game' },
   { no: '1.2.8', topic: 'coverage', is: 'game' },
   { no: '1.2.9', topic: 'unpaid', is: 'game' },

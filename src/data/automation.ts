@@ -177,7 +177,7 @@ export const RULE_TEMPLATES: readonly RuleTemplate[] = [
   {
     id: 'dividend-sweep',
     name: 'Dividend sweep',
-    description: 'Invests dividend cash. Assets with DRIP on pay no cash.',
+    description: 'Invests dividend cash. There is none while dividends go back into the same shares.',
     settings: {
       triggerType: 'dividends',
       target: { scope: 'ticker', assetId: 'adx' },

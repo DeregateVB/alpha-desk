@@ -54,7 +54,7 @@ import type {
   SkillPlan,
 } from '../types/game'
 import type { SpriteStateKey } from '../types/sprites'
-import { FIRM_ID, getAccount, hasDrip } from './accounts'
+import { FIRM_ID, getAccount } from './accounts'
 import { getCheckIntervalDays, planRule } from './automation'
 import { getRuleName, isSweeping } from './automationRule'
 import {
@@ -144,7 +144,6 @@ export interface MarketRow {
   company: { marketCap: number; priceEarnings: number | null; growthAnnual: number } | null
   /** What moved the price lately, the biggest cause first. */
   reasons: readonly PriceReason[]
-  dripEnabled: boolean
   shares: number
   /** Shares that no trader looks after. Only these can be sold here. */
   freeShares: number
@@ -227,7 +226,6 @@ export function getMarketRows(state: GameState): MarketRow[] {
       reasons: getPriceReasons(asset),
       netYield: getNetYield(def, mods),
       company: def.kind === 'stock' ? getCompanyFigures(state, def) : null,
-      dripEnabled: hasDrip(firm, def),
       shares,
       freeShares: getFreeHolding(state, firm, def.id)?.shares ?? 0,
       value,
@@ -730,6 +728,8 @@ export interface ReserveView {
   target: number
   kept: number
   investable: number
+  /** Dividends buy more of the same shares. */
+  reinvests: boolean
 }
 
 export function getReserveView(state: GameState, account: AccountState): ReserveView {
@@ -737,6 +737,7 @@ export function getReserveView(state: GameState, account: AccountState): Reserve
   const { cushion, target, kept, cash, targetPercent } = getInvestable(state, account)
   return {
     accountId: account.id,
+    reinvests: account.reinvestsDividends,
     unit,
     field: {
       label: 'Keep in reserve',

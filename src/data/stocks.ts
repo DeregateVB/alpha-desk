@@ -33,7 +33,6 @@ export function listStock(listing: StockListing): StockDefinition {
     expenseRatioAnnual: 0,
     dividendYieldAnnual: listing.dividendYield,
     payoutIntervalTicks: PAYOUT_INTERVAL_TICKS,
-    dripEnabled: false,
   }
 }
 

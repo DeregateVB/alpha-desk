@@ -15,8 +15,6 @@ import {
   openHedgeFund,
   ownLogistics,
   ownMine,
-  planKeyTrees,
-  planSkills,
   saveForOffice,
   serveClients,
   signContracts,
@@ -29,13 +27,12 @@ import type { Player, Scenario, Variant } from '../types'
 
 const HOLD_YEARS = 4
 
-const runTeam = withHabits(planSkills, hirePeople(0.25), saveForOffice(0.1), buyGear(0.1))
+const runTeam = withHabits(hirePeople(0.25), saveForOffice(0.1), buyGear(0.1))
 const runFund = withHabits(openHedgeFund, staffFund(1 / 3))
 const runCompany = withHabits(
   growFactory,
   hireFactoryManager(0.03),
   fillKeyPosts(0.006),
-  planKeyTrees,
   listCompany(0.25),
   ownLogistics,
 )

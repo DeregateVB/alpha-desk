@@ -57,7 +57,7 @@ test('small companies and those who are behind learn faster, but not by much', (
 test('a technology officer leads the market or catches up fast, by what they learned', () => {
   const industry = INDUSTRIES.find(({ goodId }) => goodId === 'cars')
   const [person] = KEY_CANDIDATES.technology ?? []
-  const [lab, follower] = getSkillTree('technology').branches
+  const [follower, lab] = getSkillTree('technology').branches
   if (!industry || !person || !lab || !follower) throw new Error('Nobody')
   const cost = (usual: number, branch?: SkillBranch) => {
     const perks = (branch ? (getPaths(branch)[0] ?? []) : []).map(({ id }) => id)

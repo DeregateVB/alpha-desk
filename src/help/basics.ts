@@ -55,7 +55,7 @@ export const BASICS = {
     short: 'What companies pay to whoever owns their shares. They build up all the time and are paid out now and then.',
     sums: [
       'Shares × price × yield.',
-      'Running costs are paid from dividends first. What is left goes to your cash, or into new shares with DRIP.',
+      'Running costs are paid from dividends first. What is left goes to your cash, or back into the shares if you want that.',
     ],
     related: ['drip', 'coverage'],
   },

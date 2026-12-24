@@ -15,6 +15,7 @@ import {
   BRANCH_HEAD_START,
   CONTRACT_DAYS,
   CONTRACT_PRICE_WEIGHT,
+  USUAL_CONTRACT_LIMIT,
   EXTRA_MONEY_DAYS,
   FLOAT_OPTIONS,
   LEADER_REVIEW_DAYS,
@@ -480,7 +481,22 @@ export const COMPANY = {
       `If the price is unusual when you sign, the contract holds ${percent(CONTRACT_PRICE_WEIGHT)} of the difference, plus a small margin.`,
     ],
     tab: 'materials',
-    related: ['mines'],
+    related: ['mines', 'contractRule'],
+  },
+  contractRule: {
+    title: 'Contracts by themselves',
+    needs: 'feature:materials',
+    short: 'Signs a contract for each material as soon as the fixed price is low enough.',
+    more: [
+      'You can still sign by hand at any time.',
+      'It always takes the cheapest supplier, which is often a small one.',
+    ],
+    sums: [
+      `It starts at ${USUAL_CONTRACT_LIMIT}% of the normal price. An unusual price passes, so it is best to sign while a material is cheap. Less waits for bargains, and more buys safety from rising prices.`,
+      'What contracts have saved compares the fixed price with the real price all the time.',
+    ],
+    tab: 'materials',
+    related: ['materials'],
   },
   mines: {
     title: 'Mines and farms',

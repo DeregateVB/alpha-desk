@@ -1,8 +1,8 @@
 import { SECONDS_PER_YEAR } from '../data/config'
-import type { AccountState, AssetDefinition, GameModifiers, GameState } from '../types/game'
-import { hasDrip } from './accounts'
+import type { AccountState, AssetDefinition, AssetId, DeskPosition, GameModifiers, GameState } from '../types/game'
 import { isSweeping } from './automationRule'
 import { getMarket } from './listings'
+import { getSpendable } from './reserve'
 
 /** Annual yield after bonuses and, for funds, after the expense ratio. */
 export function getNetYield(def: AssetDefinition, mods: GameModifiers): number {
@@ -20,7 +20,35 @@ export function processDividends(state: GameState, dt: number, mods: GameModifie
   for (const account of Object.values(state.accounts)) {
     accounts[account.id] = stepDividends(state, account, dt, mods)
   }
-  return { ...state, accounts }
+  const positions = growPositions(state.desk.positions, state.accounts, accounts)
+  return positions === state.desk.positions
+    ? { ...state, accounts }
+    : { ...state, accounts, desk: { ...state.desk, positions } }
+}
+
+/**
+ * Whoever looks after shares also looks after what their dividends bought. Otherwise nobody would,
+ * and the desk would sell it at once.
+ */
+function growPositions(
+  positions: DeskPosition[],
+  before: GameState['accounts'],
+  after: GameState['accounts'],
+): DeskPosition[] {
+  if (Object.keys(after).every((id) => after[id]?.holdings === before[id]?.holdings)) return positions
+  const hold = (accounts: GameState['accounts'], accountId: string, assetId: AssetId) =>
+    accounts[accountId]?.holdings[assetId]
+  return positions.map((position) => {
+    const old = hold(before, position.accountId, position.assetId)
+    const now = hold(after, position.accountId, position.assetId)
+    if (!old || !now || old.shares <= 0 || now.shares === old.shares) return position
+    const part = position.shares / old.shares
+    return {
+      ...position,
+      shares: position.shares + part * (now.shares - old.shares),
+      costBasis: position.costBasis + part * (now.costBasis - old.costBasis),
+    }
+  })
 }
 
 function stepDividends(
@@ -30,7 +58,7 @@ function stepDividends(
   mods: GameModifiers,
 ): AccountState {
   const accruedDividends = { ...account.accruedDividends }
-  const holdings = { ...account.holdings }
+  let { holdings } = account
   let paid = 0
   let paidInCash = 0
 
@@ -50,13 +78,12 @@ function stepDividends(
 
     paid += accrued
     delete accruedDividends[def.id]
-    // DRIP reinvests at the market price, with no fee or slippage. A position
-    // that has been sold pays cash instead of being reopened.
-    if (holding && hasDrip(account, def)) {
-      holdings[def.id] = {
-        shares: holding.shares + accrued / asset.price,
-        costBasis: holding.costBasis + accrued,
-      }
+    // Reinvesting happens at the market price, with no fee or slippage. A position
+    // that has been sold pays cash instead of being reopened, and so does everything while the
+    // player still saves for something.
+    if (holding && account.reinvestsDividends && getSpendable(state, account.id) > 0) {
+      const more = { shares: holding.shares + accrued / asset.price, costBasis: holding.costBasis + accrued }
+      holdings = { ...holdings, [def.id]: more }
     } else {
       paidInCash += accrued
     }

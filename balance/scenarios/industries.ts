@@ -9,7 +9,6 @@ import {
   growFactory,
   hireFactoryManager,
   listCompany,
-  planKeyTrees,
   withHabits,
 } from '../players'
 import { createGame, unwrap } from '../setups'
@@ -25,7 +24,6 @@ const variants = INDUSTRIES.map(({ id, name }): Variant => ({
     growFactory,
     hireFactoryManager(0.03),
     fillKeyPosts(0.006),
-    planKeyTrees,
     listCompany(0.25),
     buyOwnStock,
   ),

@@ -94,7 +94,7 @@ export function createSituation(seed: number, { slot, factory, isStaffed, change
   }
 }
 
-/** At the highest level, so that nobody learns anything else. */
+/** Without a plan, so that nobody learns anything else. */
 function teach(state: GameState, slot: string, perks: string[]): GameState {
   const main = getMainCompany(state)
   if (!main) return state
@@ -102,6 +102,7 @@ function teach(state: GameState, slot: string, perks: string[]): GameState {
     ...person,
     level: BRANCH_LEVEL,
     perks,
+    skillPlan: [],
   }))
   return { ...state, companies: { ...state.companies, [main.id]: { ...main.company, factory } } }
 }
