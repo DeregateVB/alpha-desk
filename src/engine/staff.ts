@@ -133,7 +133,7 @@ function stepBurnout(state: GameState, member: StaffMember, dt: number, mods: Ga
   if (!isWorking(member)) {
     const burnout = Math.max(0, member.burnout - BURNOUT_RECOVERY_RATE * dt)
     const rested = { ...member, burnout, burnedOut: member.burnedOut && burnout > BURNOUT_RETURN_LEVEL }
-    return member.onBreak ? { ...rested, onBreak: burnout > BREAK_RETURN_LEVEL } : rested
+    return member.onBreak ? { ...rested, onBreak: burnout > BREAK_RETURN_LEVEL || undefined } : rested
   }
   const burnout = Math.min(1, member.burnout + getBurnoutRate(member, mods) * dt)
   if (burnout >= 1) return { ...member, burnout, burnedOut: true }

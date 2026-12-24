@@ -486,7 +486,7 @@ function hydrateStaff(raw: unknown, accounts: Accounts, market: Market): StaffMe
       burnout: toShare(saved.burnout, 0),
       resting: saved.resting === true,
       burnedOut: saved.burnedOut === true,
-      onBreak: saved.onBreak === true,
+      onBreak: saved.onBreak === true || undefined,
       assignment: isValidAssignment(saved.assignment, market) ? saved.assignment : fresh.assignment,
       mandate: hydrateMandate(saved.mandate, fresh.mandate.budgetShare),
       record: {
