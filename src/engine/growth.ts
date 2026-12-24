@@ -9,6 +9,7 @@ import {
   LEADER_SKILL_MEAN,
   LEADER_SKILL_SPREAD,
   LEADER_STRENGTH,
+  LOST_CUSTOMERS_SPEED,
   MAX_GROWTH,
   MAX_SKILL,
   MIN_SKILL,
@@ -25,6 +26,7 @@ import {
   TRUST_SPEED,
   TRUST_STRENGTH,
 } from '../data/config'
+import { STOCKS } from '../data/assets'
 import { GOODS_BY_ID } from '../data/goods'
 import { HANDLED_GROWTH } from '../data/skillCurves'
 import type {
@@ -34,12 +36,13 @@ import type {
   FactoryState,
   GameModifiers,
   GameState,
+  GoodId,
   ProductLine,
   StrengthId,
 } from '../types/game'
 import { getBrandStrength } from './brand'
 import { readCurve } from './decision'
-import { getLineDemand, shiftSales } from './products'
+import { getLineDemand, multiplyDemand, shiftSales } from './products'
 import { record } from './journal'
 import { getPlantModifiers } from './keyPeople'
 import { getMarket } from './listings'
@@ -116,7 +119,7 @@ const getStrength: StrengthSource = (company, id, state, line) => {
 }
 
 /** Who competes: the makers of a good with a market of its own, or else everyone in the sector. */
-function getRivalry({ goodId }: ProductLine): string {
+function getRivalry(goodId: GoodId): string {
   const good = GOODS_BY_ID.get(goodId)
   return good?.market ? goodId : (good?.sector ?? goodId)
 }
@@ -134,7 +137,7 @@ export function getProductDemand(state: GameState): ReadLines {
   const industries = new Map<string, { sum: number; count: number }>()
   for (const [id, company] of Object.entries(state.companies)) {
     for (const line of company.lines) {
-      const industry = getRivalry(line)
+      const industry = getRivalry(line.goodId)
       const { sum, count } = industries.get(industry) ?? { sum: 0, count: OUTSIDE_RIVALS }
       const weight = getWeight(company, line)
       industries.set(industry, {
@@ -146,7 +149,7 @@ export function getProductDemand(state: GameState): ReadLines {
   const { demandMult } = getRegime(state)
   return (company, id) =>
     company.lines.map((line) => {
-      const rivals = industries.get(getRivalry(line))
+      const rivals = industries.get(getRivalry(line.goodId))
       const lead = getStrength(company, id, state, line) - (rivals ? rivals.sum / rivals.count : 0)
       const orders = lead + getShortageOrders(state.goods, line.goodId)
       return getLineDemand(company, line) * demandMult * Math.exp(orders)
@@ -157,6 +160,37 @@ export function getProductDemand(state: GameState): ReadLines {
 export function getDemand(state: GameState): (company: CompanyState, id: CompanyId) => number {
   const readLines = getProductDemand(state)
   return (company, id) => readLines(company, id).reduce((sum, demand) => sum + demand, 0)
+}
+
+/** What people buy per year in each rivalry: as much as when the game began. */
+const USUAL_SALES: ReadonlyMap<string, number> = STOCKS.reduce((sums, { company }) => {
+  const rivalry = getRivalry(company.productId)
+  return sums.set(rivalry, (sums.get(rivalry) ?? 0) + company.revenueAnnual)
+}, new Map<string, number>())
+
+/**
+ * Customers do not vanish when a company closes or shrinks. While a rivalry sells less than
+ * people want to buy, all who are left win some of them, year after year, as a factor per
+ * day. Without this the large companies of the start would die out one by one, and the
+ * world with them. A shortage already does it for goods with a market of their own, and a
+ * factory has its own way to win customers.
+ */
+function getLostCustomers(companies: GameState['companies']): (line: ProductLine) => number {
+  const sums = new Map<string, number>()
+  for (const company of Object.values(companies)) {
+    for (const line of company.lines) {
+      const rivalry = getRivalry(line.goodId)
+      sums.set(rivalry, (sums.get(rivalry) ?? 0) + getLineDemand(company, line))
+    }
+  }
+  const mults = new Map<string, number>()
+  for (const [rivalry, sum] of sums) {
+    const missing = (USUAL_SALES.get(rivalry) ?? 0) / sum
+    if (missing > 1 && missing < Infinity) {
+      mults.set(rivalry, missing ** (LOST_CUSTOMERS_SPEED / DAYS_PER_YEAR))
+    }
+  }
+  return ({ goodId }) => (GOODS_BY_ID.get(goodId)?.market ? 1 : (mults.get(getRivalry(goodId)) ?? 1))
 }
 
 /** Small teams change faster. 1 from `AGILE_BELOW` on. */
@@ -238,6 +272,7 @@ export function findLeader(rngState: number): { rngState: number; leader: Compan
 export function growCompanies(state: GameState, _dt: number, _mods: GameModifiers): GameState {
   if (state.tick % TICKS_PER_DAY !== 0) return state
   const readLines = getProductDemand(state)
+  const getWon = getLostCustomers(state.companies)
   const companies: Record<CompanyId, CompanyState> = {}
   const replaced: CompanyId[] = []
   const fork = forkRng(state.rngState)
@@ -246,6 +281,7 @@ export function growCompanies(state: GameState, _dt: number, _mods: GameModifier
     const demands = readLines(before, id)
     const demand = demands.reduce((sum, value) => sum + value, 0)
     let company = shiftSales(growCompany(before, demand), demands, GROWTH_SPEED / DAYS_PER_YEAR)
+    if (!company.factory) company = multiplyDemand(company, getWon)
     if (getControl(state.companies, id) === 'other') {
       const roll = nextUniform(chance)
       chance = roll.rngState
