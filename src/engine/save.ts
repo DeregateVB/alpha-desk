@@ -106,6 +106,7 @@ import type {
   ScoutingState,
   RiskState,
   StaffCandidate,
+  StaffMandate,
   StaffMember,
   HelpEffect,
   InfluenceLink,
@@ -297,6 +298,14 @@ function getCandidate(saved: RawRecord): StaffCandidate | null {
   return { id, name, role, archetypeId: archetype.id, skills: {}, hireCost: 0, salaryPerMinute: 0 }
 }
 
+function hydrateMandate(raw: unknown, usualShare: number): StaffMandate {
+  const { budgetShare, stretch } = toRecord(raw)
+  return {
+    budgetShare: toShare(budgetShare, usualShare),
+    ...(typeof stretch === 'boolean' && { stretch }),
+  }
+}
+
 /** People from before potentials existed keep growing without a limit. */
 function hydratePotential(raw: unknown): StaffPotential | null {
   const { limit, guessAt } = toRecord(raw)
@@ -349,7 +358,6 @@ function hydrateStaff(raw: unknown, accounts: Accounts, market: Market): StaffMe
     if (!candidate || staff.has(candidate.id)) continue
     const fresh = createStaffMember(candidate)
     const record = toRecord(saved.record)
-    const mandate = toRecord(saved.mandate)
     const level = Math.min(MAX_STAFF_LEVEL, Math.floor(toNumber(saved.level, 1, 1)))
     staff.set(fresh.id, complete<StaffMember>({
       id: fresh.id,
@@ -373,7 +381,7 @@ function hydrateStaff(raw: unknown, accounts: Accounts, market: Market): StaffMe
       resting: saved.resting === true,
       burnedOut: saved.burnedOut === true,
       assignment: isValidAssignment(saved.assignment, market) ? saved.assignment : fresh.assignment,
-      mandate: { budgetShare: toShare(mandate.budgetShare, fresh.mandate.budgetShare) },
+      mandate: hydrateMandate(saved.mandate, fresh.mandate.budgetShare),
       record: {
         grossAlpha: toNumber(record.grossAlpha, 0),
         tradingCosts: toNumber(record.tradingCosts, 0, 0),
@@ -1487,7 +1495,6 @@ function hydrateClients(
     const member = staff.find((m) => m.id === entry.staffId && m.accountId === accountId)
     if (!isOffer(entry) || !member || !Object.hasOwn(accounts, accountId)) return null
     const before = toRecord(entry.before)
-    const { budgetShare } = toRecord(before.mandate)
     return {
       id,
       accountId,
@@ -1501,7 +1508,7 @@ function hydrateClients(
       marketPrice: toNumber(entry.marketPrice, 0, 0),
       before: {
         assignment: isValidAssignment(before.assignment, market) ? before.assignment : { scope: 'macro' },
-        mandate: { budgetShare: toShare(budgetShare, DEFAULT_BUDGET_SHARE) },
+        mandate: hydrateMandate(before.mandate, DEFAULT_BUDGET_SHARE),
       },
     }
   })

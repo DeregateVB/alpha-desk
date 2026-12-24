@@ -73,6 +73,19 @@ export const POSITION_SHARE: SkillCurve = [
 ]
 
 /**
+ * How much money a trader handles well, by the average of their skills. It counts on top of
+ * their job and level, so a beginner can neither win nor lose much for the firm.
+ */
+export const BOOK_BY_SKILL: SkillCurve = [
+  [1, 0.1],
+  [20, 0.18],
+  [35, 0.3],
+  [50, 0.42],
+  [70, 0.6],
+  [99, 1],
+]
+
+/**
  * Most of an account that a risk officer lets its traders put into one asset. A weak
  * officer cannot hold them back.
  */

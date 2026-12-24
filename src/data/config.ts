@@ -169,6 +169,11 @@ export const DESK_JUDGMENT_SCALE = 0.6
 export const DESK_HYPE_SCALE = 4
 /** Share of the cash outside the reserve, plus their own trades, that a new trader may invest. */
 export const DEFAULT_BUDGET_SHARE = 0.5
+/**
+ * Each level adds this share of the money that a trader handles at level 1. The first levels
+ * come within minutes, so more of it lets a new firm explode.
+ */
+export const BOOK_PER_LEVEL = 0.35
 /** Smallest purchase, in dollars. */
 export const MIN_DESK_ORDER = 100
 export const DESK_LOG_LENGTH = 40
@@ -251,7 +256,7 @@ export const FUND_QUARTER_DAYS = 63
  * How much more money a trader may handle in the fund. The firm limits what one person can
  * lose of its own money, but investors carry the loss themselves.
  */
-export const FUND_BOOK_MULT = 10
+export const FUND_BOOK_MULT = 20
 /** After fees. Investors who get less look for something better. */
 export const FUND_EXPECTED_RETURN = 0.06
 /** How much beating the index fund counts, compared with the return itself. */

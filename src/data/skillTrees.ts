@@ -39,12 +39,12 @@ export const fork = (
 const BIG_BOOK: SkillBranch = {
   id: 'trader-big-book',
   name: 'Big book',
-  description: 'Handles more money, for a higher wage. Best once a firm has more cash than its traders may invest.',
+  description: 'Handles more money, for a higher wage. Best once a firm has more cash than its traders can handle.',
   steps: [
     step(1, {
       id: 'trader-larger-book',
       name: 'Larger book',
-      description: 'May look after more money.',
+      description: 'Handles more money well.',
       modifiers: { bookLimitMult: 1.25 },
     }),
     step(2, {
