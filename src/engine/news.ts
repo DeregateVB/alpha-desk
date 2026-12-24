@@ -184,6 +184,7 @@ const NEWS_KINDS: Partial<
   }),
   starRecruit: () => ({ targetName: null, tone: 'up' }),
   talentShown: () => ({ targetName: 'What people are really like', tone: 'up' }),
+  talentFound: () => ({ targetName: 'A chance for your team', tone: 'up' }),
   flawShown: () => ({ targetName: 'What people are really like', tone: 'down' }),
   listed: ({ targetId }, state) => ({ targetName: getNameOfId(state, targetId), tone: 'up' }),
   report: ({ subjectId, targetId }, state) => ({

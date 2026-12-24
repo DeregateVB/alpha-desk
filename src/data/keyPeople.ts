@@ -29,7 +29,7 @@ export const KEY_POSTS: readonly KeyPost[] = [
     id: 'training',
     name: 'Training officer',
     scope: 'company',
-    description: 'Picks the courses for workers. A good one trains more people for the same budget. Has nothing to do without a training budget.',
+    description: 'Picks the courses for workers. A good one trains more people for the same budget. Now and then finds a talent among the workers who can do a job in your team. Has nothing to do without a training budget.',
     duties: ['training'],
   },
   {

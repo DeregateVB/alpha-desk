@@ -24,6 +24,7 @@ import {
 import { canLearn } from './skillTree'
 import { onlyOn } from './switches'
 import { getXpToNextLevel } from './experience'
+import { getTalents } from './talents'
 import { getPersonWork, type PersonWork } from './teamWorth'
 import { getBornTraits } from './traits'
 
@@ -159,6 +160,10 @@ export function viewSeat(
     },
     holder: viewHolder(holder),
     candidates: [
+      ...getTalents(factory, slot).map((talent) => ({
+        ...viewCandidate(state, talent, getSlotRole(slot), person, cash),
+        note: `A talent from your workers, found by ${talent.foundBy}`,
+      })),
       ...getKeyCandidates(state, slot, site?.id).map((candidate) =>
         viewCandidate(state, candidate, getSlotRole(slot), person, cash),
       ),

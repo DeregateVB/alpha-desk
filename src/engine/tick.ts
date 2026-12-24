@@ -36,6 +36,7 @@ import { processStaff } from './staff'
 import { updateStakes } from './stakes'
 import { processBankruptcies } from './stockMarket'
 import { whenOn } from './switches'
+import { findTalents } from './talents'
 import { followNews } from './tips'
 import { processUpkeep } from './upkeep'
 
@@ -60,6 +61,7 @@ const STAGES: readonly TickStage[] = [
   runSubsidiaries,
   partOf('ownCompany', runFactories),
   partOf('bigOrders', runBigOrders),
+  findTalents,
   runRegions,
   processBankruptcies,
   partOf('founding', processFoundings),

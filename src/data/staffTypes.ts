@@ -88,7 +88,7 @@ export const STAFF_TYPES: Readonly<Record<string, StaffType>> = {
     place: 'factory',
     better: 'Turning new workers into good ones for less money.',
     worse: 'Quick results. A course pays off much later.',
-    tasks: [],
+    tasks: ['findTalent'],
   },
   logistics: {
     name: 'Logistics officer',
@@ -197,6 +197,12 @@ export const STAFF_TASKS: Readonly<Record<StaffTaskId, StaffTask>> = {
     name: 'Extra shift',
     description: 'Lets the lines run at night when a big order would be late. The workers do not like it.',
     feeds: 'big orders, mood and dirt',
+    isSpecial: true,
+  },
+  findTalent: {
+    name: 'Talents',
+    description: 'Finds workers in the courses who are made for a job in your team, and ask for little.',
+    feeds: 'plant teams',
     isSpecial: true,
   },
   fillJobs: {

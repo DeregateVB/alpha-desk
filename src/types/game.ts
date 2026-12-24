@@ -664,6 +664,22 @@ export interface FactoryState {
   /** How fast the lines run. 1 = normal. Whoever runs production sets it. */
   pace: number
   bigOrders: BigOrdersState
+  talents: TalentsState
+}
+
+/** A worker who could do a job in the team. */
+export interface Talent extends FactoryManager {
+  /** The job they are made for, by its id. */
+  slot: string
+  /** Name of who found them. */
+  foundBy: string
+}
+
+export interface TalentsState {
+  /** Own random numbers. Null until they are needed. */
+  rngState: number | null
+  /** Newest first. */
+  people: Talent[]
 }
 
 /** A lot of goods for one customer, by a fixed date. Amounts are in dollars at normal prices. */
@@ -980,6 +996,7 @@ export type JournalKind =
   | 'left'
   | 'starRecruit'
   | 'talentShown'
+  | 'talentFound'
   | 'flawShown'
   | 'levelUp'
   | 'lineFound'
@@ -1259,6 +1276,7 @@ export type StaffTaskId =
   | 'nextLevel'
   | 'bigOrder'
   | 'extraShift'
+  | 'findTalent'
   | 'fillJobs'
   | 'orderLines'
   | 'pickTeam'

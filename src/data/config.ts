@@ -592,6 +592,16 @@ export const STAND_IN_SKILL_SPREAD = 4
 export const STAND_IN_WAGE_PER_SKILL = 0.04
 /** How long someone who is only passing through looks for a job in a factory. */
 export const VISITOR_STAY_DAYS = 480
+/** Talents among the workers. How many can wait for a job at once. The oldest one makes room. */
+export const TALENT_ROOM = 4
+/** With this many workers a talent is found half as often as among very many. */
+export const TALENT_CROWD = 100
+/** People who stand out at the same time. The training officer picks one. */
+export const TALENT_PICKS = 3
+export const TALENT_SKILL_MEAN = 35
+export const TALENT_SKILL_SPREAD = 14
+/** What they ask for, as a share of the usual wage for their skill. */
+export const TALENT_WAGE = 0.6
 /** Days of working together until nothing about someone is hidden any more. */
 export const INSIGHT_FULL_DAYS = 900
 /** The first day on which a hidden perk can show. */
