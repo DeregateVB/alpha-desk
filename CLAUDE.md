@@ -612,7 +612,7 @@ Levels run to 99 for everyone who learns: the staff, key people in a factory and
 - `state.focus` holds the wish, the reason and the date. The assignment itself is on the person, so everything goes on without this file.
 - Focus has its own random numbers. On loan, the client decides.
 - `assignStaff` holds someone on one thing for good. Only tests and the balance tool use it.
-- The `focus` scenario compares the choice with staying on one thing. Good traders choose about as well as the best of these. Average ones lose a little, because they notice fewer fields and fall for hype. Over the years, knowledge of an industry makes up for it.
+- The `focus` scenario compares the choice with staying on one thing. Over 12 years, good traders and specialists choose about as well as the whole market. Weak and average ones stay about 3% a year behind it, because they notice fewer fields, fall for hype and leave an industry before they know it well.
 - To remove it, delete `focus.ts`, its slice, stage, action and scenario, `asked`, and the box on the card.
 - Not built yet: character that pulls at the choice, and a desk leader who divides the market between people.
 
