@@ -1,4 +1,6 @@
+import { useState } from 'react'
 import { hireStaff } from '../engine/actions'
+import { filterCandidates, fitToOptions, getAskedSkills, getFilterOptions, NO_FILTER } from '../engine/candidateFilter'
 import {
   getStaffTabView,
   ROLE_OPTIONS,
@@ -7,57 +9,167 @@ import {
 } from '../engine/selectors'
 import { gameStore, type GameSnapshot } from '../engine/store'
 import { getTopic } from '../help'
+import { useKept } from '../hooks/useKept'
 import type { StaffRole } from '../types/game'
+import { CandidateFilters } from './CandidateFilters'
 import { CashReserve } from './CashReserve'
 import { DeskTrades } from './DeskTrades'
 import { Fact } from './Fact'
-import { formatBonus, formatDays, formatMinuteRate, formatMoney, formatSigned, PER } from './format'
+import { formatBonus, formatDays, formatMinuteRate, formatMoney, formatSigned, formatWholeMoney, PER } from './format'
 import { hint } from './hints'
+import { ListDetail } from './ListDetail'
 import { Potential } from './Potential'
 import { SaveFor } from './SaveFor'
+import type { Navigation } from './screens'
 import { SkillBars } from './SkillBars'
 import { Sprite } from './Sprite'
-import { StaffCard } from './StaffCard'
+import { StaffCard, StaffRow, type StaffPartId } from './StaffCard'
+import { TabPages } from './TabPages'
+import { TabStrip } from './TabStrip'
 import { Term } from './Term'
 import { Traits } from './Traits'
 
-export function StaffTab({ snapshot }: { snapshot: GameSnapshot }) {
+interface PageProps {
+  view: StaffTabView
+  pickedId: string | null
+  onPick: (id: string | null) => void
+}
+
+interface StaffTabProps {
+  snapshot: GameSnapshot
+  navigation: Navigation
+}
+
+export function StaffTab({ snapshot, navigation }: StaffTabProps) {
+  const { pickedId, pick } = navigation
   const view = getStaffTabView(snapshot.state)
+  const result = formatSigned(view.openResult, formatWholeMoney)
+  const props = { view, pickedId, onPick: pick }
   return (
-    <div className="flex flex-col gap-8">
-      <section aria-labelledby="team-heading">
-        <h2 id="team-heading" className="mb-2 text-sm font-semibold">
-          Your team ({view.members.length} of {view.slots} seats)
-        </h2>
-        <TeamSummary view={view} />
-        <div className="mt-3"><CashReserve view={view.reserve} /></div>
-        <p role="alert" className="my-2 min-h-5 text-sm text-down">{snapshot.error}</p>
-        {view.members.length > 0 ? (
-          <ul className="grid gap-4 lg:grid-cols-2">
-            {view.members.map((member) => (
-              <StaffCard key={member.id} member={member} options={view.assignmentOptions} />
-            ))}
-          </ul>
-        ) : (
-          <p className="max-w-prose text-sm text-muted">
-            Nobody works here yet. Traders pick, buy and sell on their own with part of your cash.
-            Analysts make the traders who cover the same assets better. A risk officer and an office
-            manager help once the team has grown.
-          </p>
-        )}
-      </section>
+    <TabPages
+      tabId="staff"
+      snapshot={snapshot}
+      navigation={navigation}
+      aside={
+        <p className="text-xs text-muted tabular-nums">
+          {view.members.length} of {view.slots} seats, salaries {formatMinuteRate(view.salariesPerMinute)} {PER}, open
+          trades <span className={result.className}>{result.text}</span>
+        </p>
+      }
+      pages={{
+        team: () => <Team {...props} />,
+        trades: () => <DeskTrades trades={view.trades} showTrader />,
+        hire: () => <Hire {...props} />,
+        money: () => (
+          <div className="grid items-start gap-4 lg:grid-cols-2">
+            <TeamSummary view={view} />
+            <CashReserve view={view.reserve} />
+          </div>
+        ),
+      }}
+    />
+  )
+}
 
-      <DeskTrades trades={view.trades} />
+function Team({ view, pickedId, onPick }: PageProps) {
+  // Stays open for the next person, so that people can be compared.
+  const [partId, setPartId] = useState<StaffPartId>('work')
+  if (view.members.length === 0) {
+    return (
+      <p className="max-w-prose text-sm text-muted">
+        Nobody works here yet. Traders pick, buy and sell on their own with part of your cash.
+        Analysts make the traders who cover the same assets better. A risk officer and an office
+        manager help once the team has grown.
+      </p>
+    )
+  }
+  return (
+    <ListDetail
+      label="Your team"
+      back="Team"
+      items={view.members}
+      openId={pickedId}
+      onOpen={onPick}
+      row={(member) => <StaffRow member={member} />}
+      detail={(member) => (
+        <StaffCard
+          member={member}
+          options={view.assignmentOptions}
+          trades={view.trades.filter(({ traderId }) => traderId === member.id)}
+          partId={partId}
+          onOpenPart={setPartId}
+        />
+      )}
+    />
+  )
+}
 
-      <section aria-labelledby="hire-heading">
-        <h2 id="hire-heading" className="mb-2 text-sm font-semibold">Candidates</h2>
-        <div className="grid items-start gap-4 lg:grid-cols-2">
-          {ROLE_OPTIONS.map(({ id, plural }) => (
-            <CandidateList key={id} title={plural} role={id} candidates={view.candidates} />
-          ))}
-        </div>
-      </section>
+function Hire({ view, pickedId, onPick }: PageProps) {
+  const [role, setRole] = useState<StaffRole>()
+  const roles = ROLE_OPTIONS.map(({ id, plural }) => ({
+    id,
+    label: `${plural} (${view.candidates.filter((candidate) => candidate.role === id).length})`,
+  }))
+  const open = role ?? roles[0]?.id
+  const [filter, setFilter] = useKept('candidates', NO_FILTER)
+  const everyone = view.candidates.filter((candidate) => candidate.role === open)
+  const options = getFilterOptions(everyone)
+  // Another job has other skills and kinds. What it does not know there filters nobody.
+  const fitting = fitToOptions(filter, options)
+  const candidates = filterCandidates(everyone, fitting)
+  return (
+    <div className="flex flex-col gap-3">
+      <TabStrip label="Jobs" look="part" tabs={roles} open={open} onOpen={setRole} />
+      {everyone.length > 0 && (
+        <CandidateFilters
+          filter={filter}
+          options={options}
+          shown={candidates.length}
+          total={everyone.length}
+          onChange={setFilter}
+        />
+      )}
+      {candidates.length > 0 ? (
+        <ListDetail
+          label="Candidates"
+          back="Candidates"
+          items={candidates}
+          openId={pickedId}
+          onOpen={onPick}
+          row={(candidate) => <CandidateRow candidate={candidate} skill={fitting.skill} />}
+          detail={(candidate) => <Candidate candidate={candidate} />}
+        />
+      ) : (
+        <p className="text-sm text-muted">
+          {everyone.length > 0 ? 'Nobody fits your filter right now.' : 'Everyone here works for you already.'}
+        </p>
+      )}
     </div>
+  )
+}
+
+/** Enough to compare people without opening each of them. */
+function CandidateRow({ candidate, skill }: { candidate: CandidateView; skill: string }) {
+  const main = getAskedSkills(candidate, skill)
+  return (
+    <span className="flex items-center gap-3">
+      <Sprite id={candidate.spriteId} size={32} />
+      <span className="min-w-0 grow">
+        <span className="flex justify-between gap-2">
+          <span className="truncate font-semibold">{candidate.name}</span>
+          <span className={`shrink-0 tabular-nums ${candidate.canHire ? 'text-amber' : 'text-muted'}`}>
+            {formatWholeMoney(candidate.hireCost)}
+          </span>
+        </span>
+        <span className="flex justify-between gap-2 text-muted tabular-nums">
+          <span className="truncate">{candidate.title}</span>
+          <span className="shrink-0">{main.map(({ label, value }) => `${label} ${value.toFixed(0)}`).join(', ')}</span>
+        </span>
+        {candidate.leavesInDays !== null && (
+          <span className="block text-muted tabular-nums">Leaves in {formatDays(candidate.leavesInDays)}</span>
+        )}
+      </span>
+    </span>
   )
 }
 
@@ -96,40 +208,16 @@ function TeamSummary({ view }: { view: StaffTabView }) {
   )
 }
 
-interface CandidateListProps {
-  title: string
-  role: StaffRole
-  candidates: readonly CandidateView[]
-}
-
-function CandidateList({ title, role, candidates }: CandidateListProps) {
-  const matching = candidates.filter((candidate) => candidate.role === role)
-  return (
-    <div>
-      <h3 className="mb-2 text-xs text-muted">
-        <Term id={getTopic(role)?.id}>{title}</Term>
-      </h3>
-      {matching.length > 0 ? (
-        <ul className="divide-y divide-line rounded border border-line bg-panel">
-          {matching.map((candidate) => (
-            <Candidate key={candidate.id} candidate={candidate} />
-          ))}
-        </ul>
-      ) : (
-        <p className="text-sm text-muted">Everyone here works for you already.</p>
-      )}
-    </div>
-  )
-}
-
 function Candidate({ candidate }: { candidate: CandidateView }) {
   return (
-    <li className="p-4 text-sm">
+    <article aria-label={candidate.name} className="rounded border border-line bg-panel p-4 text-sm">
       <div className="flex items-start gap-3">
         <Sprite id={candidate.spriteId} size={48} />
         <div className="min-w-0 grow">
           <div className="font-semibold">{candidate.name}</div>
-          <div className="text-xs text-muted">{candidate.title}</div>
+          <div className="text-xs text-muted">
+            <Term id={getTopic(candidate.role)?.id}>{candidate.title}</Term>
+          </div>
           <div className="mt-1 text-xs text-muted">{candidate.description}</div>
           {candidate.leavesInDays !== null && (
             <div className="mt-1 text-xs text-muted tabular-nums">
@@ -155,6 +243,6 @@ function Candidate({ candidate }: { candidate: CandidateView }) {
       <Traits traits={candidate.traits} />
       <SkillBars skills={candidate.skills} />
       <Potential guess={candidate.potential} />
-    </li>
+    </article>
   )
 }

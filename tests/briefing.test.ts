@@ -78,7 +78,7 @@ describe('what it says', () => {
     expect(good.decisions).toEqual([])
     const bad = view(withRecord(withTrader, { grossAlpha: -50_000 }))
     expect(bad.people).toMatchObject([{ earned: -50_000 }])
-    expect(bad.decisions).toMatchObject([{ id: 'losses', tab: 'staff' }])
+    expect(bad.decisions).toMatchObject([{ id: 'losses', place: { tab: 'staff' } }])
   })
 
   it('starts at zero for someone who left and came back', () => {

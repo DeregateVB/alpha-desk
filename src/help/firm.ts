@@ -76,6 +76,7 @@ export const FIRM = {
       entries: () => onlyOn('client', CLIENT_TYPES).map(({ name, description }) => ({ name, text: description })),
     },
     tab: 'firm',
+    page: 'clients',
     related: ['reputation', 'trader'],
   },
   office: {
@@ -116,7 +117,8 @@ export const FIRM = {
       `You get ${formatShareRate(FUND_MANAGEMENT_FEE)} of the money ${PER_LONG}, and ${percent(FUND_PERFORMANCE_FEE)} of all gains above the best value so far.`,
       'So after a loss you earn nothing from gains until the loss is made up.',
     ],
-    tab: 'fund',
+    tab: 'firm',
+    page: 'fund',
     related: ['investors', 'budget'],
   },
   investors: {
@@ -128,7 +130,8 @@ export const FIRM = {
       'They look at your return after fees, and at how it compares with the index fund.',
       'They never bring more than your traders in the fund can handle.',
     ],
-    tab: 'fund',
+    tab: 'firm',
+    page: 'fund',
     related: ['fund'],
   },
   gems: {
@@ -144,7 +147,8 @@ export const FIRM = {
       'The trap: sales that shoot up look great, but often the team cannot keep up.',
       `At most ${percent(MAX_STAKE_OF_WORTH)} of what your firm is worth goes into one of them. Selling costs ${percent(STAKE_SALE_COST)}.`,
     ],
-    tab: 'gems',
+    tab: 'market',
+    page: 'gems',
     related: ['analyst', 'growth'],
   },
 } satisfies Record<string, Topic>

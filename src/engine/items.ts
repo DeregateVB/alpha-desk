@@ -103,12 +103,12 @@ export const FEATS: Readonly<Record<FeatId, Feat>> = {
   },
   closedTrades: { label: 'Trades closed', count: (_, member) => member.record.closedTrades },
   bigWins: {
-    label: `Trades closed with at least ${BIG_WIN * 100}% gain`,
+    label: `Trades closed with at least ${Math.round(BIG_WIN * 100)}% gain`,
     count: (state, member, before) =>
       before + getReturnsToday(state, member).filter((share) => share >= BIG_WIN).length,
   },
   bigLosses: {
-    label: `Trades closed with at least ${BIG_LOSS * 100}% loss`,
+    label: `Trades closed with at least ${Math.round(BIG_LOSS * 100)}% loss`,
     count: (state, member, before) =>
       before + getReturnsToday(state, member).filter((share) => share <= -BIG_LOSS).length,
   },

@@ -1,3 +1,4 @@
+import { getPages } from '../src/engine/worlds'
 import { describe, expect, it } from 'vitest'
 import { FEATURES } from '../src/data/features'
 import { ROLES } from '../src/data/roles'
@@ -55,6 +56,14 @@ describe('wiki', () => {
       const key = getSwitchKey('feature', id)
       expect(open([]), `Add a topic with needs: '${key}'`).toContain(key)
       expect(open([key])).not.toContain(key)
+    }
+  })
+
+  it('leads only to subtabs that exist', () => {
+    for (const { id, tab, page } of TOPICS) {
+      if (!page) continue
+      const pages = tab ? getPages(tab, 'firm').map((entry): string => entry.id) : []
+      expect(pages, id).toContain(page)
     }
   })
 

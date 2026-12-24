@@ -1,8 +1,9 @@
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { downgradeOffice, upgradeOffice } from '../engine/actions'
 import {
   getOfficeTabView,
   type BonusRow,
+  type EquipmentView,
   type OfficeDowngradeView,
   type OfficeTabView,
   type OfficeTierView,
@@ -12,62 +13,107 @@ import { gameStore, type GameSnapshot } from '../engine/store'
 import { BonusList, DORMANT_HINT } from './BonusList'
 import { ConfirmButton } from './ConfirmButton'
 import { EquipmentCard } from './EquipmentCard'
+import { Explain } from './Explain'
 import { Fact } from './Fact'
 import { formatBonus, formatMinuteRate, formatMoney, formatPercent, PER } from './format'
 import { hint } from './hints'
 import { Meter } from './Meter'
 import { SaveFor } from './SaveFor'
+import type { Navigation } from './screens'
+import { Section } from './Section'
 import { SlotBar } from './SlotBar'
 import { Sprite } from './Sprite'
+import { TabPages } from './TabPages'
+import { TabStrip } from './TabStrip'
 import { Term } from './Term'
 
-export function OfficeTab({ snapshot }: { snapshot: GameSnapshot }) {
+interface OfficeTabProps {
+  snapshot: GameSnapshot
+  navigation: Navigation
+}
+
+export function OfficeTab({ snapshot, navigation }: OfficeTabProps) {
   const view = getOfficeTabView(snapshot.state)
+  const { seats, slots, upkeep } = view
   return (
-    <div className="flex flex-col gap-8">
-      <section aria-labelledby="property-heading">
-        <h2 id="property-heading" className="mb-2 text-sm font-semibold">Your office</h2>
-        <CurrentOffice view={view} />
-        <p role="alert" className="mt-2 min-h-5 text-sm text-down">{snapshot.error}</p>
-      </section>
-
-      <div className="grid items-start gap-x-4 gap-y-8 lg:grid-cols-2">
-        <section aria-labelledby="costs-heading">
-          <h2 id="costs-heading" className="mb-2 text-sm font-semibold"><Term id="runningCosts">Running costs</Term></h2>
-          <CostTable view={view} />
-        </section>
-        <section aria-labelledby="bonuses-heading">
-          <h2 id="bonuses-heading" className="mb-2 text-sm font-semibold"><Term id="bonuses">Bonuses</Term></h2>
-          <BonusTable rows={view.bonusRows} />
-        </section>
-      </div>
-
-      <section aria-labelledby="seating-heading">
-        <h2 id="seating-heading" className="mb-2 text-sm font-semibold"><Term id="seating">Who sits together</Term></h2>
-        <Seating view={view} />
-      </section>
-
-      <section aria-labelledby="gear-heading">
-        <h2 id="gear-heading" className="mb-2 text-sm font-semibold"><Term id="gear">Gear</Term></h2>
-        <p className="mb-3 max-w-prose text-xs text-muted">
-          Only installed gear gives bonuses and costs upkeep. Gear in storage is free to keep.
+    <TabPages
+      tabId="office"
+      snapshot={snapshot}
+      navigation={navigation}
+      aside={
+        <p className="text-xs text-muted tabular-nums">
+          {seats.used} of {seats.total} seats, {slots.used} of {slots.total} gear slots, costs{' '}
+          {formatMoney(upkeep.total)} {PER}
         </p>
-        <ul className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-          {view.equipment.map((item) => (
-            <EquipmentCard key={item.id} item={item} />
-          ))}
-        </ul>
-      </section>
+      }
+      pages={{
+        office: () => (
+          <div className="flex flex-col gap-6">
+            <CurrentOffice view={view} />
+            <Offices tiers={view.tiers} />
+          </div>
+        ),
+        gear: () => <Gear view={view} />,
+        seats: () => (
+          <Section title="Who sits together" help="seating">
+            <Seating view={view} />
+          </Section>
+        ),
+        costs: () => (
+          <div className="grid items-start gap-x-4 gap-y-8 lg:grid-cols-2">
+            <Section title="Running costs" help="runningCosts"><CostTable view={view} /></Section>
+            <Section title="Bonuses" help="bonuses"><BonusTable rows={view.bonusRows} /></Section>
+          </div>
+        ),
+      }}
+    />
+  )
+}
 
-      <section aria-labelledby="offices-heading">
-        <h2 id="offices-heading" className="mb-2 text-sm font-semibold"><Term id="office">All offices</Term></h2>
-        <ol className="divide-y divide-line rounded border border-line bg-panel">
-          {view.tiers.map((tier) => (
-            <TierRow key={tier.id} tier={tier} />
-          ))}
-        </ol>
-      </section>
-    </div>
+/** All of them, folded up, because only the next one can be bought. */
+function Offices({ tiers }: { tiers: readonly OfficeTierView[] }) {
+  return (
+    <details className="rounded border border-line bg-panel text-sm">
+      <summary className="cursor-pointer px-4 py-3 font-semibold"><Term id="office">All offices</Term></summary>
+      <ol className="divide-y divide-line border-t border-line">
+        {tiers.map((tier) => (
+          <TierRow key={tier.id} tier={tier} />
+        ))}
+      </ol>
+    </details>
+  )
+}
+
+const GEAR_VIEWS: readonly { id: string; label: string; shows: (item: EquipmentView) => boolean }[] = [
+  { id: 'all', label: 'All', shows: () => true },
+  { id: 'installed', label: 'Installed', shows: ({ installed }) => installed },
+  { id: 'storage', label: 'In storage', shows: ({ installed, level }) => level > 0 && !installed },
+  { id: 'new', label: 'Not owned', shows: ({ level }) => level === 0 },
+]
+
+function Gear({ view }: { view: OfficeTabView }) {
+  const [viewId, setViewId] = useState('all')
+  const shows = GEAR_VIEWS.find(({ id }) => id === viewId)?.shows ?? (() => true)
+  const items = view.equipment.filter(shows)
+  return (
+    <>
+      <Explain id="gear">
+        Only installed <Term id="gear">gear</Term> gives bonuses and costs upkeep. Gear in storage is free to keep.
+      </Explain>
+      <TabStrip
+        label="Gear"
+        look="part"
+        tabs={GEAR_VIEWS.map(({ id, label, shows: fits }) => ({ id, label: `${label} (${view.equipment.filter(fits).length})` }))}
+        open={viewId}
+        onOpen={setViewId}
+      />
+      {items.length === 0 && <p className="mt-4 text-sm text-muted">Nothing here.</p>}
+      <ul className="mt-4 grid gap-4 md:grid-cols-2 lg:grid-cols-3 min-[1600px]:grid-cols-4">
+        {items.map((item) => (
+          <EquipmentCard key={item.id} item={item} />
+        ))}
+      </ul>
+    </>
   )
 }
 

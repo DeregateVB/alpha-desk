@@ -8,12 +8,13 @@ import {
   getFundView,
   type FundOfferView,
   type FundPersonView,
-  type FundReportView,
   type FundView,
 } from '../engine/fundView'
 import { yearlyToGrowth } from '../engine/realTime'
-import { gameStore, type GameSnapshot } from '../engine/store'
+import { gameStore } from '../engine/store'
+import type { GameState } from '../types/game'
 import { ConfirmButton } from './ConfirmButton'
+import { Explain } from './Explain'
 import { Fact } from './Fact'
 import {
   formatAgo,
@@ -27,6 +28,8 @@ import {
   PER_LONG,
 } from './format'
 import { Section } from './Section'
+import { TabStrip } from './TabStrip'
+import { Term } from './Term'
 
 const BUTTON = 'rounded border border-line px-3 py-1.5 text-xs hover:bg-raised'
 const MAIN_BUTTON =
@@ -34,22 +37,10 @@ const MAIN_BUTTON =
 const PANEL = 'rounded border border-line bg-panel p-4 text-sm'
 
 /** The player's hedge fund, or the way to open one. */
-export function FundTab({ snapshot }: { snapshot: GameSnapshot }) {
-  const view = getFundView(snapshot.state)
-  return (
-    <div className="flex flex-col gap-8">
-      {view ? (
-        <Fund view={view} error={snapshot.error} />
-      ) : (
-        <Opening offer={getFundOfferView(snapshot.state)} error={snapshot.error} />
-      )}
-    </div>
-  )
+export function FundPage({ state }: { state: GameState }) {
+  const view = getFundView(state)
+  return view ? <Fund view={view} /> : <Opening offer={getFundOfferView(state)} />
 }
-
-const ErrorLine = ({ error }: { error: string | null }) => (
-  <p role="alert" className="mt-2 min-h-5 text-sm text-down">{error}</p>
-)
 
 function Signed({ value }: { value: number }) {
   const { text, className } = formatSigned(value, (abs) => formatPercent(abs, 1))
@@ -58,7 +49,7 @@ function Signed({ value }: { value: number }) {
 
 // Opening ---------------------------------------------------------------------
 
-function Opening({ offer, error }: { offer: FundOfferView; error: string | null }) {
+function Opening({ offer }: { offer: FundOfferView }) {
   const [name, setName] = useState(USUAL_FUND_NAME)
   const id = useId()
   return (
@@ -104,7 +95,6 @@ function Opening({ offer, error }: { offer: FundOfferView; error: string | null 
             {formatWholeMoney(offer.minFirmWorth)}.
           </p>
         )}
-        <ErrorLine error={error} />
       </div>
     </Section>
   )
@@ -112,9 +102,17 @@ function Opening({ offer, error }: { offer: FundOfferView; error: string | null 
 
 // Running ---------------------------------------------------------------------
 
-function Fund({ view, error }: { view: FundView; error: string | null }) {
+const PARTS = [
+  { id: 'team', label: 'Who works for it', render: Team },
+  { id: 'mood', label: 'What investors think', render: Mood },
+  { id: 'reports', label: 'Reports to investors', render: Reports },
+] as const
+
+function Fund({ view }: { view: FundView }) {
+  const [partId, setPartId] = useState<string>(PARTS[0].id)
+  const { render: Part } = PARTS.find(({ id }) => id === partId) ?? PARTS[0]
   return (
-    <>
+    <div className="flex flex-col gap-4">
       <Section title={view.name}>
         <div className={PANEL}>
           <dl className="flex flex-wrap gap-x-8 gap-y-3 tabular-nums">
@@ -134,33 +132,31 @@ function Fund({ view, error }: { view: FundView; error: string | null }) {
               enough cash.
             </p>
           )}
-          <ErrorLine error={error} />
           <ConfirmButton
             label={`Close ${view.name}`}
             onConfirm={() => gameStore.dispatch(closeFund)}
-            className={BUTTON}
+            className={`${BUTTON} mt-3`}
           >
             Close the fund
           </ConfirmButton>
         </div>
       </Section>
 
-      <Team view={view} />
-      <Mood view={view} />
-      {view.reports.length > 0 && <Reports reports={view.reports} />}
-    </>
+      <TabStrip label={view.name} look="part" tabs={PARTS} open={partId} onOpen={setPartId} />
+      <Part view={view} />
+    </div>
   )
 }
 
 function Team({ view }: { view: FundView }) {
   return (
-    <Section title="Who works for the fund">
-      <p className="mb-3 max-w-prose text-xs text-muted">
+    <div>
+      <Explain id="fund-team">
         The fund pays the wages of its people, which lowers its return. Analysts only help traders
         of the same side. When a trader changes sides, their shares stay behind: your firm keeps
         its shares, and the fund sells its own. An experienced trader handles much
         more money here than for your firm.
-      </p>
+      </Explain>
       {!view.hasTrader && (
         <p className="mb-3 text-sm text-down">
           Nobody invests the money yet. Without a trader, investors will leave.
@@ -170,7 +166,7 @@ function Team({ view }: { view: FundView }) {
         <People title={view.name} people={view.team} moveTo={FIRM_ID} action="Back to the firm" />
         <People title="Your trading firm" people={view.others} moveTo={FUND_ID} action="Move to the fund" />
       </div>
-    </Section>
+    </div>
   )
 }
 
@@ -215,10 +211,9 @@ function People({ title, people, moveTo, action }: PeopleProps) {
 
 function Mood({ view: { mood } }: { view: FundView }) {
   return (
-    <Section title="What investors think" help="investors">
       <div className={PANEL}>
         <p className="mb-3 max-w-prose text-xs text-muted">
-          How much money each reason brings or drives away with each report, as a part of the fund.
+          How much money each <Term id="investors">reason</Term> brings or drives away with each report, as a part of the fund.
           Nobody joins while the fund has more money than its traders can handle.
         </p>
         {mood ? (
@@ -232,16 +227,15 @@ function Mood({ view: { mood } }: { view: FundView }) {
           <p className="text-xs text-muted">They wait for the first report.</p>
         )}
       </div>
-    </Section>
   )
 }
 
 const HEAD = 'px-3 py-2 text-right font-normal'
 const CELL = 'px-3 py-2 text-right'
 
-function Reports({ reports }: { reports: readonly FundReportView[] }) {
+function Reports({ view: { reports } }: { view: FundView }) {
+  if (reports.length === 0) return <p className="text-sm text-muted">None yet.</p>
   return (
-    <Section title="Reports to investors">
       <div className="overflow-auto rounded border border-line bg-panel">
         <table className="w-full min-w-[560px] text-xs tabular-nums">
           <thead className="text-muted">
@@ -268,6 +262,5 @@ function Reports({ reports }: { reports: readonly FundReportView[] }) {
           </tbody>
         </table>
       </div>
-    </Section>
   )
 }

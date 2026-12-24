@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { SECTORS } from '../data/sectors'
 import { buyAsset, sellAsset, type TradeQuantity } from '../engine/actions'
 import { isDevMode } from '../engine/devMode'
@@ -10,6 +10,9 @@ import {
   type MarketRow,
 } from '../engine/selectors'
 import { gameStore, type GameSnapshot } from '../engine/store'
+import type { TopicId } from '../help'
+import type { GameState } from '../types/game'
+import { Fact } from './Fact'
 import {
   formatGrowth,
   formatMoney,
@@ -17,14 +20,19 @@ import {
   formatShareRate,
   formatShares,
   formatSigned,
+  formatWholeMoney,
   HISTORY_SPAN,
   PER,
   PER_LONG,
 } from './format'
+import { GemsPage } from './GemsPage'
 import { hint } from './hints'
+import { cutList, ListDetail, ShowMore } from './ListDetail'
 import { RegimeBar } from './RegimeBar'
+import type { Navigation } from './screens'
 import { Sparkline } from './Sparkline'
 import { Sprite } from './Sprite'
+import { TabPages } from './TabPages'
 import { Term } from './Term'
 
 const QUANTITIES: readonly TradeQuantity[] = [1, 10, 'max']
@@ -35,32 +43,52 @@ const VIEWS: readonly { id: string; label: string; shows: (row: MarketRow) => bo
   { id: 'funds', label: 'Funds', shows: (row) => row.def.kind === 'etf' },
   ...SECTORS.map(({ id }) => ({ id, label: id, shows: (row: MarketRow) => row.def.sector === id })),
 ]
-const SHOWN_REASONS = 2
-/** Rows at first, and how many more each click brings. */
-const PAGE_SIZE = 30
+/** Entries at first, and how many more each click brings. */
+const PAGE_SIZE = 40
+const BUTTON = 'rounded border border-line px-3 py-1.5 text-xs hover:bg-raised'
 const FIELD = 'rounded border border-line bg-raised px-2 py-1.5 text-text'
-const HEAD = 'px-3 py-2 font-normal'
-const CELL = 'px-3 py-3'
-
 interface MarketTabProps {
   snapshot: GameSnapshot
+  navigation: Navigation
+}
+
+export function MarketTab({ snapshot, navigation }: MarketTabProps) {
+  const { pickedId, pick } = navigation
+  const props = { state: snapshot.state, pickedId, onPick: pick }
+  return (
+    <TabPages
+      tabId="market"
+      snapshot={snapshot}
+      navigation={navigation}
+      pages={{
+        assets: () => <Assets {...props} onOpenCompany={navigation.openCompany} />,
+        gems: () => <GemsPage {...props} />,
+      }}
+    />
+  )
+}
+
+interface AssetsProps {
+  state: GameState
+  pickedId: string | null
+  onPick: (id: string | null) => void
   onOpenCompany: (id: string) => void
 }
 
-export function MarketTab({ snapshot, onOpenCompany }: MarketTabProps) {
+/** Everything that can be traded, and all about the one that is picked. */
+function Assets({ state, pickedId, onPick, onOpenCompany }: AssetsProps) {
   const [viewId, setViewId] = useState('all')
   const [sortId, setSortId] = useState('size')
   const [search, setSearch] = useState('')
   const [limit, setLimit] = useState(PAGE_SIZE)
   const shows = VIEWS.find(({ id }) => id === viewId)?.shows ?? (() => true)
   const compare = MARKET_SORTS.find(({ id }) => id === sortId)?.compare
-  const rows = getMarketRows(snapshot.state)
-    .filter((row) => shows(row) && matchesSearch(row, search))
-    .sort(compare)
-  const canTrade = isDevMode()
+  const all = getMarketRows(state).map((row) => ({ ...row, id: row.def.id }))
+  const rows = all.filter((row) => shows(row) && matchesSearch(row, search)).sort(compare)
+  const getFigure = SORT_FIGURES[sortId]
   return (
-    <section aria-label="Market and ETFs">
-      <RegimeBar regime={getRegimeView(snapshot.state)} />
+    <>
+      <RegimeBar regime={getRegimeView(state)} />
       <div className="mb-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-muted">
         <label className="flex items-center gap-2">
           Show
@@ -90,151 +118,131 @@ export function MarketTab({ snapshot, onOpenCompany }: MarketTabProps) {
         </label>
         <span className="tabular-nums"><Term id="stocks">{rows.length} listed</Term></span>
       </div>
-      <div className="overflow-x-auto rounded border border-line bg-panel">
-        <table className="w-full min-w-[1100px] text-sm tabular-nums">
-          <thead className="border-b border-line text-left text-xs text-muted">
-            <tr>
-              <th scope="col" className={HEAD}>Asset</th>
-              <th scope="col" className={`${HEAD} text-right`}><Term id="prices">Price</Term></th>
-              <th scope="col" className={`${HEAD} text-right`}><Term id="priceChange">Change, {HISTORY_SPAN}</Term></th>
-              <th scope="col" className={HEAD}>Last {HISTORY_SPAN}</th>
-              <th scope="col" className={`${HEAD} text-right whitespace-nowrap`}><Term id="yield">Yield {PER}</Term></th>
-              <th scope="col" className={`${HEAD} text-right`}><Term id="companyFigures">Company</Term></th>
-              <th scope="col" className={`${HEAD} text-right`}>Position</th>
-              {canTrade && <th scope="col" className={HEAD}>Trade</th>}
-            </tr>
-          </thead>
-          <tbody>
-            {rows.slice(0, limit).map((row) => (
-              <AssetRow
-                key={row.def.id}
-                row={row}
-                canTrade={canTrade}
-                onOpenCompany={onOpenCompany}
-              />
-            ))}
-          </tbody>
-        </table>
-        {rows.length === 0 && (
-          <p className="px-3 py-4 text-sm text-muted">
-            {search ? 'Nothing here has that name.' : 'Your firm owns nothing yet.'}
-          </p>
-        )}
-      </div>
-      {rows.length > limit && (
-        <button
-          type="button"
-          onClick={() => setLimit(limit + PAGE_SIZE)}
-          className="mt-3 rounded border border-line px-3 py-1.5 text-xs hover:bg-raised"
-        >
-          Show {Math.min(PAGE_SIZE, rows.length - limit)} more
-        </button>
+      {rows.length === 0 ? (
+        <p className="text-sm text-muted">
+          {search ? 'Nothing here has that name.' : 'Your firm owns nothing yet.'}
+        </p>
+      ) : (
+        <ListDetail
+          label="Stocks and funds"
+          back="All assets"
+          items={cutList(rows, limit, pickedId)}
+          openId={pickedId}
+          onOpen={onPick}
+          row={(row) => <AssetRow row={row} figure={getFigure?.(row)} />}
+          detail={(row) => <Asset key={row.id} row={row} onOpenCompany={onOpenCompany} />}
+          more={rows.length > limit && <ShowMore count={Math.min(PAGE_SIZE, rows.length - limit)} onClick={() => setLimit(limit + PAGE_SIZE)} />}
+        />
       )}
-      <p role="alert" className="mt-3 min-h-5 text-sm text-down">{snapshot.error}</p>
-      <p className="max-w-prose text-sm text-muted">
+      <p className="mt-4 max-w-prose text-xs text-muted">
         Your traders and your automation rules buy and sell here.
       </p>
-    </section>
+    </>
   )
 }
 
-interface AssetRowProps {
-  row: MarketRow
-  /** Only for tests: in a normal game the people of the firm trade. */
-  canTrade: boolean
-  onOpenCompany: (id: string) => void
+/** The number that the list is sorted by, where the row does not show it anyway. */
+const SORT_FIGURES: Readonly<Record<string, (row: MarketRow) => string | null>> = {
+  size: ({ company }) => company && formatMoney(company.marketCap),
+  yield: ({ netYield }) => formatShareRate(netYield),
+  cheap: ({ company, fund }) => `P/E ${(company ?? fund?.figures)?.priceEarnings?.toFixed(1) ?? 'none'}`,
 }
 
-function AssetRow({ row, canTrade, onOpenCompany }: AssetRowProps) {
-  const { def } = row
+function AssetRow({ row, figure }: { row: MarketRow; figure: string | null | undefined }) {
+  const change = formatSigned(row.change, formatPercent)
+  const pnl = formatSigned(row.unrealizedPnl, formatWholeMoney)
+  return (
+    <span className="tabular-nums">
+      <span className="flex justify-between gap-2">
+        <span className="font-semibold">{row.def.ticker}</span>
+        {figure && <span className="ml-auto text-muted">{figure}</span>}
+        <span className="w-20 shrink-0 text-right">{formatMoney(row.price)}</span>
+      </span>
+      <span className="flex justify-between gap-2 text-muted">
+        <span className="truncate">{row.def.name}</span>
+        <span className={`shrink-0 ${change.className}`}>{change.text}</span>
+      </span>
+      {row.shares > 0 && (
+        <span className="flex justify-between gap-2 text-muted">
+          <span>You own {formatWholeMoney(row.value)}</span>
+          <span className={`shrink-0 ${pnl.className}`}>{pnl.text}</span>
+        </span>
+      )}
+    </span>
+  )
+}
+
+function Asset({ row, onOpenCompany }: { row: MarketRow; onOpenCompany: (id: string) => void }) {
+  const { def, company, fund } = row
   const change = formatSigned(row.change, formatPercent)
   const pnl = formatSigned(row.unrealizedPnl, formatMoney)
-
+  const heldByTraders = row.shares - row.freeShares
   return (
-    <tr className="border-b border-line last:border-b-0">
-      <th scope="row" className={`${CELL} text-left font-normal`}>
-        <div className="flex items-center gap-3">
-          <Sprite id={def.spriteId} size={36} state={row.shares > 0 ? 'active' : 'idle'} />
-          <div>
-            <div className="font-semibold">{def.ticker}</div>
-            {row.company ? (
-              <button
-                type="button"
-                onClick={() => onOpenCompany(def.id)}
-                className="text-left text-xs text-muted underline decoration-line underline-offset-4 hover:text-text"
-              >
-                {def.name}
-              </button>
-            ) : (
-              <div className="text-xs text-muted">{def.name}</div>
-            )}
-            <div className="text-xs text-muted">{def.sector}</div>
+    <article aria-label={def.name} className="flex flex-col gap-5 rounded border border-line bg-panel p-4 text-sm">
+      <header className="flex flex-wrap items-center gap-x-8 gap-y-3">
+        <div className="flex min-w-0 items-center gap-3">
+          <Sprite id={def.spriteId} size={48} state={row.shares > 0 ? 'active' : 'idle'} />
+          <div className="min-w-0">
+            <h2 className="text-base font-semibold">{def.name}</h2>
+            <p className="text-xs text-muted">{def.ticker}, {def.sector}</p>
           </div>
         </div>
-      </th>
-      <td className={`${CELL} text-right font-semibold`}>{formatMoney(row.price)}</td>
-      <td className={`${CELL} text-right whitespace-nowrap`}>
-        <div className={change.className}>{change.text}</div>
-        {row.reasons.slice(0, SHOWN_REASONS).map(({ label, change: part }) => (
-          <div key={label} className="text-xs text-muted" {...hint('What moved the price lately')}>
-            {label} {formatSigned(part, formatPercent).text}
+        <div className="tabular-nums">
+          <div className="text-lg font-semibold"><Term id="prices">{formatMoney(row.price)}</Term></div>
+          <div className="text-xs">
+            <span className={change.className}>{change.text}</span>
+            <span className="text-muted"> in {HISTORY_SPAN}</span>
           </div>
-        ))}
-      </td>
-      <td className={CELL}>
-        <Sparkline points={row.history} label={`${def.ticker} price`} />
-      </td>
-      <td className={`${CELL} text-right`}>{formatShareRate(row.netYield)}</td>
-      <td className={`${CELL} text-right whitespace-nowrap`}>
-        {row.company && (
-          <>
-            <div {...hint('Market cap: the price of the whole company')}>{formatMoney(row.company.marketCap)}</div>
-            <div className="text-xs text-muted" {...hint('How dear the stock is for what the company earns. Lower is cheaper')}>
-              P/E {row.company.priceEarnings?.toFixed(1) ?? 'none'}
-            </div>
-            <div className="text-xs text-muted" {...hint(`Growth of sales ${PER_LONG}, by the last report`)}>
-              Sales {formatGrowth(row.company.growthAnnual).text}
-            </div>
-          </>
+        </div>
+        <Sparkline points={row.history} label={`${def.ticker} price`} width={280} height={56} />
+        {company && (
+          <button type="button" onClick={() => onOpenCompany(def.id)} className={BUTTON}>
+            More about the company
+          </button>
         )}
-        {row.fund && (
-          <>
-            <div>{row.fund.count} stocks</div>
-            <div className="text-xs text-muted" {...hint('What most of its money is in')}>
-              {row.fund.largest.join(', ')}
-            </div>
-            {row.fund.figures && (
-              <>
-                <div className="text-xs text-muted" {...hint('How dear its stocks are for what they earn together. Lower is cheaper')}>
-                  P/E {row.fund.figures.priceEarnings?.toFixed(1) ?? 'none'}
-                </div>
-                <div className="text-xs text-muted" {...hint(`Growth of their sales ${PER_LONG}, by the last reports`)}>
-                  Sales {formatGrowth(row.fund.figures.growthAnnual).text}
-                </div>
-              </>
-            )}
-          </>
-        )}
-      </td>
-      <td className={`${CELL} min-w-36 text-right`}>
+      </header>
+
+      <Block title="What moved the price lately" help="priceChange">
+        {row.reasons.length === 0 && <p className="text-xs text-muted">Nothing worth telling.</p>}
+        <ul className="flex flex-wrap gap-x-6 gap-y-1 text-xs tabular-nums">
+          {row.reasons.map(({ label, change: part }) => {
+            const { text, className } = formatSigned(part, formatPercent)
+            return (
+              <li key={label}>
+                <span className="text-muted">{label}</span> <span className={className}>{text}</span>
+              </li>
+            )
+          })}
+        </ul>
+      </Block>
+
+      <Block title={fund ? 'The fund' : 'The company'} help="companyFigures">
+        <dl className="flex flex-wrap gap-x-8 gap-y-3 tabular-nums">
+          <Fact label={`Yield ${PER}`} help="yield">{formatShareRate(row.netYield)}</Fact>
+          {company && <Fact label="Price of the whole company">{formatMoney(company.marketCap)}</Fact>}
+          {fund && <Fact label="Holds">{fund.count} stocks</Fact>}
+          {fund && <Fact label="Most of it in">{fund.largest.join(', ')}</Fact>}
+          <Figures figures={company ?? fund?.figures ?? null} isFund={fund !== null} />
+        </dl>
+      </Block>
+
+      <Block title="What your firm owns of it">
         {row.shares > 0 ? (
-          <>
-            <div>{formatMoney(row.value)}</div>
-            <div className="text-xs text-muted">{formatShares(row.shares)} shares</div>
-            {row.freeShares < row.shares && (
-              <div className="text-xs text-muted">
-                {formatShares(row.shares - row.freeShares)} held by traders
-              </div>
-            )}
-            <div className={`text-xs ${pnl.className}`}>{pnl.text}</div>
-          </>
+          <dl className="flex flex-wrap gap-x-8 gap-y-3 tabular-nums">
+            <Fact label="Worth">{formatMoney(row.value)}</Fact>
+            <Fact label="Shares">{formatShares(row.shares)}</Fact>
+            {heldByTraders > 0 && <Fact label="Held by traders">{formatShares(heldByTraders)}</Fact>}
+            <Fact label="Gain so far"><span className={pnl.className}>{pnl.text}</span></Fact>
+          </dl>
         ) : (
-          <span className="text-muted">None</span>
+          <p className="text-xs text-muted">Nothing.</p>
         )}
-      </td>
-      {canTrade && (
-        <td className={CELL}>
-          <div className="flex flex-col gap-1.5">
+      </Block>
+
+      {/* Only for tests: in a normal game the people of the firm trade. */}
+      {isDevMode() && (
+        <Block title="Trade by hand">
+          <div className="flex flex-wrap gap-x-6 gap-y-2">
             <TradeButtons
               label="Buy"
               ticker={def.ticker}
@@ -248,9 +256,38 @@ function AssetRow({ row, canTrade, onOpenCompany }: AssetRowProps) {
               onTrade={(quantity) => gameStore.dispatch((s) => sellAsset(s, def.id, quantity))}
             />
           </div>
-        </td>
+        </Block>
       )}
-    </tr>
+    </article>
+  )
+}
+
+interface FiguresProps {
+  figures: { priceEarnings: number | null; growthAnnual: number } | null
+  isFund: boolean
+}
+
+function Figures({ figures, isFund }: FiguresProps) {
+  if (!figures) return null
+  const growth = formatGrowth(figures.growthAnnual)
+  return (
+    <>
+      <div {...hint('How dear it is for what is earned. Lower is cheaper')}>
+        <Fact label="P/E">{figures.priceEarnings?.toFixed(1) ?? 'none'}</Fact>
+      </div>
+      <div {...hint(`Growth of sales ${PER_LONG}, by the last ${isFund ? 'reports' : 'report'}`)}>
+        <Fact label="Growth of sales"><span className={growth.className}>{growth.text}</span></Fact>
+      </div>
+    </>
+  )
+}
+
+function Block({ title, help, children }: { title: string; help?: TopicId; children: ReactNode }) {
+  return (
+    <section aria-label={title}>
+      <h3 className="mb-2 text-xs text-muted"><Term id={help}>{title}</Term></h3>
+      {children}
+    </section>
   )
 }
 
