@@ -1,4 +1,5 @@
 import type { GoodId, HelperType, StartupCustomer, StartupPlace, StartupTool } from '../types/game'
+import { goalPrice } from './money'
 
 /**
  * How the player's company begins: at home in a garage, then in a rented workshop, until it
@@ -16,18 +17,18 @@ export const STARTUP_PLACES: readonly [StartupPlace, ...StartupPlace[]] = [
     output: 1,
     customersPerMinute: 3_000,
     word: 0.05,
-    hands: [0, 2_500],
+    hands: [0, goalPrice('first', 'medium')],
   },
   {
     id: 'workshop',
     name: 'Rented workshop',
     description: 'Room for real machines and a small team, with a sign on the street. Now the rent has to be earned.',
-    cost: 9_000,
+    cost: goalPrice('small', 'medium', 0.4),
     rentPerMinute: 900,
     output: 4,
     customersPerMinute: 45_000,
     word: 0.03,
-    hands: [0, 2_500, 12_000, 25_000, 45_000],
+    hands: [0, goalPrice('first', 'medium'), goalPrice('small', 'medium', 0.5), goalPrice('small', 'medium'), goalPrice('small', 'medium', 1.8)],
   },
 ]
 
@@ -36,17 +37,17 @@ export const STARTUP_PLACES: readonly [StartupPlace, ...StartupPlace[]] = [
  * good the work gets, and `customers` brings more people to the door. One can be deleted at any time.
  */
 export const STARTUP_TOOLS: readonly StartupTool[] = [
-  { id: 'hand-tools', placeId: 'garage', name: 'Good hand tools', description: 'No more borrowing from the neighbors.', cost: 1_200, speed: 1.35 },
-  { id: 'flyers', placeId: 'garage', name: 'Flyers and a sign', description: 'Now the next street knows about you too.', cost: 1_500, customers: 1.4 },
-  { id: 'light', placeId: 'garage', name: 'Bright lamps and a clean bench', description: 'Whoever sees what they do makes fewer mistakes.', cost: 1_800, care: 8 },
-  { id: 'old-machine', placeId: 'garage', name: 'Second-hand machine', description: 'Loud and older than you, but it does the hard part.', cost: 3_500, speed: 1.6 },
-  { id: 'website', placeId: 'garage', name: 'Small website', description: 'Pictures of your best pieces, and people can order at night.', cost: 4_000, customers: 1.6 },
-  { id: 'real-machine', placeId: 'workshop', name: 'First new machine', description: 'Bought new, with a manual and a warranty.', cost: 18_000, speed: 2 },
-  { id: 'van', placeId: 'workshop', name: 'Delivery van', description: 'Customers no longer have to come to you.', cost: 22_000, customers: 1.8 },
-  { id: 'testing', placeId: 'workshop', name: 'Testing corner', description: 'Everything is checked before it leaves the house.', cost: 26_000, care: 16 },
-  { id: 'storage', placeId: 'workshop', name: 'Shelves and a small store', description: 'Material is there when it is needed, so nobody waits.', cost: 34_000, speed: 1.7 },
-  { id: 'showroom', placeId: 'workshop', name: 'Showroom', description: 'People touch things before they buy them, and tell others.', cost: 45_000, customers: 2 },
-  { id: 'second-machine', placeId: 'workshop', name: 'Second machine', description: 'Two orders at once, and nobody stands in line.', cost: 60_000, speed: 2 },
+  { id: 'hand-tools', placeId: 'garage', name: 'Good hand tools', description: 'No more borrowing from the neighbors.', cost: goalPrice('first', 'medium', 0.5), speed: 1.35 },
+  { id: 'flyers', placeId: 'garage', name: 'Flyers and a sign', description: 'Now the next street knows about you too.', cost: goalPrice('first', 'medium', 0.6), customers: 1.4 },
+  { id: 'light', placeId: 'garage', name: 'Bright lamps and a clean bench', description: 'Whoever sees what they do makes fewer mistakes.', cost: goalPrice('first', 'medium', 0.75), care: 8 },
+  { id: 'old-machine', placeId: 'garage', name: 'Second-hand machine', description: 'Loud and older than you, but it does the hard part.', cost: goalPrice('first', 'medium', 1.2), speed: 1.6 },
+  { id: 'website', placeId: 'garage', name: 'Small website', description: 'Pictures of your best pieces, and people can order at night.', cost: goalPrice('first', 'medium', 1.6), customers: 1.6 },
+  { id: 'real-machine', placeId: 'workshop', name: 'First new machine', description: 'Bought new, with a manual and a warranty.', cost: goalPrice('small', 'medium', 0.75), speed: 2 },
+  { id: 'van', placeId: 'workshop', name: 'Delivery van', description: 'Customers no longer have to come to you.', cost: goalPrice('small', 'medium', 1), customers: 1.8 },
+  { id: 'testing', placeId: 'workshop', name: 'Testing corner', description: 'Everything is checked before it leaves the house.', cost: goalPrice('small', 'medium', 1), care: 16 },
+  { id: 'storage', placeId: 'workshop', name: 'Shelves and a small store', description: 'Material is there when it is needed, so nobody waits.', cost: goalPrice('small', 'medium', 1.2), speed: 1.7 },
+  { id: 'showroom', placeId: 'workshop', name: 'Showroom', description: 'People touch things before they buy them, and tell others.', cost: goalPrice('small', 'medium', 1.6), customers: 2 },
+  { id: 'second-machine', placeId: 'workshop', name: 'Second machine', description: 'Two orders at once, and nobody stands in line.', cost: goalPrice('small', 'medium', 2.4), speed: 2 },
 ]
 
 /** Whom the player works for. The next orders come from them. One can be deleted at any time. */

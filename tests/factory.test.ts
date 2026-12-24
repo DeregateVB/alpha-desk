@@ -52,13 +52,15 @@ const cashOf = (state: GameState) => state.accounts[main(state).id]?.cash ?? NaN
 const found = (industryId = 'food', seed = 3) =>
   unwrap(foundCompany(createInitialState(seed), industryId, 'Brightline'))
 
+const [workshop] = SITE_TIERS
+
 /** A workshop with three lines, but without a manager. */
 function build(state = found()): GameState {
   state = unwrap(applyForPermit(state, 'workshop'))
-  state = runDays(state, 15)
+  state = runDays(state, workshop.permitDays)
   state = finishSections(unwrap(buildSections(state, 1, 1)))
   state = unwrap(buyLines(state, 1, 3))
-  return runDays(state, 8)
+  return runDays(state, INDUSTRIES.find(({ id }) => id === 'food')?.line.buildDays ?? 0)
 }
 
 test('every industry has a good, and its loan pays for a site and a line', () => {
@@ -87,13 +89,13 @@ test('the company and the trading firm never share money', () => {
 test('a site needs a permit first, and the permit takes time', () => {
   const applied = unwrap(applyForPermit(found(), 'workshop'))
   expect(buildSections(applied, 1, 1).ok).toBe(false)
-  expect(buildSections(runDays(applied, 14), 1, 1).ok).toBe(false)
-  const permitted = runDays(applied, 15)
+  expect(buildSections(runDays(applied, workshop.permitDays - 1), 1, 1).ok).toBe(false)
+  const permitted = runDays(applied, workshop.permitDays)
   expect(permitted.journal.some(({ kind }) => kind === 'permitGranted')).toBe(true)
   const building = unwrap(buildSections(permitted, 1, 1))
   expect(buildSections(building, 1, 1).ok).toBe(false)
   expect(buyLines(building, 1, 1).ok).toBe(false)
-  const open = runDays(building, 120)
+  const open = runDays(building, workshop.sectionDays)
   expect(open.journal.some(({ kind }) => kind === 'siteBuilt')).toBe(true)
   expect(buildSections(open, 1, 1).ok).toBe(false)
   expect(buyLines(open, 1, 6)).toMatchObject({ ok: false, error: expect.stringContaining('5') })
@@ -242,11 +244,12 @@ test('a learned step helps the whole factory, and the company pays to take it ba
   const plain = getFactoryModifiers(main(state).factory).workMult
   expect(getFactoryModifiers(main(learned).factory).workMult).toBeGreaterThan(plain)
 
-  expect(resetKeySkillBranch(learned, 'floor', lead.id).ok).toBe(false)
   const { id } = main(learned)
   const account = learned.accounts[id]
   if (!account) throw new Error('No account')
-  const rich = { ...learned, accounts: { ...learned.accounts, [id]: { ...account, cash: 2_000_000 } } }
+  const withMoney = (cash: number) => ({ ...learned, accounts: { ...learned.accounts, [id]: { ...account, cash } } })
+  expect(resetKeySkillBranch(withMoney(0), 'floor', lead.id).ok).toBe(false)
+  const rich = withMoney(2_000_000)
   const reset = unwrap(resetKeySkillBranch(rich, 'floor', lead.id))
   expect(floorOf(reset)?.perks).toEqual([])
   expect(cashOf(reset)).toBe(cashOf(rich) - (floorOf(learned)?.salaryAnnual ?? NaN))

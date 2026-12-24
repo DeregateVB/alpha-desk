@@ -38,10 +38,8 @@ const NOT_MOVED: Readonly<Record<string, readonly string[]>> = {
   ],
   'freight.ts': ['days'],
   'goods.ts': ['delayDays'],
-  'industries.ts': ['buildDays'],
-  'mines.ts': ['permitDays', 'years'],
+  'mines.ts': ['years'],
   'recruits.ts': ['RECRUIT_ARRIVAL_DAYS', 'RECRUIT_STAY_DAYS'],
-  'sites.ts': ['permitDays', 'sectionDays'],
 }
 
 /** Named like a time, but a price, a count or a matter of the program. */

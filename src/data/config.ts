@@ -505,7 +505,7 @@ export const NEW_LINE_ORDERS = 0.7
  */
 export const NEARBY_LINES = 4
 /** Growth per year from customers who hear of a company that delivers, in an empty market. */
-export const WORD_OF_MOUTH = 0.12
+export const WORD_OF_MOUTH = timesPerYear('long', 2)
 /** What a factory knows about one product is a head start for the next. 1 = it knows all of it. */
 export const BRANCH_HEAD_START = 0.7
 /** Changing the lines of a site to another product, as a share of the price of new ones. */
@@ -524,7 +524,7 @@ export const SCARCITY_DELAY = 1
 export const MIN_DELIVERY = 0.8
 /** A manager on site handles this many times the growth that a leader far away does. */
 export const ON_SITE_HANDLING = 1.5
-export const LOAN_INTEREST_ANNUAL = 0.06
+export const LOAN_INTEREST_ANNUAL = 0.01
 /** Paces that a manager can run the lines at. */
 export const LINE_PACES: readonly number[] = [0.25, 0.5, 0.75, 1, 1.25, 1.5]
 /** What one truck costs per year at the normal price of transport. */
@@ -635,7 +635,7 @@ export const LEADER_REVIEW_DAYS = 30
 export const LEADER_LINE_STEPS: readonly number[] = [1, 2, 5, 10, 20]
 /** The same for sections of a site. */
 export const LEADER_SECTION_STEPS: readonly number[] = [2, 5, 10]
-export const LEADER_LINE_YEARS = 4
+export const LEADER_LINE_YEARS = 10
 /** Most of the company's cash that a leader may spend on lines or buildings at once. The player picks one. */
 export const LEADER_SPENDING: readonly number[] = [0, 0.1, 0.25, 0.5]
 export const USUAL_LEADER_SPENDING = 0.25
@@ -738,7 +738,7 @@ export const LISTING_FEE = 0.07
  * Investors want a yearly profit of this many founding loans first. A fixed sum would let a
  * maker of cars go public in the first year and ride on all the growth still to come.
  */
-export const LISTING_PROFIT_OF_LOAN = 1.25
+export const LISTING_PROFIT_OF_LOAN = 0.6
 
 // Subsidiaries.
 /** Paid on top of what the owners ask, because the buyer gets to decide everything. */
@@ -932,8 +932,8 @@ export const STARTUP_SKILL_LIMIT = 60
 /** Part of the price that material costs in a business without any margin. A better margin lowers it. */
 export const STARTUP_MATERIALS = 0.45
 /** What the bank wants to see before it pays for a hall, for a loan of `STARTUP_DEPOSIT_LOAN`. Grows with its root. */
-export const STARTUP_DEPOSIT = 150_000
-export const STARTUP_DEPOSIT_LOAN = 900_000
+export const STARTUP_DEPOSIT = goalPrice('small', 'long', 0.6)
+export const STARTUP_DEPOSIT_LOAN = 5_000_000
 export const STARTUP_RESULTS_KEPT = 8
 /** How much higher the first level of the brand is if everyone around knew the company. 0.4 = 40%. */
 export const STARTUP_NAME_HEAD_START = 0.4

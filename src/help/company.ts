@@ -226,6 +226,7 @@ export const COMPANY = {
   sites: {
     title: 'Sites and lines',
     short: 'A line makes the goods, and a site is the place for lines. You need a permit before you can build.',
+    sums: ['A line costs about what it earns in 20 to 30 minutes while it is busy. That is before wages of managers and other costs, so the first ones take longer.'],
     more: ['A larger permit leaves more room to grow and is cheaper for its space, but the land costs more while little stands on it.'],
     list: {
       title: 'Sizes',

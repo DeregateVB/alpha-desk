@@ -1,6 +1,5 @@
 import { STARTING_CASH } from '../../src/data/config'
 import { INDUSTRIES } from '../../src/data/industries'
-import { foundCompany } from '../../src/engine/actions'
 import { staysWithin } from '../checks'
 import { factoryProfit, worth, yearsToListing } from '../measures'
 import {
@@ -11,7 +10,7 @@ import {
   listCompany,
   withHabits,
 } from '../players'
-import { createGame, unwrap } from '../setups'
+import { createGame, createListingFactory } from '../setups'
 import type { Scenario, Variant } from '../types'
 
 const YEARS = 10
@@ -19,7 +18,7 @@ const YEARS = 10
 const variants = INDUSTRIES.map(({ id, name }): Variant => ({
   id,
   label: name,
-  create: (seed) => unwrap(foundCompany(createGame(seed, STARTING_CASH), id, 'Brightline')),
+  create: (seed) => createListingFactory(seed, id, createGame(seed, STARTING_CASH)),
   player: withHabits(
     growFactory,
     hireFactoryManager(0.03),
@@ -33,7 +32,7 @@ export const industries: Scenario = {
   id: 'industries',
   question: 'Is the own stock a fair investment in every industry?',
   setup:
-    'A new firm founds a company, takes it public as soon as it can and puts all its cash into the stock.',
+    'A new firm and a company with enough lines to go public soon. The firm puts all its cash into the stock.',
   years: YEARS,
   games: 8,
   variants,

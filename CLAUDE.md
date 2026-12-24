@@ -259,10 +259,14 @@ Peter's rule: big prices are nice numbers from one calculation, so that all of t
 - For a new goal, ask when it is bought and how long somebody should save for it, and never write a price. `levelPrice` does it for something with several levels.
 - It is only for what somebody saves for. Shares, fees, contracts, materials, wages, hiring and takeovers stay exact, because there a few dollars can decide.
 - What a trader handles (`bookLimit`) is no price and does not follow the scale. Change both if the start changes a lot.
-- `tests/money.test.ts` fails for a new `cost` with a number of its own. Its list `NOT_MOVED` holds the files of the company, which move over later.
+- Whatever earns money by itself, such as a line or a mine, uses `earningPrice`: it costs what it earns in that time. Lines take about 20 to 30 minutes (`saving` in `industries.ts`), and mines 30. Before this a line paid for itself in 4 minutes, and the company was a giant three hours after the garage.
+- The founding loan follows from the prices, by how many first lines the bank pays (`firstLines`).
+- `tests/money.test.ts` fails for a new `cost` with a number of its own.
+- Money alone does not set the speed of a company. `WORD_OF_MOUTH` does as well, because lines need customers. Change both together.
+- The `company-pace` scenario plays the company from the garage for four hours. Measured on 2026-12-24, one game each: first hall after about an hour, ten lines after two, public after nearly three and 50 lines after more than three. Before, it was public after an hour and a half.
 - The `firm-start` scenario compares what a firm starts with. Measured in two runs with a first office for $25,000, over an hour: $10,000 got there in 17 of 18 games, after about 45 minutes, $5,000 in 9 and $20,000 in 11. What the firm is worth after an hour differs too much between games to tell the three apart.
 - Older saves keep their money. Only prices change for them.
-- Not built yet: prices of the company, stages after `giant`, and a look at what players really earn per stage.
+- Not built yet: enough to buy for a listed company with 50 lines, which saves money faster than it can use it, stages after `giant`, and a look at what players really earn per stage.
 
 ## Worlds and tabs
 

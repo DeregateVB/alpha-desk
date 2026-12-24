@@ -6,6 +6,7 @@ import { bigOrders } from './bigOrders'
 import { seating } from './seating'
 import { garage } from './garage'
 import { groupVisits } from './groupVisits'
+import { companyPace } from './companyPace'
 import { courses, coursesTeam } from './courses'
 import { breaks } from './breaks'
 import { brands } from './brands'
@@ -116,6 +117,7 @@ export const SCENARIOS: readonly Scenario[] = [
   ownStock,
   industries,
   garage,
+  companyPace,
   focus,
   knowledge,
   funds,

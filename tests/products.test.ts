@@ -46,21 +46,26 @@ const withCash = (state: GameState, cash: number): GameState => {
 }
 const goodsOf = (state: GameState) => main(state).company.lines.map(({ goodId }) => goodId)
 
+const [workshop] = SITE_TIERS
+/** Days until a new line for a computer is finished. */
+const daysFor = (goodId: string): number =>
+  INDUSTRIES.flatMap(({ branches = [] }) => branches).find((branch) => branch.goodId === goodId)?.line.buildDays ?? 0
+
 /** Built and paid for, without the wait. */
 const openSite = (state: GameState, id: number): GameState =>
   finishSections(unwrap(buildSections(state, id, 1)))
 
 /** An open workshop with two office lines and a manager. */
 function build(): GameState {
-  let state = withCash(found(), 20_000_000)
-  state = runDays(unwrap(applyForPermit(state, 'workshop')), 15)
+  let state = withCash(found(), 50_000_000)
+  state = runDays(unwrap(applyForPermit(state, 'workshop')), workshop.permitDays)
   state = unwrap(buyLines(openSite(state, 1), 1, 2))
-  return runDays(unwrap(hireManager(state, 'manager-omar')), 11)
+  return runDays(unwrap(hireManager(state, 'manager-omar')), daysFor('office-pcs') + 1)
 }
 
 /** With a second workshop for gaming computers. */
 function buildSecond(): GameState {
-  const state = runDays(unwrap(applyForPermit(build(), 'workshop', undefined, 'gaming-pcs')), 15)
+  const state = runDays(unwrap(applyForPermit(build(), 'workshop', undefined, 'gaming-pcs')), workshop.permitDays)
   return openSite(state, 2)
 }
 
@@ -101,7 +106,7 @@ test('a site for another product adds it with its first line', () => {
   const second = buildSecond()
   expect(goodsOf(second)).toEqual(['office-pcs'])
   const before = main(second).company
-  const later = runDays(unwrap(buyLines(second, 2, 2)), 12)
+  const later = runDays(unwrap(buyLines(second, 2, 2)), daysFor('gaming-pcs'))
   const { company } = main(later)
   expect(goodsOf(later)).toEqual(['office-pcs', 'gaming-pcs'])
   expect(company.lines.reduce((sum, { share }) => sum + share, 0)).toBeCloseTo(1)
@@ -113,7 +118,7 @@ test('a site for another product adds it with its first line', () => {
 })
 
 test('lines cannot help out with another product', () => {
-  const state = runDays(unwrap(buyLines(buildSecond(), 2, 2)), 12)
+  const state = runDays(unwrap(buyLines(buildSecond(), 2, 2)), daysFor('gaming-pcs'))
   const { company, factory } = main(state)
   const idle = { ...factory, sites: factory.sites.map((site) => (site.id === 2 ? { ...site, lines: 0 } : site)) }
   const gaming = findLine(company, 'gaming-pcs')
@@ -137,7 +142,7 @@ test('a site can change its product, and a product that nobody makes is given up
   const { id } = main(built)
   expect(retooled.accounts[id]?.cash).toBeLessThan(built.accounts[id]?.cash ?? 0)
   expect(goodsOf(retooled)).toEqual(['laptops'])
-  expect(main(runDays(retooled, 16)).factory.sites[0]?.lines).toBe(2)
+  expect(main(runDays(retooled, daysFor('laptops'))).factory.sites[0]?.lines).toBe(2)
   // Another site still makes it, so nothing is given up.
   const both = unwrap(setSiteProduct(buildSecond(), 2, 'laptops'))
   expect(goodsOf(both)).toEqual(['office-pcs'])
@@ -194,7 +199,7 @@ test('a shortage ends by itself', () => {
 }, 60_000)
 
 test('products survive a save, and a site with an unknown one still loads', () => {
-  const state = runDays(unwrap(buyLines(buildSecond(), 2, 2)), 12)
+  const state = runDays(unwrap(buyLines(buildSecond(), 2, 2)), daysFor('gaming-pcs'))
   const loaded = migrateSave(JSON.parse(JSON.stringify(state)))
   if (!loaded) throw new Error('Did not load')
   expect(main(loaded).company).toEqual(main(state).company)

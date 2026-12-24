@@ -1,17 +1,14 @@
 /// <reference types="vite/client" />
 import { expect, test } from 'vitest'
-import { RESCUE_LIMIT, RESCUE_LOAN, RESCUE_REPAY_FROM, STARTING_CASH } from '../src/data/config'
+import { DAYS_PER_YEAR, RESCUE_LIMIT, RESCUE_LOAN, RESCUE_REPAY_FROM, STARTING_CASH } from '../src/data/config'
 import { EQUIPMENT } from '../src/data/equipment'
+import { INDUSTRIES } from '../src/data/industries'
+import { MINES } from '../src/data/mines'
 import { goalPrice, MONEY_STAGES, roundUpNice } from '../src/data/money'
 import { OFFICE_TIERS } from '../src/data/offices'
+import { getBranches } from '../src/engine/factory'
 
 const sources = import.meta.glob<string>('../src/data/*.ts', { query: '?raw', import: 'default', eager: true })
-
-/**
- * Prices of goals from before there was a scale. They move to `goalPrice` one part of the game
- * at a time. This list may only get shorter.
- */
-const NOT_MOVED = ['industries.ts', 'mines.ts', 'sites.ts', 'startup.ts']
 
 test('a price goes up to the next nice number', () => {
   expect([1, 999, 8_700, 10_000, 10_001, 62_500, 230_000].map(roundUpNice))
@@ -35,8 +32,25 @@ test('what somebody saves for picks a place on the scale', () => {
   const found = Object.entries(sources)
     .filter(([, code]) => /\bcost: [\d_]{4,}/.test(code))
     .map(([path]) => path.replace(/^.*\//, ''))
-  expect(found.filter((file) => !NOT_MOVED.includes(file)), 'Use goalPrice() of src/data/money.ts').toEqual([])
-  expect(NOT_MOVED.filter((file) => !found.includes(file)), 'Moved or gone, so take it off the list').toEqual([])
+  expect(found, 'Use goalPrice() or earningPrice() of src/data/money.ts').toEqual([])
+})
+
+test('whatever earns money by itself costs about as much for what it brings', () => {
+  // One day is one second, so this is how many minutes a line or a mine takes to pay for itself.
+  const minutes = [
+    ...INDUSTRIES.flatMap((industry) => getBranches(industry)).map(({ goodId, line, netMargin }) => ({
+      id: goodId,
+      wait: line.cost / ((line.revenueAnnual * netMargin - line.upkeepAnnual) / DAYS_PER_YEAR) / 60,
+    })),
+    ...MINES.map(({ id, cost, revenueAnnual, netMargin }) => ({
+      id,
+      wait: cost / ((revenueAnnual * netMargin) / DAYS_PER_YEAR) / 60,
+    })),
+  ]
+  for (const { id, wait } of minutes) {
+    expect(wait, id).toBeGreaterThan(15)
+    expect(wait, id).toBeLessThan(40)
+  }
 })
 
 test('a new firm has to save for its first office, and each one is a larger step', () => {
