@@ -19,6 +19,7 @@ import { ROLES } from '../data/roles'
 import { ARCHETYPES_BY_ID } from '../data/staff'
 import type { GameModifiers, GameState, StaffMember } from '../types/game'
 import { getAccount, getEmployer } from './accounts'
+import { getStudyTiring } from './courses'
 import { runDesk } from './desk'
 import { canTeach, endLessons, getRaise, getSkillGain, getTeaching, getXpToNextLevel } from './experience'
 import { record } from './journal'
@@ -127,7 +128,8 @@ export const getBurnoutRate = (member: StaffMember, mods: GameModifiers): number
   BURNOUT_RATE *
   (1 + LOW_MORALE_BURNOUT * (1 - member.morale)) *
   mods.burnoutRateMult *
-  getPersonModifiers(member).burnoutRateMult
+  getPersonModifiers(member).burnoutRateMult *
+  getStudyTiring(member.study)
 
 function stepBurnout(state: GameState, member: StaffMember, dt: number, mods: GameModifiers): StaffMember {
   if (!isWorking(member)) {

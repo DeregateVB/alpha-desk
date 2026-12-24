@@ -169,6 +169,7 @@ const HIGHLIGHT_KINDS: readonly {
         ? { text: withTarget(state, entry), tone: getReportTone(entry.subjectId) }
         : null,
   },
+  { kind: 'courseDone', world: 'firm', read: ({ label }) => ({ text: `Course finished. ${label}`, tone: 'up' }) },
   { kind: 'lineFound', world: 'firm', read: ({ label }) => ({ text: `New skill line. ${label}`, tone: 'up' }) },
   {
     kind: 'levelUp',

@@ -38,6 +38,7 @@ import { runSeating } from './seatingStage'
 import { runStartup } from './startupStage'
 import { runScouting } from './scouting'
 import { runSubsidiaries } from './subsidiaries'
+import { runCourses } from './courses'
 import { processStaff } from './staff'
 import { updateStakes } from './stakes'
 import { processBankruptcies } from './stockMarket'
@@ -86,6 +87,7 @@ const STAGES: readonly TickStage[] = [
   partOf('ownFocus', chooseFocus),
   partOf('fieldKnowledge', updateKnowledge),
   processStaff,
+  partOf('courses', runCourses),
   partOf('items', awardItems),
   partOf('recruits', updateRecruits),
   partOf('hiddenSides', updateInsight),

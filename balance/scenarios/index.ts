@@ -6,6 +6,7 @@ import { bigOrders } from './bigOrders'
 import { seating } from './seating'
 import { garage } from './garage'
 import { groupVisits } from './groupVisits'
+import { courses, coursesTeam } from './courses'
 import { breaks } from './breaks'
 import { brands } from './brands'
 import { career } from './career'
@@ -108,6 +109,8 @@ export const SCENARIOS: readonly Scenario[] = [
   minesScenario,
   pace,
   breaks,
+  courses,
+  coursesTeam,
   traderTypes,
   traderNature,
   ownStock,
