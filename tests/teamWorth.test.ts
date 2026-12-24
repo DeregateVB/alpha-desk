@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { createTestFactory } from '../balance/setups'
+import { createTestFactory, unwrap } from '../balance/setups'
 import { KEY_CANDIDATES, KEY_POSTS } from '../src/data/keyPeople'
 import { TRAITS } from '../src/data/traits'
 import { dismissKeyPerson, hireKeyPerson } from '../src/engine/actions'
@@ -9,6 +9,7 @@ import { createInsight, knowEveryone } from '../src/engine/insight'
 import { getKeySalary, changeKeyPerson, getSeats, MANAGER_SLOT } from '../src/engine/keyPeople'
 import { getPersonWork, getYearlyWorth } from '../src/engine/teamWorth'
 import type { GameState } from '../src/types/game'
+import { createWorkers } from '../src/engine/workforce'
 import { runDays } from './helpers'
 
 function createCompany(lines: number): GameState {
@@ -77,4 +78,19 @@ test('it does not give away what is hidden about a person', () => {
   const [stranger, friend] = show([secret.id])
   expect(friend).not.toEqual(stranger)
   expect(stranger).toEqual(show([])[0])
+})
+
+test('a training officer counts by what the courses save, and only with a budget', () => {
+  const getWorth = (id: string, budget: number) => {
+    const factory = createTestFactory(3, { industryId: 'car-parts', lines: 30, budget, managerId: 'manager-greta', tierId: 'plant' })
+    const main = getMainCompany(factory)
+    if (!main) throw new Error('No company')
+    const company = { ...main.company, workers: createWorkers(250) }
+    const state = { ...factory, companies: { ...factory.companies, [main.id]: company } }
+    return getPersonWork(unwrap(hireKeyPerson(state, 'training', id)), 'training')?.worthAnnual ?? 0
+  }
+  const [weak, best] = [getWorth('training-tom', 100_000), getWorth('training-asha', 100_000)]
+  expect(best).toBeGreaterThan(weak + 200_000)
+  expect(best).toBeLessThan(3_000_000)
+  expect(getWorth('training-asha', 0)).toBeCloseTo(0)
 })
