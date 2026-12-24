@@ -4,6 +4,7 @@ import {
   APPLICANT_PRICE_PER_SKILL,
   APPLICANT_SKILL_SPREAD,
   DECENT_LIMIT,
+  FIRST_PEOPLE_LIMIT,
   LEAST_GROWTH,
   MAX_SKILL,
   MIN_SKILL,
@@ -29,8 +30,8 @@ export const getModelId = (id: string): string => id.split(NUMBER_SIGN)[0] ?? id
 
 const roundTo = (value: number, step: number): number => Math.round(value / step) * step
 
-/** Someone like this model. `leastLimit` is how far they can grow at the very least. */
-function createApplicant(model: StaffCandidate, seed: number, number: number, leastLimit = 0): StaffCandidate {
+/** Someone like this model. The last two say how far they can grow at the very least and at the very most. */
+function createApplicant(model: StaffCandidate, seed: number, number: number, leastLimit = 0, mostLimit = MAX_SKILL): StaffCandidate {
   const id = `${model.id}${NUMBER_SIGN}${seed.toString(36)}-${number}`
   const roll = createRolls(id)
   const pick = (names: readonly string[]) => names[Math.floor(roll() * names.length)] ?? ''
@@ -58,17 +59,23 @@ function createApplicant(model: StaffCandidate, seed: number, number: number, le
     skills,
     hireCost: roundTo(price, 50),
     salaryPerMinute: Math.max(1, Math.round(model.salaryPerMinute * worth)),
-    potential: { limit: Math.round(Math.min(MAX_SKILL, Math.max(least, limit))), guessAt: roll() },
+    potential: { limit: Math.round(Math.min(mostLimit, Math.max(least, limit))), guessAt: roll() },
     traits,
   }
 }
 
 function createApplicants(seed: number): readonly StaffCandidate[] {
-  // One of the interns can always get far. The game does not say who.
+  // One of the interns can always get further than most, but none of them to the top. The game does not say who.
   const decent = INTERNS[hashText(`decent-${seed}`) % INTERNS.length]
   return STAFF_CANDIDATES.flatMap((model) =>
     Array.from({ length: APPLICANTS_PER_GRADE }, (_, i) =>
-      createApplicant(model, seed, i + 1, i === 0 && model.id === decent?.id ? DECENT_LIMIT : 0),
+      createApplicant(
+        model,
+        seed,
+        i + 1,
+        i === 0 && model.id === decent?.id ? DECENT_LIMIT : 0,
+        INTERNS.includes(model) ? FIRST_PEOPLE_LIMIT : MAX_SKILL,
+      ),
     ),
   )
 }

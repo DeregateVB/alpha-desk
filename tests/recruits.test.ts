@@ -48,8 +48,8 @@ test('everyone can reach their potential, and gems are rare', () => {
 test('the guess always holds the truth and only gets narrower', () => {
   for (const person of [...people, ...STAFF_CANDIDATES]) {
     let last = { low: 0, high: MAX_SKILL }
-    for (let level = 1; level <= MAX_STAFF_LEVEL; level++) {
-      const guess = getPotentialGuess({ ...person, level })
+    for (let share = 0; share <= 1; share += 0.05) {
+      const guess = getPotentialGuess(person, share > 0.99 ? 1 : share)
       if (!guess) throw new Error('No guess')
       expect(guess.low).toBeLessThanOrEqual(getLimit(person))
       expect(guess.high).toBeGreaterThanOrEqual(getLimit(person))
@@ -57,7 +57,7 @@ test('the guess always holds the truth and only gets narrower', () => {
       expect(guess.high).toBeLessThanOrEqual(last.high)
       last = guess
     }
-    expect(last.low).toBe(last.high)
+    expect(getPotentialGuess(person, 1)).toMatchObject({ low: getLimit(person), high: getLimit(person) })
   }
 })
 
@@ -75,7 +75,7 @@ test('skills stop at the limit, but are never taken away', () => {
   expect(growSkill(person, 50, 6)).toBe(56)
   expect(growSkill(person, 58, 6)).toBe(60)
   expect(growSkill(person, 70, 6)).toBe(70)
-  expect(growSkill({ skills: {} }, 97, 6)).toBe(MAX_SKILL)
+  expect(growSkill({}, 97, 6)).toBe(MAX_SKILL)
 })
 
 test('recruits come and go, and never use an id twice', () => {
@@ -110,7 +110,7 @@ test('a hired recruit leaves the pool, survives a reload and shows only a guess'
 
   const view = getStaffTabView(hired.state)
   for (const shown of [...view.members, ...view.candidates]) {
-    expect(Object.keys(shown.potential ?? {}).sort()).toEqual(['high', 'low', 'reached'])
+    expect(Object.keys(shown.potential ?? {}).sort()).toEqual(['high', 'low', 'opinion', 'ranks', 'reached'])
   }
 })
 

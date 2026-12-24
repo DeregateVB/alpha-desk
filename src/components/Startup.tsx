@@ -14,6 +14,7 @@ import { ConfirmButton } from './ConfirmButton'
 import { Fact } from './Fact'
 import { formatAgo, formatDays, formatMinuteRate, formatPercent, formatSigned, formatWholeMoney, PER } from './format'
 import { HelperFacts } from './Founding'
+import { Potential } from './Potential'
 import { Meter } from './Meter'
 import { Section } from './Section'
 import { TabStrip } from './TabStrip'
@@ -193,7 +194,7 @@ function People({ view }: { view: StartupView }) {
 }
 
 function Person({ person }: { person: StartupPersonView }) {
-  const { name, skill, share, done, work } = person
+  const { name, skill, share, done, work, potential } = person
   return (
     <li className={`flex flex-col gap-2 ${CARD}`}>
       <div>
@@ -201,6 +202,7 @@ function Person({ person }: { person: StartupPersonView }) {
         <p className="text-xs text-muted tabular-nums">
           Skill {skill.toFixed(1)}, keeps {formatPercent(share, 0)}, {done} {done === 1 ? 'order' : 'orders'} finished
         </p>
+        <Potential guess={potential} />
       </div>
       <div className="min-h-14 text-xs tabular-nums">
         {work && work.progress !== null ? (

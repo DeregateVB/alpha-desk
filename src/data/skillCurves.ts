@@ -15,6 +15,23 @@ export const JUDGMENT_ERROR: SkillCurve = [
   [99, 0.03],
 ]
 
+/** How many points somebody who knows people is usually off when they say how far a person can grow. */
+export const POTENTIAL_ERROR: SkillCurve = [
+  [1, 24],
+  [20, 18],
+  [50, 11],
+  [99, 3],
+]
+
+/** How fast people learn, by how far they can grow. So whoever learns unusually fast has a lot in them. */
+export const TALENT_SPEED: SkillCurve = [
+  [1, 0.7],
+  [50, 0.85],
+  [72, 1],
+  [90, 1.3],
+  [99, 1.5],
+]
+
 /**
  * How people think something through (`thinking.ts`). The chance that a usual clue comes to
  * their mind, such as what the end of good times means for a stock.

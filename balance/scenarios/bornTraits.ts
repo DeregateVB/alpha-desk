@@ -11,6 +11,7 @@ const RANGE: Readonly<Record<TraitRarity, { min: number; max: number }>> = {
   common: { min: -0.03, max: 0.05 },
   rare: { min: -0.03, max: 0.08 },
   legendary: { min: 0, max: 0.15 },
+  mythical: { min: 0, max: 0.2 },
 }
 
 const createVariant = (id: string, label: string, traits: string[]): Variant => ({

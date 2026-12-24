@@ -12,6 +12,7 @@ import {
 import type { GameState, StartupOrder, StartupPerson, StartupState } from '../types/game'
 import { getAccount, setAccount } from './accounts'
 import { decide, type Option } from './decision'
+import { growSkill } from './potential'
 import { daysToSeconds } from './realTime'
 import { nextUniform } from './rng'
 import {
@@ -51,7 +52,11 @@ const setPerson = (startup: StartupState, index: number, person: StartupPerson):
 /** Everyone learns from each order, less and less. */
 export const learnFromOrder = (person: StartupPerson, count = 1): StartupPerson => ({
   ...person,
-  skill: person.skill + STARTUP_SKILL_GAIN * count * (person.learning ?? 1) * Math.max(0, 1 - person.skill / STARTUP_SKILL_LIMIT),
+  skill: growSkill(
+    person,
+    person.skill,
+    STARTUP_SKILL_GAIN * count * (person.learning ?? 1) * Math.max(0, 1 - person.skill / STARTUP_SKILL_LIMIT),
+  ),
 })
 
 function finishOrder(startup: StartupState, index: number, tick: number): { startup: StartupState; profit: number } {

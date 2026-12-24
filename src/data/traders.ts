@@ -71,7 +71,7 @@ export const INTERNS: readonly StaffCandidate[] = [
     skills: { execution: 18, macroSense: 14, riskControl: 34, quant: 20 },
     hireCost: 0,
     salaryPerMinute: 4,
-    potential: { limit: 74, guessAt: 0.5 },
+    potential: { limit: 60, guessAt: 0.5 },
     traits: ['steady'],
   },
   {
@@ -82,7 +82,7 @@ export const INTERNS: readonly StaffCandidate[] = [
     skills: { execution: 12, macroSense: 32, riskControl: 12, quant: 20 },
     hireCost: 0,
     salaryPerMinute: 4,
-    potential: { limit: 80, guessAt: 0.5 },
+    potential: { limit: 64, guessAt: 0.5 },
     traits: ['big-picture'],
   },
   {
@@ -93,7 +93,7 @@ export const INTERNS: readonly StaffCandidate[] = [
     skills: { execution: 16, macroSense: 12, riskControl: 18, quant: 34 },
     hireCost: 0,
     salaryPerMinute: 5,
-    potential: { limit: 77, guessAt: 0.5 },
+    potential: { limit: 62, guessAt: 0.5 },
     traits: ['sceptic'],
   },
 ]

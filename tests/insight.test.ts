@@ -115,7 +115,7 @@ test('the hiring manager of a factory finds out about its candidates', () => {
 test('a save with talks in it loads, and the talks go on', () => {
   const state = migrateSave(savedTalks)
   if (!state) throw new Error('No save')
-  expect(state.insight).toEqual(savedTalks.insight)
+  expect(state.insight).toMatchObject(savedTalks.insight)
   expect(Object.keys(state.insight.opinions).length).toBeGreaterThan(5)
   const [id = ''] = Object.keys(state.insight.opinions)
   expect(getInsight(pass(state, 200), id)).toBeGreaterThan(getInsight(state, id))

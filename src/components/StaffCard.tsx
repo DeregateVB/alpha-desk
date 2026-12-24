@@ -202,7 +202,7 @@ function Header({ member }: { member: StaffView }) {
       <div className="min-w-40 flex-1">
         <h3 className="font-semibold">{member.name}</h3>
         <div className="text-xs text-muted">
-          <Term id={getTopic(member.role)?.id}>{member.title}</Term>, <Term id="level">level {member.level}</Term>
+          <Term id={getTopic(member.role)?.id}>{member.title}</Term>, <Term id="level">level {member.level}</Term>, <Term id={member.role === 'trader' ? 'style' : 'skillRank'}>{member.rank}</Term>
           {member.employer && `, works for ${member.employer}`}
           {', '}<span className={status.className}>{status.text}</span>
         </div>

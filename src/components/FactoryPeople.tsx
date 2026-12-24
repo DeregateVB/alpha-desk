@@ -31,6 +31,8 @@ import { OpenSkillTree } from './SkillTree'
 import { StatsButton } from './StatsWindow'
 import { TabStrip } from './TabStrip'
 import { Term } from './Term'
+import { getSkillRank } from '../data/skillRanks'
+import { Potential } from './Potential'
 import { Traits } from './Traits'
 
 const BUTTON = 'rounded border border-line px-3 py-1.5 text-xs tabular-nums hover:bg-raised'
@@ -353,7 +355,8 @@ function Person({ part, seat: { slot, siteId }, person }: PersonProps) {
     <div className="flex flex-col gap-3">
       <Work person={person} />
       <Traits traits={traits} />
-      <Meter label={`Level ${level}`} share={progress} text={progress < 1 ? formatPercent(progress, 0) : 'Highest'} tone="up" />
+      <Potential guess={person.potential} />
+      <Meter label={`Level ${level}, ${getSkillRank(person.skill).name}`} share={progress} text={progress < 1 ? formatPercent(progress, 0) : 'Highest'} tone="up" />
     </div>
   )
 }
@@ -457,7 +460,7 @@ function Candidates({ slot, siteId, candidates, onHire }: CandidatesProps) {
           </tr>
         </thead>
         <tbody>
-          {candidates.map(({ manager, traits, leavesInDays, hireCost, note, status }) => (
+          {candidates.map(({ manager, traits, potential, leavesInDays, hireCost, note, status }) => (
             <Fragment key={manager.id}>
             <tr className="border-t border-line">
               <th scope="row" className="py-2 pr-2 sm:pr-3 text-left">
@@ -488,7 +491,10 @@ function Candidates({ slot, siteId, candidates, onHire }: CandidatesProps) {
               </td>
             </tr>
             <tr>
-              <td colSpan={4} className="pb-3"><Traits traits={traits} /></td>
+              <td colSpan={4} className="pb-3">
+                <Traits traits={traits} />
+                <Potential guess={potential} />
+              </td>
             </tr>
             </Fragment>
           ))}

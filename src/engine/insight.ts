@@ -4,20 +4,24 @@ import {
   INTERVIEW_SKILL_DAYS,
   INTERVIEW_INTERVAL_DAYS,
   MAX_SKILL,
+  POTENTIAL_FULL_DAYS,
+  POTENTIAL_TALK_DAYS,
+  POTENTIAL_TALK_SKILL_DAYS,
   TICKS_PER_DAY,
 } from '../data/config'
 import { KEY_POSTS } from '../data/keyPeople'
 import { TRAIT_RARITIES } from '../data/traits'
-import type { GameState, InsightState, StaffMember, Trait } from '../types/game'
+import type { GameState, InsightState, StaffMember, StaffPotential, StartupPerson, Trait } from '../types/game'
 import { getApplicants, getCeoCandidates } from './candidates'
 import { decide, judge } from './decision'
 import { getMainCompany } from './factory'
 import { record } from './journal'
-import { getKeyPeople, getSeats, MANAGER_SLOT } from './keyPeople'
+import { getKeyPeople, getKeyPotential, getSeats, MANAGER_SLOT } from './keyPeople'
 import { CEO_ROLE } from './management'
 import { rollMoment } from './moments'
 import { OFFICE_ACCOUNTS } from './office'
 import { getPersonModifiers } from './person'
+import { getPotentialShare, isGemShown, judgePotential } from './potential'
 import { getJobSeekers } from './recruits'
 import { getSubsidiaries } from './subsidiaries'
 import { findPostHolder, getEffectiveness, isWorking } from './staffMember'
@@ -34,6 +38,7 @@ import { canDo } from './staffTasks'
 
 export const createInsight = (seed: number): InsightState => ({
   days: {},
+  watched: {},
   opinions: {},
   // Mixed, so that talks do not follow the same numbers as the market.
   rngState: (seed ^ 0x6c8e9cf5) >>> 0,
@@ -63,6 +68,7 @@ interface Subject extends Born {
   /** How much a talk with them matters next to others. */
   weight: number
   isEmployed: boolean
+  potential: StaffPotential | null
 }
 
 /** People at work cannot hide for long anyway. */
@@ -79,12 +85,16 @@ const getCompanyPeople = (state: GameState): Subject[] => {
   return [
     ...(factory ? getKeyPeople(factory) : []),
     ...getSubsidiaries(state).flatMap(({ company }) => company.management?.ceo ?? []),
-  ].map((person) => ({ ...person, ...AT_WORK }))
+  ].map((person) => ({ ...person, ...AT_WORK, potential: person.potential ?? null }))
 }
+
+/** In the garage everyone works side by side. What they were born with only counts in a factory. */
+const getStartupPeople = ({ startup }: GameState): readonly StartupPerson[] => startup?.people ?? []
 
 const getFirmSeekers = (state: GameState): Subject[] =>
   getJobSeekers(state).map(({ person, leavesTick }) => ({
     ...person,
+    potential: person.potential ?? null,
     ...(leavesTick === null ? WAITING : LEAVING),
   }))
 
@@ -96,7 +106,7 @@ const getCompanySeekers = (state: GameState): Subject[] => {
   )
   return [...bySlot, ...getCeoCandidates(state).map((person) => ({ ...person, role: CEO_ROLE }))]
     .filter(({ id }) => !known.has(id))
-    .map((person) => ({ ...person, ...WAITING }))
+    .map((person) => ({ ...person, potential: getKeyPotential(person), ...WAITING }))
 }
 
 // Who finds out --------------------------------------------------------------------------
@@ -170,6 +180,16 @@ function getToKnow(state: GameState, subject: Subject, days: number): GameState 
   return found.reduce((s, trait) => tell(s, subject, trait), { ...state, insight })
 }
 
+/** Somebody shows how far they can still grow. It takes hours, and nobody can say it on the first day. */
+function watch(state: GameState, { id, name, potential }: Pick<Subject, 'id' | 'name' | 'potential'>, days: number): GameState {
+  const before = getPotentialShare(state, id)
+  if (before >= 1) return state
+  const watched = Math.min(POTENTIAL_FULL_DAYS, (state.insight.watched[id] ?? 0) + days)
+  const next = { ...state, insight: { ...state.insight, watched: { ...state.insight.watched, [id]: watched } } }
+  const isNew = !isGemShown(potential, before) && isGemShown(potential, getPotentialShare(next, id))
+  return isNew ? record(next, { kind: 'gemShown', subjectId: id, label: `${name}: a hidden gem, rank S` }) : next
+}
+
 /** What is still hidden about someone, good minus bad. */
 export function getHiddenWorth(state: GameState, person: Born): number {
   const born = { id: person.id, traits: getBornTraits(person) }
@@ -181,13 +201,24 @@ export function getHiddenWorth(state: GameState, person: Born): number {
 export const getTalkDays = (skill: number, mult: number): number =>
   (INTERVIEW_DAYS + (INTERVIEW_SKILL_DAYS * skill) / MAX_SKILL) * mult
 
+/** The same for how far somebody can grow. */
+export const getPotentialTalkDays = (skill: number, mult: number): number =>
+  (POTENTIAL_TALK_DAYS + (POTENTIAL_TALK_SKILL_DAYS * skill) / MAX_SKILL) * mult
+
+/**
+ * How much there is to find out about someone, from 0 to 1. How far they can grow only shows
+ * at work, so nobody spends all day on it with people who just look for a job.
+ */
+const getSecrecy = (state: GameState, { id, potential, isEmployed }: Subject): number =>
+  Math.max(1 - getInsightShare(state, id), potential && isEmployed ? 1 - getPotentialShare(state, id) : 0)
+
 /** One talk. Skill sets how much comes out, and how well the rest is judged. */
 function talk(state: GameState, { id, name, skill, mult, subjects }: Judge): GameState {
   const options = subjects
-    .filter((subject) => subject.id !== id && getInsight(state, subject.id) < INSIGHT_FULL_DAYS)
+    .filter((subject) => subject.id !== id && getSecrecy(state, subject) > 0)
     .map((subject) => ({
       choice: subject,
-      value: subject.weight * (1 - getInsightShare(state, subject.id)),
+      value: subject.weight * getSecrecy(state, subject),
       scale: 1,
     }))
   const { picked, rngState } = decide(state.insight.rngState, options, skill)
@@ -196,33 +227,41 @@ function talk(state: GameState, { id, name, skill, mult, subjects }: Judge): Gam
   const { choice } = picked
   const { state: after, happens } = rollMoment(luck, id, 'heartToHeart')
   const days = getTalkDays(skill, mult)
-  const next = getToKnow(after, choice, happens ? INSIGHT_FULL_DAYS : days)
+  const told = getToKnow(after, choice, happens ? INSIGHT_FULL_DAYS : days)
+  const next = watch(told, choice, getPotentialTalkDays(skill, mult))
   const guess = judge(rngState, getHiddenWorth(next, choice), 1, skill)
-  const opinion = { by: name, worth: guess.estimate }
+  const { potential } = choice
+  const opinion = {
+    by: name,
+    worth: guess.estimate,
+    ...(potential && { limit: judgePotential(id, skill, choice.id, potential.limit) }),
+  }
   const opinions = { ...next.insight.opinions, [choice.id]: opinion }
   return { ...next, insight: { ...next.insight, opinions, rngState: guess.rngState } }
 }
 
 /** People who are gone take what was known about them along. */
 function forget(state: GameState): GameState {
-  const { days, opinions } = state.insight
-  const here = new Set(
-    [getFirmPeople, getCompanyPeople, getFirmSeekers, getCompanySeekers].flatMap((list) =>
+  const { days, watched, opinions } = state.insight
+  const here = new Set([
+    ...[getFirmPeople, getCompanyPeople, getFirmSeekers, getCompanySeekers].flatMap((list) =>
       list(state).map(({ id }) => id),
     ),
-  )
+    ...getStartupPeople(state).map(({ id }) => id),
+  ])
   const keep = <T>(entries: Readonly<Record<string, T>>) =>
     Object.fromEntries(Object.entries(entries).filter(([id]) => here.has(id)))
-  return { ...state, insight: { ...state.insight, days: keep(days), opinions: keep(opinions) } }
+  return { ...state, insight: { ...state.insight, days: keep(days), watched: keep(watched), opinions: keep(opinions) } }
 }
 
 /** One day of working together. Also goes on in AFK mode, because it harms nobody. */
 export function workTogether(state: GameState): GameState {
   if (!isFeatureOn('hiddenSides')) return state
   const resting = new Set(state.staff.filter((member) => !isWorking(member)).map(({ id }) => id))
-  return [...getFirmPeople(state), ...getCompanyPeople(state)]
+  const next = [...getFirmPeople(state), ...getCompanyPeople(state)]
     .filter(({ id }) => !resting.has(id))
-    .reduce((s, subject) => getToKnow(s, subject, 1), state)
+    .reduce((s, subject) => watch(getToKnow(s, subject, 1), subject, 1), state)
+  return getStartupPeople(state).reduce((s, person) => watch(s, person, 1), next)
 }
 
 /** Once per market day: people show more of themselves, and now and then somebody asks. */
@@ -241,6 +280,6 @@ export function updateInsight(state: GameState): GameState {
 /** For a save from before anything was hidden: nobody who works here hides something now. */
 export function knowEveryone(state: GameState): GameState {
   const people = [...getFirmPeople(state), ...getCompanyPeople(state)]
-  const days = Object.fromEntries(people.map(({ id }) => [id, INSIGHT_FULL_DAYS]))
-  return { ...state, insight: { ...state.insight, days } }
+  const all = (amount: number) => Object.fromEntries(people.map(({ id }) => [id, amount]))
+  return { ...state, insight: { ...state.insight, days: all(INSIGHT_FULL_DAYS), watched: all(POTENTIAL_FULL_DAYS) } }
 }

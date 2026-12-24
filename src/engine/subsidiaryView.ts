@@ -11,11 +11,12 @@ import { getExposure, type Exposure } from './exposure'
 import { createExtraMoney, getExtraMoney, getKnowHowSaving, getUseLabel } from './extraMoney'
 import { getMainCompany } from './factory'
 import { getGoodName } from './goods'
-import { getKeyHireCost, getKeyResetCost, getKeySalary, getSeats, getStartingSalary, MANAGER_SLOT } from './keyPeople'
+import { getKeyHireCost, getKeyPotential, getKeyResetCost, getKeySalary, getSeats, getStartingSalary, MANAGER_SLOT } from './keyPeople'
 import { getMarket } from './listings'
 import { CEO_ROLE, getDutySkill, getManagementModifiers, getManagementWages, getReviewDays } from './management'
+import { withOneSkill } from './potential'
 import { getSlotRegion } from './regions'
-import { getSkillTreeView, getTraitsView, type SkillTreeView, type TraitsView } from './selectors'
+import { getPotentialView, getSkillTreeView, getTraitsView, type PotentialView, type SkillTreeView, type TraitsView } from './selectors'
 import { getXpToNextLevel } from './experience'
 import {
   buysFrom,
@@ -75,6 +76,7 @@ export interface ManagerView {
   /** Share of the way to the next level. 1 at the highest. */
   progress: number
   traits: TraitsView
+  potential: PotentialView | null
   skillTree: SkillTreeView
 }
 
@@ -126,6 +128,7 @@ export interface CeoOption {
   skill: number
   style: string
   traits: TraitsView
+  potential: PotentialView | null
   wageAnnual: number
   hireCost: number
   status: 'hired' | 'available' | 'tooExpensive' | 'busy'
@@ -312,6 +315,7 @@ const viewManager = (state: GameState, person: KeyPerson, cash: number, wageMult
   level: person.level,
   progress: person.level < MAX_STAFF_LEVEL ? person.xp / getXpToNextLevel(person.level) : 1,
   traits: getTraitsView(state, person),
+  potential: getPotentialView(state, person.id, withOneSkill(person)),
   skillTree: getSkillTreeView(person, cash, (branch) => getKeyResetCost(person, branch)),
 })
 
@@ -333,6 +337,7 @@ function viewCandidate(
     skill: isHired ? ceo.skill : skill,
     style: getStyle(boldness),
     traits: getTraitsView(state, { id, role: CEO_ROLE, traits: getBornTraits({ ...profile, role: CEO_ROLE }) }),
+    potential: getPotentialView(state, id, withOneSkill(isHired ? ceo : { skill, potential: getKeyPotential(profile) })),
     wageAnnual: isHired ? getKeySalary(ceo) : getStartingSalary(profile, CEO_ROLE),
     hireCost,
     status,

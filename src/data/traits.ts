@@ -31,6 +31,8 @@ export const TRAIT_RARITIES: Readonly<Record<TraitRarity, RarityInfo>> = {
   common: { name: 'Common', weight: 68, hireCostMult: 1.1, stayMult: 1, isNews: false, hideChance: 0.3, worth: 0.3 },
   rare: { name: 'Rare', weight: 9, hireCostMult: 1.8, stayMult: 1.5, isNews: false, hideChance: 0.35, worth: 1 },
   legendary: { name: 'Legendary', weight: 1, hireCostMult: 4, stayMult: 5, isNews: true, hideChance: 0.5, worth: 2 },
+  // Peter's idea: blessed by a god or a king. Nobody tells you, because nobody would believe it.
+  mythical: { name: 'Blessing', weight: 0.08, hireCostMult: 1, stayMult: 1, isNews: false, hideChance: 1, worth: 3 },
 }
 
 /** Chance of one, two and three traits. */
@@ -925,6 +927,59 @@ export const TRAITS: readonly Trait[] = [
     description: 'Promised little, and then did all of it and more.',
     modifiers: {},
     companyModifiers: { costMult: 0.997, growthMult: 1.15 },
+  },
+  // Blessings. Almost nobody ever meets one of these people, and they never say it themselves.
+  {
+    id: 'touch-of-midas',
+    kind: 'trait',
+    rarity: 'mythical',
+    theme: 'blessing',
+    roles: ['trader'],
+    name: 'Touch of Midas',
+    description: 'Blessed by the king himself. Everything turns to gold, which makes dinner difficult.',
+    modifiers: { bookLimitMult: 1.8, slipMult: 0.5, outputMult: 1.15, burnoutRateMult: 1.2 },
+  },
+  {
+    id: 'fortunas-favourite',
+    kind: 'trait',
+    rarity: 'mythical',
+    theme: 'blessing',
+    roles: OFFICE,
+    name: "Fortuna's favourite",
+    description: 'The goddess of luck looks after them. Finds money in every old coat.',
+    modifiers: { momentMult: 3, xpMult: 1.4 },
+  },
+  {
+    id: 'eyes-of-athena',
+    kind: 'trait',
+    rarity: 'mythical',
+    theme: 'blessing',
+    roles: ['analyst', 'riskOfficer', 'officeManager', 'hrManager'],
+    name: 'Eyes of Athena',
+    description: 'Blessed with wisdom, and followed home by an owl.',
+    modifiers: { outputMult: 1.3, burnoutRateMult: 0.85 },
+  },
+  {
+    id: 'fire-of-hephaestus',
+    kind: 'trait',
+    rarity: 'mythical',
+    theme: 'blessing',
+    roles: FACTORY,
+    name: 'Fire of Hephaestus',
+    description: 'The smith of the gods taught them. Machines hum when they walk by.',
+    modifiers: {},
+    factoryModifiers: { workMult: 1.05, growthMult: 1.2, buildTimeMult: 0.8 },
+  },
+  {
+    id: 'crown-of-croesus',
+    kind: 'trait',
+    rarity: 'mythical',
+    theme: 'blessing',
+    roles: ['ceo'],
+    name: 'Crown of Croesus',
+    description: 'Runs every company as if it had always been the richest in the land.',
+    modifiers: {},
+    companyModifiers: { growthMult: 1.4, costMult: 0.99, teamSkillMult: 1.15 },
   },
 ]
 

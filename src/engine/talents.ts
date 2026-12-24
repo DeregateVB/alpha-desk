@@ -17,7 +17,7 @@ import type { FactoryManager, FactoryState, GameModifiers, GameState, Talent, Ta
 import { decide, readCurve, type Option } from './decision'
 import { getMainCompany } from './factory'
 import { record } from './journal'
-import { getKeyPeople, MANAGER_SLOT } from './keyPeople'
+import { getKeyPeople, getKeyPotential, MANAGER_SLOT } from './keyPeople'
 import { forkRng, nextGaussian, nextUniform } from './rng'
 import { canDo } from './staffTasks'
 import { onlyOn } from './switches'
@@ -49,6 +49,7 @@ function getUsualWage(slot: string, skill: number): number {
 /** Someone who learned here, and asks for less than others with their skill. */
 export const createTalent = (person: Omit<Talent, 'salaryAnnual' | 'traits'>): Talent => ({
   ...person,
+  potential: getKeyPotential(person),
   salaryAnnual: Math.round((getUsualWage(person.slot, person.skill) * TALENT_WAGE) / 1_000) * 1_000,
 })
 

@@ -408,7 +408,7 @@ export interface StartupCustomer {
 }
 
 /** Static registry entry: what helpers of one kind have in common. */
-export interface HelperType extends Omit<StartupHelper, 'name' | 'skill'> {
+export interface HelperType extends Omit<StartupHelper, 'name' | 'skill' | 'potential'> {
   /** The lowest and the highest that someone starts with. */
   skill: readonly [number, number]
 }
@@ -425,6 +425,8 @@ export interface StartupHelper {
   share: number
   /** How fast they learn. 1 = usual. */
   learning?: number
+  /** Null: no limit, as for people from older saves. */
+  potential: StaffPotential | null
 }
 
 export interface StartupOrder {
@@ -757,6 +759,8 @@ export interface FactoryManager {
   salaryAnnual: number
   /** Ids of what they were born with. Missing: it follows from their id. */
   traits?: readonly string[]
+  /** Missing: it follows from their id. Null: no limit, as for people from older saves. */
+  potential?: StaffPotential | null
 }
 
 /** Something that the player can ask people for. See `src/data/wishes.ts`. */
@@ -1256,6 +1260,7 @@ export type JournalKind =
   | 'left'
   | 'starRecruit'
   | 'talentShown'
+  | 'gemShown'
   | 'talentFound'
   | 'flawShown'
   | 'levelUp'
@@ -1579,7 +1584,7 @@ export type AbilityId = 'secondOrder' | 'onTheWire' | 'helpingHands' | 'overreac
 export type Rarity = 'common' | 'uncommon' | 'rare' | 'epic' | 'legendary' | 'mythical'
 
 /** From worst to best. `TRAIT_RARITIES` says what each means. */
-export type TraitRarity = 'flaw' | Extract<Rarity, 'common' | 'rare' | 'legendary'>
+export type TraitRarity = 'flaw' | Extract<Rarity, 'common' | 'rare' | 'legendary' | 'mythical'>
 
 /** Static registry entry: something a person is born with. */
 export interface Trait extends Perk {
@@ -2255,8 +2260,10 @@ export interface SeatPair {
 export interface InsightState {
   /** Days that the player knows each person for, by their id. */
   days: Readonly<Record<string, number>>
-  /** What somebody last thought of what a person does not say. */
-  opinions: Readonly<Record<string, { by: string; worth: number }>>
+  /** The same for how far they can grow, which takes much longer. */
+  watched: Readonly<Record<string, number>>
+  /** What somebody last thought of what a person does not say, and of how far they can grow. */
+  opinions: Readonly<Record<string, { by: string; worth: number; limit?: number }>>
   /** Own random numbers, so that talks never change the market. */
   rngState: number
 }

@@ -18,6 +18,8 @@ import {
   TICKS_PER_DAY,
   TICKS_PER_SECOND,
 } from '../data/config'
+import { getSkillRank } from '../data/skillRanks'
+import { POTENTIAL_RANKS, type PotentialRank } from '../data/potentialRanks'
 import { ITEMS_BY_ID } from '../data/items'
 import { EQUIPMENT } from '../data/equipment'
 import { OFFICE_TIERS } from '../data/offices'
@@ -100,7 +102,7 @@ import { getKnownFields, type KnownField } from './knowledge'
 import { getSalary } from './person'
 import { getFreeHolding, getPositions } from './positions'
 import { asKnown, getHrManager, getInsight, getInsightShare } from './insight'
-import { getPotentialGuess, type PotentialGuess } from './potential'
+import { getPotentialGuess, getPotentialRank, getPotentialShare, type PotentialGuess } from './potential'
 import { getJobSeekers } from './recruits'
 import { getRescueDebt, getRescueOffer, type RescueOffer } from './rescue'
 import { canFindLine, findLine } from './skillLines'
@@ -116,7 +118,7 @@ import {
   hasLearned,
 } from './skillTree'
 import { getCoursesView, type CoursesView } from './courses'
-import { getBreakAt, isWorking } from './staffMember'
+import { getBreakAt, getEffectiveness, isWorking } from './staffMember'
 import { getAvailableShares, getFloat } from './supply'
 import { maxAffordableShares } from './trading'
 import { getOfficeManager } from './housekeeping'
@@ -339,7 +341,7 @@ export interface CandidateView {
   skills: SkillView[]
   traits: TraitsView
   /** Null for someone without a limit of their own. */
-  potential: PotentialGuess | null
+  potential: PotentialView | null
   /** Market days until they take another job. Null if they never do. */
   leavesInDays: number | null
   hireCost: number
@@ -362,12 +364,14 @@ export interface StaffView {
   spriteState: SpriteStateKey
   status: StaffStatus
   level: number
+  /** What somebody with this skill is called. */
+  rank: string
   /** Progress to the next level, 0 to 1. Null at the top level. */
   xpShare: number | null
   growth: GrowthView
   skills: SkillView[]
   traits: TraitsView
-  potential: PotentialGuess | null
+  potential: PotentialView | null
   morale: number
   burnout: number
   burnoutWarning: boolean
@@ -751,7 +755,7 @@ function getCandidateView(
     spriteId: archetype?.spriteId ?? '',
     skills: getSkillViews(candidate),
     traits: getTraitsView(state, candidate),
-    potential: getPotentialGuess(candidate, getInsightShare(state, candidate.id)),
+    potential: getPotentialView(state, candidate.id, candidate),
     hireCost: candidate.hireCost,
     salaryPerMinute: getSalary({ ...candidate, perks: [] }),
     canHire: blockedReason === null,
@@ -905,6 +909,42 @@ function getOpinionText(state: GameState, id: string): string | null {
   return `${by} thinks there is nothing special left to find.`
 }
 
+/** How far someone can grow, as far as the player can tell. */
+export interface PotentialView extends PotentialGuess {
+  /** The ranks that are still possible, the lowest first. */
+  ranks: PotentialRank[]
+  /** What somebody who knows people says. They can be wrong. */
+  opinion: { by: string; rank: PotentialRank } | null
+}
+
+/** What somebody with this skill is called in their job. */
+const getRankName = (member: StaffMember): string =>
+  member.role === 'trader' ? getTraderStyle(member).name : getSkillRank(getEffectiveness(member) * MAX_SKILL).name
+
+export function getPotentialView(
+  state: GameState,
+  id: string,
+  person: Parameters<typeof getPotentialGuess>[0],
+): PotentialView | null {
+  const guess = getPotentialGuess(person, getPotentialShare(state, id))
+  if (!guess) return null
+  const { low, high, reached } = guess
+  const ranks = POTENTIAL_RANKS.slice(
+    POTENTIAL_RANKS.indexOf(getPotentialRank(low)),
+    POTENTIAL_RANKS.indexOf(getPotentialRank(high)) + 1,
+  )
+  const opinion = state.insight.opinions[id]
+  // Nobody insists on what everyone can see is wrong.
+  const said = opinion?.limit !== undefined && ranks.length > 1 ? Math.min(high, Math.max(low, opinion.limit)) : null
+  return {
+    low,
+    high,
+    reached,
+    ranks,
+    opinion: opinion && said !== null ? { by: opinion.by, rank: getPotentialRank(said) } : null,
+  }
+}
+
 export const getTraitsView = (state: GameState, person: Born): TraitsView => ({
   traits: getTraitViews(person, getInsight(state, person.id)),
   // Whoever has no traits, such as the team of a CEO, has no secrets.
@@ -1023,11 +1063,12 @@ function getStaffView(state: GameState, member: StaffMember): StaffView {
     spriteState,
     status,
     level: member.level,
+    rank: getRankName(member),
     xpShare: member.level < MAX_STAFF_LEVEL ? member.xp / getXpToNextLevel(member.level) : null,
     growth: getGrowthView(state, shown),
     skills: getSkillViews(member),
     traits: getTraitsView(state, member),
-    potential: getPotentialGuess(member, getInsightShare(state, member.id)),
+    potential: getPotentialView(state, member.id, member),
     morale: member.morale,
     burnout: member.burnout,
     burnoutWarning,

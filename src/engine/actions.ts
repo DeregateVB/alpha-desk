@@ -1124,9 +1124,9 @@ export function openFirstHall(state: GameState): ActionResult {
 
   const people = startup.people
     .toSorted((a, b) => b.skill - a.skill)
-    .flatMap(({ id, name, skill }, index) => {
+    .flatMap(({ id, name, skill, potential }, index) => {
       const slot = FIRST_JOBS[index]
-      return slot ? [createTalent({ id, name, skill: Math.round(skill), slot, foundBy: '' })] : []
+      return slot ? [createTalent({ id, name, skill: Math.round(skill), potential, slot, foundBy: '' })] : []
     })
   const { [startup.accountId]: _old, ...accounts } = founded.state.accounts
   const { factory } = main
