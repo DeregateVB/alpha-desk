@@ -1,6 +1,7 @@
 import {
   formatArea,
   formatDays,
+  formatMinuteRate,
   formatPercent,
   formatRate,
   formatShareRate,
@@ -38,6 +39,10 @@ import {
   SHIFT_COST,
   SIDE_JOB_SKILL,
   SPOT_FREIGHT_PRICE,
+  STARTUP_DEPOSIT_LOAN,
+  STARTUP_MATERIALS,
+  STARTUP_POOR_PAY,
+  STARTUP_SKILL_SPEED,
   TAKEOVER_PREMIUM,
   TALENT_PICKS,
   TALENT_ROOM,
@@ -62,11 +67,13 @@ import { REGIONS } from '../data/regions'
 import { SITE_TIERS } from '../data/sites'
 import { SITE_UPGRADES } from '../data/siteUpgrades'
 import { HANDLED_GROWTH, LEADERSHIP, MONEY_WELL_SPENT, RESEARCH_SPEED, SHIFT_OUTPUT, SUPPLY_SAVING, VISIT_SKILL } from '../data/skillCurves'
+import { HELPER_TYPES, STARTUP_CUSTOMERS, STARTUP_PLACES, STARTUP_TOOLS } from '../data/startup'
 import { WISHES } from '../data/wishes'
 import { WORKER_TIERS } from '../data/workers'
 import { getMoodNotes } from '../engine/conditions'
 import { getGoodName } from '../engine/goods'
 import { yearlyToGrowth } from '../engine/realTime'
+import { getDeposit } from '../engine/startup'
 import { onlyOn, type SwitchKind } from '../engine/switches'
 import { atSkills, percent } from './text'
 import type { Topic } from './types'
@@ -91,7 +98,7 @@ export const COMPANY = {
   ownCompany: {
     title: 'Your own company',
     needs: 'feature:ownCompany',
-    short: 'It makes and sells goods, with its own money and a loan from the bank. Your trading firm is not touched.',
+    short: 'It makes and sells goods, from a garage to a world company, with its own money. Your trading firm is not touched.',
     more: [
       'You get permits, build sites, buy lines and pick the people. They decide about workers, trucks and the pace of the lines.',
       'You can start again at any time by closing it.',
@@ -102,11 +109,74 @@ export const COMPANY = {
     ],
     list: describe('What it can make', INDUSTRIES, 'industry'),
     tab: 'factory',
-    related: ['orders', 'sites', 'plantTeam', 'loan'],
+    related: ['startup', 'orders', 'sites', 'plantTeam', 'loan'],
+  },
+  startup: {
+    title: 'Garage and workshop',
+    needs: 'feature:startup',
+    short: 'Your company starts at home, with a little saved money and one helper. Everyone picks and finishes orders by themselves.',
+    more: [
+      'You decide whom you work for, what to buy and who joins. After the garage comes a rented workshop, and then the first hall.',
+      'The hall is the factory: the bank lends you money, your savings and your name come along, and the people from the workshop can take jobs there. They ask for less than others.',
+      'Nothing here can go wrong for good. Nobody gets a wage that you owe, and the rent only takes what is there.',
+    ],
+    sums: [
+      'You earn from whatever is smaller: what your people can make, or what customers want. So look at both before you buy something.',
+      `Material costs ${percent(STARTUP_MATERIALS)} of the price, less for a product with a better margin. Then the helper keeps a share, and the rest is yours.`,
+      `Before it lends for a hall, the bank wants to see savings of ${formatWholeMoney(getDeposit({ foundingLoan: STARTUP_DEPOSIT_LOAN }))} for a loan of ${formatWholeMoney(STARTUP_DEPOSIT_LOAN)}. Four times the loan takes twice the savings.`,
+    ],
+    list: {
+      title: 'Places',
+      entries: () =>
+        STARTUP_PLACES.map(({ name, description, cost, rentPerMinute, hands }) => ({
+          name,
+          text: `${description} Room for ${hands.length} people.${cost > 0 ? ` Moving costs ${formatWholeMoney(cost)}, and the rent is ${formatMinuteRate(rentPerMinute)} ${PER_LONG}.` : ''}`,
+        })),
+    },
+    tab: 'factory',
+    related: ['startupPeople', 'startupCustomers', 'startupTools', 'ownCompany'],
+  },
+  startupPeople: {
+    title: 'Helpers in the workshop',
+    needs: 'feature:startup',
+    short: 'They pick an order, finish it and take the next one. Each keeps a share of the price instead of a wage.',
+    more: ['Every game has other people. With each order they get better, quickly at first. More skill means faster and better work, and a better eye for good orders.'],
+    sums: [
+      `At skill 99 someone works ${percent(STARTUP_SKILL_SPEED)} faster than a beginner.`,
+      `Work that is not good enough still brings ${percent(STARTUP_POOR_PAY)} of the price, but nobody talks about it.`,
+    ],
+    list: {
+      title: 'Who could help',
+      entries: () => HELPER_TYPES.map(({ id, story }) => ({ name: id.charAt(0).toUpperCase() + id.slice(1), text: story })),
+    },
+    tab: 'factory',
+    related: ['startup'],
+  },
+  startupCustomers: {
+    title: 'Customers of the workshop',
+    needs: 'feature:startup',
+    short: 'Choose whom you work for. Some order a lot, some pay well, and some look very closely. You can change it at any time.',
+    sums: [
+      'Good work gets around: each good order makes you known to a part of those who do not know you yet.',
+      'With too few customers, those who order more pay off. With too many, those who pay more do, if your work is good enough for them.',
+      'After a move old customers stay, but there are many more people around who do not know you yet.',
+    ],
+    list: describe('Who buys', STARTUP_CUSTOMERS),
+    tab: 'factory',
+    related: ['startup'],
+  },
+  startupTools: {
+    title: 'Tools of the workshop',
+    needs: 'feature:startup',
+    short: 'Each is bought once. Some make everyone faster, some make the work better, and some bring customers.',
+    sums: ['Several of the same kind add up: +50% and +50% make +100%.'],
+    list: describe('What there is', STARTUP_TOOLS),
+    tab: 'factory',
+    related: ['startup'],
   },
   loan: {
     title: 'Loan of the company',
-    short: 'The bank pays for the start. What the company cannot pay is added to the loan, so it never just stops.',
+    short: 'The bank pays for the first hall. What the company cannot pay is added to the loan, so it never just stops.',
     sums: [`The interest is ${formatShareRate(LOAN_INTEREST_ANNUAL)} ${PER_LONG}.`],
     tab: 'factory',
     related: ['ownCompany'],

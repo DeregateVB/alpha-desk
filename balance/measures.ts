@@ -10,7 +10,7 @@ import { getFundWorth, getUnitPrice } from '../src/engine/fund'
 import { getMarket } from '../src/engine/listings'
 import { getOfficeTier } from '../src/engine/office'
 import { getRescueDebt } from '../src/engine/rescue'
-import { count, dollars, percent, years } from './format'
+import { count, dollars, percent, playMinutes, years } from './format'
 import { mean } from './statistics'
 import type { Measure } from './types'
 import { getAccount } from '../src/engine/accounts'
@@ -20,6 +20,7 @@ import { canDo } from '../src/engine/staffTasks'
 import { getPersonModifiers } from '../src/engine/person'
 import { getSkillLimit } from '../src/engine/potential'
 import { getSaleValue, getSubsidiaries } from '../src/engine/subsidiaries'
+import { getNextPlace } from '../src/engine/startup'
 import { getAccountWorth } from '../src/engine/worth'
 
 /** What can be measured. Add one here, then list it in a scenario. */
@@ -296,6 +297,16 @@ export const reachStage = (stageId: string): Measure =>
   reach(stageId, FIRM_STAGES.find(({ id }) => id === stageId)?.name ?? stageId, (state) =>
     hasStage(state, stageId),
   )
+
+/** In real time, how long the first steps of the own company take. */
+export const minutesToWorkshop: Measure = {
+  ...reach('workshop', 'Rented workshop after', ({ startup }) => startup === null || getNextPlace(startup) === null),
+  format: playMinutes,
+}
+export const minutesToHall: Measure = {
+  ...reach('hall', 'First hall after', (state) => getMainCompany(state) !== null),
+  format: playMinutes,
+}
 
 export const factoryProfit: Measure = {
   id: 'factoryProfit',

@@ -27,6 +27,7 @@ import { EQUIPMENT_BY_ID } from '../data/equipment'
 import { FIRM_MILESTONES, FIRM_STAGES } from '../data/firmStages'
 import { GOODS_BY_ID } from '../data/goods'
 import { INDUSTRIES, INDUSTRIES_BY_ID } from '../data/industries'
+import { STARTUP_CUSTOMERS, STARTUP_PLACES, STARTUP_TOOLS } from '../data/startup'
 import { OFFICE_TIERS } from '../data/offices'
 import { PERKS_BY_ID } from '../data/perks'
 import { PROOFS } from '../data/proof'
@@ -137,6 +138,10 @@ import type {
   StaffPotential,
   StaffRole,
   StaffSkills,
+  StartupOrder,
+  StartupPerson,
+  StartupResult,
+  StartupState,
   TradeStop,
   Stake,
   StockListing,
@@ -157,7 +162,7 @@ import { createBrand } from './brand'
 import { DEPARTMENTS } from './departments'
 import { cleanLessons } from './experience'
 import { getEventDefinition, isValidTarget } from './events'
-import { createFactory } from './factory'
+import { createFactory, getBranches } from './factory'
 import { CEO_ROLE } from './management'
 import { cleanItems, FEAT_IDS } from './items'
 import { MANAGER_SLOT } from './keyPeople'
@@ -1837,6 +1842,66 @@ function hydrateClients(
   }
 }
 
+/** Null without its money, its industry or anybody who works there. */
+function hydrateStartup(raw: unknown, accounts: Accounts): StartupState | null {
+  const saved = toRecord(raw)
+  const industry = INDUSTRIES_BY_ID.get(String(saved.industryId))
+  const accountId = String(saved.accountId)
+  const toText = (value: unknown) => (typeof value === 'string' ? value : '')
+  const people = (Array.isArray(saved.people) ? saved.people : []).flatMap((entry): StartupPerson[] => {
+    const { id, name, skill, speed, care, share, learning, order, done } = toRecord(entry)
+    if (typeof id !== 'string' || typeof name !== 'string') return []
+    return [
+      complete<StartupPerson>({
+        id,
+        name,
+        skill: Math.min(MAX_SKILL, toNumber(skill, MIN_SKILL, MIN_SKILL)),
+        speed: toNumber(speed, 1, 0.1),
+        care: toNumber(care, 0),
+        share: toShare(share, 0.3),
+        learning: learning === undefined ? undefined : toNumber(learning, 1, 0),
+        order: isRecord(order)
+          ? complete<StartupOrder>({
+              customer: toText(order.customer),
+              item: toText(order.item),
+              price: toNumber(order.price, 0, 0),
+              chance: toShare(order.chance, 0.5),
+              startTick: toNumber(order.startTick, 0, 0),
+              readyTick: toNumber(order.readyTick, 0, 0),
+              nextTick: toNumber(order.nextTick, 0, 0),
+              isPaid: order.isPaid === true,
+            })
+          : null,
+        done: toNumber(done, 0, 0),
+      }),
+    ]
+  })
+  if (!industry || people.length === 0 || !Object.hasOwn(accounts, accountId)) return null
+  const branches = getBranches(industry)
+  return complete<StartupState>({
+    accountId,
+    name: toText(saved.name),
+    industryId: industry.id,
+    productId: (branches.find(({ goodId }) => goodId === saved.productId) ?? branches[0]).goodId,
+    placeId: (STARTUP_PLACES.find(({ id }) => id === saved.placeId) ?? STARTUP_PLACES[0]).id,
+    customerId: (STARTUP_CUSTOMERS.find(({ id }) => id === saved.customerId) ?? STARTUP_CUSTOMERS[0]).id,
+    toolIds: STARTUP_TOOLS.filter(({ id }) => Array.isArray(saved.toolIds) && saved.toolIds.includes(id)).map(({ id }) => id),
+    people,
+    known: toShare(saved.known, 0),
+    rngState: toNumber(saved.rngState, 1, 0) >>> 0,
+    results: (Array.isArray(saved.results) ? saved.results : []).filter(isRecord).map((entry) =>
+      complete<StartupResult>({
+        tick: toNumber(entry.tick, 0, 0),
+        personName: toText(entry.personName),
+        customer: toText(entry.customer),
+        item: toText(entry.item),
+        isGood: entry.isGood === true,
+        profit: toNumber(entry.profit, 0, 0),
+      }),
+    ),
+  })
+}
+
 /** Closes accounts of clients whose job is gone, and brings their traders back to the firm. */
 function returnFromClients(state: GameState): GameState {
   const running = new Set(state.clients.jobs.map(({ accountId }) => accountId))
@@ -1882,6 +1947,8 @@ function hydrate(save: RawRecord): GameState {
     saveVersion: SAVE_VERSION,
     tick,
     rngState: toNumber(save.rngState, defaults.rngState) >>> 0,
+    // Older saves get one now, and keep it from then on.
+    seed: toNumber(save.seed, toNumber(save.rngState, defaults.seed)) >>> 0,
     speed: DEV_GAME_SPEEDS.includes(save.speed as GameSpeed) ? (save.speed as GameSpeed) : defaults.speed,
     listings,
     assets,
@@ -1914,6 +1981,7 @@ function hydrate(save: RawRecord): GameState {
     afk: hydrateAfk(save.afk),
     firmPath: hydrateFirmPath(save.firmPath),
     clients: hydrateClients(save.clients, tick, defaults.clients, accounts, staff, market),
+    startup: hydrateStartup(save.startup, accounts),
   })
   const full = { ...state, briefing: hydrateBriefing(save.briefing, state) }
   const settled = returnFromClients(full)

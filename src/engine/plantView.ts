@@ -162,7 +162,9 @@ export function viewSeat(
     candidates: [
       ...getTalents(factory, slot).map((talent) => ({
         ...viewCandidate(state, talent, getSlotRole(slot), person, cash),
-        note: `A talent from your workers, found by ${talent.foundBy}`,
+        note: talent.foundBy
+          ? `A talent from your workers, found by ${talent.foundBy}`
+          : 'Has been with you since the workshop',
       })),
       ...getKeyCandidates(state, slot, site?.id).map((candidate) =>
         viewCandidate(state, candidate, getSlotRole(slot), person, cash),

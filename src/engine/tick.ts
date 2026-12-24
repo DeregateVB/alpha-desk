@@ -34,6 +34,7 @@ import { runRegions } from './regionStage'
 import { repayRescue } from './rescue'
 import { planResearch } from './research'
 import { runSeating } from './seatingStage'
+import { runStartup } from './startupStage'
 import { runScouting } from './scouting'
 import { runSubsidiaries } from './subsidiaries'
 import { processStaff } from './staff'
@@ -65,6 +66,7 @@ const STAGES: readonly TickStage[] = [
   runSubsidiaries,
   partOf('groupVisits', runGroupVisits),
   partOf('ownCompany', runFactories),
+  partOf('startup', runStartup),
   partOf('savings', runSavings),
   partOf('bigOrders', runBigOrders),
   findTalents,

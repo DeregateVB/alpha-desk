@@ -170,6 +170,7 @@ const HIGHLIGHT_KINDS: readonly {
   { kind: 'clientLeft', world: 'firm', read: ({ label }) => ({ text: `A client was not happy: ${label}`, tone: 'down' }) },
   { kind: 'clientPaid', world: 'firm', read: ({ label }) => ({ text: `A client paid: ${label}`, tone: 'up' }) },
   { kind: 'milestone', world: 'firm', read: ({ label }) => ({ text: `Milestone: ${label}`, tone: 'up' }) },
+  { kind: 'startupMoved', world: 'company', read: ({ label }) => ({ text: label, tone: 'up' }) },
   { kind: 'permitGranted', world: 'company', read: ({ label }) => ({ text: label, tone: 'up' }) },
   { kind: 'siteBuilt', world: 'company', read: ({ label }) => ({ text: label, tone: 'up' }) },
   { kind: 'leaderHired', world: 'company', read: ({ label }) => ({ text: label, tone: 'up' }) },

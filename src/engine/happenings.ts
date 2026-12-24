@@ -73,7 +73,23 @@ const costTricks: HappeningSource = (state, sinceTick) =>
     }),
   )
 
-const HAPPENING_SOURCES: readonly HappeningSource[] = [closedTrades, bigOrders, costTricks]
+const workshopOrders: HappeningSource = (state, sinceTick) =>
+  (state.startup?.results ?? []).flatMap(({ tick, personName, item, customer, profit }): Happening[] =>
+    tick < sinceTick
+      ? []
+      : [
+          {
+            key: `workshop:${tick}:${personName}`,
+            tick,
+            text: `${personName} finished ${item} for ${customer}`,
+            money: profit,
+            parts: [],
+            tab: 'factory',
+          },
+        ],
+  )
+
+const HAPPENING_SOURCES: readonly HappeningSource[] = [closedTrades, bigOrders, costTricks, workshopOrders]
 
 /** The one in this world that mattered most lately, so that the line can be read before it changes. */
 export function getHappening(state: GameState, world: WorldId): Happening | null {

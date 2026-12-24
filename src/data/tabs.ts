@@ -29,6 +29,8 @@ interface TabDefinition {
   worlds: readonly WorldId[]
   /** Hidden while this is switched off. */
   feature?: FeatureId
+  /** Hidden until the player's company has its first factory. */
+  needsFactory?: true
 }
 
 const FIRM = ['firm'] as const
@@ -44,10 +46,10 @@ export const TABS = [
   { id: 'staff', label: 'Staff', worlds: FIRM },
   { id: 'automation', label: 'Automation', worlds: FIRM, feature: 'automation' },
   { id: 'office', label: 'Office & Gear', worlds: FIRM },
-  { id: 'factory', label: 'Factory', worlds: COMPANY, feature: 'ownCompany' },
-  { id: 'team', label: 'Staff', worlds: COMPANY, feature: 'ownCompany' },
-  { id: 'subsidiaries', label: 'Subsidiaries', worlds: COMPANY, feature: 'subsidiaries' },
-  { id: 'materials', label: 'Materials', worlds: COMPANY, feature: 'materials' },
+  { id: 'factory', label: 'Production', worlds: COMPANY, feature: 'ownCompany' },
+  { id: 'team', label: 'Staff', worlds: COMPANY, feature: 'ownCompany', needsFactory: true },
+  { id: 'subsidiaries', label: 'Subsidiaries', worlds: COMPANY, feature: 'subsidiaries', needsFactory: true },
+  { id: 'materials', label: 'Materials', worlds: COMPANY, feature: 'materials', needsFactory: true },
   { id: 'companies', label: 'Companies', worlds: EVERYWHERE },
   { id: 'news', label: 'News', worlds: EVERYWHERE },
   { id: 'wiki', label: 'Wiki', worlds: EVERYWHERE },

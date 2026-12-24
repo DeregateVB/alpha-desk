@@ -46,6 +46,12 @@ function getUsualWage(slot: string, skill: number): number {
   return readCurve(models.map((model): [number, number] => [model.skill, model.salaryAnnual]), skill)
 }
 
+/** Someone who learned here, and asks for less than others with their skill. */
+export const createTalent = (person: Omit<Talent, 'salaryAnnual' | 'traits'>): Talent => ({
+  ...person,
+  salaryAnnual: Math.round((getUsualWage(person.slot, person.skill) * TALENT_WAGE) / 1_000) * 1_000,
+})
+
 /** Those who wait for a job, the newest first. */
 export function getTalents(factory: FactoryState, slot: string): Talent[] {
   const employed = new Set(getKeyPeople(factory).map(({ id }) => id))
@@ -104,14 +110,13 @@ export function findTalents(state: GameState, _dt: number, _mods: GameModifiers)
     const skill = Math.round(Math.min(TALENT_SKILL_MEAN * 2, Math.max(1, TALENT_SKILL_MEAN + TALENT_SKILL_SPREAD * luck.value)))
     const first = FIRST_NAMES[Math.floor(roll() * FIRST_NAMES.length)]
     const last = LAST_NAMES[Math.floor(roll() * LAST_NAMES.length)]
-    const talent: Talent = {
+    const talent = createTalent({
       id: `talent-${state.tick}-${index}`,
       name: `${first} ${last}`,
       skill,
-      salaryAnnual: Math.round((getUsualWage(job.slot, skill) * TALENT_WAGE) / 1_000) * 1_000,
       slot: job.slot,
       foundBy: officer.name,
-    }
+    })
     return { choice: talent, value: getPromise(talent, job.slot), scale: TALENT_SKILL_MEAN }
   })
   const { picked, rngState: after } = decide(rngState, options, officer.skill)

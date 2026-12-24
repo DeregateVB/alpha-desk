@@ -1,6 +1,7 @@
 import { BRIEFING_MIN_DAYS, TICKS_PER_DAY } from '../data/config'
 import type { WorldId } from '../data/tabs'
 import type { BriefingLook, BriefingState, GameState, StaffMember } from '../types/game'
+import { getAccount } from './accounts'
 import { getResults } from './company'
 import { getMainCompany } from './factory'
 import { getUnitPrice } from './fund'
@@ -44,6 +45,12 @@ export const FIGURES: Readonly<Record<string, BriefingFigure>> = {
       const main = getMainCompany(state)
       return main && getResults(state, main.company).profitAnnual
     },
+  },
+  startup: {
+    label: 'My company, cash',
+    world: 'company',
+    kind: 'money',
+    read: (state) => (state.startup ? (getAccount(state, state.startup.accountId)?.cash ?? 0) : null),
   },
   fund: {
     label: 'My fund, return',

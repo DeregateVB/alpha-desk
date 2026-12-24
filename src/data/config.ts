@@ -888,3 +888,38 @@ export const CLIENT_RESULTS_KEPT = 12
 
 /** What a hedge fund is called if the player picks no name. */
 export const USUAL_FUND_NAME = 'My hedge fund'
+
+// The small beginning of the player's company. Its places, tools and people are in `startup.ts`.
+export const STARTUP_CASH = 2_500
+/** What one person at usual speed makes per minute in the garage, in dollars at usual prices. */
+export const STARTUP_OUTPUT = 480
+/** Share of those in reach who know the company on its first day in a place. */
+export const STARTUP_KNOWN = 0.12
+/** How long one order takes, at least and at most. */
+export const STARTUP_ORDER_DAYS: readonly [number, number] = [lasts('short', 0.3), lasts('short', 1.3)]
+/** How many customers ask at the same time, and how far their prices and wishes are apart. */
+export const STARTUP_OFFERS = 3
+export const STARTUP_PRICE_SPREAD = 0.2
+export const STARTUP_STANDARD_SPREAD = 8
+/** How much skill makes the difference between hardly ever and nearly always good enough. */
+export const STARTUP_STANDARD_SCALE = 9
+/** What is paid for work that is not good enough. */
+export const STARTUP_POOR_PAY = 0.35
+/** Work of someone at skill 99, compared with someone at 1. */
+export const STARTUP_SKILL_SPEED = 1
+/** Skill for each finished order of a beginner, and where practice alone stops helping. */
+export const STARTUP_SKILL_GAIN = 0.45
+export const STARTUP_SKILL_LIMIT = 60
+/** Part of the price that material costs in a business without any margin. A better margin lowers it. */
+export const STARTUP_MATERIALS = 0.45
+/** What the bank wants to see before it pays for a hall, for a loan of `STARTUP_DEPOSIT_LOAN`. Grows with its root. */
+export const STARTUP_DEPOSIT = 150_000
+export const STARTUP_DEPOSIT_LOAN = 900_000
+export const STARTUP_RESULTS_KEPT = 8
+/** How much higher the first level of the brand is if everyone around knew the company. 0.4 = 40%. */
+export const STARTUP_NAME_HEAD_START = 0.4
+/** How many people offer their help at the same time. */
+export const HELPERS_AT_ONCE = 3
+/** How far speed, share and care of one helper are from others of their kind. */
+export const HELPER_SPREAD = 0.1
+export const HELPER_CARE_SPREAD = 2
