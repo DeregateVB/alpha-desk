@@ -93,7 +93,8 @@ export const JOURNAL_LENGTH = 200
 export const BRIEFING_MIN_DAYS = 60
 /** How much a briefing says at most. */
 export const BRIEFING_HIGHLIGHTS = 4
-export const BRIEFING_DECISIONS = 3
+/** How many things that need the player are shown at once. */
+export const NEEDS_SHOWN = 5
 /** A trader who lost this share of the account since the last briefing is worth a decision. */
 export const BRIEFING_LOSS_SHARE = 0.01
 /** Burnout below which a resting person may as well work again. */

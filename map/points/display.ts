@@ -14,10 +14,11 @@ export const DISPLAY_POINTS: readonly MapPoint[] = [
   { no: '5.1.6', name: 'Less scrolling, on every screen', is: 'building', wish: true, text: 'A person fits on one or two screens instead of six. It uses the width of a small laptop or a big monitor, and still works on a phone.' },
   { no: '5.1.7', name: 'Subtabs', is: 'building', wish: true, text: 'Where a tab holds several things. All tabs of the trading firm have them, those of the company follow.' },
   { no: '5.1.8', name: 'List with details', is: 'building', wish: true, text: 'A short list, and everything about the one you pick beside it. People, clients, small companies, stocks and companies have it. The tabs of your own company follow.' },
-  { no: '5.1.9', name: 'Overview of each world', is: 'planned', wish: true, text: 'Everything important at one glance. A click leads to the right place.' },
+  { no: '5.1.9', topic: 'overview', is: 'game', wish: true, tab: 'overview', text: 'The first tab of each world. A press on a card leads to the right place, and what needs you comes first.' },
   { no: '5.1.10', name: 'Filters for candidates', is: 'game', wish: true, tab: 'staff', text: 'By kind of person, skill, potential and known perks. The game remembers what you picked.' },
   { no: '5.1.11', name: 'How a trader does for a client', is: 'game', wish: true, tab: 'firm', text: 'Where the result comes from, what helps and what hurts, best and worst trade, and where it leads.' },
   { no: '5.1.12', name: 'Long explanations fold away', is: 'building', wish: true, text: 'Open at first, and closed for good once you close them.' },
+  { no: '5.1.13', name: 'Overview of your company', is: 'game', wish: true, tab: 'group', text: 'Its first tab once it has a factory: orders, plants, staff, stock, brand and everything else that counts.' },
 
   { no: '5.2', name: 'Understanding the game', is: 'game', wish: true, topic: 'start' },
   { no: '5.2.1', name: 'Hints', is: 'game', wish: true, text: 'Point at a word, or tap it, and it is explained.' },

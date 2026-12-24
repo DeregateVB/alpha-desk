@@ -33,6 +33,8 @@ export interface TabDefinition {
   needsFactory?: true
   /** The subtabs in it, in the order of the screen. The first one is where it opens. */
   pages?: readonly PageDefinition[]
+  /** Shows everything of its world at a glance. Other tabs then keep only short lines of it. */
+  isOverview?: true
 }
 
 export interface PageDefinition {
@@ -50,6 +52,7 @@ const EVERYWHERE: readonly WorldId[] = WORLDS.map(({ id }) => id)
 
 /** In the order of the screen. The first tab of a world is the one it opens with. */
 export const TABS = [
+  { id: 'overview', label: 'Overview', worlds: FIRM, isOverview: true },
   {
     id: 'market',
     label: 'Market',
@@ -102,6 +105,7 @@ export const TABS = [
       { id: 'costs', label: 'Costs & bonuses' },
     ],
   },
+  { id: 'group', label: 'Overview', worlds: COMPANY, feature: 'ownCompany', needsFactory: true, isOverview: true },
   { id: 'factory', label: 'Production', worlds: COMPANY, feature: 'ownCompany' },
   { id: 'team', label: 'Staff', worlds: COMPANY, feature: 'ownCompany', needsFactory: true },
   { id: 'subsidiaries', label: 'Subsidiaries', worlds: COMPANY, feature: 'subsidiaries', needsFactory: true },

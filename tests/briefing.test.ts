@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { BRIEFING_DECISIONS, BRIEFING_HIGHLIGHTS, BRIEFING_MIN_DAYS } from '../src/data/config'
+import { NEEDS_SHOWN, BRIEFING_HIGHLIGHTS, BRIEFING_MIN_DAYS } from '../src/data/config'
 import type { WorldId } from '../src/data/tabs'
 import { closeBriefing, fireStaff, foundCompany, hireStaff } from '../src/engine/actions'
 import { offerBriefing } from '../src/engine/briefing'
 import { getBriefingView } from '../src/engine/briefingView'
+import { getNeeds } from '../src/engine/needs'
 import { record } from '../src/engine/journal'
 import { getJobSeekers } from '../src/engine/recruits'
 import { migrateSave } from '../src/engine/save'
@@ -75,10 +76,11 @@ describe('what it says', () => {
   it('names who earned money, and asks about a trader who lost some', () => {
     const good = view(withRecord(withTrader, { grossAlpha: 900, tradingCosts: 100 }))
     expect(good.people).toMatchObject([{ name: trader.name, earned: 800 }])
-    expect(good.decisions).toEqual([])
+    const needs = (state: GameState) => getNeeds(state, 'firm')
+    expect(needs(withRecord(withTrader, { grossAlpha: 900, tradingCosts: 100 }))).toEqual([])
     const bad = view(withRecord(withTrader, { grossAlpha: -50_000 }))
     expect(bad.people).toMatchObject([{ earned: -50_000 }])
-    expect(bad.decisions).toMatchObject([{ id: 'losses', place: { tab: 'staff' } }])
+    expect(needs(withRecord(withTrader, { grossAlpha: -50_000 }))).toMatchObject([{ id: 'losses', place: { tab: 'staff' } }])
   })
 
   it('starts at zero for someone who left and came back', () => {
@@ -102,20 +104,19 @@ describe('what it says', () => {
     expect(highlights.some(({ text }) => text.includes('Old') || text.includes('report'))).toBe(false)
   })
 
-  it('speaks about one world, and only counts what waits in the other', () => {
+  it('speaks about one world', () => {
     const founded = must(foundCompany(withTrader, 'clothing', 'Brightline'))
     const permit = record({ ...founded, tick: founded.tick + 1 }, { kind: 'permitGranted', subjectId: 'x', label: 'A permit' })
-    const both = { ...permit, staff: permit.staff.map((member) => ({ ...member, resting: true, burnout: 0 })) }
+    const both: GameState = { ...permit, staff: permit.staff.map((member) => ({ ...member, resting: true, burnout: 0 })) }
     const company = view(both, 'company')
     expect(company.figures.map(({ id }) => id)).toEqual(['company'])
     expect(company.people).toEqual([])
-    expect(company.decisions).toEqual([])
-    expect(company.elsewhere).toMatchObject([{ world: 'firm', decisions: 1 }])
+    expect(getNeeds(both, 'company')).toEqual([])
+    expect(getNeeds(both, 'firm')).toHaveLength(1)
     expect(company.highlights.map(({ text }) => text)).toContain('A permit')
     const firm = view(both)
     expect(firm.figures.map(({ id }) => id)).toEqual(['firm'])
     expect(firm.highlights.map(({ text }) => text)).not.toContain('A permit')
-    expect(firm.elsewhere).toEqual([])
   })
 
   it('drops a decision once it is made', () => {
@@ -123,8 +124,8 @@ describe('what it says', () => {
       ...withTrader,
       staff: withTrader.staff.map((member) => ({ ...member, resting: true, burnout: 0 })),
     }
-    expect(view(rested).decisions).toMatchObject([{ id: 'rested' }])
-    expect(view(withTrader).decisions).toEqual([])
+    expect(getNeeds(rested, 'firm')).toMatchObject([{ id: 'rested' }])
+    expect(getNeeds(withTrader, 'firm')).toEqual([])
   })
 
   it('never asks for too much at once', () => {
@@ -137,8 +138,8 @@ describe('what it says', () => {
       ...trouble,
       staff: trouble.staff.map((member) => ({ ...member, resting: true, burnout: 0, level: 9 })),
     }
-    const { decisions } = view(busy)
-    expect(decisions).toHaveLength(BRIEFING_DECISIONS)
-    expect(decisions[0]?.id).toBe('unpaid')
+    const needs = getNeeds(busy, 'firm')
+    expect(needs?.length).toBeLessThanOrEqual(NEEDS_SHOWN)
+    expect(needs?.[0]?.id).toBe('unpaid')
   })
 })

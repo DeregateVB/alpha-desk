@@ -4,6 +4,7 @@ import type { WorldId } from '../data/tabs'
 import { getOfferedSpeeds } from '../engine/devMode'
 import { getCompanyHud } from '../engine/factoryView'
 import { getStartupView } from '../engine/startupView'
+import { getNeeds } from '../engine/needs'
 import { getHudView } from '../engine/selectors'
 import { gameStore, type GameSnapshot } from '../engine/store'
 import type { TopicId } from '../help'
@@ -15,6 +16,7 @@ import { Menu } from './Menu'
 import { PAGE_WIDTH } from './layout'
 import { SaveWindow } from './SaveWindow'
 import { Term } from './Term'
+import { Waiting } from './Waiting'
 
 const BUTTON = 'rounded border border-line px-3 py-1.5 text-sm hover:bg-raised'
 
@@ -64,6 +66,7 @@ export function TopHud({ snapshot, worlds, world, onOpenWorld, onOpenWiki }: Top
                 }`}
               >
                 {label}
+                <Waiting count={id === world ? 0 : (getNeeds(state, id)?.length ?? 0)} note="Things that need you there" />
               </button>
             ))}
           </div>

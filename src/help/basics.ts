@@ -107,6 +107,23 @@ export const BASICS = {
     title: 'Briefing',
     short: 'What happened while you were gone, and what needs you now.',
     more: [`It opens when you come back after ${formatDays(BRIEFING_MIN_DAYS)} or more.`],
-    related: ['afk'],
+    related: ['afk', 'overview'],
+  },
+  overview: {
+    title: 'Overview',
+    short: 'The most important numbers of your firm or company at a glance. Press a card to go there.',
+    more: [
+      'It is the first tab of the trading firm, and of your company once it has a factory. The briefing and the savings list are there too.',
+      'You change nothing here. Every card leads to the tab where you can.',
+    ],
+    tab: 'overview',
+    related: ['needsYou', 'briefing', 'savings'],
+  },
+  needsYou: {
+    title: 'Needs you',
+    short: 'What waits for a decision of yours, the most urgent first. Press a line to go there.',
+    more: ['A line goes away by itself once it is done. Every other tab shows the first one.'],
+    tab: 'overview',
+    related: ['overview', 'briefing'],
   },
 } satisfies Record<string, Topic>

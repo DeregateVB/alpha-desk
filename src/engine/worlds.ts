@@ -1,4 +1,4 @@
-import { TABS, WORLDS, type PageDefinition, type PageId, type TabDefinition, type TabId, type WorldId } from '../data/tabs'
+import { TABS, WORLDS, type Destination, type PageDefinition, type PageId, type TabDefinition, type TabId, type WorldId } from '../data/tabs'
 import type { GameState } from '../types/game'
 import { getMainCompany } from './factory'
 import { isFeatureOn } from './switches'
@@ -22,7 +22,20 @@ export const getTabs = (worldId: WorldId, state: Pick<GameState, 'companies'>) =
       !('needsFactory' in tab && !getMainCompany(state)),
   )
 
+/** The tab that a world opens with. */
+export const getHome = (worldId: WorldId, state: Pick<GameState, 'companies'>): TabId =>
+  getTabs(worldId, state)[0]?.id ?? 'wiki'
+
+export const isOverview = (tabId: TabId): boolean => TABS.some((tab) => tab.id === tabId && 'isOverview' in tab)
+
 export const getTabLabel = (tabId: TabId): string => TABS.find(({ id }) => id === tabId)?.label ?? tabId
+
+/** The name of an exact place, for what sends the player there. */
+export function getPageLabel({ tab, page }: Destination): string {
+  const { pages = [] }: TabDefinition = TABS.find(({ id }) => id === tab) ?? TABS[0]
+  const name = pages.find(({ id }) => id === page)?.label
+  return name ? `${getTabLabel(tab)}, ${name}` : getTabLabel(tab)
+}
 
 interface Page<Tab extends TabId> extends PageDefinition {
   id: PageId<Tab>
@@ -34,6 +47,11 @@ export function getPages<Tab extends TabId>(tabId: Tab, worldId: WorldId): reado
   const pages = (tab?.pages ?? []) as readonly Page<Tab>[]
   return pages.filter((page) => isShown(page) && (page.worlds?.includes(worldId) ?? true))
 }
+
+/** Whether the player can go there now. A tab or subtab may be switched off, or not needed yet. */
+export const isPlaceThere = (state: Pick<GameState, 'companies'>, worldId: WorldId, { tab, page }: Destination): boolean =>
+  getTabs(worldId, state).some(({ id }) => id === tab) &&
+  (page === undefined || getPages(tab, worldId).some(({ id }) => id === page))
 
 /** The names of all tabs of all worlds that are there now. */
 export const getTabLabels = (): Partial<Record<TabId, string>> =>

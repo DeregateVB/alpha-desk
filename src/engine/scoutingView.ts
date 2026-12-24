@@ -84,18 +84,6 @@ export function getScoutingView(state: GameState): ScoutingView {
   }
 }
 
-/** The newest find, and how many wait for an answer. Cheap, because every tab shows it. */
-export function getLatestFind(
-  state: GameState,
-): { analystName: string; companyName: string; count: number } | null {
-  const { finds } = state.scouting
-  const latest = finds.at(-1)
-  const company = latest && state.companies[latest.companyId]
-  return company
-    ? { analystName: latest.analystName, companyName: company.name, count: finds.length }
-    : null
-}
-
 function readCompanies(state: GameState): Pick<ScoutingView, 'finds' | 'stakes'> {
   const readDemand = getDemand(state)
   const readBooks = (id: string): CompanyBooks | null => {
