@@ -1,13 +1,8 @@
 import { expect, test } from 'vitest'
 import { AWAY_SKILL } from '../src/data/config'
 import { KEY_POSTS } from '../src/data/keyPeople'
-import {
-  hireKeyPerson,
-  hireManager,
-  learnKeySkill,
-  moveKeyPerson,
-  type ActionResult,
-} from '../src/engine/actions'
+import { learnKeySkill, moveKeyPerson, type ActionResult } from '../src/engine/actions'
+import { hireKeyPerson, hireManager } from '../balance/grades'
 import { getKeyCandidates } from '../src/engine/candidates'
 import { getFactoryCosts, getMainCompany, getPlantLeadership } from '../src/engine/factory'
 import { getFactoryView } from '../src/engine/factoryView'
@@ -48,25 +43,31 @@ function start(plants = 2): GameState {
   const account = state.accounts[id]
   if (!account) throw new Error('No account')
   const rich = { ...state, accounts: { ...state.accounts, [id]: { ...account, cash: 1e8 } } }
+  const { team } = siteOf(state, 1)
   return withFactory(rich, (factory) => ({
     ...factory,
     sites: Array.from({ length: plants }, (_, i) => ({
       ...siteOf(state, 1),
       id: i + 1,
-      ...(i > 0 && { team: createTeam() }),
+      // What someone was born with is a matter of luck, and not what these tests are about.
+      team: i > 0 ? createTeam() : { ...team, manager: team.manager && { ...team.manager, traits: [] } },
     })),
   }))
 }
 
 test('people from the main plant look after the others, and worse the more there are', () => {
   const two = start(2)
-  expect(getPlantLead(main(two).factory, siteOf(two, 1))).toMatchObject({ how: 'job', skill: 70 })
-  expect(getPlantLead(main(two).factory, siteOf(two, 2))).toMatchObject({ how: 'away', skill: 70 * AWAY_SKILL })
+  const own = siteOf(two, 1).team.manager?.skill ?? NaN
+  expect(getPlantLead(main(two).factory, siteOf(two, 1))).toMatchObject({ how: 'job', skill: own })
+  expect(getPlantLead(main(two).factory, siteOf(two, 2))).toMatchObject({ how: 'away', skill: own * AWAY_SKILL })
   const four = start(4)
-  expect(getPlantLead(main(four).factory, siteOf(four, 2))?.skill).toBeLessThan(70 * AWAY_SKILL)
+  expect(getPlantLead(main(four).factory, siteOf(four, 2))?.skill).toBeLessThan(own * AWAY_SKILL)
   // A key person can work at a plant that is led from far away.
   const helped = unwrap(hireKeyPerson(two, 'floor', 'floor-mei', 2))
-  expect(getDutyHolder(main(helped).factory, siteOf(helped, 2), 'leadership')).toMatchObject({ how: 'job', skill: 90 })
+  expect(getDutyHolder(main(helped).factory, siteOf(helped, 2), 'leadership')).toMatchObject({
+    how: 'job',
+    skill: siteOf(helped, 2).team.keyPeople.floor?.skill,
+  })
   expect(getDutyHolder(main(helped).factory, siteOf(helped, 1), 'leadership')?.how).toBe('side')
 })
 

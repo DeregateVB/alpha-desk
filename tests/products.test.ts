@@ -7,12 +7,12 @@ import {
   applyForPermit,
   buyLines,
   foundCompany,
-  hireManager,
   buildSections,
   setSiteProduct,
   signContract,
   type ActionResult,
 } from '../src/engine/actions'
+import { hireManager } from '../balance/grades'
 import { getBranches, getLinesShare, getMainCompany } from '../src/engine/factory'
 import { getFactoryView } from '../src/engine/factoryView'
 import { getResults } from '../src/engine/company'

@@ -2048,6 +2048,7 @@ function hydrate(save: RawRecord): GameState {
     firmPath: hydrateFirmPath(save.firmPath),
     clients: hydrateClients(save.clients, tick, defaults.clients, accounts, staff, market),
     startup: hydrateStartup(save.startup, accounts),
+    hiddenRoads: Array.isArray(save.hiddenRoads) ? save.hiddenRoads.filter((id) => typeof id === 'string') : [],
   })
   const full = { ...state, briefing: hydrateBriefing(save.briefing, state) }
   const settled = returnFromClients(full)

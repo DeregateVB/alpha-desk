@@ -2,8 +2,8 @@ import { expect, test } from 'vitest'
 import { TICK_DT, TICKS_PER_DAY } from '../src/data/config'
 import { GOODS_BY_ID } from '../src/data/goods'
 import { INDUSTRIES } from '../src/data/industries'
-import { KEY_CANDIDATES, KEY_POSTS } from '../src/data/keyPeople'
-import { MANAGER_CANDIDATES } from '../src/data/managers'
+import { KEY_GRADES, KEY_POSTS } from '../src/data/keyPeople'
+import { MANAGER_GRADES } from '../src/data/managers'
 import { SITE_TIERS } from '../src/data/sites'
 import {
   applyForPermit,
@@ -11,8 +11,6 @@ import {
   closeOwnCompany,
   dismissKeyPerson,
   foundCompany,
-  hireKeyPerson,
-  hireManager,
   learnKeySkill,
   buildSections,
   repayLoan,
@@ -21,6 +19,7 @@ import {
   setKeySkillPlan,
   type ActionResult,
 } from '../src/engine/actions'
+import { hireKeyPerson, hireManager } from '../balance/grades'
 import { getResults } from '../src/engine/company'
 import { getBottleneck } from '../src/engine/companyEffects'
 import { DEPARTMENTS } from '../src/engine/departments'
@@ -29,7 +28,8 @@ import { runFactories } from '../src/engine/factoryStage'
 import { getFactoryView } from '../src/engine/factoryView'
 import { getFactoryCosts, getLeadership, getMainCompany } from '../src/engine/factory'
 import { getHandledGrowth } from '../src/engine/growth'
-import { changeKeyPerson, getFactoryModifiers, getKeyHireCost, getKeyPersonIn, MANAGER_SLOT } from '../src/engine/keyPeople'
+import { getKeyCandidates } from '../src/engine/candidates'
+import { changeKeyPerson, getFactoryModifiers, getKeyHireCost, getKeyPersonIn, getStartingSalary, MANAGER_SLOT } from '../src/engine/keyPeople'
 import { getModifiers } from '../src/engine/modifiers'
 import { getDutySkill } from '../src/engine/plants'
 import { migrateSave } from '../src/engine/save'
@@ -70,7 +70,7 @@ test('every industry has a good, and its loan pays for a site and a line', () =>
     expect(netMargin, id).toBeGreaterThan(0)
     expect(netMargin, id).toBeLessThan(1)
   }
-  const ids = [...INDUSTRIES, ...SITE_TIERS, ...MANAGER_CANDIDATES].map((entry) => entry.id)
+  const ids = [...INDUSTRIES, ...SITE_TIERS, ...MANAGER_GRADES].map((entry) => entry.id)
   expect(new Set(ids).size).toBe(ids.length)
 })
 
@@ -107,7 +107,7 @@ test('nothing is sold until a manager hires workers', () => {
   expect(getResults(idle, main(idle).company).revenueAnnual).toBe(0)
   expect(getBottleneck(main(idle).company)).toBe('workers')
 
-  const busy = runDays(unwrap(hireManager(build(), 'manager-greta')), 126)
+  const busy = runDays(unwrap(hireManager(build(), 'manager-greta')), 200)
   const { company } = main(busy)
   expect(countWorkers(company.workers ?? {})).toBeGreaterThan(5)
   expect(getResults(busy, company).profitAnnual).toBeGreaterThan(0)
@@ -166,10 +166,10 @@ test('every job has its own duties and people', () => {
   expect(new Set(duties).size).toBe(duties.length)
   const known = ['leadership', ...DEPARTMENTS.map(({ id }) => id)]
   for (const duty of duties) expect(known).toContain(duty)
-  const people = [...MANAGER_CANDIDATES, ...Object.values(KEY_CANDIDATES).flat()]
+  const people = [...MANAGER_GRADES, ...Object.values(KEY_GRADES).flat()]
   expect(new Set(people.map(({ id }) => id)).size).toBe(people.length)
-  for (const { id } of KEY_POSTS) expect(KEY_CANDIDATES[id]?.length, id).toBeGreaterThan(0)
-  for (const id of Object.keys(KEY_CANDIDATES)) expect(KEY_POSTS.some((post) => post.id === id)).toBe(true)
+  for (const { id } of KEY_POSTS) expect(KEY_GRADES[id]?.length, id).toBeGreaterThan(0)
+  for (const id of Object.keys(KEY_GRADES)) expect(KEY_POSTS.some((post) => post.id === id)).toBe(true)
 })
 
 test('a key person takes over from the manager, costs a wage, and can go again', () => {
@@ -180,13 +180,13 @@ test('a key person takes over from the manager, costs a wage, and can go again',
     getDutySkill(main(state).factory, duty) ?? NaN
   // Jobs on the side are done worse than the manager's own.
   expect(skillOf(alone, 'leadership')).toBeLessThan(50)
-  expect(skillOf(helped, 'leadership')).toBe(90)
+  expect(skillOf(helped, 'leadership')).toBe(main(helped).factory.sites[0]?.team.keyPeople.floor?.skill)
   expect(skillOf(helped, 'hiring')).toBe(skillOf(alone, 'hiring'))
   expect(getLeadership(main(helped).company)).toBeGreaterThan(getLeadership(main(alone).company))
-  expect(getFactoryCosts(main(helped).factory).keyPeople).toBe(550_000)
-  const mei = KEY_CANDIDATES.floor?.find(({ id }) => id === 'floor-mei')
-  if (!mei) throw new Error('No Mei')
-  expect(cashOf(helped)).toBeCloseTo(cashOf(alone) - getKeyHireCost(mei, 'floor'))
+  const best = getKeyCandidates(alone, 'floor').at(-1)
+  if (!best) throw new Error('Nobody for the floor')
+  expect(getFactoryCosts(main(helped).factory).keyPeople).toBeCloseTo(getStartingSalary(best, 'floor'))
+  expect(cashOf(helped)).toBeCloseTo(cashOf(alone) - getKeyHireCost(best, 'floor'))
 
   expect(hireKeyPerson(helped, 'floor', 'floor-mei').ok).toBe(false)
   expect(hireKeyPerson(helped, 'floor', 'hiring-pia').ok).toBe(false)

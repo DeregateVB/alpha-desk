@@ -12,8 +12,6 @@ import {
   fireStaff,
   foundLogisticsFirm,
   buyLines,
-  hireKeyPerson,
-  hireManager,
   investInFind,
   hireStaff,
   moveStaff,
@@ -35,6 +33,7 @@ import {
   upgradeOffice,
   type ActionResult,
 } from '../src/engine/actions'
+import { hireKeyPerson, hireManager } from './grades'
 import { FIRM_ID, FUND_ID, getAccount } from '../src/engine/accounts'
 import { getGroupView } from '../src/engine/subsidiaryView'
 import { canServe } from '../src/engine/clients'

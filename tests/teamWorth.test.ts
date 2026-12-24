@@ -1,8 +1,9 @@
 import { expect, test } from 'vitest'
 import { createTestFactory, unwrap } from '../balance/setups'
-import { KEY_CANDIDATES, KEY_POSTS } from '../src/data/keyPeople'
+import { KEY_GRADES, KEY_POSTS } from '../src/data/keyPeople'
 import { TRAITS } from '../src/data/traits'
-import { dismissKeyPerson, hireKeyPerson } from '../src/engine/actions'
+import { dismissKeyPerson } from '../src/engine/actions'
+import { hireKeyPerson } from '../balance/grades'
 import { getMainCompany } from '../src/engine/factory'
 import { getFactoryView } from '../src/engine/factoryView'
 import { createInsight, knowEveryone } from '../src/engine/insight'
@@ -21,7 +22,7 @@ function createCompany(lines: number): GameState {
   if (!main || !account) throw new Error('No company')
   state = { ...state, accounts: { ...state.accounts, [main.id]: { ...account, cash: 1e8 } } }
   for (const { id } of KEY_POSTS) {
-    const person = KEY_CANDIDATES[id]?.at(-1)
+    const person = KEY_GRADES[id]?.at(-1)
     const hired = person && hireKeyPerson(state, id, person.id, 1)
     if (hired?.ok) state = hired.state
   }

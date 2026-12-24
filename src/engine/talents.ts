@@ -8,8 +8,8 @@ import {
   TALENT_WAGE,
   TICKS_PER_DAY,
 } from '../data/config'
-import { KEY_CANDIDATES, KEY_POSTS } from '../data/keyPeople'
-import { MANAGER_CANDIDATES } from '../data/managers'
+import { KEY_GRADES, KEY_POSTS } from '../data/keyPeople'
+import { MANAGER_GRADES } from '../data/managers'
 import { FIRST_NAMES, LAST_NAMES } from '../data/recruits'
 import { TALENT_CHANCE } from '../data/skillCurves'
 import { TRAIT_RARITIES, TRAITS_BY_ID } from '../data/traits'
@@ -42,7 +42,7 @@ const getJobs = () => [
 
 /** What people with this skill usually ask for in a job. */
 function getUsualWage(slot: string, skill: number): number {
-  const models = slot === MANAGER_SLOT ? MANAGER_CANDIDATES : (KEY_CANDIDATES[slot] ?? [])
+  const models = slot === MANAGER_SLOT ? MANAGER_GRADES : (KEY_GRADES[slot] ?? [])
   return readCurve(models.map((model): [number, number] => [model.skill, model.salaryAnnual]), skill)
 }
 

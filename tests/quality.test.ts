@@ -1,9 +1,10 @@
 import { expect, test } from 'vitest'
 import { GOODS } from '../src/data/goods'
 import { INDUSTRIES } from '../src/data/industries'
-import { KEY_CANDIDATES } from '../src/data/keyPeople'
-import { MANAGER_CANDIDATES } from '../src/data/managers'
-import { foundCompany, hireManager, setDepartmentEffort } from '../src/engine/actions'
+import { KEY_GRADES } from '../src/data/keyPeople'
+import { MANAGER_GRADES } from '../src/data/managers'
+import { foundCompany, setDepartmentEffort } from '../src/engine/actions'
+import { asPerson, hireManager } from '../balance/grades'
 import { createCompany, getResults } from '../src/engine/company'
 import { getCompanyPage } from '../src/engine/companyPage'
 import { createFactory, getMainCompany } from '../src/engine/factory'
@@ -56,12 +57,12 @@ test('small companies and those who are behind learn faster, but not by much', (
 
 test('a technology officer leads the market or catches up fast, by what they learned', () => {
   const industry = INDUSTRIES.find(({ goodId }) => goodId === 'cars')
-  const [person] = KEY_CANDIDATES.technology ?? []
+  const [person] = KEY_GRADES.technology ?? []
   const [follower, lab] = getSkillTree('technology').branches
   if (!industry || !person || !lab || !follower) throw new Error('Nobody')
   const cost = (usual: number, branch?: SkillBranch) => {
     const perks = (branch ? (getPaths(branch)[0] ?? []) : []).map(({ id }) => id)
-    const officer = { ...person, role: 'technology', level: 1, xp: 0, perks, skillPlan: [], items: [], feats: {} }
+    const officer = { ...asPerson(person), role: 'technology', level: 1, xp: 0, perks, skillPlan: [], items: [], feats: {} }
     const factory = { ...createFactory(industry), keyPeople: { technology: officer } }
     return getCost(withUsual(usual), { ...makeCompany(5), factory })
   }
@@ -147,7 +148,7 @@ test('the player picks an effort, and a broken save keeps nothing impossible', (
   const site = { id: 1, tierId: 'workshop', status: 'open' as const, permitTick: 0, lines: 0, building: [], upgrades: [], team: createTeam() }
   const open = { ...company.company, factory: { ...company.factory, sites: [site] } }
   const built = { ...founded.state, companies: { ...founded.state.companies, [company.id]: open } }
-  const hired = hireManager(built, MANAGER_CANDIDATES[0]?.id ?? '')
+  const hired = hireManager(built, MANAGER_GRADES[0]?.id ?? '')
   if (!hired.ok) throw new Error(hired.error)
   const { state } = hired
   const set = setDepartmentEffort(state, 'research', 2)

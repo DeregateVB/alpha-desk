@@ -1,14 +1,10 @@
 import { expect, test } from 'vitest'
-import { CEO_CANDIDATES } from '../src/data/management'
-import { KEY_CANDIDATES } from '../src/data/keyPeople'
+import { getCeoCandidates, getKeyCandidates } from '../src/engine/candidates'
 import { createAccount, getAccount, setAccount } from '../src/engine/accounts'
 import {
   buyAsset,
   closeOwnCompany,
   foundCompany,
-  hireCeo,
-  hireKeyPerson,
-  hireManager,
   learnCeoSkill,
   sellSubsidiary,
   sendAsCeo,
@@ -18,6 +14,7 @@ import {
   takeOverCompany,
   type ActionResult,
 } from '../src/engine/actions'
+import { hireCeo, hireKeyPerson, hireManager } from '../balance/grades'
 import { createCompany, getResults } from '../src/engine/company'
 import { getExposure } from '../src/engine/exposure'
 import { getKnowHowSaving } from '../src/engine/extraMoney'
@@ -161,8 +158,8 @@ test('the owner can buy elsewhere, and does so when the parts are not good enoug
 })
 
 test('the player picks and teaches the CEO, who can also come from the own factory', () => {
-  const [candidate] = CEO_CANDIDATES
-  const [floor] = KEY_CANDIDATES.floor ?? []
+  const [candidate] = getCeoCandidates(own())
+  const [floor] = getKeyCandidates(own(), 'floor')
   const [branch] = getSkillTree('ceo').branches
   if (!candidate || !floor || !branch) throw new Error('Nobody')
   let state = unwrap(hireCeo(own(), SUPPLIER, candidate.id))

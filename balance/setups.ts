@@ -2,12 +2,8 @@ import { createEventsState } from '../src/engine/events'
 import { ROLES } from '../src/data/roles'
 import { STAFF_CANDIDATES } from '../src/data/staff'
 import { setAccount } from '../src/engine/accounts'
-import {
-  foundCompany,
-  hireManager,
-  setDepartmentBudget,
-  type ActionResult,
-} from '../src/engine/actions'
+import { foundCompany, setDepartmentBudget, type ActionResult } from '../src/engine/actions'
+import { hireManager } from './grades'
 import { getIndustry, getMainCompany } from '../src/engine/factory'
 import { createTeam } from '../src/engine/plants'
 import { getJobSeekers } from '../src/engine/recruits'

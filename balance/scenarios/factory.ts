@@ -1,6 +1,7 @@
 import { INDUSTRIES } from '../../src/data/industries'
-import { MANAGER_CANDIDATES } from '../../src/data/managers'
-import { foundCompany, hireManager } from '../../src/engine/actions'
+import { MANAGER_GRADES } from '../../src/data/managers'
+import { foundCompany } from '../../src/engine/actions'
+import { hireManager } from '../grades'
 import { staysWithin } from '../checks'
 import { factoryCash, factoryLines, factoryProfit, yearsToListing } from '../measures'
 import { fillKeyPosts, growFactory, hireFactoryManager, withHabits } from '../players'
@@ -19,8 +20,8 @@ const byIndustry = INDUSTRIES.map(({ id, name }) =>
 )
 
 /** The same small company with the most expensive manager from the first day. */
-const best = MANAGER_CANDIDATES.at(-1)
-const tooGood = createVariant('too-good', `Food, always ${best?.name}`, 'food', (state) => {
+const best = MANAGER_GRADES.at(-1)
+const tooGood = createVariant('too-good', 'Food, always the best manager', 'food', (state) => {
   const hired = best && hireManager(state, best.id)
   return growFactory(hired?.ok ? hired.state : state)
 })

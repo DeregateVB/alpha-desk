@@ -25,13 +25,12 @@ import {
   STARTUP_CASH,
   STARTUP_KNOWN,
 } from '../data/config'
+import type { WorldId } from '../data/tabs'
 import { STARTUP_CUSTOMERS, STARTUP_PLACES, STARTUP_TOOLS } from '../data/startup'
 import { CLIENT_TYPES_BY_ID } from '../data/clients'
 import { EQUIPMENT_BY_ID } from '../data/equipment'
-import type { WorldId } from '../data/tabs'
 import { INDUSTRIES_BY_ID } from '../data/industries'
 import { KEY_POSTS, KEY_POSTS_BY_ID } from '../data/keyPeople'
-import { CEO_CANDIDATES } from '../data/management'
 import { MINES_BY_ID } from '../data/mines'
 import { ROLES } from '../data/roles'
 import { REGIONS_BY_ID } from '../data/regions'
@@ -128,7 +127,7 @@ import {
   MANAGER_SLOT,
   setKeyPerson,
 } from './keyPeople'
-import { getApplicants } from './candidates'
+import { getApplicants, getCeoCandidates } from './candidates'
 import { askFor, createMind } from './minds'
 import { createTeam, getPlantLead, getPlantName, hasManager } from './plants'
 import { hasFreeItemSlot, isInUse, putAway, putToUse, type ItemOwner } from './items'
@@ -968,6 +967,14 @@ function changeRule(
 const setRules = (state: GameState, rules: readonly AutomationRule[]): ActionResult =>
   ok({ ...state, automation: { ...state.automation, rules: renumber(rules) } })
 
+// The road into the game ----------------------------------------------------------
+
+/** Hides the next goal of a world, or shows it again. */
+export function setRoadHidden(state: GameState, world: WorldId, isHidden: boolean): ActionResult {
+  const others = state.hiddenRoads.filter((id) => id !== world)
+  return ok({ ...state, hiddenRoads: isHidden ? [...others, world] : others })
+}
+
 // The small beginning ------------------------------------------------------------
 
 const NO_STARTUP = 'You have no workshop.'
@@ -1689,7 +1696,7 @@ export function sellSubsidiary(state: GameState, id: CompanyId): ActionResult {
 
 /** The new CEO takes the place of the one before, and looks at the team at once. */
 export function hireCeo(state: GameState, id: CompanyId, personId: string): ActionResult {
-  const candidate = CEO_CANDIDATES.find((person) => person.id === personId)
+  const candidate = getCeoCandidates(state).find((person) => person.id === personId)
   if (!candidate) return fail('Unknown candidate.')
   const employer = getSubsidiaries(state).find(
     ({ company }) => company.management?.ceo.id === personId,

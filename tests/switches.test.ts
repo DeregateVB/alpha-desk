@@ -35,7 +35,7 @@ const DAYS = 30
 const everythingOn = JSON.stringify(play(DAYS))
 
 /** The save has no use for them in the first days. */
-const QUIET = ['rescueLoan', 'automation', 'wishes']
+const QUIET = ['rescueLoan', 'automation', 'wishes', 'road']
 
 describe.each(Object.keys(FEATURES))('without the feature %s', (id) => {
   it('the game goes on, in another way', () => {
