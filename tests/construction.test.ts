@@ -172,6 +172,19 @@ describe('building in sections', () => {
     expect(paid(state, 5)).toBeGreaterThan(4 * paid(state, 1) * 0.8)
   })
 
+  it('takes half the time with a second crew, for more money', () => {
+    const state = permitted()
+    const fast = unwrap(buildSections(state, 1, 2, 2))
+    expect(site(fast).sections?.map((tick) => (tick - state.tick) / 20)).toEqual([
+      hall.sectionDays / 2,
+      hall.sectionDays,
+    ])
+    expect(cash(state) - cash(fast)).toBeCloseTo(2 * paid(state, 2))
+    expect(buildSections(state, 1, 2, 3).ok).toBe(false)
+    const ways = getFactoryView(state)?.sites[0]?.offers[0]?.ways ?? []
+    expect(ways.map(({ crews }) => crews)).toEqual([1, 2])
+  })
+
   it('starts with room for one line, however large it is', () => {
     const state = permitted('cars')
     expect(buildSections(state, 1, 1).ok).toBe(false)

@@ -5,10 +5,11 @@ import {
   SECTION_SETUP,
   TICKS_PER_DAY,
 } from '../data/config'
-import { BUILDING_MATERIALS } from '../data/construction'
+import { BUILDING_MATERIALS, CREW_OPTIONS } from '../data/construction'
 import type {
   CompanyId,
   CompanyState,
+  CrewOption,
   FactorySite,
   FactoryState,
   GameState,
@@ -99,13 +100,21 @@ export const getSectionsCost = (
   region.siteCostMult *
   getBuildingPrice(state, builder)
 
+const [USUAL_CREW] = CREW_OPTIONS
+
+/** The ways to build an order now. The first is the usual one. */
+export const getCrewOptions = (): readonly [CrewOption, ...CrewOption[]] =>
+  isFeatureOn('extraCrews') ? CREW_OPTIONS : [USUAL_CREW]
+
 /** The same for a site that is there already. New sections get its upgrades too. */
 export const getExtensionCost = (
   state: World,
   builder: Builder,
   site: FactorySite,
   count: number,
+  { priceMult }: CrewOption = USUAL_CREW,
 ): number =>
+  priceMult *
   getSectionsCost(state, builder, getSiteTier(site), getRegion(site), count) *
   getSiteUpgrades(site).reduce((sum, { costShare }) => sum + costShare, 1)
 
@@ -139,6 +148,7 @@ export function getExtension(
   builder: Builder,
   site: FactorySite,
   count: number,
+  crew: CrewOption = USUAL_CREW,
 ): Extension {
   const tier = getSiteTier(site)
   const area = count * SECTION_AREA
@@ -146,7 +156,7 @@ export function getExtension(
   const before = planned > 0 ? getAreaUpkeep(tier, planned) : 0
   return {
     area,
-    cost: getExtensionCost(state, builder, site, count),
+    cost: getExtensionCost(state, builder, site, count, crew),
     upkeepAnnual:
       (getAreaUpkeep(tier, planned + area) - before) *
       getSiteUpgrades(site).reduce((sum, { upkeepShare }) => sum + upkeepShare, 1),
@@ -166,9 +176,10 @@ export function getPayableSections(
   builder: Builder,
   site: FactorySite,
   cash: number,
+  crew: CrewOption = USUAL_CREW,
 ): number {
-  const one = getExtensionCost(state, builder, site, 1)
-  const next = getExtensionCost(state, builder, site, 2) - one
+  const one = getExtensionCost(state, builder, site, 1, crew)
+  const next = getExtensionCost(state, builder, site, 2, crew) - one
   return cash < one ? 0 : Math.min(getOpenSections(site), 1 + Math.floor((cash - one) / next))
 }
 
@@ -188,9 +199,10 @@ export function getWorkDays(
   builder: Builder,
   site: FactorySite,
   count: number,
+  { crews }: CrewOption = USUAL_CREW,
 ): number {
-  const first = getLeastSections(builder, site)
-  return getSectionDays(state, builder, getSiteTier(site)) * Math.max(1, count - first + 1)
+  const parts = Math.max(1, count - getLeastSections(builder, site) + 1)
+  return Math.max(1, Math.round((getSectionDays(state, builder, getSiteTier(site)) * parts) / crews))
 }
 
 /** When each of `count` more sections is finished. They are built one after the other. */
@@ -199,11 +211,12 @@ export function planSections(
   builder: Builder,
   site: FactorySite,
   count: number,
+  crew: CrewOption = USUAL_CREW,
 ): number[] {
   const start = Math.max(state.tick, ...(site.sections ?? []))
   return Array.from(
     { length: count },
-    (_, i) => start + getWorkDays(state, builder, site, i + 1) * TICKS_PER_DAY,
+    (_, i) => start + getWorkDays(state, builder, site, i + 1, crew) * TICKS_PER_DAY,
   )
 }
 

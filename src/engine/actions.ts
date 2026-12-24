@@ -72,6 +72,7 @@ import { beginAfk, finishAfk } from './afk'
 import { getSettingsError, renumber } from './automationRule'
 import { createCompany, getLastingProfit } from './company'
 import {
+  getCrewOptions,
   getExtensionCost,
   getLeastSections,
   getLineBuildDays,
@@ -1000,8 +1001,16 @@ export function setSiteProduct(state: GameState, siteId: number, productId: Good
 /**
  * Pays for more sections of a site, which are built one after the other. The first order
  * needs at least enough for one line. `max` is as much as is allowed and can be paid.
+ * `crews` is one of `getCrewOptions`: more of them are faster and dearer.
  */
-export function buildSections(state: GameState, siteId: number, quantity: TradeQuantity): ActionResult {
+export function buildSections(
+  state: GameState,
+  siteId: number,
+  quantity: TradeQuantity,
+  crews = 1,
+): ActionResult {
+  const crew = getCrewOptions().find((option) => option.crews === crews)
+  if (!crew) return fail('Nobody offers that many crews.')
   const main = getMainCompany(state)
   const site = findSite(state, siteId)
   if (!main || !site) return fail('Unknown site.')
@@ -1011,17 +1020,17 @@ export function buildSections(state: GameState, siteId: number, quantity: TradeQ
   const least = getLeastSections(main, site)
   const count =
     quantity === 'max'
-      ? Math.max(least, getPayableSections(state, main, site, getAccount(state, main.id)?.cash ?? 0))
+      ? Math.max(least, getPayableSections(state, main, site, getAccount(state, main.id)?.cash ?? 0, crew))
       : quantity
   if (!Number.isInteger(count) || count < 1) return fail('Enter a whole number above zero.')
   if (count < least) return fail(`One line needs ${least} sections.`)
   if (count > open) return fail(`The permit only allows ${open} more.`)
-  return changeFactory(state, getExtensionCost(state, main, site, count), (factory) =>
+  return changeFactory(state, getExtensionCost(state, main, site, count, crew), (factory) =>
     changeSite(factory, {
       ...site,
       status: site.status === 'permitted' ? 'building' : site.status,
       area: getBuiltArea(site),
-      sections: [...(site.sections ?? []), ...planSections(state, main, site, count)],
+      sections: [...(site.sections ?? []), ...planSections(state, main, site, count, crew)],
     }),
   )
 }

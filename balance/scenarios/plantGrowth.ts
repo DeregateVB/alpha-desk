@@ -35,6 +35,8 @@ const nobody = vary('nobody', 'Nobody builds', 'manager-greta', 0)
 const player = vary('player', 'The player builds', 'manager-greta', 0, growFactory)
 const weak = vary('weak', 'Weak manager builds', 'manager-omar', 0.5)
 const good = vary('good', 'Good manager builds', 'manager-greta', 0.5)
+const oneCrew: Variant = { ...good, id: 'one-crew', label: 'Good manager without a second crew', off: ['feature:extraCrews'] }
+const playerOneCrew: Variant = { ...player, id: 'player-one-crew', label: 'The player without a second crew', off: ['feature:extraCrews'] }
 
 export const plantGrowth: Scenario = {
   id: 'plant-growth',
@@ -42,10 +44,11 @@ export const plantGrowth: Scenario = {
   setup: 'Car parts, 2,000 m² of an industrial plant and twice the customers that it can serve. The manager may spend half of the cash at once. No events.',
   years: 6,
   games: 8,
-  variants: [nobody, player, weak, good],
+  variants: [nobody, player, playerOneCrew, weak, good, oneCrew],
   measures: [factoryWorth, factoryProfit, factoryLines],
   checks: [
     beats(good, nobody, factoryProfit, 0, 'Building is worth it'),
+    beats(player, playerOneCrew, factoryWorth, -1_000_000, 'A second crew is no trap'),
     beats(good, weak, factoryProfit, 0, 'A better manager builds better'),
     beats(good, player, factoryProfit, -1_000_000, 'A good manager is no bad replacement for the player'),
   ],
