@@ -28,6 +28,7 @@ import {
   MIN_DELIVERY,
   MINE_COST_RISE,
   NEARBY_LINES,
+  REGION_ROOM_LOANS,
   OWN_MATERIALS_PRICE,
   QUALITY_STEP,
   RESEARCH_CATCH_UP,
@@ -239,6 +240,19 @@ export const COMPANY = {
     tab: 'factory',
     page: 'sites',
     related: ['extension', 'regions', 'siteUpgrades', 'buildingMaterials', 'pace'],
+  },
+  regionRoom: {
+    title: 'Price of a line',
+    short: 'The first lines in a region have the usual price. After that, each further one costs more. Another region starts at the usual price again.',
+    sums: [
+      `A region has room for lines worth ${REGION_ROOM_LOANS} times what the bank lent you for the start, at their usual price. With twice as many, the next one costs twice as much.`,
+      'The price is rounded up to a nice number, so it goes up in steps.',
+    ],
+    more: ['Lines that you have already stay as they are. Power, space and good hands get scarce where one company builds a lot.'],
+    tab: 'factory',
+    page: 'sites',
+    needs: 'feature:regionRoom',
+    related: ['sites', 'regions', 'extension'],
   },
   extension: {
     title: 'Building in steps',

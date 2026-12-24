@@ -109,6 +109,7 @@ import {
   getPermitDays,
   getSiteTier,
 } from './factory'
+import { countAffordableLines, getLinesCost } from './linePrice'
 import { hasAbility } from './abilities'
 import { canServe, findJobOf, getClientAssignment, getPay, isThankful, getStanding, isOver } from './clients'
 import { hasFocus, holdFocus, withWish } from './focus'
@@ -1370,16 +1371,15 @@ export function buyLines(state: GameState, siteId: number, quantity: TradeQuanti
   if (!main || !site) return fail('Unknown site.')
   if (site.status !== 'open') return fail('This site is not open yet.')
   const branch = getSiteBranch(main.factory, site)
-  const { line } = branch
   const room = getSiteSlots(main.factory, site) - countAllLines(site)
   if (room < 1) return fail('This site is full.')
   const cash = getAccount(state, main.id)?.cash ?? 0
-  const count = quantity === 'max' ? Math.max(1, Math.min(room, Math.floor(cash / line.cost))) : quantity
+  const count = quantity === 'max' ? Math.max(1, countAffordableLines(main.factory, site, cash, room)) : quantity
   if (!Number.isInteger(count) || count < 1) return fail('Enter a whole number above zero.')
   if (count > room) return fail(`This site only has room for ${room} more.`)
   const readyTick = state.tick + getLineBuildDays(main.factory, branch) * TICKS_PER_DAY
   const added = Array.from({ length: count }, () => readyTick)
-  return changeFactory(state, count * line.cost, (factory) =>
+  return changeFactory(state, getLinesCost(main.factory, site, count), (factory) =>
     changeSite(factory, { ...site, building: [...site.building, ...added] }),
   )
 }

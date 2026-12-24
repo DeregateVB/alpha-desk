@@ -64,6 +64,7 @@ import {
 } from './factory'
 import { isFeatureOn, onlyOn } from './switches'
 import { getFreight } from './freight'
+import { countAffordableLines, getLinesCost } from './linePrice'
 import { viewContributions, type ContributionView } from './influence'
 import { getGoodName, getGoodPrice, getMainGood } from './goods'
 import { getMarket } from './listings'
@@ -282,6 +283,8 @@ export interface SiteView {
   nextLineDays: number | null
   slots: number
   /** Lines that fit and can be paid now. */
+  /** What the next line costs. */
+  lineCost: number
   maxBuy: number
   /** Empty until the site is open. */
   upgrades: SiteUpgradeView[]
@@ -585,7 +588,6 @@ function getSiteView(
   const tier = getSiteTier(site)
   const slots = getSiteSlots(factory, site)
   const product = getSiteBranch(factory, site)
-  const { line } = product
   const nextTick = Math.min(...site.building)
   const sections = site.sections ?? []
   return {
@@ -622,9 +624,10 @@ function getSiteView(
     building: site.building.length,
     nextLineDays: site.building.length > 0 ? daysUntil(state, nextTick) : null,
     slots,
+    lineCost: getLinesCost(factory, site, 1),
     maxBuy:
       site.status === 'open'
-        ? Math.max(0, Math.min(slots - countAllLines(site), Math.floor(cash / line.cost)))
+        ? countAffordableLines(factory, site, cash, slots - countAllLines(site))
         : 0,
     upgrades: site.status === 'open' ? getSiteUpgradeViews(state, main, site) : [],
   }
@@ -666,7 +669,7 @@ function getSectionOffers(
         const days = waiting + getWorkDays(state, main, site, count, crew)
         return { crews: crew.crews, cost, days, canPay: cash >= cost }
       }),
-      linesCost: lines * line.cost,
+      linesCost: getLinesCost(factory, site, lines),
       profitAnnual: lines * (line.revenueAnnual * netMargin - line.upkeepAnnual) - upkeepAnnual,
     }
   })

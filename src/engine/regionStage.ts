@@ -39,6 +39,7 @@ import { getHandledGrowth } from './growth'
 import { record } from './journal'
 import { getInsight } from './insight'
 import { createKeyPerson, getKeyHireCost, getKeyPersonIn, MANAGER_SLOT } from './keyPeople'
+import { countAffordableLines, getLinesCost } from './linePrice'
 import { createMind, explain, followTrust, getLeanings } from './minds'
 import { getMainSite, getPlantName } from './plants'
 import { findLine, getLineDemand } from './products'
@@ -194,16 +195,16 @@ interface Order {
 function getLineOrders(main: MainCompany, site: FactorySite, money: number): Option<Order>[] {
   if (site.status !== 'open') return []
   const branch = getSiteBranch(main.factory, site)
-  const { cost } = branch.line
-  const room = Math.min(Math.floor(money / cost), getSiteSlots(main.factory, site) - countAllLines(site))
+  const free = getSiteSlots(main.factory, site) - countAllLines(site)
+  const room = countAffordableLines(main.factory, site, money, free)
   return LEADER_LINE_STEPS.filter((count) => count <= room).map((count) => ({
+    scale: getLinesCost(main.factory, site, count),
     choice: {
       site,
       label: `${count} ${count === 1 ? 'line' : 'lines'}`,
       place: (state) => buyLines(state, site.id, count),
     },
-    value: getLineGain(main, branch, count) - count * cost,
-    scale: count * cost,
+    value: getLineGain(main, branch, count) - getLinesCost(main.factory, site, count),
     leans: { growth: 1 },
   }))
 }
@@ -228,7 +229,7 @@ function getSectionOrders(
     )
     .filter(({ cost, lines }) => cost <= money && lines > 0)
     .map(({ count, crew, area, cost, lines, upkeepAnnual }) => {
-      const price = cost + lines * branch.line.cost
+      const price = cost + getLinesCost(main.factory, site, lines)
       const gain = getLineGain(main, branch, lines, getRoomFor) - upkeepAnnual * LEADER_LINE_YEARS
       // Sections open one by one, so half of the work is the average wait for what they bring.
       const waitYears = getWorkDays(state, main, site, count, crew) / 2 / DAYS_PER_YEAR
