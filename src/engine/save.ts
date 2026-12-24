@@ -1224,7 +1224,9 @@ function hydrateFactory(saved: RawRecord): FactoryState {
         ...hydrateSections(tier, status, permitTick, area, sections),
         lines: Math.floor(toNumber(lines, 0, 0)),
         // Nobody loses a plant that was built before its people mattered.
-        usedTo: Math.floor(toNumber(usedTo, toNumber(lines, 0, 0), 0)),
+        usedTo: Math.floor(
+          toNumber(usedTo, toNumber(lines, 0, 0) + (Array.isArray(building) ? building.length : 0), 0),
+        ),
         building: (Array.isArray(building) ? building : []).filter(Number.isFinite),
         upgrades: [...new Set(Array.isArray(upgrades) ? upgrades : [])].filter(
           (upgrade): upgrade is string => SITE_UPGRADES_BY_ID.has(upgrade as string),

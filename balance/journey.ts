@@ -28,10 +28,10 @@ import { companyPace } from './scenarios/companyPace'
 
 /** What a player should have reached after so many hours that the game was open. A direction, not a rule. */
 export const CHAPTERS = [
-  { hours: 1, company: 'out of the garage and into the first hall' },
-  { hours: 45, company: 'a real plant with a good team' },
-  { hours: 125, company: 'going public' },
-  { hours: 500, company: 'regions with leaders of their own' },
+  { hours: 1, company: 'out of the garage and into the first hall', firm: 'the first people, and the first office in sight' },
+  { hours: 45, company: 'a real plant with a good team', firm: 'a small team who know their job' },
+  { hours: 125, company: 'going public', firm: 'a trading floor and a fund' },
+  { hours: 500, company: 'regions with leaders of their own', firm: 'masters at every desk' },
 ] as const
 
 const DAYS_PER_HOUR = 3_600

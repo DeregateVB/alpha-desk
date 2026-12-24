@@ -749,6 +749,12 @@ function getAdvice(company: CompanyState, factory: FactoryState): string {
   if (getLineOutput({ ...factory, pace: 1 }) > company.revenueAnnual * SPARE_LINES) {
     return 'The lines could make more than customers order. New ones take a while to win.'
   }
+  if (
+    isFeatureOn('handledLines') &&
+    sites.every((site) => site.status !== 'open' || countAllLines(site) + 1 > getHandledLines(factory, site))
+  ) {
+    return 'Your managers run as many lines as they can well. That grows with their level, or with another plant.'
+  }
   return 'All orders are filled. More lines would bring more customers.'
 }
 
