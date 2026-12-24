@@ -29,7 +29,7 @@ export const getSlotRegion = (slot: string): RegionDefinition | undefined =>
 export const getSlotRole = (slot: string): string => (getSlotRegion(slot) ? LEADER_ROLE : slot)
 
 /** Plants from before regions stand at home. */
-export const getRegion = ({ regionId }: FactorySite): RegionDefinition =>
+export const getRegion = ({ regionId }: Pick<FactorySite, 'regionId'>): RegionDefinition =>
   (regionId === undefined ? undefined : REGIONS_BY_ID.get(regionId)) ?? HOME_REGION
 
 export const getRegionState = (

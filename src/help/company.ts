@@ -26,9 +26,13 @@ import {
   LOAN_INTEREST_ANNUAL,
   LOGISTICS_FIRM_TRUCKS,
   MIN_DELIVERY,
+  GUIDED_LINES,
+  LEAST_GUIDANCE,
   MINE_COST_RISE,
   NEARBY_LINES,
   REGION_ROOM_LOANS,
+  OVERLOAD_LEAST,
+  OVERLOAD_WORK,
   OWN_MATERIALS_PRICE,
   QUALITY_STEP,
   RESEARCH_CATCH_UP,
@@ -67,7 +71,7 @@ import { MINES } from '../data/mines'
 import { REGIONS } from '../data/regions'
 import { SITE_TIERS } from '../data/sites'
 import { SITE_UPGRADES } from '../data/siteUpgrades'
-import { HANDLED_GROWTH, LEADERSHIP, MONEY_WELL_SPENT, RESEARCH_SPEED, SHIFT_OUTPUT, SUPPLY_SAVING, VISIT_SKILL } from '../data/skillCurves'
+import { HANDLED_GROWTH, LEADERSHIP, LINES_BY_LEVEL, LINES_BY_SKILL, PLANTS_BY_LEVEL, MONEY_WELL_SPENT, RESEARCH_SPEED, SHIFT_OUTPUT, SUPPLY_SAVING, VISIT_SKILL } from '../data/skillCurves'
 import { HELPER_TYPES, STARTUP_CUSTOMERS, STARTUP_PLACES, STARTUP_TOOLS } from '../data/startup'
 import { WISHES } from '../data/wishes'
 import { WORKER_TIERS } from '../data/workers'
@@ -244,6 +248,21 @@ export const COMPANY = {
     tab: 'factory',
     page: 'sites',
     related: ['extension', 'regions', 'siteUpgrades', 'buildingMaterials', 'pace'],
+  },
+  handledLines: {
+    title: 'Lines that a plant runs well',
+    short: 'It depends on the level and skill of whoever leads the plant. With more lines, everyone there gets less done.',
+    sums: [
+      `By level, with a skill of 30: ${LINES_BY_LEVEL.map(([level, lines]) => `level ${level} runs ${lines}`).join(', ')}. A higher skill adds up to ${percent((LINES_BY_SKILL.at(-1)?.[1] ?? 1) - 1)}.`,
+      `With twice as many lines, people get about ${percent(1 - 2 ** -OVERLOAD_WORK)} less done, and never less than ${percent(OVERLOAD_LEAST)} of the usual work.`,
+      'Someone who leads several plants shares their time between them.',
+      `The manager of the main plant, or the leader of a region, guides the other plants there: ${PLANTS_BY_LEVEL.map(([level, plants]) => `${plants} at level ${level}`).join(', ')}. The oldest come first, and one with fewer than ${GUIDED_LINES} lines takes less time. A plant that nobody has time for runs only ${percent(LEAST_GUIDANCE)} of what its manager could.`,
+    ],
+    more: ['Levels come from time at work, so a good manager is worth more and more. Another plant with a manager of its own is the other way to grow, and a region with its own leader the next one.'],
+    tab: 'factory',
+    page: 'sites',
+    needs: 'feature:handledLines',
+    related: ['plantTeam', 'sites', 'regionRoom'],
   },
   regionRoom: {
     title: 'Price of a line',

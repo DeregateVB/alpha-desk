@@ -145,7 +145,7 @@ test('the player picks an effort, and a broken save keeps nothing impossible', (
   expect(setDepartmentEffort(founded.state, 'research', 2).ok).toBe(false)
   const company = getMainCompany(founded.state)
   if (!company) throw new Error('No company')
-  const site = { id: 1, tierId: 'workshop', status: 'open' as const, permitTick: 0, lines: 0, building: [], upgrades: [], team: createTeam() }
+  const site = { id: 1, tierId: 'workshop', status: 'open' as const, permitTick: 0, lines: 0, usedTo: 0, building: [], upgrades: [], team: createTeam() }
   const open = { ...company.company, factory: { ...company.factory, sites: [site] } }
   const built = { ...founded.state, companies: { ...founded.state.companies, [company.id]: open } }
   const hired = hireManager(built, MANAGER_GRADES[0]?.id ?? '')

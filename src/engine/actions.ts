@@ -1278,6 +1278,7 @@ export function applyForPermit(
       permitTick: state.tick + getPermitDays(factory, tier, region) * TICKS_PER_DAY,
       lines: 0,
       building: [],
+      usedTo: 0,
       upgrades: [],
       team: createTeam(),
     }

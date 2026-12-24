@@ -1,5 +1,7 @@
 import { REGIONS } from '../data/regions'
 import { SITE_TIERS } from '../data/sites'
+import { getNewPlantGuidance } from './handledLines'
+import { isFeatureOn } from './switches'
 import { LEADER_SPENDING, SECTION_AREA } from '../data/config'
 import { WISHES } from '../data/wishes'
 import type { FactoryState, GameState, JournalKind, ProductBranch, RegionDefinition, SiteTier, WishDefinition } from '../types/game'
@@ -26,6 +28,8 @@ export interface RegionView {
   /** Built plants. */
   plantCount: number
   lines: number
+  /** How well one more plant there would be guided. 1 = as well as it needs. */
+  guidance: number
   permits: PermitView[]
   /** Null at home, or while no plant stands there. */
   leaderSeat: SeatView | null
@@ -168,6 +172,7 @@ export const getRegionViews = (state: GameState, main: Builder, cash: number): R
       ],
       plantCount: open.length,
       lines: open.reduce((sum, { lines }) => sum + lines, 0),
+      guidance: isFeatureOn('handledLines') ? getNewPlantGuidance(factory, region) : 1,
       permits: getPermits(state, main, product, region, cash),
       leaderSeat: !isHome && open.length > 0 ? getLeaderSeat(state, factory, region, cash) : null,
       mind: isHome ? null : getMindView(factory, region),

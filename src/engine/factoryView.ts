@@ -65,6 +65,7 @@ import {
 import { isFeatureOn, onlyOn } from './switches'
 import { canStart } from './startHelp'
 import { getFreight } from './freight'
+import { getHandledLines } from './handledLines'
 import { countAffordableLines, getLinesCost } from './linePrice'
 import { viewContributions, type ContributionView } from './influence'
 import { getGoodName, getGoodPrice, getMainGood } from './goods'
@@ -283,6 +284,8 @@ export interface SiteView {
   /** Until the next line is finished. Null when none is being built. */
   nextLineDays: number | null
   slots: number
+  /** Lines that it runs well with whoever leads it. Null while that does not matter. */
+  handled: number | null
   /** What the next line costs. */
   lineCost: number
   /** Lines that fit and can be paid now. */
@@ -625,6 +628,7 @@ function getSiteView(
     building: site.building.length,
     nextLineDays: site.building.length > 0 ? daysUntil(state, nextTick) : null,
     slots,
+    handled: isFeatureOn('handledLines') ? getHandledLines(factory, site) : null,
     lineCost: getLinesCost(factory, site, 1),
     maxBuy:
       site.status === 'open'
@@ -744,6 +748,12 @@ function getAdvice(company: CompanyState, factory: FactoryState): string {
   }
   if (getLineOutput({ ...factory, pace: 1 }) > company.revenueAnnual * SPARE_LINES) {
     return 'The lines could make more than customers order. New ones take a while to win.'
+  }
+  if (
+    isFeatureOn('handledLines') &&
+    sites.every((site) => site.status !== 'open' || countAllLines(site) + 1 > getHandledLines(factory, site))
+  ) {
+    return 'Your managers run as many lines as they can well. That grows with their level, or with another plant.'
   }
   return 'All orders are filled. More lines would bring more customers.'
 }

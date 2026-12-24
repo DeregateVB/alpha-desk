@@ -243,7 +243,13 @@ describe('a plant that grows by itself', () => {
       industryId: 'car-parts', lines: 8, tierId: 'hall', managerId: 'manager-raul', budget: 0,
     })
     const { id, company, factory } = main(state)
-    const sites = factory.sites.map((site) => ({ ...site, area: 2_000, sections: [] }))
+    // With enough experience for a much larger plant.
+    const sites = factory.sites.map((site) => ({
+      ...site,
+      area: 2_000,
+      sections: [],
+      team: { ...site.team, manager: site.team.manager && { ...site.team.manager, level: 60 } },
+    }))
     const demandAnnual = company.demandAnnual * 4
     state = {
       ...state,

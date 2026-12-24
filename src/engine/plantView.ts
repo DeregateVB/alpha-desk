@@ -26,7 +26,8 @@ import {
 } from './selectors'
 import { canStart } from './startHelp'
 import { canLearn } from './skillTree'
-import { onlyOn } from './switches'
+import { getHandledLines, getLinesOfLeader } from './handledLines'
+import { isFeatureOn, onlyOn } from './switches'
 import { getXpToNextLevel } from './experience'
 import { getTalents } from './talents'
 import { getPersonWork, type PersonWork } from './teamWorth'
@@ -48,6 +49,8 @@ export interface PlantView {
   lead: HolderView | null
   /** What each worker gets done because of the team. 1 = normal. */
   leadership: number
+  /** Lines that it runs well with whoever leads it now. Null while that does not matter. */
+  handled: number | null
   /** People who can learn something now. */
   learners: number
   /** The manager first. */
@@ -126,6 +129,7 @@ export function getPlantViews(state: GameState, factory: FactoryState, cash: num
       lines: site.lines,
       lead: viewHolder(getPlantLead(factory, site)),
       leadership: getPlantLeadership(factory, site),
+      handled: isFeatureOn('handledLines') ? getHandledLines(factory, site) : null,
       learners: seats.filter(({ siteId, person }) => siteId === site.id && canLearn(person)).length,
       seats: [
         viewSeat(state, factory, cash, MANAGER_POST, getPlantLead(factory, site), site),
@@ -229,5 +233,10 @@ function viewCandidate(
     leavesInDays,
     hireCost,
     status: isHired ? 'hired' : canPay ? 'available' : 'tooExpensive',
+    // Everyone new starts at the first level, so replacing somebody costs their experience.
+    note:
+      slot === MANAGER_SLOT && isFeatureOn('handledLines')
+        ? `Runs up to ${Math.floor(getLinesOfLeader(1, profile.skill))} lines well at first`
+        : null,
   }
 }

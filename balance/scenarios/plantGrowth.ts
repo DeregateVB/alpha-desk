@@ -8,12 +8,20 @@ import { growFactory } from '../players'
 import { createTestFactory, unwrap, withoutEvents } from '../setups'
 import type { Player, Scenario, Variant } from '../types'
 
+/** The manager has run plants before, or their experience would leave no room to build. */
+const LEVEL = 40
+
 /** A small busy plant with a large permit, and more customers than it can serve. */
 function create(seed: number, managerId: string, spending: number): GameState {
   const state = createTestFactory(seed, { industryId: 'car-parts', lines: 8, tierId: 'plant', managerId, budget: 0 })
   const main = getMainCompany(state)
   if (!main) return state
-  const sites = main.factory.sites.map((site) => ({ ...site, area: 2_000, sections: [] }))
+  const sites = main.factory.sites.map((site) => ({
+    ...site,
+    area: 2_000,
+    sections: [],
+    team: { ...site.team, manager: site.team.manager && { ...site.team.manager, level: LEVEL } },
+  }))
   const company = {
     ...main.company,
     demandAnnual: main.company.demandAnnual * 2,
@@ -41,7 +49,7 @@ const playerOneCrew: Variant = { ...player, id: 'player-one-crew', label: 'The p
 export const plantGrowth: Scenario = {
   id: 'plant-growth',
   question: 'Can the player leave building and buying lines to the manager of the main plant?',
-  setup: 'Car parts, 2,000 m² of an industrial plant and twice the customers that it can serve. The manager may spend half of the cash at once. No events.',
+  setup: `Car parts, 2,000 m² of an industrial plant and twice the customers that it can serve, with a manager of level ${LEVEL}. The manager may spend half of the cash at once. No events.`,
   years: 6,
   games: 8,
   variants: [nobody, player, playerOneCrew, weak, good, oneCrew],

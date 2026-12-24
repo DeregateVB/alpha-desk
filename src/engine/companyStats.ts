@@ -19,6 +19,8 @@ import { getFreight } from './freight'
 import { getTask, getVisitChance, getVisitStrength } from './groupVisitStage'
 import { getHandledGrowth } from './growth'
 import { asKnown, getInsightShare, getTalkDays } from './insight'
+import { getHandledLines } from './handledLines'
+import { isFeatureOn } from './switches'
 import { findSeatSite, getKeyPersonIn, getKeySalary, getKeyXp, getPlantModifiers, isPlantSlot } from './keyPeople'
 import {
   getCostLevel,
@@ -154,6 +156,16 @@ const FACTORY_STATS: readonly CompanyStat[] = [
     read: ({ company, site }) =>
       site && company.factory ? getPlantLeadership(company.factory, site) : getLeadership(company),
     says: () => 'How much workers get done, next to a normal boss.',
+  },
+  {
+    id: 'handledLines',
+    label: 'Lines that run well',
+    group: 'work',
+    unit: 'count',
+    has: everyone,
+    read: ({ company, site }) =>
+      site && company.factory && isFeatureOn('handledLines') ? getHandledLines(company.factory, site) : 0,
+    says: () => 'With more lines than this, everyone at the plant gets less done. It grows with the level.',
   },
   GROWTH,
   {
