@@ -211,6 +211,7 @@ const countMoments = (id: string, label: string, kind: JournalKind): Measure => 
 })
 
 export const eventsPerYear = countMoments('eventsPerYear', 'Events per year', 'eventStarted')
+export const talentsFound = countMoments('talentsFound', 'Talents found per year', 'talentFound')
 export const burnoutsPerYear = countMoments('burnoutsPerYear', 'Burnouts per year', 'burnedOut')
 
 /** How far the typical stock is from its long-run price, averaged over the game. */

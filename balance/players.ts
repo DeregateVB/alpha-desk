@@ -43,7 +43,8 @@ import { canServe } from '../src/engine/clients'
 import { getClientsView } from '../src/engine/clientsView'
 import { getMainCompany } from '../src/engine/factory'
 import { getFactoryView, type FactoryView } from '../src/engine/factoryView'
-import { MANAGER_SLOT } from '../src/engine/keyPeople'
+import { createKeyPerson, getKeyHireCost, isPlantSlot, MANAGER_SLOT } from '../src/engine/keyPeople'
+import { getYearlyWorth, withPerson } from '../src/engine/teamWorth'
 import { getMaterialsView } from '../src/engine/materialsView'
 import { getNextOfficeTier, getOwnedLevel, getSlotUsage } from '../src/engine/office'
 import type { GameState, GoodId } from '../src/types/game'
@@ -316,6 +317,25 @@ export const fillKeyPosts =
         .reduce((after, seat) => fill(after, seat, sales), next)
     }, staffed)
   }
+
+/** Gives a job to a talent from the workers if the company is worth more with them after a year. */
+export const hireTalents: Player = (state) => {
+  const main = getMainCompany(state)
+  if (!main) return state
+  const today = getYearlyWorth(state, main.company)
+  for (const talent of main.factory.talents.people) {
+    const { id, slot } = talent
+    const sites = isPlantSlot(slot) ? main.factory.sites.filter(({ lines }) => lines > 0) : [undefined]
+    for (const site of sites) {
+      const person = createKeyPerson(talent, slot)
+      const gain = getYearlyWorth(state, withPerson(main.company, main.factory, slot, site?.id, person)) - today
+      if (gain <= getKeyHireCost(talent, slot)) continue
+      const hired = slot === MANAGER_SLOT ? hireManager(state, id, site?.id) : hireKeyPerson(state, slot, id, site?.id)
+      if (hired.ok) return hired.state
+    }
+  }
+  return state
+}
 
 /** Lets the people in the factory spend their points, starting with the first branch. */
 export const planKeyTrees: Player = (state) => {

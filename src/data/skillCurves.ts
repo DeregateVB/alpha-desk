@@ -161,6 +161,15 @@ export const ORDER_SLIP: SkillCurve = [
   [70, 0],
 ]
 
+/** Chance per market day that a training officer finds a talent among very many workers. */
+export const TALENT_CHANCE: SkillCurve = [
+  [1, 0.0006],
+  [20, 0.0012],
+  [50, 0.0022],
+  [70, 0.003],
+  [99, 0.0042],
+]
+
 /** Chance per market day that a manager without a big order finds customers for one. */
 export const BIG_ORDER_CHANCE: SkillCurve = [
   [1, 0.004],

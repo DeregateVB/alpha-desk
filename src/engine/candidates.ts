@@ -17,6 +17,7 @@ import { getKeyPeople, getKeyPersonIn, MANAGER_SLOT } from './keyPeople'
 import { getSlotRegion } from './regions'
 import { hashText } from './rng'
 import { getSubsidiaries } from './subsidiaries'
+import { getTalents } from './talents'
 
 /**
  * Who can be hired for the jobs in a factory. There is always someone free of each grade,
@@ -101,5 +102,10 @@ export function getVisitor(state: GameState, slot: string): Visitor | null {
 /** Everyone who can be hired for a job now. */
 export const getApplicants = (state: GameState, slot: string, siteId?: number): FactoryManager[] => {
   const visitor = getVisitor(state, slot)
-  return [...getKeyCandidates(state, slot, siteId), ...(visitor ? [visitor.person] : [])]
+  const factory = getMainCompany(state)?.factory
+  return [
+    ...getKeyCandidates(state, slot, siteId),
+    ...(visitor ? [visitor.person] : []),
+    ...(factory ? getTalents(factory, slot) : []),
+  ]
 }

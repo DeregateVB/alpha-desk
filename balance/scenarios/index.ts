@@ -42,6 +42,7 @@ import { skill } from './skill'
 import { skillTrees } from './skillTrees'
 import { richStrategies, strategies } from './strategies'
 import { subsidiaries } from './subsidiaries'
+import { talents } from './talents'
 import { takeovers } from './takeovers'
 import { wages } from './wages'
 import { without } from './without'
@@ -69,6 +70,7 @@ export const SCENARIOS: readonly Scenario[] = [
   keyPeople,
   plantTeams,
   bigOrders,
+  talents,
   regionLeaders,
   leaderWishes,
   factoryTrees,

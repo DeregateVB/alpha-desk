@@ -34,6 +34,7 @@ import { getKeySalary, getPlantModifiers } from './keyPeople'
 import { getControl } from './ownership'
 import { averageOverPlants, getDutyHolder, getMainSite } from './plants'
 import { getLineSales } from './products'
+import { createTalents } from './talents'
 
 /**
  * Facts about sites, production lines and what they cost. Any company can have a
@@ -54,6 +55,7 @@ export const createFactory = ({ id, foundingLoan }: IndustryDefinition): Factory
   fleet: { trucks: 0, limit: 0 },
   pace: 1,
   bigOrders: createBigOrders(),
+  talents: createTalents(),
 })
 
 export const getIndustry = ({ industryId }: FactoryState): IndustryDefinition =>

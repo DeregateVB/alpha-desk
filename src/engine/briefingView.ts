@@ -164,6 +164,7 @@ const HIGHLIGHT_KINDS: readonly {
       recruits.pool.some(({ person }) => person.id === subjectId) ? { text: label, tone: 'up' } : null,
   },
   { kind: 'talentShown', read: tellFoundOut('up') },
+  { kind: 'talentFound', world: 'company', read: ({ label }) => ({ text: label, tone: 'up' }) },
   { kind: 'flawShown', read: tellFoundOut('down') },
   { kind: 'stageReached', world: 'firm', read: ({ label }) => ({ text: `Your firm is now a ${label.toLowerCase()}`, tone: 'up' }) },
   { kind: 'clientLeft', world: 'firm', read: ({ label }) => ({ text: `A client was not happy: ${label}`, tone: 'down' }) },

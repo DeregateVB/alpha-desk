@@ -29,7 +29,7 @@ import { PERKS_BY_ID } from '../data/perks'
 import { REGIMES_BY_ID } from '../data/regimes'
 import { ROLES } from '../data/roles'
 import { SECTORS } from '../data/sectors'
-import { KEY_POSTS } from '../data/keyPeople'
+import { KEY_POSTS, KEY_POSTS_BY_ID } from '../data/keyPeople'
 import { MANAGEMENT_POSTS } from '../data/management'
 import { MINES_BY_ID } from '../data/mines'
 import { REGIONS_BY_ID } from '../data/regions'
@@ -65,6 +65,8 @@ import type {
   BigOrder,
   BigOrderResult,
   BigOrdersState,
+  Talent,
+  TalentsState,
   Contribution,
   ContributionKind,
   DeskPosition,
@@ -976,6 +978,7 @@ function hydrateFactory(saved: RawRecord): FactoryState {
     fleet: hydrateFleet(saved.fleet),
     pace: toNumber(saved.pace, fresh.pace, 0),
     bigOrders: hydrateBigOrders(saved.bigOrders, sites),
+    talents: hydrateTalents(saved.talents),
   })
 }
 
@@ -1008,6 +1011,31 @@ function hydrateTeam(raw: unknown): PlantTeam {
 function hydrateFleet(raw: unknown): Fleet {
   const { trucks, limit } = toRecord(raw)
   return { trucks: toNumber(trucks, 0, 0), limit: Math.min(1, toNumber(limit, 0, 0)) }
+}
+
+/** Whoever is made for a job that is gone stays an ordinary worker. */
+function hydrateTalents(raw: unknown): TalentsState {
+  const { rngState, people } = toRecord(raw)
+  return complete<TalentsState>({
+    rngState: typeof rngState === 'number' ? toNumber(rngState, 1, 0) >>> 0 : null,
+    people: (Array.isArray(people) ? people : []).flatMap((entry): Talent[] => {
+      const { id, name, skill, salaryAnnual, slot, foundBy } = toRecord(entry)
+      if (typeof id !== 'string' || typeof name !== 'string' || typeof slot !== 'string') return []
+      if (slot !== MANAGER_SLOT && !KEY_POSTS_BY_ID.has(slot)) return []
+      return [
+        complete<Talent>({
+          id,
+          // They follow from the id.
+          traits: undefined,
+          name,
+          skill: Math.min(MAX_SKILL, toNumber(skill, MIN_SKILL, MIN_SKILL)),
+          salaryAnnual: toNumber(salaryAnnual, 0, 0),
+          slot,
+          foundBy: typeof foundBy === 'string' ? foundBy : '',
+        }),
+      ]
+    }),
+  })
 }
 
 /** Drops orders of plants that are gone. */
