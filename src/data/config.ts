@@ -639,6 +639,12 @@ export const INTERVIEW_INTERVAL_DAYS = 10
 /** One talk is worth this many days of working together, plus more for skill. */
 export const INTERVIEW_DAYS = 60
 export const INTERVIEW_SKILL_DAYS = 240
+/** People who ask for a job at the same time. An HR manager invites one of them. */
+export const INVITE_PICKS = 6
+/** How far off an HR manager can be about someone, in skill points. */
+export const INVITE_SCALE = 30
+/** What a good perk counts next to skill points. */
+export const INVITE_TRAIT_VALUE = 10
 /** How far off zero an opinion must be before it is more than "nothing special". */
 export const CLEAR_OPINION = 0.4
 /** Experience of the people who run a factory, once it has a line. They need as much as staff. */

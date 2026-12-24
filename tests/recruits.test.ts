@@ -1,4 +1,5 @@
 import { expect, test } from 'vitest'
+import { createTestPerson, withStaff } from '../balance/setups'
 import {
   MAX_SKILL,
   MAX_STAFF_LEVEL,
@@ -118,4 +119,22 @@ test('a team from an old save keeps growing without a limit', () => {
   expect(state?.staff.length).toBeGreaterThan(0)
   for (const member of state?.staff ?? []) expect(member.potential).toBeNull()
   expect(state?.recruits.pool).toHaveLength(RECRUIT_POOL_SIZE)
+})
+
+test('an HR manager invites people who can become more, and a good one does it better', () => {
+  const invite = (skill?: number) => {
+    let total = 0
+    for (let seed = 1; seed <= 25; seed++) {
+      const state = createInitialState(seed)
+      const team = skill ? [createTestPerson('hrManager', skill)] : []
+      const later = passDays(withStaff(state, ...team), 1_500)
+      for (const { person } of later.recruits.pool) total += getLimit(person)
+    }
+    return total / 25 / RECRUIT_POOL_SIZE
+  }
+  const [alone, weak, best] = [invite(), invite(25), invite(90)]
+  expect(weak).toBeGreaterThan(alone)
+  expect(best).toBeGreaterThan(weak)
+  // Great people must stay something to look for.
+  expect(best).toBeLessThan(alone + 20)
 })

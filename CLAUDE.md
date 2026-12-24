@@ -734,10 +734,12 @@ The player calls them perks. In the code, a perk is anything that changes how a 
 - `hideChance` of a rarity says how often a trait is hidden. `isSecret` ones always are, so they may be stronger. A trait that changes the wage never is, because the wage is seen by everyone.
 - The price only follows what a person tells. So whoever finds out more than others gets great people cheaply, and that is what HR is for.
 - `JUDGES` lists who finds out about people: the HR manager for the trading firm, and the best hiring manager for the factory. Each picks someone with `decide`. A talk is worth many days, by skill, and brings an opinion of what is still hidden, which can be wrong.
+- The HR manager also invites one of `INVITE_PICKS` people who ask for a job (`findRecruit` in `recruits.ts`), by skill, potential and all perks. Talks alone were not worth a seat, because few recruits come by. Whoever comes without an HR manager comes by chance.
 - The guess of the potential gets narrower by the same number.
 - The UI must never show that something is hidden, only how well the player knows a person.
 - `hiddenSides` switches all of it off, and then nobody has secrets. To remove it, delete `insight.ts`, its slice, stage and AFK step, the role with its people, tree and traits, `hideChance`, `isSecret`, and the days in `getKnownTraits`.
-- Not built yet: the player asking HR to look at one person (a leaning in `talk`), a cheap trial period, HR that warns before someone leaves, leaders of regions as candidates, and a scenario for what HR is worth. The players in `balance/` do not hire recruits yet.
+- Not built yet: the player asking HR to look at one person (a leaning in `talk`), a cheap trial period, HR that warns before someone leaves, and leaders of regions as candidates.
+- The `hr-manager` scenario checks that the team gets better people, which pays off only in a long game. `improveTeam` is the player who swaps people for recruits.
 
 ## Personal items
 

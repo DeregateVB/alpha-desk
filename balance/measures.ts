@@ -1,4 +1,5 @@
 import { DAYS_PER_YEAR, LOGISTICS_FIRM_FEE, TICKS_PER_YEAR, TRUCK_PRICE } from '../src/data/config'
+import { ROLES } from '../src/data/roles'
 import type { GameState, JournalKind, OfficeTier, StaffMember } from '../src/types/game'
 import { getPlainProfit } from '../src/engine/company'
 import { getMainCompany } from '../src/engine/factory'
@@ -16,6 +17,8 @@ import { getAccount } from '../src/engine/accounts'
 import { getVisitSaving } from '../src/engine/groupVisits'
 import { getPair, getSeatResearch, getSeatXp } from '../src/engine/seating'
 import { canDo } from '../src/engine/staffTasks'
+import { getPersonModifiers } from '../src/engine/person'
+import { getSkillLimit } from '../src/engine/potential'
 import { getSaleValue, getSubsidiaries } from '../src/engine/subsidiaries'
 import { getAccountWorth } from '../src/engine/worth'
 
@@ -657,4 +660,19 @@ export const saveSize: Measure = {
   label: 'Size of the save, in KB',
   format: count,
   start: () => ({ read: (state) => JSON.stringify(state).length / 1_000 }),
+}
+
+/** How good the traders and analysts could become with what they were born with, on average. Long games depend on it. */
+export const teamPromise: Measure = {
+  id: 'teamPromise',
+  label: 'What a person could become',
+  format: (value) => value.toFixed(0),
+  start: () => ({
+    read: ({ staff }) =>
+      mean(
+        staff
+          .filter(({ role }) => !ROLES[role].isPost)
+          .map((person) => getSkillLimit(person) * getPersonModifiers({ traits: person.traits, perks: [] }).outputMult),
+      ),
+  }),
 }

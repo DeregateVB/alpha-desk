@@ -47,7 +47,10 @@ import { createKeyPerson, getKeyHireCost, isPlantSlot, MANAGER_SLOT } from '../s
 import { getYearlyWorth, withPerson } from '../src/engine/teamWorth'
 import { getMaterialsView } from '../src/engine/materialsView'
 import { getNextOfficeTier, getOwnedLevel, getSlotUsage } from '../src/engine/office'
-import type { GameState, GoodId } from '../src/types/game'
+import type { GameState, GoodId, StaffCandidate } from '../src/types/game'
+import { getInsight, getInsightShare } from '../src/engine/insight'
+import { getPotentialGuess } from '../src/engine/potential'
+import { getKnownTraits, getTraitsWorth } from '../src/engine/traits'
 import { getSalary } from '../src/engine/person'
 import type { SeatView } from '../src/engine/plantView'
 import { getJobSeekers } from '../src/engine/recruits'
@@ -112,6 +115,41 @@ export const fillPosts =
       )
       .sort((a, b) => b.hireCost - a.hireCost)[0]
     return person ? attempt(state, hireStaff(state, person.id)) : state
+  }
+
+/** How much a perk counts for the player next to skill points. */
+const TRAIT_WEIGHT = 10
+
+/** How good someone looks: today's skill, how far they can probably grow, and what is known of their perks. */
+export function getLooks(state: GameState, person: Omit<StaffCandidate, 'hireCost'>): number {
+  const skill = Math.max(...Object.values(person.skills))
+  const guess = getPotentialGuess(person, getInsightShare(state, person.id))
+  const growth = guess ? (guess.low + guess.high) / 2 : skill
+  const traits = getKnownTraits(person, getInsight(state, person.id))
+  const known = getTraitsWorth(traits)
+  const opinion = state.insight.opinions[person.id]?.worth ?? 0
+  return (skill + growth) / 2 + (known + opinion) * TRAIT_WEIGHT
+}
+
+/** Lets the weakest person go once a recruit for the same role looks better by this much. */
+export const improveTeam =
+  (margin: number, share: number): Player =>
+  (state) => {
+    if (state.recruits.pool.length === 0) return state
+    const seekers = getJobSeekers(state)
+      .filter(({ person, leavesTick }) => leavesTick !== null && !ROLES[person.role].isPost && canSpend(state, person.hireCost, share))
+      .map(({ person }) => ({ person, looks: getLooks(state, person) }))
+      .sort((a, b) => b.looks - a.looks)
+    for (const { person, looks } of seekers) {
+      const weakest = state.staff
+        .filter(({ role }) => role === person.role)
+        .map((member) => ({ id: member.id, looks: getLooks(state, member) }))
+        .sort((a, b) => a.looks - b.looks)[0]
+      if (!weakest || looks < weakest.looks + margin) continue
+      const free = attempt(state, fireStaff(state, weakest.id))
+      return attempt(free, hireStaff(free, person.id))
+    }
+    return state
   }
 
 /** Lets everybody learn one branch after the other, in the order of their tree. */

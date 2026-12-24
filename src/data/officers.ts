@@ -28,7 +28,7 @@ export const OFFICER_ARCHETYPES: readonly StaffArchetype[] = [
     role: 'hrManager',
     name: 'HR Manager',
     description:
-      'Talks to candidates and to your team, and finds out what they do not say: hidden perks and how far they can grow. A better one sees more and is wrong less often. One is enough.',
+      'Invites the most promising people, talks to them and to your team, and finds out what they do not say: hidden perks and how far they can grow. A better one sees more and is wrong less often. One is enough.',
     spriteId: 'staff-hr-manager',
     primarySkill: 'judgment',
   },
