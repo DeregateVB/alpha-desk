@@ -16,7 +16,7 @@ export const COMPANY_POINTS: readonly MapPoint[] = [
   { no: '2.1.2', name: 'Close it and start another', is: 'game', text: 'The company can be closed, and a new one founded in any industry.' },
   { no: '2.1.3', topic: 'goingPublic', is: 'game', wish: true },
   { no: '2.1.4', name: 'Start as a supplier', is: 'game', wish: true, text: 'Industries such as car parts or packaging sell to other companies instead of people.' },
-  { no: '2.1.5', name: 'Start as a small workshop', is: 'planned', wish: true, text: 'Every company starts small and works its way up, instead of founding a car maker in the first minute.' },
+  { no: '2.1.5', name: 'Start in a garage', is: 'building', wish: true, text: 'From rags to riches: every company starts at home or in a garage and works its way up, instead of founding a car maker in the first minute.' },
   { no: '2.1.6', name: 'A long path for the company', is: 'planned', wish: true, text: 'Stages as in the trading firm. A first guess: workshop, first plant, second plant, region, world company.' },
   { no: '2.1.7', name: 'Finance chief', is: 'idea', text: 'Warns early when money runs low, and handles loans.' },
   { no: '2.1.8', topic: 'savings', is: 'game', wish: true, feature: 'savings' },
