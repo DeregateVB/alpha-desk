@@ -52,6 +52,7 @@ Engine functions are pure: they return a new state and never mutate the one they
 |---|---|
 | `src/types/` | Types only |
 | `src/data/` | Registries and tuning constants |
+| `src/data/pace.ts` | How long things take in the whole game. See "Pace" |
 | `src/engine/tick.ts` | Runs the stages in order |
 | `src/engine/market.ts`, `dividends.ts`, `staff.ts`, `upkeep.ts` | Working stages |
 | `src/engine/realTime.ts` | Turns market time into the real time that the player sees |
@@ -220,6 +221,16 @@ In AFK mode `runAfkTick` runs instead of all of these.
 - P/E stays the usual number, because players know it from real markets.
 - Rules keep market days in the save, and the fields show them as seconds. That only works while a market day is one second.
 - `tests/realTime.test.ts` looks for calendar words in the code of the game.
+
+## Pace
+
+Peter's rule: the whole game has one rhythm, and a new feature must not mean tuning the numbers again.
+
+- `PACE` in `src/data/pace.ts` has five steps, from a moment of seconds to many hours of play, each about ten times the one before. It knows no part of the game.
+- Whatever takes time or comes now and then picks a step: `lasts('short')` for market days, `lastsTicks` for ticks, and `timesPerYear('medium')` for how often something comes. The second argument is a part or several of it, within `PACE_RANGE`. Never write your own seconds, days or times per year.
+- Ask first who has to do something. What the player should see coming or answer is never shorter than `medium`, and the larger an event, the longer it takes to build up and to fade.
+- `tests/pace.test.ts` fails for a new time that picks no step. Its list `NOT_MOVED` holds the ones from before, which move over one part of the game at a time. Rates such as wages and growth stay per year, because they are amounts and not times.
+- The `pace` scenario shows how it feels in real time: trades per minute, how long shares are held, news per minute and the worst half minute of a stock.
 
 ## Worlds and tabs
 

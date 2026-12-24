@@ -35,6 +35,7 @@ import { newsTips } from './newsTips'
 import { officeTiers } from './offices'
 import { officeTrees } from './officeTrees'
 import { officeManager, riskSeat } from './officeSeats'
+import { pace } from './pace'
 import { ownStock } from './ownStock'
 import { personalItems } from './personalItems'
 import { leaderWishes } from './leaderWishes'
@@ -96,6 +97,7 @@ export const SCENARIOS: readonly Scenario[] = [
   extraMoney,
   takeovers,
   minesScenario,
+  pace,
   ownStock,
   industries,
   focus,
