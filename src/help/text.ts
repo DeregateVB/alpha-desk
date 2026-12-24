@@ -13,3 +13,7 @@ export const atSkills = (
   format: (value: number) => string = (value) => formatPercent(value, 0),
 ): string =>
   [1, 50, 99].map((skill) => `${format(readCurve(curve, skill))} at skill ${skill}`).join(', ')
+
+/** What a curve by level is at some levels, in times of the usual. */
+export const atLevels = (curve: SkillCurve): string =>
+  [5, 10, 20, 50].map((level) => `${readCurve(curve, level)} times at level ${level}`).join(', ')

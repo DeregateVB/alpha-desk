@@ -142,6 +142,7 @@ const HIGHLIGHT_KINDS: readonly {
   { kind: 'flawShown', read: tellFoundOut('down') },
   { kind: 'stageReached', world: 'firm', read: ({ label }) => ({ text: `Your firm is now a ${label.toLowerCase()}`, tone: 'up' }) },
   { kind: 'clientLeft', world: 'firm', read: ({ label }) => ({ text: `A client was not happy: ${label}`, tone: 'down' }) },
+  { kind: 'clientThanked', world: 'firm', read: ({ label }) => ({ text: `A client said thank you, because others lost more: ${label}`, tone: 'up' }) },
   { kind: 'clientPaid', world: 'firm', read: ({ label }) => ({ text: `A client paid: ${label}`, tone: 'up' }) },
   { kind: 'milestone', world: 'firm', read: ({ label }) => ({ text: `Milestone: ${label}`, tone: 'up' }) },
   { kind: 'startupMoved', world: 'company', read: ({ label }) => ({ text: label, tone: 'up' }) },
