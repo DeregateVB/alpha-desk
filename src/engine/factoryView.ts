@@ -129,6 +129,25 @@ export interface FactoryView {
   branches: BranchView[]
 }
 
+/** The numbers that are always in view while the player looks at the company. */
+export interface CompanyHud {
+  name: string
+  cash: number
+  profitAnnual: number
+  loan: number
+}
+
+export function getCompanyHud(state: GameState): CompanyHud | null {
+  const main = getMainCompany(state)
+  if (!main) return null
+  return {
+    name: main.company.name,
+    cash: getAccount(state, main.id)?.cash ?? 0,
+    profitAnnual: getResults(state, main.company).profitAnnual,
+    loan: main.factory.loan,
+  }
+}
+
 /** The company on the stock market, or what it takes to get there. */
 export type StockView = OwnListingView | ListingOffer
 

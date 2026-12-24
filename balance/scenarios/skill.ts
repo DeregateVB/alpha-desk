@@ -1,3 +1,4 @@
+import { MAX_STAFF_LEVEL } from '../../src/data/config'
 import { beats, staysWithin } from '../checks'
 import { returnPerYear, worstFall, worth } from '../measures'
 import { createGame, createTestPerson, withStaff } from '../setups'
@@ -14,7 +15,12 @@ const MAX_BEGINNER_RETURN = 0.05
 const createVariant = (skill: number): Variant => ({
   id: `skill-${skill}`,
   label: `Skill ${skill}`,
-  create: (seed) => withStaff(createGame(seed, CASH), createTestPerson('trader', skill)),
+  create: (seed) =>
+    withStaff(createGame(seed, CASH), {
+      ...createTestPerson('trader', skill),
+      // Otherwise the weak ones handle too little money to compare them.
+      level: MAX_STAFF_LEVEL,
+    }),
 })
 
 const variants = SKILLS.map(createVariant)
@@ -24,7 +30,7 @@ export const skill: Scenario = {
   id: 'skill',
   question: 'Does a more skilled trader clearly earn more?',
   setup:
-    'One trader without a wage, all skills equal, $15,000 in cash and the default budget.',
+    'One trader at the top level without a wage, all skills equal, $15,000 in cash and the default budget.',
   years: 2,
   games: 60,
   variants,

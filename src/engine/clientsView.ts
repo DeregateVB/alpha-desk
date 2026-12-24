@@ -88,7 +88,7 @@ function getTraderView(state: GameState, member: StaffMember, offer: ClientOffer
     id: member.id,
     name: member.name,
     style: getTraderStyle(onJob).name,
-    handles: Math.min(1, getTraderBudget(state, onJob).bookLimit / offer.money),
+    handles: Math.min(1, getTraderBudget(state, onJob).handles / offer.money),
     isWorking: isWorking(member),
     waiting: getPositions(state, member).length,
   }

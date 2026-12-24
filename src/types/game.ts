@@ -778,22 +778,6 @@ export interface GameState {
   afk: AfkState
 }
 
-/** A section of the game, for whatever sends the player there. */
-export type TabId =
-  | 'market'
-  | 'companies'
-  | 'gems'
-  | 'factory'
-  | 'subsidiaries'
-  | 'materials'
-  | 'fund'
-  | 'news'
-  | 'staff'
-  | 'automation'
-  | 'office'
-  | 'firm'
-  | 'wiki'
-
 export interface AfkState {
   /** Null while the player is here. */
   run: AfkRun | null
@@ -952,6 +936,7 @@ export type JournalKind =
   | 'talentShown'
   | 'flawShown'
   | 'levelUp'
+  | 'lineFound'
   | 'burnedOut'
   | 'officeMoved'
   | 'listed'
@@ -1079,7 +1064,7 @@ export interface StaffArchetype {
   primarySkill: StaffSkill
   /** Only for people in the registry. Recruits have worked somewhere before. */
   isFirstJob?: true
-  /** Traders only: money they can work with at level 1. Grows with level. */
+  /** Traders only: money that a good one handles well at level 1. Skill and level count on top. */
   bookLimit?: number
 }
 
@@ -1140,6 +1125,16 @@ export interface PersonModifiers {
   stopDaysMult: number
   /** What each cleaner gets done under an office manager. */
   cleaningMult: number
+  /** What a trader loses by clumsy orders. */
+  slipMult: number
+  /** How well an analyst hears and judges news. */
+  newsMult: number
+  /** How well an analyst judges unknown companies. */
+  scoutMult: number
+  /** How often special moments happen, once the level has opened them. */
+  momentMult: number
+  /** How much faster a student learns, once the level allows to teach. */
+  teachingMult: number
   /** How much comes out when they talk to people. */
   insightMult: number
   /** Results on each scope. */
@@ -1185,7 +1180,7 @@ export interface FactoryModifiers {
 
 export interface Perk {
   id: string
-  kind: 'skill' | 'item' | 'trait'
+  kind: 'skill' | 'line' | 'item' | 'trait'
   name: string
   description: string
   modifiers: Partial<PersonModifiers>
@@ -1243,6 +1238,8 @@ export interface SkillStep extends Perk {
   cost: number
   /** The last step of a branch. Plans leave it until all their ordinary steps are done. */
   isMastery?: boolean
+  /** A person can learn only one of the steps in a row that have the same choice. */
+  choice?: string
 }
 
 /** A direction in which a person can grow. */
@@ -1255,6 +1252,14 @@ export interface SkillBranch {
   steps: readonly SkillStep[]
 }
 
+/** Static registry entry: a branch that some people find in themselves at work. */
+export interface SkillLine extends SkillBranch {
+  /** How seldom it is drawn, as for traits. */
+  rarity: Exclude<TraitRarity, 'flaw'>
+  /** Trees of the people who can have it. */
+  roles: readonly string[]
+}
+
 /** Static registry entry: everything that people of one role can learn. */
 export interface SkillTree {
   branches: readonly SkillBranch[]
@@ -1265,6 +1270,7 @@ export type SkillPlan = string[]
 
 /** Anyone who can learn from a skill tree. */
 export interface Learner {
+  id: string
   /** Names the tree in `SKILL_TREES`: a staff role, or a job in a factory. */
   role: string
   level: number
@@ -1273,12 +1279,16 @@ export interface Learner {
   /** Ids of what they learned, and of whatever else they have. */
   perks: string[]
   skillPlan: SkillPlan
+  /** Id of the skill line they have found in themselves. Null or missing until then. */
+  line?: string | null
 }
 
 /** What the player lets a person do. A future limit, such as on risk, goes here. */
 export interface StaffMandate {
   /** Traders only: share of the cash outside the reserve, plus their own trades, that they may invest. 0 to 1. */
   budgetShare: number
+  /** Traders only: also invests more than they handle well, and gets worse at it. */
+  stretch?: boolean
 }
 
 /** Lifetime totals of one person. */
@@ -1317,6 +1327,8 @@ export interface StaffMember {
   feats: Partial<Record<FeatId, number>>
   /** How they spend skill points on their own. */
   skillPlan: SkillPlan
+  /** Id of the skill line they have found in themselves. Null until then. */
+  line: string | null
   level: number
   xp: number
   /** The colleague they teach. */

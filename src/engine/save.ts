@@ -106,6 +106,7 @@ import type {
   ScoutingState,
   RiskState,
   StaffCandidate,
+  StaffMandate,
   StaffMember,
   HelpEffect,
   InfluenceLink,
@@ -151,6 +152,7 @@ import { createRecruits } from './recruits'
 import { getReserveError } from './reserve'
 import { LEADER_ROLE, LED_REGIONS } from './regions'
 import { saveStorage } from './saveStorage'
+import { readLine } from './skillLines'
 import { cleanPlan } from './skillTree'
 import { createStaffMember, isValidAssignment } from './staffMember'
 import { createInitialState, SAVE_VERSION } from './state'
@@ -297,6 +299,14 @@ function getCandidate(saved: RawRecord): StaffCandidate | null {
   return { id, name, role, archetypeId: archetype.id, skills: {}, hireCost: 0, salaryPerMinute: 0 }
 }
 
+function hydrateMandate(raw: unknown, usualShare: number): StaffMandate {
+  const { budgetShare, stretch } = toRecord(raw)
+  return {
+    budgetShare: toShare(budgetShare, usualShare),
+    ...(typeof stretch === 'boolean' && { stretch }),
+  }
+}
+
 /** People from before potentials existed keep growing without a limit. */
 function hydratePotential(raw: unknown): StaffPotential | null {
   const { limit, guessAt } = toRecord(raw)
@@ -349,7 +359,6 @@ function hydrateStaff(raw: unknown, accounts: Accounts, market: Market): StaffMe
     if (!candidate || staff.has(candidate.id)) continue
     const fresh = createStaffMember(candidate)
     const record = toRecord(saved.record)
-    const mandate = toRecord(saved.mandate)
     const level = Math.min(MAX_STAFF_LEVEL, Math.floor(toNumber(saved.level, 1, 1)))
     staff.set(fresh.id, complete<StaffMember>({
       id: fresh.id,
@@ -362,7 +371,8 @@ function hydrateStaff(raw: unknown, accounts: Accounts, market: Market): StaffMe
       traits: readTraits(saved.traits, candidate),
       ...cleanItems(saved.items, hydratePerks(saved.perks), fresh.role, level),
       feats: hydrateFeats(saved.feats),
-      skillPlan: cleanPlan(saved.skillPlan, fresh.role),
+      line: readLine(saved.line),
+      skillPlan: cleanPlan(saved.skillPlan, { role: fresh.role, line: readLine(saved.line) }),
       level,
       xp: toNumber(saved.xp, 0, 0),
       studentId: typeof saved.studentId === 'string' ? saved.studentId : null,
@@ -372,7 +382,7 @@ function hydrateStaff(raw: unknown, accounts: Accounts, market: Market): StaffMe
       resting: saved.resting === true,
       burnedOut: saved.burnedOut === true,
       assignment: isValidAssignment(saved.assignment, market) ? saved.assignment : fresh.assignment,
-      mandate: { budgetShare: toShare(mandate.budgetShare, fresh.mandate.budgetShare) },
+      mandate: hydrateMandate(saved.mandate, fresh.mandate.budgetShare),
       record: {
         grossAlpha: toNumber(record.grossAlpha, 0),
         tradingCosts: toNumber(record.tradingCosts, 0, 0),
@@ -401,7 +411,7 @@ function hydrateSkillPlans(raw: unknown): GameState['skillPlans'] {
   const saved = toRecord(raw)
   const plans: GameState['skillPlans'] = {}
   for (const { id } of Object.values(ROLES)) {
-    const plan = cleanPlan(saved[id], id)
+    const plan = cleanPlan(saved[id], { role: id })
     if (plan.length > 0) plans[id] = plan
   }
   return plans
@@ -1068,7 +1078,7 @@ function hydrateKeyPeople(
 
 /** People from before skill trees start at level 1. */
 function hydrateKeyPerson(raw: unknown, role: string): KeyPerson | null {
-  const { id, name, traits, skill, salaryAnnual, level, xp, perks, skillPlan, mind } = toRecord(raw)
+  const { id, name, traits, skill, salaryAnnual, level, xp, perks, line, skillPlan, mind } = toRecord(raw)
   if (typeof id !== 'string' || typeof name !== 'string') return null
   return {
     id,
@@ -1080,7 +1090,8 @@ function hydrateKeyPerson(raw: unknown, role: string): KeyPerson | null {
     xp: toNumber(xp, 0, 0),
     traits: readTraits(traits, { id, role }),
     perks: hydratePerks(perks),
-    skillPlan: cleanPlan(skillPlan, role),
+    line: readLine(line),
+    skillPlan: cleanPlan(skillPlan, { role, line: readLine(line) }),
     ...(isRecord(mind) && { mind: hydrateMind(mind) }),
   }
 }
@@ -1485,7 +1496,6 @@ function hydrateClients(
     const member = staff.find((m) => m.id === entry.staffId && m.accountId === accountId)
     if (!isOffer(entry) || !member || !Object.hasOwn(accounts, accountId)) return null
     const before = toRecord(entry.before)
-    const { budgetShare } = toRecord(before.mandate)
     return {
       id,
       accountId,
@@ -1499,7 +1509,7 @@ function hydrateClients(
       marketPrice: toNumber(entry.marketPrice, 0, 0),
       before: {
         assignment: isValidAssignment(before.assignment, market) ? before.assignment : { scope: 'macro' },
-        mandate: { budgetShare: toShare(budgetShare, DEFAULT_BUDGET_SHARE) },
+        mandate: hydrateMandate(before.mandate, DEFAULT_BUDGET_SHARE),
       },
     }
   })

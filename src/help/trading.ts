@@ -2,8 +2,10 @@ import { HISTORY_SPAN, PER_LONG, formatDays, formatPercent } from '../components
 import {
   BASE_FEE_RATE,
   BASE_SLIPPAGE_RATE,
+  BOOK_PER_LEVEL,
   DESK_HORIZON_DAYS,
   EVENT_LEAD_DAYS,
+  FUND_BOOK_MULT,
   GROWTH_HOPE_YEARS,
   DAYS_PER_YEAR,
   PRICE_NOISE,
@@ -11,7 +13,7 @@ import {
   SCARCITY,
 } from '../data/config'
 import { REGIMES } from '../data/regimes'
-import { EARLY_NEWS_CHANCE, ORDER_SLIP, POSITION_SHARE } from '../data/skillCurves'
+import { BOOK_BY_SKILL, EARLY_NEWS_CHANCE, ORDER_SLIP, POSITION_SHARE } from '../data/skillCurves'
 import { TRADER_STYLES } from '../data/traderStyles'
 import { getFactList } from '../engine/companyPage'
 import { SIGNALS } from '../engine/signals'
@@ -121,11 +123,25 @@ export const TRADING = {
     short: 'How much money a trader may invest. Traders share what is there, so nobody can use up the last dollar.',
     sums: [
       'Your share × (free cash + what they have invested already).',
-      'Never more than they can handle. That limit grows with their level.',
+      'They stop at the money they handle well, unless you let them invest more anyway.',
       'Free cash is your cash without the reserve.',
     ],
     tab: 'staff',
-    related: ['reserve', 'desk'],
+    related: ['handles', 'reserve', 'desk'],
+  },
+  handles: {
+    title: 'Money a trader handles well',
+    short: 'Up to this amount a trader works at full skill. With more, everything they do gets worse.',
+    more: ['You can let them invest more anyway. Beginners lose a lot that way, and good traders rarely gain from it.'],
+    sums: [
+      'An amount for the job × skill × level × skill tree and items.',
+      `By the average of all skills, this part of it counts: ${atSkills(BOOK_BY_SKILL)}.`,
+      `Each level adds ${percent(BOOK_PER_LEVEL)} of the amount at level 1.`,
+      `In your fund and for clients it is ${FUND_BOOK_MULT} times as much, because the money belongs to others.`,
+      'With twice as much money as they handle, half of their skill is left.',
+    ],
+    tab: 'staff',
+    related: ['budget', 'style'],
   },
   reserve: {
     title: 'Cash reserve',

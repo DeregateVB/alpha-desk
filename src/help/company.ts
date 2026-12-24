@@ -187,8 +187,20 @@ export const COMPANY = {
       'Good people cost a lot, so they pay off in large plants.',
     ],
     list: describe('The jobs', KEY_POSTS, 'job'),
-    tab: 'factory',
+    tab: 'team',
     related: ['workers', 'skillTree', 'regions'],
+  },
+  jobEffects: {
+    title: 'What someone changes',
+    needs: 'feature:ownCompany',
+    short: 'Your company as it is, compared with the same one if nobody had this job. Then whoever is next in line would do it.',
+    sums: [
+      'Both sides use the normal rules, so skill, learned steps and the perks you know of all count.',
+      'The money is what the work brings before the wage. Growth that is possible now counts too.',
+      'Research and courses pay off later. Until then you only see what they change.',
+    ],
+    tab: 'team',
+    related: ['plantTeam', 'skillTree', 'teamwork'],
   },
   workers: {
     title: 'Workers and training',
@@ -201,7 +213,7 @@ export const COMPANY = {
           text: `Does ${formatPercent(output, 0)} of the work of a new worker, for ${formatPercent(wage, 0)} of the wage.`,
         })),
     },
-    tab: 'factory',
+    tab: 'team',
     related: ['plantTeam', 'mood'],
   },
   mood: {

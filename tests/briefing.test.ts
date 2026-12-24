@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { BRIEFING_DECISIONS, BRIEFING_HIGHLIGHTS, BRIEFING_MIN_DAYS } from '../src/data/config'
-import { closeBriefing, fireStaff, hireStaff } from '../src/engine/actions'
+import type { WorldId } from '../src/data/tabs'
+import { closeBriefing, fireStaff, foundCompany, hireStaff } from '../src/engine/actions'
 import { offerBriefing } from '../src/engine/briefing'
 import { getBriefingView } from '../src/engine/briefingView'
 import { record } from '../src/engine/journal'
@@ -19,8 +20,8 @@ const open = (state: GameState): GameState => ({
   ...state,
   briefing: { ...state.briefing, isOpen: true },
 })
-const view = (state: GameState) => {
-  const result = getBriefingView(open(state))
+const view = (state: GameState, world: WorldId = 'firm') => {
+  const result = getBriefingView(open(state), world)
   if (!result) throw new Error('No briefing')
   return result
 }
@@ -42,9 +43,9 @@ describe('when it opens', () => {
   it('waits until enough happened, and starts again once it is closed', () => {
     expect(offerBriefing(runDays(game, BRIEFING_MIN_DAYS - 1)).briefing.isOpen).toBe(false)
     const back = offerBriefing(runDays(game, BRIEFING_MIN_DAYS))
-    expect(getBriefingView(back)?.days).toBe(BRIEFING_MIN_DAYS)
+    expect(getBriefingView(back, 'firm')?.days).toBe(BRIEFING_MIN_DAYS)
     const read = must(closeBriefing(back))
-    expect(getBriefingView(read)).toBeNull()
+    expect(getBriefingView(read, 'firm')).toBeNull()
     expect(offerBriefing(read).briefing.isOpen).toBe(false)
   })
 
@@ -99,6 +100,22 @@ describe('what it says', () => {
     expect(highlights).toHaveLength(BRIEFING_HIGHLIGHTS)
     expect(highlights[0]?.text).toBe('X went bankrupt')
     expect(highlights.some(({ text }) => text.includes('Old') || text.includes('report'))).toBe(false)
+  })
+
+  it('speaks about one world, and only counts what waits in the other', () => {
+    const founded = must(foundCompany(withTrader, 'clothing', 'Brightline'))
+    const permit = record({ ...founded, tick: founded.tick + 1 }, { kind: 'permitGranted', subjectId: 'x', label: 'A permit' })
+    const both = { ...permit, staff: permit.staff.map((member) => ({ ...member, resting: true, burnout: 0 })) }
+    const company = view(both, 'company')
+    expect(company.figures.map(({ id }) => id)).toEqual(['company'])
+    expect(company.people).toEqual([])
+    expect(company.decisions).toEqual([])
+    expect(company.elsewhere).toMatchObject([{ world: 'firm', decisions: 1 }])
+    expect(company.highlights.map(({ text }) => text)).toContain('A permit')
+    const firm = view(both)
+    expect(firm.figures.map(({ id }) => id)).toEqual(['firm'])
+    expect(firm.highlights.map(({ text }) => text)).not.toContain('A permit')
+    expect(firm.elsewhere).toEqual([])
   })
 
   it('drops a decision once it is made', () => {

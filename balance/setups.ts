@@ -11,6 +11,7 @@ import {
 import { getIndustry, getMainCompany } from '../src/engine/factory'
 import { createTeam } from '../src/engine/plants'
 import { getJobSeekers } from '../src/engine/recruits'
+import { getPaths, getSkillTree } from '../src/engine/skillTree'
 import { createStaffMember } from '../src/engine/staffMember'
 import { createInitialState } from '../src/engine/state'
 import type { GameState, StaffCandidate, StaffMember, StaffRole } from '../src/types/game'
@@ -111,3 +112,22 @@ export function createTestFactory(seed: number, test: TestFactory): GameState {
   state = unwrap(hireManager(state, test.managerId))
   return unwrap(setDepartmentBudget(state, 'training', test.budget))
 }
+
+/**
+ * Everything that one person of a role can do with the points for one branch: nothing,
+ * or each way through each branch of the tree.
+ */
+export const getWaysToLearn = (role: string): { id: string; branch: string; name: string; perks: string[] }[] => [
+  { id: 'none', branch: 'Nothing learned', name: 'Nothing learned', perks: [] },
+  ...getSkillTree(role).branches.flatMap((branch) =>
+    getPaths(branch).map((path) => {
+      const ways = path.filter(({ choice }) => choice)
+      return {
+        id: [branch.id, ...ways.map(({ id }) => id)].join('-'),
+        branch: branch.name,
+        name: [branch.name, ...ways.map(({ name }) => name.toLowerCase())].join(', '),
+        perks: path.map(({ id }) => id),
+      }
+    }),
+  ),
+]

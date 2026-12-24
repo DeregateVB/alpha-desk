@@ -3,7 +3,8 @@ import { KEY_POSTS } from '../src/data/keyPeople'
 import { MANAGEMENT_POSTS } from '../src/data/management'
 import { OFFICE_TIERS } from '../src/data/offices'
 import { ROLES } from '../src/data/roles'
-import { SKILL_STEPS } from '../src/data/skillTrees'
+import { SKILL_LINES } from '../src/data/skillLines'
+import { SKILL_STEPS, SKILL_TREES } from '../src/data/skillTrees'
 import {
   hireStaff,
   learnSkill,
@@ -18,7 +19,7 @@ import { MANAGER_SLOT } from '../src/engine/keyPeople'
 import { getModifiers } from '../src/engine/modifiers'
 import { getSalary } from '../src/engine/person'
 import { migrateSave } from '../src/engine/save'
-import { getPointsIn, getSkillPoints, getSkillTree } from '../src/engine/skillTree'
+import { getNextSteps, getOwnPath, getPaths, getPointsIn, getSkillPoints, getSkillTree } from '../src/engine/skillTree'
 import { stackMults } from '../src/engine/stacking'
 import { createInitialState } from '../src/engine/state'
 import type { GameState, StaffMember } from '../src/types/game'
@@ -77,7 +78,7 @@ test('a plan spends points when they come, one branch after the other', () => {
   expect(first(state).perks).toEqual([two.steps[0]?.id])
 
   const veteran = first(unwrap(setSkillPlan(start(10), MINA, [two.id, one.id])))
-  const ordinary = two.steps.filter(({ isMastery }) => !isMastery).map(({ id }) => id)
+  const ordinary = getOwnPath(first(planned), two).filter(({ isMastery }) => !isMastery).map(({ id }) => id)
   // The mastery waits until both branches have all their ordinary steps.
   expect(veteran.perks.slice(0, ordinary.length)).toEqual(ordinary)
   expect(getPointsIn(veteran, one)).toBeGreaterThan(0)
@@ -135,4 +136,24 @@ test('people in old saves get the points of their level', () => {
   for (const member of migrateSave(saveV4)?.staff ?? []) {
     expect(getSkillPoints(member).free).toBe(member.level - 1)
   }
+})
+
+test('at a fork a person learns only one of the ways', () => {
+  const branches = Object.values(SKILL_TREES).flatMap((tree) => tree.branches)
+  for (const branch of [...branches, ...SKILL_LINES]) {
+    // Every way costs the same, so that points never depend on the choice.
+    const prices = getPaths(branch).map((path) => path.reduce((sum, { cost }) => sum + cost, 0))
+    expect(new Set(prices).size, branch.id).toBe(1)
+  }
+  let state = start(20)
+  while (getNextSteps(first(state), one).length === 1) state = unwrap(learnSkill(state, MINA, one.id))
+  const [way, other] = getNextSteps(first(state), one)
+  if (!way || !other) throw new Error('The first branch needs a fork')
+  const taught = unwrap(learnSkill(state, MINA, one.id, other.id))
+  expect(first(taught).perks).toContain(other.id)
+  expect(learnSkill(taught, MINA, one.id, way.id).ok).toBe(false)
+  const next = unwrap(learnSkill(taught, MINA, one.id))
+  expect(first(next).perks).not.toContain(way.id)
+  // Alone, a person always takes the same way.
+  expect(getOwnPath(first(state), one)).toEqual(getOwnPath(first(state), one))
 })

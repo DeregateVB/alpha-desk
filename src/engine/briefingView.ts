@@ -5,9 +5,10 @@ import {
   BRIEFING_RESTED_LEVEL,
   TICKS_PER_DAY,
 } from '../data/config'
+import type { TabId, WorldId } from '../data/tabs'
 import { REGIMES_BY_ID } from '../data/regimes'
 import { canServe } from './clients'
-import type { GameState, JournalEntry, JournalKind, StaffMember, TabId } from '../types/game'
+import type { GameState, JournalEntry, JournalKind, StaffMember } from '../types/game'
 import { FIGURES, getEarned, type BriefingFigure } from './briefing'
 import { countLines, getMainCompany } from './factory'
 import { getKeyPeople } from './keyPeople'
@@ -17,9 +18,10 @@ import { getAssetLabel, getMarket } from './listings'
 import { getStoryTone, type NewsTone } from './news'
 import { getEventDefinition } from './events'
 import { canLearn } from './skillTree'
+import { getWorlds, isInWorld } from './worlds'
 import { getAccountWorth } from './worth'
 
-/** What the briefing says. Only reads. */
+/** What the briefing says about one world. Only reads. */
 
 export interface BriefingView {
   days: number
@@ -28,6 +30,8 @@ export interface BriefingView {
   people: { id: string; name: string; earned: number }[]
   highlights: Highlight[]
   decisions: BriefingDecision[]
+  /** Other worlds where something waits for the player. */
+  elsewhere: { world: WorldId; label: string; decisions: number }[]
 }
 
 export interface Highlight {
@@ -44,23 +48,29 @@ export interface BriefingDecision {
 }
 
 /** Null while there is nothing to show. */
-export function getBriefingView(state: GameState): BriefingView | null {
+export function getBriefingView(state: GameState, world: WorldId): BriefingView | null {
   if (!state.briefing.isOpen) return null
+  const decisions = getDecisions(state)
+  const getOwn = (id: WorldId) => decisions.filter(({ tab }) => isInWorld(tab, id))
   return {
     days: Math.floor((state.tick - state.briefing.look.tick) / TICKS_PER_DAY),
-    figures: getFigures(state),
-    people: getBestAndWorst(state),
-    highlights: getHighlights(state),
-    decisions: getDecisions(state),
+    figures: getFigures(state, world),
+    people: world === 'firm' ? getBestAndWorst(state) : [],
+    highlights: getHighlights(state, world),
+    decisions: getOwn(world).slice(0, BRIEFING_DECISIONS),
+    elsewhere: getWorlds().flatMap(({ id, label }) => {
+      const count = getOwn(id).length
+      return id !== world && count > 0 ? [{ world: id, label, decisions: count }] : []
+    }),
   }
 }
 
-function getFigures(state: GameState): BriefingView['figures'] {
+function getFigures(state: GameState, world: WorldId): BriefingView['figures'] {
   const { figures } = state.briefing.look
-  return Object.entries(FIGURES).flatMap(([id, { label, kind, read }]): BriefingView['figures'] => {
+  return Object.entries(FIGURES).flatMap(([id, { label, kind, world: owner, read }]): BriefingView['figures'] => {
     const value = read(state)
     const before = Object.hasOwn(figures, id) ? figures[id] : undefined
-    if (value === null) return []
+    if (value === null || owner !== world) return []
     if (kind !== 'growth') {
       return [{ id, label, kind, value, change: before === undefined ? null : value - before }]
     }
@@ -100,9 +110,10 @@ function getBestAndWorst(state: GameState): BriefingView['people'] {
 
 // What happened ---------------------------------------------------------------
 
-/** Whether the firm holds what an entry is about. A target of null is the whole market. */
-function concernsPlayer(state: GameState, targetId: string | null): boolean {
-  if (targetId === null || targetId === getMainCompany(state)?.id) return true
+/** Whether an entry is about the player's company, or what the firm holds. Null is the whole market. */
+function concernsPlayer(state: GameState, targetId: string | null, world: WorldId): boolean {
+  if (targetId === null) return true
+  if (world === 'company') return targetId === getMainCompany(state)?.id
   const { byId } = getMarket(state)
   return Object.entries(state.accounts.firm.holdings).some(
     ([id, { shares }]) => shares > 0 && (id === targetId || byId.get(id)?.sector === targetId),
@@ -113,6 +124,15 @@ function concernsPlayer(state: GameState, targetId: string | null): boolean {
 const withTarget = (state: GameState, { targetId, label }: JournalEntry): string =>
   targetId === null ? label : `${getAssetLabel(state, targetId).name}: ${label}`
 
+/** What came out about somebody is told where they work. Everyone else is a matter of the firm. */
+const tellFoundOut =
+  (tone: NewsTone) =>
+  ({ subjectId, label }: JournalEntry, state: GameState, world: WorldId): Omit<Highlight, 'key'> | null => {
+    const main = getMainCompany(state)
+    const home = main && getKeyPeople(main.factory).some(({ id }) => id === subjectId) ? 'company' : 'firm'
+    return home === world ? { text: `You found out about ${label}`, tone } : null
+  }
+
 /**
  * Which moments are worth telling, the most important first, and how each reads. What
  * the player did is left out. Null: this one does not concern the player.
@@ -121,11 +141,13 @@ const HIGHLIGHT_KINDS: readonly {
   kind: JournalKind
   /** Only the newest one still matters. */
   onlyLast?: true
-  read: (entry: JournalEntry, state: GameState) => Omit<Highlight, 'key'> | null
+  /** Missing: it can matter in every world. */
+  world?: WorldId
+  read: (entry: JournalEntry, state: GameState, world: WorldId) => Omit<Highlight, 'key'> | null
 }[] = [
   { kind: 'afk', onlyLast: true, read: ({ label }) => ({ text: label, tone: 'up' }) },
-  { kind: 'subsidiaryClosed', read: ({ label }) => ({ text: label, tone: 'down' }) },
-  { kind: 'stakeLost', read: ({ label }) => ({ text: label, tone: 'down' }) },
+  { kind: 'subsidiaryClosed', world: 'company', read: ({ label }) => ({ text: label, tone: 'down' }) },
+  { kind: 'stakeLost', world: 'firm', read: ({ label }) => ({ text: label, tone: 'down' }) },
   {
     kind: 'regimeStarted',
     onlyLast: true,
@@ -136,23 +158,24 @@ const HIGHLIGHT_KINDS: readonly {
   },
   {
     kind: 'starRecruit',
+    world: 'firm',
     read: ({ subjectId, label }, { recruits }) =>
       recruits.pool.some(({ person }) => person.id === subjectId) ? { text: label, tone: 'up' } : null,
   },
-  { kind: 'talentShown', read: ({ label }) => ({ text: `You found out about ${label}`, tone: 'up' }) },
-  { kind: 'flawShown', read: ({ label }) => ({ text: `You found out about ${label}`, tone: 'down' }) },
-  { kind: 'stageReached', read: ({ label }) => ({ text: `Your firm is now a ${label.toLowerCase()}`, tone: 'up' }) },
-  { kind: 'clientLeft', read: ({ label }) => ({ text: `A client was not happy: ${label}`, tone: 'down' }) },
-  { kind: 'clientPaid', read: ({ label }) => ({ text: `A client paid: ${label}`, tone: 'up' }) },
-  { kind: 'milestone', read: ({ label }) => ({ text: `Milestone: ${label}`, tone: 'up' }) },
-  { kind: 'permitGranted', read: ({ label }) => ({ text: label, tone: 'up' }) },
-  { kind: 'leaderHired', read: ({ label }) => ({ text: label, tone: 'up' }) },
-  { kind: 'leaderBuilt', read: ({ label }) => ({ text: label, tone: 'up' }) },
-  { kind: 'burnedOut', read: ({ label }) => ({ text: `${label} burned out`, tone: 'down' }) },
+  { kind: 'talentShown', read: tellFoundOut('up') },
+  { kind: 'flawShown', read: tellFoundOut('down') },
+  { kind: 'stageReached', world: 'firm', read: ({ label }) => ({ text: `Your firm is now a ${label.toLowerCase()}`, tone: 'up' }) },
+  { kind: 'clientLeft', world: 'firm', read: ({ label }) => ({ text: `A client was not happy: ${label}`, tone: 'down' }) },
+  { kind: 'clientPaid', world: 'firm', read: ({ label }) => ({ text: `A client paid: ${label}`, tone: 'up' }) },
+  { kind: 'milestone', world: 'firm', read: ({ label }) => ({ text: `Milestone: ${label}`, tone: 'up' }) },
+  { kind: 'permitGranted', world: 'company', read: ({ label }) => ({ text: label, tone: 'up' }) },
+  { kind: 'leaderHired', world: 'company', read: ({ label }) => ({ text: label, tone: 'up' }) },
+  { kind: 'leaderBuilt', world: 'company', read: ({ label }) => ({ text: label, tone: 'up' }) },
+  { kind: 'burnedOut', world: 'firm', read: ({ label }) => ({ text: `${label} burned out`, tone: 'down' }) },
   {
     kind: 'eventStarted',
-    read: (entry, state) =>
-      concernsPlayer(state, entry.targetId)
+    read: (entry, state, world) =>
+      concernsPlayer(state, entry.targetId, world)
         ? {
             text: withTarget(state, entry),
             tone: getStoryTone(getEventDefinition(entry.subjectId)),
@@ -161,13 +184,15 @@ const HIGHLIGHT_KINDS: readonly {
   },
   {
     kind: 'report',
-    read: (entry, state) =>
-      concernsPlayer(state, entry.targetId)
+    read: (entry, state, world) =>
+      concernsPlayer(state, entry.targetId, world)
         ? { text: withTarget(state, entry), tone: getReportTone(entry.subjectId) }
         : null,
   },
+  { kind: 'lineFound', read: ({ label }) => ({ text: `New skill line. ${label}`, tone: 'up' }) },
   {
     kind: 'levelUp',
+    world: 'firm',
     read: ({ subjectId, label }, state) => {
       const member = state.staff.find(({ id }) => id === subjectId)
       return member ? { text: `${label} is now level ${member.level}`, tone: 'up' } : null
@@ -175,14 +200,15 @@ const HIGHLIGHT_KINDS: readonly {
   },
 ]
 
-function getHighlights(state: GameState): Highlight[] {
+function getHighlights(state: GameState, world: WorldId): Highlight[] {
   const entries = getNewEntries(state)
   const found = new Map<string, Highlight>()
-  for (const { kind, read, onlyLast } of HIGHLIGHT_KINDS) {
+  for (const { kind, read, onlyLast, world: owner = world } of HIGHLIGHT_KINDS) {
+    if (owner !== world) continue
     for (const entry of entries) {
       if (found.size >= BRIEFING_HIGHLIGHTS) return [...found.values()]
       if (entry.kind !== kind) continue
-      const highlight = read(entry, state)
+      const highlight = read(entry, state, world)
       // The same again, such as a second level of one person, is told once.
       const key = onlyLast ? kind : `${kind}-${entry.subjectId}-${entry.targetId}`
       if (highlight && !found.has(key)) found.set(key, { key, ...highlight })
@@ -242,7 +268,7 @@ const DECISIONS: readonly {
   },
   {
     id: 'manager',
-    tab: 'factory',
+    tab: 'team',
     read: (state) => {
       const main = getMainCompany(state)
       return main && !hasManager(main.factory) && countLines(main.factory) > 0
@@ -287,7 +313,7 @@ const DECISIONS: readonly {
   },
   {
     id: 'factory-skills',
-    tab: 'factory',
+    tab: 'team',
     read: (state) => {
       const factory = getMainCompany(state)?.factory
       if (!factory) return null
@@ -303,4 +329,4 @@ const getDecisions = (state: GameState): BriefingDecision[] =>
   DECISIONS.flatMap(({ id, tab, read }) => {
     const text = read(state)
     return text ? [{ id, tab, text }] : []
-  }).slice(0, BRIEFING_DECISIONS)
+  })

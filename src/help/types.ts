@@ -1,5 +1,6 @@
 import type { SwitchKind } from '../engine/switches'
-import type { GameState, TabId } from '../types/game'
+import type { TabId } from '../data/tabs'
+import type { GameState } from '../types/game'
 
 /**
  * One thing that the game explains. Hints on hover show `short`, and the wiki shows all of

@@ -1,12 +1,11 @@
 import { createCompany } from '../../src/engine/company'
 import { getMainCompany } from '../../src/engine/factory'
 import { CEO_ROLE, createManagement } from '../../src/engine/management'
-import { getSkillTree } from '../../src/engine/skillTree'
 import { withSupplier } from '../../src/engine/subsidiaries'
 import type { GameState } from '../../src/types/game'
 import { beats } from '../checks'
 import { groupProfit, groupResult } from '../measures'
-import { BRANCH_LEVEL, createTestFactory, withoutEvents } from '../setups'
+import { BRANCH_LEVEL, createTestFactory, getWaysToLearn, withoutEvents } from '../setups'
 import { isNumber, mean } from '../statistics'
 import type { Check, Scenario, Variant } from '../types'
 
@@ -90,9 +89,9 @@ const [poor, usual, great] = skills
 
 const groups = [RICH, THIN, SUPPLIER].map((situation) => ({
   situation,
-  choices: getSkillTree(CEO_ROLE).branches.map(({ name, steps }) => ({
-    name,
-    variant: createVariant(situation, 60, name, steps.map(({ id }) => id)),
+  choices: getWaysToLearn(CEO_ROLE).slice(1).map(({ branch, name, perks }) => ({
+    branch,
+    variant: createVariant(situation, 60, name, perks),
   })),
 }))
 
@@ -102,7 +101,7 @@ const everyBranchCounts: Check = (results) => {
     const averages = choices.map(({ variant }) =>
       mean(results(variant.id, groupResult.id).filter(isNumber)),
     )
-    return choices[averages.indexOf(Math.max(...averages))]?.name ?? ''
+    return choices[averages.indexOf(Math.max(...averages))]?.branch ?? ''
   })
   const list = groups.map(({ situation }, i) => `${winners[i]} (${situation.label})`).join(', ')
   return {

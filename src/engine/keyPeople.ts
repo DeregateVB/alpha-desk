@@ -21,6 +21,7 @@ import { getPerks, getPersonModifiers } from './person'
 import { readCurve } from './decision'
 import { averageOverPlants, getMainSite } from './plants'
 import { getRegion, getRegionState, getSiteLeader, getSlotRegion, getLeaderSlot, setLeader } from './regions'
+import { findOutLine } from './skillLines'
 import { followPlan, getPointsIn } from './skillTree'
 import { stackModifiers, stackMults } from './stacking'
 import { getRaise, getSkillGain, getXpToNextLevel } from './experience'
@@ -43,6 +44,7 @@ export const createKeyPerson = (profile: FactoryManager, role: string): KeyPerso
   xp: 0,
   perks: [],
   skillPlan: [],
+  line: null,
 })
 
 /** One job that somebody has. `siteId` is null for a job that serves the whole company. */
@@ -219,17 +221,18 @@ export const getKeyHireCost = (profile: FactoryManager, role: string): number =>
 
 /** One day at work, or a share of it. A level brings skill, a point for the tree and a higher wage. */
 export function learnForADay(person: KeyPerson, share = 1): KeyPerson {
-  if (person.level >= MAX_STAFF_LEVEL) return followPlan(person)
+  if (person.level >= MAX_STAFF_LEVEL) return followPlan(findOutLine(person))
   const xp = person.xp + KEY_XP_PER_DAY * share * getPersonModifiers(person).xpMult
   const needed = getXpToNextLevel(person.level)
-  if (xp < needed) return followPlan({ ...person, xp })
-  return followPlan({
+  if (xp < needed) return followPlan(findOutLine({ ...person, xp }))
+  const next = {
     ...person,
     xp: xp - needed,
     level: person.level + 1,
     skill: Math.min(MAX_SKILL, person.skill + getSkillGain(KEY_SKILL_GAIN_PER_LEVEL, person.level)),
     salaryAnnual: person.salaryAnnual * getRaise(person.level),
-  })
+  }
+  return followPlan(findOutLine(next))
 }
 
 const teach = (people: PlantTeam['keyPeople'], share: number): PlantTeam['keyPeople'] =>

@@ -5,15 +5,15 @@ import type { SkillBranch, SkillTree, SkillStep } from '../types/game'
  * What people can learn with their skill points. The skill level says how well
  * someone works, and the tree decides how they work.
  *
- * A branch is learned from top to bottom. To add content, append a step or a
- * branch. Both can also be deleted: whoever had learned a step gets the points
+ * A branch is learned from top to bottom. A `fork` is a place where a person takes one
+ * of several steps. To add content, append a step, another way in a fork or a branch. All can also be deleted: whoever had learned a step gets the points
  * back. Never reuse the id of a step or branch for something else.
  *
  * Keep every choice open: a branch should be the best one in some situation and
  * not in others. `npm run balance -- skill-trees` checks this for traders, and
  * `factory-trees` for the people who run a factory.
  */
-const step = (cost: number, perk: Omit<SkillStep, 'kind' | 'cost'>): SkillStep => ({
+export const step = (cost: number, perk: Omit<SkillStep, 'kind' | 'cost'>): SkillStep => ({
   kind: 'skill',
   cost,
   ...perk,
@@ -23,21 +23,28 @@ const step = (cost: number, perk: Omit<SkillStep, 'kind' | 'cost'>): SkillStep =
  * The last step of a branch, for someone who has done this for a long time. A plan
  * learns the ordinary steps of all its branches first.
  */
-const mastery = (perk: Omit<SkillStep, 'kind' | 'cost' | 'isMastery'>): SkillStep => ({
+export const mastery = (perk: Omit<SkillStep, 'kind' | 'cost' | 'isMastery'>): SkillStep => ({
   ...step(MASTERY_COST, perk),
   isMastery: true,
 })
+
+/** Steps of which a person can learn only one. The first point of a branch where it takes a side. */
+export const fork = (
+  cost: number,
+  choice: string,
+  ...perks: readonly Omit<SkillStep, 'kind' | 'cost' | 'choice'>[]
+): SkillStep[] => perks.map((perk) => ({ ...step(cost, perk), choice }))
 
 /** Pays off with a lot of money to invest. */
 const BIG_BOOK: SkillBranch = {
   id: 'trader-big-book',
   name: 'Big book',
-  description: 'Handles more money, for a higher wage. Best once a firm has more cash than its traders may invest.',
+  description: 'Handles more money, for a higher wage. Best once a firm has more cash than its traders can handle.',
   steps: [
     step(1, {
       id: 'trader-larger-book',
       name: 'Larger book',
-      description: 'May look after more money.',
+      description: 'Handles more money well.',
       modifiers: { bookLimitMult: 1.25 },
     }),
     step(2, {
@@ -46,12 +53,22 @@ const BIG_BOOK: SkillBranch = {
       description: 'Puts more into each idea. Good calls and mistakes both count for more.',
       modifiers: { bookLimitMult: 1.2, positionShareMult: 1.3 },
     }),
-    step(3, {
-      id: 'trader-star',
-      name: 'Star trader',
-      description: 'Runs a huge book, and wants to be paid for it.',
-      modifiers: { bookLimitMult: 1.6, salaryMult: 1.4 },
-    }),
+    ...fork(
+      3,
+      'trader-book-way',
+      {
+        id: 'trader-star',
+        name: 'Star trader',
+        description: 'Runs a huge book, and wants to be paid for it.',
+        modifiers: { bookLimitMult: 1.6, salaryMult: 1.4 },
+      },
+      {
+        id: 'trader-few-but-right',
+        name: 'Few, but right',
+        description: 'Would rather be right with less money than busy with more.',
+        modifiers: { outputMult: 1.12, bookLimitMult: 0.9 },
+      },
+    ),
     mastery({
       id: 'trader-house-account',
       name: 'House account',
@@ -79,12 +96,22 @@ const DISCIPLINE: SkillBranch = {
       description: 'Puts less into each idea, and sleeps better.',
       modifiers: { positionShareMult: 0.85, burnoutRateMult: 0.9 },
     }),
-    step(3, {
-      id: 'trader-by-the-rules',
-      name: 'Plays by the rules',
-      description: 'Hardly ever chases a rise or panics, but stays away from big sums.',
-      modifiers: { temptationMult: 0.6, bookLimitMult: 0.8 },
-    }),
+    ...fork(
+      3,
+      'trader-discipline-way',
+      {
+        id: 'trader-by-the-rules',
+        name: 'Plays by the rules',
+        description: 'Hardly ever chases a rise or panics, but stays away from big sums.',
+        modifiers: { temptationMult: 0.6, bookLimitMult: 0.8 },
+      },
+      {
+        id: 'trader-diary',
+        name: 'Trading diary',
+        description: 'Writes down every mistake, and learns from it.',
+        modifiers: { temptationMult: 0.85, xpMult: 1.3 },
+      },
+    ),
     mastery({
       id: 'trader-iron-nerves',
       name: 'Iron nerves',
@@ -112,12 +139,22 @@ const SPECIALIST: SkillBranch = {
       description: 'Hears more about a few companies, and less about all others.',
       modifiers: { macroFocusMult: 0.92, sectorFocusMult: 1.18, tickerFocusMult: 1.12 },
     }),
-    step(3, {
-      id: 'trader-authority',
-      name: 'Authority',
-      description: 'The first name people think of in this field.',
-      modifiers: { macroFocusMult: 0.9, sectorFocusMult: 1.2, tickerFocusMult: 1.2, salaryMult: 1.15 },
-    }),
+    ...fork(
+      3,
+      'trader-specialist-way',
+      {
+        id: 'trader-authority',
+        name: 'Authority',
+        description: 'The first name people think of in this field.',
+        modifiers: { macroFocusMult: 0.9, sectorFocusMult: 1.2, tickerFocusMult: 1.2, salaryMult: 1.15 },
+      },
+      {
+        id: 'trader-one-company',
+        name: 'One company',
+        description: 'Knows every shop, every boss and every rumour of a single company.',
+        modifiers: { macroFocusMult: 0.85, sectorFocusMult: 0.95, tickerFocusMult: 1.45 },
+      },
+    ),
     mastery({
       id: 'trader-oracle',
       name: 'Oracle',
@@ -145,12 +182,22 @@ const DEEP_RESEARCH: SkillBranch = {
       description: 'Sees what the usual models miss.',
       modifiers: { researchMult: 1.18 },
     }),
-    step(3, {
-      id: 'analyst-star',
-      name: 'Star analyst',
-      description: 'The best research on the street, at a price.',
-      modifiers: { researchMult: 1.25, salaryMult: 1.25 },
-    }),
+    ...fork(
+      3,
+      'analyst-research-way',
+      {
+        id: 'analyst-star',
+        name: 'Star analyst',
+        description: 'The best research on the street, at a price.',
+        modifiers: { researchMult: 1.25, salaryMult: 1.25 },
+      },
+      {
+        id: 'analyst-quiet-expert',
+        name: 'Quiet expert',
+        description: 'Not famous, not expensive, and always at the desk.',
+        modifiers: { researchMult: 1.12, salaryMult: 0.85, burnoutRateMult: 0.85 },
+      },
+    ),
     mastery({
       id: 'analyst-life-work',
       name: "Life's work",
@@ -180,13 +227,24 @@ const MENTOR: SkillBranch = {
       modifiers: { outputMult: 0.95 },
       firmModifiers: { burnoutRateMult: 0.88 },
     }),
-    step(3, {
-      id: 'analyst-academy',
-      name: 'Academy',
-      description: 'Runs courses for the whole firm. That takes time away from research.',
-      modifiers: { outputMult: 0.9 },
-      firmModifiers: { traderXpMult: 1.3, analystXpMult: 1.3, burnoutRateMult: 0.9 },
-    }),
+    ...fork(
+      3,
+      'analyst-mentor-way',
+      {
+        id: 'analyst-academy',
+        name: 'Academy',
+        description: 'Runs courses for the whole firm. That takes time away from research.',
+        modifiers: { outputMult: 0.9 },
+        firmModifiers: { traderXpMult: 1.3, analystXpMult: 1.3, burnoutRateMult: 0.9 },
+      },
+      {
+        id: 'analyst-good-listener',
+        name: 'Good listener',
+        description: 'People who come in with a problem leave with a smile.',
+        modifiers: { outputMult: 0.95 },
+        firmModifiers: { moraleOffset: 0.04, burnoutRateMult: 0.9 },
+      },
+    ),
     mastery({
       id: 'analyst-old-master',
       name: 'Old master',
@@ -217,13 +275,24 @@ const SYSTEMS: SkillBranch = {
       modifiers: {},
       firmModifiers: { macroLeadTimeTicks: 60 },
     }),
-    step(3, {
-      id: 'analyst-control-room',
-      name: 'Control room',
-      description: 'Keeps an eye on all rules day and night, which is exhausting.',
-      modifiers: { burnoutRateMult: 1.15 },
-      firmModifiers: { automationTickSpeedMult: 1.4, feeMult: 0.9, slippageMult: 0.9 },
-    }),
+    ...fork(
+      3,
+      'analyst-systems-way',
+      {
+        id: 'analyst-control-room',
+        name: 'Control room',
+        description: 'Keeps an eye on all rules day and night, which is exhausting.',
+        modifiers: { burnoutRateMult: 1.15 },
+        firmModifiers: { automationTickSpeedMult: 1.4, feeMult: 0.9, slippageMult: 0.9 },
+      },
+      {
+        id: 'analyst-weather-station',
+        name: 'Weather station',
+        description: 'Watches the whole economy, so that nobody is surprised.',
+        modifiers: { salaryMult: 1.1 },
+        firmModifiers: { macroLeadTimeTicks: 140 },
+      },
+    ),
     mastery({
       id: 'analyst-machine-room',
       name: 'Machine room',
@@ -252,12 +321,23 @@ const SAFETY_NET: SkillBranch = {
       description: 'What was closed stays closed for longer.',
       modifiers: { stopDaysMult: 1.5 },
     }),
-    step(3, {
-      id: 'risk-no-exceptions',
-      name: 'No exceptions',
-      description: 'Nobody gets a large wild position past this desk.',
-      modifiers: { cautionMult: 1.5, burnoutRateMult: 1.1 },
-    }),
+    ...fork(
+      3,
+      'risk-net-way',
+      {
+        id: 'risk-no-exceptions',
+        name: 'No exceptions',
+        description: 'Nobody gets a large wild position past this desk.',
+        modifiers: { cautionMult: 1.5, burnoutRateMult: 1.1 },
+      },
+      {
+        id: 'risk-talk-first',
+        name: 'Talk first',
+        description: 'Asks what the plan was. Traders learn from that.',
+        modifiers: { cautionMult: 1.2 },
+        firmModifiers: { traderXpMult: 1.15 },
+      },
+    ),
     mastery({
       id: 'risk-fortress',
       name: 'Fortress',
@@ -285,12 +365,23 @@ const SHARP_EYE: SkillBranch = {
       description: 'Judges every position better, and lifts a stop sooner.',
       modifiers: { outputMult: 1.1, stopDaysMult: 0.7 },
     }),
-    step(3, {
-      id: 'risk-chief',
-      name: 'Chief of risk',
-      description: 'Rarely wrong, and wants to be paid for it.',
-      modifiers: { outputMult: 1.15, salaryMult: 1.3 },
-    }),
+    ...fork(
+      3,
+      'risk-eye-way',
+      {
+        id: 'risk-chief',
+        name: 'Chief of risk',
+        description: 'Rarely wrong, and wants to be paid for it.',
+        modifiers: { outputMult: 1.15, salaryMult: 1.3 },
+      },
+      {
+        id: 'risk-trust',
+        name: 'Trust',
+        description: 'Traders sleep better when nobody looks over their shoulder.',
+        modifiers: { cautionMult: 0.8 },
+        firmModifiers: { moraleOffset: 0.02, burnoutRateMult: 0.93 },
+      },
+    ),
     mastery({
       id: 'risk-sixth-sense',
       name: 'Sixth sense',
@@ -318,13 +409,24 @@ const CLEAN_HOUSE: SkillBranch = {
       description: 'Cleaners work when nobody is in the way. Someone has to let them in.',
       modifiers: { cleaningMult: 1.3, burnoutRateMult: 1.1 },
     }),
-    step(3, {
-      id: 'office-facility-pro',
-      name: 'Facility pro',
-      description: 'Runs the building like a clock, at a price.',
-      modifiers: { cleaningMult: 1.3, salaryMult: 1.2 },
-      firmModifiers: { burnoutRateMult: 0.96 },
-    }),
+    ...fork(
+      3,
+      'office-clean-way',
+      {
+        id: 'office-facility-pro',
+        name: 'Facility pro',
+        description: 'Runs the building like a clock, at a price.',
+        modifiers: { cleaningMult: 1.3, salaryMult: 1.2 },
+        firmModifiers: { burnoutRateMult: 0.96 },
+      },
+      {
+        id: 'office-everyone-helps',
+        name: 'Everyone helps',
+        description: 'A cleaning plan for all. It saves money, and nobody likes it.',
+        modifiers: { cleaningMult: 1.7 },
+        firmModifiers: { moraleOffset: -0.015 },
+      },
+    ),
     mastery({
       id: 'office-spotless',
       name: 'Spotless',
@@ -361,13 +463,24 @@ const GOOD_HOST: SkillBranch = {
       modifiers: { cleaningMult: 0.9 },
       firmModifiers: { burnoutRateMult: 0.93 },
     }),
-    step(3, {
-      id: 'office-heart',
-      name: 'Heart of the firm',
-      description: 'Everyone comes here with their worries, which takes its toll.',
-      modifiers: { salaryMult: 1.2, burnoutRateMult: 1.2 },
-      firmModifiers: { moraleOffset: 0.04, burnoutRateMult: 0.92 },
-    }),
+    ...fork(
+      3,
+      'office-host-way',
+      {
+        id: 'office-heart',
+        name: 'Heart of the firm',
+        description: 'Everyone comes here with their worries, which takes its toll.',
+        modifiers: { salaryMult: 1.2, burnoutRateMult: 1.2 },
+        firmModifiers: { moraleOffset: 0.04, burnoutRateMult: 0.92 },
+      },
+      {
+        id: 'office-fixed-hours',
+        name: 'Fixed hours',
+        description: 'Switches off the lights at six. Work has to wait.',
+        modifiers: { burnoutRateMult: 0.8 },
+        firmModifiers: { burnoutRateMult: 0.84 },
+      },
+    ),
     mastery({
       id: 'office-second-home',
       name: 'Second home',
@@ -463,13 +576,24 @@ const EXPANSION: SkillBranch = {
       modifiers: {},
       factoryModifiers: { wordOfMouthMult: 1.25 },
     }),
-    step(3, {
-      id: 'manager-empire',
-      name: 'Empire builder',
-      description: 'Thinks big, and wants to be paid like it.',
-      modifiers: { salaryMult: 1.4 },
-      factoryModifiers: { growthMult: 1.25, wordOfMouthMult: 1.3 },
-    }),
+    ...fork(
+      3,
+      'manager-expansion-way',
+      {
+        id: 'manager-empire',
+        name: 'Empire builder',
+        description: 'Thinks big, and wants to be paid like it.',
+        modifiers: { salaryMult: 1.4 },
+        factoryModifiers: { growthMult: 1.25, wordOfMouthMult: 1.3 },
+      },
+      {
+        id: 'manager-steady-growth',
+        name: 'Steady growth',
+        description: 'One new thing after the other, and each of them well.',
+        modifiers: {},
+        factoryModifiers: { growthMult: 1.45, wordOfMouthMult: 1.05 },
+      },
+    ),
     mastery({
       id: 'manager-household-name',
       name: 'Household name',
@@ -500,13 +624,24 @@ const ALL_ROUNDER: SkillBranch = {
       modifiers: {},
       factoryModifiers: { sideJobMult: 1.2 },
     }),
-    step(3, {
-      id: 'manager-does-it-all',
-      name: 'Does it all',
-      description: 'Runs everything alone, and has less time for new customers.',
-      modifiers: {},
-      factoryModifiers: { sideJobMult: 1.25, wordOfMouthMult: 0.9 },
-    }),
+    ...fork(
+      3,
+      'manager-all-rounder-way',
+      {
+        id: 'manager-does-it-all',
+        name: 'Does it all',
+        description: 'Runs everything alone, and has less time for new customers.',
+        modifiers: {},
+        factoryModifiers: { sideJobMult: 1.25, wordOfMouthMult: 0.9 },
+      },
+      {
+        id: 'manager-good-deputy',
+        name: 'Good deputy',
+        description: 'Helps out wherever someone is missing, without looking away from the workers.',
+        modifiers: { salaryMult: 1.1 },
+        factoryModifiers: { sideJobMult: 1.12, workMult: 1.02 },
+      },
+    ),
     mastery({
       id: 'manager-legend',
       name: 'Factory legend',
@@ -537,13 +672,24 @@ const LEAN_OFFICE: SkillBranch = {
       modifiers: {},
       factoryModifiers: { keySalaryMult: 0.88 },
     }),
-    step(3, {
-      id: 'manager-cost-hunter',
-      name: 'Cost hunter',
-      description: 'Finds savings everywhere, but the company grows more slowly.',
-      modifiers: {},
-      factoryModifiers: { siteUpkeepMult: 0.75, keySalaryMult: 0.85, wordOfMouthMult: 0.85 },
-    }),
+    ...fork(
+      3,
+      'manager-lean-way',
+      {
+        id: 'manager-cost-hunter',
+        name: 'Cost hunter',
+        description: 'Finds savings everywhere, but the company grows more slowly.',
+        modifiers: {},
+        factoryModifiers: { siteUpkeepMult: 0.75, keySalaryMult: 0.85, wordOfMouthMult: 0.85 },
+      },
+      {
+        id: 'manager-repair-shop',
+        name: 'Repair shop',
+        description: 'Mends what others throw away.',
+        modifiers: {},
+        factoryModifiers: { siteUpkeepMult: 0.88, lineUpkeepMult: 0.65 },
+      },
+    ),
     mastery({
       id: 'manager-not-a-cent',
       name: 'Not a cent too much',
@@ -944,13 +1090,24 @@ const TALENT_MAGNET: SkillBranch = {
       modifiers: {},
       companyModifiers: { teamSkillMult: 1.15 },
     }),
-    step(3, {
-      id: 'ceo-dream-team',
-      name: 'Dream team',
-      description: 'Only the best will do, and they know what they are worth.',
-      modifiers: {},
-      companyModifiers: { teamSkillMult: 1.25, teamWageMult: 1.4 },
-    }),
+    ...fork(
+      3,
+      'ceo-magnet-way',
+      {
+        id: 'ceo-dream-team',
+        name: 'Dream team',
+        description: 'Only the best will do, and they know what they are worth.',
+        modifiers: {},
+        companyModifiers: { teamSkillMult: 1.25, teamWageMult: 1.4 },
+      },
+      {
+        id: 'ceo-hidden-talents',
+        name: 'Hidden talents',
+        description: 'Finds people whom nobody else wanted, for little money.',
+        modifiers: {},
+        companyModifiers: { teamSkillMult: 1.1, teamWageMult: 0.85 },
+      },
+    ),
     mastery({
       id: 'ceo-place-to-be',
       name: 'The place to be',
@@ -981,13 +1138,24 @@ const COST_CUTTER: SkillBranch = {
       modifiers: {},
       companyModifiers: { costMult: 0.992, growthMult: 0.85 },
     }),
-    step(3, {
-      id: 'ceo-lean-company',
-      name: 'Lean company',
-      description: 'Nothing is left over, also not for growing.',
-      modifiers: {},
-      companyModifiers: { costMult: 0.988, growthMult: 0.7 },
-    }),
+    ...fork(
+      3,
+      'ceo-cutter-way',
+      {
+        id: 'ceo-lean-company',
+        name: 'Lean company',
+        description: 'Nothing is left over, also not for growing.',
+        modifiers: {},
+        companyModifiers: { costMult: 0.988, growthMult: 0.7 },
+      },
+      {
+        id: 'ceo-smart-savings',
+        name: 'Smart savings',
+        description: 'Cuts only what nobody will miss.',
+        modifiers: {},
+        companyModifiers: { costMult: 0.994, researchPriceMult: 0.9 },
+      },
+    ),
     mastery({
       id: 'ceo-bare-bones',
       name: 'Bare bones',
@@ -1018,13 +1186,24 @@ const GROUP_PLAYER: SkillBranch = {
       modifiers: {},
       companyModifiers: { supplyMult: 1.3 },
     }),
-    step(3, {
-      id: 'ceo-made-for-you',
-      name: 'Made for you',
-      description: 'Your orders come first. Other customers cost more effort.',
-      modifiers: {},
-      companyModifiers: { supplyMult: 1.5, costMult: 1.003 },
-    }),
+    ...fork(
+      3,
+      'ceo-player-way',
+      {
+        id: 'ceo-made-for-you',
+        name: 'Made for you',
+        description: 'Your orders come first. Other customers cost more effort.',
+        modifiers: {},
+        companyModifiers: { supplyMult: 1.5, costMult: 1.003 },
+      },
+      {
+        id: 'ceo-shared-lab',
+        name: 'Shared lab',
+        description: 'Your engineers and theirs have lunch together.',
+        modifiers: {},
+        companyModifiers: { supplyMult: 1.2, researchPriceMult: 0.8 },
+      },
+    ),
     mastery({
       id: 'ceo-right-hand',
       name: 'Right hand',
@@ -1232,12 +1411,30 @@ const NEW_FRONTIER: SkillBranch = {
       modifiers: {},
       factoryModifiers: { growthMult: 1.2 },
     }),
-    step(3, {
-      id: 'leader-pioneer',
-      name: 'Pioneer',
-      description: 'Every plant wants to be the largest. That costs some care with the machines.',
+    ...fork(
+      3,
+      'leader-frontier-way',
+      {
+        id: 'leader-pioneer',
+        name: 'Pioneer',
+        description: 'Every plant wants to be the largest. That costs some care with the machines.',
+        modifiers: {},
+        factoryModifiers: { growthMult: 1.25, wordOfMouthMult: 1.2, lineUpkeepMult: 1.08 },
+      },
+      {
+        id: 'leader-word-of-honour',
+        name: 'Word of honour',
+        description: 'Promises only what the plants can keep. People remember that.',
+        modifiers: {},
+        factoryModifiers: { wordOfMouthMult: 1.3 },
+      },
+    ),
+    mastery({
+      id: 'leader-promised-land',
+      name: 'Promised land',
+      description: 'People move here to buy and to work. The old halls can hardly take it.',
       modifiers: {},
-      factoryModifiers: { growthMult: 1.25, wordOfMouthMult: 1.2, lineUpkeepMult: 1.08 },
+      factoryModifiers: { growthMult: 1.3, wordOfMouthMult: 1.3, siteUpkeepMult: 1.05 },
     }),
   ],
 }
@@ -1261,12 +1458,30 @@ const ONE_OF_US: SkillBranch = {
       modifiers: {},
       factoryModifiers: { workMult: 1.05 },
     }),
-    step(3, {
-      id: 'leader-role-model',
-      name: 'Role model',
-      description: 'People go the extra mile. Key people hear that too, and ask for more.',
+    ...fork(
+      3,
+      'leader-one-of-us-way',
+      {
+        id: 'leader-role-model',
+        name: 'Role model',
+        description: 'People go the extra mile. Key people hear that too, and ask for more.',
+        modifiers: {},
+        factoryModifiers: { workMult: 1.08, keySalaryMult: 1.12 },
+      },
+      {
+        id: 'leader-jumps-in',
+        name: 'Jumps in',
+        description: 'No job is too small, and none stays open for long.',
+        modifiers: {},
+        factoryModifiers: { sideJobMult: 1.3 },
+      },
+    ),
+    mastery({
+      id: 'leader-local-hero',
+      name: 'Local hero',
+      description: 'Children want to work here one day. Key people know how much they are needed.',
       modifiers: {},
-      factoryModifiers: { workMult: 1.08, keySalaryMult: 1.12 },
+      factoryModifiers: { workMult: 1.1, keySalaryMult: 1.12 },
     }),
   ],
 }
@@ -1290,21 +1505,268 @@ const TIGHT_BOOKS: SkillBranch = {
       modifiers: {},
       factoryModifiers: { lineUpkeepMult: 0.88 },
     }),
-    step(3, {
-      id: 'leader-penny-counter',
-      name: 'Penny counter',
-      description: 'Signs every bill in person. Nothing is wasted, and nothing happens fast.',
+    ...fork(
+      3,
+      'leader-books-way',
+      {
+        id: 'leader-penny-counter',
+        name: 'Penny counter',
+        description: 'Signs every bill in person. Nothing is wasted, and nothing happens fast.',
+        modifiers: {},
+        factoryModifiers: { siteUpkeepMult: 0.8, keySalaryMult: 0.85, lineUpkeepMult: 0.92, growthMult: 0.85 },
+      },
+      {
+        id: 'leader-long-view',
+        name: 'Long view',
+        description: 'Repairs things before they break.',
+        modifiers: {},
+        factoryModifiers: { lineUpkeepMult: 0.78, siteUpkeepMult: 0.92 },
+      },
+    ),
+    mastery({
+      id: 'leader-iron-ledger',
+      name: 'Iron ledger',
+      description: 'Every screw in the region has a number.',
       modifiers: {},
-      factoryModifiers: { siteUpkeepMult: 0.8, keySalaryMult: 0.85, lineUpkeepMult: 0.92, growthMult: 0.85 },
+      factoryModifiers: { siteUpkeepMult: 0.75, lineUpkeepMult: 0.8, growthMult: 0.85 },
+    }),
+  ],
+}
+
+/** Pays off for whoever trades often or still has shaky hands. */
+const CLEAN_HANDS: SkillBranch = {
+  id: 'trader-clean-hands',
+  name: 'Clean hands',
+  description: 'Loses less money on the way in and out. Best for beginners and for a firm that trades a lot.',
+  steps: [
+    step(1, {
+      id: 'trader-second-check',
+      name: 'Second check',
+      description: 'Reads every order twice before it goes out.',
+      modifiers: { slipMult: 0.85 },
+    }),
+    step(2, {
+      id: 'trader-small-slices',
+      name: 'Small slices',
+      description: 'Splits large orders, so that nobody notices them.',
+      modifiers: { slipMult: 0.85 },
+      firmModifiers: { slippageMult: 0.93 },
+    }),
+    ...fork(
+      3,
+      'trader-hands-way',
+      {
+        id: 'trader-own-broker',
+        name: 'Own broker',
+        description: 'Knows someone who makes a good price, for the whole firm.',
+        modifiers: { salaryMult: 1.1 },
+        firmModifiers: { feeMult: 0.85 },
+      },
+      {
+        id: 'trader-ghost',
+        name: 'Ghost',
+        description: 'The market never knows who is buying. It takes patience.',
+        modifiers: { slipMult: 0.7, positionShareMult: 0.95 },
+        firmModifiers: { slippageMult: 0.85 },
+      },
+    ),
+    mastery({
+      id: 'trader-invisible-hand',
+      name: 'Invisible hand',
+      description: 'Moves millions, and no price moves with them.',
+      modifiers: { slipMult: 0.65, burnoutRateMult: 1.1 },
+      firmModifiers: { feeMult: 0.85, slippageMult: 0.85 },
+    }),
+  ],
+}
+
+/** Pays off where nobody rests: in a small office, or over a very long time. */
+const LONG_HAUL: SkillBranch = {
+  id: 'trader-long-haul',
+  name: 'Long haul',
+  description: 'Lasts longer and learns more. Best for someone who works alone, and for whoever you want to keep for good.',
+  steps: [
+    step(1, {
+      id: 'trader-lunch-break',
+      name: 'Lunch break',
+      description: 'Leaves the desk once in a while. It helps.',
+      modifiers: { burnoutRateMult: 0.85 },
+    }),
+    step(2, {
+      id: 'trader-curious',
+      name: 'Curious',
+      description: 'Wants to know why, also after a good trade.',
+      modifiers: { xpMult: 1.2 },
+    }),
+    ...fork(
+      3,
+      'trader-haul-way',
+      {
+        id: 'trader-weekend-off',
+        name: 'Life outside',
+        description: 'Has a garden, a dog and good nerves. Large sums can wait.',
+        modifiers: { burnoutRateMult: 0.65, bookLimitMult: 0.92 },
+      },
+      {
+        id: 'trader-night-shift',
+        name: 'Never enough',
+        description: 'Stays until the lights go out, to learn more.',
+        modifiers: { xpMult: 1.5, burnoutRateMult: 1.15 },
+      },
+    ),
+    mastery({
+      id: 'trader-old-hand',
+      name: 'Old hand',
+      description: 'Has seen it all, and is still happy to come in.',
+      modifiers: { burnoutRateMult: 0.6, outputMult: 1.05 },
+    }),
+  ],
+}
+
+/** Pays off for a firm that lives from news and hidden gems. */
+const GOOD_NOSE: SkillBranch = {
+  id: 'analyst-good-nose',
+  name: 'Good nose',
+  description: 'Hears news early and finds unknown companies. Best on the whole market, and little help on a single stock.',
+  steps: [
+    step(1, {
+      id: 'analyst-phone-book',
+      name: 'Thick phone book',
+      description: 'Always knows someone who knows more.',
+      modifiers: { newsMult: 1.12 },
+    }),
+    step(2, {
+      id: 'analyst-small-towns',
+      name: 'Small towns',
+      description: 'Visits companies that nobody has heard of.',
+      modifiers: { scoutMult: 1.2 },
+    }),
+    ...fork(
+      3,
+      'analyst-nose-way',
+      {
+        id: 'analyst-first-to-know',
+        name: 'First to know',
+        description: 'Sleeps next to the phone.',
+        modifiers: { newsMult: 1.3, burnoutRateMult: 1.15 },
+      },
+      {
+        id: 'analyst-gem-hunter',
+        name: 'Gem hunter',
+        description: 'Would rather find one great company than hear ten stories.',
+        modifiers: { scoutMult: 1.4, newsMult: 0.95 },
+      },
+    ),
+    mastery({
+      id: 'analyst-legendary-nose',
+      name: 'Never wrong',
+      description: 'When this phone rings, the whole floor goes quiet.',
+      modifiers: { newsMult: 1.3, scoutMult: 1.3, salaryMult: 1.2 },
+    }),
+  ],
+}
+
+/** Pays off with young traders. */
+const COACH: SkillBranch = {
+  id: 'risk-coach',
+  name: 'Coach',
+  description: 'Explains instead of forbidding. Best with a young team that still has a lot to learn.',
+  steps: [
+    step(1, {
+      id: 'risk-open-books',
+      name: 'Open books',
+      description: 'Shows everyone what went wrong, without names.',
+      modifiers: {},
+      firmModifiers: { traderXpMult: 1.1 },
+    }),
+    step(2, {
+      id: 'risk-calm-voice',
+      name: 'Calm voice',
+      description: 'Bad days are only half as bad.',
+      modifiers: {},
+      firmModifiers: { burnoutRateMult: 0.94 },
+    }),
+    ...fork(
+      3,
+      'risk-coach-way',
+      {
+        id: 'risk-case-studies',
+        name: 'Case studies',
+        description: 'A new lesson from every loss. The own work has to wait.',
+        modifiers: { outputMult: 0.95 },
+        firmModifiers: { traderXpMult: 1.3 },
+      },
+      {
+        id: 'risk-safe-place',
+        name: 'Safe place',
+        description: 'Nobody is afraid to admit a mistake.',
+        modifiers: {},
+        firmModifiers: { moraleOffset: 0.03, traderXpMult: 1.05 },
+      },
+    ),
+    mastery({
+      id: 'risk-old-coach',
+      name: 'Old coach',
+      description: 'Half the traders on the street still call for advice.',
+      modifiers: { outputMult: 0.95 },
+      firmModifiers: { traderXpMult: 1.35, moraleOffset: 0.02 },
+    }),
+  ],
+}
+
+/** Pays off in a team that is still growing up. */
+const LEARNING_HOUSE: SkillBranch = {
+  id: 'office-learning-house',
+  name: 'Learning house',
+  description: 'Gives people room to learn. Best in a young team, and of little use once everyone is a master.',
+  steps: [
+    step(1, {
+      id: 'office-library',
+      name: 'Library',
+      description: 'A shelf of books that people really read.',
+      modifiers: {},
+      firmModifiers: { traderXpMult: 1.06, analystXpMult: 1.06 },
+    }),
+    step(2, {
+      id: 'office-course-money',
+      name: 'Course money',
+      description: 'Pays for courses, and saves on the cleaners.',
+      modifiers: { cleaningMult: 0.9 },
+      firmModifiers: { traderXpMult: 1.12, analystXpMult: 1.12 },
+    }),
+    ...fork(
+      3,
+      'office-learning-way',
+      {
+        id: 'office-guest-speakers',
+        name: 'Guest speakers',
+        description: 'Famous people come by. They are not cheap.',
+        modifiers: { salaryMult: 1.25 },
+        firmModifiers: { traderXpMult: 1.22, analystXpMult: 1.22 },
+      },
+      {
+        id: 'office-study-breaks',
+        name: 'Study breaks',
+        description: 'Time to think, for everyone.',
+        modifiers: {},
+        firmModifiers: { traderXpMult: 1.08, analystXpMult: 1.08, burnoutRateMult: 0.94 },
+      },
+    ),
+    mastery({
+      id: 'office-campus',
+      name: 'Campus',
+      description: 'It looks more like a university than an office. It is also as tidy as one.',
+      modifiers: { cleaningMult: 0.8 },
+      firmModifiers: { traderXpMult: 1.3, analystXpMult: 1.3 },
     }),
   ],
 }
 
 export const SKILL_TREES: Readonly<Record<string, SkillTree>> = {
-  trader: { branches: [BIG_BOOK, DISCIPLINE, SPECIALIST] },
-  analyst: { branches: [DEEP_RESEARCH, MENTOR, SYSTEMS] },
-  riskOfficer: { branches: [SAFETY_NET, SHARP_EYE] },
-  officeManager: { branches: [CLEAN_HOUSE, GOOD_HOST] },
+  trader: { branches: [BIG_BOOK, DISCIPLINE, SPECIALIST, CLEAN_HANDS, LONG_HAUL] },
+  analyst: { branches: [DEEP_RESEARCH, MENTOR, SYSTEMS, GOOD_NOSE] },
+  riskOfficer: { branches: [SAFETY_NET, SHARP_EYE, COACH] },
+  officeManager: { branches: [CLEAN_HOUSE, GOOD_HOST, LEARNING_HOUSE] },
   hrManager: { branches: [SHARP_QUESTIONS, OPEN_DOOR] },
   manager: { branches: [EXPANSION, ALL_ROUNDER, LEAN_OFFICE] },
   leader: { branches: [NEW_FRONTIER, ONE_OF_US, TIGHT_BOOKS] },

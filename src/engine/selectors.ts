@@ -98,7 +98,8 @@ import { getHrManager, getInsight, getInsightShare } from './insight'
 import { getPotentialGuess, type PotentialGuess } from './potential'
 import { getJobSeekers } from './recruits'
 import { getRescueDebt, getRescueOffer, type RescueOffer } from './rescue'
-import { getNextStep, getPointsIn, getResetCost, getSkillPoints, getSkillTree, hasLearned } from './skillTree'
+import { canFindLine, findLine } from './skillLines'
+import { getNextSteps, getOwnBranches, getPointsIn, getResetCost, getSkillPoints, getStages, hasLearned } from './skillTree'
 import { isWorking } from './staffMember'
 import { getAvailableShares, getFloat } from './supply'
 import { maxAffordableShares } from './trading'
@@ -367,15 +368,18 @@ export interface SkillTreeView {
   nextPointLevel: number | null
   branches: SkillBranchView[]
   plan: SkillPlan
+  /** Something in this person that nobody has seen yet. */
+  hasHiddenLine: boolean
 }
 
 export interface SkillBranchView {
   id: string
   name: string
   description: string
-  steps: SkillStepView[]
-  /** The next step can be learned now. */
-  canLearn: boolean
+  /** Set for the line that this person has found. */
+  rarityName: string | null
+  /** In the order they are learned. A stage with several steps is a choice between them. */
+  stages: SkillStepView[][]
   /** Null while nothing in it has been learned. */
   resetCost: number | null
   canReset: boolean
@@ -386,7 +390,10 @@ export interface SkillStepView {
   name: string
   description: string
   cost: number
-  status: 'learned' | 'next' | 'locked'
+  /** `passed`: the person took another way. */
+  status: 'learned' | 'next' | 'locked' | 'passed'
+  /** There are enough points for it now. */
+  canLearn: boolean
   bonuses: BonusView[]
 }
 
@@ -400,8 +407,13 @@ export interface TraderDeskView {
   invested: number
   /** Most they may have invested now. */
   limit: number
-  /** Their experience holds them back, not the budget. */
-  atBookLimit: boolean
+  /** Most that they handle well. */
+  handles: number
+  /** The budget is more than that, so the player decides what happens with the rest. */
+  choosesLimit: boolean
+  stretch: boolean
+  /** How much of their skill is left with the whole budget. */
+  focus: number
   positions: PositionView[]
   /** Result of the open positions if they were valued now. */
   openResult: number
@@ -657,7 +669,7 @@ export function getReserveView(state: GameState, account: AccountState): Reserve
 }
 
 function getTraderDeskView(state: GameState, trader: StaffMember): TraderDeskView {
-  const { invested, limit, bookLimit } = getTraderBudget(state, trader)
+  const { invested, limit, handles, allowed, focus } = getTraderBudget(state, trader)
   const positions = getPositions(state, trader).map(({ assetId, shares, costBasis }) => {
     const value = shares * (state.assets[assetId]?.price ?? 0)
     return { assetId, ticker: getAssetLabel(state, assetId).ticker, value, result: value - costBasis }
@@ -674,7 +686,10 @@ function getTraderDeskView(state: GameState, trader: StaffMember): TraderDeskVie
     },
     invested,
     limit,
-    atBookLimit: limit >= bookLimit,
+    handles,
+    choosesLimit: allowed > handles,
+    stretch: trader.mandate.stretch === true,
+    focus,
     positions,
     openResult: positions.reduce((sum, { result }) => sum + result, 0),
   }
@@ -687,29 +702,39 @@ export function getSkillTreeView(
   priceOf: (branch: SkillBranch) => number,
 ): SkillTreeView {
   const { free, total } = getSkillPoints(member)
+  const line = findLine(member)
   return {
     pointsFree: free,
     pointsTotal: total,
     nextPointLevel: getNextPointLevel(member.level),
     plan: member.skillPlan,
-    branches: getSkillTree(member.role).branches.map((branch) => {
-      const next = getNextStep(member, branch)
+    hasHiddenLine: canFindLine(member),
+    branches: getOwnBranches(member).map((branch) => {
+      const next = getNextSteps(member, branch)
       const resetCost = getPointsIn(member, branch) > 0 ? priceOf(branch) : null
       return {
         id: branch.id,
         name: branch.name,
         description: branch.description,
-        canLearn: next !== undefined && next.cost <= free,
+        rarityName: line?.id === branch.id ? TRAIT_RARITIES[line.rarity].name : null,
         resetCost,
         canReset: resetCost !== null && resetCost <= cash,
-        steps: branch.steps.map((step) => ({
-          id: step.id,
-          name: step.name,
-          description: step.description,
-          cost: step.cost,
-          status: hasLearned(member, step) ? 'learned' : step === next ? 'next' : 'locked',
-          bonuses: getPerkBonuses(step),
-        })),
+        stages: getStages(branch).map((stage) => {
+          const isDone = stage.some((step) => hasLearned(member, step))
+          return stage.map((step) => {
+            const isNext = next.includes(step)
+            const open = isNext ? 'next' : isDone ? 'passed' : 'locked'
+            return {
+              id: step.id,
+              name: step.name,
+              description: step.description,
+              cost: step.cost,
+              status: hasLearned(member, step) ? 'learned' : open,
+              canLearn: isNext && step.cost <= free,
+              bonuses: getPerkBonuses(step),
+            }
+          })
+        }),
       }
     }),
   }
@@ -938,13 +963,18 @@ const BONUS_INFO: readonly {
 /** Bonuses for one person, in the order the UI shows them. */
 const PERSON_BONUS_LABELS: Readonly<Record<keyof PersonModifiers, string>> = {
   outputMult: 'Output',
-  bookLimitMult: 'Money limit',
+  bookLimitMult: 'Money handled well',
   positionShareMult: 'Size per idea',
   temptationMult: 'Falls for hype',
   researchMult: 'Help for traders',
   cautionMult: 'Worry about large trades',
   stopDaysMult: 'Length of a stop',
   cleaningMult: 'Work per cleaner',
+  slipMult: 'Lost by clumsy orders',
+  newsMult: 'Sense for news',
+  scoutMult: 'Eye for hidden gems',
+  momentMult: 'Special moments',
+  teachingMult: 'Help for a student',
   insightMult: 'Found out per talk',
   macroFocusMult: 'On the whole portfolio',
   sectorFocusMult: 'On a sector',
