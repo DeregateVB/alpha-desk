@@ -10,6 +10,7 @@ import {
   getMainSite,
   getPlantLead,
   getPlantName,
+  hasManager,
   type DutyHolder,
 } from './plants'
 import { withOneSkill } from './potential'
@@ -153,6 +154,8 @@ export function viewSeat(
 ): SeatView {
   const person = getKeyPersonIn(factory, slot, site?.id) ?? null
   const visitor = getVisitor(state, slot)
+  // The bank helps with the first manager. See `getManagerLoan`.
+  const purse = slot === MANAGER_SLOT && !hasManager(factory) ? Infinity : cash
   const others = factory.sites.filter(({ id, status }) => status === 'open' && id !== site?.id)
   return {
     slot,
@@ -166,15 +169,15 @@ export function viewSeat(
     holder: viewHolder(holder),
     candidates: [
       ...getTalents(factory, slot).map((talent) => ({
-        ...viewCandidate(state, talent, getSlotRole(slot), person, cash),
+        ...viewCandidate(state, talent, getSlotRole(slot), person, purse),
         note: talent.foundBy
           ? `A talent from your workers, found by ${talent.foundBy}`
           : 'Has been with you since the workshop',
       })),
       ...getKeyCandidates(state, slot, site?.id).map((candidate) =>
-        viewCandidate(state, candidate, getSlotRole(slot), person, cash),
+        viewCandidate(state, candidate, getSlotRole(slot), person, purse),
       ),
-      ...(visitor ? [viewCandidate(state, visitor.person, getSlotRole(slot), person, cash, visitor.leavesInDays)] : []),
+      ...(visitor ? [viewCandidate(state, visitor.person, getSlotRole(slot), person, purse, visitor.leavesInDays)] : []),
     ],
     moves:
       site && person

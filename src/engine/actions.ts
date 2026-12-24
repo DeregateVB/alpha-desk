@@ -135,7 +135,7 @@ import {
 } from './keyPeople'
 import { getApplicants, getCeoCandidates } from './candidates'
 import { askFor, createMind } from './minds'
-import { createTeam, getPlantLead, getPlantName, hasManager } from './plants'
+import { createTeam, getManagerLoan, getPlantLead, getPlantName, hasManager } from './plants'
 import { hasFreeItemSlot, isInUse, putAway, putToUse, type ItemOwner } from './items'
 import { getMarket } from './listings'
 import { CEO_ROLE, createManagement, replaceCeo } from './management'
@@ -1462,8 +1462,13 @@ function employ(state: GameState, slot: string, personId: string, siteId?: numbe
   const person = getApplicants(state, slot, siteId).find(({ id }) => id === personId)
   if (!person) return fail('Unknown candidate.')
   const role = getSlotRole(slot)
-  return changeFactory(state, getKeyHireCost(person, role), (factory) =>
-    setKeyPerson(factory, slot, siteId, { ...createKeyPerson(person, role), skillPlan: getFirstPlan(state, role) }),
+  const cost = getKeyHireCost(person, role)
+  const lent = slot === MANAGER_SLOT ? getManagerLoan(main.factory, cost, getAccount(state, main.id)?.cash ?? 0) : 0
+  return changeFactory(state, cost - lent, (factory) =>
+    setKeyPerson({ ...factory, loan: factory.loan + lent }, slot, siteId, {
+      ...createKeyPerson(person, role),
+      skillPlan: getFirstPlan(state, role),
+    }),
   )
 }
 

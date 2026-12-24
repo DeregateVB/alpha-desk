@@ -179,6 +179,7 @@ export const COMPANY = {
     title: 'Loan of the company',
     short: 'The bank pays for the first hall. What the company cannot pay is added to the loan, so it never just stops.',
     sums: [`The interest is ${formatShareRate(LOAN_INTEREST_ANNUAL)} ${PER_LONG}.`],
+    more: ['The bank also pays for your first manager if the cash is gone, because nobody hires workers without one.'],
     tab: 'factory',
     page: 'money',
     related: ['ownCompany'],

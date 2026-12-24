@@ -282,9 +282,9 @@ export interface SiteView {
   /** Until the next line is finished. Null when none is being built. */
   nextLineDays: number | null
   slots: number
-  /** Lines that fit and can be paid now. */
   /** What the next line costs. */
   lineCost: number
+  /** Lines that fit and can be paid now. */
   maxBuy: number
   /** Empty until the site is open. */
   upgrades: SiteUpgradeView[]

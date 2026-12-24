@@ -115,6 +115,18 @@ test('nothing is sold until a manager hires workers', () => {
   expect(getResults(busy, company).profitAnnual).toBeGreaterThan(0)
 })
 
+test('a company without any cash still gets its first manager, and only that one, from the bank', () => {
+  const state = build()
+  const { id, factory } = main(state)
+  const account = state.accounts[id]
+  if (!account) throw new Error('No account')
+  const broke = { ...state, accounts: { ...state.accounts, [id]: { ...account, cash: 0 } } }
+  const led = unwrap(hireManager(broke, 'manager-greta'))
+  expect(main(led).factory.loan).toBeGreaterThan(factory.loan)
+  expect(led.accounts[id]?.cash).toBe(0)
+  expect(hireManager(led, 'manager-omar').ok).toBe(false)
+})
+
 test('the result of each day reaches the account of the company', () => {
   const before = runDays(unwrap(hireManager(build(), 'manager-greta')), 126)
   const after = runDays(before, 1)
