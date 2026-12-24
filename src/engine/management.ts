@@ -37,6 +37,7 @@ import { getResearchCost, getUsualResearch } from './research'
 import { nextGaussian, nextUniform } from './rng'
 import { getOwnPath, getSkillTree } from './skillTree'
 import { stackModifiers } from './stacking'
+import { canDo } from './staffTasks'
 import { onlyOn } from './switches'
 
 /**
@@ -262,7 +263,7 @@ export function runManagement(state: GameState, company: CompanyState): CompanyS
   let { management } = learnInTeam(company)
   if (!management) return company
   if (state.tick >= management.reviewTick) {
-    for (const post of onlyOn('job', MANAGEMENT_POSTS)) {
+    for (const post of canDo(management.ceo, 'pickTeam') ? onlyOn('job', MANAGEMENT_POSTS) : []) {
       management = reviewPost(state, company, management, post, String(state.tick))
     }
     management = { ...management, reviewTick: state.tick + TEAM_REVIEW_DAYS * TICKS_PER_DAY }

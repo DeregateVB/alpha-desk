@@ -15,6 +15,7 @@ import { decide, readCurve } from './decision'
 import { getAppeal } from './quality'
 import { getResearchCost } from './research'
 import { onlyOn } from './switches'
+import { canDo } from './staffTasks'
 
 /**
  * Money that the owner gives a subsidiary on top of what it needs. It is saved up, and
@@ -132,7 +133,7 @@ export function runExtraMoney(state: GameState, before: CompanyState): CompanySt
   }
   const company = withExtra(before, extra)
   const day = state.tick / TICKS_PER_DAY
-  if (extra.fund <= 0 || day % EXTRA_MONEY_DAYS !== 0) return company
+  if (extra.fund <= 0 || day % EXTRA_MONEY_DAYS !== 0 || !canDo(management.ceo, 'spendExtra')) return company
 
   const { skill } = management.ceo
   const useful = extra.fund * readCurve(MONEY_WELL_SPENT, skill)

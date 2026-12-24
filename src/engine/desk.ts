@@ -46,6 +46,7 @@ import { getAvailableShares, getFloat } from './supply'
 import { getRoundTripCosts, getSharesFor, quoteSell } from './trading'
 import { getWatchlist } from './watchlist'
 import { hasAbility } from './abilities'
+import { canDo } from './staffTasks'
 
 /**
  * The trading desk. Once per market day each trader looks at everything they
@@ -165,7 +166,7 @@ function strain(trader: StaffMember, { focus }: TraderBudget): StaffMember {
 /** How much money of an account its traders can handle well. */
 export const getDeskCapacity = (state: GameState, accountId: AccountId): number =>
   state.staff
-    .filter((member) => member.role === 'trader' && member.accountId === accountId)
+    .filter((member) => canDo(member, 'trade') && member.accountId === accountId)
     .reduce((sum, trader) => sum + getHandledMoney(trader), 0)
 
 /** The largest part of the budget that goes into one of so many assets. */
@@ -341,7 +342,7 @@ export const getResearchStrength = (analyst: StaffMember): number =>
 function getInsightReader(state: GameState, trader: StaffMember): TraderView['getInsight'] {
   const own = getEffectiveness(trader)
   const analysts = state.staff
-    .filter((m) => m.role === 'analyst' && m.accountId === trader.accountId && isWorking(m))
+    .filter((m) => canDo(m, 'advise') && m.accountId === trader.accountId && isWorking(m))
     .map((member) => ({ member, strength: getResearchStrength(member) }))
     .sort((a, b) => b.strength - a.strength)
   return (def) => {
@@ -375,7 +376,7 @@ export function runDesk(state: GameState): GameState {
   // Even someone at rest answers when investors want their money back.
   const traders = state.staff.filter((m) => {
     const account = getAccount(state, m.accountId)
-    return m.role === 'trader' && (isWorking(m) || (account && mustRaiseCash(state, account)))
+    return canDo(m, 'trade') && (isWorking(m) || (account && mustRaiseCash(state, account)))
   })
   if (traders.length === 0) return state
   // The actions price orders with fresh modifiers, so the plans do too.

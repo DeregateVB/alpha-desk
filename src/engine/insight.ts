@@ -24,6 +24,7 @@ import { getSubsidiaries } from './subsidiaries'
 import { findPostHolder, getEffectiveness, isWorking } from './staffMember'
 import { isFeatureOn } from './switches'
 import { getBornTraits, getKnownTraits, type Born } from './traits'
+import { canDo } from './staffTasks'
 
 /**
  * How well the player knows each person. It is one number, counted in days of working
@@ -102,7 +103,7 @@ interface Judge {
 }
 
 export const getHrManager = (state: GameState): StaffMember | undefined =>
-  findPostHolder(state, 'hrManager', OFFICE_ACCOUNTS)
+  findPostHolder(state, 'meetPeople', OFFICE_ACCOUNTS)
 
 /** Everyone whose job it is to know people. Each talks to people of their own path only. */
 const JUDGES: readonly ((state: GameState) => Judge | undefined)[] = [
@@ -121,8 +122,8 @@ const JUDGES: readonly ((state: GameState) => Judge | undefined)[] = [
   (state) => {
     const factory = getMainCompany(state)?.factory
     const hiring = (factory ? getSeats(factory) : [])
-      .filter(({ slot }) => slot === 'hiring')
       .map(({ person }) => person)
+      .filter((person) => canDo(person, 'meetWorkers'))
       .sort((a, b) => b.skill - a.skill)[0]
     return (
       hiring && {

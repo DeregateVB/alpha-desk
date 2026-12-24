@@ -33,7 +33,7 @@ export const createHousekeeping = (seed: number): HousekeepingState => ({
 
 /** Who runs the office now. The best one, if there are several. */
 export const getOfficeManager = (state: GameState): StaffMember | undefined =>
-  findPostHolder(state, 'officeManager', OFFICE_ACCOUNTS)
+  findPostHolder(state, 'runOffice', OFFICE_ACCOUNTS)
 
 export const getCleaningCosts = (state: GameState): number =>
   isFeatureOn('cleanliness') ? state.office.housekeeping.cleaners * CLEANER_WAGE_PER_MINUTE : 0

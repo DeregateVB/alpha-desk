@@ -8,6 +8,9 @@ import { ROLES } from '../src/data/roles'
 import { SECTORS } from '../src/data/sectors'
 import { getPossibleTargets, isHit, isValidTarget } from '../src/engine/events'
 import { SPRITES_BY_ID } from '../src/data/sprites'
+import { SKILL_TREES } from '../src/data/skillTrees'
+import { STAFF_TASKS, STAFF_TYPES } from '../src/data/staffTypes'
+import { getSpecialTasks } from '../src/engine/staffTasks'
 import { ARCHETYPES_BY_ID, STAFF_CANDIDATES } from '../src/data/staff'
 import { WORKER_TIERS } from '../src/data/workers'
 import type { EventTarget, GameEventDefinition, StaffSkill } from '../src/types/game'
@@ -132,5 +135,28 @@ test.each(STOCKS.map((def) => [def.ticker, def] as const))('news about %s cancel
     // Net news may be at most a small part of all news.
     expect(Math.abs(price.net), `${reach} price`).toBeLessThanOrEqual(price.gross * 0.03)
     expect(Math.abs(business.net), `${reach} business`).toBeLessThanOrEqual(business.gross * 0.03)
+  }
+})
+
+/** They still need something that nobody else can do. Take one out here once it has it. */
+const WITHOUT_SPECIAL = [
+  'officeManager',
+  'manager',
+  'floor',
+  'training',
+  'group-operations',
+  'group-staff',
+  'group-research',
+]
+
+test('every type of employee has its own work', () => {
+  // Everyone who can be hired has a skill tree, so that is the list of all types.
+  expect(Object.keys(STAFF_TYPES).sort()).toEqual(Object.keys(SKILL_TREES).sort())
+  const types = Object.keys(STAFF_TYPES)
+  expect(types.filter((id) => getSpecialTasks(id).length === 0)).toEqual(WITHOUT_SPECIAL)
+  for (const [id, { isSpecial }] of Object.entries(STAFF_TASKS)) {
+    const owners = Object.values(STAFF_TYPES).filter(({ tasks }) => tasks.some((task) => task === id))
+    expect(owners.length, id).toBeGreaterThan(0)
+    if (isSpecial) expect(owners.length, id).toBe(1)
   }
 })

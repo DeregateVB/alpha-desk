@@ -1199,6 +1199,36 @@ export interface Perk {
 }
 
 /** `src/data/abilities.ts` says what each one is. */
+/** Work that belongs to a type of employee. See `src/data/staffTypes.ts`. */
+export type StaffTaskId =
+  | 'trade'
+  | 'advise'
+  | 'earlyNews'
+  | 'scout'
+  | 'limitRisk'
+  | 'stopTrades'
+  | 'runOffice'
+  | 'meetPeople'
+  | 'meetWorkers'
+  | 'bookTrucks'
+  | 'nextLevel'
+  | 'fillJobs'
+  | 'orderLines'
+  | 'pickTeam'
+  | 'spendExtra'
+
+/** Static registry entry: something that a type of employee does. */
+export interface StaffTask {
+  name: string
+  description: string
+  /** What it has an effect on, so that every type is tied into the rest of the game. */
+  feeds: string
+  /** Nobody else can do it. Otherwise it is everyday work, which others may share or cover. */
+  isSpecial?: boolean
+  /** Whoever covers the empty job still does this too. To make it special for real, end that. */
+  isCovered?: boolean
+}
+
 export type AbilityId = 'secondOrder' | 'helpingHands'
 
 /** From the usual to the rarest. `src/data/rarities.ts` says what each means. */
