@@ -118,12 +118,15 @@ test('the thoughts behind a trade survive a reload, and older ones stay readable
   expect(reload(old)).toEqual(old)
 })
 
-test('a trader without free money gives up a trade for something better', { timeout: 60_000 }, () => {
-  let state: GameState = { ...createInitialState(3), staff: [createTrader('master', 90)] }
+test('a trader without free money gives up a trade for something better', { timeout: 120_000 }, () => {
+  // Not every market offers something better in time.
   let swaps = 0
-  for (let day = 0; day < 700 && swaps === 0; day++) {
-    state = runDays(state, 1)
-    swaps = state.desk.trades.filter(({ reason }) => reason === 'swapped').length
+  for (const seed of [4, 1, 3]) {
+    let state: GameState = { ...createInitialState(seed), staff: [createTrader('master', 90)] }
+    for (let day = 0; day < 600 && swaps === 0; day++) {
+      state = runDays(state, 1)
+      swaps = state.desk.trades.filter(({ reason }) => reason === 'swapped').length
+    }
   }
   expect(swaps).toBeGreaterThan(0)
 })

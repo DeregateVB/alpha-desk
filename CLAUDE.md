@@ -138,6 +138,8 @@ Engine functions are pure: they return a new state and never mutate the one they
 | `src/engine/teamWorth.ts` | What the people of a factory are worth to it, for leaders who hire and for the player |
 | `src/engine/decision.ts` | How skill turns options into a choice |
 | `src/engine/thinking.ts`, `opinions.ts` | How a person thinks something through, for any job, and what a trader makes of an asset |
+| `src/engine/mistakes.ts` | What traders got wrong in a trade, whether they see it, and what that teaches them |
+| `src/engine/chains.ts` | What follows for a stock from prices of goods that are still on their way |
 | `src/engine/curve.ts` | Reads a skill curve |
 | `src/engine/minds.ts` | People with minds of their own: what the player asks them for, and how far they trust the player |
 | `src/engine/person.ts` | Bonuses of one person |
@@ -696,7 +698,27 @@ Where the next parts go:
 - With hardly any of their budget free, a trade has to beat the best new idea and not only idle money (`getBar` in `desk.ts`). So traders swap, and good ones gain by it while weak ones only pay for it. Without it, a trader held on for minutes, because an opinion no longer changes by chance.
 - `getThoughts` is what all traders think of one asset, for the Market tab, with the money they would put into it.
 - The `skill` scenario and `tests/thinking.test.ts` compare a beginner with a master.
-- Not built yet: learning from mistakes, chains such as oil, transport and then whoever ships a lot (split the `reports` signal), and other jobs than traders.
+- Not built yet: other jobs than traders.
+
+**Thinking ahead.** The signal `chains` is what prices of today do to a stock later: dear oil, then dearer transport, then less profit for whoever ships a lot.
+
+- `forecastGoods` runs the prices of goods ahead by the same rule as `updateGoods`, without chance. So a new good, recipe or push counts by itself. `getChainMove` says what that does to a stock over the time that traders look ahead.
+- At first glance it is nothing (`glance` 0), and few think of it (`hardness`). It adds a chance that a beginner hardly sees.
+- `getChain` finds the goods behind it for the story of the trade, and `TradeThought.chain` keeps them.
+- Measured: the forecast comes true (stocks move about as far as it says). In the same market, masters who think ahead earn about 0.9% ± 1.1 more a year than masters who do not, and weak traders gain nothing. Whole games with and without it are too different to tell. Compare people within one game for effects this small.
+- It costs about 6 ms per market day with 180 stocks. The forecast is shared by all traders. Working it out for a part of the stocks each day would be the first way to make it faster.
+- To remove it, delete `chains.ts`, `forecastGoods`, the signal, its entry in `MISTAKES`, `chain`, the topic and what the compiler then finds.
+- Not built yet: chains that go through customers, such as a boom in computers that helps the makers of parts, and analysts who think ahead.
+
+**Learning from mistakes.** `reviewTrade` looks at each trade of a trader once it is over. `findMistake` compares what they thought with what was noted as true: the largest part that made them expect too much. A good idea that went another way is no mistake.
+
+- `MISTAKE_INSIGHT` is the chance to see it, by self-knowledge. After a win it is squared, because few people question what made them money. So average traders learn most: beginners make many mistakes but see few, and masters make few.
+- `state.mistakes` only counts lessons by person and matter. `getTaughtSkill` and `getTrapLeft` say what they are worth, for that matter alone. It never runs out, and never closes the whole gap to the top.
+- The luck follows from the trade, so nothing else changes by it.
+- Measured with 24 traders of a skill, 30 lessons in everything against none: about 1% more a year (skill 5, 35 and 50 gain, 20 does not, each ± 1.5 to 2). One to four lessons an hour.
+- Another job learns the same way: give it matters in `MISTAKES`, and call it where the result is known.
+- To remove it, delete `mistakes.ts`, `src/data/mistakes.ts`, the slice, `mistake` on `DeskTrade`, the feature, the topic, the test and what the compiler then finds.
+- Not built yet: mistakes in selling, such as a panic (needs a look at the price some time later), wrong lessons that make someone worse, and mentors who pass lessons on.
 
 ## Who helped whom
 
@@ -1176,7 +1198,7 @@ Peter's rule: everything gets a hint on hover and a page in the wiki that also t
 
 **Staff.** Append models of people, with their `potential`, to `INTERNS`, `TRADER_CANDIDATES`, `ANALYST_CANDIDATES` or `OFFICER_CANDIDATES` and job types to the archetype arrays beside them. Skill bonuses are in `SKILL_BUFFS` and scope weights beside it, in `src/data/staff.ts`. An intern also needs `INTERN_STORIES`. Never rename or delete a shipped id. For a new role, add its id to `StaffRole`, its skills to `StaffSkill`, an entry to `ROLES`, and labels and buffs in `src/data/staff.ts`. Every role and job also needs an entry in `STAFF_TYPES`. Then write what it does in a stage, which asks `canDo` for its task.
 
-**Something traders react to.** Append to `SIGNALS` in `src/engine/signals.ts`. For something new they can do, such as selling short, add an `OrderSource` to `ORDER_SOURCES` in `src/engine/desk.ts` and carry it out in `placeOrder`. Both can be deleted again without touching anything else.
+**Something traders react to.** Append to `SIGNALS` in `src/engine/signals.ts`, with its lesson in `MISTAKES`. For something new they can do, such as selling short, add an `OrderSource` to `ORDER_SOURCES` in `src/engine/desk.ts` and carry it out in `placeOrder`. Both can be deleted again without touching anything else.
 
 **Skill step or branch.** Append to a tree in `src/data/skillTrees.ts`. Both can be deleted at any time. For a new kind of effect, add a key to `PersonModifiers`, `BASE_PERSON_MODIFIERS` and `PERSON_BONUS_LABELS`, then use it where it counts. For a factory, that is `FactoryModifiers`, `BASE_FACTORY_MODIFIERS` and `FACTORY_BONUS_LABELS`. A new role or job gets its tree in `SKILL_TREES`, and a job also its situations in the `factory-trees` scenario.
 

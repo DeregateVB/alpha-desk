@@ -280,18 +280,18 @@ export function growCompanies(state: GameState, _dt: number, _mods: GameModifier
   const fork = forkRng(state.rngState)
   let chance = fork.own
   for (const [id, before] of Object.entries(state.companies)) {
+    // Each has luck of its own, or the player's company would change that of all behind it.
+    const luck = forkRng(chance)
+    chance = luck.rngState
     const demands = readLines(before, id)
     const demand = demands.reduce((sum, value) => sum + value, 0)
     let company = shiftSales(growCompany(before, demand), demands, GROWTH_SPEED / DAYS_PER_YEAR)
     if (!company.factory) company = multiplyDemand(company, getWon)
     if (getControl(state.companies, id) === 'other') {
-      const roll = nextUniform(chance)
-      chance = roll.rngState
+      const roll = nextUniform(luck.own)
       if (roll.value < getLeaderChangeRate(company) / DAYS_PER_YEAR) {
-        const found = findLeader(chance)
-        chance = found.rngState
         if (company.leader) replaced.push(id)
-        company = { ...company, leader: found.leader }
+        company = { ...company, leader: findLeader(roll.rngState).leader }
       }
     }
     companies[id] = company

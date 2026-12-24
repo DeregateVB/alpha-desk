@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest'
 import { STAFF_CANDIDATES } from '../src/data/staff'
 import { ASSET_SECTORS, ASSETS_BY_ID } from '../src/data/assets'
-import { DAYS_PER_YEAR, STARTING_CASH, TICK_DT, TICKS_PER_DAY, USUAL_WATCHLIST } from '../src/data/config'
+import { DAYS_PER_YEAR, STARTING_CASH, SUDDEN_MOVE, TICK_DT, TICKS_PER_DAY, USUAL_WATCHLIST } from '../src/data/config'
 import { lasts } from '../src/data/pace'
 import {
   addAutomationRule,
@@ -88,8 +88,9 @@ test('a trader studies something first, and trades about once a minute', () => {
     if (state.desk.looks['tess']) looked++
     if (!last || last === before.desk.trades[0]) continue
     trades++
-    // Nothing was bought out of the blue, except on big news.
-    if (last.actionType === 'buy' && last.reason !== 'news') {
+    // Nothing was bought out of the blue, except on big news. Something else may still speak for it more.
+    const isNews = (last.thought?.signals.news ?? 0) > SUDDEN_MOVE
+    if (last.actionType === 'buy' && !isNews) {
       expect(before.desk.looks['tess']?.subject?.assetId).toBe(last.assetId)
     }
   }
@@ -129,8 +130,9 @@ test('a trader leaves the shares that a new assignment does not cover', () => {
   const start = runDays(withStaff(3, createPerson('trader', 'tess', 50)), 600)
   expect(start.desk.positions.length).toBeGreaterThan(0)
   // An industry that they do not work on already.
-  const sector = 'Energy'
-  expect(start.staff[0]?.assignment).not.toMatchObject({ sector })
+  const assignment = start.staff[0]?.assignment
+  const isThere = assignment?.scope === 'sector' && assignment.sector === 'Energy'
+  const sector = isThere ? 'Healthcare' : 'Energy'
   const assigned = unwrap(assignStaff(start, 'tess', { scope: 'sector', sector }))
   const state = runDays(assigned, start.desk.positions.length * lasts('short'))
   for (const { assetId } of state.desk.positions) {
@@ -308,7 +310,9 @@ test('a trader stops at the money they handle, or gets worse with more', () => {
   const [usual, more] = [start, stretched].map((state) => runDays(state, 600))
   const getCosts = (state?: GameState) => {
     const traded = state?.desk.trades.reduce((sum, { total }) => sum + total, 0) ?? 0
-    return (state?.staff[0]?.record.tradingCosts ?? 0) / traded
+    // The record only knows closed trades, so what the open ones cost comes on top.
+    const open = state?.desk.positions.reduce((sum, { costs }) => sum + costs, 0) ?? 0
+    return ((state?.staff[0]?.record.tradingCosts ?? 0) + open) / traded
   }
   expect(more?.desk.positions.length).toBeGreaterThan(0)
   expect(getCosts(more)).toBeGreaterThan(getCosts(usual))

@@ -47,6 +47,15 @@ export const SELF_KNOWLEDGE: SkillCurve = [
   [99, 1],
 ]
 
+/** Chance to see one's own mistake after a loss. By self-knowledge. */
+export const MISTAKE_INSIGHT: SkillCurve = [
+  [1, 0.15],
+  [20, 0.35],
+  [50, 0.65],
+  [70, 0.8],
+  [99, 0.95],
+]
+
 /** How many assets a trader follows at once. An industry fits, and the whole market never does. */
 export const WATCHLIST_SIZE: SkillCurve = [
   [1, 40],

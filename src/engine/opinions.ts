@@ -13,6 +13,7 @@ import { ROLES } from '../data/roles'
 import { TEMPTATION } from '../data/skillCurves'
 import type { AssetDefinition, GameState, StaffMember, StaffSkill } from '../types/game'
 import { readCurve } from './curve'
+import { getTaughtSkill, getTrapLeft } from './mistakes'
 import { getPersonModifiers } from './person'
 import { hashText } from './rng'
 import { SIGNALS, type Outlook } from './signals'
@@ -55,7 +56,7 @@ export function getOpinion(
   const clues = SIGNALS.flatMap(({ id, skill: kind, hardness = 1 }): Clue[] => {
     const value = outlook.parts[id]
     if (value === undefined) return []
-    return [{ id, value, glance: outlook.glances[id] ?? value, skill: getClueSkill(trader, skill, kind), hardness }]
+    return [{ id, value, glance: outlook.glances[id] ?? value, skill: getTaughtSkill(state, trader.id, id, getClueSkill(trader, skill, kind)), hardness }]
   })
   const fallsFor = readCurve(TEMPTATION, skill) * getPersonModifiers(trader).temptationMult
   return think(
@@ -68,7 +69,7 @@ export function getOpinion(
       isStudied,
     },
     clues,
-    traps.map(({ id, value }) => ({ id, value: value * fallsFor })),
+    traps.map(({ id, value }) => ({ id, value: value * fallsFor * getTrapLeft(state, trader.id, id) })),
   )
 }
 

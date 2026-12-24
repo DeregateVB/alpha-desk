@@ -29,6 +29,7 @@ import { asKnown, getInsightShare, getTalkDays } from './insight'
 import { BASE_MODIFIERS, getModifiers, getSourceModifiers, OFFSET_KEYS } from './modifiers'
 import { getMomentChance, MOMENT_IDS } from './moments'
 import { getLookDays } from './looks'
+import { getLearnedView, type LearnedView } from './mistakes'
 import { getProofView, type ProofView } from './proof'
 import { getNature, getPersonModifiers, getSalary } from './person'
 import { getSelfKnowledge } from './opinions'
@@ -541,6 +542,8 @@ export interface StatsView {
   known: number
   /** What their perks did in real decisions. Empty for those who make none that are compared. */
   proof: ProofView[]
+  /** What they learned from their own mistakes. */
+  learned: LearnedView[]
 }
 
 /** Smaller changes come from rounding. */
@@ -617,5 +620,5 @@ export function getStatsView(before: GameState, staffId: string, more: readonly 
     .map((stat) => explainStat(stat, scenes, layers, 'On their own', own))
     // Nobody does something for every bonus of the firm.
     .filter(({ group, value, sources }) => group !== 'firm' || value !== 0 || sources.length > 0)
-  return { id: member.id, name: member.name, titles: TITLES, stats, known: getInsightShare(state, member.id), proof: canDo(member, 'trade') ? getProofView(state, member) : [] }
+  return { id: member.id, name: member.name, titles: TITLES, stats, known: getInsightShare(state, member.id), proof: canDo(member, 'trade') ? getProofView(state, member) : [], learned: getLearnedView(state, member.id) }
 }

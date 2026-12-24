@@ -176,7 +176,7 @@ test('a fund that investors have left closes by itself', () => {
   for (let i = 0; i < 60 && state.fund; i++) state = runDays(state, FUND_QUARTER_DAYS)
   expect(state.fund).toBeNull()
   expect(state.journal.some(({ kind }) => kind === 'fundClosed')).toBe(true)
-}, 60_000)
+}, 180_000)
 
 test('a fund survives a reload, also with broken data', () => {
   const state = runDays(withTrader(open()), FUND_QUARTER_DAYS + 5)

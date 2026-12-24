@@ -31,6 +31,7 @@ import type {
 import { FIRM_ID, getAccount, isClientAccount, setAccount } from './accounts'
 import { buyAsset, sellLot } from './actions'
 import { isTradedBy } from './automationRule'
+import { getChain } from './chains'
 import { readCurve } from './curve'
 import { decide, type Decision, type Option, type Reason } from './decision'
 import { getOwed } from './fund'
@@ -45,10 +46,11 @@ import { getSurprise } from './moves'
 import { getNature, getPersonModifiers } from './person'
 import { getFreeHolding, getPositions } from './positions'
 import { findAvoided, findCaused, getDecidingPerks, noteProof, withoutPerk, type Outcome } from './proof'
-import { getMainClue, getOpinion, getSize } from './opinions'
+import { reviewTrade } from './mistakes'
+import { getMainClue, getOpinion, getSelfKnowledge, getSize } from './opinions'
 import { getInvestable } from './reserve'
 import { checkOrder, findStop, getRoomReader, isStopped, reviewStops } from './riskOffice'
-import { getHype, getOutlooks, getRumour, SIGNALS, type Outlook } from './signals'
+import { CHAINS, getHype, getOutlooks, getRumour, SIGNALS, type Outlook } from './signals'
 import { capChance } from './stacking'
 import { getSeatResearch } from './seating'
 import { covers, getEffectiveness, getOutput, isWorking } from './staffMember'
@@ -206,7 +208,9 @@ const findPurchases: OrderSource = (view) => {
   if (account.upkeep.unpaid > 0 || getOwed(state, account.id) > 0) return []
   const covered = getWatchlist(state, trader)
   const positionShare = getPositionShare(trader, covered.length)
-  const free = Math.min(budget.limit - budget.invested, getInvestable(state, account).cash)
+  // What a clumsy order costs has to be there as well, or the last cash would buy without it.
+  const cash = getInvestable(state, account).cash / (1 + getSlip(trader, 1))
+  const free = Math.min(budget.limit - budget.invested, cash)
   if (free < MIN_DESK_ORDER) return []
   const getRoom = getRoomReader(state, account.id)
 
@@ -492,6 +496,7 @@ function writeDown(view: TraderView, def: AssetDefinition, action: 'buy' | 'sell
   const { believed, tempted, read, knows, sure } = opinion
   // Whoever sells is fooled by a fall, and whoever buys by a rise.
   const isFooled = action === 'buy' ? tempted > 0 : tempted < 0
+  const chain = def.kind === 'stock' && read[CHAINS] ? getChain(view.state, def) : null
   return {
     price: priceOf(view.state, def.id),
     signals: Object.fromEntries(Object.entries(outlook.parts).filter(([, move]) => move !== 0)),
@@ -502,6 +507,7 @@ function writeDown(view: TraderView, def: AssetDefinition, action: 'buy' | 'sell
     read,
     knows,
     sure,
+    ...(chain && { chain }),
   }
 }
 
@@ -860,13 +866,12 @@ function closePosition(
   ]
   const credited = reason === LEFTOVER ? sold : creditResult(sold, position, gross, costs)
   const next = noteParts(credited, position.traderId, parts)
+  const closed = { ...next, desk: { ...next.desk, positions: next.desk.positions.filter((p) => p !== position) } }
+  const { state: reviewed, mistake } = reviewTrade(closed, position, total - costBasis, getSelfKnowledge(trader))
   return logTrade(
-    {
-      ...next,
-      desk: { ...next.desk, positions: next.desk.positions.filter((p) => p !== position) },
-    },
+    reviewed,
     trader,
-    { assetId, actionType: 'sell', shares, total, reason, profit: total - costBasis, parts, ...(critical > 0 && { critical }), ...(thought && { thought }), ...getEnding(state, position, gross, costs) },
+    { assetId, actionType: 'sell', shares, total, reason, profit: total - costBasis, parts, ...(critical > 0 && { critical }), ...(thought && { thought }), ...(mistake && { mistake }), ...getEnding(state, position, gross, costs) },
   )
 }
 
@@ -909,13 +914,15 @@ export function settlePositions(
   for (const position of state.desk.positions) {
     if (position.assetId !== assetId) continue
     const { traderId, accountId, shares, costBasis, costs } = position
+    next = { ...next, desk: { ...next.desk, positions: next.desk.positions.filter((p) => p !== position) } }
     const total = shares * getPayout(accountId)
     const gross = total - costBasis + costs
     const parts = getResultParts(state, position, gross)
     next = noteParts(creditResult(next, position, gross, costs), traderId, parts)
     const trader = state.staff.find(({ id }) => id === traderId)
     if (!trader) continue
-    next = logTrade(next, trader, {
+    const { state: reviewed, mistake } = reviewTrade(next, position, total - costBasis, getSelfKnowledge(trader))
+    next = logTrade(reviewed, trader, {
       assetId,
       actionType: 'sell',
       shares,
@@ -923,11 +930,11 @@ export function settlePositions(
       reason: DELISTED,
       profit: total - costBasis,
       parts,
+      ...(mistake && { mistake }),
       ...getEnding(state, position, gross, costs),
     })
   }
-  const positions = next.desk.positions.filter((position) => position.assetId !== assetId)
-  return { ...next, desk: { ...next.desk, positions } }
+  return next
 }
 
 /** The analyst's part in a closed trade. */

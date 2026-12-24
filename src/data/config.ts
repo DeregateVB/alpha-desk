@@ -187,10 +187,22 @@ export const DESK_HORIZON_DAYS = lasts('medium', 0.3)
 export const DESK_HURDLE_ANNUAL = 0.12
 /** The same over the time that traders look ahead. */
 export const DESK_HURDLE = (DESK_HURDLE_ANNUAL * DESK_HORIZON_DAYS) / DAYS_PER_YEAR
+/** Days ahead at which great traders work out the prices of goods, as parts of `DESK_HORIZON_DAYS`. */
+export const CHAIN_STEPS = [0.1, 0.25, 0.5, 1]
+/** What follows from it for a stock counts from here on. Less is not worth a thought. */
+export const SMALLEST_CHAIN = 0.01
 /** What is at stake in a trade, as a share of its money, for what a trader is drawn to. */
 export const DESK_JUDGMENT_SCALE = 0.4
 /** How far off traders add up what they know, as a share of the price, set by skill. */
 export const OPINION_ERROR = 0.25
+/** Mistakes of one kind after which half of what they can teach is learned. */
+export const MISTAKE_HALF = 6
+/** Part of the gap to top skill that many mistakes close, for what they were about. */
+export const MISTAKE_SKILL = 0.4
+/** Part of a trap that somebody no longer falls for after many mistakes. */
+export const MISTAKE_TRAP = 0.7
+/** Expecting this much too much is worth thinking about after a loss. */
+export const SMALLEST_MISTAKE = 0.02
 /** How long an opinion lasts that somebody took their time for. */
 export const OPINION_DAYS = lasts('short')
 /** How long a first impression lasts. Longer, and they would study the same bad idea again and again. */

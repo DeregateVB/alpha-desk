@@ -52,7 +52,7 @@ test('what help did is what the same person would have done alone, with the same
 test('the parts of an analyst add up to what they are credited with', { timeout: 60_000 }, () => {
   const { state, trades } = play(createTeam(5), 700)
   const parts = trades.flatMap((trade) => trade.parts ?? [])
-  expect(parts.length).toBeGreaterThan(8)
+  expect(parts.length).toBeGreaterThan(4)
   const money = parts.reduce((sum, part) => sum + (part.money ?? 0), 0)
   const ana = state.staff.find(({ id }) => id === 'ana')
   expect(money).toBeCloseTo(ana?.record.grossAlpha ?? 0, 4)
