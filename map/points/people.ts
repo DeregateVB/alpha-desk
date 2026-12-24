@@ -57,6 +57,10 @@ export const PEOPLE_POINTS: readonly MapPoint[] = [
   },
   { no: '3.2.10', name: 'Perks for patience', is: 'game', wish: true, text: 'Someone patient waits longer for the right moment. Someone with diamond hands holds on even while a price falls, and hopes that it comes back.' },
   { no: '3.2.11', name: 'Other people in every game', is: 'game', wish: true, text: 'Important people are made up anew when you start: name, skill and perks, and for leaders also their character. This goes for the trading firm and your company.' },
+  { no: '3.2.12', name: 'Hidden gems', is: 'game', wish: true, text: 'A few beginners have it in them to become masters. They learn faster than others, and one day everyone sees it.' },
+  { no: '3.2.13', name: 'Blessings', is: 'game', wish: true, text: 'Touched by King Midas, Fortuna or Athena. Almost nobody ever meets one of them, and they never say it.' },
+  { no: '3.2.14', name: 'Nobody great on the first day', is: 'game', wish: true, text: 'The first people of the firm and of the garage can become good, but never the very best.' },
+  { no: '3.2.15', name: 'Big moments show who somebody is', is: 'idea', text: 'After a crash or a rush of orders you know much more about how far a person can grow.' },
 
   { no: '3.3', topic: 'skill', is: 'game', wish: true },
   { no: '3.3.1', topic: 'level', is: 'game', wish: true },
@@ -78,6 +82,7 @@ export const PEOPLE_POINTS: readonly MapPoint[] = [
   { no: '3.3.10', topic: 'courses', is: 'game', feature: 'courses', group: 'Courses' },
   { no: '3.3.11', topic: 'stats', name: 'Stats page for every person', is: 'game', wish: true, text: 'Every stat of a person, what it really does, and where each part of it comes from. The skill tree shows what a point changes before you spend it. For traders it also counts what a skill changed in real trades, such as hypes they stayed out of.' },
   { no: '3.3.12', topic: 'proof', is: 'game', wish: true },
+  { no: '3.3.13', topic: 'skillRank', is: 'game', wish: true },
 
   {
     no: '3.4', topic: 'skillTree', is: 'game', wish: true, feature: 'skillTrees', group: 'Skill steps',

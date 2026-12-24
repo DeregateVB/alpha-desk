@@ -48,9 +48,10 @@ import { POTENTIAL_RANKS } from '../data/potentialRanks'
 import { RARITIES } from '../data/rarities'
 import { ROLES } from '../data/roles'
 import { TRADER_ARCHETYPES } from '../data/traders'
-import { JUDGMENT_ERROR, NOTICE_CHANCE, POTENTIAL_ERROR, RISK_LIMIT, TEMPTATION } from '../data/skillCurves'
+import { JUDGMENT_ERROR, NOTICE_CHANCE, POTENTIAL_ERROR, RISK_LIMIT, TALENT_SPEED, TEMPTATION } from '../data/skillCurves'
 import { LINE_LEVELS } from '../data/skillLines'
 import { SKILL_LABELS, SKILL_NOTES } from '../data/staff'
+import { SKILL_RANKS } from '../data/skillRanks'
 import { STAFF_TASKS, STAFF_TYPES } from '../data/staffTypes'
 import { TRAIT_RARITIES, TRAITS } from '../data/traits'
 import { getRewards } from '../engine/experience'
@@ -330,7 +331,7 @@ export const PEOPLE = {
     short: 'What someone is born with. Perks never change, and good ones are rare.',
     more: ['People with rare perks cost more to hire, but look for a job longer.'],
     sums: [
-      `Out of 100 perks: ${Object.values(TRAIT_RARITIES).map(({ name, weight }) => `${name.toLowerCase()} ${formatPercent(weight / RARITY_WEIGHTS, 0).replace('%', '')}`).join(', ')}.`,
+      `Out of 100 perks: ${Object.values(TRAIT_RARITIES).map(({ name, weight }) => `${name.toLowerCase()} ${weight < 1 ? 'less than 1' : formatPercent(weight / RARITY_WEIGHTS, 0).replace('%', '')}`).join(', ')}.`,
     ],
     list: {
       title: 'All perks',
@@ -361,6 +362,8 @@ export const PEOPLE = {
     more: [
       'On the first day nobody can tell. The longer you work together, the fewer ranks are left. What the lit ranks say is always true.',
       'An HR manager, or in a factory the hiring manager, finds out faster. They also name one rank after a talk. Good ones are usually right, and a weak one can be sure and wrong.',
+      'Talent shows in how fast somebody learns, too. Whoever gets better unusually quickly may have a lot in them.',
+      'Once a skill cannot grow any more, what a level brings goes to the others. So everyone becomes more complete with time.',
       'Nobody who is there on the first day can reach the top. Those who can come by later, and at first they look like everyone else.',
     ],
     list: {
@@ -368,12 +371,24 @@ export const PEOPLE = {
       entries: () => POTENTIAL_RANKS.map(({ id, from, description }) => ({ name: id, text: `From ${from} on. ${description}` })),
     },
     sums: [
+      `Everyone learns at their own speed, by the skill they can reach. Compared with usual: ${atSkills(TALENT_SPEED)}.`,
       `After ${formatDays(POTENTIAL_FULL_DAYS)} side by side you know it exactly. A talk is worth ${formatDays(POTENTIAL_TALK_DAYS)}, and up to ${formatDays(POTENTIAL_TALK_SKILL_DAYS)} more for skill.`,
       `The first people of the firm and of the garage can reach at most ${FIRST_PEOPLE_LIMIT}.`,
       `How far off somebody is when they name a rank, in skill points: ${atSkills(POTENTIAL_ERROR, String)}.`,
     ],
     tab: 'staff',
     related: ['level', 'skill', 'hiddenSides'],
+  },
+  skillRank: {
+    title: 'Rank',
+    short: 'What somebody with this skill is called, from Newcomer to Living Legend. Only a name: the skill does the work.',
+    more: ['Traders have names of their own. Everyone can climb until their potential stops them.'],
+    list: {
+      title: 'From lowest to highest',
+      entries: () => SKILL_RANKS.map(({ minSkill, name }) => ({ name, text: `From skill ${minSkill}.` })),
+    },
+    tab: 'staff',
+    related: ['skill', 'potential', 'style'],
   },
   skillTree: {
     title: 'Skill tree',

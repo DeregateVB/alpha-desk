@@ -18,6 +18,7 @@ import {
   TICKS_PER_DAY,
   TICKS_PER_SECOND,
 } from '../data/config'
+import { getSkillRank } from '../data/skillRanks'
 import { POTENTIAL_RANKS, type PotentialRank } from '../data/potentialRanks'
 import { ITEMS_BY_ID } from '../data/items'
 import { EQUIPMENT } from '../data/equipment'
@@ -117,7 +118,7 @@ import {
   hasLearned,
 } from './skillTree'
 import { getCoursesView, type CoursesView } from './courses'
-import { getBreakAt, isWorking } from './staffMember'
+import { getBreakAt, getEffectiveness, isWorking } from './staffMember'
 import { getAvailableShares, getFloat } from './supply'
 import { maxAffordableShares } from './trading'
 import { getOfficeManager } from './housekeeping'
@@ -363,6 +364,8 @@ export interface StaffView {
   spriteState: SpriteStateKey
   status: StaffStatus
   level: number
+  /** What somebody with this skill is called. */
+  rank: string
   /** Progress to the next level, 0 to 1. Null at the top level. */
   xpShare: number | null
   growth: GrowthView
@@ -914,6 +917,10 @@ export interface PotentialView extends PotentialGuess {
   opinion: { by: string; rank: PotentialRank } | null
 }
 
+/** What somebody with this skill is called in their job. */
+const getRankName = (member: StaffMember): string =>
+  member.role === 'trader' ? getTraderStyle(member).name : getSkillRank(getEffectiveness(member) * MAX_SKILL).name
+
 export function getPotentialView(
   state: GameState,
   id: string,
@@ -1056,6 +1063,7 @@ function getStaffView(state: GameState, member: StaffMember): StaffView {
     spriteState,
     status,
     level: member.level,
+    rank: getRankName(member),
     xpShare: member.level < MAX_STAFF_LEVEL ? member.xp / getXpToNextLevel(member.level) : null,
     growth: getGrowthView(state, shown),
     skills: getSkillViews(member),

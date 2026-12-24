@@ -6,7 +6,7 @@ import { getKeyCandidates } from '../src/engine/candidates'
 import { getHelpers } from '../src/engine/helpers'
 import { updateInsight } from '../src/engine/insight'
 import { createKeyPerson, learnForADay } from '../src/engine/keyPeople'
-import { getBornPotential, getPotentialRank, getPotentialShare, judgePotential } from '../src/engine/potential'
+import { getBornPotential, getPotentialRank, getPotentialShare, getTalentSpeed, growSkills, judgePotential } from '../src/engine/potential'
 import { migrateSave } from '../src/engine/save'
 import { getStaffTabView } from '../src/engine/selectors'
 import { learnFromOrder } from '../src/engine/startupStage'
@@ -102,4 +102,27 @@ test('a save keeps the limits, and one from before keeps what was known', () => 
   const { watched: _new, ...insight } = state.insight
   const old = reload({ ...state, insight: { ...insight, days: { gem: 900 } } } as unknown as GameState)
   expect(old && getPotentialShare(old, 'gem')).toBe(1)
+})
+
+test('talent learns faster, and what a full skill cannot use goes to the others', () => {
+  const withLimit = (limit: number) => ({ potential: { limit, guessAt: 0 } })
+  expect(getTalentSpeed(withLimit(95))).toBeGreaterThan(getTalentSpeed(withLimit(60)) * 1.3)
+  expect(getTalentSpeed({ potential: null })).toBe(1)
+  const gains = { execution: 4, quant: 2 }
+  const free = growSkills({ potential: null }, { execution: 50, quant: 20 }, gains)
+  expect(free).toEqual({ execution: 54, quant: 22 })
+  const speed = getTalentSpeed(withLimit(50))
+  const full = growSkills(withLimit(50), { execution: 50, quant: 20 }, gains)
+  expect(full.execution).toBe(50)
+  expect(full.quant).toBeCloseTo(20 + 6 * speed)
+  expect(growSkills(withLimit(50), { execution: 60, quant: 50 }, gains)).toEqual({ execution: 60, quant: 50 })
+})
+
+test('a hidden gem is news once, and only when everyone can see it', () => {
+  const start = withStaff(createInitialState(1), { ...trader, potential: { limit: 95, guessAt: 1 } })
+  const almost = { ...start, insight: { ...start.insight, watched: { gem: POTENTIAL_FULL_DAYS * 0.8 } } }
+  expect(pass(almost, 5).journal.some(({ kind }) => kind === 'gemShown')).toBe(false)
+  const seen = pass({ ...start, insight: { ...start.insight, watched: { gem: POTENTIAL_FULL_DAYS * 0.8999 } } }, 40)
+  expect(seen.journal.filter(({ kind }) => kind === 'gemShown')).toHaveLength(1)
+  expect(getStaffTabView(seen).members[0]?.potential?.ranks.map(({ id }) => id)).toEqual(['S'])
 })

@@ -1260,6 +1260,7 @@ export type JournalKind =
   | 'left'
   | 'starRecruit'
   | 'talentShown'
+  | 'gemShown'
   | 'talentFound'
   | 'flawShown'
   | 'levelUp'
@@ -1583,7 +1584,7 @@ export type AbilityId = 'secondOrder' | 'onTheWire' | 'helpingHands' | 'overreac
 export type Rarity = 'common' | 'uncommon' | 'rare' | 'epic' | 'legendary' | 'mythical'
 
 /** From worst to best. `TRAIT_RARITIES` says what each means. */
-export type TraitRarity = 'flaw' | Extract<Rarity, 'common' | 'rare' | 'legendary'>
+export type TraitRarity = 'flaw' | Extract<Rarity, 'common' | 'rare' | 'legendary' | 'mythical'>
 
 /** Static registry entry: something a person is born with. */
 export interface Trait extends Perk {

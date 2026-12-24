@@ -183,6 +183,7 @@ const NEWS_KINDS: Partial<
     tone: REGIMES_BY_ID.get(subjectId)?.tone ?? 'mixed',
   }),
   starRecruit: () => ({ targetName: null, tone: 'up' }),
+  gemShown: () => ({ targetName: 'What people are really like', tone: 'up' }),
   talentShown: () => ({ targetName: 'What people are really like', tone: 'up' }),
   talentFound: () => ({ targetName: 'A chance for your team', tone: 'up' }),
   flawShown: () => ({ targetName: 'What people are really like', tone: 'down' }),

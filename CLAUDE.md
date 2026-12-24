@@ -866,6 +866,9 @@ Levels run to 99 for everyone who learns: the staff, key people in a factory and
 - The limit is hidden. The UI and everyone in the game read `getPotentialGuess`, which always holds the truth and gets narrower with time. `growSkill` is the only place that applies the limit.
 - Peter's rule: nobody sees at once who can become great. It takes hours (`POTENTIAL_FULL_DAYS`), counted in `insight.watched`, apart from the days in which hidden perks show. Whoever knows people makes it faster (`getPotentialTalkDays`), and names one rank (`judgePotential`), which can be wrong. That is always the same for two people, or asking again would find the truth.
 - Peter's rule: none of the first people of either world can reach the top (`FIRST_PEOPLE_LIMIT`).
+- Talent sets how fast somebody learns (`TALENT_SPEED`), so the player can notice a gem before anyone says it. `growSkills` gives what a full skill cannot use to the others, or nobody would ever become a master: side skills alone only gain about 37 points in 99 levels. Someone with the limit 99 ends at 99 and about 88, and someone with 66 at 66 in everything.
+- The first time that everyone can see the top rank of somebody is news (`gemShown`).
+- What skill is called is only words: `TRADER_STYLES` for traders, and `SKILL_RANKS` for all others.
 - `POTENTIAL_RANKS` are only labels, from F to S. Append or move one at any time.
 - A price must never follow from the potential, or it gives it away. It follows from the skills that everyone can see.
 - `getJobSeekers` lists everyone who can be hired: those of `applicants.ts`, who wait forever, and `state.recruits`, who find another job after a while.
@@ -911,6 +914,7 @@ The player calls them perks. In the code, a perk is anything that changes how a 
 - Traits never change. They are in `traits` of a person, apart from `perks`, which holds what a person got later: skill steps and items in use. So no reset, new job or full drawer can touch them.
 - `getPerks` in `person.ts` puts both together, and every pipeline asks it. Never read `traits` or `perks` for a bonus elsewhere.
 - `TRAIT_RARITIES` says how often each rarity is drawn, what it does to the price of hiring, and how long such a person looks for a job. Building a team of people with rare traits is a goal for months, so keep `legendary` rare instead of making it weaker.
+- `mythical` traits are blessings: about one in 1,200 of all perks, always hidden, and one of them for each kind of job. Another one is one entry with the theme `blessing`. Measured with 36 pairs in the same markets: the Touch of Midas adds about 1% a year to $60,000, which is within chance, and about $39,000 ± 12,000 (skill 40) or $22,000 ± 19,000 (skill 75) a year in a firm with more money than its traders can handle.
 - Two traits with the same `theme` never come together.
 - `getKnownTraits` is what the player may see after some days with a person. The UI, news and leaders who hire use only that, and prices what everyone sees on the first day. See "Hidden sides".
 - Recruits draw theirs with `drawTraits`. Everyone who is made up from an id, in a factory or as a CEO, gets them from it by `getBornTraits`, so old saves agree with new ones. Only the team that a CEO picks has none.

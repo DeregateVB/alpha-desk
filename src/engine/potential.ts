@@ -8,7 +8,7 @@ import {
 } from '../data/config'
 import { POTENTIAL_RANKS, type PotentialRank } from '../data/potentialRanks'
 import { RECRUIT_GROWTH_RARITY } from '../data/recruits'
-import { POTENTIAL_ERROR } from '../data/skillCurves'
+import { POTENTIAL_ERROR, TALENT_SPEED } from '../data/skillCurves'
 import type { FactoryManager, GameState, StaffPotential } from '../types/game'
 import { readCurve } from './decision'
 import { createRolls } from './rng'
@@ -37,6 +37,46 @@ export const getSkillLimit = ({ potential }: Pick<Person, 'potential'>): number 
 /** A skill after it grew by `gain`. What someone already has is never taken away. */
 export const growSkill = (person: Pick<Person, 'potential'>, value: number, gain: number): number =>
   Math.max(value, Math.min(getSkillLimit(person), value + gain))
+
+/** How much more than others somebody gets out of a level. */
+export const getTalentSpeed = (person: Pick<Person, 'potential'>): number =>
+  person.potential ? readCurve(TALENT_SPEED, person.potential.limit) : 1
+
+/**
+ * All skills after a level. What a skill at its limit cannot use goes to the others in equal
+ * parts, so somebody becomes complete with time and no level is ever wasted.
+ */
+export function growSkills<T extends string>(
+  person: Pick<Person, 'potential'>,
+  skills: Readonly<Partial<Record<T, number>>>,
+  gains: Readonly<Partial<Record<T, number>>>,
+): Partial<Record<T, number>> {
+  const speed = getTalentSpeed(person)
+  const next: Partial<Record<T, number>> = { ...skills }
+  const limit = getSkillLimit(person)
+  let rest = 0
+  const give = (skill: T, gain: number) => {
+    const before = next[skill] ?? MIN_SKILL
+    const after = growSkill(person, before, gain)
+    next[skill] = after
+    rest += gain - (after - before)
+  }
+  const ids = Object.keys(gains) as T[]
+  for (const skill of ids) give(skill, (gains[skill] ?? 0) * speed)
+  // Each round fills at least one skill, or uses up all that is left.
+  for (let round = 0; round < ids.length && rest > 1e-9; round++) {
+    const open = ids.filter((skill) => (next[skill] ?? 0) < limit)
+    if (open.length === 0) break
+    const share = rest / open.length
+    rest = 0
+    for (const skill of open) give(skill, share)
+  }
+  return next
+}
+
+/** Everyone can see by now that this person can become a master. */
+export const isGemShown = (potential: StaffPotential | null | undefined, share: number): boolean =>
+  (getPotentialGuess({ skills: {}, potential }, share)?.low ?? 0) >= (POTENTIAL_RANKS.at(-1)?.from ?? MAX_SKILL)
 
 /** What someone made up from their id can reach. Most have little room to grow, and few have a lot. */
 export function getBornPotential({ id, skill }: Pick<FactoryManager, 'id' | 'skill'>, most = MAX_SKILL): StaffPotential {

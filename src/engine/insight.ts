@@ -11,7 +11,7 @@ import {
 } from '../data/config'
 import { KEY_POSTS } from '../data/keyPeople'
 import { TRAIT_RARITIES } from '../data/traits'
-import type { GameState, InsightState, StaffMember, StaffPotential, Trait } from '../types/game'
+import type { GameState, InsightState, StaffMember, StaffPotential, StartupPerson, Trait } from '../types/game'
 import { getApplicants, getCeoCandidates } from './candidates'
 import { decide, judge } from './decision'
 import { getMainCompany } from './factory'
@@ -21,7 +21,7 @@ import { CEO_ROLE } from './management'
 import { rollMoment } from './moments'
 import { OFFICE_ACCOUNTS } from './office'
 import { getPersonModifiers } from './person'
-import { getPotentialShare, judgePotential } from './potential'
+import { getPotentialShare, isGemShown, judgePotential } from './potential'
 import { getJobSeekers } from './recruits'
 import { getSubsidiaries } from './subsidiaries'
 import { findPostHolder, getEffectiveness, isWorking } from './staffMember'
@@ -89,7 +89,7 @@ const getCompanyPeople = (state: GameState): Subject[] => {
 }
 
 /** In the garage everyone works side by side. What they were born with only counts in a factory. */
-const getStartupIds = ({ startup }: GameState): string[] => startup?.people.map(({ id }) => id) ?? []
+const getStartupPeople = ({ startup }: GameState): readonly StartupPerson[] => startup?.people ?? []
 
 const getFirmSeekers = (state: GameState): Subject[] =>
   getJobSeekers(state).map(({ person, leavesTick }) => ({
@@ -181,10 +181,13 @@ function getToKnow(state: GameState, subject: Subject, days: number): GameState 
 }
 
 /** Somebody shows how far they can still grow. It takes hours, and nobody can say it on the first day. */
-function watch(state: GameState, id: string, days: number): GameState {
-  if (getPotentialShare(state, id) >= 1) return state
+function watch(state: GameState, { id, name, potential }: Pick<Subject, 'id' | 'name' | 'potential'>, days: number): GameState {
+  const before = getPotentialShare(state, id)
+  if (before >= 1) return state
   const watched = Math.min(POTENTIAL_FULL_DAYS, (state.insight.watched[id] ?? 0) + days)
-  return { ...state, insight: { ...state.insight, watched: { ...state.insight.watched, [id]: watched } } }
+  const next = { ...state, insight: { ...state.insight, watched: { ...state.insight.watched, [id]: watched } } }
+  const isNew = !isGemShown(potential, before) && isGemShown(potential, getPotentialShare(next, id))
+  return isNew ? record(next, { kind: 'gemShown', subjectId: id, label: `${name}: a hidden gem, rank S` }) : next
 }
 
 /** What is still hidden about someone, good minus bad. */
@@ -225,7 +228,7 @@ function talk(state: GameState, { id, name, skill, mult, subjects }: Judge): Gam
   const { state: after, happens } = rollMoment(luck, id, 'heartToHeart')
   const days = getTalkDays(skill, mult)
   const told = getToKnow(after, choice, happens ? INSIGHT_FULL_DAYS : days)
-  const next = watch(told, choice.id, getPotentialTalkDays(skill, mult))
+  const next = watch(told, choice, getPotentialTalkDays(skill, mult))
   const guess = judge(rngState, getHiddenWorth(next, choice), 1, skill)
   const { potential } = choice
   const opinion = {
@@ -244,7 +247,7 @@ function forget(state: GameState): GameState {
     ...[getFirmPeople, getCompanyPeople, getFirmSeekers, getCompanySeekers].flatMap((list) =>
       list(state).map(({ id }) => id),
     ),
-    ...getStartupIds(state),
+    ...getStartupPeople(state).map(({ id }) => id),
   ])
   const keep = <T>(entries: Readonly<Record<string, T>>) =>
     Object.fromEntries(Object.entries(entries).filter(([id]) => here.has(id)))
@@ -257,8 +260,8 @@ export function workTogether(state: GameState): GameState {
   const resting = new Set(state.staff.filter((member) => !isWorking(member)).map(({ id }) => id))
   const next = [...getFirmPeople(state), ...getCompanyPeople(state)]
     .filter(({ id }) => !resting.has(id))
-    .reduce((s, subject) => watch(getToKnow(s, subject, 1), subject.id, 1), state)
-  return getStartupIds(state).reduce((s, id) => watch(s, id, 1), next)
+    .reduce((s, subject) => watch(getToKnow(s, subject, 1), subject, 1), state)
+  return getStartupPeople(state).reduce((s, person) => watch(s, person, 1), next)
 }
 
 /** Once per market day: people show more of themselves, and now and then somebody asks. */

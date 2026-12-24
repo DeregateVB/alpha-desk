@@ -19,7 +19,7 @@ import type {
 } from '../types/game'
 import { getPerks, getPersonModifiers } from './person'
 import { readCurve } from './decision'
-import { getBornPotential, growSkill } from './potential'
+import { getBornPotential, getTalentSpeed, growSkill } from './potential'
 import { averageOverPlants, getMainSite } from './plants'
 import { getRegion, getRegionState, getSiteLeader, getSlotRegion, getLeaderSlot, setLeader } from './regions'
 import { findOutLine } from './skillLines'
@@ -241,7 +241,7 @@ export function learnForADay(person: KeyPerson, share = 1): KeyPerson {
     ...person,
     xp: xp - needed,
     level: person.level + 1,
-    skill: growSkill(person, person.skill, getSkillGain(KEY_SKILL_GAIN_PER_LEVEL, person.level)),
+    skill: growSkill(person, person.skill, getTalentSpeed(person) * getSkillGain(KEY_SKILL_GAIN_PER_LEVEL, person.level)),
     salaryAnnual: person.salaryAnnual * getRaise(person.level),
   }
   return followPlan(findOutLine(next))

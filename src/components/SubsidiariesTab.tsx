@@ -50,6 +50,7 @@ import { StatsButton } from './StatsWindow'
 import { TabPages } from './TabPages'
 import { TabStrip } from './TabStrip'
 import { Term } from './Term'
+import { getSkillRank } from '../data/skillRanks'
 import { Potential } from './Potential'
 import { Traits } from './Traits'
 
@@ -332,7 +333,7 @@ function Person({ person, note }: { person: ManagerView; note?: string }) {
       <Traits traits={person.traits} />
       <Potential guess={person.potential} />
       <Meter
-        label={`Level ${level}`}
+        label={`Level ${level}, ${getSkillRank(skill).name}`}
         share={progress}
         text={progress < 1 ? formatPercent(progress, 0) : 'Highest'}
         tone="up"
