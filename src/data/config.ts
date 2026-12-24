@@ -536,6 +536,11 @@ export const NEW_LINE_ORDERS = 0.7
  * once. With this many orders, the next line only brings half of what it could make.
  */
 export const NEARBY_LINES = 4
+/**
+ * Lines that a region has room for at the usual price, by what they cost, in founding loans. With
+ * twice as many, the next one costs twice as much.
+ */
+export const REGION_ROOM_LOANS = 3
 /** Growth per year from customers who hear of a company that delivers, in an empty market. */
 export const WORD_OF_MOUTH = timesPerYear('long', 2)
 /** What a factory knows about one product is a head start for the next. 1 = it knows all of it. */

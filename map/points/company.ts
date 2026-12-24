@@ -71,6 +71,7 @@ export const COMPANY_POINTS: readonly MapPoint[] = [
   { no: '2.3.18', name: 'Parts made in your own plants', is: 'idea', text: 'One plant supplies the others. Today only a subsidiary can do that.' },
   { no: '2.3.19', name: 'Managers who order lines and buildings', is: 'game', wish: true, text: 'The manager of your main plant does it at home, if you allow money for it.' },
   { no: '2.3.20', name: 'A larger permit for a full site', is: 'idea', text: 'Today a site that is full needs a second one next to it.' },
+  { no: '2.3.21', topic: 'regionRoom', is: 'game', feature: 'regionRoom' },
 
   { no: '2.4', topic: 'workers', is: 'game', wish: true },
   { no: '2.4.1', name: 'Budgets for departments', is: 'game', wish: true, text: 'You set how much an officer may spend, and they decide what for.', group: 'Departments' },

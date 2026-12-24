@@ -20,6 +20,7 @@ import {
 import type { GoalKindDefinition } from './goalKinds'
 import { getKeyHireCost, getKeyPeople } from './keyPeople'
 import { CEO_ROLE } from './management'
+import { getLinesCost } from './linePrice'
 import { getMineCost } from './materials'
 import { getPlantName } from './plants'
 import { getSlotRole } from './regions'
@@ -68,7 +69,7 @@ export const COMPANY_GOALS = {
     if (!site || typeof count !== 'number' || count < 1) return null
     if (count > getSiteSlots(main.factory, site, getSiteTier(site).area) - countAllLines(site)) return null
     const { line } = getSiteBranch(main.factory, site)
-    return { label: `${count} × ${line.name} for ${getPlantName(site)}`, cost: count * line.cost }
+    return { label: `${count} × ${line.name} for ${getPlantName(site)}`, cost: getLinesCost(main.factory, site, count) }
   }),
   /** Site and upgrade. */
   siteUpgrade: forCompany((state, main, [siteId, upgradeId]) => {

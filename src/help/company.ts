@@ -28,6 +28,7 @@ import {
   MIN_DELIVERY,
   MINE_COST_RISE,
   NEARBY_LINES,
+  REGION_ROOM_LOANS,
   OWN_MATERIALS_PRICE,
   QUALITY_STEP,
   RESEARCH_CATCH_UP,
@@ -177,8 +178,11 @@ export const COMPANY = {
   loan: {
     title: 'Loan of the company',
     short: 'The bank pays for the first hall. What the company cannot pay is added to the loan, so it never just stops.',
-    more: ['The bank waives interest that the company cannot pay, so a loan never grows by itself.'],
     sums: [`The interest is ${formatShareRate(LOAN_INTEREST_ANNUAL)} ${PER_LONG}.`],
+    more: [
+      'The bank also pays for your first building, line and manager if the cash is gone, because no factory can earn anything without them.',
+      'It waives interest that the company cannot pay, so a loan never grows by itself.',
+    ],
     tab: 'factory',
     page: 'money',
     related: ['ownCompany'],
@@ -240,6 +244,19 @@ export const COMPANY = {
     tab: 'factory',
     page: 'sites',
     related: ['extension', 'regions', 'siteUpgrades', 'buildingMaterials', 'pace'],
+  },
+  regionRoom: {
+    title: 'Price of a line',
+    short: 'The first lines in a region have the usual price. After that, each further one costs more. Another region starts at the usual price again.',
+    sums: [
+      `A region has room for lines worth ${REGION_ROOM_LOANS} times what the bank lent you for the start, at their usual price. With twice as many, the next one costs twice as much.`,
+      'The price is rounded up to a nice number, so it goes up in steps.',
+    ],
+    more: ['Lines that you have already stay as they are. Power, space and good hands get scarce where one company builds a lot.'],
+    tab: 'factory',
+    page: 'sites',
+    needs: 'feature:regionRoom',
+    related: ['sites', 'regions', 'extension'],
   },
   extension: {
     title: 'Building in steps',

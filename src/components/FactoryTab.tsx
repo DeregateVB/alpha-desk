@@ -300,7 +300,7 @@ function SiteCard({ site }: { site: SiteView }) {
               </p>
               <div className="flex flex-wrap items-center gap-2">
                 <span className="mr-1 text-xs tabular-nums">
-                  {line.name}, {formatWholeMoney(line.cost)}
+                  <Term id="regionRoom">{line.name}</Term>, {formatWholeMoney(site.lineCost)}
                 </span>
                 {LINE_QUANTITIES.map((quantity) => (
                   <button
