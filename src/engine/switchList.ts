@@ -1,6 +1,7 @@
 import { ABILITIES } from '../data/abilities'
 import { ETFS } from '../data/assets'
 import { CLIENT_TYPES } from '../data/clients'
+import { COURSES } from '../data/courses'
 import { EQUIPMENT } from '../data/equipment'
 import { EVENTS } from '../data/events'
 import { FEATURES } from '../data/features'
@@ -56,6 +57,7 @@ export const SWITCH_GROUPS: readonly SwitchGroup[] = [
     entries: SIGNALS.map(({ id, buyReason }) => ({ id, name: buyReason })),
   },
   { kind: 'client', label: 'Clients', entries: CLIENT_TYPES },
+  { kind: 'course', label: 'Courses', entries: COURSES },
   { kind: 'industry', label: 'Industries', entries: INDUSTRIES },
   { kind: 'siteUpgrade', label: 'Site upgrades', entries: SITE_UPGRADES },
   { kind: 'mine', label: 'Mines', entries: MINES },

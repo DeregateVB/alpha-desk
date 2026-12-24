@@ -1258,6 +1258,7 @@ export type JournalKind =
   | 'flawShown'
   | 'levelUp'
   | 'lineFound'
+  | 'courseDone'
   | 'burnedOut'
   | 'officeMoved'
   | 'listed'
@@ -1681,6 +1682,14 @@ export interface StaffMandate {
   breakAt?: number
 }
 
+/** A course that somebody takes. */
+export interface StudyState {
+  courseId: string
+  /** What they want to get better at. */
+  skill: StaffSkill
+  endsTick: number
+}
+
 /** Lifetime totals of one person. */
 export interface StaffRecord {
   /** Result of closed trades before costs. For an analyst, their part of it. */
@@ -1721,6 +1730,10 @@ export interface StaffMember {
   line: string | null
   level: number
   xp: number
+  /** The course they take now. */
+  study?: StudyState
+  /** Ids of the courses they are done with. */
+  courses?: string[]
   /** The colleague they teach. */
   studentId: string | null
   /** Before their personal bonuses. `getSalary` has the wage they are paid. */

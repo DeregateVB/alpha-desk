@@ -9,6 +9,7 @@ import { GOODS } from '../src/data/goods'
 import { INDUSTRIES } from '../src/data/industries'
 import { KEY_POSTS } from '../src/data/keyPeople'
 import { MANAGEMENT_POSTS } from '../src/data/management'
+import { COURSES } from '../src/data/courses'
 import { CLIENT_TYPES } from '../src/data/clients'
 import { FIRM_MILESTONES, FIRM_STAGES } from '../src/data/firmStages'
 import { MINES } from '../src/data/mines'
@@ -141,6 +142,7 @@ const REGISTRIES: Record<string, readonly string[]> = {
   'firm stages': getIds(FIRM_STAGES),
   'firm milestones': getIds(FIRM_MILESTONES),
   'kinds of clients': getIds(CLIENT_TYPES),
+  courses: getIds(COURSES),
   'decisions during events': getIds(EVENT_CHOICES),
 }
 

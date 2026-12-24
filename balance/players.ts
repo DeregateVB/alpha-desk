@@ -1,4 +1,6 @@
 import { DEFAULT_BUDGET_SHARE, TICKS_PER_YEAR } from '../src/data/config'
+import { COURSES } from '../src/data/courses'
+import { ARCHETYPES_BY_ID } from '../src/data/staff'
 import { EQUIPMENT } from '../src/data/equipment'
 import { ROLES } from '../src/data/roles'
 import { KEY_POSTS_BY_ID } from '../src/data/keyPeople'
@@ -28,6 +30,7 @@ import {
   sellAsset,
   sellEquipment,
   sellStake,
+  takeCourse,
   takeOverCompany,
   takeRescueLoan,
   upgradeOffice,
@@ -94,6 +97,19 @@ export const hirePeople =
       )
       .sort((a, b) => b.hireCost - a.hireCost)[0]
     return person ? attempt(state, hireStaff(state, person.id)) : state
+  }
+
+/** Pays for the cheapest course that somebody still can take, for the skill that counts most in their job. */
+export const takeCourses =
+  (share: number): Player =>
+  (state) => {
+    for (const member of state.staff) {
+      const best = ARCHETYPES_BY_ID.get(member.archetypeId)?.primarySkill
+      const course = COURSES.find(({ id }) => !member.courses?.includes(id))
+      if (!best || !course || member.study || !canSpend(state, course.cost, share)) continue
+      return attempt(state, takeCourse(state, member.id, course.id, best))
+    }
+    return state
   }
 
 /** Fills each post of its own once the team has this size, with the best person it can pay for. */

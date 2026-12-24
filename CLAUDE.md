@@ -151,6 +151,7 @@ Engine functions are pure: they return a new state and never mutate the one they
 | `src/engine/abilities.ts` | What a perk lets a person do that others cannot |
 | `src/engine/items.ts` | Personal items: what is counted for each person, and which items they have and use |
 | `src/engine/experience.ts`, `moments.ts` | What a level needs and brings, teaching, and rare special moments at work |
+| `src/engine/courses.ts` | Courses that the firm pays for, and what they teach |
 | `src/engine/skillTree.ts` | Skill points, learning, resets and plans |
 | `src/engine/skillLines.ts` | The branch that a person only finds in themselves at work |
 | `src/engine/macro.ts` | Market regimes and the forecast of the next shift |
@@ -209,6 +210,7 @@ Engine functions are pure: they return a new state and never mutate the one they
 1. `chooseFocus`: traders and analysts pick what they work on, once per market day
 1. `updateKnowledge`: traders and analysts learn about the industry they work in, once per market day
 1. `processStaff`: XP, levels, skill plans, burnout and morale, lessons and good days, then risk officers, and traders who study something or trade
+1. `runCourses`: whoever is done with a course knows more, once per market day
 1. `awardItems`: counts what people went through, and hands out personal items, once per market day
 1. `updateRecruits`: recruits leave and arrive, once per market day
 1. `updateInsight`: people at work show more of themselves, and HR talks to someone, once per market day
@@ -765,6 +767,14 @@ Levels run to 99 for everyone who learns: the staff, key people in a factory and
 - Every type has a special task now. A new type without one goes into `WITHOUT_SPECIAL` in the content test until it has.
 - To add a task, add an id to `StaffTaskId` and an entry to `STAFF_TASKS`, give it to a type, and ask `canDo` where it is carried out.
 
+**Courses.** Something to decide from the first minutes on: money and tiredness now, for a skill that the player picks. Everything is in `courses.ts`, `src/data/courses.ts`, and `study` and `courses` on `StaffMember`.
+
+- Everyone takes each course once, and it teaches less the more somebody knows. So money never replaces levels, and a rich firm cannot make everyone perfect. Each one costs about ten times as much as the one before, which leaves something to pay for after months.
+- The potential still limits every skill. The screen only says "up to", or it would give the limit away.
+- Measured: a new firm that takes every course as soon as it can falls behind (`courses`). A team of four at level 20 earns the price of the first three back in about half an hour (`courses-team`).
+- To remove them, delete the two files, `Courses.tsx`, both fields, the stage, the action, `getStudyTiring`, the feature, the journal kind, the topic, the scenario and what the compiler then finds.
+- Not built yet: courses for people in the factory and CEOs, people who ask for one themselves (`WISHES`), and a course that teaches an ability.
+
 ## Posts in the office
 
 - A role with `isPost` in `ROLES` works on everything at once. It has no assignment, and only the best person at work counts (`findPostHolder`). Another post is a role with `isPost`, people in `officers.ts`, a tree, and a line in `POST_REPORTS`.
@@ -1130,6 +1140,8 @@ Peter's rule: everything gets a hint on hover and a page in the wiki that also t
 **CEO or job in a subsidiary.** Append to `CEO_GRADES` or `MANAGEMENT_POSTS` in `src/data/management.ts`. A job needs a tree in `SKILL_TREES`, and a new duty is read with `getDutySkill`. Both can be deleted at any time. For a new kind of skill effect, add a key to `CompanyModifiers`, `BASE_COMPANY_MODIFIERS` and `COMPANY_BONUS_LABELS`.
 
 **Key person or job in a factory.** Append grades to `KEY_GRADES` or a job to `KEY_POSTS` in `src/data/keyPeople.ts`, with a `scope` and a duty that no other job has, and give the job a tree in `SKILL_TREES`. For a new kind of duty, extend `FactoryDuty` and read it with `getDutySkill`. A job can be deleted at any time.
+
+**Course.** Append to `COURSES` in `src/data/courses.ts`. One can be deleted at any time.
 
 **Rank of knowledge.** Append to `KNOWLEDGE_RANKS` in `src/data/knowledge.ts`. One can be deleted at any time, except the first.
 

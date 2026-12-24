@@ -24,6 +24,7 @@ export type SwitchKind =
   | 'event'
   | 'signal'
   | 'client'
+  | 'course'
   | 'equipment'
   | 'industry'
   | 'siteUpgrade'

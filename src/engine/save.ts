@@ -1,3 +1,4 @@
+import { COURSES_BY_ID } from '../data/courses'
 import { isValidContractLimit } from './materials'
 import { SKILL_STEPS } from '../data/skillTrees'
 import { CONTRIBUTIONS } from '../data/contributions'
@@ -141,6 +142,7 @@ import type {
   ProofState,
   StaffPotential,
   StaffRole,
+  StudyState,
   StaffSkills,
   StartupOrder,
   StartupPerson,
@@ -412,6 +414,14 @@ function hydrateMandate(raw: unknown, usualShare: number): StaffMandate {
   }
 }
 
+/** A course that is gone from the game, or for something that this job does not need, is dropped. */
+function hydrateStudy(raw: unknown, role: StaffRole): StudyState | undefined {
+  const { courseId, skill, endsTick } = toRecord(raw)
+  const known = ROLES[role].skills.find((id) => id === skill)
+  if (typeof courseId !== 'string' || !COURSES_BY_ID.has(courseId) || !known) return undefined
+  return { courseId, skill: known, endsTick: toNumber(endsTick, 0, 0) }
+}
+
 /** People from before potentials existed keep growing without a limit. */
 function hydratePotential(raw: unknown): StaffPotential | null {
   const { limit, guessAt } = toRecord(raw)
@@ -480,6 +490,8 @@ function hydrateStaff(raw: unknown, accounts: Accounts, market: Market): StaffMe
       skillPlan: readPlan(saved.skillPlan, { role: fresh.role, line: readLine(saved.line) }),
       level,
       xp: toNumber(saved.xp, 0, 0),
+      study: hydrateStudy(saved.study, fresh.role),
+      courses: Array.isArray(saved.courses) ? saved.courses.filter((id): id is string => typeof id === 'string' && COURSES_BY_ID.has(id)) : undefined,
       studentId: typeof saved.studentId === 'string' ? saved.studentId : null,
       salaryPerMinute: toNumber(saved.salaryPerMinute, fresh.salaryPerMinute, 0),
       morale: toShare(saved.morale, fresh.morale),

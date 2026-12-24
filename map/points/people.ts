@@ -75,7 +75,7 @@ export const PEOPLE_POINTS: readonly MapPoint[] = [
   { no: '3.3.7', name: 'New things to do at some levels', is: 'planned', wish: true, text: 'As in RuneScape: new kinds of trades or work open, not only better numbers.' },
   { no: '3.3.8', name: 'Teach a perk or a skill step', is: 'idea', text: 'A master passes on something of their own.' },
   { no: '3.3.9', name: 'Signature move', is: 'idea', text: 'One strong move of their own for people with a very high level.' },
-  { no: '3.3.10', name: 'Courses for people', is: 'idea', text: 'Pay to send someone away, and they come back better.' },
+  { no: '3.3.10', topic: 'courses', is: 'game', feature: 'courses', group: 'Courses' },
   { no: '3.3.11', topic: 'stats', name: 'Stats page for every person', is: 'game', wish: true, text: 'Every stat of a person, what it really does, and where each part of it comes from. The skill tree shows what a point changes before you spend it. For traders it also counts what a skill changed in real trades, such as hypes they stayed out of.' },
   { no: '3.3.12', topic: 'proof', is: 'game', wish: true },
 

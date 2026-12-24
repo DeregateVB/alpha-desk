@@ -115,6 +115,7 @@ import {
   getUsualPlan,
   hasLearned,
 } from './skillTree'
+import { getCoursesView, type CoursesView } from './courses'
 import { getBreakAt, isWorking } from './staffMember'
 import { getAvailableShares, getFloat } from './supply'
 import { maxAffordableShares } from './trading'
@@ -380,6 +381,8 @@ export interface StaffView {
   canLearn: boolean
   skillTree: SkillTreeView
   personalItems: ItemsView
+  /** Null while courses are switched off. */
+  courses: CoursesView | null
   /** Everyone of this role, such as "traders". */
   roleName: string
   salaryPerMinute: number
@@ -1040,6 +1043,7 @@ function getStaffView(state: GameState, member: StaffMember): StaffView {
       (branch) => getResetCost(member, branch),
     ),
     personalItems: getItemsView(member),
+    courses: getCoursesView(state, member),
     roleName: ROLES[member.role].plural.toLowerCase(),
     salaryPerMinute: getSalary(member),
     desk,
