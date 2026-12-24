@@ -1,0 +1,57 @@
+# Tools around the game
+
+Balance tool, changelog, map and the desktop app.
+
+## Balance tool
+
+`npm run balance -- [scenario ...] [--games n] [--years n]` plays whole games with the real `runTick` and prints a Markdown report. `--list` shows the scenarios. Run it before and after a balance change, and put both tables in the pull request.
+
+- A `Scenario` asks one question. It compares `variants`, lists its `measures`, and its `checks` say what good balance looks like. `SCENARIOS` in `balance/scenarios/index.ts` is the only list, so a scenario is one file and one line.
+- A variant is a starting state, plus an optional `player` that acts once per day and a `world` that bends the rules. A player is a list of habits from `players.ts`, which use normal actions.
+- A new number to watch is a `Measure` in `measures.ts`. A new system usually needs one habit and one scenario.
+- `strategies` and `strategies-rich` compare whole ways to play. `tests/together.test.ts` plays with every system at once. Give both the habit of a new system.
+- All variants play the same seeds. `UNCLEAR` means that chance could explain the result, so use more `--games`.
+- Build variants from the registries, such as `STAFF_CANDIDATES`, so that new content is measured without a change here. People come from `getJobSeekers`, which includes recruits.
+- The limits in the checks are opinions about good balance, not rules. A `PROBLEM` never fails `npm test`.
+- `src/` never imports from `balance/`. Only `run.js` knows Node. To compare two saved reports by machine, add an output format next to `formatReport`.
+
+## Changelog
+
+Peter's rule: the player can read what changed in the version they play. The version at the top opens it.
+
+- Every pull request that changes something for the player adds one file to `src/changelog/changes/`, with a name of its own such as `big-orders.md`. The first line is `# ` and what is new, and up to three lines with `- ` say more. A refactoring or a balance tool needs none.
+- Write for a player who knows no code: what they can do or see now, in short sentences. Say `Fixed:` for a repair.
+- Never write a version or a date. `buildInfo.js` asks git when the file came to `main`. Correcting a file later keeps its version, and renaming it does not.
+- `history.ts` holds what came before that, and nothing is added to it.
+- Not built yet: a sign that there is something new since the last visit (needs the last version seen, next to the save), and kinds of changes to filter by (a word in the file, read by `parseChange`).
+- To remove it, delete `src/changelog/`, `ChangelogWindow.tsx`, `tests/changelog.test.ts`, and `dates` and `changes` in `buildInfo.js`.
+
+## Map of the game
+
+Peter's rule: one page shows everything in the game and every wish for it, and it is always up to date. Peter talks about points by number, such as 2.3.1. It is `/map.html` next to the game, so every merge puts the newest one online.
+
+- `map/points/` has one file per big part. A point is one entry with its number, and its place follows from the number alone. Append new ones at the end of their group.
+- A number never changes and is never used twice. When a point is gone for good, delete it and add its number to `RETIRED` in `map/map.ts`.
+- `is` says how far it is: `game`, `building`, `planned` (agreed or asked for) or `idea`. Every pull request sets it for what it starts or finishes, and adds what it leaves for later.
+- `wish` marks what Peter asked for. Add every new wish on the day it comes, also if nobody builds it yet. Never mark a proposal by Claude as a wish.
+- Words come from the wiki with `topic`, and lists from the registries with `topic`, `group` or `entries`, so they stay true by themselves.
+- `review` says where the player only watches or clicks without a reason, with a suggestion. Delete it once that is fixed.
+- `map/next.ts` is the list of what gets built next, in Peter's order. Delete what is finished, and change it whenever the order changes.
+- `tests/map.test.ts` fails when a feature, tab, topic or group of switches has no point.
+- `src/` never imports from `map/`. Whoever can open the game can also open the map, so think of that before the link is shared.
+- Not built yet: the dev board (5.4.4), which would show the switches and balance results by the same numbers.
+- To remove it, delete `map/`, `map.html`, its test, `input` in `vite.config.ts` and `map` in `tsconfig.json`.
+
+## Browser and desktop app
+
+- There is one game. Vercel builds `main` for the browser, and `desktop/` puts the same `dist` into an Electron window. Never write a feature for only one of them.
+- `window.alphaDeskApp` is all that the app offers the game, and `preload.cjs` is its only source. It holds `saves` for now. Everything else must work without it. More of it, such as Steam achievements, would be one entry there and one place in `src/` that reads it.
+- Electron, because it is the only one that lets a minimized or covered window run at full speed on Windows (`backgroundThrottling: false`). Tauri has no such switch there. `desktop/check.js` tests this with the packaged app.
+- The page therefore never counts as hidden in the app, so `visibilitychange` does not tell when the player looks away. The briefing goes by the last click instead.
+- A save in the app is a file in `%APPDATA%/Alpha Desk/saves`. The one from before the last start is next to it, as `.previous`.
+- The window behind `Save / Load` (`SaveWindow.tsx`) moves a game between the two, as a text file or as text to copy. They are separate copies after that.
+- The version in the header and its time come from git (`buildInfo.js`): every merge to `main` raises the number by one, so never raise it by hand. That needs the whole history, which `VERCEL_DEEP_CLONE` on Vercel and `fetch-depth: 0` in the workflow bring. Without it only the time shows.
+- To release an app, raise `version` in `desktop/package.json`. The workflow `desktop.yml` builds and checks it on Windows, and puts the installer on the releases page once it is on `main`.
+- The app loads nothing from the internet (`CONTENT_POLICY`). A font or a service from outside would need an entry there.
+- To remove the app, delete `desktop/`, the workflow and two scripts in `package.json`, and use `localStorage` in `save.ts` again.
+- Not built yet: updates that install themselves (`electron-updater`, which needs a public place for the installers), a signature that stops the warning of Windows, and saves that follow the player by themselves.
