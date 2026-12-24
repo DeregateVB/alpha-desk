@@ -1,4 +1,4 @@
-import { DEFAULT_BUDGET_SHARE, TICKS_PER_YEAR } from '../src/data/config'
+import { DEFAULT_BUDGET_SHARE, TICKS_PER_DAY, TICKS_PER_YEAR } from '../src/data/config'
 import { COURSES } from '../src/data/courses'
 import { ARCHETYPES_BY_ID } from '../src/data/staff'
 import { EQUIPMENT } from '../src/data/equipment'
@@ -304,10 +304,15 @@ function growWith(state: GameState, pick: PickProduct): GameState {
   let view = getFactoryView(state)
   if (!view) return state
   const isFull = view.sites.every(
-    ({ status, lines, building, slots, offers, work }) =>
-      status === 'open' && lines + building >= slots && offers.length === 0 && !work,
+    ({ status, lines, building, slots, handled, offers, work }) =>
+      status === 'open' &&
+      !work &&
+      ((lines + building >= slots && offers.length === 0) ||
+        // Another plant with a manager of its own is better than one that is too large for its people.
+        (handled !== null && lines + building + 1 > handled)),
   )
-  if (isFull) {
+  // One more plant needs somebody with the time to guide it.
+  if (isFull && (view.regions[0]?.guidance ?? 1) > 0.6) {
     const { cash } = view
     const [smallest, ...larger] = (view.regions[0]?.permits ?? []).filter(({ slots, first }) => slots > 0 && first.cost < cash)
     // Land costs from the first day, so it should not take forever to fill it.
@@ -336,11 +341,12 @@ function growWith(state: GameState, pick: PickProduct): GameState {
   view = getFactoryView(state)
   if (!view) return state
   const { industry, cash, sites, branches, linesShare } = view
-  const site = sites.find(({ maxBuy, lineCost, product }) => {
+  const site = sites.find(({ maxBuy, lineCost, product, handled, lines, building }) => {
     const own = branches.find((branch) => branch.product.goodId === product.goodId)
     // The first line of a product brings its first customers.
     const share = own ? (own.own?.linesShare ?? (own.building > 0 ? Infinity : 0)) : linesShare
-    return maxBuy > 0 && share <= 1.3 && cash - lineCost > industry.foundingLoan * FACTORY_RESERVE
+    const isTooMuch = handled !== null && lines + building + 1 > handled
+    return !isTooMuch && maxBuy > 0 && share <= 1.3 && cash - lineCost > industry.foundingLoan * FACTORY_RESERVE
   })
   return site ? attempt(state, buyLines(state, site.id, 1)) : state
 }
@@ -516,3 +522,12 @@ export const followTips =
     }
     return attempt(state, buyAsset(state, assetId, 'max'))
   }
+
+/**
+ * Someone who has the game open beside other things. Every so many market days they look in and
+ * do what the other player would, for a short while. A market day is a real second.
+ */
+export const looksIn =
+  (player: Player, everyDays: number, staysDays: number): Player =>
+  (state) =>
+    Math.floor(state.tick / TICKS_PER_DAY) % everyDays < staysDays ? player(state) : state

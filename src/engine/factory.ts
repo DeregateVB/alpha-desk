@@ -1,3 +1,4 @@
+import { getOverloadWork } from './handledLines'
 import {
   CLEANER_WAGE_ANNUAL,
   DAYS_PER_YEAR,
@@ -234,7 +235,9 @@ export function getFactoryEffects(company: CompanyState): Partial<CompanyEffects
 export function getPlantLeadership(factory: FactoryState, site: FactorySite): number {
   const leader = getDutyHolder(factory, site, 'leadership')
   return (
-    (leader ? readCurve(LEADERSHIP, leader.skill) : 1) * getPlantModifiers(factory, site).workMult
+    (leader ? readCurve(LEADERSHIP, leader.skill) : 1) *
+    getOverloadWork(factory, site) *
+    getPlantModifiers(factory, site).workMult
   )
 }
 

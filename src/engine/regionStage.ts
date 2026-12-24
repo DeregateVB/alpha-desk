@@ -6,6 +6,7 @@ import {
   LEADER_SECTION_STEPS,
   OFFICER_CASH_SHARE,
   TICKS_PER_DAY,
+  WORKER_WAGE_ANNUAL,
 } from '../data/config'
 import { KEY_POSTS } from '../data/keyPeople'
 import { REGIONS } from '../data/regions'
@@ -26,6 +27,7 @@ import { getCrewOptions, getExtension, getLeastSections, getWorkDays } from './c
 import { decide, type Leanings, type Option, type Reason } from './decision'
 import {
   countAllLines,
+  countLines,
   getMainCompany,
   getNearbyReach,
   getOpenSections,
@@ -35,6 +37,8 @@ import {
   getSiteSlots,
   type MainCompany,
 } from './factory'
+import { getOverloadWork } from './handledLines'
+import { getPeopleNeeded } from './workforce'
 import { getHandledGrowth } from './growth'
 import { record } from './journal'
 import { getInsight } from './insight'
@@ -192,6 +196,15 @@ interface Order {
   place: (state: GameState) => ActionResult
 }
 
+/** What it costs over the years that a plant gets too large for whoever leads it. */
+function getOverloadCost({ company, factory }: MainCompany, site: FactorySite, more: number): number {
+  const lines = countAllLines(site)
+  const work = (count: number) => getOverloadWork(factory, site, count)
+  // As if every line had the same number of people.
+  const people = (getPeopleNeeded(company) * (lines + more)) / Math.max(1, countLines(factory))
+  return people * WORKER_WAGE_ANNUAL * (work(lines) / work(lines + more) - 1) * LEADER_LINE_YEARS
+}
+
 function getLineOrders(main: MainCompany, site: FactorySite, money: number): Option<Order>[] {
   if (site.status !== 'open') return []
   const branch = getSiteBranch(main.factory, site)
@@ -204,7 +217,7 @@ function getLineOrders(main: MainCompany, site: FactorySite, money: number): Opt
       label: `${count} ${count === 1 ? 'line' : 'lines'}`,
       place: (state) => buyLines(state, site.id, count),
     },
-    value: getLineGain(main, branch, count) - getLinesCost(main.factory, site, count),
+    value: getLineGain(main, branch, count) - getOverloadCost(main, site, count) - getLinesCost(main.factory, site, count),
     leans: { growth: 1 },
   }))
 }
@@ -229,7 +242,7 @@ function getSectionOrders(
     )
     .filter(({ cost, lines }) => cost <= money && lines > 0)
     .map(({ count, crew, area, cost, lines, upkeepAnnual }) => {
-      const price = cost + getLinesCost(main.factory, site, lines)
+      const price = cost + getLinesCost(main.factory, site, lines) + getOverloadCost(main, site, lines)
       const gain = getLineGain(main, branch, lines, getRoomFor) - upkeepAnnual * LEADER_LINE_YEARS
       // Sections open one by one, so half of the work is the average wait for what they bring.
       const waitYears = getWorkDays(state, main, site, count, crew) / 2 / DAYS_PER_YEAR

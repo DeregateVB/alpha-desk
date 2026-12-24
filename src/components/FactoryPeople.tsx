@@ -141,13 +141,16 @@ export function Plants({ plants, onChoose }: PlantsProps) {
             </tr>
           </thead>
           <tbody>
-            {plants.map(({ siteId, name, siteName, regionName, isMain, lines, lead, leadership, learners }) => (
+            {plants.map(({ siteId, name, siteName, regionName, isMain, lines, lead, leadership, handled, learners }) => (
               <tr key={siteId} className="border-t border-line">
                 <th scope="row" className="py-2 pr-4 text-left">
                   {name} <span className="font-normal text-muted">{isMain ? 'Main plant' : siteName}</span>
                 </th>
                 <td className="py-2 pr-4">{regionName}</td>
-                <td className="py-2 pr-4">{lines}</td>
+                <td className={`py-2 pr-4 ${handled !== null && lines > handled ? 'text-amber' : ''}`}>
+                  {lines}
+                  {handled !== null && ` (well up to ${Math.floor(handled)})`}
+                </td>
                 <td className="py-2 pr-4">{describeHolder(lead)}</td>
                 <td className={`py-2 pr-4 ${lead?.how === 'away' ? 'text-amber' : ''}`}>
                   {lead ? Math.round(lead.skill) : 'None'}

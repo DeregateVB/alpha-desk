@@ -101,7 +101,7 @@ export function createTestFactory(seed: number, test: TestFactory, firm = startG
   if (!main) return state
   const { lines, tierId } = test
   const revenueAnnual = lines * getIndustry(main.factory).line.revenueAnnual * LINES_IN_USE
-  const site = { id: 1, tierId, status: 'open' as const, permitTick: 0, lines, building: [], upgrades: [], team: createTeam() }
+  const site = { id: 1, tierId, status: 'open' as const, permitTick: 0, lines, usedTo: lines, building: [], upgrades: [], team: createTeam() }
   const company = {
     ...main.company,
     revenueAnnual,

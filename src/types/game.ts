@@ -704,6 +704,8 @@ export interface FactorySite {
   sections?: number[]
   /** Finished lines. */
   lines: number
+  /** Lines that its people run well in any case, because the plant had them before that mattered. */
+  usedTo?: number
   /** When each line that is being built is finished. */
   building: number[]
   upgrades: SiteUpgrade['id'][]

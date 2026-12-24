@@ -12,6 +12,9 @@ const HELP = `Usage: npm run balance -- [scenario ...] [options]
 
   --games <n>   Games per variant. More games give more certain results.
   --years <n>   Market years per game.
+  --journey     Plays only the company, for many hours, with someone who looks in now and
+                then. Name industries instead of scenarios.
+  --hours <n>   Hours of a journey. 60 if it is missing.
   --off <keys>  Switches things off in all games, such as feature:clients,job:floor.
   --list        Show all scenarios.
 
@@ -22,21 +25,22 @@ else await work()
 
 /** Plays one game after the other, for as long as the main thread sends some. */
 async function work() {
-  const { runJob } = await import(workerData.bundle)
-  parentPort.on('message', (job) => parentPort.postMessage(runJob(job)))
+  const { playJourney, runJob } = await import(workerData.bundle)
+  parentPort.on('message', (job) => parentPort.postMessage(job.journey ? playJourney(job.journey) : runJob(job)))
 }
 
 async function main() {
   const { values, positionals } = readArguments()
   if (values.help) return console.log(HELP)
   const bundle = await buildBundle()
-  const { SCENARIOS, SWITCH_KEYS, planJobs, formatReport } = await import(bundle)
+  const { CHAPTERS, JOURNEY_IDS, SCENARIOS, SWITCH_KEYS, planJobs, formatReport } = await import(bundle)
   if (values.list) {
     for (const { id, question } of SCENARIOS) console.log(`${id.padEnd(10)} ${question}`)
     return
   }
-  const unknown = positionals.filter((id) => !SCENARIOS.some((scenario) => scenario.id === id))
-  if (unknown.length > 0) stop(`Unknown scenario: ${unknown.join(', ')}. See --list.`)
+  const known = values.journey ? JOURNEY_IDS : SCENARIOS.map(({ id }) => id)
+  const unknown = positionals.filter((id) => !known.includes(id))
+  if (unknown.length > 0) stop(`Unknown name: ${unknown.join(', ')}. Known: ${known.join(', ')}`)
   const chosen = SCENARIOS.filter(({ id }) => positionals.length === 0 || positionals.includes(id))
 
   const off = values.off?.split(',')
@@ -45,6 +49,13 @@ async function main() {
   if (off) console.log(`Switched off in all games: ${off.join(', ')}\n`)
 
   const pool = createPool(bundle)
+  if (values.journey) {
+    console.log(`Where a player should be:\n${CHAPTERS.map(({ hours, company }) => `- after ${hours} hours: ${company}`).join('\n')}\n`)
+    const hours = readNumber('hours', values.hours) ?? 60
+    const jobs = (positionals.length > 0 ? positionals : JOURNEY_IDS).map((id) => ({ journey: { id, hours, off } }))
+    console.log((await pool.run(jobs)).join('\n'))
+    return pool.close()
+  }
   for (const scenario of chosen) {
     const games = readNumber('games', values.games) ?? scenario.games
     const years = readNumber('years', values.years) ?? scenario.years
@@ -63,6 +74,8 @@ function readArguments() {
       options: {
         games: { type: 'string' },
         years: { type: 'string' },
+        hours: { type: 'string' },
+        journey: { type: 'boolean' },
         off: { type: 'string' },
         list: { type: 'boolean' },
         help: { type: 'boolean', short: 'h' },

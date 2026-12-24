@@ -50,7 +50,7 @@ export function withCompany(revenueAnnual = 30_000_000): GameState {
   const factory = {
     ...main.factory,
     sites: [
-      { id: 1, tierId: 'hall', status: 'open' as const, permitTick: 0, lines: 50, building: [], upgrades: [], team: createTeam() },
+      { id: 1, tierId: 'hall', status: 'open' as const, permitTick: 0, lines: 50, usedTo: 50, building: [], upgrades: [], team: createTeam() },
     ],
   }
   return { ...state, companies: { ...state.companies, ['own-0']: { ...company, factory } } }

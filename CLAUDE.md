@@ -93,6 +93,7 @@ Engine functions are pure: they return a new state and never mutate the one they
 | `src/engine/startup.ts`, `startupStage.ts`, `startupView.ts`, `helpers.ts` | The garage and the workshop, before the player's company has a factory: what it can make, what happens each day, derived values, and who offers to help |
 | `src/engine/road.ts`, `firmRoad.ts`, `companyRoad.ts` | The next goal for beginners, and the steps of each world |
 | `src/engine/startHelp.ts` | What the bank pays when a factory cannot start for lack of cash |
+| `src/engine/handledLines.ts` | How many lines a plant runs well, by who leads it and who guides them |
 | `src/engine/linePrice.ts` | What the next lines of a site cost, by how full its region is |
 | `src/engine/factory.ts`, `factoryStage.ts` | Sites, lines, managers and loans, and what happens to them each day |
 | `src/engine/bigOrders.ts` | Big orders of single customers, and extra shifts to finish them in time |
@@ -384,7 +385,7 @@ Every company runs on the same model: the player's own, a subsidiary, a supplier
 - The manager and the key people learn (`keyPeople.ts`). They gain XP each day, and a level brings skill, a higher wage and a point. Their job is the id of their skill tree. Whoever is replaced takes it all along.
 - `factoryModifiers` of a skill step count for the plant where the person works, or for all plants if their job serves the whole company. `getPlantModifiers` combines them, `getFactoryModifiers` is the average, and nothing else may ask who learned what.
 - Each further line in the same region costs more once there are lines for `REGION_ROOM_LOANS` founding loans (`linePrice.ts`). Without it every line paid for itself equally fast, so a public company doubled about every 15 minutes, and now it adds about the same in the same time. Another region starts at the usual price. Never read `line.cost` for what somebody buys, but `getLinesCost`. To remove it, delete `REGION_ROOM_LOANS`, the feature and the topic, and let `getNextPrices` give `line.cost`.
-- Three causes limit how fast it grows, all in `config.ts`. A finished line brings customers from close by, and fewer the more there are already (`NEARBY_LINES`). After that they come by `WORD_OF_MOUTH`, only while orders are filled (`MIN_DELIVERY`) and until `marketAnnual` is reached. And the manager's skill sets how much growth the factory can take (`getHandledGrowth`).
+- Three causes limit how fast it grows, all in `config.ts`, and its people limit how large it gets (`handledLines.ts`). A finished line brings customers from close by, and fewer the more there are already (`NEARBY_LINES`). After that they come by `WORD_OF_MOUTH`, only while orders are filled (`MIN_DELIVERY`) and until `marketAnnual` is reached. And the manager's skill sets how much growth the factory can take (`getHandledGrowth`).
 - Money alone must not buy growth without end. Lines used to bring their own customers, and the own stock then beat every trader by far. The `own-stock` scenario watches it.
 - `listOwnCompany` takes it public once, when its yearly profit is `LISTING_PROFIT_OF_LOAN` founding loans (`getListingProfit`). A fixed sum would be nothing for a maker of cars. The `industries` scenario checks that the own stock is no money machine in any of them. Investors pay into the company's own account, never into the firm's. If more shares are ever sold later, leave the scarcity premium out of their price, or the firm could pay for the factory by bidding it up.
 - Fixed costs are in `getFactoryCosts`, which the effect source and the UI both read. A new cost is one entry there.
@@ -438,6 +439,16 @@ Every company runs on the same model: the player's own, a subsidiary, a supplier
 - `getKeyCandidates` offers one person per grade. Once someone works for the player, it makes up another one of the same grade, so nobody runs out. `getVisitor` adds one person per job who moves on after `VISITOR_STAY_DAYS`, also from a number. `getApplicants` is everyone who can be hired.
 - The `plant-teams` scenario checks that large plants need their own team, and that small ones do better with a shared manager.
 - Not built yet: a main plant that the player picks (`getMainSite`), workers, mood, dirt and pace per plant (they are on the factory now, so an officer decides for all plants with the average skill), and promoting someone to another job.
+
+**Lines that a plant runs well.** Peter decided that the people set how large the company gets over months, and not money or customers. Everything is in `handledLines.ts`.
+
+- Any purchase in the economy pays for itself within an hour or two, so no price can carry a hundred hours. Levels of people can. `LINES_BY_LEVEL` and `LINES_BY_SKILL` say what a manager runs well. With more lines everyone there gets less done (`getOverloadWork`), so the total hardly grows and the wages do.
+- `PLANTS_BY_LEVEL` says how many plants the manager of the main plant, or the leader of a region, guides well. Otherwise many small plants would get around it. Older plants come first, so a new one never makes them worse, and small ones take less time (`GUIDED_LINES`).
+- `usedTo` on a site keeps plants from older saves as good as they were.
+- Leaders and managers who order lines count the overload (`getOverloadCost`), and `growFactory` in the balance tool stays within it.
+- `npm run balance -- --journey` plays only the company for many hours with someone who looks in now and then, and `CHAPTERS` in `balance/journey.ts` says where a player should be. Measured with car parts, a look every half hour: 14 lines after 8 hours, 36 after 30, about 50 after 45, and it goes on. Before, the whole market was full after 20 to 30 hours. Going 1.5 times over the limit brings a little more, and 2.5 times loses nearly all of the profit.
+- To remove it, delete the file, the curves, the constants, `usedTo`, `guidance`, the feature, the topic, the stat, the test and what the compiler then finds.
+- Not built yet: the same for subsidiaries of one owner (a rich company can buy as many as it likes), going public later (`LISTING_PROFIT_OF_LOAN`), and a use for the money that piles up.
 
 **Big orders.** What only a plant's own manager and floor manager can do (`bigOrder` and `extraShift` in `STAFF_TASKS`). Everything is in `bigOrders.ts` and `factory.bigOrders`.
 

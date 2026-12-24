@@ -168,7 +168,7 @@ test('a better manager earns more in a large factory, and less than a cheap one 
         ...company,
         revenueAnnual: company.revenueAnnual * size,
         demandAnnual: company.demandAnnual * size,
-        factory: { ...factory, sites: factory.sites.map((site) => ({ ...site, lines })) },
+        factory: { ...factory, sites: factory.sites.map((site) => ({ ...site, lines, usedTo: lines })) },
       }
       state = { ...state, companies: { ...state.companies, [id]: grown } }
       // Only the managers' decisions matter here, so the rest of the game stands still.

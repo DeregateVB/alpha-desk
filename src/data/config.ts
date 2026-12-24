@@ -538,6 +538,14 @@ export const NEARBY_LINES = 4
  * twice as many, the next one costs twice as much.
  */
 export const REGION_ROOM_LOANS = 3
+/** How fast people at a plant get less done with more lines than its leader runs well. 1 = twice the lines, half the work. */
+export const OVERLOAD_WORK = 1
+/** What they get done at least, however many lines there are. Most of the profit is gone by then. */
+export const OVERLOAD_LEAST = 0.3
+/** What a plant runs well when nobody has time to guide it, as a part of what its manager could. */
+export const LEAST_GUIDANCE = 0.2
+/** A plant with this many lines takes all the time that a guide has for one. A smaller one takes less. */
+export const GUIDED_LINES = 12
 /** Growth per year from customers who hear of a company that delivers, in an empty market. */
 export const WORD_OF_MOUTH = timesPerYear('long', 2)
 /** What a factory knows about one product is a head start for the next. 1 = it knows all of it. */
@@ -555,7 +563,7 @@ export const OWN_MATERIALS_PRICE = 0.75
 /** How much longer building takes when there are twice as many buyers as materials. 1 = twice. */
 export const SCARCITY_DELAY = 1
 /** Below this share of filled orders nobody recommends a company. At 1 everybody does. */
-export const MIN_DELIVERY = 0.8
+export const MIN_DELIVERY = 0.95
 /** A manager on site handles this many times the growth that a leader far away does. */
 export const ON_SITE_HANDLING = 1.5
 export const LOAN_INTEREST_ANNUAL = 0.01

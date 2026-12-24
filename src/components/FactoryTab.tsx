@@ -294,6 +294,12 @@ function SiteCard({ site }: { site: SiteView }) {
                 share={(site.lines + site.building) / site.slots}
                 text={`${site.lines + site.building} / ${site.slots}`}
               />
+              {site.handled !== null && (
+                <p className={`text-xs ${site.lines + site.building > site.handled ? 'text-amber' : 'text-muted'}`}>
+                  <Term id="handledLines">Runs well</Term> with up to {Math.floor(site.handled)} {Math.floor(site.handled) === 1 ? 'line' : 'lines'}
+                  {site.lines + site.building > site.handled && '. With more, everyone here gets less done'}.
+                </p>
+              )}
               <p className="min-h-4 text-xs text-muted">
                 {site.nextLineDays !== null &&
                   `${site.building} being built, the next is ready in ${formatDays(site.nextLineDays)}.`}

@@ -182,6 +182,33 @@ export const RISK_LIMIT: SkillCurve = [
   [99, 0.09],
 ]
 
+/** Lines that somebody with this level runs well. The levels take about 0, 1.5, 8, 21, 43, 74, 168 and 390 hours. */
+export const LINES_BY_LEVEL: SkillCurve = [
+  [1, 3],
+  [10, 6],
+  [20, 10],
+  [30, 15],
+  [40, 22],
+  [50, 30],
+  [70, 50],
+  [99, 100],
+]
+/** The same by skill, as a factor. */
+export const LINES_BY_SKILL: SkillCurve = [
+  [1, 0.7],
+  [30, 1],
+  [99, 1.5],
+]
+
+/** Plants that somebody with this level guides well: the manager of the main plant, or the leader of a region. */
+export const PLANTS_BY_LEVEL: SkillCurve = [
+  [1, 1],
+  [20, 2],
+  [40, 3],
+  [70, 5],
+  [99, 8],
+]
+
 /** How much ordinary workers get done under a manager. 1 = normal. */
 export const LEADERSHIP: SkillCurve = [
   [1, 0.8],

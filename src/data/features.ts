@@ -40,6 +40,7 @@ export const FEATURES = {
   bigOrders: { name: 'Big orders', whenOff: 'No plant takes big orders or runs an extra shift. Running ones wait.' },
   construction: { name: 'Building materials for sites', whenOff: 'Sites always cost the usual price, and are ready the next day.' },
   savings: { name: 'Savings list', whenOff: 'Nothing on a list is bought or keeps money back. Only the amount that is always kept does.' },
+  handledLines: { name: 'Lines that a plant runs well', whenOff: 'A plant of any size works as well as a small one.' },
   regionRoom: { name: 'Room in a region', whenOff: 'Every line costs the same, however many a region has.' },
   extraCrews: { name: 'Second crew for sites', whenOff: 'Every site is built by one crew. Running work goes on as planned.' },
   subsidiaries: { name: 'Subsidiaries', whenOff: 'Nobody can be taken over. Subsidiaries bring their owner nothing.' },

@@ -75,7 +75,7 @@ function Region({ region }: { region: RegionView }) {
         <h3 className="text-sm font-semibold">{name}</h3>
         <p className="max-w-prose text-muted">{description}</p>
         {bonuses.length > 0 && <BonusList bonuses={bonuses} />}
-        <Permits regionId={region.id} permits={permits} />
+        <Permits regionId={region.id} permits={permits} guidance={region.guidance} />
       </div>
       {leaderSeat ? (
         <div className="flex min-w-0 flex-col gap-4">
@@ -175,9 +175,14 @@ const Decided = ({ decided }: Pick<RegionView, 'decided'>) => (
   </div>
 )
 
-function Permits({ regionId, permits }: { regionId: string; permits: RegionView['permits'] }) {
+function Permits({ regionId, permits, guidance }: { regionId: string } & Pick<RegionView, 'permits' | 'guidance'>) {
   return (
     <div className="overflow-x-auto">
+      {guidance < 1 && (
+        <p className="mb-1 text-amber">
+          <Term id="handledLines">Nobody has enough time</Term> for one more plant here. It would run {Math.round(guidance * 100)}% of the lines that its manager could.
+        </p>
+      )}
       <table className="w-full tabular-nums">
         <thead className="text-muted">
           <tr>

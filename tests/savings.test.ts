@@ -63,8 +63,9 @@ describe('the savings list', () => {
     const { state, id } = start(20_000_000)
     // Twice the customers that the lines can serve, so there is a good reason to build.
     const company = state.companies[id]
-    if (!company) throw new Error('No company')
-    const wanted = { ...company, demandAnnual: company.demandAnnual * 2 }
+    if (!company?.factory) throw new Error('No company')
+    const sites = company.factory.sites.map((site) => ({ ...site, usedTo: 50 }))
+    const wanted = { ...company, demandAnnual: company.demandAnnual * 2, factory: { ...company.factory, sites } }
     const eager = unwrap(setLeaderSpending({ ...state, companies: { ...state.companies, [id]: wanted } }, 'home', 0.5))
     const isBuilt = (next: GameState) => next.journal.some(({ kind }) => kind === 'leaderBuilt')
     expect(isBuilt(runDays(eager, 200))).toBe(true)

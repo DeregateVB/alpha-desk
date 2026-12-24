@@ -1208,7 +1208,7 @@ function hydrateCompanies(raw: unknown, { stocks }: Market): Record<CompanyId, C
 function hydrateFactory(saved: RawRecord): FactoryState {
   const fresh = createFactory(INDUSTRIES_BY_ID.get(String(saved.industryId)) ?? INDUSTRIES[0])
   const sites = (Array.isArray(saved.sites) ? saved.sites : []).flatMap((entry): FactorySite[] => {
-    const { id, tierId, regionId, productId, status, permitTick, area, sections, lines, building, upgrades, team } =
+    const { id, tierId, regionId, productId, status, permitTick, area, sections, lines, usedTo, building, upgrades, team } =
       toRecord(entry)
     const tier = SITE_TIERS_BY_ID.get(String(tierId))
     if (typeof id !== 'number' || !tier) return []
@@ -1223,6 +1223,8 @@ function hydrateFactory(saved: RawRecord): FactoryState {
         permitTick: toNumber(permitTick, 0, 0),
         ...hydrateSections(tier, status, permitTick, area, sections),
         lines: Math.floor(toNumber(lines, 0, 0)),
+        // Nobody loses a plant that was built before its people mattered.
+        usedTo: Math.floor(toNumber(usedTo, toNumber(lines, 0, 0), 0)),
         building: (Array.isArray(building) ? building : []).filter(Number.isFinite),
         upgrades: [...new Set(Array.isArray(upgrades) ? upgrades : [])].filter(
           (upgrade): upgrade is string => SITE_UPGRADES_BY_ID.has(upgrade as string),
