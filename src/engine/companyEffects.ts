@@ -4,6 +4,7 @@ import { getBrandPremium, getExtraMarketing } from './brand'
 import { getExtraMoneyCosts } from './extraMoney'
 import { getFactoryEffects } from './factory'
 import { getFreightEffects } from './freight'
+import { getVisitSaving } from './groupVisits'
 import { getManagementCosts } from './management'
 import { getExtraResearch } from './research'
 import { getWorkerUse } from './workforce'
@@ -73,6 +74,11 @@ const groupEffects: CompanyEffectSource = ({ groupIncome }) => ({
   overheadAnnual: groupIncome ? -groupIncome.profit - groupIncome.supply - groupIncome.contracts : 0,
 })
 
+/** What a head of production from another company of the group makes cheaper. */
+const visitEffects: CompanyEffectSource = (company) => ({
+  overheadAnnual: -getVisitSaving(company),
+})
+
 const brandEffects: CompanyEffectSource = (company) => ({
   premium: getBrandPremium(company),
   overheadAnnual: getExtraMarketing(company),
@@ -90,6 +96,7 @@ const EFFECT_SOURCES = {
   management: managementEffects,
   extraMoney: extraMoneyEffects,
   group: groupEffects,
+  visits: visitEffects,
 } satisfies Record<string, CompanyEffectSource>
 
 /** Sources that depend on how much is made in the end. They cannot limit it any more. */

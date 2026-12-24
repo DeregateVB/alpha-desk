@@ -116,21 +116,21 @@ export const STAFF_TYPES: Readonly<Record<string, StaffType>> = {
     place: 'subsidiary',
     better: 'Keeping costs down.',
     worse: 'Growth.',
-    tasks: [],
+    tasks: ['costTrick'],
   },
   'group-staff': {
     name: 'Head of staff',
     place: 'subsidiary',
     better: 'Letting a company grow without trouble.',
     worse: 'Saving money.',
-    tasks: [],
+    tasks: ['lendTeam'],
   },
   'group-research': {
     name: 'Head of research',
     place: 'subsidiary',
     better: 'Reaching the next level of technology for less money.',
     worse: 'What is made right now.',
-    tasks: [],
+    tasks: ['shareKnowHow'],
   },
 }
 
@@ -215,6 +215,24 @@ export const STAFF_TASKS: Readonly<Record<StaffTaskId, StaffTask>> = {
     name: 'Order lines alone',
     description: 'Buys lines for a region with the money you allow.',
     feeds: 'output',
+    isSpecial: true,
+  },
+  costTrick: {
+    name: 'Cost tricks',
+    description: 'Visits another company of your group and shows it how to produce for less.',
+    feeds: 'costs of the whole group',
+    isSpecial: true,
+  },
+  lendTeam: {
+    name: 'Lend a team',
+    description: 'Brings experienced people to another company of your group, so that it can grow faster without trouble.',
+    feeds: 'growth of the whole group',
+    isSpecial: true,
+  },
+  shareKnowHow: {
+    name: 'Share know-how',
+    description: 'Works with the researchers of another company of your group, so that the next level costs less.',
+    feeds: 'research of the whole group',
     isSpecial: true,
   },
   pickTeam: {

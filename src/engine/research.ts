@@ -21,6 +21,7 @@ import type {
   ProductLine,
 } from '../types/game'
 import { readCurve } from './decision'
+import { getVisitHelp } from './groupVisits'
 import { getFactoryModifiers } from './keyPeople'
 import { getManagementModifiers } from './management'
 import { getControl } from './ownership'
@@ -63,7 +64,7 @@ export function getResearchCost(
     getManagementModifiers(company).researchPriceMult *
     (known < 1 ? known * catchUpPriceMult : 1)
   const years = RESEARCH_YEARS * technology ** RESEARCH_HARDER * price
-  const speed = readCurve(RESEARCH_SPEED, officerSkill)
+  const speed = readCurve(RESEARCH_SPEED, officerSkill) * (1 + getVisitHelp(company, 'shareKnowHow'))
   return (years * Math.max(RESEARCH_MIN_SHARE, share) * getUsualResearch(company) * getSizeCost(company)) / speed
 }
 

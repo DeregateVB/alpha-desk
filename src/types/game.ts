@@ -304,6 +304,23 @@ export interface CompanyState {
   claims?: MineClaim[]
   /** Raw materials at a fixed price. */
   contracts?: SupplyContract[]
+  /** Help from the heads of other companies in the group, the newest first. */
+  visits?: GroupVisit[]
+}
+
+/** Someone from another company of the group who helps for a while. */
+export interface GroupVisit {
+  taskId: VisitTaskId
+  personId: string
+  name: string
+  /** The company that they come from. */
+  fromName: string
+  untilTick: number
+  /** What they change, as a share. */
+  strength: number
+  /** What it saved so far, in dollars. */
+  saved: number
+  isOver: boolean
 }
 
 // ---------------------------------------------------------------------------
@@ -1279,8 +1296,12 @@ export type StaffTaskId =
   | 'findTalent'
   | 'fillJobs'
   | 'orderLines'
+  | VisitTaskId
   | 'pickTeam'
   | 'spendExtra'
+
+/** What a head of a subsidiary can do for another company of the group. */
+export type VisitTaskId = 'costTrick' | 'lendTeam' | 'shareKnowHow'
 
 /** Static registry entry: something that a type of employee does. */
 export interface StaffTask {

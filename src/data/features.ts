@@ -32,6 +32,7 @@ export const FEATURES = {
   bigOrders: { name: 'Big orders', whenOff: 'No plant takes big orders or runs an extra shift. Running ones wait.' },
   construction: { name: 'Building materials for sites', whenOff: 'Sites always cost the usual price, and are ready the next day.' },
   subsidiaries: { name: 'Subsidiaries', whenOff: 'Nobody can be taken over. Subsidiaries bring their owner nothing.' },
+  groupVisits: { name: 'Visits in the group', whenOff: 'Heads of subsidiaries stay at home, and running visits help nobody.' },
   materials: { name: 'Contracts and mines', whenOff: 'Nothing can be signed or dug. Contracts bring nothing.' },
   brands: { name: 'Brands', whenOff: 'Names change neither prices nor customers, and marketing costs nothing extra.' },
   founding: { name: 'New companies', whenOff: 'Nobody founds a company, and none goes public by itself.' },
