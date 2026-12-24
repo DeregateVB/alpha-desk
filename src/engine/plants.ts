@@ -20,6 +20,7 @@ import type {
 import { getPlantModifiers } from './keyPeople'
 import { getRegion, getRegionSites, getSiteLeader, HOME_REGION } from './regions'
 import { onlyOn } from './switches'
+import { hasAbility } from './abilities'
 
 /**
  * Every site is a plant with a team of its own, and some jobs serve the whole company.
@@ -140,6 +141,14 @@ const fromManager: DutySource = (factory, site) => {
   return { person: manager, skill: clampSkill(manager.skill * SIDE_JOB_SKILL * sideJobMult), how: 'side' }
 }
 
+/** Only with the right perk: someone from the team, if they do it better than the manager would. */
+const fromTeam: DutySource = (factory, site, duty) => {
+  const { manager, keyPeople } = site.team
+  if (!manager || !hasAbility(manager, 'helpingHands')) return null
+  const [best] = Object.values(keyPeople).sort((a, b) => b.skill - a.skill)
+  return pickBetter(best ? { person: best, skill: best.skill, how: 'side' } : null, fromManager(factory, site, duty))
+}
+
 const fromMainPlant: DutySource = (factory, site, duty) => {
   const main = getMainSite(factory)
   if (!main || main.id === site.id) return null
@@ -156,7 +165,7 @@ const fromOutside: DutySource = (factory, site, duty) => {
 }
 
 /** The first one that has somebody counts. */
-const DUTY_SOURCES: readonly DutySource[] = [fromJob, fromManager, fromOutside]
+const DUTY_SOURCES: readonly DutySource[] = [fromJob, fromTeam, fromManager, fromOutside]
 
 /** Who does a duty at a plant. Null if nobody does. */
 export function getDutyHolder(

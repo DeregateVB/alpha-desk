@@ -48,17 +48,18 @@ export function getNextPointLevel(level: number): number | null {
 
 // What opens -------------------------------------------------------------------
 
-export const getRewards = (role: StaffRole): LevelReward[] =>
-  LEVEL_REWARDS.filter(({ roles }) => !roles || roles.includes(role)).sort((a, b) => a.level - b.level)
+/** `role` can also be a job in the factory, which only gets what is for everyone. */
+export const getRewards = (role: string): LevelReward[] =>
+  LEVEL_REWARDS.filter(({ roles }) => !roles || roles.some((known) => known === role)).sort((a, b) => a.level - b.level)
 
-const getOpen = (role: StaffRole, level: number): LevelReward[] =>
+const getOpen = (role: string, level: number): LevelReward[] =>
   getRewards(role).filter((reward) => reward.level <= level)
 
-export const getItemSlots = (role: StaffRole, level: number): number =>
+export const getItemSlots = (role: string, level: number): number =>
   getOpen(role, level).reduce((sum, { itemSlots = 0 }) => sum + itemSlots, 0)
 
 /** The level that brings another place for an item. Null when there is none. */
-export const getNextSlotLevel = (role: StaffRole, level: number): number | null =>
+export const getNextSlotLevel = (role: string, level: number): number | null =>
   getRewards(role).find((reward) => reward.level > level && reward.itemSlots)?.level ?? null
 
 /** How often a special moment happens next to its usual chance. 0 = not open yet. */

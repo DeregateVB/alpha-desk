@@ -121,6 +121,7 @@ Engine functions are pure: they return a new state and never mutate the one they
 | `src/engine/insight.ts` | How well the player knows each person, and who finds out more |
 | `src/engine/potential.ts` | How far a person can grow, and what others may guess of it |
 | `src/engine/recruits.ts` | Who can be hired now, and the recruits who come and go |
+| `src/engine/abilities.ts` | What a perk lets a person do that others cannot |
 | `src/engine/items.ts` | Personal items: what is counted for each person, and which items they have and use |
 | `src/engine/experience.ts`, `moments.ts` | What a level needs and brings, teaching, and rare special moments at work |
 | `src/engine/skillTree.ts` | Skill points, learning, resets and plans |
@@ -650,12 +651,16 @@ The player calls them perks. In the code, a perk is anything that changes how a 
 ## Personal items
 
 - People earn items by what happens to them at work, never by chance and never for money. `PERSONAL_ITEMS` in `src/data/items.ts` names a feat and a goal, and `FEATS` in `items.ts` counts the feats once per market day.
+- The staff and everyone who runs the player's factory can earn them. `roles` of an item are roles of the staff or jobs in the factory. `count` of a feat is for the office, `countInFactory` for the factory.
 - An item in use is a perk, so it needs no code where it counts. `items` lists what a person owns, and `perks` also has those in use.
-- `itemSlots` in `LEVEL_REWARDS` limits how many are in use. A new item fills a free place by itself, and `toggleItem` lets the player change that.
+- `rarity` is one of `RARITIES` in `src/data/rarities.ts`, which everything with tiers shares. A tier has a name, a colour (`rarityColors.ts`) and `mostChange`, the most that an item may change any single number. So a rare item is a little stronger, but what makes it special is what it can do.
+- `isUnique` means there is only one in the world. It becomes free again when its owner leaves.
+- `ability` lets a person do something that no number can say. `ABILITIES` names it, and the stage that carries it out asks `hasAbility`. It never names the item, so traits and skill steps can have abilities too.
+- Levels open places for items in use (`itemSlots` in `LEVEL_REWARDS`). A new item fills a free place by itself, and `toggleItem` or `toggleKeyItem` lets the player change that.
 - Items belong to the person and leave with them. Nobody can pass them on, or hiring and firing would collect them.
-- Every item has a downside, and its effect stays small. The `personal-items` scenario checks this for traders. The items of the other roles have no such check yet.
-- To remove them, delete `src/data/items.ts`, `items.ts`, `PersonalItems.tsx`, the stage, the action, the scenario, `ItemsView`, the `itemSlots` in `LEVEL_REWARDS`, `BIG_WIN`, `BIG_LOSS`, and the two fields on `StaffMember`.
-- Not built yet: items for key people in the factory and CEOs (they are learners with `perks` too), a sprite per item, a `JournalKind` for news about a new item, and swapping by a plan.
+- Every item has a downside. A rarer one may bring more, and the rarest only pay off for a master, because it takes years to earn them. The `personal-items` scenario checks those of traders, and `factory-items` those of the people in a factory. The others in the office have no such check yet.
+- To remove them, delete `src/data/items.ts`, `items.ts`, `PersonalItems.tsx`, the stage, the two actions, the scenario, `ItemsView`, `itemSlots`, `BIG_WIN`, `BIG_LOSS`, `FULL_DELIVERY`, `CLEAN_PLANT`, and `items` and `feats` on `StaffMember` and `KeyPerson`.
+- Not built yet: items for CEOs (call `giveItems` for them, as `awardInFactory` does), items that get better with use (a list of goals instead of one), a sprite per item, a `JournalKind` for news about a new item, and swapping by a plan.
 
 ## Trading desk
 
@@ -844,7 +849,9 @@ Peter's rule: everything gets a hint on hover and a page in the wiki that also t
 
 **Something that opens at a level.** Append to `LEVEL_REWARDS` in `src/data/experience.ts`. For a new kind of reward, add a field to `LevelReward` and read it in `experience.ts`. An entry can be deleted at any time.
 
-**Personal item.** Append to `PERSONAL_ITEMS` in `src/data/items.ts`, with a downside. For something new to count, add an id to `FeatId` and an entry to `FEATS`. An item can be deleted at any time.
+**Personal item.** Append to `PERSONAL_ITEMS` in `src/data/items.ts`, with a `rarity` and a downside. For something new to count, add an id to `FeatId` and an entry to `FEATS`. An item can be deleted at any time.
+
+**Special ability.** Add its word to `AbilityId` and an entry to `ABILITIES`, put it on an item, trait or skill step, and ask `hasAbility` in the one place that carries it out. **Tier of rarity.** Add its word to `Rarity`, an entry to `RARITIES` and a colour.
 
 **Born trait.** Append to `TRAITS` in `src/data/traits.ts`. A trait can be deleted at any time.
 

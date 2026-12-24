@@ -44,6 +44,7 @@ import { capChance } from './stacking'
 import { covers, getEffectiveness, getOutput, isWorking } from './staffMember'
 import { getAvailableShares, getFloat } from './supply'
 import { getRoundTripCosts, getSharesFor, quoteSell } from './trading'
+import { hasAbility } from './abilities'
 
 /**
  * The trading desk. Once per market day each trader looks at everything they
@@ -389,7 +390,9 @@ export function runDesk(state: GameState): GameState {
   for (const [accountId, getOutlook] of outlooks) state = runRiskOfficer(state, accountId, mods, getOutlook)
   return traders.reduce((next, trader) => {
     const getOutlook = outlooks.get(trader.accountId)
-    return getOutlook ? runTrader(next, trader, mods, getOutlook) : next
+    if (!getOutlook) return next
+    const traded = runTrader(next, trader, mods, getOutlook)
+    return hasAbility(trader, 'secondOrder') ? runTrader(traded, trader, mods, getOutlook) : traded
   }, state)
 }
 
