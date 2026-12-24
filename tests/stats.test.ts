@@ -10,7 +10,7 @@ import { getJobSeekers } from '../src/engine/recruits'
 import { getSkillTree } from '../src/engine/skillTree'
 import { createStaffMember } from '../src/engine/staffMember'
 import { createInitialState } from '../src/engine/state'
-import { getStatsView, type StatsView } from '../src/engine/stats'
+import { getStatsView, previewStep, type StatsView } from '../src/engine/stats'
 import type { GameState, StaffMember, StaffRole } from '../src/types/game'
 
 const start = createInitialState(3)
@@ -80,4 +80,13 @@ test('a perk that is still hidden changes nothing on the page', () => {
     const plain = { ...withOne('trader'), insight: { ...start.insight, days: {} } }
     expect(show(stranger)).toEqual(show(plain))
   }
+})
+
+test('the skill tree shows what the page says once the step is learned', () => {
+  const state = withOne('trader')
+  const changes = previewStep((s, more) => getStatsView(s, state.staff[0]!.id, more), state, 'trader-cool-head')
+  const hype = changes.find(({ stat }) => stat.id === 'hype')!
+  expect(hype.from).toBe(read(state, 'hype').value)
+  expect(hype.stat.value).toBe(read(withOne('trader', { perks: ['trader-cool-head'] }), 'hype').value)
+  expect(hype.stat.value).toBeLessThan(hype.from)
 })

@@ -222,10 +222,13 @@ export const getKeyHireCost = (profile: FactoryManager, role: string): number =>
 
 // Learning --------------------------------------------------------------------
 
+/** XP for one market day at work. */
+export const getKeyXp = (person: KeyPerson): number => KEY_XP_PER_DAY * getPersonModifiers(person).xpMult
+
 /** One day at work, or a share of it. A level brings skill, a point for the tree and a higher wage. */
 export function learnForADay(person: KeyPerson, share = 1): KeyPerson {
   if (person.level >= MAX_STAFF_LEVEL) return followPlan(findOutLine(person))
-  const xp = person.xp + KEY_XP_PER_DAY * share * getPersonModifiers(person).xpMult
+  const xp = person.xp + getKeyXp(person) * share
   const needed = getXpToNextLevel(person.level)
   if (xp < needed) return followPlan(findOutLine({ ...person, xp }))
   const next = {

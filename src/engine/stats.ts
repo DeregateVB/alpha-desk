@@ -55,21 +55,23 @@ interface Scene {
 }
 
 /** How a value is written. `skill` is a number up to 99, and `change` a share more or less than usual. */
-export type StatUnit = 'skill' | 'share' | 'change' | 'times' | 'money' | 'wage' | 'days' | 'count' | 'xp' | 'ticks'
+export type StatUnit =
+  | 'skill' | 'share' | 'change' | 'times' | 'money' | 'wage' | 'annual' | 'growth' | 'days' | 'count' | 'xp' | 'ticks'
 
 export type StatGroup = 'work' | 'person' | 'firm'
 
-interface Stat {
+/** `S` is what a value is read from, and `P` the person. */
+export interface Stat<S = Scene, P = StaffMember> {
   id: string
   label: string
   group: StatGroup
   unit: StatUnit
   /** Less of it is better. Null if neither is. */
   isLessBetter?: boolean | null
-  has: (person: StaffMember) => boolean
-  /** A level opens it, and until then the value is 0. */
+  has: (person: P) => boolean
+  /** Something has to open it, such as a level, and until then the value is 0. */
   opensLater?: boolean
-  read: (scene: Scene) => number
+  read: (scene: S) => number
   /** What the number means in the game, as one sentence. */
   says?: (value: number) => string
 }
@@ -347,13 +349,14 @@ function getBare(person: StaffMember): StaffMember {
   }
 }
 
-interface Layer {
+/** One cause: who or what it is, and the scene with it. */
+export interface Layer<S = Scene> {
   label: string
   kind: string
-  add: (scene: Scene) => Scene
+  add: (scene: S) => S
 }
 
-const KINDS: Readonly<Record<Perk['kind'], string>> = {
+export const PERK_KINDS: Readonly<Record<Perk['kind'], string>> = {
   skill: 'Skill tree',
   line: 'Skill line',
   item: 'Item',
@@ -374,7 +377,7 @@ function getLayers(state: GameState, member: StaffMember): Layer[] {
     if (!perk) return []
     return [{
       label: perk.name,
-      kind: KINDS[perk.kind],
+      kind: PERK_KINDS[perk.kind],
       add: (scene) =>
         withPerson(scene, perk.kind === 'trait'
           ? { traits: [...(scene.person.traits ?? []), id] }
@@ -435,8 +438,10 @@ export interface StatView {
   /** Their level has not opened it yet. */
   isLocked: boolean
   says: string | null
-  /** The value of the bare person. */
+  /** The value before the first source, and what it comes from. */
   start: number
+  startLabel: string
+  startNote: string
   /** What changed it since, in order. Together with `start` they are the value. */
   sources: StatSource[]
 }
@@ -444,8 +449,8 @@ export interface StatView {
 export interface StatsView {
   id: string
   name: string
-  /** What `start` of each stat comes from. */
-  startLabel: string
+  /** The heading of each group. */
+  titles: Readonly<Record<StatGroup, string>>
   stats: StatView[]
   /** How well the player knows them, from 0 to 1. */
   known: number
@@ -454,10 +459,57 @@ export interface StatsView {
 /** Smaller changes come from rounding. */
 const SMALLEST = 1e-9
 
+/** Reads the stats of one person, as if they had learned `more` as well. Null if they have left. */
+export type StatsReader = (state: GameState, more?: readonly string[]) => StatsView | null
+
+export interface StatChange {
+  stat: StatView
+  /** The value before. */
+  from: number
+}
+
+/** What a skill step would change now, before anybody pays for it. */
+export function previewStep(read: StatsReader, state: GameState, stepId: string): StatChange[] {
+  const before = new Map(read(state)?.stats.map((stat) => [stat.id, stat.value]))
+  return (read(state, [stepId])?.stats ?? []).flatMap((stat): StatChange[] => {
+    const from = before.get(stat.id) ?? 0
+    return Math.abs(stat.value - from) < SMALLEST ? [] : [{ stat, from }]
+  })
+}
+
+/** Reads a stat in every scene. Whatever changes from one to the next is due to the layer between them. */
+export function explainStat<S, P>(
+  stat: Stat<S, P>,
+  scenes: readonly S[],
+  layers: readonly Layer<S>[],
+  startLabel: string,
+  startNote: string,
+): StatView {
+  const { id, label, group, unit, isLessBetter = false, opensLater = false, read, says } = stat
+  const values = scenes.map(read)
+  const [start = 0] = values
+  const value = values.at(-1) ?? start
+  const sources = layers.flatMap(({ label: name, kind }, i): StatSource[] => {
+    const change = (values[i + 1] ?? 0) - (values[i] ?? 0)
+    if (Math.abs(change) < SMALLEST) return []
+    return [{ key: `${i}:${name}`, label: name, kind, change, isGood: isLessBetter === null ? null : change < 0 === isLessBetter }]
+  })
+  const isLocked = opensLater && value === 0
+  return { id, label, group, unit, value, isLocked, says: says?.(value) ?? null, start, startLabel, startNote, sources }
+}
+
+const TITLES: StatsView['titles'] = {
+  work: 'At work',
+  person: 'The person',
+  firm: 'What they do for the whole firm',
+}
+
 /** All stats of someone in the trading firm. Null if they have left. */
-export function getStatsView(state: GameState, staffId: string): StatsView | null {
-  const member = state.staff.find(({ id }) => id === staffId)
-  if (!member) return null
+export function getStatsView(before: GameState, staffId: string, more: readonly string[] = []): StatsView | null {
+  const found = before.staff.find(({ id }) => id === staffId)
+  if (!found) return null
+  const member = { ...found, perks: [...found.perks, ...more] }
+  const state = { ...before, staff: before.staff.map((person) => (person === found ? member : person)) }
   const { [member.id]: _known, ...knowledge } = state.knowledge
   const bare = getBare(member)
   const layers = getLayers(state, member)
@@ -471,22 +523,12 @@ export function getStatsView(state: GameState, staffId: string): StatsView | nul
     scenes.push(scene)
   }
 
-  const stats = STATS.filter(({ has }) => has(member)).map((stat): StatView => {
-    const { id, label, group, unit, isLessBetter = false, opensLater = false, read, says } = stat
-    const values = scenes.map(read)
-    const [start = 0] = values
-    const value = values.at(-1) ?? start
-    const sources = layers.flatMap(({ label: name, kind }, i): StatSource[] => {
-      const change = (values[i + 1] ?? 0) - (values[i] ?? 0)
-      if (Math.abs(change) < SMALLEST) return []
-      return [{ key: `${i}:${name}`, label: name, kind, change, isGood: isLessBetter === null ? null : change < 0 === isLessBetter }]
-    })
-    return { id, label, group, unit, value, isLocked: opensLater && value === 0, says: says?.(value) ?? null, start, sources }
-  })
-    // Nobody does something for every bonus of the firm.
-    .filter(({ group, value, sources }) => group !== 'firm' || value !== 0 || sources.length > 0)
   const own = (Object.entries(member.skills) as [StaffSkill, number][])
     .map(([skill, value]) => `${SKILL_LABELS[skill]} ${Math.round(value)}`)
     .join(', ')
-  return { id: member.id, name: member.name, startLabel: own, stats, known: getInsightShare(state, member.id) }
+  const stats = STATS.filter(({ has }) => has(member))
+    .map((stat) => explainStat(stat, scenes, layers, 'On their own', own))
+    // Nobody does something for every bonus of the firm.
+    .filter(({ group, value, sources }) => group !== 'firm' || value !== 0 || sources.length > 0)
+  return { id: member.id, name: member.name, titles: TITLES, stats, known: getInsightShare(state, member.id) }
 }

@@ -96,13 +96,15 @@ export function getManagementWages(company: CompanyState): number {
   return getKeySalary(ceo) + wages * getManagementModifiers(company).teamWageMult
 }
 
+/** What making its products costs, compared with usual, by who runs it. */
+export const getCostLevel = (company: CompanyState): number =>
+  getManagementModifiers(company).costMult * (1 + readCurve(PRODUCTION_COSTS, getDutySkill(company, 'costs') ?? 0))
+
 /** Per year, with what the head of production saves. Can be below 0. */
 export function getManagementCosts(company: CompanyState): number {
-  const skill = getDutySkill(company, 'costs')
-  if (skill === null) return 0
+  if (!company.management) return 0
   const plainCosts = company.revenueAnnual * (1 - company.netMargin)
-  const level = getManagementModifiers(company).costMult * (1 + readCurve(PRODUCTION_COSTS, skill))
-  return getManagementWages(company) + plainCosts * (level - 1)
+  return getManagementWages(company) + plainCosts * (getCostLevel(company) - 1)
 }
 
 // People ------------------------------------------------------------------------
@@ -146,7 +148,7 @@ export const replaceCeo = (company: CompanyState, ceo: KeyPerson, tick: number):
  * What the company is worth per year with the people it has, to compare teams. It asks
  * the normal rules, so whatever a person or a skill step changes counts by itself.
  */
-function getYearlyWorth(state: GameState, company: CompanyState): number {
+export function getYearlyWorth(state: GameState, company: CompanyState): number {
   const { revenueAnnual, netMargin, demandAnnual, lines } = company
   const margin = Math.max(0, netMargin) * revenueAnnual
   const room = Math.max(0, Math.log(demandAnnual / revenueAnnual)) || 0
@@ -163,7 +165,8 @@ function getYearlyWorth(state: GameState, company: CompanyState): number {
   return getResults(state, company, 0).profitAnnual + growth + research
 }
 
-const withPerson = (
+/** The company as if someone, or nobody, had a job in the team. */
+export const withPerson = (
   company: CompanyState,
   management: ManagementState,
   postId: string,

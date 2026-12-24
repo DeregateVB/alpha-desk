@@ -14,6 +14,7 @@ import {
 import type { DepartmentView, FactoryView } from '../engine/factoryView'
 import { MANAGER_SLOT } from '../engine/keyPeople'
 import type { HolderView, KeyPersonView, ManagerView, PlantView, SeatView } from '../engine/plantView'
+import { getKeyStatsView } from '../engine/companyStats'
 import { gameStore } from '../engine/store'
 import { Quality } from './CompanyPage'
 import { ConfirmButton } from './ConfirmButton'
@@ -23,6 +24,7 @@ import { Meter } from './Meter'
 import { PersonalItems } from './PersonalItems'
 import { SaveFor } from './SaveFor'
 import { SkillTree } from './SkillTree'
+import { StatsButton } from './StatsWindow'
 import { Term } from './Term'
 import { Traits } from './Traits'
 
@@ -162,6 +164,13 @@ export function Seat({ seat }: { seat: SeatView }) {
           {holder && `, skill ${Math.round(holder.skill)}`}
         </span>
         <div className="flex flex-wrap gap-2">
+          {person && (
+            <StatsButton
+              name={person.name}
+              read={(state, more) => getKeyStatsView(state, slot, siteId, more)}
+              className={BUTTON}
+            />
+          )}
           <Moves seat={seat} />
           {person && !isManager && (
             <ConfirmButton
@@ -256,6 +265,7 @@ function Learning({ seat: { slot, siteId }, person }: { seat: SeatView; person: 
       <SkillTree
         name={name}
         tree={skillTree}
+        stats={(state, more) => getKeyStatsView(state, slot, siteId, more)}
         onLearn={(id, step) => gameStore.dispatch((s) => learnKeySkill(s, slot, id, siteId, step))}
         onReset={(id) => gameStore.dispatch((s) => resetKeySkillBranch(s, slot, id, siteId))}
         onPlan={(plan) => gameStore.dispatch((s) => setKeySkillPlan(s, slot, plan, siteId))}

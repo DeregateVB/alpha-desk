@@ -1,9 +1,13 @@
-import { useId } from 'react'
+import { useId, useMemo, useState } from 'react'
+import { TICKS_PER_DAY } from '../data/config'
 import type { SkillBranchView, SkillStepView, SkillTreeView } from '../engine/selectors'
+import { previewStep, type StatsReader } from '../engine/stats'
+import { useGame } from '../hooks/useGame'
 import { BonusList } from './BonusList'
 import { ConfirmButton } from './ConfirmButton'
 import { formatMoney } from './format'
 import { hint, topicHint } from './hints'
+import { formatStat } from './statFormat'
 import { Term } from './Term'
 
 /** How many branches a plan can name here. Nobody gets points for more. */
@@ -15,6 +19,8 @@ export interface SkillTreeProps {
   /** Whose tree it is. */
   name: string
   tree: SkillTreeView
+  /** Reads their stats, to show what the next steps would change. */
+  stats: StatsReader
   onLearn: (branchId: string, stepId: string) => void
   onReset: (branchId: string) => void
   onPlan: (plan: string[]) => void
@@ -24,9 +30,11 @@ export interface SkillTreeProps {
 
 export function SkillTree(props: SkillTreeProps) {
   const { branches, pointsFree, pointsTotal, nextPointLevel, hasHiddenLine } = props.tree
+  // Only an open tree works out what its steps would change.
+  const [isOpen, setIsOpen] = useState(false)
   if (branches.length === 0) return null
   return (
-    <details className="text-xs">
+    <details className="text-xs" onToggle={(event) => setIsOpen(event.currentTarget.open)}>
       <summary className="cursor-pointer rounded py-1 hover:bg-raised" {...topicHint('skillTree')}>
         <span className="font-semibold">Skill tree</span>{' '}
         <span className={pointsFree > 0 ? 'text-amber' : 'text-muted'}>
@@ -41,7 +49,7 @@ export function SkillTree(props: SkillTreeProps) {
       <div className="mt-2 flex flex-col gap-3">
         <PlanSelect {...props} />
         {branches.map((branch) => (
-          <Branch key={branch.id} {...props} branch={branch} />
+          <Branch key={branch.id} {...props} branch={branch} stats={isOpen ? props.stats : null} />
         ))}
         {hasHiddenLine && (
           <p className="rounded border border-dashed border-line p-3 text-muted">
@@ -101,9 +109,12 @@ function PlanSelect({ tree, onPlan, forAll }: SkillTreeProps) {
   )
 }
 
-type BranchProps = Pick<SkillTreeProps, 'name' | 'onLearn' | 'onReset'> & { branch: SkillBranchView }
+type BranchProps = Pick<SkillTreeProps, 'name' | 'onLearn' | 'onReset'> & {
+  branch: SkillBranchView
+  stats: StatsReader | null
+}
 
-function Branch({ name, branch, onLearn, onReset }: BranchProps) {
+function Branch({ name, branch, stats, onLearn, onReset }: BranchProps) {
   return (
     <section
       aria-label={branch.name}
@@ -140,7 +151,7 @@ function Branch({ name, branch, onLearn, onReset }: BranchProps) {
             {stage.length > 1 && <p className="mb-1 font-semibold">Only one of these</p>}
             <div className={stage.length > 1 ? 'grid gap-x-6 gap-y-2 sm:grid-cols-2' : ''}>
               {stage.map((step) => (
-                <Step key={step.id} name={name} step={step} onLearn={(id) => onLearn(branch.id, id)} />
+                <Step key={step.id} name={name} step={step} stats={stats} onLearn={(id) => onLearn(branch.id, id)} />
               ))}
             </div>
           </li>
@@ -158,10 +169,11 @@ export const STATUS_LABELS: Partial<Record<SkillStepView['status'], string>> = {
 interface StepProps {
   name: string
   step: SkillStepView
+  stats: StatsReader | null
   onLearn: (stepId: string) => void
 }
 
-function Step({ name, step, onLearn }: StepProps) {
+function Step({ name, step, stats, onLearn }: StepProps) {
   const price = `${step.cost} ${step.cost === 1 ? 'point' : 'points'}`
   return (
     <div className="flex items-start justify-between gap-3">
@@ -169,6 +181,7 @@ function Step({ name, step, onLearn }: StepProps) {
         <div className={step.status === 'learned' ? 'text-amber' : ''}>{step.name}</div>
         <p className="mb-1 text-muted">{step.description}</p>
         <BonusList bonuses={step.bonuses} />
+        {step.status === 'next' && stats && <Preview stepId={step.id} read={stats} />}
       </div>
       {step.status === 'next' ? (
         <button
@@ -186,5 +199,28 @@ function Step({ name, step, onLearn }: StepProps) {
         </span>
       )}
     </div>
+  )
+}
+
+/** What the step would change right now, as before and after. */
+function Preview({ stepId, read }: { stepId: string; read: StatsReader }) {
+  const { state } = useGame()
+  const day = Math.floor(state.tick / TICKS_PER_DAY)
+  const changes = useMemo(() => previewStep(read, state, stepId), [day, stepId])
+  if (changes.length === 0) return <p className="mt-1 text-muted">Changes none of their stats right now.</p>
+  const rows = changes
+    // The list above has these already.
+    .filter(({ stat }) => stat.group !== 'firm')
+    .map(({ stat, from }) => ({ stat, before: formatStat({ ...stat, value: from }), after: formatStat(stat) }))
+    .filter(({ before, after }) => before !== after)
+  return (
+    <dl className="mt-1 tabular-nums">
+      {rows.map(({ stat, before, after }) => (
+        <div key={stat.id} className="flex flex-wrap gap-x-2">
+          <dt className="text-muted">{stat.label}</dt>
+          <dd>now {before}, afterwards <span className="font-semibold">{after}</span></dd>
+        </div>
+      ))}
+    </dl>
   )
 }

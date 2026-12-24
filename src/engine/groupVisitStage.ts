@@ -67,7 +67,14 @@ function follow(company: CompanyState, tick: number): CompanyState {
   return { ...company, visits: [...visits.filter(({ isOver }) => !isOver), ...over] }
 }
 
-const getTask = (person: KeyPerson): VisitTaskId | undefined => TASKS.find((task) => canDo(person, task))
+export const getTask = (person: KeyPerson): VisitTaskId | undefined => TASKS.find((task) => canDo(person, task))
+
+/** Chance per market day that a head at home sets out. */
+export const getVisitChance = ({ skill }: KeyPerson): number => readCurve(VISIT_CHANCE, skill)
+
+/** How much a visitor changes, as a share. */
+export const getVisitStrength = (taskId: VisitTaskId, { skill }: KeyPerson): number =>
+  VISIT_KINDS[taskId].most * readCurve(VISIT_SKILL, skill)
 
 /** Once per market day heads who are at home may set out. */
 export function runGroupVisits(state: GameState, _dt: number, _mods: GameModifiers): GameState {
@@ -90,8 +97,8 @@ export function runGroupVisits(state: GameState, _dt: number, _mods: GameModifie
       if (!taskId || away.has(person.id)) continue
       // A number of their own, so that visits never change the luck of anything else.
       const luck = nextUniform(hashText(`visit:${homeId}:${person.id}:${state.tick}`))
-      if (luck.value >= readCurve(VISIT_CHANCE, person.skill)) continue
-      const strength = VISIT_KINDS[taskId].most * readCurve(VISIT_SKILL, person.skill)
+      if (luck.value >= getVisitChance(person)) continue
+      const strength = getVisitStrength(taskId, person)
       const sisters = groups.filter(({ company }) => company.ownerId === home.ownerId)
       const options = [home.ownerId, ...sisters.map(({ id }) => id)].flatMap((id): Option<CompanyId>[] => {
         const target = id === null || id === homeId ? undefined : next.companies[id]

@@ -111,13 +111,15 @@ export const PEOPLE = {
     title: 'Stats',
     short: 'What someone can really do now, and which skill, item, perk or colleague each part of it comes from.',
     more: [
-      'Open it with the button on their card.',
+      'Open it with the button on their card, in the trading firm and in your company.',
+      'The skill tree shows the same numbers for each step you could learn next: now, and afterwards.',
       'It only counts what you know of a person. Something they still hide changes no number until it shows.',
     ],
     sums: [
       'It starts with the bare person: their skills, at the first level, happy and rested.',
       'Then one thing after the other is added, and each line shows what that changed: level, perks, skill steps, items, morale, burnout, the office and colleagues.',
       'So all lines together are always the value above. Some bonuses are worth less after others.',
+      'In your company it starts without the person, when others do the job as well as they can. Then it adds their skill and one thing after the other.',
       'Every number comes from the same rule that the game uses.',
     ],
     tab: 'staff',

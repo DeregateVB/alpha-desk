@@ -1,4 +1,4 @@
-import { useId, useState } from 'react'
+import { useId } from 'react'
 import {
   fireStaff,
   learnSkill,
@@ -20,13 +20,14 @@ import {
   type StaffView,
   type TraderDeskView,
 } from '../engine/selectors'
+import { getStatsView } from '../engine/stats'
 import { gameStore } from '../engine/store'
 import { getTopic } from '../help'
 import { AssetOptions } from './AssetOptions'
 import { ConfirmButton } from './ConfirmButton'
 import { Teamwork } from './Contributions'
 import { formatDays, formatMinuteRate, formatMoney, formatPercent, formatSigned } from './format'
-import { hint, topicHint } from './hints'
+import { hint } from './hints'
 import { Growth } from './Growth'
 import { Meter } from './Meter'
 import { NumberField } from './NumberField'
@@ -35,7 +36,7 @@ import { Potential } from './Potential'
 import { SkillBars } from './SkillBars'
 import { SkillTree } from './SkillTree'
 import { Sprite } from './Sprite'
-import { StatsWindow } from './StatsWindow'
+import { StatsButton } from './StatsWindow'
 import { Term } from './Term'
 import { Traits } from './Traits'
 
@@ -71,7 +72,7 @@ export function StaffCard({ member, options }: StaffCardProps) {
           <div className={`text-xs ${status.className}`}>{status.text}</div>
         </div>
         <div className="flex shrink-0 gap-2">
-          <StatsButton member={member} />
+          <StatsButton name={member.name} read={(state, more) => getStatsView(state, member.id, more)} className={BUTTON} />
           <RestToggle member={member} />
           <FireButton member={member} />
         </div>
@@ -113,6 +114,7 @@ export function StaffCard({ member, options }: StaffCardProps) {
       <SkillTree
         name={member.name}
         tree={member.skillTree}
+        stats={(state, more) => getStatsView(state, member.id, more)}
         onLearn={(id, step) => gameStore.dispatch((s) => learnSkill(s, member.id, id, step))}
         onReset={(id) => gameStore.dispatch((s) => resetSkillBranch(s, member.id, id))}
         onPlan={(plan) => gameStore.dispatch((s) => setSkillPlan(s, member.id, plan))}
@@ -127,24 +129,6 @@ export function StaffCard({ member, options }: StaffCardProps) {
         onToggle={(id) => gameStore.dispatch((s) => toggleItem(s, member.id, id))}
       />
     </li>
-  )
-}
-
-function StatsButton({ member }: { member: StaffView }) {
-  const [isOpen, setIsOpen] = useState(false)
-  return (
-    <>
-      <button
-        type="button"
-        aria-label={`Stats of ${member.name}`}
-        {...topicHint('stats')}
-        onClick={() => setIsOpen(true)}
-        className={BUTTON}
-      >
-        Stats
-      </button>
-      {isOpen && <StatsWindow staffId={member.id} name={member.name} onClose={() => setIsOpen(false)} />}
-    </>
   )
 }
 

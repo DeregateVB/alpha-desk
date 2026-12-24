@@ -1105,7 +1105,7 @@ const PERSON_BONUS_LABELS: Readonly<Record<keyof PersonModifiers, string>> = {
 }
 
 /** Bonuses for a factory, in the order the UI shows them. */
-const FACTORY_BONUS_LABELS: Readonly<Record<keyof FactoryModifiers, string>> = {
+export const FACTORY_BONUS_LABELS: Readonly<Record<keyof FactoryModifiers, string>> = {
   growthMult: 'Growth it can take',
   wordOfMouthMult: 'New customers',
   buildTimeMult: 'Time to build',
@@ -1126,7 +1126,7 @@ const FACTORY_BONUS_LABELS: Readonly<Record<keyof FactoryModifiers, string>> = {
 }
 
 /** Bonuses for a subsidiary, in the order the UI shows them. */
-const COMPANY_BONUS_LABELS: Readonly<Record<keyof CompanyModifiers, string>> = {
+export const COMPANY_BONUS_LABELS: Readonly<Record<keyof CompanyModifiers, string>> = {
   costMult: 'Costs',
   growthMult: 'Growth it can take',
   researchPriceMult: 'Cost of research',
