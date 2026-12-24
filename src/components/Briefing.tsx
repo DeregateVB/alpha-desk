@@ -6,6 +6,7 @@ import { gameStore, type GameSnapshot } from '../engine/store'
 import { getTabLabel } from '../engine/worlds'
 import { formatDays, formatPercent, formatRate, formatSigned, formatWholeMoney } from './format'
 import { NewsTone } from './NewsTone'
+import type { Place } from './screens'
 import { Term } from './Term'
 
 const BUTTON = 'rounded border border-line px-3 py-1 hover:bg-raised'
@@ -16,7 +17,7 @@ interface Props {
   world: WorldId
   /** One line at first, where the player came for something else. */
   startsFolded: boolean
-  onOpenTab: (id: TabId) => void
+  onOpenTab: (id: TabId, place: Place) => void
   onOpenWorld: (id: WorldId) => void
 }
 
@@ -63,14 +64,14 @@ export function Briefing({ snapshot, world, startsFolded, onOpenTab, onOpenWorld
             <h3 className={HEADING}>Needs you</h3>
             {view.decisions.length === 0 && <p>Nothing. Everyone knows what to do.</p>}
             <ul className="space-y-3">
-              {view.decisions.map(({ id, text, tab }) => (
+              {view.decisions.map(({ id, text, place: { tab, page } }) => (
                 <li key={id}>
                   <p>{text}</p>
                   <button
                     type="button"
                     onClick={() => {
                       setFolded(true)
-                      onOpenTab(tab)
+                      onOpenTab(tab, { page })
                     }}
                     className="text-amber hover:underline"
                   >

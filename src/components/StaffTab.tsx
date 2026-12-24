@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react'
 import type { PageId } from '../data/tabs'
 import { hireStaff } from '../engine/actions'
+import { filterCandidates, fitToOptions, getAskedSkills, getFilterOptions, NO_FILTER } from '../engine/candidateFilter'
 import {
   getStaffTabView,
   ROLE_OPTIONS,
@@ -11,7 +12,9 @@ import { gameStore, type GameSnapshot } from '../engine/store'
 import { countLearners } from '../engine/tabNotes'
 import { getPages } from '../engine/worlds'
 import { getTopic } from '../help'
+import { useKept } from '../hooks/useKept'
 import type { StaffRole } from '../types/game'
+import { CandidateFilters } from './CandidateFilters'
 import { CashReserve } from './CashReserve'
 import { DeskTrades } from './DeskTrades'
 import { Fact } from './Fact'
@@ -122,10 +125,24 @@ function Hire({ view, pickedId, onPick }: PageProps) {
     label: `${plural} (${view.candidates.filter((candidate) => candidate.role === id).length})`,
   }))
   const open = role ?? roles[0]?.id
-  const candidates = view.candidates.filter((candidate) => candidate.role === open)
+  const [filter, setFilter] = useKept('candidates', NO_FILTER)
+  const everyone = view.candidates.filter((candidate) => candidate.role === open)
+  const options = getFilterOptions(everyone)
+  // Another job has other skills and kinds. What it does not know there filters nobody.
+  const fitting = fitToOptions(filter, options)
+  const candidates = filterCandidates(everyone, fitting)
   return (
     <div className="flex flex-col gap-3">
       <TabStrip label="Jobs" look="part" tabs={roles} open={open} onOpen={setRole} />
+      {everyone.length > 0 && (
+        <CandidateFilters
+          filter={filter}
+          options={options}
+          shown={candidates.length}
+          total={everyone.length}
+          onChange={setFilter}
+        />
+      )}
       {candidates.length > 0 ? (
         <ListDetail
           label="Candidates"
@@ -133,19 +150,21 @@ function Hire({ view, pickedId, onPick }: PageProps) {
           items={candidates}
           openId={pickedId}
           onOpen={onPick}
-          row={(candidate) => <CandidateRow candidate={candidate} />}
+          row={(candidate) => <CandidateRow candidate={candidate} skill={fitting.skill} />}
           detail={(candidate) => <Candidate candidate={candidate} />}
         />
       ) : (
-        <p className="text-sm text-muted">Everyone here works for you already.</p>
+        <p className="text-sm text-muted">
+          {everyone.length > 0 ? 'Nobody fits your filter right now.' : 'Everyone here works for you already.'}
+        </p>
       )}
     </div>
   )
 }
 
 /** Enough to compare people without opening each of them. */
-function CandidateRow({ candidate }: { candidate: CandidateView }) {
-  const main = candidate.skills.filter(({ primary }) => primary)
+function CandidateRow({ candidate, skill }: { candidate: CandidateView; skill: string }) {
+  const main = getAskedSkills(candidate, skill)
   return (
     <span className="flex items-center gap-3">
       <Sprite id={candidate.spriteId} size={32} />

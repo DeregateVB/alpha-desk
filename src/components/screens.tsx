@@ -49,7 +49,7 @@ export interface Navigation {
 /** What each tab of `data/tabs.ts` shows. */
 export const SCREENS: Record<TabId, (snapshot: GameSnapshot, navigation: Navigation) => ReactNode> = {
   market: (snapshot, { openCompany }) => <MarketTab snapshot={snapshot} onOpenCompany={openCompany} />,
-  firm: (snapshot) => <FirmTab snapshot={snapshot} />,
+  firm: (snapshot, navigation) => <FirmTab snapshot={snapshot} navigation={navigation} />,
   gems: (snapshot) => <GemsTab snapshot={snapshot} />,
   fund: (snapshot) => <FundTab snapshot={snapshot} />,
   staff: (snapshot, navigation) => <StaffTab snapshot={snapshot} navigation={navigation} />,

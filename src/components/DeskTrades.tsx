@@ -6,8 +6,8 @@ import { TradeStory } from './TradeStory'
 /** Columns where there is room for them. Otherwise the reason gets a line of its own. */
 const ROW = 'grid-cols-[minmax(0,1fr)_auto_auto] items-baseline gap-x-4 px-3 py-2'
 const COLUMNS = {
-  own: '@2xl:grid-cols-[minmax(8rem,11rem)_minmax(0,1fr)_6.5rem_6.5rem_5.5rem]',
-  all: '@2xl:grid-cols-[8rem_minmax(8rem,11rem)_minmax(0,1fr)_6.5rem_6.5rem_5.5rem]',
+  own: '@2xl:grid-cols-[minmax(8rem,11rem)_minmax(0,1fr)_6.5rem_6.5rem_7rem]',
+  all: '@2xl:grid-cols-[8rem_minmax(8rem,11rem)_minmax(0,1fr)_6.5rem_6.5rem_7rem]',
 }
 
 interface DeskTradesProps {

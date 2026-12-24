@@ -31,6 +31,7 @@ import type {
   EtfDefinition,
   AutomationRule,
   CashReserve,
+  DeskTrade,
   EquipmentItem,
   CompanyModifiers,
   FactoryModifiers,
@@ -650,6 +651,23 @@ function getAssignmentLabel(state: GameState, assignment: StaffAssignment): stri
   }
 }
 
+export const getTradeView = (state: GameState, trade: DeskTrade): TradeView => ({
+  key: `${trade.tick}:${trade.traderId}:${trade.actionType}:${trade.assetId}`,
+  traderId: trade.traderId,
+  traderName: trade.traderName,
+  actionType: trade.actionType,
+  ticker: getAssetLabel(state, trade.assetId).ticker,
+  shares: trade.shares,
+  total: trade.total,
+  reason: getReasonLabel(trade),
+  critical: trade.critical ?? 0,
+  contact: trade.contact ?? 0,
+  profit: trade.profit,
+  parts: viewContributions(trade.parts ?? [], trade.traderName),
+  story: getTradeStory(trade),
+  daysAgo: Math.floor((state.tick - trade.tick) / TICKS_PER_DAY),
+})
+
 export function getStaffTabView(state: GameState): StaffTabView {
   const mods = getModifiers(state)
   const members = state.staff.map((member) => getStaffView(state, member))
@@ -669,22 +687,7 @@ export function getStaffTabView(state: GameState): StaffTabView {
     invested: members.reduce((sum, { desk }) => sum + (desk?.invested ?? 0), 0),
     openResult: members.reduce((sum, { desk }) => sum + (desk?.openResult ?? 0), 0),
     reserve: getReserveView(state, state.accounts.firm),
-    trades: state.desk.trades.map((trade) => ({
-      key: `${trade.tick}:${trade.traderId}:${trade.actionType}:${trade.assetId}`,
-      traderId: trade.traderId,
-      traderName: trade.traderName,
-      actionType: trade.actionType,
-      ticker: getAssetLabel(state, trade.assetId).ticker,
-      shares: trade.shares,
-      total: trade.total,
-      reason: getReasonLabel(trade),
-      critical: trade.critical ?? 0,
-      contact: trade.contact ?? 0,
-      profit: trade.profit,
-      parts: viewContributions(trade.parts ?? [], trade.traderName),
-      story: getTradeStory(trade),
-      daysAgo: Math.floor((state.tick - trade.tick) / TICKS_PER_DAY),
-    })),
+    trades: state.desk.trades.map((trade) => getTradeView(state, trade)),
     bonuses: getBonusViews(mods),
     paidFromDividends: state.accounts.firm.upkeep.paidFromDividends,
     paidFromCash: state.accounts.firm.upkeep.paidFromCash,
@@ -791,7 +794,7 @@ export function getReserveView(state: GameState, account: AccountState): Reserve
   }
 }
 
-function getTraderDeskView(state: GameState, trader: StaffMember): TraderDeskView {
+export function getTraderDeskView(state: GameState, trader: StaffMember): TraderDeskView {
   const { invested, limit, handles, allowed, focus } = getTraderBudget(state, trader)
   const positions = getPositions(state, trader).map((position) => {
     const { assetId, shares, costBasis } = position

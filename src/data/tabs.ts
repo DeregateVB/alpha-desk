@@ -42,7 +42,15 @@ const EVERYWHERE: readonly WorldId[] = WORLDS.map(({ id }) => id)
 /** In the order of the screen. The first tab of a world is the one it opens with. */
 export const TABS = [
   { id: 'market', label: 'Market & ETFs', worlds: FIRM },
-  { id: 'firm', label: 'My Firm', worlds: FIRM },
+  {
+    id: 'firm',
+    label: 'My Firm',
+    worlds: FIRM,
+    pages: [
+      { id: 'goals', label: 'Goals' },
+      { id: 'clients', label: 'Clients' },
+    ],
+  },
   { id: 'gems', label: 'Hidden Gems', worlds: FIRM, feature: 'hiddenGems' },
   { id: 'fund', label: 'My Fund', worlds: FIRM, feature: 'hedgeFund' },
   {
@@ -73,3 +81,6 @@ export type TabId = (typeof TABS)[number]['id']
 /** The subtabs of one tab. */
 export type PageId<Tab extends TabId> =
   Extract<(typeof TABS)[number], { id: Tab }> extends { pages: readonly { id: infer Page }[] } ? Page : never
+
+/** An exact place in the game: a tab, and one of its own subtabs if it has some. */
+export type Destination = { [Tab in TabId]: { tab: Tab; page?: PageId<Tab> } }[TabId]

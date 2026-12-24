@@ -81,6 +81,7 @@ Engine functions are pure: they return a new state and never mutate the one they
 | `src/engine/fundView.ts` | Derived values for the hedge fund |
 | `src/engine/firmPath.ts` | The stages of the trading firm, its goals, milestones and reputation |
 | `src/engine/clients.ts`, `clientStage.ts`, `clientsView.ts` | Clients who give one trader money for a while: who comes, what they want and pay, what happens each day, and derived values |
+| `src/engine/jobProgress.ts` | How a trader does with the money of a client, and why. A new reason is one entry in `NOTES` |
 | `src/engine/rescue.ts` | The one-time loan for a broke firm |
 | `src/engine/company.ts` | The one model of every company: results and fair value |
 | `src/engine/growth.ts` | Why companies grow and shrink: demand, rivals, leaders and strain |
@@ -141,6 +142,7 @@ Engine functions are pure: they return a new state and never mutate the one they
 | `src/engine/insight.ts` | How well the player knows each person, and who finds out more |
 | `src/engine/potential.ts` | How far a person can grow, and what others may guess of it |
 | `src/engine/recruits.ts` | Who can be hired now, and the recruits who come and go |
+| `src/engine/candidateFilter.ts` | Which people who look for a job the player wants to see, and in which order |
 | `src/engine/abilities.ts` | What a perk lets a person do that others cannot |
 | `src/engine/items.ts` | Personal items: what is counted for each person, and which items they have and use |
 | `src/engine/experience.ts`, `moments.ts` | What a level needs and brings, teaching, and rare special moments at work |
@@ -262,6 +264,9 @@ Peter's rule: the whole game has one rhythm, and a new feature must not mean tun
 - A person is one card with `PARTS` in `StaffCard.tsx`. A new part is one entry there. On a wide screen (`WIDE_SCREEN` in `layout.ts`) the trades move into a third column.
 - Inside a card, use container queries such as `@3xl:`, because the same card is narrow on a phone and wide on a monitor.
 - `Open...` components, such as `OpenSkillTree`, are for a page of their own, and the ones without it fold up inside a card that has much else.
+- `<Explain id="...">` is a longer explanation in a tab. It is open at first, and stays closed once the player closed it.
+- `useKept` keeps view-only state in the browser, such as a filter. It is no part of the save, so nothing that the game needs may go there.
+- Filters of the Hire page are one field of `CandidateFilter` each. What can be picked follows from the people in the list (`getFilterOptions`), so new types and perks show up by themselves.
 - `--header-height` is what the header covers. Use it for anything that stays in view below it.
 - `Menu` holds the rarely used buttons of the header. A large monitor shows them all.
 
@@ -597,7 +602,7 @@ Where the next parts go:
 ## Briefing
 
 - A closed game stands still, and a background tab goes on. So the briefing covers the time since the player closed the last one (`briefing.look`). It opens after `BRIEFING_MIN_DAYS`: in a new visit since that look, and in a background tab since the player left.
-- It only reads the game. Each part is a list: `FIGURES` for the numbers, `HIGHLIGHT_KINDS` for journal entries and `DECISIONS` for what needs the player, both in order of importance. A new system adds one entry. A decision names the tab to open, and goes away by itself once it is done.
+- It only reads the game. Each part is a list: `FIGURES` for the numbers, `HIGHLIGHT_KINDS` for journal entries and `DECISIONS` for what needs the player, both in order of importance. A new system adds one entry. A decision names the place to open (`Destination`), and goes away by itself once it is done.
 - Highlights come from the journal, which keeps `JOURNAL_LENGTH` entries. After a very long time they only cover the end of it, while figures and people cover all of it.
 - To remove it, delete the two files, `Briefing.tsx`, the slice, `hydrateBriefing`, `closeBriefing`, `offerBriefing` in `store.ts` and the `BRIEFING_...` constants.
 - Peter decided that no time passes while the game is closed. AFK mode takes that place, and its end opens the briefing.
@@ -937,6 +942,7 @@ Peter's rule: every person has a page with all stats, what each one really does,
 - `TERMS` says what clients can ask for, and `CLIENT_TYPES` what each kind wants and pays. The money grows with reputation, so clients still matter to a large firm.
 - A disappointed client costs time: the next one takes `CLIENT_DISAPPOINTED_DAYS` longer.
 - They have their own random numbers, and stand still in AFK mode.
+- While a job runs, the Clients page explains the result with `getJobProgress`. It only reads.
 - The `clients` scenario checks that clients are worth it with good traders and not with weak ones.
 - To remove them, delete the three files, `src/data/clients.ts`, the slice, the stage, the two actions and `finishJob`, their part of the tab, and the client functions in `accounts.ts`.
 - Not built yet: clients who come back, clients for a whole desk, and a leader who picks clients without the player.
