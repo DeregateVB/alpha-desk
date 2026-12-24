@@ -1,5 +1,9 @@
 import { TICK_DT, TICKS_PER_DAY } from '../src/data/config'
 import { createAccount, setAccount } from '../src/engine/accounts'
+import { foundCompany } from '../src/engine/actions'
+import { getMainCompany } from '../src/engine/factory'
+import { createTeam } from '../src/engine/plants'
+import { createInitialState } from '../src/engine/state'
 import { runTick } from '../src/engine/tick'
 import type { GameState } from '../src/types/game'
 
@@ -32,4 +36,22 @@ export function finishSections(state: GameState): GameState {
     }),
   )
   return runDays({ ...state, companies }, 1)
+}
+
+/** A company of a sound size, without the way there: enough lines, workers and customers, and a usual brand. */
+export function withCompany(revenueAnnual = 20_000_000): GameState {
+  const founded = foundCompany(createInitialState(4), 'food', 'Brightline')
+  if (!founded.ok) throw new Error(founded.error)
+  const { state } = founded
+  const main = getMainCompany(state)
+  if (!main) throw new Error('No company')
+  const { factory: _factory, brand: _brand, ...rest } = main.company
+  const company = { ...rest, revenueAnnual, demandAnnual: revenueAnnual, workers: null }
+  const factory = {
+    ...main.factory,
+    sites: [
+      { id: 1, tierId: 'hall', status: 'open' as const, permitTick: 0, lines: 50, building: [], upgrades: [], team: createTeam() },
+    ],
+  }
+  return { ...state, companies: { ...state.companies, ['own-0']: { ...company, factory } } }
 }
