@@ -38,6 +38,27 @@ const [NEW, TRAINED = NEW] = WORKER_TIERS
 const TRAINED_GAIN = TRAINED.output - NEW.output - (TRAINED.wage - NEW.wage)
 
 /**
+ * What the courses of one year save in wages, in dollars. A better officer trains more people
+ * for the same budget, until hardly anyone is left to train.
+ */
+function getCoursesWorth(company: CompanyState): number {
+  const { workers, departments } = company
+  let budget = departments.training?.budgetAnnual ?? 0
+  if (!workers || budget <= 0) return 0
+  const priceLevel = getCoursePrice(company, getSkill(company, 'training') ?? 0)
+  let saved = 0
+  for (const [index, tier] of WORKER_TIERS.entries()) {
+    const from = WORKER_TIERS[index - 1]
+    if (!from) continue
+    const price = tier.courseCost * priceLevel
+    const people = Math.min(workers[from.id] ?? 0, budget / price)
+    budget -= people * price
+    saved += people * (tier.output - from.output - (tier.wage - from.wage))
+  }
+  return saved * WORKER_WAGE_ANNUAL * TEAM_GROWTH_YEARS
+}
+
+/**
  * What the company is worth per year with the people it has, to compare teams. It asks the
  * normal rules, so whatever a person or a skill step changes counts by itself.
  */
@@ -52,7 +73,7 @@ export function getYearlyWorth(state: GameState, before: CompanyState): number {
   const picked = readCurve(TRAINED_HIRES, getDutySkill(factory, 'hiring') ?? 0)
   const joining = (workers ? countWorkers(workers) : 0) * (getQuitRate(factory) + growth)
   const hires = joining * picked * TRAINED_GAIN * WORKER_WAGE_ANNUAL * TEAM_GROWTH_YEARS
-  return getResults(state, company, 0).profitAnnual + margin * growth * TEAM_GROWTH_YEARS + hires
+  return getResults(state, company, 0).profitAnnual + margin * growth * TEAM_GROWTH_YEARS + hires + getCoursesWorth(company)
 }
 
 /** The company as if someone, or nobody, had a job. */
