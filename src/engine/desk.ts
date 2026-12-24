@@ -44,11 +44,8 @@ import { capChance } from './stacking'
 import { covers, getEffectiveness, getOutput, isWorking } from './staffMember'
 import { getAvailableShares, getFloat } from './supply'
 import { getRoundTripCosts, getSharesFor, quoteSell } from './trading'
-<<<<<<< HEAD
 import { getWatchlist } from './watchlist'
-=======
 import { hasAbility } from './abilities'
->>>>>>> origin/main
 
 /**
  * The trading desk. Once per market day each trader looks at everything they

@@ -112,7 +112,8 @@ export const TRADING = {
     short: 'Traders look at what they could buy or sell, and do what they believe is best. Or nothing.',
     more: [
       'You do not pick their trades. You pick the trader, what they look at and how much money they get.',
-      `Nobody can follow a whole large market. Someone who works on all of it watches about ${WATCHLIST_SIZE} stocks and funds at a time, and drops or picks up a few every now and then. An industry fits completely.`],
+      `Nobody can follow a whole large market. Someone who works on all of it watches about ${WATCHLIST_SIZE} stocks and funds at a time, and drops or picks up a few every now and then. An industry fits completely.`,
+    ],
     sums: [
       `They look for signs of where a price goes within about ${formatDays(DESK_HORIZON_DAYS)}.`,
       'They only trade if the gain they expect is larger than the costs.',
