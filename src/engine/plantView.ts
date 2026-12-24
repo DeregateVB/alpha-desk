@@ -26,7 +26,7 @@ import {
 } from './selectors'
 import { canStart } from './startHelp'
 import { canLearn } from './skillTree'
-import { getHandledLines } from './handledLines'
+import { getHandledLines, getLinesOfLeader } from './handledLines'
 import { isFeatureOn, onlyOn } from './switches'
 import { getXpToNextLevel } from './experience'
 import { getTalents } from './talents'
@@ -233,5 +233,10 @@ function viewCandidate(
     leavesInDays,
     hireCost,
     status: isHired ? 'hired' : canPay ? 'available' : 'tooExpensive',
+    // Everyone new starts at the first level, so replacing somebody costs their experience.
+    note:
+      slot === MANAGER_SLOT && isFeatureOn('handledLines')
+        ? `Runs up to ${Math.floor(getLinesOfLeader(1, profile.skill))} lines well at first`
+        : null,
   }
 }

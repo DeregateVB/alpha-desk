@@ -446,9 +446,10 @@ Every company runs on the same model: the player's own, a subsidiary, a supplier
 - `PLANTS_BY_LEVEL` says how many plants the manager of the main plant, or the leader of a region, guides well. Otherwise many small plants would get around it. Older plants come first, so a new one never makes them worse, and small ones take less time (`GUIDED_LINES`).
 - `usedTo` on a site keeps plants from older saves as good as they were.
 - Leaders and managers who order lines count the overload (`getOverloadCost`), and `growFactory` in the balance tool stays within it.
-- `npm run balance -- --journey` plays only the company for many hours with someone who looks in now and then, and `CHAPTERS` in `balance/journey.ts` says where a player should be. Measured with car parts, a look every half hour: 14 lines after 8 hours, 36 after 30, about 50 after 45, and it goes on. Before, the whole market was full after 20 to 30 hours. Going 1.5 times over the limit brings a little more, and 2.5 times loses nearly all of the profit.
+- `npm run balance -- --journey` plays only the company for many hours with someone who looks in now and then, and `CHAPTERS` in `balance/journey.ts` says where a player should be. Measured with a look every half hour, one game each: 14 to 20 lines after 8 hours, 44 to 58 after 30 and 52 to 73 after 45, and it goes on. Before, the whole market was full after 20 to 30 hours. Going 1.5 times over the limit brings a little more, and 2.5 times loses nearly all of the profit.
 - To remove it, delete the file, the curves, the constants, `usedTo`, `guidance`, the feature, the topic, the stat, the test and what the compiler then finds.
-- Not built yet: the same for subsidiaries of one owner (a rich company can buy as many as it likes), going public later (`LISTING_PROFIT_OF_LOAN`), and a use for the money that piles up.
+- With 6 lines at level 1 instead of 3, the first evening keeps moving. Clothing stood still for 70 minutes before.
+- Not built yet: the same for subsidiaries of one owner (a rich company can buy as many as it likes), a larger permit for a full plant (cars waited 18 hours for one in a test), going public later (`LISTING_PROFIT_OF_LOAN`), and a use for the money that piles up.
 
 **Big orders.** What only a plant's own manager and floor manager can do (`bigOrder` and `extraShift` in `STAFF_TASKS`). Everything is in `bigOrders.ts` and `factory.bigOrders`.
 

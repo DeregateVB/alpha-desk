@@ -184,12 +184,12 @@ export const RISK_LIMIT: SkillCurve = [
 
 /** Lines that somebody with this level runs well. The levels take about 0, 1.5, 8, 21, 43, 74, 168 and 390 hours. */
 export const LINES_BY_LEVEL: SkillCurve = [
-  [1, 3],
-  [10, 6],
-  [20, 10],
-  [30, 15],
-  [40, 22],
-  [50, 30],
+  [1, 6],
+  [10, 10],
+  [20, 14],
+  [30, 18],
+  [40, 24],
+  [50, 31],
   [70, 50],
   [99, 100],
 ]
