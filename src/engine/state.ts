@@ -8,6 +8,7 @@ import { createCompanies } from './company'
 import { createClients } from './clients'
 import { createFirmPath } from './firmPath'
 import { createDeskState } from './positions'
+import { createEventChoices } from './eventChoiceStage'
 import { createEventsState } from './events'
 import { foundStartingCompanies } from './founding'
 import { createGoods } from './goods'
@@ -66,6 +67,7 @@ export function createInitialState(seed: number = Date.now()): GameState {
     risk: createRiskState(),
     macro: createMacroState(0),
     events: createEventsState(),
+    eventChoices: createEventChoices(),
     tips: createTips(seed),
     moments: createMoments(seed),
     journal: [],

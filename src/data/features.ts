@@ -11,6 +11,7 @@ export interface FeatureDefinition {
 
 export const FEATURES = {
   events: { name: 'Events', whenOff: 'Nothing happens in the world. Running events pause.' },
+  eventChoices: { name: 'Decisions during events', whenOff: 'Events never ask the player anything, and what was decided does nothing.' },
   newsAnalysts: { name: 'Early news and rumours', whenOff: 'Analysts hear nothing early, and nobody acts on old tips.' },
   hiddenGems: { name: 'Hidden gems', whenOff: 'Analysts find no unknown companies.' },
   recruits: { name: 'Recruits', whenOff: 'Only the people from the fixed list look for a job.' },

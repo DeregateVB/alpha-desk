@@ -1,6 +1,7 @@
 import { TROUBLE_PROFIT_COST, TROUBLE_REVENUE_COST } from '../data/config'
 import type { CompanyState, DepartmentState, GoodId } from '../types/game'
 import { getBrandPremium, getExtraMarketing } from './brand'
+import { getChoiceEffects } from './eventChoices'
 import { getExtraMoneyCosts } from './extraMoney'
 import { getFactoryEffects } from './factory'
 import { getFreightEffects } from './freight'
@@ -97,6 +98,7 @@ const EFFECT_SOURCES = {
   extraMoney: extraMoneyEffects,
   group: groupEffects,
   visits: visitEffects,
+  eventChoice: getChoiceEffects,
 } satisfies Record<string, CompanyEffectSource>
 
 /** Sources that depend on how much is made in the end. They cannot limit it any more. */

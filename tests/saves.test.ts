@@ -3,6 +3,7 @@ import { describe, expect, it, test } from 'vitest'
 import { ASSETS } from '../src/data/assets'
 import { SIZING_MODES, TRIGGERS } from '../src/data/automation'
 import { EQUIPMENT } from '../src/data/equipment'
+import { EVENT_CHOICES } from '../src/data/eventChoices'
 import { EVENTS } from '../src/data/events'
 import { GOODS } from '../src/data/goods'
 import { INDUSTRIES } from '../src/data/industries'
@@ -134,6 +135,7 @@ const REGISTRIES: Record<string, readonly string[]> = {
   'firm stages': getIds(FIRM_STAGES),
   'firm milestones': getIds(FIRM_MILESTONES),
   'kinds of clients': getIds(CLIENT_TYPES),
+  'decisions during events': getIds(EVENT_CHOICES),
 }
 
 const VIEWS: readonly ((state: GameState) => unknown)[] = [

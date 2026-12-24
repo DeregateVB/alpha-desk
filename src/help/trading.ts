@@ -5,6 +5,7 @@ import {
   BASE_SLIPPAGE_RATE,
   BOOK_PER_LEVEL,
   DESK_HORIZON_DAYS,
+  CHOICE_PAUSE_DAYS,
   DESK_HURDLE,
   EVENT_LEAD_DAYS,
   FIRST_LOOK_SHARE,
@@ -18,6 +19,7 @@ import {
   WATCHLIST_SIZE,
 } from '../data/config'
 import { ETFS } from '../data/assets'
+import { EVENT_CHOICES } from '../data/eventChoices'
 import { SECTORS } from '../data/sectors'
 import { REGIMES } from '../data/regimes'
 import { BOOK_BY_SKILL, EARLY_NEWS_CHANCE, LOOK_PATIENCE, ORDER_SLIP, POSITION_SHARE } from '../data/skillCurves'
@@ -229,6 +231,29 @@ export const TRADING = {
     needs: 'feature:events',
     tab: 'news',
     related: ['news', 'prices'],
+  },
+  eventChoices: {
+    title: 'Decisions during events',
+    short: 'Some large events ask you what to do. Without an answer, everything goes on as usual.',
+    more: [
+      'A question comes only while a falling or rising market, or more or fewer customers in your industry, last. You answer once.',
+      'No option is always right. It depends on your people, your lines and your name.',
+      'Nothing of it counts in AFK mode.',
+    ],
+    sums: [
+      `In each world there is at most one question every ${formatDays(CHOICE_PAUSE_DAYS)}.`,
+      'What an option changes ends with the event. What it does at once, such as customers who come or go, stays.',
+      'Investors know that raised prices do not last, so they hardly change the price of your stock.',
+    ],
+    list: {
+      title: 'What you can decide',
+      entries: () =>
+        EVENT_CHOICES.flatMap(({ question, options }) =>
+          options.map(({ name, description, suits }) => ({ name, text: `${question} ${description} ${suits}` })),
+        ),
+    },
+    needs: 'feature:eventChoices',
+    related: ['events', 'burnout', 'brand'],
   },
   newCompanies: {
     title: 'New companies',

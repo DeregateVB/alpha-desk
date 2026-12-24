@@ -8,6 +8,7 @@ import { groupVisits } from './groupVisits'
 import { brands } from './brands'
 import { career } from './career'
 import { clients } from './clients'
+import { companyEventChoices, firmEventChoices } from './eventChoices'
 import { events } from './events'
 import { extraMoney } from './extraMoney'
 import { factory } from './factory'
@@ -63,6 +64,8 @@ export const SCENARIOS: readonly Scenario[] = [
   personalItems,
   wages,
   events,
+  firmEventChoices,
+  companyEventChoices,
   officeTiers,
   officeTrees,
   riskOfficer,

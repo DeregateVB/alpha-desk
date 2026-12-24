@@ -24,6 +24,7 @@ import {
 } from '../data/config'
 import { CLIENT_TYPES_BY_ID } from '../data/clients'
 import { EQUIPMENT_BY_ID } from '../data/equipment'
+import type { WorldId } from '../data/tabs'
 import { INDUSTRIES_BY_ID } from '../data/industries'
 import { KEY_POSTS_BY_ID } from '../data/keyPeople'
 import { CEO_CANDIDATES } from '../data/management'
@@ -103,6 +104,7 @@ import {
 } from './factory'
 import { canServe, findJobOf, getClientAssignment, getPay, getStanding, isOver } from './clients'
 import { hasFocus, holdFocus, withWish } from './focus'
+import { carryOut, getChoiceCost, getOpenQuestion, getPayer } from './eventChoiceStage'
 import { createFund, getBenchmarkPrice, getFundOffer, payFees } from './fund'
 import { getReserveError } from './reserve'
 import { getSavings, isGoalKind, isSameGoal, readGoal, type GoalKindId } from './savings'
@@ -711,6 +713,20 @@ export function takeRescueLoan(state: GameState): ActionResult {
   const offer = getRescueOffer(state)
   if (offer) return ok(applyRescue(state, offer))
   return fail(state.rescue ? 'You already had a rescue loan.' : 'The bank only helps firms that are broke.')
+}
+
+/** Answers the question of an event in one world. `null` lets everything go on as usual. */
+export function answerEvent(state: GameState, world: WorldId, optionId: string | null): ActionResult {
+  const question = getOpenQuestion(state, world)
+  if (!question) return fail('The event is over.')
+  if (optionId === null) return ok(carryOut(state, world, null))
+  const option = question.choice.options.find(({ id }) => id === optionId)
+  const accountId = getPayer(state, world)
+  const account = accountId && getAccount(state, accountId)
+  if (!option || !account) return fail('Unknown option.')
+  const cost = getChoiceCost(state, option.effects)
+  if (cost > account.cash) return fail('Not enough cash.')
+  return ok(carryOut(setAccount(state, { ...account, cash: account.cash - cost }), world, option))
 }
 
 /** Takes an analyst's advice and buys a part of an unknown company. */

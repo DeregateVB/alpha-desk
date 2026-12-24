@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { AfkPanel } from './components/AfkPanel'
 import { Briefing } from './components/Briefing'
 import { DevSwitches } from './components/DevSwitches'
+import { EventDecision } from './components/EventDecision'
 import { FindNotice } from './components/FindNotice'
 import { FirstHire } from './components/FirstHire'
 import { HintLayer } from './components/HintLayer'
@@ -63,6 +64,7 @@ export function App() {
       <div className="mx-auto max-w-7xl px-4 pb-10">
         <NewsTicker snapshot={snapshot} onOpen={() => openTab('news')} />
         <JustHappened snapshot={snapshot} world={world} onOpenTab={openTab} />
+        <EventDecision snapshot={snapshot} world={world} />
         <SavingsList snapshot={snapshot} world={world} />
         {world === 'firm' && (
           <>
