@@ -147,7 +147,6 @@ import { createMacroState } from './macro'
 import { clampPrice, computeEtfPrice } from './market'
 import { dropBrokenOwners } from './ownership'
 import { getFreeHolding, SHARE_ROUNDING } from './positions'
-import { getUsualLevel } from './quality'
 import { createRecruits } from './recruits'
 import { getReserveError } from './reserve'
 import { LEADER_ROLE, LED_REGIONS } from './regions'
@@ -1552,27 +1551,14 @@ function returnFromClients(state: GameState): GameState {
   }
 }
 
-/**
- * Stocks that are newer than a save join a world that has moved on. They know as much as
- * others, and bring their own buyers, or they would crowd out those who are there.
- */
-function settleNewStocks(
-  raw: unknown,
-  { stocks }: Market,
-  goods: GoodsState,
-  companies: Record<CompanyId, CompanyState>,
-): void {
-  const saved = toRecord(raw)
-  for (const { id, company: profile } of stocks) {
-    const company = companies[id]
-    if (Object.hasOwn(saved, id) || !company) continue
-    const level = Math.round(getUsualLevel(goods, profile.productId))
-    const lines = company.lines.map((line) => ({ ...line, quality: level, technology: level }))
-    companies[id] = { ...company, lines }
-    const good = goods[profile.productId]
-    if (!good?.buyers) continue
-    const annual = good.buyers.annual + profile.revenueAnnual
-    goods[profile.productId] = { ...good, buyers: { ...good.buyers, annual } }
+/** Stocks that are newer than a save bring their own buyers, or they would crowd out the others. */
+function bringBuyers(goods: GoodsState, rawCompanies: unknown, { stocks }: Market): void {
+  const saved = toRecord(rawCompanies)
+  for (const { id, company } of stocks) {
+    const good = goods[company.productId]
+    if (Object.hasOwn(saved, id) || !good?.buyers) continue
+    const annual = good.buyers.annual + company.revenueAnnual
+    goods[company.productId] = { ...good, buyers: { ...good.buyers, annual } }
   }
 }
 
@@ -1586,8 +1572,8 @@ function hydrate(save: RawRecord): GameState {
   const accounts = hydrateAccounts(save.accounts, assets)
   const staff = hydrateStaff(save.staff, accounts, market)
   const goods = hydrateGoods(save.goods)
+  bringBuyers(goods, save.companies, market)
   const companies = hydrateCompanies(save.companies, market)
-  settleNewStocks(save.companies, market, goods, companies)
   const stakes = hydrateStakes(save.stakes, tick, accounts, companies)
   const state = complete<Omit<GameState, 'briefing'>>({
     saveVersion: SAVE_VERSION,

@@ -12,10 +12,12 @@ import {
   REPORT_INTERVAL_DAYS,
   SCARCITY,
 } from '../data/config'
+import { SECTORS } from '../data/sectors'
 import { REGIMES } from '../data/regimes'
 import { BOOK_BY_SKILL, EARLY_NEWS_CHANCE, ORDER_SLIP, POSITION_SHARE } from '../data/skillCurves'
 import { TRADER_STYLES } from '../data/traderStyles'
 import { getFactList } from '../engine/companyPage'
+import { getMarket } from '../engine/listings'
 import { SIGNALS } from '../engine/signals'
 import { onlyOn } from '../engine/switches'
 import { atSkills, percent } from './text'
@@ -23,6 +25,21 @@ import type { Topic } from './types'
 
 /** Stocks, prices and how people trade them. */
 export const TRADING = {
+  stocks: {
+    title: 'Stocks to choose from',
+    short: 'Every company here can be traded. A wide market means more chances, but also more to keep an eye on.',
+    more: [
+      'Your people look through the market themselves. Weak ones overlook most of it, and good ones find the best chances.',
+      'Good young companies join the stock market, and bad ones go bankrupt and leave it.',
+    ],
+    now: (state) =>
+      SECTORS.map(({ id }) => ({
+        label: id,
+        value: String(getMarket(state).stocks.filter(({ sector }) => sector === id).length),
+      })),
+    tab: 'market',
+    related: ['prices', 'etf'],
+  },
   prices: {
     title: 'What moves a price',
     short: 'A price follows how the company does and what investors expect. Every large move has a reason.',

@@ -13,7 +13,8 @@ import {
   toggleStaffRest,
 } from '../engine/actions'
 import {
-  type AssignmentOption,
+  findAssetOption,
+  type AssetOptionGroup,
   type FocusView,
   type StaffStatus,
   type StaffView,
@@ -21,7 +22,7 @@ import {
 } from '../engine/selectors'
 import { gameStore } from '../engine/store'
 import { getTopic } from '../help'
-import type { AssignmentScope } from '../types/game'
+import { AssetOptions } from './AssetOptions'
 import { ConfirmButton } from './ConfirmButton'
 import { Teamwork } from './Contributions'
 import { formatDays, formatMinuteRate, formatMoney, formatPercent, formatSigned } from './format'
@@ -43,18 +44,12 @@ const STATUS: Readonly<Record<StaffStatus, { text: string; className: string }>>
   burnedOut: { text: 'Burned out, recovering', className: 'text-down' },
 }
 
-const SCOPES: readonly { scope: AssignmentScope; label: string }[] = [
-  { scope: 'macro', label: 'Everything' },
-  { scope: 'sector', label: 'One industry' },
-  { scope: 'ticker', label: 'One stock or fund' },
-]
-
 const BUTTON = 'rounded border border-line px-3 py-1.5 text-xs hover:bg-raised'
 
 interface StaffCardProps {
   member: StaffView
   /** What a person can be assigned to. */
-  options: readonly AssignmentOption[]
+  options: readonly AssetOptionGroup[]
 }
 
 export function StaffCard({ member, options }: StaffCardProps) {
@@ -168,7 +163,7 @@ function FireButton({ member }: { member: StaffView }) {
 function Focus({ member, focus, options }: StaffCardProps & { focus: FocusView }) {
   const id = useId()
   const suggest = (key: string) => {
-    const wish = options.find((o) => o.key === key)?.assignment ?? null
+    const wish = findAssetOption(options, key)?.assignment ?? null
     gameStore.dispatch((s) => suggestFocus(s, member.id, wish))
   }
   return (
@@ -193,13 +188,7 @@ function Focus({ member, focus, options }: StaffCardProps & { focus: FocusView }
             className="rounded border border-line bg-raised px-2 py-1.5"
           >
             <option value="">Their own choice</option>
-            {SCOPES.map(({ scope, label }) => (
-              <optgroup key={scope} label={label}>
-                {options.filter((o) => o.assignment.scope === scope).map((option) => (
-                  <option key={option.key} value={option.key}>{option.label}</option>
-                ))}
-              </optgroup>
-            ))}
+            <AssetOptions groups={options} />
           </select>
           {focus.wishKey && (
             <span className="text-muted">They think about it, but may still decide otherwise.</span>

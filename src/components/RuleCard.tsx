@@ -8,13 +8,15 @@ import {
 } from '../engine/actions'
 import {
   daysToTicks,
+  findAssetOption,
   REGIME_OPTIONS,
   type RuleStatus,
   type RuleView,
-  type TargetOption,
+  type AssetOptionGroup,
 } from '../engine/selectors'
 import { gameStore } from '../engine/store'
 import type { RuleActionType, RuleSettings, RuleSizingMode } from '../types/game'
+import { AssetOptions } from './AssetOptions'
 import { ConfirmButton } from './ConfirmButton'
 import { formatDays, formatUnit } from './format'
 import { hint } from './hints'
@@ -25,22 +27,17 @@ const BUTTON =
 
 const ACTION_LABELS: Readonly<Record<RuleActionType, string>> = { buy: 'Buy', sell: 'Sell' }
 
-const TARGET_GROUPS = [
-  { scope: 'ticker', label: 'Asset' },
-  { scope: 'sector', label: 'Best match in sector' },
-] as const
-
 interface RuleCardProps {
   rule: RuleView
-  targetOptions: readonly TargetOption[]
+  targetOptions: readonly AssetOptionGroup[]
 }
 
 export function RuleCard({ rule, targetOptions }: RuleCardProps) {
   const change = (changes: Partial<Omit<RuleSettings, 'triggerType'>>) =>
     gameStore.dispatch((s) => updateAutomationRule(s, rule.id, changes))
   const setTarget = (key: string) => {
-    const option = targetOptions.find((o) => o.key === key)
-    if (option) change({ target: option.target })
+    const target = findAssetOption(targetOptions, key)?.assignment
+    if (target && target.scope !== 'macro') change({ target })
   }
 
   return (
@@ -96,13 +93,7 @@ export function RuleCard({ rule, targetOptions }: RuleCardProps) {
             ))}
           </SelectField>
           <SelectField label="Asset or sector" value={rule.targetKey} onChange={setTarget}>
-            {TARGET_GROUPS.map(({ scope, label }) => (
-              <optgroup key={scope} label={label}>
-                {targetOptions.filter((o) => o.target.scope === scope).map((option) => (
-                  <option key={option.key} value={option.key}>{option.label}</option>
-                ))}
-              </optgroup>
-            ))}
+            <AssetOptions groups={targetOptions} />
           </SelectField>
           <SelectField
             label="Size in"

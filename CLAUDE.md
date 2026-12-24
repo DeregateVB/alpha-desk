@@ -400,6 +400,7 @@ Every company runs on the same model: the player's own, a subsidiary, a supplier
 - `goPublic` moves no money. The caller does, as `listOwnCompany` shows. `floatShare` is the part of the shares that can be traded, and all of them if it is missing.
 - `processFoundings` calls `goPublic` for a background company that is large and sound.
 - The player's main company never closes by itself.
+- A game starts with more than 170 stocks. The market tab shows a page at a time, and an order of its list is one entry in `MARKET_SORTS`. Lists of assets in a form use `AssetOptions`, which draws them only when the listings change.
 
 **Many companies.** Plan for a thousand and more. Look at all of them once and remember the result, as `getBestOffers` does, and never loop over all companies for each company. Measured on 2026-12-23: 1,000 companies with officers and workers take 4.5 ms per market day and 0.5 MB in the save, 5,000 take 25 ms and 2 MB. Browsers allow about 5 MB.
 
@@ -800,7 +801,7 @@ Peter's rule: everything gets a hint on hover and a page in the wiki that also t
 
 **Feature.** Append it to `FEATURES`, then ask for it as described in "Switches". A new registry gets a word in `SwitchKind` and a group in `SWITCH_GROUPS`.
 
-**Stock.** Append one line to `LISTED_STOCKS` in `src/data/stocks.ts`. It needs a sector from `SECTORS` and a `product` from `GOODS`. The logo comes from the sector until `public/sprites/assets/<id>.png` exists.
+**Stock.** Append one line to `LISTED_STOCKS` in `src/data/stocks.ts`. It needs a sector from `SECTORS` and a `product` from `GOODS`. The logo comes from the sector until `public/sprites/assets/<id>.png` exists. Keep small, wild and calm ones in every sector, and raise `COMPANY_ROOM` and `LISTING_ROOM` with many new ones. Older saves get it on load, with buyers of its own (`bringBuyers`).
 
 **Fund.** Append to `ASSETS` in `src/data/assets.ts` and add its sprite. Set `kind: 'etf'` and `constituents` with weights that sum to 1 and refer to stocks only, not other ETFs. `inverse: true` makes it rise when they fall. `dividendYieldAnnual` is before the expense ratio. Existing saves pick the asset up on load. Never rename or delete a shipped id, because players would lose that holding.
 
