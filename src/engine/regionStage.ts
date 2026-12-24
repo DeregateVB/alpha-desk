@@ -41,6 +41,7 @@ import { getOwnPath, getSkillTree } from './skillTree'
 import { getYearlyWorth, withPerson } from './teamWorth'
 import { onlyOn } from './switches'
 import { getBornTraits, getKnownTraits } from './traits'
+import { canDo } from './staffTasks'
 
 /**
  * What the leader of a region does on their own: fills the jobs that nobody has in the
@@ -179,7 +180,7 @@ function expand(
   rngState: number,
 ): { state: GameState; rngState: number } {
   const main = getMainCompany(state)
-  if (!main || spending <= 0) return { state, rngState }
+  if (!main || spending <= 0 || !canDo(leader, 'orderLines')) return { state, rngState }
   const money = (getAccount(state, main.id)?.cash ?? 0) * spending
   const mainId = getMainSite(main.factory)?.id
   const options = getRegionSites(main.factory, region)
@@ -234,7 +235,7 @@ function reviewRegion(state: GameState, region: RegionDefinition): GameState {
   const mainId = getMainSite(main.factory)?.id
   for (const { id: siteId, status, lines } of getRegionSites(main.factory, region)) {
     if (status !== 'open' || lines === 0 || siteId === mainId) continue
-    for (const slot of SLOTS) {
+    for (const slot of canDo(leader, 'fillJobs') ? SLOTS : []) {
       const now = getMainCompany(state)
       if (!now || getKeyPersonIn(now.factory, slot, siteId)) continue
       const filled = fillSeat(state, region, { slot, siteId }, leader, rngState)

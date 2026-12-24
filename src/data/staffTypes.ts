@@ -1,0 +1,214 @@
+import type { StaffTask, StaffTaskId } from '../types/game'
+
+/**
+ * What every kind of employee is there for: what they do better and worse than others, and
+ * which tasks are theirs. This is the one list to read before adding a new type, because
+ * two types that do the same are one too many.
+ *
+ * The rules: a special task belongs to exactly one type. When a job is empty, someone may
+ * cover the everyday part, but not the special task. Skill changes how likely and how large
+ * it is, and never switches it on or off.
+ */
+interface StaffType {
+  name: string
+  /** Where they work. Trading and the company are two worlds that share no people. */
+  place: 'office' | 'factory' | 'subsidiary'
+  better: string
+  worse: string
+  /** Without a special one, the type still needs something that only it can do. */
+  tasks: readonly StaffTaskId[]
+}
+
+export const STAFF_TYPES: Readonly<Record<string, StaffType>> = {
+  trader: {
+    name: 'Trader',
+    place: 'office',
+    better: 'Knowing when to buy and when to sell.',
+    worse: 'Seeing through a good story without help.',
+    tasks: ['trade'],
+  },
+  analyst: {
+    name: 'Analyst',
+    place: 'office',
+    better: 'Judging what a company is worth.',
+    worse: 'Acting on it. Without a trader, all of it stays on paper.',
+    tasks: ['advise', 'earlyNews', 'scout'],
+  },
+  riskOfficer: {
+    name: 'Risk officer',
+    place: 'office',
+    better: 'Keeping losses small.',
+    worse: 'Bold ideas. Strong traders lose some big wins.',
+    tasks: ['limitRisk', 'stopTrades'],
+  },
+  officeManager: {
+    name: 'Office manager',
+    place: 'office',
+    better: 'Keeping many people fresh.',
+    worse: 'Small teams, which keep the office clean themselves.',
+    tasks: ['runOffice'],
+  },
+  hrManager: {
+    name: 'HR manager',
+    place: 'office',
+    better: 'Finding out who people really are.',
+    worse: 'Everything that earns money right now.',
+    tasks: ['meetPeople'],
+  },
+  manager: {
+    name: 'Plant manager',
+    place: 'factory',
+    better: 'Growing without trouble, and covering jobs that are empty.',
+    worse: 'Each covered job, next to someone who does nothing else.',
+    tasks: [],
+  },
+  leader: {
+    name: 'Regional leader',
+    place: 'factory',
+    better: 'Looking after many plants from afar.',
+    worse: 'Knowing one plant as well as its own manager.',
+    tasks: ['fillJobs', 'orderLines'],
+  },
+  floor: {
+    name: 'Floor manager',
+    place: 'factory',
+    better: 'Getting more out of the same workers and lines.',
+    worse: 'Finding new workers.',
+    tasks: [],
+  },
+  hiring: {
+    name: 'Hiring manager',
+    place: 'factory',
+    better: 'Finding workers who are trained already, and seeing who people really are.',
+    worse: 'Making something of the workers who are there.',
+    tasks: ['meetWorkers'],
+  },
+  training: {
+    name: 'Training officer',
+    place: 'factory',
+    better: 'Turning new workers into good ones for less money.',
+    worse: 'Quick results. A course pays off much later.',
+    tasks: [],
+  },
+  logistics: {
+    name: 'Logistics officer',
+    place: 'factory',
+    better: 'Shipping the same goods with fewer trucks.',
+    worse: 'Anything inside the factory.',
+    tasks: ['bookTrucks'],
+  },
+  technology: {
+    name: 'Chief technology officer',
+    place: 'factory',
+    better: 'Reaching the next level of technology for less money.',
+    worse: 'What is made right now. Research pays off later.',
+    tasks: ['nextLevel'],
+  },
+  ceo: {
+    name: 'CEO',
+    place: 'subsidiary',
+    better: 'Running a whole company, and picking its team.',
+    worse: 'Listening. You only pick the CEO, and the rest is up to them.',
+    tasks: ['pickTeam', 'spendExtra'],
+  },
+  'group-operations': {
+    name: 'Head of production',
+    place: 'subsidiary',
+    better: 'Keeping costs down.',
+    worse: 'Growth.',
+    tasks: [],
+  },
+  'group-staff': {
+    name: 'Head of staff',
+    place: 'subsidiary',
+    better: 'Letting a company grow without trouble.',
+    worse: 'Saving money.',
+    tasks: [],
+  },
+  'group-research': {
+    name: 'Head of research',
+    place: 'subsidiary',
+    better: 'Reaching the next level of technology for less money.',
+    worse: 'What is made right now.',
+    tasks: [],
+  },
+}
+
+/**
+ * What the engine asks for by `canDo`, instead of the name of a type. So a task can move to
+ * another type, or be switched off, without a change where it is carried out.
+ */
+export const STAFF_TASKS: Readonly<Record<StaffTaskId, StaffTask>> = {
+  trade: { name: 'Trade', description: 'Buys and sells stocks.', feeds: 'cash and prices', isSpecial: true },
+  advise: { name: 'Advise traders', description: 'Makes traders of the same stocks better.', feeds: 'trades' },
+  earlyNews: {
+    name: 'Early news',
+    description: 'Hears of news before everyone else.',
+    feeds: 'trades',
+    isSpecial: true,
+  },
+  scout: {
+    name: 'Hidden gems',
+    description: 'Finds unknown companies to invest in.',
+    feeds: 'stakes',
+    isSpecial: true,
+  },
+  limitRisk: { name: 'Limit trades', description: 'Limits how much goes into one stock.', feeds: 'trades' },
+  stopTrades: {
+    name: 'Stop a trade',
+    description: 'Closes a trade of someone else, and nobody may buy it back for a while.',
+    feeds: 'trades',
+    isSpecial: true,
+  },
+  runOffice: { name: 'Run the office', description: 'Hires the cleaners.', feeds: 'burnout and morale' },
+  meetPeople: {
+    name: 'Interviews',
+    description: 'Finds out what people do not tell, before you hire them.',
+    feeds: 'hiring for the office',
+    isSpecial: true,
+  },
+  meetWorkers: {
+    name: 'Factory interviews',
+    description: 'Finds out what people for the factory do not tell.',
+    feeds: 'hiring for the factory',
+    isSpecial: true,
+  },
+  bookTrucks: {
+    name: 'Shipping contracts',
+    description: 'Books trucks at a fixed price.',
+    feeds: 'shipping costs',
+    isSpecial: true,
+    isCovered: true,
+  },
+  nextLevel: {
+    name: 'Next level',
+    description: 'Decides which product gets the next level of technology.',
+    feeds: 'quality and sales',
+    isSpecial: true,
+    isCovered: true,
+  },
+  fillJobs: {
+    name: 'Fill jobs alone',
+    description: 'Finds people for the vacant jobs of a region without asking.',
+    feeds: 'plant teams',
+    isSpecial: true,
+  },
+  orderLines: {
+    name: 'Order lines alone',
+    description: 'Buys lines for a region with the money you allow.',
+    feeds: 'output',
+    isSpecial: true,
+  },
+  pickTeam: {
+    name: 'Pick a team',
+    description: 'Hires and replaces the heads of a subsidiary.',
+    feeds: 'profit of the subsidiary',
+    isSpecial: true,
+  },
+  spendExtra: {
+    name: 'Spend extra money',
+    description: 'Decides what extra money from the owner is used for.',
+    feeds: 'growth of the subsidiary',
+    isSpecial: true,
+  },
+}

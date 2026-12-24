@@ -35,6 +35,7 @@ import { findPostHolder, getEffectiveness } from './staffMember'
 import { getFloat } from './supply'
 import { quoteSell } from './trading'
 import { getAccountWorth } from './worth'
+import { canDo } from './staffTasks'
 
 /**
  * The risk officer of an account. They limit how much of it goes into one asset, and now
@@ -51,7 +52,7 @@ export const isStopped = (state: GameState, accountId: AccountId, assetId: Asset
   state.risk.stops.some((stop) => stop.accountId === accountId && stop.assetId === assetId)
 
 export const getRiskOfficer = (state: GameState, accountId: AccountId): StaffMember | undefined =>
-  findPostHolder(state, 'riskOfficer', [accountId])
+  findPostHolder(state, 'limitRisk', [accountId])
 
 // A fund holds many stocks, so it swings like the market.
 const getVolatility = (def: AssetDefinition): number =>
@@ -100,7 +101,7 @@ export function findStop(
   const account = getAccount(state, accountId)
   const officer = getRiskOfficer(state, accountId)
   const isReview = state.tick % (RISK_REVIEW_DAYS * TICKS_PER_DAY) === 0
-  if (!isReview || !account || !officer) return { state, position: null }
+  if (!isReview || !account || !officer || !canDo(officer, 'stopTrades')) return { state, position: null }
   const worth = Math.max(1, getAccountWorth(state, account))
   const { cautionMult, stopDaysMult } = getPersonModifiers(officer)
 

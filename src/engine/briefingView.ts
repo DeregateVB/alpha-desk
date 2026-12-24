@@ -20,6 +20,7 @@ import { getEventDefinition } from './events'
 import { canLearn } from './skillTree'
 import { getWorlds, isInWorld } from './worlds'
 import { getAccountWorth } from './worth'
+import { canDo } from './staffTasks'
 
 /** What the briefing says about one world. Only reads. */
 
@@ -280,7 +281,7 @@ const DECISIONS: readonly {
     id: 'losses',
     tab: 'staff',
     read: (state) => {
-      const worst = getEarners(state).findLast(({ member }) => member.role === 'trader')
+      const worst = getEarners(state).findLast(({ member }) => canDo(member, 'trade'))
       if (!worst) return null
       const account = state.accounts[worst.member.accountId]
       const limit = account ? getAccountWorth(state, account) * BRIEFING_LOSS_SHARE : 0

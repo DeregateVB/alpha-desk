@@ -44,6 +44,7 @@ import { forkRng } from './rng'
 import { capChance } from './stacking'
 import { changeWorkers, countWorkers, getWorkersNeeded } from './workforce'
 import { onlyOn } from './switches'
+import { isTaskOn } from './staffTasks'
 
 /**
  * Departments all work the same way: the owner sets a budget, an officer decides
@@ -253,6 +254,7 @@ const research: Department = {
   everyDays: RESEARCH_INTERVAL_DAYS,
   getUsualBudget: getUsualResearch,
   getOptions: ({ goods, companies }, company, department, skill) => {
+    if (!isTaskOn('nextLevel')) return []
     const profit = Math.max(0, company.netMargin) * company.revenueAnnual
     return company.lines.flatMap((line, index) => {
       const cost = getResearchCost(goods, company, line, skill)

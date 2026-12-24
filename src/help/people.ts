@@ -28,11 +28,13 @@ import { ROLES } from '../data/roles'
 import { JUDGMENT_ERROR, NOTICE_CHANCE, RISK_LIMIT, TEMPTATION } from '../data/skillCurves'
 import { LINE_LEVELS } from '../data/skillLines'
 import { SKILL_LABELS, SKILL_NOTES } from '../data/staff'
+import { STAFF_TASKS, STAFF_TYPES } from '../data/staffTypes'
 import { TRAIT_RARITIES, TRAITS } from '../data/traits'
 import { getRewards } from '../engine/experience'
 import { getModifiers } from '../engine/modifiers'
 import { getBonusViews } from '../engine/selectors'
-import { onlyOn } from '../engine/switches'
+import { getSpecialTasks, isTaskOn } from '../engine/staffTasks'
+import { isOn, onlyOn } from '../engine/switches'
 import type { StaffRole, StaffSkill } from '../types/game'
 import { atSkills, percent } from './text'
 import type { Topic } from './types'
@@ -51,8 +53,33 @@ const getSpecials = (role: StaffRole) =>
     .filter(({ moment, roles }) => roles && moment?.chance === 1)
     .map(({ level, name, description }) => `${name}, from level ${level}: ${description}`)
 
+const describeType = (id: string, { better, worse }: (typeof STAFF_TYPES)[string]): string => {
+  const special = getSpecialTasks(id).filter(isTaskOn).map((task) => STAFF_TASKS[task])
+  return [
+    `Better at: ${better}`,
+    `Worse at: ${worse}`,
+    ...special.map(({ name, description, feeds }) => `${name}: ${description} Counts for ${feeds}.`),
+  ].join(' ')
+}
+
 /** The people who work for the player, and how they tick. */
 export const PEOPLE = {
+  staffTypes: {
+    title: 'Who does what',
+    short: 'Every type of employee is good at something else, and most can do something that nobody else can.',
+    more: [
+      'When a job is empty, someone else covers the everyday part, but less well.',
+      'Skill makes someone better at the job. It never decides whether they can do it at all.',
+    ],
+    list: {
+      title: 'All types',
+      entries: () =>
+        Object.entries(STAFF_TYPES)
+          .filter(([id]) => isOn('role', id) && isOn('job', id))
+          .map(([id, type]) => ({ name: type.name, text: describeType(id, type) })),
+    },
+    related: ['skill'],
+  },
   skill: {
     title: 'Skill',
     short: 'How good someone is, from 1 to 99. More skill makes a good choice more likely, but never certain.',

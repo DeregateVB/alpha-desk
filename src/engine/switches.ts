@@ -17,6 +17,7 @@ export type SwitchKind =
   | 'feature'
   | 'role'
   | 'job'
+  | 'task'
   | 'department'
   | 'perk'
   | 'ability'

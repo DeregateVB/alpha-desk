@@ -62,6 +62,7 @@ Engine functions are pure: they return a new state and never mutate the one they
 | `src/engine/positions.ts` | Which shares a trader looks after, and which are the player's |
 | `src/engine/riskOffice.ts` | The risk officer: which trades to close, and what may not be bought again for a while |
 | `src/engine/housekeeping.ts` | How clean the office is, and how many cleaners the office manager hires |
+| `src/engine/staffTasks.ts` | Which type of employee does what |
 | `src/engine/staffMember.ts` | Facts about one person, shared by stages, actions and UI |
 | `src/engine/office.ts` | Facts about the office and gear: seats, slots, levels, resale |
 | `src/engine/accounts.ts` | Separate pots of money |
@@ -566,6 +567,16 @@ Levels run to 99 for everyone who learns: the staff, key people in a factory and
 - To remove moments, delete `moments.ts`, its slice, the rewards and the calls. To remove teaching, delete `studentId` and what the compiler then finds.
 - Not built yet: rewards for key people and CEOs (`getRewards` takes a staff role), new kinds of trades or a second field of work by level, hard moments in which experience counts more than skill, a teacher who passes on a skill step, and news about a level (`LEVEL_REWARDS` and the journal's `levelUp`).
 
+## Staff types
+
+- `STAFF_TYPES` in `src/data/staffTypes.ts` lists every kind of employee in all three places: the office, the factory and subsidiaries. It says what each is better and worse at, and which tasks are theirs. Look there before adding a type, because two that do the same are one too many.
+- Peter's rule: every type needs at least one thing that only it can do, and each task feeds a system. Such a task is `isSpecial` and belongs to one type, which the content test checks.
+- An empty job can be covered, but only the everyday part of it. `isCovered` marks special tasks that whoever covers the job still does today: shipping contracts and the next level. They should become truly special.
+- The engine asks `canDo(person, 'trade')` or `findPostHolder(state, 'limitRisk', ...)`, never `role === 'trader'`. So a task can move to another type, or be switched off with `task:scout`, without a change where it is carried out.
+- Skill changes the chance and the size of a task, and never switches it on or off.
+- Still without a special task: office manager, plant manager, floor manager, training officer and the heads in a subsidiary. `WITHOUT_SPECIAL` in the content test lists them. Take a type out there once it has one.
+- To add a task, add an id to `StaffTaskId` and an entry to `STAFF_TASKS`, give it to a type, and ask `canDo` where it is carried out.
+
 ## Posts in the office
 
 - A role with `isPost` in `ROLES` works on everything at once. It has no assignment, and only the best person at work counts (`findPostHolder`). Another post is a role with `isPost`, people in `officers.ts`, a tree, and a line in `POST_REPORTS`.
@@ -843,7 +854,7 @@ Peter's rule: everything gets a hint on hover and a page in the wiki that also t
 
 **Worker tier.** Append to `WORKER_TIERS` in `src/data/workers.ts`. A save turns workers of a deleted tier into newly hired ones.
 
-**Staff.** Append people, with their `potential`, to `INTERNS`, `TRADER_CANDIDATES`, `ANALYST_CANDIDATES` or `OFFICER_CANDIDATES` and job types to the archetype arrays beside them. Skill bonuses are in `SKILL_BUFFS` and scope weights beside it, in `src/data/staff.ts`. Never rename or delete a shipped id. For a new role, add its id to `StaffRole`, its skills to `StaffSkill`, an entry to `ROLES`, and labels and buffs in `src/data/staff.ts`. Then write what it does in a stage.
+**Staff.** Append people, with their `potential`, to `INTERNS`, `TRADER_CANDIDATES`, `ANALYST_CANDIDATES` or `OFFICER_CANDIDATES` and job types to the archetype arrays beside them. Skill bonuses are in `SKILL_BUFFS` and scope weights beside it, in `src/data/staff.ts`. Never rename or delete a shipped id. For a new role, add its id to `StaffRole`, its skills to `StaffSkill`, an entry to `ROLES`, and labels and buffs in `src/data/staff.ts`. Every role and job also needs an entry in `STAFF_TYPES`. Then write what it does in a stage, which asks `canDo` for its task.
 
 **Something traders react to.** Append to `SIGNALS` in `src/engine/signals.ts`. For something new they can do, such as selling short, add an `OrderSource` to `ORDER_SOURCES` in `src/engine/desk.ts` and carry it out in `placeOrder`. Both can be deleted again without touching anything else.
 

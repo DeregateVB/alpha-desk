@@ -12,6 +12,7 @@ import { MINES } from '../data/mines'
 import { ROLES } from '../data/roles'
 import { SITE_UPGRADES } from '../data/siteUpgrades'
 import { SKILL_STEPS } from '../data/skillTrees'
+import { STAFF_TASKS } from '../data/staffTypes'
 import { TRAITS } from '../data/traits'
 import { DEPARTMENTS } from './departments'
 import { EXTRA_USES } from './extraMoney'
@@ -41,6 +42,11 @@ export const SWITCH_GROUPS: readonly SwitchGroup[] = [
   },
   { kind: 'role', label: 'Staff', entries: Object.values(ROLES).map(({ id, plural }) => ({ id, name: plural })) },
   { kind: 'job', label: 'Jobs in a company', entries: [...KEY_POSTS, ...MANAGEMENT_POSTS] },
+  {
+    kind: 'task',
+    label: 'What staff types do',
+    entries: Object.entries(STAFF_TASKS).map(([id, { name }]) => ({ id, name })),
+  },
   { kind: 'department', label: 'Departments', entries: DEPARTMENTS },
   { kind: 'equipment', label: 'Office gear', entries: EQUIPMENT },
   {
