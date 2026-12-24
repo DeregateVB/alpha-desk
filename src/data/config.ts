@@ -720,10 +720,15 @@ export const WISH_CHANGE_TRUST = 0.06
 export const FOCUS_DAYS = 90
 /** How much people mind a risk: what they would give up for less variance per year. */
 export const FOCUS_RISK = 1
-/** What someone at top skill finds until then in a field without end, as a share of their budget. */
-export const FOCUS_FRESH_CHANCES = 0.15
+/**
+ * What someone at top skill finds until then if they follow as much as a person can, as a
+ * share of their budget. Measured with the `focus` scenario, by who stays on one thing.
+ */
+export const FOCUS_FRESH_CHANCES = 0.06
+/** How much of what looks good today is still there once someone has moved to it. */
+export const FOCUS_TODAY = 0.25
 /** How far off people judge a field, as a share of their budget. */
-export const FOCUS_JUDGMENT_SCALE = 0.06
+export const FOCUS_JUDGMENT_SCALE = 0.025
 /** What it is worth that an analyst can also find hidden gems, as a share of the traders' budgets. */
 export const FOCUS_SCOUTING = 0.05
 /** How much a wish of the player weighs next to other leanings. */

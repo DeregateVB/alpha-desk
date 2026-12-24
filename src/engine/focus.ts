@@ -10,11 +10,13 @@ import {
   FOCUS_JUDGMENT_SCALE,
   FOCUS_RISK,
   FOCUS_SCOUTING,
+  FOCUS_TODAY,
   FOCUS_WISH,
   FOCUS_WISH_DAYS,
   MARKET_VOLATILITY,
   MAX_SKILL,
   TICKS_PER_DAY,
+  WATCHLIST_SIZE,
 } from '../data/config'
 import type {
   AssetDefinition,
@@ -38,6 +40,7 @@ import { getHype, getOutlooks, SIGNALS, type Outlook } from './signals'
 import { covers, getEffectiveness, isWorking } from './staffMember'
 import { getRoundTripCosts } from './trading'
 import { canDo } from './staffTasks'
+import { getWatchlist } from './watchlist'
 
 /**
  * What people work on: one stock, one industry or the whole market. They choose it
@@ -91,7 +94,8 @@ const getCovered = (state: GameState, assignment: StaffAssignment): AssetDefinit
 const trader: FocusJudge = {
   getStake: ({ state }, member) => getTraderBudget(state, member).limit,
   getAppeal: ({ state, getOutlook }, member, stake) => {
-    const covered = getCovered(state, member.assignment)
+    // Nobody can follow more, so a larger market is no better.
+    const covered = getWatchlist(state, member)
     const share = getPositionShare(member, covered.length)
     const best = covered
       .map((def) => ({
@@ -108,11 +112,11 @@ const trader: FocusJudge = {
       variance += (asset.volatility * share) ** 2
     }
     const skill = Math.min(1, getEffectiveness(member))
-    // Today's chances pass. A wide field always brings new ones, and one stock hardly any.
-    const fresh = FOCUS_FRESH_CHANCES * (1 - 1 / Math.sqrt(Math.max(1, covered.length)))
-    const chances = (gain + fresh) * stake
+    // Today's chances pass. The more someone follows, the more new ones they see.
+    const fresh = FOCUS_FRESH_CHANCES * Math.sqrt(covered.length / WATCHLIST_SIZE)
+    const chances = (FOCUS_TODAY * gain + fresh) * stake
     const risk = (FOCUS_RISK * variance * DESK_HORIZON_DAYS * stake) / DAYS_PER_YEAR
-    return { total: chances * skill - risk, chances, skill, risk, temptation: hype * stake }
+    return { total: chances * skill - risk, chances, skill, risk, temptation: FOCUS_TODAY * hype * stake }
   },
 }
 
@@ -173,6 +177,23 @@ export function getAssignments(state: GameState): StaffAssignment[] {
   ]
 }
 
+/**
+ * What a person thinks about. A whole working life for one stock only comes to mind if
+ * their desk knows it already. Otherwise one of hundreds would always look great by
+ * mistake, and a larger market would make everyone choose worse.
+ */
+function getIdeas(state: GameState, member: StaffMember, wish: StaffAssignment | null): StaffAssignment[] {
+  const known = new Set(
+    state.desk.positions.filter((p) => p.accountId === member.accountId).map(({ assetId }) => assetId),
+  )
+  return getAssignments(state).filter((idea) => {
+    if (wish !== null && getWishMatch(state, wish, idea) > 0) return true
+    // Some industries hold a single fund, which is no wider than a stock.
+    const [first, second] = getCovered(state, idea)
+    return second !== undefined || (first !== undefined && known.has(first.id))
+  })
+}
+
 interface FocusChoice {
   assignment: StaffAssignment
   reason: string
@@ -189,7 +210,7 @@ function getOptions(
   if (stake <= 0) return []
   const now = judge.getAppeal(desk, member, stake)
   const positions = getPositions(state, member)
-  return getAssignments(state)
+  return getIdeas(state, member, wish)
     .filter((assignment) => !isSame(assignment, member.assignment))
     .map((assignment) => {
       const next = judge.getAppeal(desk, { ...member, assignment }, stake)

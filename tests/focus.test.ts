@@ -47,6 +47,14 @@ test('a wish makes a choice more likely, but never certain', () => {
   expect(asked).toBeLessThan(SEEDS.length)
 })
 
+test('only stocks that the desk knows come to mind, or one that the player asks for', () => {
+  const nova: StaffAssignment = { scope: 'ticker', assetId: 'nova' }
+  // Nobody has bought anything yet.
+  const picks = SEEDS.map((seed) => chooseFocus(withTrader(seed, 5)).staff[0]?.assignment)
+  expect(picks.some((pick) => pick?.scope === 'ticker')).toBe(false)
+  expect(countPicks(5, nova, nova)).toBeGreaterThan(0)
+})
+
 test('people keep their focus for a while, and it never touches the luck of the market', () => {
   const start = withTrader(1, 40)
   const state = chooseFocus(start)

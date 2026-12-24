@@ -196,6 +196,7 @@ export const PEOPLE = {
       `They look at it again about every ${formatDays(FOCUS_DAYS)}.`,
       'They compare the chances there, their own skill for it, how much can go wrong and the cost of moving. Better people judge this better.',
       'The narrower it is, the better they do it, but the fewer new chances come up.',
+      'Only stocks that their desk holds already come to mind as a focus of their own, unless you ask for one.',
       `You can say what you would like. That counts a lot, but it is no order. If they do something else, they think about it again after about ${formatDays(FOCUS_WISH_DAYS)}.`,
     ],
     tab: 'staff',
