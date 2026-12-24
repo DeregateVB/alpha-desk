@@ -1,3 +1,4 @@
+import { lastsTicks } from './pace'
 import type { OfficeTier } from '../types/game'
 
 /**
@@ -52,7 +53,7 @@ export const OFFICE_TIERS: readonly [OfficeTier, ...OfficeTier[]] = [
       traderXpMult: 1.2,
       analystXpMult: 1.2,
       burnoutRateMult: 0.85,
-      macroLeadTimeTicks: 60,
+      macroLeadTimeTicks: lastsTicks('short', 0.5),
       automationTickSpeedMult: 1.2,
     },
   },

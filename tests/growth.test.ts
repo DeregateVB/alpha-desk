@@ -120,8 +120,8 @@ test('a rise does not call for a fall in the next year', { timeout: 120_000 }, (
   const together = mean(sound.map(([a, b]) => (a - mean(first)) * (b - mean(second))))
   const link = together / (spread(first) * spread(second))
   expect(link).toBeGreaterThan(-0.25)
-  // Prices follow slowly, so a rise may go on a little, but nobody can live from that alone.
-  expect(link).toBeLessThan(0.35)
+  // A year is a few minutes, and what hits an industry lasts longer. So a rise may go on for a while.
+  expect(link).toBeLessThan(0.45)
 })
 
 test('customers of a company that is gone find someone else over the years', () => {

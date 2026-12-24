@@ -1,3 +1,4 @@
+import { lastsTicks } from './pace'
 import type { EquipmentItem } from '../types/game'
 
 /**
@@ -99,17 +100,17 @@ export const EQUIPMENT: readonly EquipmentItem[] = [
       {
         cost: 9_000,
         upkeepPerMinute: 6,
-        modifiers: { feeMult: 0.86, burnoutRateMult: 0.93, macroLeadTimeTicks: 40 },
+        modifiers: { feeMult: 0.86, burnoutRateMult: 0.93, macroLeadTimeTicks: lastsTicks('short', 0.33) },
       },
       {
         cost: 27_000,
         upkeepPerMinute: 12,
-        modifiers: { feeMult: 0.74, burnoutRateMult: 0.88, macroLeadTimeTicks: 80 },
+        modifiers: { feeMult: 0.74, burnoutRateMult: 0.88, macroLeadTimeTicks: lastsTicks('short', 0.7) },
       },
       {
         cost: 80_000,
         upkeepPerMinute: 20,
-        modifiers: { feeMult: 0.6, burnoutRateMult: 0.82, macroLeadTimeTicks: 140 },
+        modifiers: { feeMult: 0.6, burnoutRateMult: 0.82, macroLeadTimeTicks: lastsTicks('short', 1.2) },
       },
     ],
   },

@@ -79,7 +79,8 @@ describe.each([
   ['an old save', oldGame],
 ])('%s with every system in use', (_, game) => {
   if (!game) throw new Error('The old save did not load')
-  const end = play(start(game), DAYS_PER_YEAR)
+  // A small firm needs some good trades first, and then the first client has to come.
+  const end = play(start(game), 3 * DAYS_PER_YEAR)
 
   it('uses them', () => {
     expect(end.fund).toBeTruthy()

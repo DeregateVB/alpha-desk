@@ -50,7 +50,7 @@ test('recruits who come and go are never interns', () => {
 test('nobody touches old shares while nobody works, and the first trader sells them later', () => {
   const alone = runDays(withOldShares(), 30)
   expect(getFreeHolding(alone, alone.accounts.firm, 'kern')?.shares).toBeGreaterThanOrEqual(20)
-  const state = runDays(unwrap(hireStaff(alone, intern.id)), 250)
+  const state = runDays(unwrap(hireStaff(alone, intern.id)), 600)
   expect(getFreeHolding(state, state.accounts.firm, 'kern')?.shares ?? 0).toBeLessThan(1)
 })
 
@@ -63,7 +63,7 @@ test('shares that a rule trades are left to the rule', () => {
     target: { scope: 'ticker' as const, assetId: 'kern' },
   }))
   const watched = { ...added, automation: { ...added.automation, rules } }
-  const state = runDays(unwrap(hireStaff(watched, intern.id)), 250)
+  const state = runDays(unwrap(hireStaff(watched, intern.id)), 600)
   expect(getFreeHolding(state, state.accounts.firm, 'kern')?.shares).toBeGreaterThanOrEqual(20)
 })
 

@@ -8,6 +8,7 @@ import {
   CLIENT_RESULTS_KEPT,
   DEFAULT_BUDGET_SHARE,
   DESK_LOG_LENGTH,
+  LOOK_DAYS,
   FUND_REPORTS_KEPT,
   DEV_GAME_SPEEDS,
   HISTORY_LENGTH,
@@ -79,6 +80,7 @@ import type {
   TalentsState,
   Contribution,
   ContributionKind,
+  DeskLook,
   DeskPosition,
   DeskState,
   DeskTrade,
@@ -579,7 +581,17 @@ function hydrateDesk(
       },
     ]
   })
-  return { positions, trades: trades.slice(0, DESK_LOG_LENGTH) }
+  const looks: Record<string, DeskLook> = {}
+  for (const { id } of staff) {
+    const { subject, untilTick } = toRecord(toRecord(saved.looks)[id])
+    if (typeof untilTick !== 'number') continue
+    const { assetId, action } = toRecord(subject)
+    const isKnown = typeof assetId === 'string' && byId.has(assetId) && (action === 'buy' || action === 'sell')
+    // Nobody studies anything for longer than that, whatever the save says.
+    const latest = tick + 2 * LOOK_DAYS * TICKS_PER_DAY
+    looks[id] = { subject: isKnown ? { assetId, action } : null, untilTick: Math.min(latest, toNumber(untilTick, tick, 0)) }
+  }
+  return { looks, positions, trades: trades.slice(0, DESK_LOG_LENGTH) }
 }
 
 /** Drops unknown items and repeats. Installed items that do not fit go to storage. */

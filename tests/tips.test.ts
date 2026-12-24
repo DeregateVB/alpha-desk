@@ -26,9 +26,9 @@ const nova = (state: GameState) => {
   return def
 }
 
-/** A takeover bid that comes in eight days, and someone who might hear of it. */
+/** A takeover bid that comes in a minute, and someone who might hear of it. */
 function createGame(seed: number, ...staff: StaffMember[]): GameState {
-  const startTick = 8 * TICKS_PER_DAY
+  const startTick = 60 * TICKS_PER_DAY
   const event = { id: 1, eventId: 'takeover-bid', target: TARGET, strength: 1.4, startTick }
   return {
     ...createInitialState(seed),
@@ -70,7 +70,7 @@ test('more skill hears more news early', () => {
   const [low = 0, middle = 0, high = 0] = [5, 50, 99].map((skill) => {
     let heard = 0
     for (let seed = 1; seed <= 200; seed++) {
-      const { tips } = followDays(createGame(seed, createAnalyst(skill)), 7).tips
+      const { tips } = followDays(createGame(seed, createAnalyst(skill)), 50).tips
       if (tips.some((tip) => tip.storyId === 1)) heard++
     }
     return heard

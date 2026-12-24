@@ -74,6 +74,7 @@ import { getNetYield } from './dividends'
 import { getCompanyFigures } from './investors'
 import { FEATS, getItemsInUse, getPossibleItems, isInUse, type ItemOwner } from './items'
 import { getAssetLabel, getMarket } from './listings'
+import { getLookView, type LookView } from './looks'
 import { getInvestable } from './reserve'
 import { getRegime, getRegimeForecast } from './macro'
 import type { MoveCause } from './market'
@@ -466,6 +467,8 @@ export interface TraderDeskView {
   stretch: boolean
   /** How much of their skill is left with the whole budget. */
   focus: number
+  /** What they think about before the next order. */
+  look: LookView | null
   positions: PositionView[]
   /** Result of the open positions if they were valued now. */
   openResult: number
@@ -784,6 +787,7 @@ function getTraderDeskView(state: GameState, trader: StaffMember): TraderDeskVie
   })
   return {
     style: getTraderStyle(trader),
+    look: getLookView(state, trader.id),
     closedTrades: trader.record.closedTrades,
     goodTrades: trader.record.goodTrades,
     budget: {

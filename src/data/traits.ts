@@ -1,3 +1,4 @@
+import { lastsTicks } from './pace'
 import type { Trait, TraitRarity } from '../types/game'
 
 /**
@@ -309,7 +310,7 @@ export const TRAITS: readonly Trait[] = [
     name: 'Oracle',
     description: 'Sees the next market coming before it knows itself.',
     modifiers: { researchMult: 1.3 },
-    firmModifiers: { macroLeadTimeTicks: 100 },
+    firmModifiers: { macroLeadTimeTicks: lastsTicks('short', 0.8) },
   },
   // Risk officers.
   {

@@ -6,6 +6,8 @@ import {
   BOOK_PER_LEVEL,
   DESK_HORIZON_DAYS,
   EVENT_LEAD_DAYS,
+  FIRST_LOOK_SHARE,
+  LOOK_DAYS,
   FUND_BOOK_MULT,
   GROWTH_HOPE_YEARS,
   DAYS_PER_YEAR,
@@ -17,7 +19,7 @@ import {
 import { ETFS } from '../data/assets'
 import { SECTORS } from '../data/sectors'
 import { REGIMES } from '../data/regimes'
-import { BOOK_BY_SKILL, EARLY_NEWS_CHANCE, ORDER_SLIP, POSITION_SHARE } from '../data/skillCurves'
+import { BOOK_BY_SKILL, EARLY_NEWS_CHANCE, LOOK_PATIENCE, ORDER_SLIP, POSITION_SHARE } from '../data/skillCurves'
 import { TRADER_STYLES } from '../data/traderStyles'
 import { getFactList } from '../engine/companyPage'
 import { getMarket } from '../engine/listings'
@@ -120,7 +122,7 @@ export const TRADING = {
   },
   desk: {
     title: 'How traders trade',
-    short: 'Traders look at what they could buy or sell, and do what they believe is best. Or nothing.',
+    short: 'Traders pick what looks best, study it, and then do what they believe is right. Or nothing.',
     more: [
       'You do not pick their trades. You pick the trader, what they look at and how much money they get.',
       `Nobody can follow a whole large market. Someone who works on all of it watches about ${WATCHLIST_SIZE} stocks and funds at a time, and drops or picks up a few every now and then. An industry fits completely.`,
@@ -137,7 +139,21 @@ export const TRADING = {
         onlyOn('signal', SIGNALS).map(({ buyReason, sellReason }) => ({ name: buyReason, text: `Or the opposite: ${sellReason.toLowerCase()}.` })),
     },
     tab: 'staff',
-    related: ['decisions', 'trader', 'budget'],
+    related: ['look', 'decisions', 'trader'],
+  },
+  look: {
+    title: 'Thinking about a trade',
+    short: 'A trader picks what looks best, studies it for a while, and only then decides whether they really do it.',
+    more: [
+      'What looked good may be gone by then, so not every look ends with a trade.',
+      'Big news cannot wait. Neither can a rule of the house, the risk officer or investors who want their money.',
+    ],
+    sums: [
+      `A look takes about ${formatDays(LOOK_DAYS)}. Weak traders are less patient, by this factor: ${atSkills(LOOK_PATIENCE, (value) => value.toFixed(1))}.`,
+      `With idle money it goes faster, and with all of it idle in ${percent(FIRST_LOOK_SHARE)} of the time.`,
+    ],
+    tab: 'staff',
+    related: ['desk', 'decisions'],
   },
   style: {
     title: 'Trading style',
@@ -189,8 +205,9 @@ export const TRADING = {
       'In the long run good and bad ones cancel out.',
     ],
     sums: [
-      'Most of a price move comes early, and the rest slowly after it.',
-      'News about one company can move its price sharply. News about an industry or the whole market moves prices less.',
+      'An event builds up, is strongest early on, and then fades. News about one company takes a minute or two, and what hits an industry or everyone takes several.',
+      'The larger an event, the rarer it is.',
+      'News about one company can move its price sharply. What hits many companies moves each of them more slowly.',
     ],
     needs: 'feature:events',
     tab: 'news',
@@ -208,7 +225,7 @@ export const TRADING = {
     needs: 'feature:newsAnalysts',
     short: 'Analysts can hear of events before everyone else, and tell your traders.',
     sums: [
-      `Something is certain ${formatDays(EVENT_LEAD_DAYS)} before it happens. The chance that an analyst hears of it is, each second: ${atSkills(EARLY_NEWS_CHANCE, percent)}.`,
+      `Something is certain ${formatDays(EVENT_LEAD_DAYS)} before it happens. The chance that an analyst hears of it in time: ${atSkills(EARLY_NEWS_CHANCE, (chance) => formatPercent(1 - (1 - chance) ** EVENT_LEAD_DAYS, 0))}.`,
       'Someone with one field hears more about it than someone who watches everything.',
       'Some stories are not true. Weak analysts believe more of them, and nobody can tell you which.',
     ],

@@ -20,6 +20,7 @@ import {
   type StaffView,
   type TraderDeskView,
 } from '../engine/selectors'
+import type { LookView } from '../engine/looks'
 import { gameStore } from '../engine/store'
 import { getTopic } from '../help'
 import { AssetOptions } from './AssetOptions'
@@ -261,6 +262,7 @@ function TraderDesk({ member, desk }: { member: StaffView; desk: TraderDeskView 
           </label>
         )}
       </div>
+      {desk.look && <Look look={desk.look} />}
       {desk.positions.length > 0 ? (
         <ul className="flex flex-wrap gap-2 tabular-nums">
           {desk.positions.map((position) => {
@@ -277,6 +279,24 @@ function TraderDesk({ member, desk }: { member: StaffView; desk: TraderDeskView 
         <p className="text-muted">No open trades.</p>
       )}
     </div>
+  )
+}
+
+/** So that the player sees that somebody is at work between two trades. */
+function Look({ look: { subject, daysLeft } }: { look: LookView }) {
+  const left = daysLeft < 1 ? 'any moment' : `in about ${formatDays(Math.ceil(daysLeft))}`
+  return (
+    <p className="tabular-nums">
+      <Term id="look">Thinks about</Term>{' '}
+      {subject ? (
+        <>
+          {subject.action === 'buy' ? 'buying' : 'selling'} <span className="font-semibold">{subject.ticker}</span>
+          <span className="text-muted">, decides {left}</span>
+        </>
+      ) : (
+        <span className="text-muted">nothing worth the money, searches again {left}</span>
+      )}
+    </p>
   )
 }
 

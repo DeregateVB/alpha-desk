@@ -132,12 +132,12 @@ test('on loan, a trader cannot be moved or told what to do', () => {
 test('a happy client pays from their own money, and the trader does what they did before', () => {
   const before = createSmallFirm()
   const staff = before.staff.map((m) => ({ ...m, mandate: { budgetShare: 0.3 } }))
-  const state = atEnd(setClientCash(onJob({ ...before, staff }), 33_000))
+  const state = atEnd(setClientCash(onJob({ ...before, staff }), 40_000))
   const done = unwrap(endClientJob(state, 7))
   // 30% of the gain.
-  expect(done.accounts.firm.cash - state.accounts.firm.cash).toBeCloseTo(900)
+  expect(done.accounts.firm.cash - state.accounts.firm.cash).toBeCloseTo(3_000)
   expect(done.clients).toMatchObject({ served: 1, disappointed: 0, jobs: [] })
-  expect(done.clients.bestGain).toBeCloseTo(0.1)
+  expect(done.clients.bestGain).toBeCloseTo(1 / 3)
   expect(getAccount(done, accountId)).toBeUndefined()
   expect(done.staff[0]).toMatchObject({ accountId: FIRM_ID, mandate: { budgetShare: 0.3 } })
 })
@@ -160,7 +160,7 @@ test('calling a trader back early or firing them brings no money', () => {
 
 test('a careful client leaves as soon as they have lost too much', () => {
   const state = unwrap(acceptClient(withOffer(createSmallFirm(), { typeId: 'saver' }), 7, trader.id))
-  expect(runDays(setClientCash(state, 27_000), 1).clients.disappointed).toBe(1)
+  expect(runDays(setClientCash(state, 26_000), 1).clients.disappointed).toBe(1)
   expect(runDays(setClientCash(state, 29_500), 1).clients.jobs).toHaveLength(1)
 })
 
