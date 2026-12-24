@@ -15,9 +15,24 @@ export const NEXT_STEPS: readonly NextStep[] = [
     goal: 'The trading firm and the company run without chores, and at a pace that feels right.',
     points: [
       { no: '1.3', todo: 'Fewer trades, held for longer. Nobody buys and sells within a few seconds.' },
+      { no: '1.3.16', todo: 'You can see why every trade was made, also a bad one.' },
       { no: '4.2', todo: 'Large events and downturns take their time. After that some of them ask you for a decision.' },
       { no: '1.2.4', todo: 'The savings list, also for the trading firm.' },
       { no: '2.1', todo: 'The same check of the pace for the company.' },
+    ],
+  },
+  {
+    title: 'Traders with a style of their own',
+    goal: 'Everyone trades in their own way, and you can see why.',
+    points: [
+      { no: '3.1.20', todo: 'The day trader first, as the only fast one.' },
+      { no: '3.2.10', todo: 'Along with it, perks for patience and for holding on.' },
+      { no: '3.5.7', todo: 'Items that suit a type of trader.' },
+      { no: '3.5.8', todo: 'Items from achievements.' },
+      { no: '3.5.9', todo: 'Hidden achievements with a unique item for one person.' },
+      { no: '3.1.19', todo: 'More types of traders.' },
+      { no: '1.3.13', todo: 'Options last, because they need calculations of their own.' },
+      { no: '3.1.21', todo: 'The gambler, who trades them.' },
     ],
   },
   {

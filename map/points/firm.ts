@@ -54,7 +54,7 @@ export const FIRM_POINTS: readonly MapPoint[] = [
   { no: '1.3.10', name: 'Special desks', is: 'idea', text: 'A small desk with a rule of its own as a challenge, such as at most three people or only small companies. Success brings something lasting.' },
   { no: '1.3.11', name: 'Betting on falling prices', is: 'idea', text: 'Selling single stocks short.' },
   { no: '1.3.12', name: 'Trading with borrowed money', is: 'idea', text: 'Bigger trades, with the risk of a forced sale.' },
-  { no: '1.3.13', name: 'Options', is: 'idea', text: 'Pay for protection, or for a big bet.' },
+  { no: '1.3.13', name: 'Options', is: 'planned', wish: true, text: 'Puts and calls, with real calculations: pay for protection, or for a big bet.' },
   { no: '1.3.14', name: 'Shares before a company goes public', is: 'idea', text: 'Something that only very good traders get.' },
   { no: '1.3.15', name: 'Large orders in small parts', is: 'idea', text: 'Moves the price less, so large firms can still trade small companies.' },
   { no: '1.3.16', name: 'Why every trade was made', is: 'building', wish: true, text: 'You do not trade, but you can see and understand why a trader did it, also when it was a bad idea.' },
