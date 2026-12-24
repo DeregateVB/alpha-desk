@@ -5,14 +5,17 @@ import {
   DESK_HYPE_SCALE,
   DAYS_PER_YEAR,
   FOCUS_DAYS,
+  FOCUS_FORESIGHT_DAYS,
   FOCUS_FRESH_CHANCES,
   FOCUS_INSIDE_WISH,
   FOCUS_JUDGMENT_SCALE,
   FOCUS_RISK,
   FOCUS_SCOUTING,
   FOCUS_TODAY,
+  FOCUS_TURNOVER,
   FOCUS_WISH,
   FOCUS_WISH_DAYS,
+  KNOWLEDGE_CONTACT_DISCOUNT,
   MARKET_VOLATILITY,
   MAX_SKILL,
   TICKS_PER_DAY,
@@ -31,6 +34,7 @@ import type {
 import { findJobOf } from './clients'
 import { decide, type Option } from './decision'
 import { getPositionShare, getResearchStrength, getTraderBudget } from './desk'
+import { getFieldBonus, type FieldBonus } from './knowledge'
 import { getMarket } from './listings'
 import { getModifiers } from './modifiers'
 import { getPositions } from './positions'
@@ -96,6 +100,9 @@ const trader: FocusJudge = {
   getAppeal: ({ state, getOutlook }, member, stake) => {
     // Nobody can follow more, so a larger market is no better.
     const covered = getWatchlist(state, member)
+    const known = covered.map((def) => getFieldBonus(state, member, def.sector, FOCUS_FORESIGHT_DAYS))
+    const average = (read: (bonus: FieldBonus) => number) =>
+      known.reduce((sum, bonus) => sum + read(bonus), 0) / Math.max(1, known.length)
     const share = getPositionShare(member, covered.length)
     const best = covered
       .map((def) => ({
@@ -111,10 +118,13 @@ const trader: FocusJudge = {
       hype += asset.hype * share
       variance += (asset.volatility * share) ** 2
     }
-    const skill = Math.min(1, getEffectiveness(member))
+    const skill = Math.min(1, getEffectiveness(member) + average((bonus) => bonus.skill))
     // Today's chances pass. The more someone follows, the more new ones they see.
     const fresh = FOCUS_FRESH_CHANCES * Math.sqrt(covered.length / WATCHLIST_SIZE)
-    const chances = (FOCUS_TODAY * gain + fresh) * stake
+    // Contacts help with each purchase. All money in one stock leaves few of them.
+    const contacts =
+      average((bonus) => bonus.contacts) * KNOWLEDGE_CONTACT_DISCOUNT * FOCUS_TURNOVER * (1 - share)
+    const chances = (FOCUS_TODAY * gain + fresh + contacts) * stake
     const risk = (FOCUS_RISK * variance * DESK_HORIZON_DAYS * stake) / DAYS_PER_YEAR
     return { total: chances * skill - risk, chances, skill, risk, temptation: FOCUS_TODAY * hype * stake }
   },
@@ -130,10 +140,9 @@ const analyst: FocusJudge = {
       .filter((m) => canDo(m, 'trade') && m.accountId === accountId)
       .reduce((sum, m) => sum + getTraderBudget(state, m).limit, 0),
   getAppeal: ({ state }, member, stake) => {
-    const mine = getResearchStrength(member)
-    const others = state.staff
-      .filter((m) => canDo(m, 'advise') && m.accountId === member.accountId && m.id !== member.id)
-      .map((m) => ({ assignment: m.assignment, strength: getResearchStrength(m) }))
+    const others = state.staff.filter(
+      (m) => canDo(m, 'advise') && m.accountId === member.accountId && m.id !== member.id,
+    )
     let chances = canScout(member) ? FOCUS_SCOUTING * stake : 0
     for (const m of state.staff) {
       if (!canDo(m, 'trade') || m.accountId !== member.accountId) continue
@@ -143,8 +152,11 @@ const analyst: FocusJudge = {
         if (!covers(member.assignment, def)) continue
         const known = Math.max(
           0,
-          ...others.filter(({ assignment }) => covers(assignment, def)).map(({ strength }) => strength),
+          ...others
+            .filter(({ assignment }) => covers(assignment, def))
+            .map((other) => getResearchStrength(state, other, def.sector)),
         )
+        const mine = getResearchStrength(state, member, def.sector, FOCUS_FORESIGHT_DAYS)
         help += Math.max(0, mine - known)
       }
       chances += (getTraderBudget(state, m).limit * help) / Math.max(1, covered.length)

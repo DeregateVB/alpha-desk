@@ -93,6 +93,7 @@ import {
 } from './office'
 import { findJobOf } from './clients'
 import { getAssignments, getFocusReason, hasFocus } from './focus'
+import { getKnownFields, type KnownField } from './knowledge'
 import { getSalary } from './person'
 import { getFreeHolding, getPositions } from './positions'
 import { getHrManager, getInsight, getInsightShare } from './insight'
@@ -467,6 +468,8 @@ export interface TradeView {
   reason: string
   /** What a critical trade brought on top. 0 for a usual one. */
   critical: number
+  /** What a contact in the industry took off the price. 0 for a usual one. */
+  contact: number
   profit: number | null
   /** Who helped, and what it did. */
   parts: ContributionView[]
@@ -502,6 +505,9 @@ export interface StaffTabView {
 export const ROLE_OPTIONS = Object.values(ROLES).map(({ id, plural }) => ({ id, plural }))
 
 /** What someone works on now. They choose it themselves. */
+/** More would only make the card longer. */
+const KNOWN_FIELDS_SHOWN = 3
+
 export interface FocusView {
   label: string
   /** Null if they never picked anything themselves. */
@@ -512,6 +518,8 @@ export interface FocusView {
   wishKey: string | null
   /** On loan, the client says what they work on. */
   isOnLoan: boolean
+  /** The industries they know best, first. */
+  knows: KnownField[]
 }
 
 function getFocusView(state: GameState, member: StaffMember): FocusView | null {
@@ -524,6 +532,7 @@ function getFocusView(state: GameState, member: StaffMember): FocusView | null {
     days: plan && reason ? (state.tick - plan.sinceTick) / TICKS_PER_DAY : null,
     wishKey: plan?.wish ? getAssignmentKey(plan.wish) : null,
     isOnLoan: findJobOf(state, member.id) !== undefined,
+    knows: getKnownFields(state, member).slice(0, KNOWN_FIELDS_SHOWN),
   }
 }
 
@@ -636,6 +645,7 @@ export function getStaffTabView(state: GameState): StaffTabView {
       total: trade.total,
       reason: getReasonLabel(trade),
       critical: trade.critical ?? 0,
+      contact: trade.contact ?? 0,
       profit: trade.profit,
       parts: viewContributions(trade.parts ?? [], trade.traderName),
       daysAgo: Math.floor((state.tick - trade.tick) / TICKS_PER_DAY),

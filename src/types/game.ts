@@ -805,6 +805,7 @@ export interface GameState {
   clients: ClientsState
   /** What analysts found among companies that nobody knows. */
   focus: FocusState
+  knowledge: KnowledgeState
   scouting: ScoutingState
   insight: InsightState
   /** Parts of companies without a stock. */
@@ -1659,6 +1660,8 @@ export interface DeskTrade {
   profit: number | null
   /** What a critical trade brought on top. Part of the profit. */
   critical?: number
+  /** What a contact in the industry took off the price. Only for a purchase. */
+  contact?: number
   /** Who helped, and what it did. */
   parts?: Contribution[]
 }
@@ -1702,6 +1705,9 @@ export interface FocusPlan {
   /** Id of the reason. Null if they never picked anything themselves. */
   reason: string | null
 }
+
+/** Days that each person has worked in an industry, by person id and industry. */
+export type KnowledgeState = Record<string, Record<string, number>>
 
 export interface FocusState {
   /** Own random numbers, apart from those of the market. */

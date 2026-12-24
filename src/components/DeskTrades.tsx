@@ -46,6 +46,9 @@ function TradeRow({ trade }: { trade: TradeView }) {
       </td>
       <td className={`${CELL} text-muted`}>
         {trade.reason}
+        {trade.contact > 0 && (
+          <span className="block text-amber">From a contact in the industry, {formatMoney(trade.contact)} cheaper</span>
+        )}
         {trade.critical > 0 && (
           <span className="block text-amber">Critical trade, {formatMoney(trade.critical)} more</span>
         )}

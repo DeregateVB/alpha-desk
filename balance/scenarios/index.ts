@@ -22,6 +22,7 @@ import { interns } from './interns'
 import { keyPeople } from './keyPeople'
 import { logistics } from './logistics'
 import { skillLines } from './skillLines'
+import { knowledge } from './knowledge'
 import { levels } from './levels'
 import { longGame } from './longGame'
 import { minesScenario } from './mines'
@@ -86,6 +87,7 @@ export const SCENARIOS: readonly Scenario[] = [
   ownStock,
   industries,
   focus,
+  knowledge,
   hedgeFund,
   hiddenGems,
   newsTips,

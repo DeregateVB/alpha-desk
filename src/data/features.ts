@@ -26,6 +26,7 @@ export const FEATURES = {
   rescueLoan: { name: 'Rescue loan', whenOff: 'A broke firm gets no loan.' },
   hedgeFund: { name: 'Hedge fund', whenOff: 'No fund can be opened. An open one pays no fees and nobody joins or leaves.' },
   ownFocus: { name: 'Own focus', whenOff: 'People stay with what they work on.' },
+  fieldKnowledge: { name: 'Knowledge of industries', whenOff: 'Nobody gets to know an industry, and what they know does nothing.' },
   clients: { name: 'Clients', whenOff: 'No new clients ask for a trader, and running jobs pause.' },
   ownCompany: { name: 'My company', whenOff: 'No company can be founded, and an own one stands still.' },
   bigOrders: { name: 'Big orders', whenOff: 'No plant takes big orders or runs an extra shift. Running ones wait.' },
