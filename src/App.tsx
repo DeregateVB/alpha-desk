@@ -41,7 +41,7 @@ export function App() {
   const active = tabs.find(({ id }) => id === lastTabs[world]) ?? tabs[0]
 
   const isHome = active?.id === getHome(world, snapshot.state)
-  const pages: readonly { id: string }[] = active ? getPages(active.id, world) : []
+  const pages: readonly { id: string }[] = active ? getPages(active.id, world, snapshot.state) : []
   const pageId = pages.find(({ id }) => id === lastPages[active?.id ?? 'wiki'])?.id ?? pages[0]?.id ?? null
   const pickKey = `${active?.id}/${pageId}`
   const pickedId = picks[pickKey] ?? null

@@ -1,4 +1,4 @@
-import { getPages } from '../src/engine/worlds'
+import { TABS, type TabDefinition } from '../src/data/tabs'
 import { describe, expect, it } from 'vitest'
 import { FEATURES } from '../src/data/features'
 import { ROLES } from '../src/data/roles'
@@ -62,7 +62,7 @@ describe('wiki', () => {
   it('leads only to subtabs that exist', () => {
     for (const { id, tab, page } of TOPICS) {
       if (!page) continue
-      const pages = tab ? getPages(tab, 'firm').map((entry): string => entry.id) : []
+      const pages = tab ? ((TABS as readonly TabDefinition[]).find((entry) => entry.id === tab)?.pages ?? []).map(({ id }) => id) : []
       expect(pages, id).toContain(page)
     }
   })

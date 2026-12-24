@@ -1017,6 +1017,8 @@ export interface GameState {
   skillPlans: Partial<Record<StaffRole, SkillPlan>>
   /** Whoever the player hires from now on spends skill points on their own. */
   newLearnAlone: boolean
+  /** Burnout at which everyone takes a break, unless their mandate says something else. Missing: the usual one. */
+  breakAt?: number
   /** Null until the firm takes the loan. Stays at 0 owed once it is paid back. */
   rescue: RescueState | null
   /** The player's hedge fund. Its money is in the account `FUND_ID`. */
@@ -1675,6 +1677,8 @@ export interface StaffMandate {
   budgetShare: number
   /** Traders only: also invests more than they handle well, and gets worse at it. */
   stretch?: boolean
+  /** Burnout at which they take a break by themselves. 0 to 1, and 1 means never. Missing: like everyone. */
+  breakAt?: number
 }
 
 /** Lifetime totals of one person. */
@@ -1729,6 +1733,8 @@ export interface StaffMember {
   resting: boolean
   /** Forced rest. Ends without the player once they have recovered. */
   burnedOut: boolean
+  /** A break of their own. Ends by itself, much sooner than a burnout would. */
+  onBreak?: boolean
   assignment: StaffAssignment
   mandate: StaffMandate
   record: StaffRecord

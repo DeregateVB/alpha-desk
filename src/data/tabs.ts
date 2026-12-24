@@ -22,6 +22,12 @@ export const WORLDS = [
 
 export type WorldId = (typeof WORLDS)[number]['id']
 
+/**
+ * What makes a tab or subtab appear, so that a new player only sees what they can use.
+ * `REVEALS` in `engine/worlds.ts` says when.
+ */
+export type RevealId = 'factory' | 'firstTrade' | 'scout' | 'clients' | 'firstOffice' | 'seating'
+
 export interface TabDefinition {
   id: string
   label: string
@@ -29,8 +35,8 @@ export interface TabDefinition {
   worlds: readonly WorldId[]
   /** Hidden while this is switched off. */
   feature?: FeatureId
-  /** Hidden until the player's company has its first factory. */
-  needsFactory?: true
+  /** Hidden until the player can use it. Missing: there from the start. */
+  from?: RevealId
   /** The subtabs in it, in the order of the screen. The first one is where it opens. */
   pages?: readonly PageDefinition[]
   /** Shows everything of its world at a glance. Other tabs then keep only short lines of it. */
@@ -42,6 +48,8 @@ export interface PageDefinition {
   label: string
   /** Hidden while this is switched off. */
   feature?: FeatureId
+  /** Hidden until the player can use it. Missing: there from the start. */
+  from?: RevealId
   /** Only in these worlds. Missing: wherever its tab is. */
   worlds?: readonly WorldId[]
 }
@@ -59,7 +67,7 @@ export const TABS = [
     worlds: FIRM,
     pages: [
       { id: 'assets', label: 'Stocks & funds' },
-      { id: 'gems', label: 'Hidden gems', feature: 'hiddenGems' },
+      { id: 'gems', label: 'Hidden gems', feature: 'hiddenGems', from: 'scout' },
     ],
   },
   {
@@ -68,8 +76,8 @@ export const TABS = [
     worlds: FIRM,
     pages: [
       { id: 'goals', label: 'Goals' },
-      { id: 'clients', label: 'Clients' },
-      { id: 'fund', label: 'My fund', feature: 'hedgeFund' },
+      { id: 'clients', label: 'Clients', from: 'clients' },
+      { id: 'fund', label: 'My fund', feature: 'hedgeFund', from: 'firstOffice' },
     ],
   },
   {
@@ -88,6 +96,7 @@ export const TABS = [
     label: 'Automation',
     worlds: FIRM,
     feature: 'automation',
+    from: 'firstTrade',
     pages: [
       { id: 'rules', label: 'Rules' },
       { id: 'add', label: 'Add a rule' },
@@ -101,11 +110,11 @@ export const TABS = [
     pages: [
       { id: 'office', label: 'Office' },
       { id: 'gear', label: 'Gear' },
-      { id: 'seats', label: 'Who sits together', feature: 'seating' },
+      { id: 'seats', label: 'Who sits together', feature: 'seating', from: 'seating' },
       { id: 'costs', label: 'Costs & bonuses' },
     ],
   },
-  { id: 'group', label: 'Overview', worlds: COMPANY, feature: 'ownCompany', needsFactory: true, isOverview: true },
+  { id: 'group', label: 'Overview', worlds: COMPANY, feature: 'ownCompany', from: 'factory', isOverview: true },
   {
     id: 'factory',
     label: 'Production',
@@ -124,7 +133,7 @@ export const TABS = [
     label: 'Staff',
     worlds: COMPANY,
     feature: 'ownCompany',
-    needsFactory: true,
+    from: 'factory',
     pages: [
       { id: 'people', label: 'Key people' },
       { id: 'plants', label: 'Compare plants' },
@@ -136,7 +145,7 @@ export const TABS = [
     label: 'Subsidiaries',
     worlds: COMPANY,
     feature: 'subsidiaries',
-    needsFactory: true,
+    from: 'factory',
     pages: [
       { id: 'own', label: 'Your companies' },
       { id: 'buy', label: 'Take over' },
@@ -148,7 +157,7 @@ export const TABS = [
     label: 'Materials',
     worlds: COMPANY,
     feature: 'materials',
-    needsFactory: true,
+    from: 'factory',
     pages: [
       { id: 'needs', label: 'What you need' },
       { id: 'mines', label: 'Mines & farms' },

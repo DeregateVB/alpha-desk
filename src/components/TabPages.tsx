@@ -20,7 +20,7 @@ interface TabPagesProps<Tab extends TabId> {
 export function TabPages<Tab extends TabId>(props: TabPagesProps<Tab>) {
   const { tabId, pages, snapshot, navigation, aside } = props
   const { world, pageId, openTab } = navigation
-  const all = getPages(tabId, world)
+  const all = getPages(tabId, world, snapshot.state)
   const open = all.find(({ id }) => id === pageId) ?? all[0]
   if (!open) return null
   return (

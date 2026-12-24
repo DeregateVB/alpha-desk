@@ -10,7 +10,7 @@ export const DISPLAY_POINTS: readonly MapPoint[] = [
   { no: '5.1.2', name: 'Header', is: 'game', text: 'The most important numbers of the open world.' },
   { no: '5.1.3', name: 'Tidy screens', is: 'game', wish: true, text: 'The same style, but far less scrolling. Every screen fits a phone, a small laptop and a large monitor.' },
   { no: '5.1.4', name: 'Pictures', is: 'planned', wish: true, text: 'Made with AI. There is a place for every picture already.' },
-  { no: '5.1.5', name: 'New parts appear one after another', is: 'planned', wish: true, text: 'Instead of all tabs in the first minute, so that nobody is overwhelmed.' },
+  { no: '5.1.5', name: 'New parts appear one after another', is: 'game', wish: true, text: 'A tab comes once you can use it: clients with the second stage, rules after the first trade, your fund with the first office. So nobody is overwhelmed in the first minute.' },
   { no: '5.1.6', name: 'Less scrolling, on every screen', is: 'game', wish: true, text: 'A person fits on one or two screens instead of six. It uses the width of a small laptop or a big monitor, and still works on a phone.' },
   { no: '5.1.7', name: 'Subtabs', is: 'game', wish: true, text: 'Where a tab holds several things. The large tabs of the trading firm and of your company have them.' },
   { no: '5.1.8', name: 'List with details', is: 'game', wish: true, text: 'A short list, and everything about the one you pick beside it. People, clients, small companies, stocks, plants, jobs, subsidiaries and materials have it.' },

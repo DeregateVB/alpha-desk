@@ -1,6 +1,6 @@
 import type { AccountId, AccountState, CashReserve, GameState } from '../types/game'
 import { getAccount } from './accounts'
-import { getSavingsTotal } from './savings'
+import { getHeldGoals, getSavingsTotal } from './savings'
 
 /**
  * Cash that nothing invests by itself: a cushion, and what is on the savings list. Whatever buys on its own, such as traders and
@@ -14,6 +14,8 @@ export interface Investable {
   cushion: number
   /** The same with everything on the savings list. */
   target: number
+  /** What on the list is kept back now. The rest waits until the account can pay for it. */
+  heldGoals: readonly number[]
   /** What is there of it now. */
   kept: number
   /** Cash that may be invested now. */
@@ -44,11 +46,14 @@ export function getInvestable(state: GameState, account: AccountState): Investab
   const total = cash + getInvestedByTraders(state, account.id)
   const cushion = unit === 'percent' ? (total * size) / 100 : size
   const target = cushion + getSavingsTotal(state, account.id)
+  const goals = getHeldGoals(state, account.id, total - cushion)
+  const held = goals.reduce((sum, { cost }) => sum + cost, cushion)
   return {
     cushion,
     target,
-    kept: Math.min(cash, target),
-    cash: Math.max(0, cash - target),
+    heldGoals: goals.map(({ goal }) => goal.id),
+    kept: Math.min(cash, held),
+    cash: Math.max(0, cash - held),
     targetPercent: total > 0 ? Math.min(100, (cushion / total) * 100) : 0,
   }
 }

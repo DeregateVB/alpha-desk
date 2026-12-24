@@ -32,6 +32,7 @@ export const FEATURES = {
   fieldKnowledge: { name: 'Knowledge of industries', whenOff: 'Nobody gets to know an industry, and what they know does nothing.' },
   clients: { name: 'Clients', whenOff: 'No new clients ask for a trader, and running jobs pause.' },
   ownCompany: { name: 'My company', whenOff: 'No company can be founded, and an own one stands still.' },
+  breaks: { name: 'Breaks', whenOff: 'People work until they burn out, unless you send them to rest.' },
   road: { name: 'Road for beginners', whenOff: 'Nobody shows new players a next goal.' },
   startup: { name: 'Start in a garage', whenOff: 'A company starts with a loan and a permit for its first site. A garage stands still.' },
   bigOrders: { name: 'Big orders', whenOff: 'No plant takes big orders or runs an extra shift. Running ones wait.' },

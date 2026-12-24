@@ -41,6 +41,8 @@ export interface SavingsView {
     canBuy: boolean
     /** Why it has to wait although the money is there, or null. */
     problem: string | null
+    /** False while traders still work with the money, because the firm cannot pay for it yet. */
+    isHeld: boolean
   })[]
   cushion: RuleField
   /** The whole list and the cushion. */
@@ -58,7 +60,7 @@ export const getSavingsAccount = (state: GameState, world: WorldId): AccountId |
 export function getSavingsView(state: GameState, world: WorldId): SavingsView | null {
   const account = getAccount(state, getSavingsAccount(state, world) ?? '')
   if (!account) return null
-  const { target, kept, cash: free, cushion } = getInvestable(state, account)
+  const { target, kept, cash: free, cushion, heldGoals } = getInvestable(state, account)
   const goals = getGoals(state, account.id, account.cash - cushion)
   return {
     accountId: account.id,
@@ -71,6 +73,7 @@ export function getSavingsView(state: GameState, world: WorldId): SavingsView | 
         isLast: i === goals.length - 1,
         canBuy: isPaid && problem === null,
         problem,
+        isHeld: heldGoals.includes(entry.goal.id),
       }
     }),
     cushion: { label: 'Always keep', value: Math.round(cushion), unit: 'money', min: 0, max: 1_000_000_000, step: SAVINGS_WORLDS[world].step },

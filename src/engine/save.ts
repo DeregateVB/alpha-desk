@@ -188,7 +188,7 @@ import { getUsualSpending, LEADER_ROLE } from './regions'
 import { saveStorage } from './saveStorage'
 import { readLine } from './skillLines'
 import { cleanPlan, getSkillTree, getUsualPlan } from './skillTree'
-import { createStaffMember, isValidAssignment } from './staffMember'
+import { createStaffMember, getBreakError, isValidAssignment } from './staffMember'
 import { createInitialState, SAVE_VERSION } from './state'
 import { createWorkers } from './workforce'
 import { getAccountWorth } from './worth'
@@ -404,10 +404,11 @@ function getCandidate(saved: RawRecord): StaffCandidate | null {
 }
 
 function hydrateMandate(raw: unknown, usualShare: number): StaffMandate {
-  const { budgetShare, stretch } = toRecord(raw)
+  const { budgetShare, stretch, breakAt } = toRecord(raw)
   return {
     budgetShare: toShare(budgetShare, usualShare),
     ...(typeof stretch === 'boolean' && { stretch }),
+    ...(typeof breakAt === 'number' && !getBreakError(breakAt) && { breakAt }),
   }
 }
 
@@ -485,6 +486,7 @@ function hydrateStaff(raw: unknown, accounts: Accounts, market: Market): StaffMe
       burnout: toShare(saved.burnout, 0),
       resting: saved.resting === true,
       burnedOut: saved.burnedOut === true,
+      onBreak: saved.onBreak === true || undefined,
       assignment: isValidAssignment(saved.assignment, market) ? saved.assignment : fresh.assignment,
       mandate: hydrateMandate(saved.mandate, fresh.mandate.budgetShare),
       record: {
@@ -2030,6 +2032,7 @@ function hydrate(save: RawRecord): GameState {
     staff,
     recruits: hydrateRecruits(save.recruits, tick, toNumber(save.rngState, defaults.rngState)),
     skillPlans: hydrateSkillPlans(save.skillPlans),
+    breakAt: typeof save.breakAt === 'number' && !getBreakError(save.breakAt) ? save.breakAt : undefined,
     newLearnAlone: save.newLearnAlone === true,
     rescue: isRecord(save.rescue) ? { owed: toNumber(save.rescue.owed, 0, 0) } : null,
     fund: hydrateFund(save.fund, { tick, accounts, assets, companies, goods, listings, stakes }),

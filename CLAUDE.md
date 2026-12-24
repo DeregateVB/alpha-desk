@@ -271,7 +271,7 @@ Peter's rule: big prices are nice numbers from one calculation, so that all of t
 - The header shows the numbers of the open world, from `STATS` in `TopHud.tsx`. Never show money of one world in the other.
 - A tab of every world gets `world` and shows only what belongs to it, such as the news without the firm's analysts.
 - The briefing speaks about the open world, by `world` on `FIGURES` and `HIGHLIGHT_KINDS`. The number on the button of the other world counts what waits there.
-- `needsFactory` hides a tab until the player's company has its first hall, so that beginners see only what they can use.
+- `from` hides a tab or subtab until the player can use it, so that beginners see only that. `REVEALS` in `worlds.ts` says when each appears, and nothing else asks. It should not vanish while the player has some of it. Cards, needs and the road leave out what is not there.
 - A third world is one entry in `WORLDS` and one in `STATS`.
 
 **Overview.** The first tab of each world (`isOverview`) shows what needs the player, the briefing, the savings list and a card for each part of the world.
@@ -310,6 +310,7 @@ Peter's rule: big prices are nice numbers from one calculation, so that all of t
 
 - Peter's rule: the player never adds up sums from several tabs. A share of the cash is a limit and never a target, and several of them together must leave the player what they save for.
 - `state.savings` holds one list per account, so the frame in `savings.ts` knows no world. `getInvestable` keeps back the cushion (`account.reserve`) and everything on the list. Whoever spends without asking reads `getSpendable` or `getInvestable`, never `account.cash`. Then they take their share of that, one after the other.
+- Traders earn the money for the list with the money that is there. So for an account with traders, a thing only counts once its cash and shares can pay for it (`getHeldGoals`). Before this, saving for the first office stopped all trades of a new firm for good.
 - Workers, wages and other running costs may use the savings, and so may the player. Otherwise a long list would stop the factory.
 - A goal is a kind with a few arguments, such as a site and a number of lines. Its price is never saved. `GOAL_KINDS` says what it is and costs today, and null once it is done, so it leaves the list by itself. `GOAL_ACTIONS` in `actions.ts` buys it with the normal action.
 - `<SaveFor>` next to a button that buys puts it on the list. `runSavings` buys what the player ticked, in the order of the list.
@@ -387,7 +388,7 @@ Every company runs on the same model: the player's own, a subsidiary, a supplier
 - Peter's rule: people are made up anew in every game. `getHelpers` makes them from `state.seed`, which never changes in a game, and a number. Use `seed` for whoever else is made up that way. One of the first is always decent, and the game does not say so.
 - In the hall they wait as talents (`createTalent`), the most skilled for the job of the manager. The name of the company gives its brand a head start (`getNameHeadStart`).
 - Amounts are per minute, because no yearly amount makes sense for a garage.
-- Tabs with `needsFactory` stay away until the first hall.
+- Tabs `from` the `factory` on stay away until the first hall.
 - The `garage` scenario checks that it takes about an hour, less with a plan, and that the factory after it earns money. `foundCompany` still starts a factory at once, for the balance tool, the tests, and while the feature is off.
 - To remove it, delete the four files, `src/data/startup.ts`, `Startup.tsx`, its part of `Founding.tsx`, the slice, the stage, the actions, the scenario with `startupPlayers.ts`, the feature, the four topics, the journal kind and what the compiler then finds.
 - Not built yet: letting a helper go, regular customers, things of the workshop on the savings list (`GOAL_KINDS`), and born perks that count in the workshop.
@@ -735,7 +736,7 @@ A bonus for a system that is not in the game yet is marked `dormant` in `BONUS_I
 - An analyst raises the skill of traders on the assets both cover. Each asset uses only its best analyst. They get that part of the result when the trade is closed.
 - `mandate` holds the limits that the player sets for a person. New limits go there.
 - A small team burns out slowly (`closeTeamModifiers`), from `ALONE_BURNOUT` for one person to the normal speed at `CLOSE_TEAM_SIZE`.
-- At full burnout a person rests by force and returns alone. `resting` is the player's own switch.
+- People go for a break by themselves at `mandate.breakAt` and return alone (`onBreak`). So resting people is no chore, and when to do it is something to tune. The `breaks` scenario compares the times. At full burnout they rest by force, for longer. `resting` is the player's own switch. To remove breaks, delete both fields, `getBreakAt`, `setBreakAt`, the feature, the topic, the field on the card and the scenario.
 - Salaries take accrued dividends before anything else does. Unpaid costs are a debt that lowers morale, and are settled first.
 - The office's `staffSlots` caps hiring. A team can be larger than that only in a save from before offices. Nobody is fired, but hiring waits for room.
 

@@ -171,7 +171,7 @@ import { getMaxStake } from './scouting'
 import { forkRng } from './rng'
 import { findStake, getStakeSaleValue } from './stakes'
 import { canTeach, cleanLessons, getTeaching } from './experience'
-import { createStaffMember, isValidAssignment } from './staffMember'
+import { createStaffMember, getBreakError, isValidAssignment } from './staffMember'
 import { createInitialState } from './state'
 import { createLogisticsFirm, getLogisticsFirmPlan } from './logisticsFirm'
 import { createBriefing } from './briefing'
@@ -452,6 +452,18 @@ export function setTraderStretch(state: GameState, staffId: string, stretch: boo
     ...member,
     mandate: { ...member.mandate, stretch },
   }))
+}
+
+/** When someone goes for a break without being asked, or everyone for null. 1: never before they burn out. */
+export function setBreakAt(state: GameState, staffId: string | null, breakAt: number): ActionResult {
+  if (!isFeatureOn('breaks')) return fail(OFF)
+  const error = getBreakError(breakAt)
+  if (error) return fail(error)
+  if (staffId === null) {
+    const staff = state.staff.map((member) => ({ ...member, mandate: { ...member.mandate, breakAt: undefined } }))
+    return ok({ ...state, breakAt, staff })
+  }
+  return updateStaff(state, staffId, (member) => ({ ...member, mandate: { ...member.mandate, breakAt } }))
 }
 
 /** Cash of an account that traders and rules leave alone. */
@@ -1913,7 +1925,7 @@ export function acceptClient(state: GameState, offerId: number, staffId: string)
     accountId,
     assignment: getClientAssignment(offer),
     // The rest of the money stays safe, unless the trader thinks that nothing is too much.
-    mandate: { budgetShare: 1, ...(hasAbility(m, 'overreaches') && { stretch: true }) },
+    mandate: { breakAt: m.mandate.breakAt, budgetShare: 1, ...(hasAbility(m, 'overreaches') && { stretch: true }) },
   }))
 }
 

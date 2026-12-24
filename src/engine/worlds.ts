@@ -1,6 +1,10 @@
-import { TABS, WORLDS, type Destination, type PageDefinition, type PageId, type TabDefinition, type TabId, type WorldId } from '../data/tabs'
+import { TABS, WORLDS, type Destination, type PageDefinition, type PageId, type RevealId, type TabDefinition, type TabId, type WorldId } from '../data/tabs'
+import { OFFICE_TIERS } from '../data/offices'
 import type { GameState } from '../types/game'
+import { hasClients } from './clients'
 import { getMainCompany } from './factory'
+import { canScout } from './scouting'
+import { canDo } from './staffTasks'
 import { isFeatureOn } from './switches'
 import type { FeatureId } from '../data/features'
 
@@ -8,22 +12,33 @@ import type { FeatureId } from '../data/features'
 
 const isShown = (entry: { id: string; feature?: FeatureId }): boolean => !entry.feature || isFeatureOn(entry.feature)
 
+/**
+ * When something appears. It should not go away again while the player has some of it, so each
+ * also asks for what is left behind.
+ */
+const REVEALS: Readonly<Record<RevealId, (state: GameState) => boolean>> = {
+  factory: (state) => getMainCompany(state) !== null,
+  firstTrade: ({ staff, automation }) =>
+    automation.rules.length > 0 || staff.some(({ record }) => record.closedTrades > 0),
+  scout: ({ staff, scouting, stakes }) => staff.some(canScout) || scouting.finds.length + stakes.length > 0,
+  clients: hasClients,
+  firstOffice: (state) => state.fund !== null || state.office.tierId !== OFFICE_TIERS[0].id,
+  seating: ({ staff, office }) => office.seats.length > 0 || staff.some((person) => canDo(person, 'seatPeople')),
+}
+
+const isNeeded = (state: GameState, { from }: Pick<TabDefinition, 'id' | 'from'>): boolean => !from || REVEALS[from](state)
+
 export const getWorlds = () => WORLDS.filter(isShown)
 
 export const isInWorld = (tabId: TabId, worldId: WorldId): boolean =>
   TABS.some(({ id, worlds }) => id === tabId && (worlds as readonly WorldId[]).includes(worldId))
 
 /** Tabs come when they are needed. A garage has no use for subsidiaries. */
-export const getTabs = (worldId: WorldId, state: Pick<GameState, 'companies'>) =>
-  TABS.filter(
-    (tab) =>
-      isShown(tab) &&
-      isInWorld(tab.id, worldId) &&
-      !('needsFactory' in tab && !getMainCompany(state)),
-  )
+export const getTabs = (worldId: WorldId, state: GameState) =>
+  TABS.filter((tab) => isShown(tab) && isInWorld(tab.id, worldId) && isNeeded(state, tab))
 
 /** The tab that a world opens with. */
-export const getHome = (worldId: WorldId, state: Pick<GameState, 'companies'>): TabId =>
+export const getHome = (worldId: WorldId, state: GameState): TabId =>
   getTabs(worldId, state)[0]?.id ?? 'wiki'
 
 export const isOverview = (tabId: TabId): boolean => TABS.some((tab) => tab.id === tabId && 'isOverview' in tab)
@@ -42,16 +57,16 @@ interface Page<Tab extends TabId> extends PageDefinition {
 }
 
 /** The subtabs that a tab has now in this world. None for a tab that is one page. */
-export function getPages<Tab extends TabId>(tabId: Tab, worldId: WorldId): readonly Page<Tab>[] {
+export function getPages<Tab extends TabId>(tabId: Tab, worldId: WorldId, state: GameState): readonly Page<Tab>[] {
   const tab: TabDefinition | undefined = TABS.find(({ id }) => id === tabId)
   const pages = (tab?.pages ?? []) as readonly Page<Tab>[]
-  return pages.filter((page) => isShown(page) && (page.worlds?.includes(worldId) ?? true))
+  return pages.filter((page) => isShown(page) && isNeeded(state, page) && (page.worlds?.includes(worldId) ?? true))
 }
 
 /** Whether the player can go there now. A tab or subtab may be switched off, or not needed yet. */
-export const isPlaceThere = (state: Pick<GameState, 'companies'>, worldId: WorldId, { tab, page }: Destination): boolean =>
+export const isPlaceThere = (state: GameState, worldId: WorldId, { tab, page }: Destination): boolean =>
   getTabs(worldId, state).some(({ id }) => id === tab) &&
-  (page === undefined || getPages(tab, worldId).some(({ id }) => id === page))
+  (page === undefined || getPages(tab, worldId, state).some(({ id }) => id === page))
 
 /** The names of all tabs of all worlds that are there now. */
 export const getTabLabels = (): Partial<Record<TabId, string>> =>
