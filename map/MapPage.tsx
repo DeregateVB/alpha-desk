@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { filterTree, hasFilter, NO_FILTER, type MapFilter } from './filter'
 import { flatten, getParentNo, getTree, POINTS } from './map'
+import { NextList } from './NextList'
 import { PointRow } from './PointRow'
 import { ReviewList } from './ReviewList'
 import { STATE_IDS, STATES } from './states'
@@ -20,7 +21,7 @@ const getPath = (no: string): string[] => {
 
 /** The whole game at one glance. Shows what is in `points/`, and changes nothing. */
 export function MapPage() {
-  const [view, setView] = useState<'map' | 'review'>('map')
+  const [view, setView] = useState<'map' | 'next' | 'review'>('map')
   const [filter, setFilter] = useState<MapFilter>(NO_FILTER)
   const [open, setOpen] = useState<ReadonlySet<string>>(() => new Set(TREE.map(({ no }) => no)))
   const [target, setTarget] = useState(readHash)
@@ -56,8 +57,8 @@ export function MapPage() {
         Everything in the game and every wish for it. A number never changes, so “cross out 2.3.17” is all you have to say.
       </p>
 
-      <div role="group" aria-label="View" className="mt-4 flex gap-2">
-        {([['map', 'Map'], ['review', 'Review: chores and watching']] as const).map(([id, label]) => (
+      <div role="group" aria-label="View" className="mt-4 flex flex-wrap gap-2">
+        {([['map', 'Map'], ['next', 'What comes next'], ['review', 'Review: chores and watching']] as const).map(([id, label]) => (
           <button
             key={id}
             type="button"
@@ -70,9 +71,9 @@ export function MapPage() {
         ))}
       </div>
 
-      {view === 'review' ? (
-        <ReviewList nodes={ALL} />
-      ) : (
+      {view === 'next' && <NextList nodes={ALL} />}
+      {view === 'review' && <ReviewList nodes={ALL} />}
+      {view === 'map' && (
         <>
           <div role="group" aria-label="Show only" className="mt-4 flex flex-wrap gap-2">
             {STATE_IDS.map((id) => {

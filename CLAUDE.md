@@ -922,6 +922,7 @@ Peter's rule: one page shows everything in the game and every wish for it, and i
 - `wish` marks what Peter asked for. Add every new wish on the day it comes, also if nobody builds it yet. Never mark a proposal by Claude as a wish.
 - Words come from the wiki with `topic`, and lists from the registries with `topic`, `group` or `entries`, so they stay true by themselves.
 - `review` says where the player only watches or clicks without a reason, with a suggestion. Delete it once that is fixed.
+- `map/next.ts` is the list of what gets built next, in Peter's order. Delete what is finished, and change it whenever the order changes.
 - `tests/map.test.ts` fails when a feature, tab, topic or group of switches has no point.
 - `src/` never imports from `map/`. Whoever can open the game can also open the map, so think of that before the link is shared.
 - Not built yet: the dev board (5.4.4), which would show the switches and balance results by the same numbers.

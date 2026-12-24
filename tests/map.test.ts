@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { filterTree, NO_FILTER } from '../map/filter'
 import { flatten, getParentNo, getTree, POINTS, RETIRED } from '../map/map'
+import { NEXT_STEPS, PARKED } from '../map/next'
 import { FEATURES } from '../src/data/features'
 import { TABS } from '../src/data/tabs'
 import { SWITCH_GROUPS } from '../src/engine/switchList'
@@ -37,6 +38,11 @@ describe('map of the game', () => {
     const texts = NODES.flatMap(({ text, review }) => [text, review?.why ?? '', review?.fix ?? ''])
     const named = texts.flatMap((text) => text.match(/\d+\.\d+\.\d+/g) ?? [])
     expect(named.filter((no) => !NUMBERS.includes(no))).toEqual([])
+  })
+
+  it('plans only with points that exist', () => {
+    const planned = [...NEXT_STEPS.flatMap(({ points }) => points.map(({ no }) => no)), ...PARKED]
+    expect(planned.filter((no) => !NUMBERS.includes(no))).toEqual([])
   })
 
   it('shows every feature, tab, topic of the wiki and kind of entry in the game', () => {
