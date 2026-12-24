@@ -42,7 +42,7 @@ import { getGroupView } from '../src/engine/subsidiaryView'
 import { canServe } from '../src/engine/clients'
 import { getClientsView } from '../src/engine/clientsView'
 import { getMainCompany } from '../src/engine/factory'
-import { getFactoryView, type FactoryView } from '../src/engine/factoryView'
+import { getFactoryView as createFactoryView, type FactoryView } from '../src/engine/factoryView'
 import { createKeyPerson, getKeyHireCost, isPlantSlot, MANAGER_SLOT } from '../src/engine/keyPeople'
 import { getYearlyWorth, withPerson } from '../src/engine/teamWorth'
 import { getMaterialsView } from '../src/engine/materialsView'
@@ -65,6 +65,17 @@ import type { Player } from './types'
  * player is a list of habits. They use the same actions as a real player, so
  * they cannot do anything that the game does not allow.
  */
+
+const views = new WeakMap<GameState, FactoryView | null>()
+
+/** Each habit looks at the same page, so it is only worked out once per state. */
+function getFactoryView(state: GameState): FactoryView | null {
+  const known = views.get(state)
+  if (known !== undefined) return known
+  const view = createFactoryView(state)
+  views.set(state, view)
+  return view
+}
 
 /** The first habits come first when money is short. */
 export const withHabits =
