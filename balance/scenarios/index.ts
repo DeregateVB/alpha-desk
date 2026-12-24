@@ -11,6 +11,7 @@ import { breaks } from './breaks'
 import { richFirm } from './richFirm'
 import { brands } from './brands'
 import { career } from './career'
+import { ceoTraits } from './ceoTraits'
 import { clients } from './clients'
 import { companyEventChoices, firmEventChoices } from './eventChoices'
 import { events } from './events'
@@ -105,6 +106,7 @@ export const SCENARIOS: readonly Scenario[] = [
   partBranches,
   materialBranches,
   subsidiaries,
+  ceoTraits,
   extraMoney,
   takeovers,
   minesScenario,

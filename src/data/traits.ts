@@ -947,7 +947,7 @@ export const TRAITS: readonly Trait[] = [
     roles: OFFICE,
     name: "Fortuna's favourite",
     description: 'The goddess of luck looks after them. Finds money in every old coat.',
-    modifiers: { momentMult: 3, xpMult: 1.4 },
+    modifiers: { momentMult: 4, xpMult: 1.5, outputMult: 1.2 },
   },
   {
     id: 'eyes-of-athena',
@@ -956,8 +956,9 @@ export const TRAITS: readonly Trait[] = [
     theme: 'blessing',
     roles: ['analyst', 'riskOfficer', 'officeManager', 'hrManager'],
     name: 'Eyes of Athena',
-    description: 'Blessed with wisdom, and followed home by an owl.',
-    modifiers: { outputMult: 1.3, burnoutRateMult: 0.85 },
+    description: 'Blessed with wisdom, and followed home by an owl. Everyone around them stays calm.',
+    modifiers: { outputMult: 1.3, insightMult: 1.6, cleaningMult: 1.2, burnoutRateMult: 0.85 },
+    firmModifiers: { burnoutRateMult: 0.88, moraleOffset: 0.04 },
   },
   {
     id: 'fire-of-hephaestus',
@@ -968,7 +969,7 @@ export const TRAITS: readonly Trait[] = [
     name: 'Fire of Hephaestus',
     description: 'The smith of the gods taught them. Machines hum when they walk by.',
     modifiers: {},
-    factoryModifiers: { workMult: 1.05, growthMult: 1.2, buildTimeMult: 0.8 },
+    factoryModifiers: { workMult: 1.07, growthMult: 1.25, buildTimeMult: 0.8 },
   },
   {
     id: 'crown-of-croesus',
