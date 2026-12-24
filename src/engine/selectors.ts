@@ -476,6 +476,7 @@ export interface PositionView {
 
 export interface TradeView {
   key: string
+  traderId: string
   traderName: string
   actionType: 'buy' | 'sell'
   ticker: string
@@ -656,6 +657,7 @@ export function getStaffTabView(state: GameState): StaffTabView {
     reserve: getReserveView(state, state.accounts.firm),
     trades: state.desk.trades.map((trade) => ({
       key: `${trade.tick}:${trade.traderId}:${trade.actionType}:${trade.assetId}`,
+      traderId: trade.traderId,
       traderName: trade.traderName,
       actionType: trade.actionType,
       ticker: getAssetLabel(state, trade.assetId).ticker,

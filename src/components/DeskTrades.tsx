@@ -1,51 +1,62 @@
 import type { TradeView } from '../engine/selectors'
 import { Contributions } from './Contributions'
 import { formatAgo, formatMoney, formatShares, formatSigned } from './format'
-import { Term } from './Term'
 import { TradeStory } from './TradeStory'
 
-const HEAD = 'px-3 py-2 font-normal'
-const CELL = 'px-3 py-2'
+/** Columns where there is room for them. Otherwise the reason gets a line of its own. */
+const ROW = 'grid-cols-[minmax(0,1fr)_auto_auto] items-baseline gap-x-4 px-3 py-2'
+const COLUMNS = {
+  own: '@2xl:grid-cols-[minmax(8rem,11rem)_minmax(0,1fr)_6.5rem_6.5rem_5.5rem]',
+  all: '@2xl:grid-cols-[8rem_minmax(8rem,11rem)_minmax(0,1fr)_6.5rem_6.5rem_5.5rem]',
+}
 
-/** What the traders did lately, and why. */
-export function DeskTrades({ trades }: { trades: readonly TradeView[] }) {
-  if (trades.length === 0) return null
+interface DeskTradesProps {
+  trades: readonly TradeView[]
+  /** For the trades of a whole team. */
+  showTrader?: boolean
+}
+
+/** What traders did lately, and why. */
+export function DeskTrades({ trades, showTrader = false }: DeskTradesProps) {
+  if (trades.length === 0) return <p className="text-xs text-muted">No trades yet.</p>
+  const row = `${ROW} ${showTrader ? COLUMNS.all : COLUMNS.own}`
   return (
-    <section aria-labelledby="trades-heading">
-      <h2 id="trades-heading" className="mb-2 text-sm font-semibold"><Term id="desk">Latest trades of your team</Term></h2>
-      <div className="max-h-80 overflow-auto rounded border border-line bg-panel">
-        <table className="w-full min-w-[640px] text-xs tabular-nums">
-          <thead className="sticky top-0 bg-panel text-left text-muted">
-            <tr>
-              <th scope="col" className={HEAD}>Trader</th>
-              <th scope="col" className={HEAD}>Trade</th>
-              <th scope="col" className={HEAD}><Term id="thoughts">Why</Term></th>
-              <th scope="col" className={`${HEAD} text-right`}>Amount</th>
-              <th scope="col" className={`${HEAD} text-right`}>Result</th>
-              <th scope="col" className={`${HEAD} text-right`}>When</th>
-            </tr>
-          </thead>
-          <tbody>
-            {trades.map((trade) => (
-              <TradeRow key={trade.key} trade={trade} />
-            ))}
-          </tbody>
-        </table>
+    <div className="@container rounded border border-line bg-panel text-xs tabular-nums">
+      <div aria-hidden className="text-muted">
+        <div className={`${row} hidden @2xl:grid`}>
+          {showTrader && <span>Trader</span>}
+          <span>Trade</span>
+          <span>Why</span>
+          <span className="text-right">Amount</span>
+          <span className="text-right">Result</span>
+          <span className="text-right">When</span>
+        </div>
       </div>
-    </section>
+      <ul className="divide-y divide-line">
+        {trades.map((trade) => (
+          <TradeRow key={trade.key} trade={trade} showTrader={showTrader} className={row} />
+        ))}
+      </ul>
+    </div>
   )
 }
 
-function TradeRow({ trade }: { trade: TradeView }) {
+interface TradeRowProps {
+  trade: TradeView
+  showTrader: boolean
+  className: string
+}
+
+function TradeRow({ trade, showTrader, className }: TradeRowProps) {
   const profit = trade.profit === null ? null : formatSigned(trade.profit, formatMoney)
   return (
-    <tr className="border-t border-line align-top">
-      <td className={CELL}>{trade.traderName}</td>
-      <td className={CELL}>
+    <li className={`grid ${className}`}>
+      {showTrader && <span className="@max-2xl:col-span-3 @max-2xl:text-muted">{trade.traderName}</span>}
+      <span>
         {trade.actionType === 'buy' ? 'Bought' : 'Sold'} {formatShares(trade.shares)}{' '}
         <span className="font-semibold">{trade.ticker}</span>
-      </td>
-      <td className={`${CELL} text-muted`}>
+      </span>
+      <div className="min-w-0 text-muted @max-2xl:order-last @max-2xl:col-span-3">
         {trade.story ? (
           <details>
             <summary className="cursor-pointer">{trade.reason}</summary>
@@ -61,10 +72,11 @@ function TradeRow({ trade }: { trade: TradeView }) {
           <span className="block text-amber">Critical trade, {formatMoney(trade.critical)} more</span>
         )}
         <Contributions parts={trade.parts} />
-      </td>
-      <td className={`${CELL} text-right`}>{formatMoney(trade.total)}</td>
-      <td className={`${CELL} text-right ${profit?.className ?? ''}`}>{profit?.text}</td>
-      <td className={`${CELL} text-right whitespace-nowrap`}>{formatAgo(trade.daysAgo)}</td>
-    </tr>
+      </div>
+      {/* Without a result, the money is what counts on a narrow screen. */}
+      <span className={`text-right ${profit ? '@max-2xl:hidden' : ''}`}>{formatMoney(trade.total)}</span>
+      <span className={`text-right ${profit ? profit.className : '@max-2xl:hidden'}`}>{profit?.text}</span>
+      <span className="text-right whitespace-nowrap text-muted">{formatAgo(trade.daysAgo)}</span>
+    </li>
   )
 }

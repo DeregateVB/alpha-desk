@@ -22,7 +22,7 @@ export const WORLDS = [
 
 export type WorldId = (typeof WORLDS)[number]['id']
 
-interface TabDefinition {
+export interface TabDefinition {
   id: string
   label: string
   /** Where it shows up. What belongs to nobody, such as the news, is in every world. */
@@ -31,6 +31,8 @@ interface TabDefinition {
   feature?: FeatureId
   /** Hidden until the player's company has its first factory. */
   needsFactory?: true
+  /** The subtabs in it, in the order of the screen. The first one is where it opens. */
+  pages?: readonly { id: string; label: string }[]
 }
 
 const FIRM = ['firm'] as const
@@ -43,7 +45,17 @@ export const TABS = [
   { id: 'firm', label: 'My Firm', worlds: FIRM },
   { id: 'gems', label: 'Hidden Gems', worlds: FIRM, feature: 'hiddenGems' },
   { id: 'fund', label: 'My Fund', worlds: FIRM, feature: 'hedgeFund' },
-  { id: 'staff', label: 'Staff', worlds: FIRM },
+  {
+    id: 'staff',
+    label: 'Staff',
+    worlds: FIRM,
+    pages: [
+      { id: 'team', label: 'Team' },
+      { id: 'trades', label: 'Trades' },
+      { id: 'hire', label: 'Hire' },
+      { id: 'money', label: 'Money' },
+    ],
+  },
   { id: 'automation', label: 'Automation', worlds: FIRM, feature: 'automation' },
   { id: 'office', label: 'Office & Gear', worlds: FIRM },
   { id: 'factory', label: 'Production', worlds: COMPANY, feature: 'ownCompany' },
@@ -57,3 +69,7 @@ export const TABS = [
 
 /** A section of the game, for whatever sends the player there. */
 export type TabId = (typeof TABS)[number]['id']
+
+/** The subtabs of one tab. */
+export type PageId<Tab extends TabId> =
+  Extract<(typeof TABS)[number], { id: Tab }> extends { pages: readonly { id: infer Page }[] } ? Page : never

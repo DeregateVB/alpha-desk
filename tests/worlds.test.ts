@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { TABS, WORLDS } from '../src/data/tabs'
-import { findWorld, getTabs } from '../src/engine/worlds'
+import { findWorld, getPages, getTabs } from '../src/engine/worlds'
 import { withCompany } from './helpers'
 
 const state = withCompany()
@@ -23,5 +23,14 @@ describe('the two worlds', () => {
     expect(findWorld('news', 'company')).toBe('company')
     expect(findWorld('news', 'firm')).toBe('firm')
     expect(findWorld('factory', 'firm')).toBe('company')
+  })
+
+  it('have subtabs with ids of their own', () => {
+    expect(getPages('staff').length).toBeGreaterThan(1)
+    expect(getPages('wiki')).toEqual([])
+    for (const { id } of TABS) {
+      const pages = getPages(id).map((page: { id: string }) => page.id)
+      expect(new Set(pages).size).toBe(pages.length)
+    }
   })
 })

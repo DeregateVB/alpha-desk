@@ -1,4 +1,4 @@
-import { TABS, WORLDS, type TabId, type WorldId } from '../data/tabs'
+import { TABS, WORLDS, type PageId, type TabDefinition, type TabId, type WorldId } from '../data/tabs'
 import type { GameState } from '../types/game'
 import { getMainCompany } from './factory'
 import { isFeatureOn } from './switches'
@@ -23,6 +23,17 @@ export const getTabs = (worldId: WorldId, state: Pick<GameState, 'companies'>) =
   )
 
 export const getTabLabel = (tabId: TabId): string => TABS.find(({ id }) => id === tabId)?.label ?? tabId
+
+interface Page<Tab extends TabId> {
+  id: PageId<Tab>
+  label: string
+}
+
+/** The subtabs of a tab. None for a tab that is one page. */
+export function getPages<Tab extends TabId>(tabId: Tab): readonly Page<Tab>[] {
+  const tab: TabDefinition | undefined = TABS.find(({ id }) => id === tabId)
+  return (tab?.pages ?? []) as readonly Page<Tab>[]
+}
 
 /** The names of all tabs of all worlds that are there now. */
 export const getTabLabels = (): Partial<Record<TabId, string>> =>

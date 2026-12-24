@@ -253,6 +253,17 @@ Peter's rule: the whole game has one rhythm, and a new feature must not mean tun
 - `needsFactory` hides a tab until the player's company has its first hall, so that beginners see only what they can use.
 - A third world is one entry in `WORLDS` and one in `STATS`.
 
+**Layout.** Peter's rule: nobody should scroll through a whole tab to find something, and every screen has to work on a phone, a small laptop (1280 x 720) and a large monitor.
+
+- A tab with more than about one screen has `pages` in `TABS`, its subtabs, but only where a player would look for them apart. The tab gets `navigation` and shows the open one, as `PAGES` in `StaffTab.tsx` does. `openTab(id, { page, picked })` sends the player to the exact place.
+- `TabStrip` is every row of tabs, on each level (`look`). `waiting` is the small number for what needs the player.
+- `ListDetail` is a short list with the details beside it. A phone shows one of the two, with a way back. The row holds the numbers that people compare.
+- A person is one card with `PARTS` in `StaffCard.tsx`. A new part is one entry there. On a wide screen (`WIDE_SCREEN` in `layout.ts`) the trades move into a third column.
+- Inside a card, use container queries such as `@3xl:`, because the same card is narrow on a phone and wide on a monitor.
+- `Open...` components, such as `OpenSkillTree`, are for a page of their own, and the ones without it fold up inside a card that has much else.
+- `--header-height` is what the header covers. Use it for anything that stays in view below it.
+- `Menu` holds the rarely used buttons of the header. A large monitor shows them all.
+
 ## Accounts
 
 - `state.accounts` holds separate pots of money. `firm` is the trading firm and always exists. The hedge fund (`FUND_ID`) and a factory company are entries made with `createAccount`.

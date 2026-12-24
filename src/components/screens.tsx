@@ -18,6 +18,14 @@ import { SubsidiariesTab } from './SubsidiariesTab'
 import { TeamTab } from './TeamTab'
 import { WikiTab } from './WikiTab'
 
+/** Where in a tab to go. */
+export interface Place {
+  /** A subtab. Without it, the one that was open last. */
+  page?: string
+  /** Who or what to show there. Needs `page`. Null: the list. */
+  picked?: string | null
+}
+
 /** What a tab may do outside itself. */
 export interface Navigation {
   /** The one that is open. A tab of every world shows only what belongs to it. */
@@ -30,7 +38,12 @@ export interface Navigation {
   topicId: TopicId | null
   openTopic: (id: TopicId) => void
   /** Also changes the world if the tab is in the other one. */
-  openTab: (id: TabId) => void
+  openTab: (id: TabId, place?: Place) => void
+  /** The open subtab. Null for a tab without any. */
+  pageId: string | null
+  /** Who or what is picked in the list of this page. */
+  pickedId: string | null
+  pick: (id: string | null) => void
 }
 
 /** What each tab of `data/tabs.ts` shows. */
@@ -39,7 +52,7 @@ export const SCREENS: Record<TabId, (snapshot: GameSnapshot, navigation: Navigat
   firm: (snapshot) => <FirmTab snapshot={snapshot} />,
   gems: (snapshot) => <GemsTab snapshot={snapshot} />,
   fund: (snapshot) => <FundTab snapshot={snapshot} />,
-  staff: (snapshot) => <StaffTab snapshot={snapshot} />,
+  staff: (snapshot, navigation) => <StaffTab snapshot={snapshot} navigation={navigation} />,
   automation: (snapshot) => <AutomationTab snapshot={snapshot} />,
   office: (snapshot) => <OfficeTab snapshot={snapshot} />,
   factory: (snapshot, { openCompany }) => <FactoryTab snapshot={snapshot} onOpenCompany={openCompany} />,

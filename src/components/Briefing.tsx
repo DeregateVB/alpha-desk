@@ -8,19 +8,21 @@ import { formatDays, formatPercent, formatRate, formatSigned, formatWholeMoney }
 import { NewsTone } from './NewsTone'
 import { Term } from './Term'
 
-const BUTTON = 'rounded border border-line px-3 py-1.5 hover:bg-raised'
+const BUTTON = 'rounded border border-line px-3 py-1 hover:bg-raised'
 const HEADING = 'mb-2 text-xs text-muted'
 
 interface Props {
   snapshot: GameSnapshot
   world: WorldId
+  /** One line at first, where the player came for something else. */
+  startsFolded: boolean
   onOpenTab: (id: TabId) => void
   onOpenWorld: (id: WorldId) => void
 }
 
 /** The report for a player who comes back. It folds up when it sends the player to a tab. */
-export function Briefing({ snapshot, world, onOpenTab, onOpenWorld }: Props) {
-  const [isFolded, setFolded] = useState(false)
+export function Briefing({ snapshot, world, startsFolded, onOpenTab, onOpenWorld }: Props) {
+  const [isFolded, setFolded] = useState(startsFolded)
   const view = getBriefingView(snapshot.state, world)
   if (!view) return null
 
@@ -29,7 +31,7 @@ export function Briefing({ snapshot, world, onOpenTab, onOpenWorld }: Props) {
     gameStore.dispatch(closeBriefing)
   }
   return (
-    <section aria-label="Briefing" className="mb-3 rounded border border-line bg-panel p-4 text-sm">
+    <section aria-label="Briefing" className={`mb-3 rounded border border-line bg-panel px-4 ${isFolded ? 'py-1 text-xs' : 'py-4 text-sm'}`}>
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
         <h2 className="font-semibold text-amber"><Term id="briefing">Briefing</Term></h2>
         <p className="grow text-muted tabular-nums">

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { AfkPanel } from './components/AfkPanel'
 import { Briefing } from './components/Briefing'
 import { DevSwitches } from './components/DevSwitches'
@@ -10,12 +10,14 @@ import { JustHappened } from './components/JustHappened'
 import { NewsTicker } from './components/NewsTicker'
 import { RescueBanner } from './components/RescueBanner'
 import { SavingsList } from './components/SavingsList'
-import { SCREENS } from './components/screens'
+import { PAGE_WIDTH } from './components/layout'
+import { SCREENS, type Place } from './components/screens'
+import { TabStrip } from './components/TabStrip'
 import { TopHud } from './components/TopHud'
 import { WORLDS, type TabId, type WorldId } from './data/tabs'
 import { getAfkView } from './engine/afk'
 import { isDevMode } from './engine/devMode'
-import { findWorld, getTabs, getWorlds } from './engine/worlds'
+import { findWorld, getPages, getTabs, getWorlds } from './engine/worlds'
 import type { TopicId } from './help'
 import { useGame } from './hooks/useGame'
 
@@ -24,6 +26,10 @@ export function App() {
   const [wantedWorld, setWorld] = useState<WorldId>(WORLDS[0].id)
   /** The tab that was open last in each world. */
   const [lastTabs, setLastTabs] = useState<Partial<Record<WorldId, TabId>>>({})
+  /** The subtab that was open last in each tab. */
+  const [lastPages, setLastPages] = useState<Partial<Record<TabId, string>>>({})
+  /** Who or what was picked last, by tab and subtab. */
+  const [picks, setPicks] = useState<Readonly<Record<string, string | null>>>({})
   const [topicId, setTopicId] = useState<TopicId | null>(null)
   const [companyId, setCompanyId] = useState<string | null>(null)
 
@@ -32,10 +38,18 @@ export function App() {
   const tabs = getTabs(world, snapshot.state)
   const active = tabs.find(({ id }) => id === lastTabs[world]) ?? tabs[0]
 
-  const openTab = (id: TabId) => {
+  const isHome = active?.id === tabs[0]?.id
+  const pages: readonly { id: string }[] = active ? getPages(active.id) : []
+  const pageId = pages.find(({ id }) => id === lastPages[active?.id ?? 'wiki'])?.id ?? pages[0]?.id ?? null
+  const pickKey = `${active?.id}/${pageId}`
+  const pickedId = picks[pickKey] ?? null
+
+  const openTab = (id: TabId, { page, picked }: Place = {}) => {
     const target = findWorld(id, world)
     setWorld(target)
     setLastTabs((last) => ({ ...last, [target]: id }))
+    if (page !== undefined) setLastPages((last) => ({ ...last, [id]: page }))
+    if (picked !== undefined) setPicks((last) => ({ ...last, [`${id}/${page}`]: picked }))
   }
   const openCompany = (id: string | null) => {
     setCompanyId(id)
@@ -45,6 +59,8 @@ export function App() {
     setTopicId(id)
     openTab('wiki')
   }
+  const place = `${pickKey}/${pickedId}/${companyId}/${topicId}`
+  const main = useScrollToTop(place, pickedId !== null)
   const hud = { snapshot, worlds, world, onOpenWorld: setWorld }
 
   const afk = getAfkView(snapshot.state)
@@ -60,8 +76,13 @@ export function App() {
 
   return (
     <>
-      <TopHud {...hud} onOpenWiki={() => openTab('wiki')} />
-      <div className="mx-auto max-w-7xl px-4 pb-10">
+      <div ref={watchHeader} className="sticky top-0 z-10 bg-ink">
+        <TopHud {...hud} onOpenWiki={() => openTab('wiki')} />
+        <div className={`mx-auto px-4 ${PAGE_WIDTH}`}>
+          <TabStrip label="Sections" look="main" tabs={tabs} open={active?.id} onOpen={(id) => openTab(id)} />
+        </div>
+      </div>
+      <div className={`mx-auto px-4 pb-10 ${PAGE_WIDTH}`}>
         <NewsTicker snapshot={snapshot} onOpen={() => openTab('news')} />
         <JustHappened snapshot={snapshot} world={world} onOpenTab={openTab} />
         <EventDecision snapshot={snapshot} world={world} />
@@ -73,30 +94,56 @@ export function App() {
             <FirstHire snapshot={snapshot} />
           </>
         )}
-        <Briefing snapshot={snapshot} world={world} onOpenTab={openTab} onOpenWorld={setWorld} />
-        <nav aria-label="Sections" className="mb-5 flex overflow-x-auto border-b border-line">
-          {tabs.map(({ id, label }) => (
-            <button
-              key={id}
-              type="button"
-              aria-current={id === active?.id ? 'page' : undefined}
-              onClick={() => openTab(id)}
-              className={`border-b-2 px-4 py-3 text-sm whitespace-nowrap -outline-offset-2 ${
-                id === active?.id
-                  ? 'border-amber text-text'
-                  : 'border-transparent text-muted hover:text-text'
-              }`}
-            >
-              {label}
-            </button>
-          ))}
-        </nav>
-        <main>
-          {active && SCREENS[active.id](snapshot, { world, companyId, openCompany, topicId, openTopic, openTab })}
+        <Briefing
+          key={isHome ? 'home' : 'elsewhere'}
+          snapshot={snapshot}
+          world={world}
+          startsFolded={!isHome}
+          onOpenTab={openTab}
+          onOpenWorld={setWorld}
+        />
+        <main ref={main} className="scroll-mt-[calc(var(--header-height)+1rem)] pt-2">
+          {active &&
+            SCREENS[active.id](snapshot, {
+              world,
+              companyId,
+              openCompany,
+              topicId,
+              openTopic,
+              openTab,
+              pageId,
+              pickedId,
+              pick: (id) => setPicks((last) => ({ ...last, [pickKey]: id })),
+            })}
         </main>
         {isDevMode() && <DevSwitches />}
       </div>
       <HintLayer onOpenTopic={openTopic} />
     </>
   )
+}
+
+/** In pixels. Anything higher up is behind the header. */
+const HIDDEN_ABOVE = 90
+
+/** Another page starts at its top, also if the player was far down on the last one. */
+function useScrollToTop(place: string, isPicked: boolean) {
+  const main = useRef<HTMLElement>(null)
+  useLayoutEffect(() => {
+    const box = main.current
+    if (!box) return
+    // On a phone, what was picked takes the place of the list.
+    const fillsScreen = isPicked && !window.matchMedia('(min-width: 48rem)').matches
+    if (fillsScreen || box.getBoundingClientRect().top < HIDDEN_ABOVE) box.scrollIntoView()
+  }, [place])
+  return main
+}
+
+/** Tells the style sheet how much the header covers, for what stays in view below it. */
+function watchHeader(box: HTMLDivElement) {
+  const observer = new ResizeObserver(() =>
+    document.documentElement.style.setProperty('--header-height', `${box.offsetHeight}px`),
+  )
+  observer.observe(box)
+  return () => observer.disconnect()
 }

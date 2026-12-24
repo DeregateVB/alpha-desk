@@ -10,24 +10,50 @@ interface PersonalItemsProps {
   onToggle: (itemId: string) => void
 }
 
-export function PersonalItems({ name, view, onToggle }: PersonalItemsProps) {
+/** The items in a box that folds, for a card with much else on it. */
+export function PersonalItems(props: PersonalItemsProps) {
+  const { view } = props
   if (view.items.length === 0) return null
-  const isFull = view.inUse.length >= view.slots
   return (
     <details className="text-xs">
       <summary className="cursor-pointer rounded py-1 hover:bg-raised" {...topicHint('items')}>
         <span className="font-semibold">Personal items</span>{' '}
-        <span className="text-muted">
-          {view.inUse.length} of {view.slots} in use
-          {view.nextSlotLevel !== null && `, one more at level ${view.nextSlotLevel}`}
-        </span>
+        <Slots view={view} />
       </summary>
-      <ul className="mt-2 divide-y divide-line rounded border border-line px-3">
+      <div className="mt-2"><ItemList {...props} /></div>
+    </details>
+  )
+}
+
+/** All items at once, for a page of its own. */
+export function OpenPersonalItems(props: PersonalItemsProps) {
+  return (
+    <div className="flex flex-col gap-3 text-xs">
+      <p><Slots view={props.view} /></p>
+      <ItemList {...props} />
+    </div>
+  )
+}
+
+function Slots({ view: { inUse, slots, nextSlotLevel } }: { view: ItemsView }) {
+  return (
+    <span className="text-muted">
+      {inUse.length} of {slots} in use
+      {nextSlotLevel !== null && `, one more at level ${nextSlotLevel}`}
+    </span>
+  )
+}
+
+function ItemList({ name, view, onToggle }: PersonalItemsProps) {
+  const isFull = view.inUse.length >= view.slots
+  return (
+    <div className="@container">
+      <ul className="grid gap-x-8 rounded border border-line px-3 @3xl:grid-cols-2">
         {view.items.map((item) => (
           <Item key={item.id} name={name} item={item} isFull={isFull} onToggle={onToggle} />
         ))}
       </ul>
-    </details>
+    </div>
   )
 }
 
@@ -39,7 +65,7 @@ interface ItemProps extends Pick<PersonalItemsProps, 'name' | 'onToggle'> {
 function Item({ name, item, isFull, onToggle }: ItemProps) {
   const inUse = item.status === 'inUse'
   return (
-    <li className="flex items-start justify-between gap-3 py-2">
+    <li className="flex items-start justify-between gap-3 border-b border-line py-2">
       <div className={`border-l-2 pl-3 ${RARITY_COLORS[item.rarity]} ${item.status === 'locked' ? 'opacity-70' : ''}`}>
         <div>
           <span className="font-semibold">{item.name}</span>{' '}

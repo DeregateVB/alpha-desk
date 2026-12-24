@@ -1,4 +1,4 @@
-import { useId } from 'react'
+import { useId, type ReactNode } from 'react'
 import {
   fireStaff,
   learnSkill,
@@ -19,33 +19,38 @@ import {
   type StaffStatus,
   type StaffView,
   type TraderDeskView,
+  type TradeView,
 } from '../engine/selectors'
 import { getStatsView } from '../engine/stats'
 import type { LookView } from '../engine/looks'
 import { gameStore } from '../engine/store'
 import { getTopic } from '../help'
+import { useMediaQuery } from '../hooks/useMediaQuery'
 import { AssetOptions } from './AssetOptions'
 import { ConfirmButton } from './ConfirmButton'
 import { Teamwork } from './Contributions'
-import { formatDays, formatMinuteRate, formatMoney, formatPercent, formatSigned } from './format'
+import { DeskTrades } from './DeskTrades'
+import { formatDays, formatMinuteRate, formatMoney, formatPercent, formatSigned, formatWholeMoney } from './format'
 import { hint } from './hints'
 import { Growth } from './Growth'
+import { WIDE_SCREEN } from './layout'
 import { Meter } from './Meter'
 import { NumberField } from './NumberField'
-import { PersonalItems } from './PersonalItems'
+import { OpenPersonalItems } from './PersonalItems'
 import { Potential } from './Potential'
 import { SkillBars } from './SkillBars'
-import { SkillTree } from './SkillTree'
+import { OpenSkillTree } from './SkillTree'
 import { Sprite } from './Sprite'
-import { StatsButton } from './StatsWindow'
+import { Stats } from './StatsWindow'
+import { TabStrip } from './TabStrip'
 import { Term } from './Term'
 import { TradeStory } from './TradeStory'
 import { Traits } from './Traits'
 
-const STATUS: Readonly<Record<StaffStatus, { text: string; className: string }>> = {
-  working: { text: 'Working', className: 'text-up' },
-  resting: { text: 'Resting', className: 'text-muted' },
-  burnedOut: { text: 'Burned out, recovering', className: 'text-down' },
+const STATUS: Readonly<Record<StaffStatus, { text: string; short: string; className: string }>> = {
+  working: { text: 'Working', short: 'Working', className: 'text-up' },
+  resting: { text: 'Resting', short: 'Resting', className: 'text-muted' },
+  burnedOut: { text: 'Burned out, recovering', short: 'Burned out', className: 'text-down' },
 }
 
 const BUTTON = 'rounded border border-line px-3 py-1.5 text-xs hover:bg-raised'
@@ -54,83 +59,238 @@ interface StaffCardProps {
   member: StaffView
   /** What a person can be assigned to. */
   options: readonly AssetOptionGroup[]
+  /** Their own trades, newest first. */
+  trades: readonly TradeView[]
 }
 
-export function StaffCard({ member, options }: StaffCardProps) {
-  const status = STATUS[member.status]
-  return (
-    <li className="flex flex-col gap-4 rounded border border-line bg-panel p-4 text-sm">
-      <div className="flex flex-wrap items-start gap-3">
-        <Sprite id={member.spriteId} state={member.spriteState} size={56} />
-        <div className="min-w-40 flex-1">
-          <h3 className="font-semibold">{member.name}</h3>
-          <div className="text-xs text-muted">
-            <Term id={getTopic(member.role)?.id}>{member.title}</Term>, <Term id="level">level {member.level}</Term>
-            {member.employer && `, works for ${member.employer}`}
-          </div>
-          {member.personalItems.inUse.length > 0 && (
-            <div className="text-xs text-amber">{member.personalItems.inUse.join(', ')}</div>
-          )}
-          <div className={`text-xs ${status.className}`}>{status.text}</div>
-        </div>
-        <div className="flex shrink-0 gap-2">
-          <StatsButton name={member.name} read={(state, more) => getStatsView(state, member.id, more)} className={BUTTON} />
-          <RestToggle member={member} />
-          <FireButton member={member} />
-        </div>
-      </div>
+interface Part {
+  id: string
+  label: string
+  /** Hidden for whoever has nothing there. */
+  isFor?: (member: StaffView) => boolean
+  waiting?: (member: StaffView) => number
+  show: (props: StaffCardProps) => ReactNode
+}
 
-      <Traits traits={member.traits} />
-
-      {member.focus && <Focus member={member} focus={member.focus} options={options} />}
-      {member.postReport.length > 0 && (
-        <ul className="flex flex-col gap-1 text-xs">
-          {member.postReport.map((line) => (
-            <li key={line}>{line}</li>
-          ))}
-        </ul>
-      )}
-      {member.desk && <TraderDesk member={member} desk={member.desk} />}
-      <Results member={member} />
-      <Teamwork links={member.teamwork} />
-
-      <div className="flex flex-col gap-1.5">
-        <Meter
-          label="XP"
-          help="level"
-          share={member.xpShare ?? 1}
-          text={member.xpShare === null ? 'Max' : undefined}
-        />
-        <Meter label="Morale" help="morale" share={member.morale} tone="up" />
-        <Meter label="Burnout" help="burnout" share={member.burnout} tone={member.burnoutWarning ? 'down' : 'muted'} />
-      </div>
-      <Growth
-        name={member.name}
-        view={member.growth}
-        onTeach={(id) => gameStore.dispatch((s) => setStudent(s, member.id, id))}
-      />
-      <div>
-        <SkillBars skills={member.skills} />
-        <Potential guess={member.potential} />
-      </div>
-      <SkillTree
-        name={member.name}
-        tree={member.skillTree}
-        stats={(state, more) => getStatsView(state, member.id, more)}
-        onLearn={(id, step) => gameStore.dispatch((s) => learnSkill(s, member.id, id, step))}
-        onReset={(id) => gameStore.dispatch((s) => resetSkillBranch(s, member.id, id))}
-        onPlan={(plan) => gameStore.dispatch((s) => setSkillPlan(s, member.id, plan))}
-        forAll={{
-          label: `Use for all ${member.roleName}`,
-          onPlan: (plan) => gameStore.dispatch((s) => setRoleSkillPlan(s, member.role, plan)),
-        }}
-      />
-      <PersonalItems
+/** Everything about one person, in parts that each fit on a screen. A new part is one entry. */
+const PARTS = [
+  { id: 'work', label: 'Work', show: (props) => <Work {...props} /> },
+  {
+    id: 'trades',
+    label: 'Trades',
+    isFor: ({ desk }) => desk !== null,
+    show: (props) => <Trades {...props} />,
+  },
+  {
+    id: 'skills',
+    label: 'Skill tree',
+    isFor: ({ skillTree }) => skillTree.branches.length > 0,
+    waiting: ({ skillTree }) => skillTree.pointsFree,
+    show: ({ member }) => <Skills member={member} />,
+  },
+  { id: 'person', label: 'Person', show: ({ member }) => <Person member={member} /> },
+  {
+    id: 'items',
+    label: 'Items',
+    isFor: ({ personalItems }) => personalItems.items.length > 0,
+    show: ({ member }) => (
+      <OpenPersonalItems
         name={member.name}
         view={member.personalItems}
         onToggle={(id) => gameStore.dispatch((s) => toggleItem(s, member.id, id))}
       />
-    </li>
+    ),
+  },
+  {
+    id: 'stats',
+    label: 'Stats',
+    show: ({ member }) => <Stats name={member.name} read={(state, more) => getStatsView(state, member.id, more)} />,
+  },
+] as const satisfies readonly Part[]
+
+export type StaffPartId = (typeof PARTS)[number]['id']
+
+interface OpenPart {
+  partId: StaffPartId
+  onOpenPart: (id: StaffPartId) => void
+}
+
+export function StaffCard({ partId, onOpenPart, ...props }: StaffCardProps & OpenPart) {
+  const { member } = props
+  // A large monitor always shows the trades beside the rest.
+  const hasColumn = useMediaQuery(WIDE_SCREEN) && member.desk !== null
+  const parts = PARTS.filter(
+    (part: Part) => (part.isFor?.(member) ?? true) && !(hasColumn && part.id === 'trades'),
+  )
+  const open = parts.find(({ id }) => id === partId) ?? parts[0]
+  return (
+    <div className={hasColumn ? 'grid grid-cols-[minmax(0,1fr)_26rem] items-start gap-4' : ''}>
+      <article aria-label={member.name} className="rounded border border-line bg-panel text-sm">
+        <Header member={member} />
+        <TabStrip
+          label={`About ${member.name}`}
+          look="part"
+          tabs={parts.map((part: Part & { id: StaffPartId }) => ({
+            id: part.id,
+            label: part.label,
+            waiting: part.waiting?.(member),
+          }))}
+          open={open?.id}
+          onOpen={onOpenPart}
+        />
+        {/* A new person starts with every box closed. */}
+        <div key={member.id} className="p-4">{open?.show(props)}</div>
+      </article>
+      {hasColumn && (
+        <aside aria-label={`Trades of ${member.name}`} className="rounded border border-line bg-panel p-4">
+          <Trades {...props} />
+        </aside>
+      )}
+    </div>
+  )
+}
+
+/** One line about a person, for the list. */
+export function StaffRow({ member }: { member: StaffView }) {
+  const { text, className } = formatSigned(member.contribution, formatWholeMoney)
+  const { pointsFree } = member.skillTree
+  return (
+    <span className="flex items-center gap-3">
+      <Sprite id={member.spriteId} state={member.spriteState} size={32} />
+      <span className="min-w-0 grow">
+        <span className="flex justify-between gap-2">
+          <span className="truncate font-semibold">{member.name}</span>
+          {member.focus && <span className={`shrink-0 tabular-nums ${className}`}>{text}</span>}
+        </span>
+        <span className="flex justify-between gap-2 text-muted">
+          <span className="truncate">{member.title}, {member.level}</span>
+          {member.status !== 'working' ? (
+            <span className={`shrink-0 ${STATUS[member.status].className}`}>{STATUS[member.status].short}</span>
+          ) : (
+            pointsFree > 0 && (
+              <span className="shrink-0 text-amber">{pointsFree} {pointsFree === 1 ? 'point' : 'points'}</span>
+            )
+          )}
+        </span>
+      </span>
+    </span>
+  )
+}
+
+function Header({ member }: { member: StaffView }) {
+  const status = STATUS[member.status]
+  return (
+    <div className="flex flex-wrap items-center gap-3 px-4 pt-3 pb-1">
+      <Sprite id={member.spriteId} state={member.spriteState} size={48} />
+      <div className="min-w-40 flex-1">
+        <h3 className="font-semibold">{member.name}</h3>
+        <div className="text-xs text-muted">
+          <Term id={getTopic(member.role)?.id}>{member.title}</Term>, <Term id="level">level {member.level}</Term>
+          {member.employer && `, works for ${member.employer}`}
+          {', '}<span className={status.className}>{status.text}</span>
+        </div>
+        {member.personalItems.inUse.length > 0 && (
+          <div className="text-xs text-amber">{member.personalItems.inUse.join(', ')}</div>
+        )}
+      </div>
+      <div className="flex shrink-0 gap-2">
+        <RestToggle member={member} />
+        <FireButton member={member} />
+      </div>
+    </div>
+  )
+}
+
+/** What they do now, how it goes, and what the player can set. */
+function Work({ member, options }: StaffCardProps) {
+  return (
+    <div className="@container">
+      <div className="grid items-start gap-x-8 gap-y-4 @3xl:grid-cols-2">
+        <div className="flex flex-col gap-4">
+          {member.desk?.look && <Look look={member.desk.look} />}
+          {member.focus && <Focus member={member} focus={member.focus} options={options} />}
+          {member.postReport.length > 0 && (
+            <ul className="flex flex-col gap-1 text-xs">
+              {member.postReport.map((line) => (
+                <li key={line}>{line}</li>
+              ))}
+            </ul>
+          )}
+          {member.desk && <TraderDesk member={member} desk={member.desk} />}
+        </div>
+        <div className="flex flex-col gap-4">
+          <div className="flex flex-col gap-1.5">
+            <Meter
+              label="XP"
+              help="level"
+              share={member.xpShare ?? 1}
+              text={member.xpShare === null ? 'Max' : undefined}
+            />
+            <Meter label="Morale" help="morale" share={member.morale} tone="up" />
+            <Meter label="Burnout" help="burnout" share={member.burnout} tone={member.burnoutWarning ? 'down' : 'muted'} />
+          </div>
+          <Results member={member} />
+        </div>
+      </div>
+    </div>
+  )
+}
+
+function Trades({ member: { desk }, trades }: StaffCardProps) {
+  if (!desk) return null
+  return (
+    <div className="flex flex-col gap-4 text-xs">
+      <div>
+        <h4 className="mb-2 text-muted">Open trades</h4>
+        <OpenTrades positions={desk.positions} />
+      </div>
+      <div>
+        <h4 className="mb-2 text-muted"><Term id="desk">Latest trades</Term></h4>
+        <DeskTrades trades={trades} />
+      </div>
+    </div>
+  )
+}
+
+function Skills({ member }: { member: StaffView }) {
+  return (
+    <OpenSkillTree
+      name={member.name}
+      tree={member.skillTree}
+      stats={(state, more) => getStatsView(state, member.id, more)}
+      onLearn={(id, step) => gameStore.dispatch((s) => learnSkill(s, member.id, id, step))}
+      onReset={(id) => gameStore.dispatch((s) => resetSkillBranch(s, member.id, id))}
+      onPlan={(plan) => gameStore.dispatch((s) => setSkillPlan(s, member.id, plan))}
+      forAll={{
+        label: `Use for all ${member.roleName}`,
+        onPlan: (plan) => gameStore.dispatch((s) => setRoleSkillPlan(s, member.role, plan)),
+      }}
+    />
+  )
+}
+
+/** What they are like, and how they grow. */
+function Person({ member }: { member: StaffView }) {
+  return (
+    <div className="@container">
+      <div className="grid items-start gap-x-8 gap-y-4 @3xl:grid-cols-2">
+        <div className="flex flex-col gap-4">
+          <div>
+            <SkillBars skills={member.skills} />
+            <Potential guess={member.potential} />
+          </div>
+          <Teamwork links={member.teamwork} />
+        </div>
+        <div className="flex flex-col gap-4">
+          <Traits traits={member.traits} />
+          <Growth
+            name={member.name}
+            view={member.growth}
+            onTeach={(id) => gameStore.dispatch((s) => setStudent(s, member.id, id))}
+          />
+        </div>
+      </div>
+    </div>
   )
 }
 
@@ -166,7 +326,7 @@ function FireButton({ member }: { member: StaffView }) {
 }
 
 /** What they work on is their choice. The player can only say what they would like. */
-function Focus({ member, focus, options }: StaffCardProps & { focus: FocusView }) {
+function Focus({ member, focus, options }: Pick<StaffCardProps, 'member' | 'options'> & { focus: FocusView }) {
   const id = useId()
   const suggest = (key: string) => {
     const wish = findAssetOption(options, key)?.assignment ?? null
@@ -267,28 +427,30 @@ function TraderDesk({ member, desk }: { member: StaffView; desk: TraderDeskView 
           </label>
         )}
       </div>
-      {desk.look && <Look look={desk.look} />}
-      {desk.positions.length > 0 ? (
-        <ul className="flex flex-wrap gap-2 tabular-nums">
-          {desk.positions.map((position) => {
-            const result = formatSigned(position.result, formatMoney)
-            return (
-              <li key={position.assetId} className="rounded border border-line bg-raised px-2 py-1">
-                <details>
-                  <summary className={position.story ? 'cursor-pointer' : 'list-none'}>
-                    <span className="font-semibold">{position.ticker}</span> {formatMoney(position.value)}{' '}
-                    <span className={result.className}>{result.text}</span>
-                  </summary>
-                  {position.story && <TradeStory story={position.story} />}
-                </details>
-              </li>
-            )
-          })}
-        </ul>
-      ) : (
-        <p className="text-muted">No open trades.</p>
-      )}
     </div>
+  )
+}
+
+/** Shares that they look after. A click tells why they bought them. */
+function OpenTrades({ positions }: Pick<TraderDeskView, 'positions'>) {
+  if (positions.length === 0) return <p className="text-muted">No open trades.</p>
+  return (
+    <ul className="flex flex-wrap gap-2 tabular-nums">
+      {positions.map((position) => {
+        const result = formatSigned(position.result, formatMoney)
+        return (
+          <li key={position.assetId} className="rounded border border-line bg-raised px-2 py-1">
+            <details>
+              <summary className={position.story ? 'cursor-pointer' : 'list-none'}>
+                <span className="font-semibold">{position.ticker}</span> {formatMoney(position.value)}{' '}
+                <span className={result.className}>{result.text}</span>
+              </summary>
+              {position.story && <TradeStory story={position.story} />}
+            </details>
+          </li>
+        )
+      })}
+    </ul>
   )
 }
 
@@ -296,7 +458,7 @@ function TraderDesk({ member, desk }: { member: StaffView; desk: TraderDeskView 
 function Look({ look: { subject, daysLeft } }: { look: LookView }) {
   const left = daysLeft < 1 ? 'any moment' : `in about ${formatDays(Math.ceil(daysLeft))}`
   return (
-    <p className="tabular-nums">
+    <p className="text-xs tabular-nums">
       <Term id="look">Thinks about</Term>{' '}
       {subject ? (
         <>
