@@ -9,6 +9,7 @@ import {
   setDepartmentBudget,
   setDepartmentEffort,
   setKeySkillPlan,
+  toggleKeyItem,
 } from '../engine/actions'
 import type { DepartmentView, FactoryView } from '../engine/factoryView'
 import { MANAGER_SLOT } from '../engine/keyPeople'
@@ -19,6 +20,7 @@ import { ConfirmButton } from './ConfirmButton'
 import { Fact } from './Fact'
 import { formatDays, formatPercent, formatRate, formatSigned, formatWholeMoney, PER } from './format'
 import { Meter } from './Meter'
+import { PersonalItems } from './PersonalItems'
 import { SkillTree } from './SkillTree'
 import { Term } from './Term'
 import { Traits } from './Traits'
@@ -242,7 +244,7 @@ function Work({ person: { work, salaryAnnual } }: { person: KeyPersonView }) {
 }
 
 function Learning({ seat: { slot, siteId }, person }: { seat: SeatView; person: NonNullable<SeatView['person']> }) {
-  const { name, level, progress, traits, skillTree } = person
+  const { name, level, progress, traits, skillTree, personalItems } = person
   return (
     <div className="mt-2 flex flex-col gap-2 border-t border-line pt-3 text-xs">
       <Work person={person} />
@@ -254,6 +256,11 @@ function Learning({ seat: { slot, siteId }, person }: { seat: SeatView; person: 
         onLearn={(id, step) => gameStore.dispatch((s) => learnKeySkill(s, slot, id, siteId, step))}
         onReset={(id) => gameStore.dispatch((s) => resetKeySkillBranch(s, slot, id, siteId))}
         onPlan={(plan) => gameStore.dispatch((s) => setKeySkillPlan(s, slot, plan, siteId))}
+      />
+      <PersonalItems
+        name={name}
+        view={personalItems}
+        onToggle={(id) => gameStore.dispatch((s) => toggleKeyItem(s, slot, id, siteId))}
       />
     </div>
   )

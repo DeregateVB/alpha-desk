@@ -1,3 +1,4 @@
+import { ABILITIES } from '../data/abilities'
 import { CLIENT_TYPES } from '../data/clients'
 import { EQUIPMENT } from '../data/equipment'
 import { EVENTS } from '../data/events'
@@ -60,6 +61,11 @@ export const SWITCH_GROUPS: readonly SwitchGroup[] = [
   { kind: 'perk', label: 'Personal items', entries: PERSONAL_ITEMS },
   { kind: 'perk', label: 'Born perks', entries: TRAITS },
   { kind: 'perk', label: 'Skill steps', entries: SKILL_STEPS },
+  {
+    kind: 'ability',
+    label: 'Special abilities',
+    entries: Object.entries(ABILITIES).map(([id, { name }]) => ({ id, name })),
+  },
   { kind: 'event', label: 'Events', entries: EVENTS },
 ]
 

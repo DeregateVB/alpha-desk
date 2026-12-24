@@ -1,14 +1,7 @@
 import type { TraitsView } from '../engine/selectors'
-import type { TraitRarity } from '../types/game'
 import { BonusList } from './BonusList'
+import { RARITY_COLORS } from './rarityColors'
 import { Term } from './Term'
-
-const COLORS: Readonly<Record<TraitRarity, string>> = {
-  flaw: 'border-line text-down',
-  common: 'border-line',
-  rare: 'border-up text-up',
-  legendary: 'border-amber text-amber',
-}
 
 /** The perks that a person was born with, as far as the player knows them. */
 export function Traits({ traits: { traits, known, opinion } }: { traits: TraitsView }) {
@@ -29,7 +22,7 @@ function TraitList({ traits }: Pick<TraitsView, 'traits'>) {
   return (
     <ul aria-label="Perks" className="flex flex-col gap-2">
       {traits.map((trait) => (
-        <li key={trait.id} className={`border-l-2 pl-3 ${COLORS[trait.rarity]}`}>
+        <li key={trait.id} className={`border-l-2 pl-3 ${RARITY_COLORS[trait.rarity]}`}>
           <span className="font-semibold">{trait.name}</span>{' '}
           <span className="text-muted"><Term id="perks">{trait.rarityName}</Term>. {trait.description}</span>
           <div className="text-text">

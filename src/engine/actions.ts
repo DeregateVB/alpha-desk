@@ -109,7 +109,7 @@ import {
 import { getApplicants } from './candidates'
 import { askFor, createMind } from './minds'
 import { createTeam, getPlantLead, getPlantName, hasManager } from './plants'
-import { hasFreeItemSlot, isInUse, putAway, putToUse } from './items'
+import { hasFreeItemSlot, isInUse, putAway, putToUse, type ItemOwner } from './items'
 import { getMarket } from './listings'
 import { CEO_ROLE, createManagement, replaceCeo } from './management'
 import { getMainGood } from './goods'
@@ -445,10 +445,36 @@ export function toggleStaffRest(state: GameState, staffId: string): ActionResult
 export function toggleItem(state: GameState, staffId: string, itemId: string): ActionResult {
   const member = state.staff.find((m) => m.id === staffId)
   if (!member) return fail('Nobody by that name works here.')
-  if (!member.items.includes(itemId)) return fail(`${member.name} does not have this item.`)
-  if (isInUse(member, itemId)) return updateStaff(state, staffId, (m) => putAway(m, itemId))
-  if (!hasFreeItemSlot(member)) return fail(`${member.name} has no free place for another item.`)
-  return updateStaff(state, staffId, (m) => putToUse(m, itemId))
+  const problem = getItemProblem(member, member.name, itemId)
+  return problem ? fail(problem) : updateStaff(state, staffId, (m) => flipItem(m, itemId))
+}
+
+/** Why someone cannot put an item to use or away. */
+function getItemProblem(owner: ItemOwner, name: string, itemId: string): string | null {
+  if (!owner.items.includes(itemId)) return `${name} does not have this item.`
+  return isInUse(owner, itemId) || hasFreeItemSlot(owner)
+    ? null
+    : `${name} has no free place for another item.`
+}
+
+const flipItem = <T extends ItemOwner>(owner: T, itemId: string): T =>
+  isInUse(owner, itemId) ? putAway(owner, itemId) : putToUse(owner, itemId)
+
+/** The same for someone who runs the factory. */
+export function toggleKeyItem(
+  state: GameState,
+  slot: string,
+  itemId: string,
+  siteId?: number,
+): ActionResult {
+  const factory = getMainCompany(state)?.company.factory
+  const person = factory && getKeyPersonIn(factory, slot, siteId)
+  if (!person) return fail('Nobody has this job.')
+  const problem = getItemProblem(person, person.name, itemId)
+  if (problem) return fail(problem)
+  return changeFactory(state, 0, (current) =>
+    changeKeyPerson(current, slot, (p) => flipItem(p, itemId), siteId),
+  )
 }
 
 /** Lets a person teach a colleague, or nobody. A student has one teacher, the latest. */

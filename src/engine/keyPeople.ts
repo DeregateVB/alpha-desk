@@ -43,6 +43,8 @@ export const createKeyPerson = (profile: FactoryManager, role: string): KeyPerso
   level: 1,
   xp: 0,
   perks: [],
+  items: [],
+  feats: {},
   skillPlan: [],
   line: null,
 })
