@@ -46,6 +46,8 @@ export const MEAN_REVERSION_PER_YEAR = 3
 export const PRICE_NOISE = 0.1
 /** Moves are remembered for about this many days, to tell what moved a price. */
 export const PRICE_MOVES_DAYS = 60
+/** How often a fund looks which stocks fit its rule by now. */
+export const FUND_REVIEW_DAYS = 60
 /** Annualised volatility of the moves that all stocks share, at beta 1. */
 export const MARKET_VOLATILITY = 0.12
 export const PRICE_FLOOR_MULT = 0.05

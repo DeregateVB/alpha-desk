@@ -16,6 +16,7 @@ import { factoryTraits } from './factoryTraits'
 import { factoryTrees } from './factoryTrees'
 import { siteUpgrades } from './siteUpgrades'
 import { focus } from './focus'
+import { funds } from './funds'
 import { hedgeFund } from './hedgeFund'
 import { hiddenGems } from './hiddenGems'
 import { houseRules } from './houseRules'
@@ -99,6 +100,7 @@ export const SCENARIOS: readonly Scenario[] = [
   industries,
   focus,
   knowledge,
+  funds,
   hedgeFund,
   hiddenGems,
   newsTips,

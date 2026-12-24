@@ -1,8 +1,10 @@
 import { ASSETS_BY_ID, ETFS, STOCKS } from '../data/assets'
+import { createMembers } from '../data/funds'
 import { listStock } from '../data/stocks'
 import type {
   AssetDefinition,
   AssetId,
+  Constituent,
   EtfDefinition,
   GameState,
   ListingsState,
@@ -43,11 +45,42 @@ export function getMarket({ listings }: HasListings): Market {
       spriteId: `sector-${listing.sector}`,
     })),
   ]
-  const etfs = ETFS.map((def) => ({ ...def, constituents: funds[def.id] ?? def.constituents }))
+  const byStockId = new Map(stocks.map((def) => [def.id, def]))
+  const etfs = ETFS.map((def) => {
+    const constituents = funds[def.id] ?? getStartingMembers(def, removed)
+    // A fund with a rule pays what its stocks pay at their base prices.
+    const dividendYieldAnnual = def.rule
+      ? getYield(constituents, byStockId)
+      : def.dividendYieldAnnual
+    return { ...def, constituents, dividendYieldAnnual }
+  })
   const assets = [...stocks, ...etfs]
   const market = { stocks, etfs, assets, byId: new Map(assets.map((def) => [def.id, def])) }
   markets.set(listings, market)
   return market
+}
+
+/** A fund that is new to a save may name stocks that were gone before it came. */
+const getStartingMembers = (
+  { constituents, rule }: EtfDefinition,
+  removed: ListingsState['removed'],
+): readonly Constituent[] =>
+  rule && constituents.some(({ assetId }) => Object.hasOwn(removed, assetId))
+    ? createMembers(STOCKS.filter(({ id }) => !Object.hasOwn(removed, id)), rule)
+    : constituents
+
+function getYield(
+  constituents: readonly Constituent[],
+  stocks: ReadonlyMap<AssetId, StockDefinition>,
+): number {
+  let [paid, total] = [0, 0]
+  for (const { assetId, weight } of constituents) {
+    const stock = stocks.get(assetId)
+    if (!stock) continue
+    paid += weight * stock.dividendYieldAnnual
+    total += weight
+  }
+  return total > 0 ? paid / total : 0
 }
 
 /** Also knows assets that have left the market, for logs and old news. */

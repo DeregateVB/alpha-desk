@@ -48,6 +48,18 @@ export const staysWithin =
     }
   }
 
+/** In the same games, one measure must be above another one. */
+export const isHigher =
+  (variant: Variant, measure: Measure, than: Measure, claim: string): Check =>
+  (results): Finding => {
+    const other = results(variant.id, than.id)
+    const gaps = results(variant.id, measure.id).flatMap((value, i) => {
+      const against = other[i]
+      return isNumber(value) && isNumber(against) ? [value - against] : []
+    })
+    return { verdict: judge(gaps, 0, Infinity), text: `${claim}: ahead by ${describe(gaps, measure)}.` }
+  }
+
 /** A goal must be reached in at least this share of the games. */
 export const isReached =
   (variant: Variant, measure: Measure, minShare: number, claim: string): Check =>

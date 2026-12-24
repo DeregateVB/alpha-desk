@@ -28,6 +28,7 @@ import type {
   AccountId,
   AccountState,
   AssetDefinition,
+  EtfDefinition,
   AssetState,
   AutomationRule,
   CashReserve,
@@ -142,6 +143,8 @@ export interface MarketRow {
   netYield: number
   /** Null for funds. */
   company: { marketCap: number; priceEarnings: number | null; growthAnnual: number } | null
+  /** Null for stocks. */
+  fund: { count: number; largest: readonly string[] } | null
   /** What moved the price lately, the biggest cause first. */
   reasons: readonly PriceReason[]
   dripEnabled: boolean
@@ -209,6 +212,23 @@ function getPriceReasons({ moves }: AssetState): PriceReason[] {
     .sort((a, b) => Math.abs(b.change) - Math.abs(a.change))
 }
 
+const SHOWN_MEMBERS = 3
+
+/** How many stocks a fund holds, and which most of its money is in. */
+function getFundContents(state: GameState, { constituents }: EtfDefinition): MarketRow['fund'] {
+  const { byId } = getMarket(state)
+  const largest = constituents
+    .flatMap(({ assetId, weight }) => {
+      const def = byId.get(assetId)
+      if (!def) return []
+      return { ticker: def.ticker, size: (weight * (state.assets[assetId]?.price ?? 0)) / def.basePrice }
+    })
+    .sort((a, b) => b.size - a.size)
+    .slice(0, SHOWN_MEMBERS)
+    .map(({ ticker }) => ticker)
+  return { count: constituents.length, largest }
+}
+
 export function getMarketRows(state: GameState): MarketRow[] {
   const mods = getModifiers(state)
   const { firm } = state.accounts
@@ -227,6 +247,7 @@ export function getMarketRows(state: GameState): MarketRow[] {
       reasons: getPriceReasons(asset),
       netYield: getNetYield(def, mods),
       company: def.kind === 'stock' ? getCompanyFigures(state, def) : null,
+      fund: def.kind === 'etf' ? getFundContents(state, def) : null,
       dripEnabled: hasDrip(firm, def),
       shares,
       freeShares: getFreeHolding(state, firm, def.id)?.shares ?? 0,

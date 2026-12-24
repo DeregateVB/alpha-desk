@@ -1,4 +1,5 @@
 import { ABILITIES } from '../data/abilities'
+import { ETFS } from '../data/assets'
 import { CLIENT_TYPES } from '../data/clients'
 import { EQUIPMENT } from '../data/equipment'
 import { EVENTS } from '../data/events'
@@ -64,6 +65,7 @@ export const SWITCH_GROUPS: readonly SwitchGroup[] = [
     label: 'What CEOs do with extra money',
     entries: EXTRA_USES.map(({ id, label }) => ({ id, name: label })),
   },
+  { kind: 'fund', label: 'Funds that people buy', entries: ETFS },
   { kind: 'perk', label: 'Personal items', entries: PERSONAL_ITEMS },
   { kind: 'perk', label: 'Born perks', entries: TRAITS },
   { kind: 'perk', label: 'Skill steps', entries: SKILL_STEPS },
