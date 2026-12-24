@@ -142,6 +142,7 @@ Engine functions are pure: they return a new state and never mutate the one they
 | `src/engine/actions.ts`, `trading.ts` | Player actions, trade pricing |
 | `src/engine/state.ts`, `save.ts` | New game, persistence |
 | `src/engine/saveStorage.ts` | Where saves are kept: in the browser, or as files of the desktop app |
+| `src/engine/saveText.ts` | A save as packed text to copy or download. `PACKED` names the format, so that another one can follow |
 | `src/engine/store.ts` | Live state, game loop, autosave, snapshots |
 | `src/engine/selectors.ts` | Derived values for the UI |
 | `tests/` | Vitest. `content.test.ts` checks every registry |
@@ -859,7 +860,7 @@ Everything can be switched off without deleting it, to test the balance or becau
 - Electron, because it is the only one that lets a minimized or covered window run at full speed on Windows (`backgroundThrottling: false`). Tauri has no such switch there. `desktop/check.js` tests this with the packaged app.
 - The page therefore never counts as hidden in the app, so `visibilitychange` does not tell when the player looks away. AFK mode does not need it.
 - A save in the app is a file in `%APPDATA%/Alpha Desk/saves`. The one from before the last start is next to it, as `.previous`.
-- `Export` and `Import` move a game between the two. They are separate copies after that.
+- The window behind `Save / Load` (`SaveWindow.tsx`) moves a game between the two, as a text file or as text to copy. They are separate copies after that.
 - The version in the header and its time come from git (`buildInfo.js`): every merge to `main` raises the number by one, so never raise it by hand. That needs the whole history, which `VERCEL_DEEP_CLONE` on Vercel and `fetch-depth: 0` in the workflow bring. Without it only the time shows.
 - To release an app, raise `version` in `desktop/package.json`. The workflow `desktop.yml` builds and checks it on Windows, and puts the installer on the releases page once it is on `main`.
 - The app loads nothing from the internet (`CONTENT_POLICY`). A font or a service from outside would need an entry there.
