@@ -61,7 +61,7 @@ export function createInitialState(seed: number = Date.now()): GameState {
     scouting: createScouting(seed),
     insight: createInsight(seed),
     stakes: [],
-    office: { tierId: OFFICE_TIERS[0].id, owned: [], installedIds: [], housekeeping: createHousekeeping(seed) },
+    office: { tierId: OFFICE_TIERS[0].id, owned: [], installedIds: [], housekeeping: createHousekeeping(seed), seats: [] },
     risk: createRiskState(),
     macro: createMacroState(0),
     events: createEventsState(),

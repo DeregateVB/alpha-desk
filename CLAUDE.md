@@ -63,6 +63,7 @@ Engine functions are pure: they return a new state and never mutate the one they
 | `src/engine/positions.ts` | Which shares a trader looks after, and which are the player's |
 | `src/engine/riskOffice.ts` | The risk officer: which trades to close, and what may not be bought again for a while |
 | `src/engine/housekeeping.ts` | How clean the office is, and how many cleaners the office manager hires |
+| `src/engine/seating.ts`, `seatingStage.ts` | Who sits together and what it brings, and how the office manager decides it |
 | `src/engine/staffTasks.ts` | Which type of employee does what |
 | `src/engine/staffMember.ts` | Facts about one person, shared by stages, actions and UI |
 | `src/engine/office.ts` | Facts about the office and gear: seats, slots, levels, resale |
@@ -178,19 +179,20 @@ Engine functions are pure: they return a new state and never mutate the one they
 23. `updateMarket`: stock prices, then ETF prices from their constituents
 24. `processDividends`: builds up dividends, then pays cash or reinvests (DRIP)
 25. `runHousekeeping`: cleaners come and go, and the office gets cleaner or dirtier, once per market day
-26. `chooseFocus`: traders and analysts pick what they work on, once per market day
-27. `updateKnowledge`: traders and analysts learn about the industry they work in, once per market day
-28. `processStaff`: XP, levels, skill plans, burnout and morale, lessons and good days, then risk officers and at most one trade per trader per market day
-29. `awardItems`: counts what people went through, and hands out personal items, once per market day
-30. `updateRecruits`: recruits leave and arrive, once per market day
-31. `updateInsight`: people at work show more of themselves, and HR talks to someone, once per market day
-32. `runAutomation`: checks the rules by priority and places their orders
-33. `processUpkeep`: each account pays its salaries, rent, cleaners and gear upkeep from built-up dividends, then cash, then `upkeep.unpaid`
-34. `runFund`: the hedge fund pays fees and investors who leave, once per market day, and reports each quarter
-35. `runClients`: jobs for clients end, and clients come and go, once per market day
-36. `followPath`: notes which milestones and stages the firm has reached, once per market day
-37. `repayRescue`: a recovered firm pays back its rescue loan, once per market day
-38. `trackPace`: remembers what each person earns lately, for AFK mode, once per market day
+26. `runSeating`: the office manager decides who sits together, once per market day
+27. `chooseFocus`: traders and analysts pick what they work on, once per market day
+28. `updateKnowledge`: traders and analysts learn about the industry they work in, once per market day
+29. `processStaff`: XP, levels, skill plans, burnout and morale, lessons and good days, then risk officers and at most one trade per trader per market day
+30. `awardItems`: counts what people went through, and hands out personal items, once per market day
+31. `updateRecruits`: recruits leave and arrive, once per market day
+32. `updateInsight`: people at work show more of themselves, and HR talks to someone, once per market day
+33. `runAutomation`: checks the rules by priority and places their orders
+34. `processUpkeep`: each account pays its salaries, rent, cleaners and gear upkeep from built-up dividends, then cash, then `upkeep.unpaid`
+35. `runFund`: the hedge fund pays fees and investors who leave, once per market day, and reports each quarter
+36. `runClients`: jobs for clients end, and clients come and go, once per market day
+37. `followPath`: notes which milestones and stages the firm has reached, once per market day
+38. `repayRescue`: a recovered firm pays back its rescue loan, once per market day
+39. `trackPace`: remembers what each person earns lately, for AFK mode, once per market day
 
 In AFK mode `runAfkTick` runs instead of all of these.
 
@@ -625,7 +627,7 @@ Levels run to 99 for everyone who learns: the staff, key people in a factory and
 - An empty job can be covered, but only the everyday part of it. `isCovered` marks special tasks that whoever covers the job still does today: shipping contracts and the next level. They should become truly special.
 - The engine asks `canDo(person, 'trade')` or `findPostHolder(state, 'limitRisk', ...)`, never `role === 'trader'`. So a task can move to another type, or be switched off with `task:scout`, without a change where it is carried out.
 - Skill changes the chance and the size of a task, and never switches it on or off.
-- Still without a special task: office manager. `WITHOUT_SPECIAL` in the content test lists them. Take a type out there once it has one.
+- Every type has a special task now. A new type without one goes into `WITHOUT_SPECIAL` in the content test until it has.
 - To add a task, add an id to `StaffTaskId` and an entry to `STAFF_TASKS`, give it to a type, and ask `canDo` where it is carried out.
 
 ## Posts in the office
@@ -638,6 +640,15 @@ Levels run to 99 for everyone who learns: the staff, key people in a factory and
 - To remove one of them, delete its file, slice, role and people. For the risk officer, also the calls in `desk.ts`. For cleanliness, also the stage, the cost and the modifiers.
 - The `risk-officer` and `office-manager` scenarios check this: the first helps weak traders and costs strong ones some of their return, the second is worth the seat only in a large office.
 - Not built yet: rules of the player for the risk officer (a `mandate`), and investors who like small losses (`MOOD_SOURCES`).
+
+**Seating.** What only an office manager can do (`seatPeople`). Everything is in `seating.ts`, `seatingStage.ts` and `office.seats`.
+
+- Neighbours bring each other more the longer they sit together (`SEAT_CLOSE_DAYS`): an analyst helps the trader beside them more, and whoever has fewer levels in the same job learns faster. Another effect is a function in `seating.ts`, a part of `getMatch` and a line in `getSeating`.
+- Every `SEAT_REVIEW_DAYS` the manager looks at one person and picks a neighbour with `decide`. One person at a time, because with all pairs in the list one of them always looks great by mistake. What two have got used to counts against moving them.
+- Without an office manager the pairs end, or one could be hired for a minute. One at rest changes nothing.
+- The `seating` scenario checks that a better manager finds better pairs. The money it brings is too small to tell from chance.
+- To remove it, delete both files, the slice, the stage, the task, the feature, the topic, the scenario, the section in the Office tab, and the two factors in `desk.ts` and `staff.ts`.
+- Not built yet: the player asking for a pair (a leaning in `decide`), neighbours who like or dislike each other, and pairs of other jobs (`getMatch`).
 
 ## Focus
 

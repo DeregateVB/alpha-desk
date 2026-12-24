@@ -226,6 +226,20 @@ export const CLEANLINESS_MORALE = 0.15
 export const CLEAN_OFFICE_VALUE = 10
 export const HOUSEKEEPING_REVIEW_DAYS = 10
 
+// Who sits together, which the office manager decides.
+export const SEAT_REVIEW_DAYS = 10
+/** After this many days beside each other, half of what two can bring each other is there. */
+export const SEAT_CLOSE_DAYS = 120
+/** How much more an analyst helps the trader beside them, once they know each other. 0.5 = 50%. */
+export const SEAT_RESEARCH = 0.5
+/** How much faster someone learns beside a far more experienced colleague. */
+export const SEAT_XP = 0.5
+/** Levels between two people from which there is most to learn. */
+export const SEAT_LEVELS = 15
+/** What learning is worth next to better trades today, and how hard it all is to judge. Only guide the office manager. */
+export const SEAT_LESSON_VALUE = 0.1
+export const SEAT_SCALE = 0.2
+
 // Automation.
 /** Ticks between two checks of the rules at normal automation speed. */
 export const AUTOMATION_CHECK_INTERVAL_TICKS = 2 * TICKS_PER_DAY

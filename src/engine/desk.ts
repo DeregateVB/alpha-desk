@@ -42,6 +42,7 @@ import { getInvestable } from './reserve'
 import { findStop, getRoomReader, isStopped, reviewStops } from './riskOffice'
 import { getHype, getOutlooks, getRumour, SIGNALS, type Outlook } from './signals'
 import { capChance } from './stacking'
+import { getSeatResearch } from './seating'
 import { covers, getEffectiveness, getOutput, isWorking } from './staffMember'
 import { getAvailableShares, getFloat } from './supply'
 import { getRoundTripCosts, getSharesFor, quoteSell } from './trading'
@@ -364,7 +365,11 @@ function getInsightReader(state: GameState, trader: StaffMember): TraderView['ge
     const own = usual + getFieldBonus(state, trader, def.sector).skill
     const [best] = analysts
       .filter(({ assignment }) => covers(assignment, def))
-      .map((member) => ({ member, strength: getResearchStrength(state, member, def.sector) }))
+      .map((member) => ({
+        member,
+        // After the limit, or a great analyst would be no better beside someone.
+        strength: getResearchStrength(state, member, def.sector) * getSeatResearch(state, member.id, trader.id),
+      }))
       .sort((a, b) => b.strength - a.strength)
     const help = best ? Math.max(0, 1 - own) * RESEARCH_MAX_BOOST * best.strength : 0
     const total = own + help
