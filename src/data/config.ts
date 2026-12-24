@@ -100,8 +100,8 @@ export const MAX_SKILL = 99
 /** The level of everyone in the game who learns, not only of the staff. */
 export const MAX_STAFF_LEVEL = 99
 /** Return of a trade that counts as a big win or a big loss. */
-export const BIG_WIN = 0.2
-export const BIG_LOSS = 0.1
+export const BIG_WIN = 0.13
+export const BIG_LOSS = 0.07
 /** Shares that count as a good day in the factory: of the orders filled, and of the plant clean. */
 export const FULL_DELIVERY = 0.97
 export const CLEAN_PLANT = 0.9

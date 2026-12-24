@@ -144,3 +144,26 @@ test('customers of a company that is gone find someone else over the years', () 
   expect(sum(state) - before).toBeGreaterThan(0.2 * missing)
   expect(sum(state) - before).toBeLessThan(0.8 * missing)
 })
+
+test('prices move calmly from one second to the next', () => {
+  let state = runDays(createInitialState(4), 100)
+  const [steps, minutes]: [number[], number[]] = [[], []]
+  const start = state.assets
+  for (let day = 0; day < 60; day++) {
+    const before = state.assets
+    state = runDays(state, 1)
+    for (const { id } of getMarket(state).stocks) {
+      const [from, to] = [before[id]?.price, state.assets[id]?.price]
+      if (from && to) steps.push(Math.abs(to / from - 1))
+    }
+  }
+  for (const { id } of getMarket(state).stocks) {
+    const [from, to] = [start[id]?.price, state.assets[id]?.price]
+    if (from && to) minutes.push(Math.abs(to / from - 1))
+  }
+  const middle = (list: number[]) => list.sort((a, b) => a - b)[Math.floor(list.length / 2)] ?? 0
+  expect(middle(steps)).toBeLessThan(0.004)
+  // Calm, but not asleep.
+  expect(middle(minutes)).toBeGreaterThan(0.01)
+  expect(middle(minutes)).toBeLessThan(0.08)
+})
