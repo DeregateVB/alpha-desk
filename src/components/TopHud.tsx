@@ -3,6 +3,7 @@ import { resetGame, setGameSpeed, startAfk } from '../engine/actions'
 import type { WorldId } from '../data/tabs'
 import { getOfferedSpeeds } from '../engine/devMode'
 import { getCompanyHud } from '../engine/factoryView'
+import { getStartupView } from '../engine/startupView'
 import { getHudView } from '../engine/selectors'
 import { gameStore, type GameSnapshot } from '../engine/store'
 import type { TopicId } from '../help'
@@ -147,6 +148,16 @@ function FirmStats({ state }: { state: GameState }) {
 
 function CompanyStats({ state }: { state: GameState }) {
   const hud = getCompanyHud(state)
+  const startup = getStartupView(state)
+  if (!hud && startup) {
+    return (
+      <>
+        <Stat label="Company" help="startup" value={startup.name} />
+        <Stat label="Cash" help="accounts" value={formatMoney(startup.cash)} />
+        <Stat label={`Left over ${PER}`} help="startup" value={formatMinuteRate(startup.flow.profit)} warn={startup.flow.profit < 0} />
+      </>
+    )
+  }
   if (!hud) return <Stat label="Company" help="ownCompany" value="Not founded yet" />
   return (
     <>

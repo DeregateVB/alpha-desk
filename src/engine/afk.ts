@@ -29,6 +29,7 @@ import { gainExperience } from './keyPeople'
 import { getMarket } from './listings'
 import { learnInTeam } from './management'
 import { getModifiers } from './modifiers'
+import { getStartupFlow } from './startup'
 import { getSalary } from './person'
 import { learnFields } from './knowledge'
 import { learnAtWork } from './staff'
@@ -114,12 +115,16 @@ const fromCosts: AfkSource = (state) => ({
   [FIRM_ID]: -(getUpkeepBreakdown(state, FIRM_ID).total * SECONDS_PER_DAY) / 60,
 })
 
+const fromStartup: AfkSource = ({ startup }) =>
+  startup ? { [startup.accountId]: (getStartupFlow(startup).profit * SECONDS_PER_DAY) / 60 } : {}
+
 /** Append one for a new way to earn money. */
 const AFK_SOURCES: readonly AfkSource[] = [
   fromPeople,
   fromDividends,
   whenOn('hedgeFund', fromFund, () => ({})),
   whenOn('ownCompany', fromCompanies, () => ({})),
+  whenOn('startup', fromStartup, () => ({})),
   fromCosts,
 ]
 

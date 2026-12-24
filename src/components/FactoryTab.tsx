@@ -1,9 +1,8 @@
-import { useId, useState } from 'react'
+import { useState } from 'react'
 import {
   buyLines,
   buySiteUpgrade,
   closeOwnCompany,
-  foundCompany,
   listOwnCompany,
   buildSections,
   removeSiteUpgrade,
@@ -13,16 +12,15 @@ import {
 } from '../engine/actions'
 import {
   getFactoryView,
-  getIndustryViews,
   type ConditionsView,
   type FactoryView,
   type FreightView,
-  type IndustryView,
   type SectionOffer,
   type SiteUpgradeView,
   type SiteView,
   type StockView,
 } from '../engine/factoryView'
+import { getStartupView } from '../engine/startupView'
 import { gameStore, type GameSnapshot } from '../engine/store'
 import { BigOrders } from './BigOrders'
 import { BrandCard } from './BrandCard'
@@ -45,7 +43,9 @@ import {
 import { topicHint } from './hints'
 import { Meter } from './Meter'
 import { Products, SiteProduct } from './Products'
+import { Founding } from './Founding'
 import { SaveFor } from './SaveFor'
+import { Startup } from './Startup'
 import { Section } from './Section'
 
 const BUTTON = 'rounded border border-line px-3 py-1.5 text-xs tabular-nums hover:bg-raised'
@@ -62,11 +62,16 @@ interface FactoryTabProps {
 /** The player's own company, or the choice of what to found. */
 export function FactoryTab({ snapshot, onOpenCompany }: FactoryTabProps) {
   const view = getFactoryView(snapshot.state)
+  const startup = getStartupView(snapshot.state)
   return (
     <div className="flex flex-col gap-8">
       {view ? (
         <Company view={view} error={snapshot.error} onOpenCompany={onOpenCompany} />
-      ) : <Founding error={snapshot.error} />}
+      ) : startup ? (
+        <Startup view={startup} error={snapshot.error} />
+      ) : (
+        <Founding state={snapshot.state} error={snapshot.error} />
+      )}
     </div>
   )
 }
@@ -74,116 +79,6 @@ export function FactoryTab({ snapshot, onOpenCompany }: FactoryTabProps) {
 const ErrorLine = ({ error }: { error: string | null }) => (
   <p role="alert" className="mt-2 min-h-5 text-sm text-down">{error}</p>
 )
-
-// Founding --------------------------------------------------------------------
-
-function Founding({ error }: { error: string | null }) {
-  const [name, setName] = useState('')
-  const id = useId()
-  const industries = getIndustryViews()
-  return (
-    <Section title="Found your own company" help="ownCompany">
-      <p className="mb-4 max-w-prose text-xs text-muted">
-        A bank lends the money to start, so your trading firm stays out of it. The two never share
-        cash. You decide where to build and who runs it, and the manager does the rest.
-      </p>
-      <label htmlFor={id} className="mb-1 block text-xs text-muted">Name of the company</label>
-      <input
-        id={id}
-        value={name}
-        maxLength={24}
-        placeholder="Brightline Works"
-        onChange={(event) => setName(event.target.value)}
-        className="w-64 rounded border border-line bg-raised px-2 py-1.5 text-sm"
-      />
-      <ErrorLine error={error} />
-      <Industries
-        title="Make an end product"
-        hint="You sell to people. A brand brings customers and higher prices, and marketing pushes it."
-        industries={industries.filter(({ isSupplier }) => !isSupplier)}
-        name={name}
-      />
-      <Industries
-        title="Start as a supplier"
-        hint="You sell to other companies. Marketing does nothing here. Quality and filled orders build your reputation, and word gets around faster the better it is."
-        industries={industries.filter(({ isSupplier }) => isSupplier)}
-        name={name}
-      />
-    </Section>
-  )
-}
-
-function Industries({ title, hint, industries, name }: {
-  title: string
-  hint: string
-  industries: IndustryView[]
-  name: string
-}) {
-  return (
-    <>
-      <h3 className="mt-6 text-sm font-semibold">{title}</h3>
-      <p className="mt-1 mb-3 max-w-prose text-xs text-muted">{hint}</p>
-      <ul className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-        {industries.map((industry) => (
-          <IndustryCard key={industry.id} industry={industry} name={name} />
-        ))}
-      </ul>
-    </>
-  )
-}
-
-function IndustryCard({ industry, name }: { industry: IndustryView; name: string }) {
-  const id = useId()
-  const [picked, setPicked] = useState(0)
-  const product = industry.products[picked]
-  if (!product) return null
-  const { line } = product
-  return (
-    <li className="flex flex-col gap-3 rounded border border-line bg-panel p-4 text-sm">
-      <h4 className="font-semibold">{industry.name}</h4>
-      <p className="text-xs text-muted">{industry.description}</p>
-      {industry.products.length > 1 && (
-        <div className="text-xs">
-          <label htmlFor={id} className="mb-1 block text-muted">Start with</label>
-          <select
-            id={id}
-            value={picked}
-            onChange={(event) => setPicked(Number(event.target.value))}
-            className="w-full rounded border border-line bg-raised px-2 py-1.5"
-          >
-            {industry.products.map(({ goodId, name: label }, index) => (
-              <option key={goodId} value={index}>{label}</option>
-            ))}
-          </select>
-          <p className="mt-2 text-muted">{product.description}</p>
-        </div>
-      )}
-      <dl className="grid grid-cols-2 gap-3 tabular-nums">
-        <Fact label="Founding loan" help="loan">{formatWholeMoney(industry.foundingLoan)}</Fact>
-        <Fact label="Margin before fixed costs">{formatPercent(product.netMargin, 0)}</Fact>
-        <Fact label="Price of one line">{formatWholeMoney(line.cost)}</Fact>
-        <Fact label="Space for one line">{formatArea(line.area)}</Fact>
-        <Fact label={`Customers in reach ${PER}`} help="orders">{formatRate(product.marketAnnual)}</Fact>
-      </dl>
-      <p className="text-xs text-muted">
-        Spends most on{' '}
-        {product.inputs
-          .slice(0, 3)
-          .map((input) => `${input.name.toLowerCase()} (${formatPercent(input.share, 0)})`)
-          .join(', ')}
-        .
-      </p>
-      <button
-        type="button"
-        aria-label={`Found a company: ${industry.name}`}
-        onClick={() => gameStore.dispatch((s) => foundCompany(s, industry.id, name, product.goodId))}
-        className={`${MAIN_BUTTON} mt-auto self-start`}
-      >
-        Found a company
-      </button>
-    </li>
-  )
-}
 
 // Running ---------------------------------------------------------------------
 

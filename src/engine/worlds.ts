@@ -1,4 +1,6 @@
 import { TABS, WORLDS, type TabId, type WorldId } from '../data/tabs'
+import type { GameState } from '../types/game'
+import { getMainCompany } from './factory'
 import { isFeatureOn } from './switches'
 import type { FeatureId } from '../data/features'
 
@@ -11,8 +13,14 @@ export const getWorlds = () => WORLDS.filter(isShown)
 export const isInWorld = (tabId: TabId, worldId: WorldId): boolean =>
   TABS.some(({ id, worlds }) => id === tabId && (worlds as readonly WorldId[]).includes(worldId))
 
-export const getTabs = (worldId: WorldId) =>
-  TABS.filter((tab) => isShown(tab) && isInWorld(tab.id, worldId))
+/** Tabs come when they are needed. A garage has no use for subsidiaries. */
+export const getTabs = (worldId: WorldId, state: Pick<GameState, 'companies'>) =>
+  TABS.filter(
+    (tab) =>
+      isShown(tab) &&
+      isInWorld(tab.id, worldId) &&
+      !('needsFactory' in tab && !getMainCompany(state)),
+  )
 
 export const getTabLabel = (tabId: TabId): string => TABS.find(({ id }) => id === tabId)?.label ?? tabId
 
