@@ -1,4 +1,4 @@
-import { PACE_RANGE, PACE, type PaceStep } from './pace'
+import { lasts, PACE_RANGE, PACE, type PaceStep } from './pace'
 
 /**
  * The scale of all big prices in the game. A goal, such as an office or a machine, does not
@@ -51,6 +51,14 @@ export function goalPrice(stage: MoneyStage, step: PaceStep, times = 1): number 
     throw new RangeError(`${times} times "${step}" is another step of the pace.`)
   }
   return roundUpNice((FIRST_INCOME * MONEY_STAGES[stage].times * PACE[step].seconds * times) / 60)
+}
+
+/**
+ * What something costs that earns money by itself, such as a line or a mine: all that it earns
+ * in this time. So whatever it is, it pays for itself at the pace of the game.
+ */
+export function earningPrice(earnsPerDay: number, step: PaceStep, times = 1): number {
+  return roundUpNice(earnsPerDay * lasts(step, times))
 }
 
 /** How much more the next levels of the same thing cost. */

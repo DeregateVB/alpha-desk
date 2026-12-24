@@ -115,7 +115,7 @@ describe('building', () => {
   })
 
   it('survives a reload while the work goes on, and then opens', () => {
-    const permitted = runDays(unwrap(applyForPermit(found(), 'workshop')), 15)
+    const permitted = runDays(unwrap(applyForPermit(found(), 'workshop')), workshop.permitDays)
     const building = unwrap(buildSections(permitted, 1, 1))
     const loaded = parseSave(JSON.stringify(building))
     if (!loaded) throw new Error('Not loaded')

@@ -39,7 +39,7 @@ export function finishSections(state: GameState): GameState {
 }
 
 /** A company of a sound size, without the way there: enough lines, workers and customers, and a usual brand. */
-export function withCompany(revenueAnnual = 20_000_000): GameState {
+export function withCompany(revenueAnnual = 30_000_000): GameState {
   const founded = foundCompany(createInitialState(4), 'food', 'Brightline')
   if (!founded.ok) throw new Error(founded.error)
   const { state } = founded

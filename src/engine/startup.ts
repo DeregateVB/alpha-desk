@@ -10,6 +10,7 @@ import {
   STARTUP_STANDARD_SCALE,
   MAX_SKILL,
 } from '../data/config'
+import { roundUpNice } from '../data/money'
 import { INDUSTRIES, INDUSTRIES_BY_ID } from '../data/industries'
 import {
   SMALL_BEGINNINGS,
@@ -60,7 +61,7 @@ export const getBeginning = (goodId: GoodId) => SMALL_BEGINNINGS[goodId] ?? USUA
 
 /** What the bank wants to see before it lends money for a hall. */
 export const getDeposit = ({ foundingLoan }: Pick<IndustryDefinition, 'foundingLoan'>): number =>
-  Math.round((STARTUP_DEPOSIT * Math.sqrt(foundingLoan / STARTUP_DEPOSIT_LOAN)) / 5_000) * 5_000
+  roundUpNice(STARTUP_DEPOSIT * Math.sqrt(foundingLoan / STARTUP_DEPOSIT_LOAN))
 
 /** What it costs to make room for one more person. Null: there is no room. */
 export const getHandCost = (startup: StartupState): number | null =>

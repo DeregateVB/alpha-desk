@@ -2,7 +2,7 @@ import { DAYS_PER_YEAR, LOGISTICS_FIRM_FEE, TICKS_PER_YEAR, TRUCK_PRICE } from '
 import { ROLES } from '../src/data/roles'
 import type { GameState, JournalKind, OfficeTier, StaffMember } from '../src/types/game'
 import { getPlainProfit } from '../src/engine/company'
-import { getMainCompany } from '../src/engine/factory'
+import { countAllLines, countLines, getMainCompany, getPlannedArea } from '../src/engine/factory'
 import { getFactoryView } from '../src/engine/factoryView'
 import { FIRM_STAGES } from '../src/data/firmStages'
 import { hasStage } from '../src/engine/firmPath'
@@ -306,6 +306,49 @@ export const minutesToWorkshop: Measure = {
 export const minutesToHall: Measure = {
   ...reach('hall', 'First hall after', (state) => getMainCompany(state) !== null),
   format: playMinutes,
+}
+
+/** In real time, from the first day of the game. */
+export const minutesToLines = (lines: number): Measure => ({
+  ...reach(`lines-${lines}`, `${lines} lines after`, (state) => {
+    const main = getMainCompany(state)
+    return main !== null && countLines(main.factory) >= lines
+  }),
+  format: playMinutes,
+})
+export const minutesToSecondPlant: Measure = {
+  ...reach('second-plant', 'Second plant after', (state) => (getMainCompany(state)?.factory.sites.length ?? 0) > 1),
+  format: playMinutes,
+}
+export const minutesToListing: Measure = {
+  ...reach('listing', 'Goes public after', (state) => {
+    const main = getMainCompany(state)
+    return main !== null && getMarket(state).byId.has(main.id)
+  }),
+  format: playMinutes,
+}
+
+/** The longest time in which the factory got nothing new: no line, no building and no permit. */
+export const longestWait: Measure = {
+  id: 'longestWait',
+  label: 'Longest time without anything new',
+  format: playMinutes,
+  start: () => {
+    let last = ''
+    let since: number | null = null
+    let longest = 0
+    return {
+      watch: (state) => {
+        const main = getMainCompany(state)
+        if (!main) return
+        const now = main.factory.sites.map((site) => `${site.status}${countAllLines(site)}/${getPlannedArea(site)}`).join()
+        if (now !== last || since === null) since = state.tick
+        last = now
+        longest = Math.max(longest, (state.tick - since) / TICKS_PER_YEAR)
+      },
+      read: () => longest,
+    }
+  },
 }
 
 export const factoryProfit: Measure = {

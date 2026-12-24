@@ -32,6 +32,7 @@ import { getGoodPrice } from './goods'
 import { getFactoryModifiers } from './keyPeople'
 import { getShortage } from './productMarkets'
 import { getRegion } from './regions'
+import { getSubsidiaries } from './subsidiaries'
 import { isFeatureOn } from './switches'
 
 /**
@@ -66,8 +67,8 @@ export function getMaterialSupplies(state: World, { id, factory }: Builder): Mat
   const own = new Set(
     factory.sites.filter(({ lines }) => lines > 0).map((site) => getSiteBranch(factory, site).goodId),
   )
-  for (const other of Object.values(state.companies)) {
-    if (other.ownerId === id) for (const { goodId } of other.lines) own.add(goodId)
+  for (const { company } of getSubsidiaries(state)) {
+    if (company.ownerId === id) for (const { goodId } of company.lines) own.add(goodId)
   }
   return BUILDING_MATERIALS.map(({ goodId, share }) => {
     const isOwn = own.has(goodId)
