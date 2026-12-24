@@ -35,8 +35,9 @@ import { getPerks } from './person'
 import { getAppeal } from './quality'
 import { getResearchCost, getUsualResearch } from './research'
 import { nextGaussian, nextUniform } from './rng'
-import { getSkillTree } from './skillTree'
+import { getOwnPath, getSkillTree } from './skillTree'
 import { stackModifiers } from './stacking'
+import { canDo } from './staffTasks'
 import { onlyOn } from './switches'
 
 /**
@@ -182,8 +183,8 @@ function planSkills(
   person: KeyPerson,
 ): { rngState: number; person: KeyPerson } {
   const { branches } = getSkillTree(person.role)
-  const values = branches.map(({ steps }) => {
-    const perks = steps.map(({ id }) => id)
+  const values = branches.map((branch) => {
+    const perks = getOwnPath(person, branch).map(({ id }) => id)
     return getYearlyWorth(state, withPerson(company, management, postId, { ...person, perks }))
   })
   const worst = Math.min(...values)
@@ -262,7 +263,7 @@ export function runManagement(state: GameState, company: CompanyState): CompanyS
   let { management } = learnInTeam(company)
   if (!management) return company
   if (state.tick >= management.reviewTick) {
-    for (const post of onlyOn('job', MANAGEMENT_POSTS)) {
+    for (const post of canDo(management.ceo, 'pickTeam') ? onlyOn('job', MANAGEMENT_POSTS) : []) {
       management = reviewPost(state, company, management, post, String(state.tick))
     }
     management = { ...management, reviewTick: state.tick + TEAM_REVIEW_DAYS * TICKS_PER_DAY }

@@ -104,7 +104,7 @@ test('a trader handles more money for investors, who bring no more than that', (
   const state = withTrader(open(1_000_000))
   const inFund = state.staff[0]
   if (!inFund) throw new Error('Nobody')
-  const forFirm = getTraderBudget(state, { ...inFund, accountId: FIRM_ID }).bookLimit
+  const forFirm = getTraderBudget(state, { ...inFund, accountId: FIRM_ID }).handles
   const capacity = getDeskCapacity(state, FUND_ID)
   expect(capacity).toBeCloseTo(forFirm * FUND_BOOK_MULT)
 

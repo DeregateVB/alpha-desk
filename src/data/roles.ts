@@ -47,4 +47,12 @@ export const ROLES: Readonly<Record<StaffRole, RoleDefinition>> = {
     xpModifier: null,
     isPost: true,
   },
+  hrManager: {
+    id: 'hrManager',
+    plural: 'HR managers',
+    skills: ['judgment', 'empathy'],
+    scopeWeights: everywhere({ judgment: 0.7, empathy: 0.3 }),
+    xpModifier: null,
+    isPost: true,
+  },
 }

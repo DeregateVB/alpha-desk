@@ -10,6 +10,7 @@ import {
 } from '../data/config'
 import { FEAT_XP, LEVEL_REWARDS, type LevelReward, type MomentId } from '../data/experience'
 import type { FeatId, GameState, StaffMember, StaffRole } from '../types/game'
+import { getPersonModifiers } from './person'
 
 /**
  * Levels, for everyone in the game who has one: what the next one needs, what it brings,
@@ -47,22 +48,24 @@ export function getNextPointLevel(level: number): number | null {
 
 // What opens -------------------------------------------------------------------
 
-export const getRewards = (role: StaffRole): LevelReward[] =>
-  LEVEL_REWARDS.filter(({ roles }) => !roles || roles.includes(role)).sort((a, b) => a.level - b.level)
+/** `role` can also be a job in the factory, which only gets what is for everyone. */
+export const getRewards = (role: string): LevelReward[] =>
+  LEVEL_REWARDS.filter(({ roles }) => !roles || roles.some((known) => known === role)).sort((a, b) => a.level - b.level)
 
-const getOpen = (role: StaffRole, level: number): LevelReward[] =>
+const getOpen = (role: string, level: number): LevelReward[] =>
   getRewards(role).filter((reward) => reward.level <= level)
 
-export const getItemSlots = (role: StaffRole, level: number): number =>
+export const getItemSlots = (role: string, level: number): number =>
   getOpen(role, level).reduce((sum, { itemSlots = 0 }) => sum + itemSlots, 0)
 
 /** The level that brings another place for an item. Null when there is none. */
-export const getNextSlotLevel = (role: StaffRole, level: number): number | null =>
+export const getNextSlotLevel = (role: string, level: number): number | null =>
   getRewards(role).find((reward) => reward.level > level && reward.itemSlots)?.level ?? null
 
 /** How often a special moment happens next to its usual chance. 0 = not open yet. */
-export const getMomentFactor = ({ role, level }: StaffMember, id: MomentId): number =>
-  Math.max(0, ...getOpen(role, level).map(({ moment }) => (moment?.id === id ? moment.chance : 0)))
+export const getMomentFactor = (member: StaffMember, id: MomentId): number =>
+  Math.max(0, ...getOpen(member.role, member.level).map(({ moment }) => (moment?.id === id ? moment.chance : 0))) *
+  getPersonModifiers(member).momentMult
 
 // XP from what happens ----------------------------------------------------------
 
@@ -85,8 +88,11 @@ export function getFeatXp(
 // Teaching ----------------------------------------------------------------------
 
 /** What this person's student's XP is multiplied by. 0 = cannot teach yet. */
-export const getTeaching = ({ role, level }: StaffMember): number =>
-  Math.max(0, ...getOpen(role, level).map(({ teaching = 0 }) => teaching))
+export function getTeaching(member: StaffMember): number {
+  const factor = Math.max(0, ...getOpen(member.role, member.level).map(({ teaching = 0 }) => teaching))
+  // Only what is above normal grows, so that a poor teacher never slows anyone down.
+  return factor === 0 ? 0 : 1 + (factor - 1) * getPersonModifiers(member).teachingMult
+}
 
 export const canTeach = (teacher: StaffMember, student: StaffMember): boolean =>
   teacher.id !== student.id &&

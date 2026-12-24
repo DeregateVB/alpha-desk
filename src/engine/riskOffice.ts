@@ -35,6 +35,7 @@ import { findPostHolder, getEffectiveness } from './staffMember'
 import { getFloat } from './supply'
 import { quoteSell } from './trading'
 import { getAccountWorth } from './worth'
+import { canDo } from './staffTasks'
 
 /**
  * The risk officer of an account. They limit how much of it goes into one asset, and now
@@ -51,7 +52,7 @@ export const isStopped = (state: GameState, accountId: AccountId, assetId: Asset
   state.risk.stops.some((stop) => stop.accountId === accountId && stop.assetId === assetId)
 
 export const getRiskOfficer = (state: GameState, accountId: AccountId): StaffMember | undefined =>
-  findPostHolder(state, 'riskOfficer', [accountId])
+  findPostHolder(state, 'limitRisk', [accountId])
 
 // A fund holds many stocks, so it swings like the market.
 const getVolatility = (def: AssetDefinition): number =>
@@ -100,7 +101,7 @@ export function findStop(
   const account = getAccount(state, accountId)
   const officer = getRiskOfficer(state, accountId)
   const isReview = state.tick % (RISK_REVIEW_DAYS * TICKS_PER_DAY) === 0
-  if (!isReview || !account || !officer) return { state, position: null }
+  if (!isReview || !account || !officer || !canDo(officer, 'stopTrades')) return { state, position: null }
   const worth = Math.max(1, getAccountWorth(state, account))
   const { cautionMult, stopDaysMult } = getPersonModifiers(officer)
 
@@ -142,17 +143,28 @@ export function findStop(
     next = moment.state
     if (moment.happens) return { state: next, position: null }
   }
-  const { assetId } = picked.choice
+  const days = RISK_STOP_DAYS * stopDaysMult
+  return { state: forbid(next, accountId, picked.choice.assetId, officer.id, days), position: picked.choice }
+}
+
+/** Nobody may buy an asset for some days. A rule of the house gives no officer. */
+export function forbid(
+  state: GameState,
+  accountId: AccountId,
+  assetId: AssetId,
+  officerId = '',
+  days = RISK_STOP_DAYS,
+): GameState {
   const stop = {
     accountId,
     assetId,
-    officerId: officer.id,
-    price: priceOf(assetId),
-    endsTick: state.tick + Math.round(RISK_STOP_DAYS * stopDaysMult) * TICKS_PER_DAY,
+    officerId,
+    price: state.assets[assetId]?.price ?? 0,
+    endsTick: state.tick + Math.round(days) * TICKS_PER_DAY,
   }
   // A colleague's part of the same asset does not start a second stop.
   const others = state.risk.stops.filter((s) => s.accountId !== accountId || s.assetId !== assetId)
-  return { state: { ...next, risk: { stops: [...others, stop] } }, position: picked.choice }
+  return { ...state, risk: { stops: [...others, stop] } }
 }
 
 /** Lifts stops that are over, and notes whether the officer was right. */

@@ -1,6 +1,13 @@
 import { formatBonus, formatDays, formatPercent, formatWholeMoney } from '../components/format'
 import {
   BURNOUT_OUTPUT_LOSS,
+  FOCUS_DAYS,
+  FOCUS_WISH_DAYS,
+  HIDDEN_TRAIT_MIN_DAYS,
+  INSIGHT_FULL_DAYS,
+  INTERVIEW_DAYS,
+  INTERVIEW_INTERVAL_DAYS,
+  INTERVIEW_SKILL_DAYS,
   MIN_MORALE_OUTPUT,
   PEOPLE_PER_CLEANER,
   RESEARCH_MAX_BOOST,
@@ -10,17 +17,24 @@ import {
   SCOUT_SAMPLE,
   SELF_CLEANING_TEAM,
   STAFF_XP_PER_SECOND,
+  EARLY_POINT_LEVELS,
+  LATE_POINT_INTERVAL,
 } from '../data/config'
 import { LEVEL_REWARDS, MOMENT_CHANCE } from '../data/experience'
+import { ABILITIES } from '../data/abilities'
 import { PERSONAL_ITEMS } from '../data/items'
+import { RARITIES } from '../data/rarities'
 import { ROLES } from '../data/roles'
 import { JUDGMENT_ERROR, NOTICE_CHANCE, RISK_LIMIT, TEMPTATION } from '../data/skillCurves'
+import { LINE_LEVELS } from '../data/skillLines'
 import { SKILL_LABELS, SKILL_NOTES } from '../data/staff'
+import { STAFF_TASKS, STAFF_TYPES } from '../data/staffTypes'
 import { TRAIT_RARITIES, TRAITS } from '../data/traits'
 import { getRewards } from '../engine/experience'
 import { getModifiers } from '../engine/modifiers'
 import { getBonusViews } from '../engine/selectors'
-import { onlyOn } from '../engine/switches'
+import { getSpecialTasks, isTaskOn } from '../engine/staffTasks'
+import { isOn, onlyOn } from '../engine/switches'
 import type { StaffRole, StaffSkill } from '../types/game'
 import { atSkills, percent } from './text'
 import type { Topic } from './types'
@@ -39,8 +53,33 @@ const getSpecials = (role: StaffRole) =>
     .filter(({ moment, roles }) => roles && moment?.chance === 1)
     .map(({ level, name, description }) => `${name}, from level ${level}: ${description}`)
 
+const describeType = (id: string, { better, worse }: (typeof STAFF_TYPES)[string]): string => {
+  const special = getSpecialTasks(id).filter(isTaskOn).map((task) => STAFF_TASKS[task])
+  return [
+    `Better at: ${better}`,
+    `Worse at: ${worse}`,
+    ...special.map(({ name, description, feeds }) => `${name}: ${description} Counts for ${feeds}.`),
+  ].join(' ')
+}
+
 /** The people who work for the player, and how they tick. */
 export const PEOPLE = {
+  staffTypes: {
+    title: 'Who does what',
+    short: 'Every type of employee is good at something else, and most can do something that nobody else can.',
+    more: [
+      'When a job is empty, someone else covers the everyday part, but less well.',
+      'Skill makes someone better at the job. It never decides whether they can do it at all.',
+    ],
+    list: {
+      title: 'All types',
+      entries: () =>
+        Object.entries(STAFF_TYPES)
+          .filter(([id]) => isOn('role', id) && isOn('job', id))
+          .map(([id, type]) => ({ name: type.name, text: describeType(id, type) })),
+    },
+    related: ['skill'],
+  },
   skill: {
     title: 'Skill',
     short: 'How good someone is, from 1 to 99. More skill makes a good choice more likely, but never certain.',
@@ -117,6 +156,21 @@ export const PEOPLE = {
     tab: 'staff',
     related: ['cleanliness', 'burnout'],
   },
+  hrManager: {
+    title: 'HR manager',
+    needs: 'role:hrManager',
+    short: 'The only one who finds out what people do not say, before you hire them. One is enough.',
+    sums: [
+      `Talks to someone every ${formatDays(INTERVIEW_INTERVAL_DAYS)}: people who look for a job, and your team. One talk is worth ${formatDays(INTERVIEW_DAYS)} of working together, and up to ${formatDays(INTERVIEW_SKILL_DAYS)} more with skill.`,
+      'Then says what may still be hidden. Weak ones are often wrong, and great ones hardly ever.',
+      'The price does not follow from it. So a hidden talent costs no more than anyone else.',
+      ...getSpecials('hrManager'),
+    ],
+    more: ['In your company, the hiring manager does this for the people of the factory.'],
+    list: getSkills('hrManager'),
+    tab: 'staff',
+    related: ['hiddenSides', 'potential'],
+  },
   recruits: {
     title: 'People who look for a job',
     short: 'Some wait for you as long as it takes. Others find another job after a while, and new ones come.',
@@ -135,11 +189,18 @@ export const PEOPLE = {
     related: ['analyst', 'decisions'],
   },
   assignment: {
-    title: 'Assignment',
-    short: 'What someone works on: the whole portfolio, one sector or a single stock.',
-    more: ['The narrower it is, the better they do it, but the fewer chances they have. Other skills count on each.'],
+    title: 'Focus',
+    needs: 'feature:ownFocus',
+    short: 'What someone works on: the whole market, one industry or a single stock. They choose it themselves.',
+    sums: [
+      `They look at it again about every ${formatDays(FOCUS_DAYS)}.`,
+      'They compare the chances there, their own skill for it, how much can go wrong and the cost of moving. Better people judge this better.',
+      'The narrower it is, the better they do it, but the fewer new chances come up.',
+      'Only stocks that their desk holds already come to mind as a focus of their own, unless you ask for one.',
+      `You can say what you would like. That counts a lot, but it is no order. If they do something else, they think about it again after about ${formatDays(FOCUS_WISH_DAYS)}.`,
+    ],
     tab: 'staff',
-    related: ['skill', 'desk'],
+    related: ['skill', 'desk', 'decisions'],
   },
   level: {
     title: 'Level and XP',
@@ -183,13 +244,26 @@ export const PEOPLE = {
           text: `${TRAIT_RARITIES[rarity].name}. ${description}`,
         })),
     },
-    related: ['skillTree', 'items'],
+    related: ['skillTree', 'items', 'hiddenSides'],
+  },
+  hiddenSides: {
+    title: 'How well you know someone',
+    needs: 'feature:hiddenSides',
+    short: 'People tell you what you want to hear. The longer they work for you, the more you see.',
+    more: ['Some perks never come up when people apply, good and bad ones. Until they show, they still count.'],
+    sums: [
+      `After ${formatDays(INSIGHT_FULL_DAYS)} of working together nobody has secrets any more. The first ones can show after ${formatDays(HIDDEN_TRAIT_MIN_DAYS)}.`,
+      `Chance that someone keeps quiet about a perk: ${Object.values(TRAIT_RARITIES).map(({ name, hideChance }) => `${name.toLowerCase()} ${percent(hideChance)}`).join(', ')}.`,
+      'What changes the wage is never hidden.',
+    ],
+    tab: 'staff',
+    related: ['perks', 'hrManager', 'potential'],
   },
   potential: {
     title: 'Potential',
-    short: 'The most that any skill of this person can reach. The guess gets better with each level.',
+    short: 'The most that any skill of this person can reach. The guess gets better the more you know about them.',
     tab: 'staff',
-    related: ['level', 'skill'],
+    related: ['level', 'skill', 'hiddenSides'],
   },
   skillTree: {
     title: 'Skill tree',
@@ -197,10 +271,27 @@ export const PEOPLE = {
     short: 'Decides how someone works. Levels bring points, and each branch is best in another situation.',
     more: [
       'A plan spends new points by itself, in the order that you pick.',
+      'At some steps a person can only take one of two ways. A plan lets them choose, or you teach them the one you want.',
       'You can reset a branch to get its points back, but that is expensive.',
     ],
     tab: 'staff',
-    related: ['level', 'stacking'],
+    sums: [
+      `Each level up to ${EARLY_POINT_LEVELS} brings a point, and then every ${LATE_POINT_INTERVAL} levels.`,
+      'Nobody ever gets enough points for the whole tree, so everyone turns out different.',
+    ],
+    related: ['level', 'skillLine', 'stacking'],
+  },
+  skillLine: {
+    title: 'Skill line',
+    needs: 'feature:skillLines',
+    short: 'A branch of their own that people find in themselves at work. Nobody knows it when you hire them.',
+    more: [
+      'It is an extra way to spend the same points, so nobody has to use it.',
+      'Someone who becomes a CEO finds another one, because a new job brings out another side.',
+    ],
+    sums: [`It shows somewhere between level ${LINE_LEVELS.min} and ${LINE_LEVELS.max}. Rare lines are as seldom as rare perks.`],
+    tab: 'staff',
+    related: ['skillTree', 'perks', 'level'],
   },
   morale: {
     title: 'Morale',
@@ -226,10 +317,18 @@ export const PEOPLE = {
     title: 'Personal items',
     needs: 'feature:items',
     short: 'People earn them by what happens to them at work. Each has a good and a bad side.',
-    more: ['You decide which ones are in use. They belong to the person and leave with them.'],
+    more: [
+      'You decide which ones are in use. They belong to the person and leave with them.',
+      `They come in tiers: ${Object.values(RARITIES).map(({ name }) => name.toLowerCase()).join(', ')}. The rarer one is, the longer it takes to earn.`,
+      'Of a few items there is only one in the world. They let their owner do something that nobody else can.',
+    ],
     list: {
       title: 'All items',
-      entries: () => onlyOn('perk', PERSONAL_ITEMS).map(({ name, description }) => ({ name, text: description })),
+      entries: () =>
+        onlyOn('perk', PERSONAL_ITEMS).map(({ name, description, rarity, ability }) => ({
+          name,
+          text: [`${RARITIES[rarity].name}.`, description, ability && ABILITIES[ability].description].filter(Boolean).join(' '),
+        })),
     },
     tab: 'staff',
     related: ['stacking'],

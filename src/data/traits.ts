@@ -18,21 +18,25 @@ interface RarityInfo {
   stayMult: number
   /** It is news when someone like this looks for a job. */
   isNews: boolean
+  /** Chance that it only shows at work. Nobody likes to talk about flaws. */
+  hideChance: number
+  /** How good it is, when people compare what they think of someone. */
+  worth: number
 }
 
 /** From worst to best. */
 export const TRAIT_RARITIES: Readonly<Record<TraitRarity, RarityInfo>> = {
-  flaw: { name: 'Flaw', weight: 22, hireCostMult: 0.75, stayMult: 1, isNews: false },
-  common: { name: 'Common', weight: 68, hireCostMult: 1.1, stayMult: 1, isNews: false },
-  rare: { name: 'Rare', weight: 9, hireCostMult: 1.8, stayMult: 1.5, isNews: false },
-  legendary: { name: 'Legendary', weight: 1, hireCostMult: 4, stayMult: 5, isNews: true },
+  flaw: { name: 'Flaw', weight: 22, hireCostMult: 0.75, stayMult: 1, isNews: false, hideChance: 0.6, worth: -1 },
+  common: { name: 'Common', weight: 68, hireCostMult: 1.1, stayMult: 1, isNews: false, hideChance: 0.3, worth: 0.3 },
+  rare: { name: 'Rare', weight: 9, hireCostMult: 1.8, stayMult: 1.5, isNews: false, hideChance: 0.35, worth: 1 },
+  legendary: { name: 'Legendary', weight: 1, hireCostMult: 4, stayMult: 5, isNews: true, hideChance: 0.5, worth: 2 },
 }
 
 /** Chance of one, two and three traits. */
 export const TRAIT_COUNT_CHANCES: readonly number[] = [0.5, 0.38, 0.12]
 
 /** Jobs in the office, where output and burnout count. */
-const OFFICE = ['trader', 'analyst', 'riskOfficer', 'officeManager'] as const
+const OFFICE = ['trader', 'analyst', 'riskOfficer', 'officeManager', 'hrManager'] as const
 /** The people who run the player's factory. */
 const FACTORY = ['manager', 'leader', 'floor', 'hiring', 'training', 'logistics', 'technology'] as const
 /** They run whole plants, a leader all those of a region. */
@@ -371,12 +375,12 @@ export const TRAITS: readonly Trait[] = [
     modifiers: { cleaningMult: 1.12 },
   },
   {
-    id: 'good-listener',
+    id: 'still-waters',
     kind: 'trait',
     rarity: 'rare',
     theme: 'order',
     roles: ['officeManager'],
-    name: 'Good listener',
+    name: 'Still waters',
     description: 'Knows who needs a break before they do.',
     modifiers: {},
     firmModifiers: { burnoutRateMult: 0.92, moraleOffset: 0.01 },
@@ -502,7 +506,7 @@ export const TRAITS: readonly Trait[] = [
     roles: ['hiring'],
     name: 'Bad judge of people',
     description: 'Fell for the nice tie again.',
-    modifiers: {},
+    modifiers: { insightMult: 0.75 },
     factoryModifiers: { trainedHiresMult: 0.8 },
   },
   {
@@ -513,7 +517,7 @@ export const TRAITS: readonly Trait[] = [
     roles: ['hiring'],
     name: 'Good eye',
     description: 'Knows after two questions.',
-    modifiers: {},
+    modifiers: { insightMult: 1.3 },
     factoryModifiers: { trainedHiresMult: 1.25 },
   },
   {
@@ -728,6 +732,154 @@ export const TRAITS: readonly Trait[] = [
     description: 'Was right about it before anyone asked.',
     modifiers: {},
     companyModifiers: { growthMult: 1.4, costMult: 0.994 },
+  },
+  // For people who know people.
+  {
+    id: 'takes-notes',
+    kind: 'trait',
+    rarity: 'common',
+    theme: 'insight',
+    roles: ['hrManager'],
+    name: 'Takes notes',
+    description: 'Still knows what you said about your sister.',
+    modifiers: { insightMult: 1.12 },
+  },
+  {
+    id: 'polite',
+    kind: 'trait',
+    rarity: 'flaw',
+    theme: 'insight',
+    roles: ['hrManager'],
+    name: 'Too polite',
+    description: 'Never asks the question that everyone is waiting for.',
+    modifiers: { insightMult: 0.8 },
+  },
+  {
+    id: 'all-ears',
+    kind: 'trait',
+    rarity: 'rare',
+    theme: 'insight',
+    roles: ['hrManager'],
+    name: 'All ears',
+    description: 'Says little. People tell them everything.',
+    modifiers: { insightMult: 1.3 },
+  },
+  {
+    id: 'mind-reader',
+    kind: 'trait',
+    rarity: 'legendary',
+    theme: 'insight',
+    roles: ['hrManager'],
+    name: 'Mind reader',
+    description: 'Nobody plays cards with them any more.',
+    modifiers: { insightMult: 1.6, outputMult: 1.1 },
+  },
+
+  // Nobody mentions these when they apply. They only show at work, so they may be strong.
+  {
+    id: 'all-talk',
+    kind: 'trait',
+    rarity: 'flaw',
+    theme: 'truth',
+    roles: OFFICE,
+    isSecret: true,
+    name: 'All talk',
+    description: 'The interview was the best work they ever did.',
+    modifiers: { outputMult: 0.8, xpMult: 0.9 },
+  },
+  {
+    id: 'office-gossip',
+    kind: 'trait',
+    rarity: 'flaw',
+    theme: 'truth',
+    roles: OFFICE,
+    isSecret: true,
+    name: 'Office gossip',
+    description: 'Has a story about everyone, and tells it to everyone else.',
+    modifiers: {},
+    firmModifiers: { moraleOffset: -0.03 },
+  },
+  {
+    id: 'hidden-talent',
+    kind: 'trait',
+    rarity: 'rare',
+    theme: 'truth',
+    roles: OFFICE,
+    isSecret: true,
+    name: 'Hidden talent',
+    description: 'Nobody asked, so they never said how good they are.',
+    modifiers: { outputMult: 1.15, xpMult: 1.15 },
+  },
+  {
+    id: 'superstar',
+    kind: 'trait',
+    rarity: 'legendary',
+    theme: 'truth',
+    roles: OFFICE,
+    isSecret: true,
+    name: 'Superstar',
+    description: 'You hired someone good. You got someone who will be famous.',
+    modifiers: { outputMult: 1.28, xpMult: 1.3 },
+  },
+  {
+    id: 'borrowed-stories',
+    kind: 'trait',
+    rarity: 'flaw',
+    theme: 'truth',
+    roles: FACTORY,
+    isSecret: true,
+    name: 'Borrowed stories',
+    description: 'The great project was real. Someone else did it.',
+    modifiers: {},
+    factoryModifiers: { workMult: 0.98, growthMult: 0.92 },
+  },
+  {
+    id: 'quiet-force',
+    kind: 'trait',
+    rarity: 'rare',
+    theme: 'truth',
+    roles: FACTORY,
+    isSecret: true,
+    name: 'Quiet force',
+    description: 'Things go well wherever they are. It takes a while to see why.',
+    modifiers: {},
+    factoryModifiers: { workMult: 1.02, growthMult: 1.08 },
+  },
+  {
+    id: 'industry-legend',
+    kind: 'trait',
+    rarity: 'legendary',
+    theme: 'truth',
+    roles: FACTORY,
+    isSecret: true,
+    name: 'Legend in the making',
+    description: 'One day this will be the story of how it began.',
+    modifiers: {},
+    factoryModifiers: { workMult: 1.04, growthMult: 1.15 },
+  },
+  {
+    id: 'empty-suit',
+    kind: 'trait',
+    rarity: 'flaw',
+    theme: 'truth',
+    roles: ['ceo'],
+    isSecret: true,
+    name: 'Empty suit',
+    description: 'A great speech. Nobody remembers what about.',
+    modifiers: {},
+    companyModifiers: { costMult: 1.004, growthMult: 0.92 },
+  },
+  {
+    id: 'real-thing',
+    kind: 'trait',
+    rarity: 'rare',
+    theme: 'truth',
+    roles: ['ceo'],
+    isSecret: true,
+    name: 'The real thing',
+    description: 'Promised little, and then did all of it and more.',
+    modifiers: {},
+    companyModifiers: { costMult: 0.997, growthMult: 1.15 },
   },
 ]
 

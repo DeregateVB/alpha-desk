@@ -1,5 +1,6 @@
 import { SITE_UPGRADES } from '../../src/data/siteUpgrades'
-import { getMainCompany, getSiteSlots, getUpgradeCost } from '../../src/engine/factory'
+import { getUpgradeCost } from '../../src/engine/construction'
+import { getMainCompany, getSiteSlots } from '../../src/engine/factory'
 import type { GameState } from '../../src/types/game'
 import { factoryProfit, factoryWorth } from '../measures'
 import { growFactory } from '../players'
@@ -27,7 +28,7 @@ function addUpgrade(state: GameState, id: string | null): GameState {
   const factory = {
     ...main.factory,
     sites: [{ ...site, upgrades, lines }],
-    loan: main.factory.loan + getUpgradeCost(site, upgrade),
+    loan: main.factory.loan + getUpgradeCost(state, main, site, upgrade),
   }
   return { ...state, companies: { ...state.companies, [main.id]: { ...main.company, factory } } }
 }

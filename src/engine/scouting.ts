@@ -38,6 +38,7 @@ import { nextUniform } from './rng'
 import { getOutput, isWorking } from './staffMember'
 import { getAskedPrice, getPrivateWorth } from './stakes'
 import { getAccountWorth } from './worth'
+import { canDo } from './staffTasks'
 
 /**
  * Hidden gems. While they work, analysts look around among the companies that nobody
@@ -64,13 +65,14 @@ export function getScoutSkill(member: StaffMember): number {
   for (const [key, weight] of Object.entries(SCOUT_SKILLS)) {
     skill += weight * (member.skills[key as keyof StaffSkills] ?? 0)
   }
-  const output = getOutput(member) * getPersonModifiers(member).researchMult
+  const { researchMult, scoutMult } = getPersonModifiers(member)
+  const output = getOutput(member) * researchMult * scoutMult
   return Math.min(MAX_SKILL, Math.max(MIN_SKILL, skill * output))
 }
 
 /** Someone who follows a single stock has no time to look around. */
-export const canScout = ({ role, accountId, assignment }: StaffMember): boolean =>
-  role === 'analyst' && accountId === FIRM_ID && assignment.scope !== 'ticker'
+export const canScout = (member: StaffMember): boolean =>
+  canDo(member, 'scout') && member.accountId === FIRM_ID && member.assignment.scope !== 'ticker'
 
 /** Companies in the background that this person could bring. */
 function getCandidates(state: GameState, { assignment }: StaffMember): CompanyId[] {

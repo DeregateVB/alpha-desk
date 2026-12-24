@@ -1,0 +1,19 @@
+import type { AbilityId } from '../types/game'
+
+/**
+ * Something special that a perk lets a person do and that no number can say. The stage
+ * that carries it out asks `hasAbility`, and knows nothing about the item or trait it is
+ * from. So one ability can be on several things, and can move from one to another.
+ *
+ * Keep them to what is fun and unusual. More of the same is a modifier.
+ */
+export const ABILITIES: Readonly<Record<AbilityId, { name: string; description: string }>> = {
+  secondOrder: {
+    name: 'Second line',
+    description: 'Can place two orders where everyone else has time for one.',
+  },
+  helpingHands: {
+    name: 'Helping hands',
+    description: 'When a job in the plant is empty, the best person of the team steps in.',
+  },
+}

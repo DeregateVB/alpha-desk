@@ -25,7 +25,6 @@ import type {
   ProductLine,
   RegionDefinition,
   SiteTier,
-  SiteUpgrade,
 } from '../types/game'
 import type { CompanyEffects } from './companyEffects'
 import { getDirtOutput, getMoodWork, getSiteUpgrades, getWear } from './conditions'
@@ -34,7 +33,6 @@ import { getKeySalary, getPlantModifiers } from './keyPeople'
 import { getControl } from './ownership'
 import { averageOverPlants, getDutyHolder, getMainSite } from './plants'
 import { getLineSales } from './products'
-import { getRegion } from './regions'
 
 /**
  * Facts about sites, production lines and what they cost. Any company can have a
@@ -144,12 +142,6 @@ export const getLineUpkeep = (factory: FactoryState): number =>
 /** What it takes to let a site make something else. Its lines are rebuilt. */
 export const getRetoolCost = (site: FactorySite, { line }: ProductBranch): number =>
   countAllLines(site) * line.cost * RETOOL_COST
-/** What it costs to build a plant there. */
-export const getSiteCost = (tier: SiteTier, region: RegionDefinition): number =>
-  tier.cost * region.siteCostMult
-
-export const getUpgradeCost = (site: FactorySite, { costShare }: SiteUpgrade): number =>
-  getSiteCost(getSiteTier(site), getRegion(site)) * costShare
 
 const getSiteUpkeep = (site: FactorySite): number =>
   getSiteTier(site).upkeepAnnual *

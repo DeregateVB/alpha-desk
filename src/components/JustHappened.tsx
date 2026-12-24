@@ -1,12 +1,18 @@
+import type { TabId, WorldId } from '../data/tabs'
 import { getHappening } from '../engine/happenings'
 import type { GameSnapshot } from '../engine/store'
-import type { TabId } from '../types/game'
 import { Contributions } from './Contributions'
 import { formatMoney, formatSigned } from './format'
 
+interface Props {
+  snapshot: GameSnapshot
+  world: WorldId
+  onOpenTab: (id: TabId) => void
+}
+
 /** What the team did last, who did it and who helped, in view on every tab. */
-export function JustHappened({ snapshot, onOpenTab }: { snapshot: GameSnapshot; onOpenTab: (id: TabId) => void }) {
-  const happening = getHappening(snapshot.state)
+export function JustHappened({ snapshot, world, onOpenTab }: Props) {
+  const happening = getHappening(snapshot.state, world)
   if (!happening) return null
   const { key, text, money, parts, tab } = happening
   const result = formatSigned(money, formatMoney)

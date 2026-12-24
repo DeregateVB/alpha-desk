@@ -38,12 +38,12 @@ export const BASE_SLIPPAGE_RATE = 0.0005
 
 // Market.
 /** Pull toward what investors think a stock is worth, per year. Higher = shorter swings. */
-export const MEAN_REVERSION_PER_YEAR = 5
+export const MEAN_REVERSION_PER_YEAR = 3
 /**
  * How much of a stock's volatility is pure chance. The rest has to come from causes,
  * such as reports, events and regimes.
  */
-export const PRICE_NOISE = 0.5
+export const PRICE_NOISE = 0.1
 /** Moves are remembered for about this many days, to tell what moved a price. */
 export const PRICE_MOVES_DAYS = 60
 /** Annualised volatility of the moves that all stocks share, at beta 1. */
@@ -68,6 +68,11 @@ export const EVENT_MAX_STRENGTH = 1.5
  * a third of it is done after a tenth of the time, and the rest still trickles in.
  */
 export const EVENT_FRONT_LOAD = 3
+/**
+ * How much of its price move an event does, by whom it hits. News about one company may
+ * move its price sharply, but the whole market stays calm.
+ */
+export const EVENT_REACH_MOVE = { market: 0.4, sector: 0.6, company: 1 } as const
 /** Events cannot push revenue or margin past this many times its start, or below 1 / this. */
 export const EVENT_COMPANY_RANGE = 2
 /** Events are decided this long before they happen, so that analysts can hear of them. */
@@ -95,8 +100,11 @@ export const MAX_SKILL = 99
 /** The level of everyone in the game who learns, not only of the staff. */
 export const MAX_STAFF_LEVEL = 99
 /** Return of a trade that counts as a big win or a big loss. */
-export const BIG_WIN = 0.2
-export const BIG_LOSS = 0.1
+export const BIG_WIN = 0.13
+export const BIG_LOSS = 0.07
+/** Shares that count as a good day in the factory: of the orders filled, and of the plant clean. */
+export const FULL_DELIVERY = 0.97
+export const CLEAN_PLANT = 0.9
 export const STAFF_XP_PER_SECOND = 1
 /** XP from level n to n + 1 is this times n ^ XP_LEVEL_EXPONENT. */
 export const XP_BASE = 110
@@ -164,13 +172,22 @@ export const DESK_HURDLE_ANNUAL = 0.1
 /** The same over the time that traders look ahead. */
 export const DESK_HURDLE = (DESK_HURDLE_ANNUAL * DESK_HORIZON_DAYS) / DAYS_PER_YEAR
 /** A guess of an expected move is off by a share of this, set by skill. */
-export const DESK_JUDGMENT_SCALE = 0.6
+export const DESK_JUDGMENT_SCALE = 0.4
 /** How tempting a recent rise is. 1 = a 10% rise looks like 10% more to come. */
 export const DESK_HYPE_SCALE = 4
 /** Share of the cash outside the reserve, plus their own trades, that a new trader may invest. */
 export const DEFAULT_BUDGET_SHARE = 0.5
+/**
+ * Each level adds this share of the money that a trader handles at level 1. The first levels
+ * come within minutes, so more of it lets a new firm explode.
+ */
+export const BOOK_PER_LEVEL = 0.35
 /** Smallest purchase, in dollars. */
 export const MIN_DESK_ORDER = 100
+/** How many assets a trader follows at once. An industry fits, and the whole market does not. */
+export const WATCHLIST_SIZE = 60
+/** After how many market days a trader decides anew whether to follow an asset. */
+export const WATCHLIST_DAYS = 60
 export const DESK_LOG_LENGTH = 40
 /** Market days for which the line about what just happened shows the same thing. */
 export const HAPPENING_DAYS = 6
@@ -251,7 +268,7 @@ export const FUND_QUARTER_DAYS = 63
  * How much more money a trader may handle in the fund. The firm limits what one person can
  * lose of its own money, but investors carry the loss themselves.
  */
-export const FUND_BOOK_MULT = 10
+export const FUND_BOOK_MULT = 20
 /** After fees. Investors who get less look for something better. */
 export const FUND_EXPECTED_RETURN = 0.06
 /** How much beating the index fund counts, compared with the return itself. */
@@ -379,6 +396,8 @@ export const STOCK_FAME_STRENGTH = 0.4
 export const STRAIN_TRUST_LOSS = 0.8
 /** How fast customers change their minds, per year. */
 export const TRUST_SPEED = 1
+/** How fast customers that nobody serves any more find someone else, per year. */
+export const LOST_CUSTOMERS_SPEED = 0.1
 /** Average rivals that every company has besides the ones in the game. */
 export const OUTSIDE_RIVALS = 2
 /** How fast a company closes the gap to what it could sell, without a limit. */
@@ -447,6 +466,10 @@ export const WORD_OF_MOUTH = 0.12
 export const BRANCH_HEAD_START = 0.7
 /** Changing the lines of a site to another product, as a share of the price of new ones. */
 export const RETOOL_COST = 0.35
+/** What a company pays for building materials that it or a subsidiary makes, in market prices. */
+export const OWN_MATERIALS_PRICE = 0.75
+/** How much longer building takes when there are twice as many buyers as materials. 1 = twice. */
+export const SCARCITY_DELAY = 1
 /** Below this share of filled orders nobody recommends a company. At 1 everybody does. */
 export const MIN_DELIVERY = 0.8
 /** A manager on site handles this many times the growth that a leader far away does. */
@@ -545,6 +568,17 @@ export const STAND_IN_SKILL_SPREAD = 4
 export const STAND_IN_WAGE_PER_SKILL = 0.04
 /** How long someone who is only passing through looks for a job in a factory. */
 export const VISITOR_STAY_DAYS = 480
+/** Days of working together until nothing about someone is hidden any more. */
+export const INSIGHT_FULL_DAYS = 900
+/** The first day on which a hidden perk can show. */
+export const HIDDEN_TRAIT_MIN_DAYS = 60
+/** How often someone who knows people talks to one of them. */
+export const INTERVIEW_INTERVAL_DAYS = 10
+/** One talk is worth this many days of working together, plus more for skill. */
+export const INTERVIEW_DAYS = 60
+export const INTERVIEW_SKILL_DAYS = 240
+/** How far off zero an opinion must be before it is more than "nothing special". */
+export const CLEAR_OPINION = 0.4
 /** Experience of the people who run a factory, once it has a line. They need as much as staff. */
 export const KEY_XP_PER_DAY = 2
 export const KEY_SKILL_GAIN_PER_LEVEL = 2
@@ -559,7 +593,7 @@ export const FOUNDER_TALENT = 0.5
 // New companies.
 /** Founded per year in an empty world. It falls to 0 at `COMPANY_ROOM`. */
 export const FOUNDING_RATE = 60
-export const COMPANY_ROOM = 300
+export const COMPANY_ROOM = 420
 /** Yearly sales of a new company, drawn evenly between the two. */
 export const FOUNDING_REVENUE: readonly [number, number] = [2_000_000, 6_000_000]
 /** Fixed costs, as shares of the profit that the first sales would bring. Above 1 = a loss. */
@@ -578,7 +612,7 @@ export const LISTING_MIN_REVENUE = 250_000_000
 export const LISTING_MIN_TRUST = 0.85
 /** How many go public per year when there are enough good ones. It falls to 0 at `LISTING_ROOM`. */
 export const LISTING_RATE = 3
-export const LISTING_ROOM = 80
+export const LISTING_ROOM = 240
 
 // Taking the player's company public.
 /** Parts of the company that the player can sell. Above half, it would no longer be theirs. */
@@ -684,6 +718,29 @@ export const TRUST_FIT = 0.4
 export const TRUST_IN_PLAYER_SPEED = 1.5
 /** Lost at once with each new wish. */
 export const WISH_CHANGE_TRUST = 0.06
+
+// What traders and analysts work on
+/** Days until someone thinks about their focus again, give or take a quarter. */
+export const FOCUS_DAYS = 90
+/** How much people mind a risk: what they would give up for less variance per year. */
+export const FOCUS_RISK = 1
+/**
+ * What someone at top skill finds until then if they follow as much as a person can, as a
+ * share of their budget. Measured with the `focus` scenario, by who stays on one thing.
+ */
+export const FOCUS_FRESH_CHANCES = 0.06
+/** How much of what looks good today is still there once someone has moved to it. */
+export const FOCUS_TODAY = 0.25
+/** How far off people judge a field, as a share of their budget. */
+export const FOCUS_JUDGMENT_SCALE = 0.025
+/** What it is worth that an analyst can also find hidden gems, as a share of the traders' budgets. */
+export const FOCUS_SCOUTING = 0.05
+/** How much a wish of the player weighs next to other leanings. */
+export const FOCUS_WISH = 3
+/** Days until someone who did something else thinks about the wish again. */
+export const FOCUS_WISH_DAYS = 20
+/** How well one stock answers a wish for its whole industry. */
+export const FOCUS_INSIDE_WISH = 0.5
 
 // Bonuses. How they stack is in `stacking.ts`.
 /** Bonuses never raise a chance or a share of people above this. */

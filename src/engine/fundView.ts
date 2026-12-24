@@ -23,6 +23,7 @@ import {
 import { getDeskCapacity } from './desk'
 import { getPositions } from './positions'
 import { isWorking } from './staffMember'
+import { canDo } from './staffTasks'
 
 /** Derived values for the hedge fund's page, so that components never do game math. */
 
@@ -136,7 +137,7 @@ const getPersonView = (state: GameState, member: StaffMember): FundPersonView =>
   id: member.id,
   name: member.name,
   title: ARCHETYPES_BY_ID.get(member.archetypeId)?.name ?? '',
-  isTrader: member.role === 'trader',
+  isTrader: canDo(member, 'trade'),
   isWorking: isWorking(member),
   invested: getPositions(state, member).reduce(
     (sum, { assetId, shares }) => sum + shares * (state.assets[assetId]?.price ?? 0),

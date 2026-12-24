@@ -1,15 +1,31 @@
 import {
   BIG_LOSS,
   BIG_WIN,
+  CLEAN_PLANT,
+  FULL_DELIVERY,
   MAX_STAFF_LEVEL,
   TICKS_PER_DAY,
   USUAL_CLEANLINESS,
 } from '../data/config'
 import { ITEMS_BY_ID, PERSONAL_ITEMS } from '../data/items'
 import { REGIMES_BY_ID } from '../data/regimes'
-import type { FeatId, GameState, PersonalItem, StaffMember, StaffRole } from '../types/game'
+import { ROLES } from '../data/roles'
+import type {
+  FactorySite,
+  FactoryState,
+  FeatId,
+  GameState,
+  KeyPerson,
+  Learner,
+  PersonalItem,
+  StaffMember,
+} from '../types/game'
+import { getCompanyEffects } from './companyEffects'
 import { getFeatXp, getItemSlots, getXpFeats } from './experience'
+import { getMainCompany } from './factory'
+import { getKeyPeople, getSeats, setKeyPerson } from './keyPeople'
 import { isWorking } from './staffMember'
+import { onlyOn } from './switches'
 
 /**
  * Personal items. The steps are kept apart so that each can change alone:
@@ -24,9 +40,27 @@ import { isWorking } from './staffMember'
 interface Feat {
   /** What to do, for the player. */
   label: string
-  /** The new count after a day, from the old one. */
-  count: (state: GameState, member: StaffMember, before: number) => number
+  /** The new count after a day, from the old one. Missing for what only a factory has. */
+  count?: (state: GameState, member: StaffMember, before: number) => number
+  /** The same for someone who runs the player's factory. Missing for what only the office has. */
+  countInFactory?: (work: FactoryWork, person: KeyPerson, before: number) => number
 }
+
+/** What a day in the factory was like. */
+interface FactoryWork {
+  factory: FactoryState
+  /** The plant they work at. Null for those who serve the whole company. */
+  site: FactorySite | null
+  /** Share of the orders that could be filled. */
+  delivery: number
+}
+
+/** Anyone who can earn items: the staff, and the people who run the factory. */
+export type ItemOwner = Learner & Pick<KeyPerson, 'items' | 'feats'>
+
+/** People at a plant without lines have done nothing yet. */
+const isBusy = ({ factory, site }: FactoryWork): boolean => 
+  (site ? [site] : factory.sites).some(({ lines }) => lines > 0)
 
 /** Things of the last market day. */
 const isToday = (state: GameState, tick: number): boolean => tick > state.tick - TICKS_PER_DAY
@@ -56,7 +90,11 @@ export const FEATS: Readonly<Record<FeatId, Feat>> = {
           kind === 'burnedOut' && subjectId === member.id && isToday(state, tick),
       ).length,
   },
-  level: { label: 'Level reached', count: (_, member) => member.level },
+  level: {
+    label: 'Level reached',
+    count: (_, member) => member.level,
+    countInFactory: (_, person) => person.level,
+  },
   profit: {
     label: 'Dollars made in closed trades',
     // The most they ever had, so that a loss takes nothing back.
@@ -93,51 +131,113 @@ export const FEATS: Readonly<Record<FeatId, Feat>> = {
       before +
       (isWorking(member) && state.office.housekeeping.cleanliness >= USUAL_CLEANLINESS ? 1 : 0),
   },
+  deliveryDays: {
+    label: 'Seconds at work while every order was filled',
+    countInFactory: (work, _person, before) =>
+      before + (isBusy(work) && work.delivery >= FULL_DELIVERY ? 1 : 0),
+  },
+  cleanPlantDays: {
+    label: 'Seconds at work in a clean plant',
+    countInFactory: (work, _person, before) =>
+      before + (isBusy(work) && work.factory.cleanliness >= CLEAN_PLANT ? 1 : 0),
+  },
 }
 
 export const FEAT_IDS = Object.keys(FEATS) as FeatId[]
 
-export const getPossibleItems = (role: StaffRole): readonly PersonalItem[] =>
-  PERSONAL_ITEMS.filter(({ roles }) => !roles || roles.includes(role))
+/** Entries without `roles` are for the whole office. */
+export const getPossibleItems = (role: string): readonly PersonalItem[] =>
+  PERSONAL_ITEMS.filter(({ roles }) => (roles ? roles.includes(role) : Object.hasOwn(ROLES, role)))
 
-export const isInUse = (member: StaffMember, itemId: string): boolean =>
-  member.items.includes(itemId) && member.perks.includes(itemId)
+export const isInUse = ({ items, perks }: ItemOwner, itemId: string): boolean =>
+  items.includes(itemId) && perks.includes(itemId)
 
-export const getItemsInUse = (member: StaffMember): string[] =>
-  member.items.filter((id) => isInUse(member, id))
+export const getItemsInUse = (owner: ItemOwner): string[] =>
+  owner.items.filter((id) => isInUse(owner, id))
 
-export const hasFreeItemSlot = (member: StaffMember): boolean =>
-  getItemsInUse(member).length < getItemSlots(member.role, member.level)
+export const hasFreeItemSlot = (owner: ItemOwner): boolean =>
+  getItemsInUse(owner).length < getItemSlots(owner.role, owner.level)
 
-export const putToUse = (member: StaffMember, itemId: string): StaffMember => ({
-  ...member,
-  perks: [...member.perks, itemId],
+export const putToUse = <T extends ItemOwner>(owner: T, itemId: string): T => ({
+  ...owner,
+  perks: [...owner.perks, itemId],
 })
 
-export const putAway = (member: StaffMember, itemId: string): StaffMember => ({
-  ...member,
-  perks: member.perks.filter((id) => id !== itemId),
+export const putAway = <T extends ItemOwner>(owner: T, itemId: string): T => ({
+  ...owner,
+  perks: owner.perks.filter((id) => id !== itemId),
 })
+
+// Every day ---------------------------------------------------------------------
 
 /** Counts the day for everyone and hands out what they have earned, once per market day. */
 export function awardItems(state: GameState): GameState {
-  if (state.tick % TICKS_PER_DAY !== 0 || state.staff.length === 0) return state
-  return { ...state, staff: state.staff.map((member) => awardTo(state, member)) }
+  if (state.tick % TICKS_PER_DAY !== 0) return state
+  const taken = getTakenUniques(state)
+  return awardInFactory(awardStaff(state, taken), taken)
+}
+
+/** Unique items that somebody has. Whoever comes first in a day takes one. */
+function getTakenUniques(state: GameState): Set<string> {
+  const factory = getMainCompany(state)?.company.factory
+  const owners: ItemOwner[] = [...state.staff, ...(factory ? getKeyPeople(factory) : [])]
+  return new Set(owners.flatMap(({ items }) => items.filter((id) => ITEMS_BY_ID.get(id)?.isUnique)))
+}
+
+function awardStaff(state: GameState, taken: Set<string>): GameState {
+  if (state.staff.length === 0) return state
+  const staff = state.staff.map((member) => {
+    const feats = countFeats(member, getXpFeats(member.role), ({ count }, before) =>
+      count?.(state, member, before),
+    )
+    // At the top level there is nothing left to learn.
+    const lesson = member.level < MAX_STAFF_LEVEL ? getFeatXp(member.role, member.feats, feats) : 0
+    return giveItems({ ...member, feats, xp: member.xp + lesson }, taken)
+  })
+  return { ...state, staff }
+}
+
+/** For the player's company. Subsidiaries choose their own people, and nobody sees them. */
+function awardInFactory(state: GameState, taken: Set<string>): GameState {
+  const main = getMainCompany(state)
+  const { factory } = main?.company ?? {}
+  if (!main || !factory) return state
+  const delivery = getCompanyEffects(main.company).capacity
+  const awarded = getSeats(factory).reduce((next, { slot, siteId, person }) => {
+    if (getPossibleItems(person.role).length === 0) return next
+    const site = factory.sites.find(({ id }) => id === siteId) ?? null
+    const feats = countFeats(person, [], ({ countInFactory }, before) =>
+      countInFactory?.({ factory, site, delivery }, person, before),
+    )
+    return setKeyPerson(next, slot, siteId ?? undefined, giveItems({ ...person, feats }, taken))
+  }, factory)
+  return {
+    ...state,
+    companies: { ...state.companies, [main.id]: { ...main.company, factory: awarded } },
+  }
+}
+
+/** Counts only what brings this person something. */
+function countFeats(
+  { role, feats: before }: ItemOwner,
+  others: readonly FeatId[],
+  count: (feat: Feat, before: number) => number | undefined,
+): Partial<Record<FeatId, number>> {
+  const feats = { ...before }
+  for (const id of new Set([...getPossibleItems(role).map(({ feat }) => feat), ...others])) {
+    const old = feats[id] ?? 0
+    feats[id] = count(FEATS[id], old) ?? old
+  }
+  return feats
 }
 
 /** A new item is put to use at once if there is room. The player can put it away. */
-function awardTo(state: GameState, member: StaffMember): StaffMember {
-  const possible = getPossibleItems(member.role)
-  const feats: StaffMember['feats'] = { ...member.feats }
-  for (const id of new Set([...possible.map(({ feat }) => feat), ...getXpFeats(member.role)])) {
-    feats[id] = FEATS[id].count(state, member, feats[id] ?? 0)
-  }
-  // At the top level there is nothing left to learn.
-  const lesson = member.level < MAX_STAFF_LEVEL ? getFeatXp(member.role, member.feats, feats) : 0
-  const xp = member.xp + lesson
-  let next: StaffMember = { ...member, feats, xp }
-  for (const { id, feat, goal } of possible) {
-    if (next.items.includes(id) || (feats[feat] ?? 0) < goal) continue
+function giveItems<T extends ItemOwner>(owner: T, taken: Set<string>): T {
+  let next = owner
+  for (const { id, feat, goal, isUnique } of onlyOn('perk', getPossibleItems(owner.role))) {
+    if (next.items.includes(id) || (next.feats[feat] ?? 0) < goal) continue
+    if (isUnique && taken.has(id)) continue
+    if (isUnique) taken.add(id)
     next = { ...next, items: [...next.items, id] }
     if (hasFreeItemSlot(next)) next = putToUse(next, id)
   }
@@ -148,9 +248,9 @@ function awardTo(state: GameState, member: StaffMember): StaffMember {
 export function cleanItems(
   raw: unknown,
   perks: readonly string[],
-  role: StaffRole,
+  role: string,
   level: number,
-): Pick<StaffMember, 'items' | 'perks'> {
+): { items: string[]; perks: string[] } {
   const saved: ReadonlySet<unknown> = new Set(Array.isArray(raw) ? raw : [])
   const possible = getPossibleItems(role).map(({ id }) => id)
   // In the order in which the person earned them.

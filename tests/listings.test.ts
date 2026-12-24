@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest'
 import { STOCKS } from '../src/data/assets'
 import { BANKRUPTCY_LOSS_DAYS, IPO_SHARE_PRICE } from '../src/data/config'
+import { SECTORS } from '../src/data/sectors'
 import { STAFF_CANDIDATES } from '../src/data/staff'
 import {
   addAutomationRule,
@@ -17,7 +18,13 @@ import { getAssetLabel, getMarket } from '../src/engine/listings'
 import { getActiveNews, getPastNews } from '../src/engine/news'
 import { PLAYER_ID } from '../src/engine/ownership'
 import { migrateSave } from '../src/engine/save'
-import { getAutomationTabView, getMarketRows, getStaffTabView } from '../src/engine/selectors'
+import {
+  getAutomationTabView,
+  getMarketRows,
+  getStaffTabView,
+  MARKET_SORTS,
+  matchesSearch,
+} from '../src/engine/selectors'
 import { createStaffMember } from '../src/engine/staffMember'
 import { createInitialState } from '../src/engine/state'
 import { closeCompany, delist, goPublic } from '../src/engine/stockMarket'
@@ -133,7 +140,7 @@ test('a bankruptcy costs every holder exactly their shares', () => {
   // Old logs and news keep the name.
   expect(getPastNews(after)[0]).toMatchObject({ targetName: 'Novacore Systems', title: 'Bankrupt' })
   expect(getStaffTabView(after).trades[0]).toMatchObject({ ticker: 'NOVA', reason: 'Left the stock market' })
-  const targets = getAutomationTabView(after).targetOptions.map(({ key }) => key)
+  const targets = getAutomationTabView(after).targetOptions.buy.flatMap(({ options }) => options.map(({ key }) => key))
   expect(targets).not.toContain('ticker:nova')
   expect(targets).toContain('ticker:helio')
 })
@@ -229,4 +236,28 @@ test('broken listings in a save are dropped without hurting the rest', () => {
   })
   const { listings: _none, ...old } = start
   expect(reload(old)).toEqual(start)
+})
+
+test('every sector has a wide choice of stocks', () => {
+  for (const { id } of SECTORS) {
+    expect(STOCKS.filter(({ sector }) => sector === id).length, id).toBeGreaterThanOrEqual(12)
+  }
+})
+
+test('the market list can be searched and put in any order', () => {
+  const rows = getMarketRows(createInitialState(1))
+  expect(rows.filter((row) => matchesSearch(row, ' kernel')).map(({ def }) => def.id)).toEqual(['kern'])
+  for (const { id, compare } of MARKET_SORTS) {
+    const sorted = [...rows].sort(compare)
+    sorted.slice(1).forEach((row, i) => expect(compare(sorted[i]!, row), id).toBeLessThanOrEqual(0))
+  }
+})
+
+test('stocks that an update adds bring their own buyers', () => {
+  const state = runDays(createInitialState(2), 2)
+  const { slat: _new, ...companies } = state.companies
+  const before = state.goods.laptops?.buyers?.annual ?? 0
+  const loaded = migrateSave(JSON.parse(JSON.stringify({ ...state, companies })))
+  expect(loaded?.goods.laptops?.buyers?.annual).toBeGreaterThan(before)
+  expect(migrateSave(JSON.parse(JSON.stringify(state)))?.goods.laptops?.buyers?.annual).toBe(before)
 })

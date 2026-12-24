@@ -31,7 +31,7 @@ export const TRADER_ARCHETYPES: readonly StaffArchetype[] = [
     description: 'Reads the big picture. Best on the whole portfolio.',
     spriteId: 'staff-macro-trader',
     primarySkill: 'macroSense',
-    bookLimit: 30_000,
+    bookLimit: 20_000,
   },
   {
     id: 'quant-trader',
@@ -40,7 +40,7 @@ export const TRADER_ARCHETYPES: readonly StaffArchetype[] = [
     description: 'Trades by model. Solid on any assignment.',
     spriteId: 'staff-quant-trader',
     primarySkill: 'quant',
-    bookLimit: 40_000,
+    bookLimit: 24_000,
   },
 ]
 
@@ -58,8 +58,8 @@ export const INTERNS: readonly (StaffCandidate & { story: string })[] = [
     skills: { execution: 18, macroSense: 14, riskControl: 34, quant: 20 },
     hireCost: 0,
     salaryPerMinute: 4,
-    traits: ['steady'],
     potential: { limit: 74, guessAt: 0.5 },
+    traits: ['steady'],
   },
   {
     id: 'intern-milan-kovar',
@@ -70,8 +70,8 @@ export const INTERNS: readonly (StaffCandidate & { story: string })[] = [
     skills: { execution: 12, macroSense: 32, riskControl: 12, quant: 20 },
     hireCost: 0,
     salaryPerMinute: 4,
-    traits: ['quick-learner'],
     potential: { limit: 80, guessAt: 0.5 },
+    traits: ['big-picture'],
   },
   {
     id: 'intern-noor-haddad',
@@ -82,8 +82,8 @@ export const INTERNS: readonly (StaffCandidate & { story: string })[] = [
     skills: { execution: 16, macroSense: 12, riskControl: 18, quant: 34 },
     hireCost: 0,
     salaryPerMinute: 5,
-    traits: ['diligent'],
     potential: { limit: 77, guessAt: 0.5 },
+    traits: ['sceptic'],
   },
 ]
 

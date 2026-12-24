@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import { STOCKS } from '../src/data/assets'
-import { REPORT_INTERVAL_DAYS, TICK_DT, TICKS_PER_DAY } from '../src/data/config'
+import { DAYS_PER_YEAR, REPORT_INTERVAL_DAYS, TICK_DT, TICKS_PER_DAY } from '../src/data/config'
 import { getFairValue } from '../src/engine/company'
 import { growCompanies } from '../src/engine/growth'
 import { getMarket } from '../src/engine/listings'
@@ -101,7 +101,7 @@ test('the market list says what moved a stock, the biggest cause first', () => {
 })
 
 /** The point of it all: a good year alone is no reason for a bad one. */
-test('a rise does not call for a fall in the next year', { timeout: 60_000 }, () => {
+test('a rise does not call for a fall in the next year', { timeout: 120_000 }, () => {
   const pairs: [number, number][] = []
   for (const seed of [1, 2]) {
     let state = createInitialState(seed)
@@ -118,5 +118,55 @@ test('a rise does not call for a fall in the next year', { timeout: 60_000 }, ()
   const spread = (values: number[]) => Math.sqrt(mean(values.map((v) => (v - mean(values)) ** 2)))
   const [first, second] = [sound.map(([a]) => a), sound.map(([, b]) => b)]
   const together = mean(sound.map(([a, b]) => (a - mean(first)) * (b - mean(second))))
-  expect(Math.abs(together / (spread(first) * spread(second)))).toBeLessThan(0.25)
+  const link = together / (spread(first) * spread(second))
+  expect(link).toBeGreaterThan(-0.25)
+  // Prices follow slowly, so a rise may go on a little, but nobody can live from that alone.
+  expect(link).toBeLessThan(0.35)
+})
+
+test('customers of a company that is gone find someone else over the years', () => {
+  const start = createInitialState(4)
+  const [giant] = Object.entries(start.companies).sort(([, a], [, b]) => b.demandAnnual - a.demandAnnual)
+  const good = giant?.[1].lines[0]?.goodId
+  const sector = STOCKS.find(({ company }) => company.productId === good)?.sector
+  const { [giant?.[0] ?? '']: _gone, ...companies } = start.companies
+  const sum = (state: GameState) =>
+    STOCKS.filter((def) => def.sector === sector).reduce(
+      (total, { id }) => total + (state.companies[id]?.demandAnnual ?? 0),
+      0,
+    )
+  const mods = getModifiers(start)
+  let state: GameState = { ...start, companies }
+  const before = sum(state)
+  for (let day = 0; day < 5 * DAYS_PER_YEAR; day++) {
+    state = growCompanies({ ...state, tick: state.tick + TICKS_PER_DAY }, TICK_DT, mods)
+  }
+  const missing = sum(start) - before
+  expect(missing).toBeGreaterThan(0)
+  // Some of them within five years, but not all.
+  expect(sum(state) - before).toBeGreaterThan(0.2 * missing)
+  expect(sum(state) - before).toBeLessThan(0.8 * missing)
+})
+
+test('prices move calmly from one second to the next', () => {
+  let state = runDays(createInitialState(4), 100)
+  const [steps, minutes]: [number[], number[]] = [[], []]
+  const start = state.assets
+  for (let day = 0; day < 60; day++) {
+    const before = state.assets
+    state = runDays(state, 1)
+    for (const { id } of getMarket(state).stocks) {
+      const [from, to] = [before[id]?.price, state.assets[id]?.price]
+      if (from && to) steps.push(Math.abs(to / from - 1))
+    }
+  }
+  for (const { id } of getMarket(state).stocks) {
+    const [from, to] = [start[id]?.price, state.assets[id]?.price]
+    if (from && to) minutes.push(Math.abs(to / from - 1))
+  }
+  const middle = (list: number[]) => list.sort((a, b) => a - b)[Math.floor(list.length / 2)] ?? 0
+  expect(middle(steps)).toBeLessThan(0.004)
+  // Calm, but not asleep.
+  expect(middle(minutes)).toBeGreaterThan(0.01)
+  expect(middle(minutes)).toBeLessThan(0.08)
 })

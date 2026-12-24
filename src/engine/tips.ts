@@ -24,6 +24,7 @@ import type {
   TipsState,
 } from '../types/game'
 import { decide, judge, readCurve } from './decision'
+import { getPersonModifiers } from './person'
 import {
   getEventDefinition,
   getPossibleTargets,
@@ -37,6 +38,7 @@ import { getMarket } from './listings'
 import { nextUniform } from './rng'
 import { getOutput, isWorking } from './staffMember'
 import { onlyOn } from './switches'
+import { canDo } from './staffTasks'
 
 /**
  * Analysts who follow the news. The world decides an event some days before it
@@ -63,7 +65,7 @@ export function getNewsSkill(member: StaffMember): number {
   for (const [key, weight] of Object.entries(NEWS_SKILLS)) {
     skill += weight * (member.skills[key as keyof StaffSkills] ?? 0)
   }
-  return Math.min(MAX_SKILL, Math.max(MIN_SKILL, skill * getOutput(member)))
+  return Math.min(MAX_SKILL, Math.max(MIN_SKILL, skill * getOutput(member) * getPersonModifiers(member).newsMult))
 }
 
 function follows(state: GameState, { assignment }: StaffMember, target: EventTarget): boolean {
@@ -99,7 +101,7 @@ function getStories({ events, tick }: GameState): Story[] {
 /** Once per market day: old tips turn out true or false, and new ones come in. */
 export function followNews(state: GameState, _dt: number, _mods: GameModifiers): GameState {
   if (state.tick % TICKS_PER_DAY !== 0) return state
-  const analysts = state.staff.filter((m) => m.role === 'analyst' && isWorking(m))
+  const analysts = state.staff.filter((m) => canDo(m, 'earlyNews') && isWorking(m))
   if (analysts.length === 0 && state.tips.tips.length === 0) return state
   const stories = getStories(state)
   return spreadRumour(hearNews(settleTips(state, stories), analysts, stories), analysts, stories)

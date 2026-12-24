@@ -1,13 +1,32 @@
-import { expect, test } from 'vitest'
+import { describe, expect, test } from 'vitest'
+import { createTestFactory } from '../balance/setups'
 import { TICKS_PER_DAY } from '../src/data/config'
 import { PERSONAL_ITEMS } from '../src/data/items'
-import { hireStaff, toggleItem, type ActionResult } from '../src/engine/actions'
+import { KEY_CANDIDATES } from '../src/data/keyPeople'
+import { RARITIES } from '../src/data/rarities'
+import { ROLES } from '../src/data/roles'
+import { SKILL_TREES } from '../src/data/skillTrees'
+import {
+  hireKeyPerson,
+  hireStaff,
+  toggleItem,
+  toggleKeyItem,
+  type ActionResult,
+} from '../src/engine/actions'
+import { getMainCompany } from '../src/engine/factory'
+import {
+  changeKeyPerson,
+  getFactoryModifiers,
+  getKeyPersonIn,
+  MANAGER_SLOT,
+} from '../src/engine/keyPeople'
+import { getDutyHolder } from '../src/engine/plants'
 import { awardItems, getItemsInUse, getPossibleItems } from '../src/engine/items'
 import { getNextSlotLevel } from '../src/engine/experience'
 import { getSalary } from '../src/engine/person'
 import { migrateSave } from '../src/engine/save'
 import { createInitialState } from '../src/engine/state'
-import type { DeskTrade, GameState, StaffMember } from '../src/types/game'
+import type { AccountState, DeskTrade, FactoryState, GameState, KeyPerson, StaffMember } from '../src/types/game'
 import { runDays } from './helpers'
 import saveV4 from './save-v4.json'
 
@@ -32,9 +51,10 @@ const withRecord = (state: GameState, record: Partial<StaffMember['record']>): G
 const reload = (state: GameState) => migrateSave(JSON.parse(JSON.stringify(state)))
 
 test('every item has a goal and a downside', () => {
-  for (const { id, goal, modifiers, firmModifiers } of PERSONAL_ITEMS) {
+  for (const { id, goal, modifiers, firmModifiers, factoryModifiers, ability } of PERSONAL_ITEMS) {
     expect(goal, id).toBeGreaterThan(0)
-    expect(Object.keys({ ...modifiers, ...firmModifiers }).length, id).toBeGreaterThan(1)
+    const effects = Object.keys({ ...modifiers, ...firmModifiers, ...factoryModifiers })
+    expect(effects.length + (ability ? 1 : 0), id).toBeGreaterThan(1)
   }
 })
 
@@ -95,4 +115,85 @@ test('people earn items while they work', () => {
   const { feats, items } = first(state)
   expect(feats.closedTrades).toBe(first(state).record.closedTrades)
   for (const id of items) expect(getPossibleItems('trader').map((item) => item.id)).toContain(id)
+})
+
+test('no item changes a number by more than its rarity allows, and its owners exist', () => {
+  const jobs = [...Object.keys(ROLES), ...Object.keys(SKILL_TREES)]
+  for (const { id, rarity, roles = [], modifiers, firmModifiers, factoryModifiers } of PERSONAL_ITEMS) {
+    const { mostChange } = RARITIES[rarity]
+    for (const change of Object.values({ ...modifiers, ...firmModifiers, ...factoryModifiers })) {
+      expect(Math.abs(change - 1), id).toBeLessThanOrEqual(mostChange + 1e-9)
+    }
+    for (const role of roles) expect(jobs, id).toContain(role)
+  }
+})
+
+test('there is only one of a unique item', () => {
+  const veteran = { level: 20, feats: { closedTrades: 1_500 } }
+  const one = withRecord(start(veteran), { closedTrades: 1_500 })
+  const twin = { ...first(one), id: 'twin' }
+  const { staff } = awardItems({ ...one, staff: [...one.staff, twin] })
+  expect(staff.map(({ items }) => items.includes('second-phone'))).toEqual([true, false])
+  // Once it is gone with its owner, someone else can get it.
+  const later = awardItems({ ...one, staff: staff.slice(1) })
+  expect(first(later).items).toContain('second-phone')
+})
+
+describe('in the factory', () => {
+  const hired = {
+    ...createTestFactory(1, {
+      industryId: 'car-parts',
+      lines: 4,
+      tierId: 'workshop',
+      managerId: 'manager-raul',
+      budget: 0,
+    }),
+    tick: TICKS_PER_DAY,
+  }
+  const getManager = (state: GameState): KeyPerson => {
+    const person = getKeyPersonIn(getFactory(state), MANAGER_SLOT)
+    if (!person) throw new Error('No manager')
+    return person
+  }
+  const getFactory = (state: GameState): FactoryState => {
+    const factory = getMainCompany(state)?.company.factory
+    if (!factory) throw new Error('No factory')
+    return factory
+  }
+  const changeManager = (state: GameState, changes: Partial<KeyPerson>): GameState => {
+    const main = getMainCompany(state)
+    if (!main) throw new Error('No company')
+    const factory = changeKeyPerson(getFactory(state), MANAGER_SLOT, (person) => ({ ...person, ...changes }))
+    return { ...state, companies: { ...state.companies, [main.id]: { ...main.company, factory } } }
+  }
+
+  test('people earn items, use them, and keep them in a save', () => {
+    const earned = awardItems(changeManager(hired, { feats: { deliveryDays: 300 } }))
+    expect(getManager(earned).items).toEqual(['brass-whistle'])
+    expect(getFactoryModifiers(getFactory(earned)).siteUpkeepMult).toBeGreaterThan(
+      getFactoryModifiers(getFactory(hired)).siteUpkeepMult,
+    )
+    const loaded = reload(earned)
+    expect(loaded && getManager(loaded)).toEqual(getManager(earned))
+    const away = unwrap(toggleKeyItem(earned, MANAGER_SLOT, 'brass-whistle'))
+    expect(getItemsInUse(getManager(away))).toEqual([])
+    expect(toggleKeyItem(earned, MANAGER_SLOT, 'team-photo').ok).toBe(false)
+  })
+
+  test('the team photo lets the best of the team step in', () => {
+    const [candidate] = KEY_CANDIDATES.floor?.slice(-1) ?? []
+    if (!candidate) throw new Error('Nobody for the floor')
+    const id = getMainCompany(hired)?.id ?? ''
+    const account = { ...hired.accounts[id], cash: 1e7 } as AccountState
+    const rich = { ...hired, accounts: { ...hired.accounts, [id]: account } }
+    const withFloor = unwrap(hireKeyPerson(rich, 'floor', candidate.id))
+    const getHiring = (state: GameState) => {
+      const factory = getFactory(state)
+      const [site] = factory.sites
+      return site && getDutyHolder(factory, site, 'hiring')?.person.id
+    }
+    expect(getHiring(withFloor)).toBe(getManager(withFloor).id)
+    const helped = changeManager(withFloor, { items: ['team-photo'], perks: ['team-photo'] })
+    expect(getHiring(helped)).toBe(candidate.id)
+  })
 })

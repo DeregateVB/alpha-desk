@@ -18,7 +18,8 @@ export const STAFF_CANDIDATES: readonly StaffCandidate[] = [
   ...TRADER_CANDIDATES,
   ...ANALYST_CANDIDATES,
   ...OFFICER_CANDIDATES,
-  ...INTERNS,
+  // Their story is only for the first day, so it is not part of the person.
+  ...INTERNS.map(({ story: _story, ...person }) => person),
 ]
 
 export const CANDIDATES_BY_ID: ReadonlyMap<string, StaffCandidate> = new Map(
@@ -45,6 +46,7 @@ export const SKILL_LABELS: Readonly<Record<StaffSkill, string>> = {
   composure: 'Composure',
   organization: 'Organization',
   empathy: 'Empathy',
+  judgment: 'Judge of people',
 }
 
 /** What each skill is good for, for the hints and the wiki. Bonuses for the firm are in `SKILL_BUFFS`. */
@@ -61,6 +63,7 @@ export const SKILL_NOTES: Readonly<Record<StaffSkill, string>> = {
   composure: 'Stays calm after a fall, instead of closing good trades in a panic.',
   organization: 'Keeps the office clean with just enough cleaners.',
   empathy: 'Notices who needs a break, so that everyone tires more slowly.',
+  judgment: 'Sees what people do not say, and is wrong about them less often.',
 }
 
 /**
@@ -81,6 +84,8 @@ export const SKILL_BUFFS: Readonly<Record<StaffSkill, Partial<GameModifiers>>> =
   composure: {},
   organization: {},
   empathy: { burnoutRateMult: -0.1 },
+  // Counts in how much an HR manager finds out about people.
+  judgment: {},
 }
 
 /** A narrow assignment covers less of the portfolio, but works it better. */

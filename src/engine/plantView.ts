@@ -13,10 +13,18 @@ import {
   type DutyHolder,
 } from './plants'
 import { getRegion, getSlotRole } from './regions'
-import { getSkillTreeView, getTraitViews, type SkillTreeView, type TraitView } from './selectors'
+import {
+  getItemsView,
+  getSkillTreeView,
+  getTraitsView,
+  type ItemsView,
+  type SkillTreeView,
+  type TraitsView,
+} from './selectors'
 import { canLearn } from './skillTree'
 import { onlyOn } from './switches'
 import { getXpToNextLevel } from './experience'
+import { getPersonWork, type PersonWork } from './teamWorth'
 import { getBornTraits } from './traits'
 
 /** Derived values for the people of the player's factory. Only reads. */
@@ -64,7 +72,7 @@ export interface SeatView {
 
 export interface ManagerView {
   manager: FactoryManager
-  traits: TraitView[]
+  traits: TraitsView
   /** Market days until they are gone. Null if they wait. */
   leavesInDays: number | null
   hireCost: number
@@ -81,8 +89,12 @@ export interface KeyPersonView {
   level: number
   /** Share of the way to the next level. 1 at the highest. */
   progress: number
-  traits: TraitView[]
+  /** What changes because of them, compared with nobody in the job. */
+  work: PersonWork
+  salaryAnnual: number
+  traits: TraitsView
   skillTree: SkillTreeView
+  personalItems: ItemsView
 }
 
 const MANAGER_POST = {
@@ -141,13 +153,16 @@ export function viewSeat(
     siteId: site?.id,
     name,
     description,
-    person: person && viewKeyPerson(person, cash),
+    person: person && {
+      ...viewKeyPerson(state, person, cash),
+      work: getPersonWork(state, slot, site?.id) ?? { worthAnnual: 0, effects: [] },
+    },
     holder: viewHolder(holder),
     candidates: [
       ...getKeyCandidates(state, slot, site?.id).map((candidate) =>
-        viewCandidate(candidate, getSlotRole(slot), person, cash),
+        viewCandidate(state, candidate, getSlotRole(slot), person, cash),
       ),
-      ...(visitor ? [viewCandidate(visitor.person, getSlotRole(slot), person, cash, visitor.leavesInDays)] : []),
+      ...(visitor ? [viewCandidate(state, visitor.person, getSlotRole(slot), person, cash, visitor.leavesInDays)] : []),
     ],
     moves:
       site && person
@@ -163,18 +178,21 @@ export function viewSeat(
 const viewHolder = (holder: DutyHolder | null): HolderView | null =>
   holder && { name: holder.person.name, skill: holder.skill, how: holder.how }
 
-const viewKeyPerson = (person: KeyPerson, cash: number): KeyPersonView => ({
+const viewKeyPerson = (state: GameState, person: KeyPerson, cash: number): Omit<KeyPersonView, 'work'> => ({
+  salaryAnnual: getKeySalary(person),
   id: person.id,
   name: person.name,
   skill: person.skill,
   level: person.level,
   progress: person.level < MAX_STAFF_LEVEL ? person.xp / getXpToNextLevel(person.level) : 1,
-  traits: getTraitViews(person),
+  traits: getTraitsView(state, person),
   skillTree: getSkillTreeView(person, cash, (branch) => getKeyResetCost(person, branch)),
+  personalItems: getItemsView(person),
 })
 
 /** A candidate, or how they are by now if they were hired. */
 function viewCandidate(
+  state: GameState,
   profile: FactoryManager,
   role: string,
   current: KeyPerson | null,
@@ -182,7 +200,7 @@ function viewCandidate(
   leavesInDays: number | null = null,
 ): ManagerView {
   const hireCost = getKeyHireCost(profile, role)
-  const traits = getTraitViews({ role, traits: getBornTraits({ ...profile, role }) })
+  const traits = getTraitsView(state, { id: profile.id, role, traits: getBornTraits({ ...profile, role }) })
   const isHired = current?.id === profile.id
   return {
     manager: isHired

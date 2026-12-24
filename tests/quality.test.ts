@@ -13,7 +13,7 @@ import { getBestLevel, getNeededLevel, getUsualLevel } from '../src/engine/quali
 import { getPressures } from '../src/engine/qualityMarket'
 import { getEntryLevel, getExtraResearch, getResearchCost } from '../src/engine/research'
 import { migrateSave } from '../src/engine/save'
-import { getSkillTree } from '../src/engine/skillTree'
+import { getPaths, getSkillTree } from '../src/engine/skillTree'
 import { createInitialState } from '../src/engine/state'
 import { createTeam } from '../src/engine/plants'
 import type { CompanyState, GameState, GoodsState, SkillBranch } from '../src/types/game'
@@ -60,8 +60,8 @@ test('a technology officer leads the market or catches up fast, by what they lea
   const [lab, follower] = getSkillTree('technology').branches
   if (!industry || !person || !lab || !follower) throw new Error('Nobody')
   const cost = (usual: number, branch?: SkillBranch) => {
-    const perks = branch?.steps.map(({ id }) => id) ?? []
-    const officer = { ...person, role: 'technology', level: 1, xp: 0, perks, skillPlan: [] }
+    const perks = (branch ? (getPaths(branch)[0] ?? []) : []).map(({ id }) => id)
+    const officer = { ...person, role: 'technology', level: 1, xp: 0, perks, skillPlan: [], items: [], feats: {} }
     const factory = { ...createFactory(industry), keyPeople: { technology: officer } }
     return getCost(withUsual(usual), { ...makeCompany(5), factory })
   }

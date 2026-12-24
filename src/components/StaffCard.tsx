@@ -1,6 +1,5 @@
 import { useId } from 'react'
 import {
-  assignStaff,
   fireStaff,
   learnSkill,
   resetSkillBranch,
@@ -8,21 +7,25 @@ import {
   setSkillPlan,
   setStudent,
   setTraderBudget,
+  setTraderStretch,
+  suggestFocus,
   toggleItem,
   toggleStaffRest,
 } from '../engine/actions'
 import {
-  type AssignmentOption,
+  findAssetOption,
+  type AssetOptionGroup,
+  type FocusView,
   type StaffStatus,
   type StaffView,
   type TraderDeskView,
 } from '../engine/selectors'
 import { gameStore } from '../engine/store'
 import { getTopic } from '../help'
-import type { AssignmentScope } from '../types/game'
+import { AssetOptions } from './AssetOptions'
 import { ConfirmButton } from './ConfirmButton'
 import { Teamwork } from './Contributions'
-import { formatMinuteRate, formatMoney, formatSigned } from './format'
+import { formatDays, formatMinuteRate, formatMoney, formatPercent, formatSigned } from './format'
 import { hint } from './hints'
 import { Growth } from './Growth'
 import { Meter } from './Meter'
@@ -41,18 +44,12 @@ const STATUS: Readonly<Record<StaffStatus, { text: string; className: string }>>
   burnedOut: { text: 'Burned out, recovering', className: 'text-down' },
 }
 
-const SCOPES: readonly { scope: AssignmentScope; label: string }[] = [
-  { scope: 'macro', label: 'Macro' },
-  { scope: 'sector', label: 'Sector' },
-  { scope: 'ticker', label: 'Ticker' },
-]
-
 const BUTTON = 'rounded border border-line px-3 py-1.5 text-xs hover:bg-raised'
 
 interface StaffCardProps {
   member: StaffView
   /** What a person can be assigned to. */
-  options: readonly AssignmentOption[]
+  options: readonly AssetOptionGroup[]
 }
 
 export function StaffCard({ member, options }: StaffCardProps) {
@@ -80,9 +77,7 @@ export function StaffCard({ member, options }: StaffCardProps) {
 
       <Traits traits={member.traits} />
 
-      {member.assignmentKey !== null && (
-        <AssignmentSelect member={member} value={member.assignmentKey} options={options} />
-      )}
+      {member.focus && <Focus member={member} focus={member.focus} options={options} />}
       {member.postReport.length > 0 && (
         <ul className="flex flex-col gap-1 text-xs">
           {member.postReport.map((line) => (
@@ -116,7 +111,7 @@ export function StaffCard({ member, options }: StaffCardProps) {
       <SkillTree
         name={member.name}
         tree={member.skillTree}
-        onLearn={(id) => gameStore.dispatch((s) => learnSkill(s, member.id, id))}
+        onLearn={(id, step) => gameStore.dispatch((s) => learnSkill(s, member.id, id, step))}
         onReset={(id) => gameStore.dispatch((s) => resetSkillBranch(s, member.id, id))}
         onPlan={(plan) => gameStore.dispatch((s) => setSkillPlan(s, member.id, plan))}
         forAll={{
@@ -164,29 +159,42 @@ function FireButton({ member }: { member: StaffView }) {
   )
 }
 
-function AssignmentSelect({ member, value, options }: StaffCardProps & { value: string }) {
+/** What they work on is their choice. The player can only say what they would like. */
+function Focus({ member, focus, options }: StaffCardProps & { focus: FocusView }) {
   const id = useId()
-  const assign = (key: string) => {
-    const option = options.find((o) => o.key === key)
-    if (option) gameStore.dispatch((s) => assignStaff(s, member.id, option.assignment))
+  const suggest = (key: string) => {
+    const wish = findAssetOption(options, key)?.assignment ?? null
+    gameStore.dispatch((s) => suggestFocus(s, member.id, wish))
   }
   return (
-    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
-      <label htmlFor={id} className="w-28 shrink-0 text-muted">Assignment</label>
-      <select
-        id={id}
-        value={value}
-        onChange={(event) => assign(event.target.value)}
-        className="rounded border border-line bg-raised px-2 py-1.5"
-      >
-        {SCOPES.map(({ scope, label }) => (
-          <optgroup key={scope} label={label}>
-            {options.filter((o) => o.assignment.scope === scope).map((option) => (
-              <option key={option.key} value={option.key}>{option.label}</option>
-            ))}
-          </optgroup>
-        ))}
-      </select>
+    <div className="flex flex-col gap-2 text-xs">
+      <div className="flex flex-wrap gap-x-3 gap-y-1">
+        <span className="w-28 shrink-0 text-muted"><Term id="assignment">Works on</Term></span>
+        <span>
+          {focus.label}
+          {focus.isOnLoan && <span className="text-muted">, as the client asked</span>}
+          {!focus.isOnLoan && focus.reason && focus.days !== null && (
+            <span className="text-muted">, for {formatDays(focus.days)}. {focus.reason}.</span>
+          )}
+        </span>
+      </div>
+      {!focus.isOnLoan && (
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <label htmlFor={id} className="w-28 shrink-0 text-muted">You would like</label>
+          <select
+            id={id}
+            value={focus.wishKey ?? ''}
+            onChange={(event) => suggest(event.target.value)}
+            className="rounded border border-line bg-raised px-2 py-1.5"
+          >
+            <option value="">Their own choice</option>
+            <AssetOptions groups={options} />
+          </select>
+          {focus.wishKey && (
+            <span className="text-muted">They think about it, but may still decide otherwise.</span>
+          )}
+        </div>
+      )}
     </div>
   )
 }
@@ -208,8 +216,28 @@ function TraderDesk({ member, desk }: { member: StaffView; desk: TraderDeskView 
         />
         <span className="leading-8 text-muted tabular-nums">
           of <Term id="budget">free cash</Term>, {formatMoney(desk.invested)} of {formatMoney(desk.limit)} invested
-          {desk.atBookLimit && ' (more with higher level)'}
         </span>
+      </div>
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 tabular-nums">
+        <span>
+          <Term id="handles">Handles</Term> {formatMoney(desk.handles)} well{' '}
+          <span className="text-muted">(more with skill and level)</span>
+        </span>
+        {(desk.choosesLimit || desk.stretch) && (
+          <label className="flex items-center gap-1.5">
+            <input
+              type="checkbox"
+              checked={desk.stretch}
+              onChange={(event) => {
+                const stretch = event.target.checked
+                gameStore.dispatch((s) => setTraderStretch(s, member.id, stretch))
+              }}
+              className="accent-amber"
+            />
+            Invest more anyway
+            {desk.choosesLimit && `, at ${formatPercent(desk.focus, 0)} of their skill`}
+          </label>
+        )}
       </div>
       {desk.positions.length > 0 ? (
         <ul className="flex flex-wrap gap-2 tabular-nums">
@@ -244,7 +272,7 @@ function Results({ member }: { member: StaffView }) {
         </tr>
       </thead>
       <tbody>
-        {member.assignmentKey !== null && <tr className="border-t border-line">
+        {member.focus && <tr className="border-t border-line">
           <th scope="row" className="py-1 text-left font-normal">
             {member.desk ? 'Closed trades' : 'Part in closed trades'}
             {member.desk && member.desk.closedTrades > 0 && (
@@ -275,7 +303,7 @@ function Results({ member }: { member: StaffView }) {
           <td className="py-1 text-right">{formatMinuteRate(member.salaryPerMinute)}</td>
           <td className="py-1 text-right">{formatMoney(member.salaryTotal)}</td>
         </tr>
-        {member.assignmentKey !== null && <tr className="border-t border-line font-semibold">
+        {member.focus && <tr className="border-t border-line font-semibold">
           <th scope="row" className="py-1 text-left">After salary</th>
           <td />
           <td className={`py-1 text-right ${contribution.className}`}>{contribution.text}</td>

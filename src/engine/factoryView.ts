@@ -54,10 +54,8 @@ import {
   getLeadership,
   getListingProfit,
   getMainCompany,
-  getSiteCost,
   getSiteSlots,
   getSiteTier,
-  getUpgradeCost,
 } from './factory'
 import { getFreight } from './freight'
 import { getGoodName, getGoodPrice, getMainGood } from './goods'
@@ -65,8 +63,9 @@ import { getMarket } from './listings'
 import { getPlantName, hasManager } from './plants'
 import { getCompanySeats, getPlantViews, type PlantView, type SeatView } from './plantView'
 import { getLineDemand } from './products'
-import { getBranchViews, type BranchView } from './productsView'
+import { getBranchViews, getBuyers, type BranchView } from './productsView'
 import { getExtraResearch } from './research'
+import { getBuildingPrice, getMaterialSupplies, getSiteBuildDays, getSiteCost, getUpgradeCost, type Builder } from './construction'
 import { getRegionViews, type RegionView } from './regionView'
 import { getRegion } from './regions'
 import { getFloat, getHeldShare, getScarcity } from './supply'
@@ -117,6 +116,7 @@ export interface FactoryView {
   conditions: ConditionsView
   freight: FreightView
   /** Where plants are and could be, home first. */
+  construction: ConstructionView
   regions: RegionView[]
   hasManager: boolean
   /** Every plant that is built, with its team. */
@@ -127,6 +127,25 @@ export interface FactoryView {
   stock: StockView
   /** Everything it could make. Empty when there is only one product. */
   branches: BranchView[]
+}
+
+/** The numbers that are always in view while the player looks at the company. */
+export interface CompanyHud {
+  name: string
+  cash: number
+  profitAnnual: number
+  loan: number
+}
+
+export function getCompanyHud(state: GameState): CompanyHud | null {
+  const main = getMainCompany(state)
+  if (!main) return null
+  return {
+    name: main.company.name,
+    cash: getAccount(state, main.id)?.cash ?? 0,
+    profitAnnual: getResults(state, main.company).profitAnnual,
+    loan: main.factory.loan,
+  }
 }
 
 /** The company on the stock market, or what it takes to get there. */
@@ -208,10 +227,12 @@ export interface SiteView {
   regionName: string
   area: number
   status: FactorySite['status']
-  /** Until the permit arrives. */
+  /** Until the permit arrives or the building is finished. */
   daysLeft: number
+  /** How long the work takes. */
+  buildDays: number
   cost: number
-  canOpen: boolean
+  canBuild: boolean
   /** What it makes, and the line for it. */
   product: ProductBranch
   /** What it could make instead, in an industry with several products. */
@@ -225,6 +246,13 @@ export interface SiteView {
   maxBuy: number
   /** Empty until the site is open. */
   upgrades: SiteUpgradeView[]
+}
+
+/** What building costs today, and why. */
+export interface ConstructionView {
+  /** Compared with normal prices, as a share. */
+  priceChange: number
+  materials: { name: string; priceChange: number; isScarce: boolean; isOwn: boolean }[]
 }
 
 export interface DepartmentView {
@@ -331,7 +359,7 @@ export function getFactoryView(state: GameState): FactoryView | null {
     pace: factory.pace,
     lineCount: countLines(factory),
     linesShare: company.revenueAnnual > 0 ? getLineOutput(factory) / company.revenueAnnual : 1,
-    sites: factory.sites.map((site) => getSiteView(state, factory, site, cash)),
+    sites: factory.sites.map((site) => getSiteView(state, { id, company, factory }, site, cash)),
     conditions: {
       mood: factory.mood,
       cleanliness: factory.cleanliness,
@@ -342,7 +370,8 @@ export function getFactoryView(state: GameState): FactoryView | null {
         .sort((a, b) => Math.abs(b.change) - Math.abs(a.change)),
     },
     freight: getFreightView(state, company, factory),
-    regions: getRegionViews(state, factory, cash),
+    construction: getConstructionView(state, { id, company, factory }),
+    regions: getRegionViews(state, { id, company, factory }, cash),
     hasManager: hasManager(factory),
     plants: getPlantViews(state, factory, cash),
     companySeats: getCompanySeats(state, factory, cash),
@@ -445,14 +474,27 @@ function getStockView(
   }
 }
 
+function getConstructionView(state: GameState, main: Builder): ConstructionView {
+  return {
+    priceChange: getBuildingPrice(state, main) - 1,
+    materials: getMaterialSupplies(state, main).map(({ goodId, price, scarcity, isOwn }) => ({
+      name: getGoodName(goodId),
+      priceChange: price - 1,
+      isScarce: getBuyers(Math.log1p(scarcity)) === 'waiting',
+      isOwn,
+    })),
+  }
+}
+
 function getSiteView(
   state: GameState,
-  factory: FactoryState,
+  main: Builder,
   site: FactorySite,
   cash: number,
 ): SiteView {
+  const { factory } = main
   const tier = getSiteTier(site)
-  const cost = getSiteCost(tier, getRegion(site))
+  const cost = getSiteCost(state, main, tier, getRegion(site))
   const slots = getSiteSlots(factory, site)
   const product = getSiteBranch(factory, site)
   const { line } = product
@@ -465,8 +507,9 @@ function getSiteView(
     area: tier.area,
     status: site.status,
     daysLeft: daysUntil(state, site.permitTick),
+    buildDays: getSiteBuildDays(state, main, tier),
     cost,
-    canOpen: site.status === 'permitted' && cash >= cost,
+    canBuild: site.status === 'permitted' && cash >= cost,
     product,
     otherProducts: getBranches(getIndustry(factory))
       .filter(({ goodId }) => goodId !== product.goodId)
@@ -486,15 +529,16 @@ function getSiteView(
       site.status === 'open'
         ? Math.max(0, Math.min(slots - countAllLines(site), Math.floor(cash / line.cost)))
         : 0,
-    upgrades: site.status === 'open' ? getSiteUpgradeViews(state, factory, site) : [],
+    upgrades: site.status === 'open' ? getSiteUpgradeViews(state, main, site) : [],
   }
 }
 
 function getSiteUpgradeViews(
   state: GameState,
-  factory: FactoryState,
+  main: Builder,
   site: FactorySite,
 ): SiteUpgradeView[] {
+  const { factory } = main
   const tier = getSiteTier(site)
   return onlyOn('siteUpgrade', SITE_UPGRADES).map((upgrade) => {
     const isOwned = site.upgrades.includes(upgrade.id)
@@ -504,7 +548,7 @@ function getSiteUpgradeViews(
     const without = getSiteSlots(factory, { ...site, upgrades })
     return {
       upgrade,
-      cost: getUpgradeCost(site, upgrade),
+      cost: getUpgradeCost(state, main, site, upgrade),
       upkeepAnnual: tier.upkeepAnnual * upgrade.upkeepShare,
       lines: without - getSiteSlots(factory, { ...site, upgrades: [...upgrades, upgrade.id] }),
       isOwned,
@@ -530,7 +574,11 @@ function getAdvice(company: CompanyState, factory: FactoryState): string {
   if (sites.every(({ status }) => status === 'applied')) {
     return 'The authorities are looking at your application.'
   }
-  if (!sites.some(({ status }) => status === 'open')) return 'Your permit is here. Build the site.'
+  if (!sites.some(({ status }) => status === 'open')) {
+    return sites.some(({ status }) => status === 'building')
+      ? 'Your site is being built. Look for a manager in the meantime.'
+      : 'Your permit is here. Build the site.'
+  }
   if (sites.every((site) => countAllLines(site) === 0)) return 'Buy your first production line.'
   if (!hasManager(factory)) return 'Hire a manager. Without one, nobody hires workers.'
   if (countLines(factory) === 0) return 'Your first line is being built.'

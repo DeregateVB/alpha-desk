@@ -24,9 +24,11 @@ import {
   MIN_DELIVERY,
   MINE_COST_RISE,
   NEARBY_LINES,
+  OWN_MATERIALS_PRICE,
   QUALITY_STEP,
   RESEARCH_CATCH_UP,
   RETOOL_COST,
+  SCARCITY_DELAY,
   SIDE_JOB_SKILL,
   SPOT_FREIGHT_PRICE,
   TAKEOVER_PREMIUM,
@@ -36,6 +38,7 @@ import {
   TRUCK_YARD_ANNUAL,
   WORK_FROM_MOOD,
 } from '../data/config'
+import { BUILDING_MATERIALS } from '../data/construction'
 import { FREIGHT_OFFERS } from '../data/freight'
 import { INDUSTRIES } from '../data/industries'
 import { KEY_POSTS } from '../data/keyPeople'
@@ -48,6 +51,7 @@ import { HANDLED_GROWTH, LEADERSHIP, MONEY_WELL_SPENT, RESEARCH_SPEED, SUPPLY_SA
 import { WISHES } from '../data/wishes'
 import { WORKER_TIERS } from '../data/workers'
 import { getMoodNotes } from '../engine/conditions'
+import { getGoodName } from '../engine/goods'
 import { yearlyToGrowth } from '../engine/realTime'
 import { onlyOn, type SwitchKind } from '../engine/switches'
 import { atSkills, percent } from './text'
@@ -122,13 +126,31 @@ export const COMPANY = {
     list: {
       title: 'Sizes',
       entries: () =>
-        SITE_TIERS.map(({ name, area, cost, permitDays, upkeepAnnual }) => ({
+        SITE_TIERS.map(({ name, area, cost, permitDays, buildDays, upkeepAnnual }) => ({
           name,
-          text: `${formatArea(area)}, ${formatWholeMoney(cost)}, upkeep ${formatRate(upkeepAnnual)} ${PER_LONG}. The permit takes about ${formatDays(permitDays)}.`,
+          text: `${formatArea(area)}, ${formatWholeMoney(cost)}, upkeep ${formatRate(upkeepAnnual)} ${PER_LONG}. The permit takes about ${formatDays(permitDays)}, and the work ${formatDays(buildDays)}.`,
         })),
     },
     tab: 'factory',
-    related: ['regions', 'siteUpgrades', 'pace'],
+    related: ['regions', 'siteUpgrades', 'buildingMaterials', 'pace'],
+  },
+  buildingMaterials: {
+    title: 'Building materials',
+    needs: 'feature:construction',
+    short: 'New sites and their upgrades are built from materials at the price of the moment. Nothing ever stops a building.',
+    more: ['A good time to build is when few others do. The market tells you with low prices.'],
+    sums: [
+      `Materials are ${percent(BUILDING_MATERIALS.reduce((sum, { share }) => sum + share, 0))} of the usual price. The rest is land and work, which never changes.`,
+      `If there were twice as many buyers as materials, the work would take ${percent(SCARCITY_DELAY)} longer.`,
+      `What you or a subsidiary make costs you ${percent(OWN_MATERIALS_PRICE)} of the market price, and you never wait for it.`,
+    ],
+    list: {
+      title: 'What a site is built from',
+      entries: () =>
+        BUILDING_MATERIALS.map(({ goodId, share }) => ({ name: getGoodName(goodId), text: `${percent(share)} of the usual price.` })),
+    },
+    tab: 'factory',
+    related: ['sites', 'materials', 'supplier'],
   },
   pace: {
     title: 'Pace of the lines',
@@ -187,8 +209,20 @@ export const COMPANY = {
       'Good people cost a lot, so they pay off in large plants.',
     ],
     list: describe('The jobs', KEY_POSTS, 'job'),
-    tab: 'factory',
+    tab: 'team',
     related: ['workers', 'skillTree', 'regions'],
+  },
+  jobEffects: {
+    title: 'What someone changes',
+    needs: 'feature:ownCompany',
+    short: 'Your company as it is, compared with the same one if nobody had this job. Then whoever is next in line would do it.',
+    sums: [
+      'Both sides use the normal rules, so skill, learned steps and the perks you know of all count.',
+      'The money is what the work brings before the wage. Growth that is possible now counts too.',
+      'Research and courses pay off later. Until then you only see what they change.',
+    ],
+    tab: 'team',
+    related: ['plantTeam', 'skillTree', 'teamwork'],
   },
   workers: {
     title: 'Workers and training',
@@ -201,7 +235,7 @@ export const COMPANY = {
           text: `Does ${formatPercent(output, 0)} of the work of a new worker, for ${formatPercent(wage, 0)} of the wage.`,
         })),
     },
-    tab: 'factory',
+    tab: 'team',
     related: ['plantTeam', 'mood'],
   },
   mood: {
@@ -325,9 +359,9 @@ export const COMPANY = {
     related: ['ceo', 'quality'],
   },
   materials: {
-    title: 'Raw materials',
+    title: 'Raw materials and parts',
     needs: 'feature:materials',
-    short: 'What your products are made of in the end. A contract fixes a price, and an own mine earns when it rises.',
+    short: 'What your products are made of. A contract fixes a price, and an own mine earns when it rises.',
     sums: [
       `A contract lasts ${formatDays(CONTRACT_DAYS)}. It is a bet: good if the price rises, bad if it falls.`,
       `If the price is unusual when you sign, the contract holds ${percent(CONTRACT_PRICE_WEIGHT)} of the difference, plus a small margin.`,

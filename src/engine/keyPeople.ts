@@ -21,6 +21,7 @@ import { getPerks, getPersonModifiers } from './person'
 import { readCurve } from './decision'
 import { averageOverPlants, getMainSite } from './plants'
 import { getRegion, getRegionState, getSiteLeader, getSlotRegion, getLeaderSlot, setLeader } from './regions'
+import { findOutLine } from './skillLines'
 import { followPlan, getPointsIn } from './skillTree'
 import { stackModifiers, stackMults } from './stacking'
 import { getRaise, getSkillGain, getXpToNextLevel } from './experience'
@@ -42,7 +43,10 @@ export const createKeyPerson = (profile: FactoryManager, role: string): KeyPerso
   level: 1,
   xp: 0,
   perks: [],
+  items: [],
+  feats: {},
   skillPlan: [],
+  line: null,
 })
 
 /** One job that somebody has. `siteId` is null for a job that serves the whole company. */
@@ -135,6 +139,7 @@ const BASE_FACTORY_MODIFIERS: Readonly<FactoryModifiers> = {
   siteUpkeepMult: 1,
   growthMult: 1,
   wordOfMouthMult: 1,
+  buildTimeMult: 1,
   sideJobMult: 1,
   keySalaryMult: 1,
   workerWageMult: 1,
@@ -213,23 +218,24 @@ export const getStartingSalary = (profile: FactoryManager, role: string): number
 
 /** What it costs to hire someone for a job in a factory or a subsidiary. */
 export const getKeyHireCost = (profile: FactoryManager, role: string): number =>
-  profile.salaryAnnual * MANAGER_HIRE_COST * getTraitPriceMult({ traits: getBornTraits({ ...profile, role }) })
+  profile.salaryAnnual * MANAGER_HIRE_COST * getTraitPriceMult({ id: profile.id, traits: getBornTraits({ ...profile, role }) })
 
 // Learning --------------------------------------------------------------------
 
 /** One day at work, or a share of it. A level brings skill, a point for the tree and a higher wage. */
 export function learnForADay(person: KeyPerson, share = 1): KeyPerson {
-  if (person.level >= MAX_STAFF_LEVEL) return followPlan(person)
+  if (person.level >= MAX_STAFF_LEVEL) return followPlan(findOutLine(person))
   const xp = person.xp + KEY_XP_PER_DAY * share * getPersonModifiers(person).xpMult
   const needed = getXpToNextLevel(person.level)
-  if (xp < needed) return followPlan({ ...person, xp })
-  return followPlan({
+  if (xp < needed) return followPlan(findOutLine({ ...person, xp }))
+  const next = {
     ...person,
     xp: xp - needed,
     level: person.level + 1,
     skill: Math.min(MAX_SKILL, person.skill + getSkillGain(KEY_SKILL_GAIN_PER_LEVEL, person.level)),
     salaryAnnual: person.salaryAnnual * getRaise(person.level),
-  })
+  }
+  return followPlan(findOutLine(next))
 }
 
 const teach = (people: PlantTeam['keyPeople'], share: number): PlantTeam['keyPeople'] =>

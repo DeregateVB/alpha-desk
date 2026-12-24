@@ -2,18 +2,23 @@ import { HISTORY_SPAN, PER_LONG, formatDays, formatPercent } from '../components
 import {
   BASE_FEE_RATE,
   BASE_SLIPPAGE_RATE,
+  BOOK_PER_LEVEL,
   DESK_HORIZON_DAYS,
   EVENT_LEAD_DAYS,
+  FUND_BOOK_MULT,
   GROWTH_HOPE_YEARS,
   DAYS_PER_YEAR,
   PRICE_NOISE,
   REPORT_INTERVAL_DAYS,
   SCARCITY,
+  WATCHLIST_SIZE,
 } from '../data/config'
+import { SECTORS } from '../data/sectors'
 import { REGIMES } from '../data/regimes'
-import { EARLY_NEWS_CHANCE, ORDER_SLIP, POSITION_SHARE } from '../data/skillCurves'
+import { BOOK_BY_SKILL, EARLY_NEWS_CHANCE, ORDER_SLIP, POSITION_SHARE } from '../data/skillCurves'
 import { TRADER_STYLES } from '../data/traderStyles'
 import { getFactList } from '../engine/companyPage'
+import { getMarket } from '../engine/listings'
 import { SIGNALS } from '../engine/signals'
 import { onlyOn } from '../engine/switches'
 import { atSkills, percent } from './text'
@@ -21,6 +26,21 @@ import type { Topic } from './types'
 
 /** Stocks, prices and how people trade them. */
 export const TRADING = {
+  stocks: {
+    title: 'Stocks to choose from',
+    short: 'Every company here can be traded. A wide market means more chances, but also more to keep an eye on.',
+    more: [
+      'Your people look through the market themselves. Weak ones overlook most of it, and good ones find the best chances.',
+      'Good young companies join the stock market, and bad ones go bankrupt and leave it.',
+    ],
+    now: (state) =>
+      SECTORS.map(({ id }) => ({
+        label: id,
+        value: String(getMarket(state).stocks.filter(({ sector }) => sector === id).length),
+      })),
+    tab: 'market',
+    related: ['prices', 'etf'],
+  },
   prices: {
     title: 'What moves a price',
     short: 'A price follows how the company does and what investors expect. Every large move has a reason.',
@@ -90,7 +110,10 @@ export const TRADING = {
   desk: {
     title: 'How traders trade',
     short: 'Traders look at what they could buy or sell, and do what they believe is best. Or nothing.',
-    more: ['You do not pick their trades. You pick the trader, what they look at and how much money they get.'],
+    more: [
+      'You do not pick their trades. You pick the trader, what they look at and how much money they get.',
+      `Nobody can follow a whole large market. Someone who works on all of it watches about ${WATCHLIST_SIZE} stocks and funds at a time, and drops or picks up a few every now and then. An industry fits completely.`,
+    ],
     sums: [
       `They look for signs of where a price goes within about ${formatDays(DESK_HORIZON_DAYS)}.`,
       'They only trade if the gain they expect is larger than the costs.',
@@ -121,11 +144,25 @@ export const TRADING = {
     short: 'How much money a trader may invest. Traders share what is there, so nobody can use up the last dollar.',
     sums: [
       'Your share × (free cash + what they have invested already).',
-      'Never more than they can handle. That limit grows with their level.',
+      'They stop at the money they handle well, unless you let them invest more anyway.',
       'Free cash is your cash without the reserve.',
     ],
     tab: 'staff',
-    related: ['reserve', 'desk'],
+    related: ['handles', 'reserve', 'desk'],
+  },
+  handles: {
+    title: 'Money a trader handles well',
+    short: 'Up to this amount a trader works at full skill. With more, everything they do gets worse.',
+    more: ['You can let them invest more anyway. Beginners lose a lot that way, and good traders rarely gain from it.'],
+    sums: [
+      'An amount for the job × skill × level × skill tree and items.',
+      `By the average of all skills, this part of it counts: ${atSkills(BOOK_BY_SKILL)}.`,
+      `Each level adds ${percent(BOOK_PER_LEVEL)} of the amount at level 1.`,
+      `In your fund and for clients it is ${FUND_BOOK_MULT} times as much, because the money belongs to others.`,
+      'With twice as much money as they handle, half of their skill is left.',
+    ],
+    tab: 'staff',
+    related: ['budget', 'style'],
   },
   reserve: {
     title: 'Cash reserve',
@@ -140,7 +177,10 @@ export const TRADING = {
       'One event can help some companies and hurt others. Some are only the start of a story.',
       'In the long run good and bad ones cancel out.',
     ],
-    sums: ['Most of a price move comes early, and the rest slowly after it.'],
+    sums: [
+      'Most of a price move comes early, and the rest slowly after it.',
+      'News about one company can move its price sharply. News about an industry or the whole market moves prices less.',
+    ],
     needs: 'feature:events',
     tab: 'news',
     related: ['news', 'prices'],
@@ -169,6 +209,8 @@ export const TRADING = {
     needs: 'feature:automation',
     short: 'Rules that buy or sell by themselves when something happens, such as a fall in price.',
     more: [
+      'A rule applies to everything, one industry, one stock or the trades of one trader. The trader carries it out.',
+      'After a stop loss nobody buys the same stock again for a while.',
       'They run in order, the first one first. Each stock is traded by at most one rule at a time.',
       'After a trade a rule waits for its cooldown. Rules leave your cash reserve alone.',
     ],

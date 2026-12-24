@@ -44,6 +44,7 @@ import { forkRng } from './rng'
 import { capChance } from './stacking'
 import { changeWorkers, countWorkers, getWorkersNeeded } from './workforce'
 import { onlyOn } from './switches'
+import { isTaskOn } from './staffTasks'
 
 /**
  * Departments all work the same way: the owner sets a budget, an officer decides
@@ -87,6 +88,14 @@ export interface DepartmentPlan {
 const HIRING_HORIZON_YEARS = HIRING_HORIZON_DAYS / DAYS_PER_YEAR
 const TRAINING_HORIZON_YEARS = TRAINING_HORIZON_DAYS / DAYS_PER_YEAR
 
+/** How many of the new people are trained already. */
+export const getTrainedShare = ({ factory }: Pick<CompanyState, 'factory'>, skill: number): number =>
+  capChance(readCurve(TRAINED_HIRES, skill) * getFactoryModifiers(factory).trainedHiresMult)
+
+/** What a course costs, compared with its usual price. */
+export const getCoursePrice = ({ factory }: Pick<CompanyState, 'factory'>, skill: number): number =>
+  readCurve(COURSE_PRICE, skill) * getFactoryModifiers(factory).coursePriceMult
+
 /** Takes on or lets go of workers as demand and costs change. Needs no budget. */
 const hiring: Department = {
   id: 'hiring',
@@ -100,8 +109,8 @@ const hiring: Department = {
     // A new factory has nobody yet, so steps also follow the people it needs.
     const size = Math.max(count, getWorkersNeeded(company))
     const { profitAnnual } = getResults(state, company)
-    const { trainedHiresMult, hireCostMult } = getFactoryModifiers(company.factory)
-    const trainedShare = capChance(readCurve(TRAINED_HIRES, skill) * trainedHiresMult)
+    const { hireCostMult } = getFactoryModifiers(company.factory)
+    const trainedShare = getTrainedShare(company, skill)
     return HIRING_STEPS.flatMap((step) => {
       const people = Math.max(1, Math.round(size * step))
       return [people, -Math.min(people, count)].map((change) => {
@@ -127,8 +136,7 @@ const training: Department = {
   everyDays: TRAINING_INTERVAL_DAYS,
   getOptions: (_state, { workers, factory }, { fund }, skill) => {
     if (!workers) return []
-    const { coursePriceMult } = getFactoryModifiers(factory)
-    const priceLevel = readCurve(COURSE_PRICE, skill) * coursePriceMult
+    const priceLevel = getCoursePrice({ factory }, skill)
     return WORKER_TIERS.slice(1).flatMap((tier, index) => {
       const from = WORKER_TIERS[index]
       if (!from) return []
@@ -246,6 +254,7 @@ const research: Department = {
   everyDays: RESEARCH_INTERVAL_DAYS,
   getUsualBudget: getUsualResearch,
   getOptions: ({ goods, companies }, company, department, skill) => {
+    if (!isTaskOn('nextLevel')) return []
     const profit = Math.max(0, company.netMargin) * company.revenueAnnual
     return company.lines.flatMap((line, index) => {
       const cost = getResearchCost(goods, company, line, skill)

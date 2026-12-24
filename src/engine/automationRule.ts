@@ -17,12 +17,21 @@ export const isSweeping = (state: GameState, accountId: AccountId): boolean =>
     (rule) => rule.enabled && rule.triggerType === 'dividends' && rule.accountId === accountId,
   )
 
-/** Whether an active rule of this account trades an asset. */
+/** Whether a rule may touch an asset. For a trader it depends on whose shares they are instead. */
+export const isInTarget = (target: RuleTarget, def: AssetDefinition): boolean =>
+  target.scope === 'trader' || covers(target, def)
+
+/** Whether an active rule of this account looks after shares of an asset. */
 export const isTradedBy = (
   rule: AutomationRule,
   accountId: AccountId,
   def: AssetDefinition,
-): boolean => rule.enabled && rule.accountId === accountId && covers(rule.target, def)
+): boolean =>
+  rule.enabled &&
+  rule.accountId === accountId &&
+  // A house rule that only sells is no reason to keep shares for it.
+  (rule.actionType === 'buy' || rule.target.scope === 'ticker') &&
+  isInTarget(rule.target, def)
 
 export function getRuleName({
   triggerType,
@@ -46,8 +55,13 @@ export function pickSettings(source: RuleSettings): RuleSettings {
   return { triggerType, target, threshold, regimeId, actionType, sizingMode, size, cooldownTicks }
 }
 
-const isValidTarget = (value: unknown, market: Market): value is RuleTarget =>
-  isValidAssignment(value, market) && value.scope !== 'macro'
+/** A trader who left is no error. The rule then has nothing to do. */
+const isValidTarget = (value: unknown, market: Market): value is RuleTarget => {
+  if (isValidAssignment(value, market)) return true
+  if (typeof value !== 'object' || value === null) return false
+  const { scope, traderId } = value as Record<string, unknown>
+  return scope === 'trader' && typeof traderId === 'string'
+}
 
 const isWithin = (value: unknown, { min, max }: { min: number; max: number }) =>
   typeof value === 'number' && value >= min && value <= max
@@ -60,6 +74,7 @@ export function getSettingsError(settings: RuleSettings, market: Market): string
   if (!Object.hasOwn(trigger.names, actionType)) return 'This trigger cannot do that.'
   if (!trigger.sizingModes.includes(sizingMode)) return 'This trigger cannot use that size.'
   if (!isValidTarget(target, market)) return 'Unknown asset or sector.'
+  if (target.scope === 'trader' && actionType === 'buy') return 'Traders decide themselves what to buy.'
   if (triggerType === 'regime' && !REGIMES_BY_ID.has(String(regimeId))) return 'Unknown market regime.'
 
   const { min, max } = trigger.threshold

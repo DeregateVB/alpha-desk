@@ -12,6 +12,7 @@ import { processFoundings } from './founding'
 import { runFund } from './fundStage'
 import { growCompanies } from './growth'
 import { updateGoods } from './goodsMarket'
+import { chooseFocus } from './focus'
 import { runHousekeeping } from './housekeeping'
 import { updateBrands } from './brandStage'
 import { publishReports } from './investors'
@@ -23,6 +24,7 @@ import { getModifiers } from './modifiers'
 import { updateProductMarkets } from './productMarkets'
 import { updateQuality } from './qualityMarket'
 import { updateRecruits } from './recruits'
+import { updateInsight } from './insight'
 import { runRegions } from './regionStage'
 import { repayRescue } from './rescue'
 import { planResearch } from './research'
@@ -64,9 +66,11 @@ const STAGES: readonly TickStage[] = [
   updateMarket,
   processDividends,
   partOf('cleanliness', runHousekeeping),
+  partOf('ownFocus', chooseFocus),
   processStaff,
   partOf('items', awardItems),
   partOf('recruits', updateRecruits),
+  partOf('hiddenSides', updateInsight),
   partOf('automation', runAutomation),
   processUpkeep,
   partOf('hedgeFund', runFund),

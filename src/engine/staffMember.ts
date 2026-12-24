@@ -15,13 +15,14 @@ import type {
   StaffAssignment,
   StaffCandidate,
   StaffMember,
-  StaffRole,
+  StaffTaskId,
   StaffSkill,
 } from '../types/game'
 import { FIRM_ID } from './accounts'
 import type { Market } from './listings'
 import { getPersonModifiers } from './person'
 import { isOn } from './switches'
+import { canDo } from './staffTasks'
 
 /** Facts about one person, shared by the stages, actions, modifiers and UI. */
 
@@ -38,6 +39,7 @@ export function createStaffMember(
     items: [],
     feats: {},
     skillPlan: [],
+    line: null,
     level: 1,
     xp: 0,
     studentId: null,
@@ -104,10 +106,10 @@ export function isValidAssignment(value: unknown, market: Market): value is Staf
 /** Who does a job that only one person can do: the best one at work for these accounts. */
 export function findPostHolder(
   { staff }: Pick<GameState, 'staff'>,
-  role: StaffRole,
+  task: StaffTaskId,
   accountIds: readonly AccountId[],
 ): StaffMember | undefined {
   return staff
-    .filter((m) => m.role === role && accountIds.includes(m.accountId) && isWorking(m))
+    .filter((m) => canDo(m, task) && accountIds.includes(m.accountId) && isWorking(m))
     .sort((a, b) => getEffectiveness(b) - getEffectiveness(a))[0]
 }

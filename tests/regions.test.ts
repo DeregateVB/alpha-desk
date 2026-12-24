@@ -7,7 +7,7 @@ import {
   dismissKeyPerson,
   hireKeyPerson,
   learnKeySkill,
-  openSite,
+  buildSite,
   setLeaderSpending,
   setLeaderWish,
   type ActionResult,
@@ -18,7 +18,7 @@ import { changeKeyPerson, getKeyPersonIn, getPlantModifiers } from '../src/engin
 import { createTeam, getDutyHolder, getMainSite, getPlantLead } from '../src/engine/plants'
 import { getLeaderSlot, getRegion, HOME_REGION, LED_REGIONS } from '../src/engine/regions'
 import { migrateSave } from '../src/engine/save'
-import { getSkillTree } from '../src/engine/skillTree'
+import { getSkillTree, getStages } from '../src/engine/skillTree'
 import type { FactoryState, GameState } from '../src/types/game'
 import { createTestFactory } from '../balance/setups'
 import { runDays } from './helpers'
@@ -87,7 +87,11 @@ describe('regions', () => {
         ...factory,
         sites: factory.sites.map((site) => (site.id === 2 ? { ...site, status: 'permitted' } : site)),
       }))
-      const opened = unwrap(openSite(permitted, 2))
+      const built = unwrap(buildSite(permitted, 2))
+      const opened = withFactory(built, (factory) => ({
+        ...factory,
+        sites: factory.sites.map((site) => ({ ...site, status: 'open' })),
+      }))
       return { site: siteOf(applied, 2), paid: cash(permitted) - cash(opened), opened }
     }
     const home = build()
@@ -149,8 +153,8 @@ describe('leaders', () => {
     expect(getKeyPersonIn(main(day).factory, SLOT)?.xp).toBeGreaterThan(0)
     const branch = getSkillTree('leader').branches[1]
     if (!branch) throw new Error('No branch')
-    let taught = withFactory(led, (factory) => changeKeyPerson(factory, SLOT, (person) => ({ ...person, level: 9 })))
-    for (const _step of branch.steps) taught = unwrap(learnKeySkill(taught, SLOT, branch.id))
+    let taught = withFactory(led, (factory) => changeKeyPerson(factory, SLOT, (person) => ({ ...person, level: 20 })))
+    for (const _stage of getStages(branch)) taught = unwrap(learnKeySkill(taught, SLOT, branch.id))
     const at = (state: GameState, id: number) => getPlantLeadership(main(state).factory, siteOf(state, id))
     expect(at(taught, 2)).toBeGreaterThan(at(led, 2))
     expect(at(taught, 1)).toBe(at(led, 1))

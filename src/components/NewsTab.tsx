@@ -7,13 +7,13 @@ import {
   type PastNews,
 } from '../engine/news'
 import type { GameSnapshot } from '../engine/store'
+import type { WorldId } from '../data/tabs'
 import { formatAgo, formatDays, formatMoney } from './format'
 import { NewsTone } from './NewsTone'
 import { Term } from './Term'
 
-export function NewsTab({ snapshot }: { snapshot: GameSnapshot }) {
+export function NewsTab({ snapshot, world }: { snapshot: GameSnapshot; world: WorldId }) {
   const active = getActiveNews(snapshot.state)
-  const early = getEarlyNews(snapshot.state)
   const past = getPastNews(snapshot.state)
   return (
     <div className="grid gap-6 lg:grid-cols-[2fr_1fr]">
@@ -31,19 +31,7 @@ export function NewsTab({ snapshot }: { snapshot: GameSnapshot }) {
           Prices react hardest at first, then the effect fades. How strong a story really
           is stays open, but an analyst who covers it can give you an opinion.
         </p>
-        <h2 className="mt-6 mb-3 text-sm font-semibold"><Term id="news">Heard by your analysts</Term></h2>
-        {early.length === 0 && (
-          <p className="max-w-prose text-sm text-muted">
-            Nothing at the moment. Analysts sometimes hear a story before it is public. An analyst
-            with one sector hears more about it than one who watches everything. Weak ones also
-            fall for rumours.
-          </p>
-        )}
-        <ul className="grid gap-3">
-          {early.map((news) => (
-            <EarlyNewsCard key={news.key} news={news} />
-          ))}
-        </ul>
+        {world === 'firm' && <EarlyNewsList early={getEarlyNews(snapshot.state)} />}
       </section>
       <section aria-labelledby="news-past">
         <h2 id="news-past" className="mb-3 text-sm font-semibold">Earlier</h2>
@@ -51,6 +39,27 @@ export function NewsTab({ snapshot }: { snapshot: GameSnapshot }) {
         <PastNewsList past={past} />
       </section>
     </div>
+  )
+}
+
+/** Only the trading firm has analysts. */
+function EarlyNewsList({ early }: { early: readonly EarlyNews[] }) {
+  return (
+    <>
+      <h2 className="mt-6 mb-3 text-sm font-semibold"><Term id="news">Heard by your analysts</Term></h2>
+      {early.length === 0 && (
+        <p className="max-w-prose text-sm text-muted">
+          Nothing at the moment. Analysts sometimes hear a story before it is public. An analyst
+          with one sector hears more about it than one who watches everything. Weak ones also
+          fall for rumours.
+        </p>
+      )}
+      <ul className="grid gap-3">
+        {early.map((news) => (
+          <EarlyNewsCard key={news.key} news={news} />
+        ))}
+      </ul>
+    </>
   )
 }
 

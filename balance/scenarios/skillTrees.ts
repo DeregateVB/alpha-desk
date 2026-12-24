@@ -1,8 +1,8 @@
 import { STOCKS } from '../../src/data/assets'
-import { getSkillTree } from '../../src/engine/skillTree'
+import { assignStaff } from '../../src/engine/actions'
 import type { StaffAssignment } from '../../src/types/game'
 import { returnPerYear, worstFall } from '../measures'
-import { BRANCH_LEVEL, createGame, createTestPerson, withStaff } from '../setups'
+import { BRANCH_LEVEL, createGame, createTestPerson, getWaysToLearn, unwrap, withStaff } from '../setups'
 import { isNumber, mean } from '../statistics'
 import type { Check, Scenario, Variant } from '../types'
 
@@ -25,27 +25,22 @@ const SITUATIONS: readonly {
   },
 ]
 
-const CHOICES = [
-  { id: 'none', name: 'Nothing learned', perks: [] as string[] },
-  ...getSkillTree('trader').branches.map(({ id, name, steps }) => ({
-    id,
-    name,
-    perks: steps.map((step) => step.id),
-  })),
-]
+const CHOICES = getWaysToLearn('trader')
 
 const groups = SITUATIONS.map((situation) => ({
   situation,
   variants: CHOICES.map((choice): Variant => ({
     id: `${situation.id}-${choice.id}`,
     label: `${choice.name}: ${situation.label}`,
-    create: (seed) =>
-      withStaff(createGame(seed, situation.cash), {
+    create: (seed) => {
+      const person = {
         ...createTestPerson('trader', situation.skill),
         level: BRANCH_LEVEL,
-        assignment: situation.assignment,
         perks: choice.perks,
-      }),
+      }
+      const state = withStaff(createGame(seed, situation.cash), person)
+      return unwrap(assignStaff(state, person.id, situation.assignment))
+    },
   })),
 }))
 
@@ -53,7 +48,7 @@ const groups = SITUATIONS.map((situation) => ({
 const noBranchAlwaysWins: Check = (results) => {
   const winners = groups.map(({ variants }) => {
     const averages = variants.map(({ id }) => mean(results(id, returnPerYear.id).filter(isNumber)))
-    return CHOICES[averages.indexOf(Math.max(...averages))]?.name ?? ''
+    return CHOICES[averages.indexOf(Math.max(...averages))]?.branch ?? ''
   })
   const list = groups.map(({ situation }, i) => `${winners[i]} (${situation.label})`).join(', ')
   return {
@@ -65,7 +60,7 @@ const noBranchAlwaysWins: Check = (results) => {
 export const skillTrees: Scenario = {
   id: 'skill-trees',
   question: 'Is every branch of the trader tree the best choice somewhere, and none everywhere?',
-  setup: 'One trader with enough experience for one branch, without a base wage and with one full branch each.',
+  setup: 'One trader with enough experience for one branch, without a base wage and with one full branch each. A branch with a fork is tried in each way.',
   years: 2,
   games: 60,
   variants: groups.flatMap(({ variants }) => variants),

@@ -1,4 +1,3 @@
-import { ASSET_SECTORS } from '../data/assets'
 import {
   RULE_TEMPLATES,
   SIZING_MODES,
@@ -8,6 +7,7 @@ import {
 } from '../data/automation'
 import {
   BURNOUT_WARNING_LEVEL,
+  CLEAR_OPINION,
   MAX_AUTOMATION_RULES,
   MAX_RULE_COOLDOWN_TICKS,
   MAX_SKILL,
@@ -38,8 +38,8 @@ import type {
   GameState,
   OfficeTier,
   RuleActionType,
-  RuleSizingMode,
   RuleTarget,
+  RuleSizingMode,
   SlotUsage,
   StaffAssignment,
   StaffCandidate,
@@ -49,6 +49,7 @@ import type {
   Learner,
   PersonModifiers,
   Perk,
+  Rarity,
   SkillBranch,
   SkillPlan,
 } from '../types/game'
@@ -70,7 +71,7 @@ import { getTeamwork, viewContributions, type ContributionView, type TeamworkVie
 import { getReasonLabel, getTraderBudget, getTraderStyle } from './desk'
 import { getNetYield } from './dividends'
 import { getCompanyFigures } from './investors'
-import { FEATS, getItemsInUse, getPossibleItems, isInUse } from './items'
+import { FEATS, getItemsInUse, getPossibleItems, isInUse, type ItemOwner } from './items'
 import { getAssetLabel, getMarket } from './listings'
 import { getInvestable } from './reserve'
 import { getRegime, getRegimeForecast } from './macro'
@@ -90,12 +91,16 @@ import {
   getStaffSlots,
   isInstalled,
 } from './office'
+import { findJobOf } from './clients'
+import { getAssignments, getFocusReason, hasFocus } from './focus'
 import { getSalary } from './person'
 import { getFreeHolding, getPositions } from './positions'
+import { getHrManager, getInsight, getInsightShare } from './insight'
 import { getPotentialGuess, type PotentialGuess } from './potential'
 import { getJobSeekers } from './recruits'
 import { getRescueDebt, getRescueOffer, type RescueOffer } from './rescue'
-import { getNextStep, getPointsIn, getResetCost, getSkillPoints, getSkillTree, hasLearned } from './skillTree'
+import { canFindLine, findLine } from './skillLines'
+import { getNextSteps, getOwnBranches, getPointsIn, getResetCost, getSkillPoints, getStages, hasLearned } from './skillTree'
 import { isWorking } from './staffMember'
 import { getAvailableShares, getFloat } from './supply'
 import { maxAffordableShares } from './trading'
@@ -104,8 +109,11 @@ import { getRiskOfficer } from './riskOffice'
 import { getUpkeepBreakdown, type UpkeepBreakdown } from './upkeep'
 import { getAccountWorth } from './worth'
 import { onlyOn } from './switches'
-import { getKnownTraits } from './traits'
+import { getKnownTraits, getPossibleTraits, type Born } from './traits'
+import { canDo } from './staffTasks'
 import { TRAIT_RARITIES } from '../data/traits'
+import { ABILITIES } from '../data/abilities'
+import { RARITIES } from '../data/rarities'
 
 /** Derived values for the UI, so that components never do game math. */
 
@@ -230,6 +238,33 @@ export function getMarketRows(state: GameState): MarketRow[] {
   })
 }
 
+/** Orders of the market list. Funds have no size of their own, so they come last there. */
+export const MARKET_SORTS: readonly {
+  id: string
+  label: string
+  compare: (a: MarketRow, b: MarketRow) => number
+}[] = [
+  {
+    id: 'size',
+    label: 'Largest first',
+    compare: (a, b) => (b.company?.marketCap ?? 0) - (a.company?.marketCap ?? 0),
+  },
+  { id: 'rise', label: 'Biggest rise', compare: (a, b) => b.change - a.change },
+  { id: 'fall', label: 'Biggest fall', compare: (a, b) => a.change - b.change },
+  { id: 'yield', label: 'Highest yield', compare: (a, b) => b.netYield - a.netYield },
+  {
+    id: 'cheap',
+    label: 'Lowest P/E',
+    compare: (a, b) => (a.company?.priceEarnings ?? Infinity) - (b.company?.priceEarnings ?? Infinity) || 0,
+  },
+  { id: 'name', label: 'Ticker', compare: (a, b) => a.def.ticker.localeCompare(b.def.ticker) },
+]
+
+export function matchesSearch({ def }: MarketRow, search: string): boolean {
+  const text = search.trim().toLowerCase()
+  return `${def.ticker} ${def.name}`.toLowerCase().includes(text)
+}
+
 export interface RegimeView {
   name: string
   description: string
@@ -276,7 +311,7 @@ export interface CandidateView {
   description: string
   spriteId: string
   skills: SkillView[]
-  traits: TraitView[]
+  traits: TraitsView
   /** Null for someone without a limit of their own. */
   potential: PotentialGuess | null
   /** Market days until they take another job. Null if they never do. */
@@ -305,13 +340,13 @@ export interface StaffView {
   xpShare: number | null
   growth: GrowthView
   skills: SkillView[]
-  traits: TraitView[]
+  traits: TraitsView
   potential: PotentialGuess | null
   morale: number
   burnout: number
   burnoutWarning: boolean
   /** Null for a job that covers everything. */
-  assignmentKey: string | null
+  focus: FocusView | null
   /** For such a job: what they do now, one line each. */
   postReport: string[]
   skillTree: SkillTreeView
@@ -364,15 +399,18 @@ export interface SkillTreeView {
   nextPointLevel: number | null
   branches: SkillBranchView[]
   plan: SkillPlan
+  /** Something in this person that nobody has seen yet. */
+  hasHiddenLine: boolean
 }
 
 export interface SkillBranchView {
   id: string
   name: string
   description: string
-  steps: SkillStepView[]
-  /** The next step can be learned now. */
-  canLearn: boolean
+  /** Set for the line that this person has found. */
+  rarityName: string | null
+  /** In the order they are learned. A stage with several steps is a choice between them. */
+  stages: SkillStepView[][]
   /** Null while nothing in it has been learned. */
   resetCost: number | null
   canReset: boolean
@@ -383,7 +421,10 @@ export interface SkillStepView {
   name: string
   description: string
   cost: number
-  status: 'learned' | 'next' | 'locked'
+  /** `passed`: the person took another way. */
+  status: 'learned' | 'next' | 'locked' | 'passed'
+  /** There are enough points for it now. */
+  canLearn: boolean
   bonuses: BonusView[]
 }
 
@@ -397,8 +438,13 @@ export interface TraderDeskView {
   invested: number
   /** Most they may have invested now. */
   limit: number
-  /** Their experience holds them back, not the budget. */
-  atBookLimit: boolean
+  /** Most that they handle well. */
+  handles: number
+  /** The budget is more than that, so the player decides what happens with the rest. */
+  choosesLimit: boolean
+  stretch: boolean
+  /** How much of their skill is left with the whole budget. */
+  focus: number
   positions: PositionView[]
   /** Result of the open positions if they were valued now. */
   openResult: number
@@ -439,7 +485,7 @@ export interface BonusView {
 
 export interface StaffTabView {
   members: StaffView[]
-  assignmentOptions: AssignmentOption[]
+  assignmentOptions: readonly AssetOptionGroup[]
   candidates: CandidateView[]
   slots: number
   salariesPerMinute: number
@@ -455,25 +501,90 @@ export interface StaffTabView {
 
 export const ROLE_OPTIONS = Object.values(ROLES).map(({ id, plural }) => ({ id, plural }))
 
-export interface AssignmentOption {
-  key: string
+/** What someone works on now. They choose it themselves. */
+export interface FocusView {
   label: string
-  assignment: StaffAssignment
+  /** Null if they never picked anything themselves. */
+  reason: string | null
+  /** For how many days they have been working on it. Null together with `reason`. */
+  days: number | null
+  /** Key of what the player asked for. Null without a wish. */
+  wishKey: string | null
+  /** On loan, the client says what they work on. */
+  isOnLoan: boolean
 }
 
-/** Everything a person can be assigned to. The key identifies it in a form. */
-function getAssignmentOptions(state: GameState): AssignmentOption[] {
-  const assignments: StaffAssignment[] = [
-    { scope: 'macro' },
-    ...ASSET_SECTORS.map((sector) => ({ scope: 'sector' as const, sector })),
-    ...getMarket(state).assets.map((def) => ({ scope: 'ticker' as const, assetId: def.id })),
-  ]
-  return assignments.map((assignment) => ({
-    key: getAssignmentKey(assignment),
-    label: getAssignmentLabel(state, assignment),
-    assignment,
-  }))
+function getFocusView(state: GameState, member: StaffMember): FocusView | null {
+  if (!hasFocus(member)) return null
+  const plan = state.focus.plans[member.id]
+  const reason = plan ? getFocusReason(plan) : null
+  return {
+    label: getAssignmentLabel(state, member.assignment),
+    reason,
+    days: plan && reason ? (state.tick - plan.sinceTick) / TICKS_PER_DAY : null,
+    wishKey: plan?.wish ? getAssignmentKey(plan.wish) : null,
+    isOnLoan: findJobOf(state, member.id) !== undefined,
+  }
 }
+
+export interface AssignmentOption<Target = StaffAssignment> {
+  key: string
+  label: string
+  assignment: Target
+}
+
+export interface AssetOptionGroup<Target = StaffAssignment> {
+  label: string
+  options: readonly AssignmentOption<Target>[]
+}
+export type RuleTargetGroups = readonly AssetOptionGroup<RuleTarget>[]
+
+/** Built once for each version of the listings, like `getMarket`. */
+const assignmentOptions = new WeakMap<GameState['listings'], readonly AssetOptionGroup[]>()
+
+/** Everything a person can be assigned to. The key identifies it in a form. */
+function getAssignmentOptions(state: GameState): readonly AssetOptionGroup[] {
+  const known = assignmentOptions.get(state.listings)
+  if (known) return known
+  const groups = new Map<string, AssignmentOption[]>()
+  for (const assignment of getAssignments(state)) {
+    const label = getAssignmentGroup(state, assignment)
+    const option = {
+      key: getAssignmentKey(assignment),
+      label: getOptionLabel(state, assignment),
+      assignment,
+    }
+    groups.set(label, [...(groups.get(label) ?? []), option])
+  }
+  const options = [...groups].map(([label, entries]) => ({ label, options: entries }))
+  assignmentOptions.set(state.listings, options)
+  return options
+}
+
+function getAssignmentGroup(state: GameState, assignment: StaffAssignment): string {
+  switch (assignment.scope) {
+    case 'macro':
+      return 'Everything'
+    case 'sector':
+      return 'A whole industry'
+    case 'ticker':
+      return getMarket(state).byId.get(assignment.assetId)?.sector ?? 'Other'
+  }
+}
+
+/** Tickers alone say little in a long list. */
+function getOptionLabel(state: GameState, assignment: StaffAssignment): string {
+  if (assignment.scope !== 'ticker') return getAssignmentLabel(state, assignment)
+  const { ticker, name } = getAssetLabel(state, assignment.assetId)
+  return `${ticker}, ${name}`
+}
+
+/** Finds the choice again that a form gives back. */
+export const findAssetOption = <Target,>(
+  groups: readonly AssetOptionGroup<Target>[],
+  key: string,
+): AssignmentOption<Target> | undefined =>
+  groups.flatMap(({ options }) => options).find((option) => option.key === key)
 
 function getAssignmentKey(assignment: StaffAssignment): string {
   switch (assignment.scope) {
@@ -507,7 +618,7 @@ export function getStaffTabView(state: GameState): StaffTabView {
     assignmentOptions: getAssignmentOptions(state),
     candidates: getJobSeekers(state)
       .map(({ person, leavesTick }) => ({
-        ...getCandidateView(person, state.accounts.firm.cash, countSeatedStaff(state) < slots),
+        ...getCandidateView(state, person, state.accounts.firm.cash, countSeatedStaff(state) < slots),
         leavesInDays: leavesTick && Math.max(1, Math.ceil((leavesTick - state.tick) / TICKS_PER_DAY)),
       }))
       .sort((a, b) => a.hireCost - b.hireCost),
@@ -517,7 +628,7 @@ export function getStaffTabView(state: GameState): StaffTabView {
     openResult: members.reduce((sum, { desk }) => sum + (desk?.openResult ?? 0), 0),
     reserve: getReserveView(state, state.accounts.firm),
     trades: state.desk.trades.map((trade) => ({
-      key: `${trade.tick}:${trade.traderId}`,
+      key: `${trade.tick}:${trade.traderId}:${trade.actionType}:${trade.assetId}`,
       traderName: trade.traderName,
       actionType: trade.actionType,
       ticker: getAssetLabel(state, trade.assetId).ticker,
@@ -560,7 +671,7 @@ export function getFirstHireView(state: GameState): FirstHireView | null {
   const { firm } = state.accounts
   return {
     interns: INTERNS.map((intern) => ({
-      ...getCandidateView(intern, firm.cash, true),
+      ...getCandidateView(state, intern, firm.cash, true),
       story: intern.story,
     })),
     sharesWorth: getAccountWorth(state, firm) - firm.cash + firm.upkeep.unpaid,
@@ -568,6 +679,7 @@ export function getFirstHireView(state: GameState): FirstHireView | null {
 }
 
 function getCandidateView(
+  state: GameState,
   candidate: StaffCandidate,
   cash: number,
   hasSeat: boolean,
@@ -584,8 +696,8 @@ function getCandidateView(
     description: archetype?.description ?? '',
     spriteId: archetype?.spriteId ?? '',
     skills: getSkillViews(candidate),
-    traits: getTraitViews(candidate),
-    potential: getPotentialGuess(candidate),
+    traits: getTraitsView(state, candidate),
+    potential: getPotentialGuess(candidate, getInsightShare(state, candidate.id)),
     hireCost: candidate.hireCost,
     salaryPerMinute: getSalary({ ...candidate, perks: [] }),
     canHire: blockedReason === null,
@@ -632,7 +744,7 @@ export function getReserveView(state: GameState, account: AccountState): Reserve
 }
 
 function getTraderDeskView(state: GameState, trader: StaffMember): TraderDeskView {
-  const { invested, limit, bookLimit } = getTraderBudget(state, trader)
+  const { invested, limit, handles, allowed, focus } = getTraderBudget(state, trader)
   const positions = getPositions(state, trader).map(({ assetId, shares, costBasis }) => {
     const value = shares * (state.assets[assetId]?.price ?? 0)
     return { assetId, ticker: getAssetLabel(state, assetId).ticker, value, result: value - costBasis }
@@ -649,7 +761,10 @@ function getTraderDeskView(state: GameState, trader: StaffMember): TraderDeskVie
     },
     invested,
     limit,
-    atBookLimit: limit >= bookLimit,
+    handles,
+    choosesLimit: allowed > handles,
+    stretch: trader.mandate.stretch === true,
+    focus,
     positions,
     openResult: positions.reduce((sum, { result }) => sum + result, 0),
   }
@@ -662,29 +777,39 @@ export function getSkillTreeView(
   priceOf: (branch: SkillBranch) => number,
 ): SkillTreeView {
   const { free, total } = getSkillPoints(member)
+  const line = findLine(member)
   return {
     pointsFree: free,
     pointsTotal: total,
     nextPointLevel: getNextPointLevel(member.level),
     plan: member.skillPlan,
-    branches: getSkillTree(member.role).branches.map((branch) => {
-      const next = getNextStep(member, branch)
+    hasHiddenLine: canFindLine(member),
+    branches: getOwnBranches(member).map((branch) => {
+      const next = getNextSteps(member, branch)
       const resetCost = getPointsIn(member, branch) > 0 ? priceOf(branch) : null
       return {
         id: branch.id,
         name: branch.name,
         description: branch.description,
-        canLearn: next !== undefined && next.cost <= free,
+        rarityName: line?.id === branch.id ? TRAIT_RARITIES[line.rarity].name : null,
         resetCost,
         canReset: resetCost !== null && resetCost <= cash,
-        steps: branch.steps.map((step) => ({
-          id: step.id,
-          name: step.name,
-          description: step.description,
-          cost: step.cost,
-          status: hasLearned(member, step) ? 'learned' : step === next ? 'next' : 'locked',
-          bonuses: getPerkBonuses(step),
-        })),
+        stages: getStages(branch).map((stage) => {
+          const isDone = stage.some((step) => hasLearned(member, step))
+          return stage.map((step) => {
+            const isNext = next.includes(step)
+            const open = isNext ? 'next' : isDone ? 'passed' : 'locked'
+            return {
+              id: step.id,
+              name: step.name,
+              description: step.description,
+              cost: step.cost,
+              status: hasLearned(member, step) ? 'learned' : open,
+              canLearn: isNext && step.cost <= free,
+              bonuses: getPerkBonuses(step),
+            }
+          })
+        }),
       }
     }),
   }
@@ -702,8 +827,32 @@ export interface TraitView {
   bonuses: BonusView[]
 }
 
-export const getTraitViews = (person: { role: string; traits?: readonly string[] }): TraitView[] =>
-  getKnownTraits(person).map((trait) => ({
+/** What the player knows about a person, and what somebody thinks is still hidden. */
+export interface TraitsView {
+  traits: TraitView[]
+  /** From 0 for a stranger to 1. */
+  known: number
+  opinion: string | null
+}
+
+function getOpinionText(state: GameState, id: string): string | null {
+  const opinion = state.insight.opinions[id]
+  if (!opinion || getInsightShare(state, id) >= 1) return null
+  const { by, worth } = opinion
+  if (worth < -CLEAR_OPINION) return `${by} thinks there is something bad they do not say.`
+  if (worth > CLEAR_OPINION) return `${by} thinks they are better than they say.`
+  return `${by} thinks there is nothing special left to find.`
+}
+
+export const getTraitsView = (state: GameState, person: Born): TraitsView => ({
+  traits: getTraitViews(person, getInsight(state, person.id)),
+  // Whoever has no traits, such as the team of a CEO, has no secrets.
+  known: getPossibleTraits(person.role).length > 0 ? getInsightShare(state, person.id) : 1,
+  opinion: getOpinionText(state, person.id),
+})
+
+const getTraitViews = (person: Born, days: number): TraitView[] =>
+  getKnownTraits(person, days).map((trait) => ({
     id: trait.id,
     name: trait.name,
     description: trait.description,
@@ -727,6 +876,10 @@ export interface ItemView {
   id: string
   name: string
   description: string
+  rarity: Rarity
+  rarityName: string
+  /** What only its owner can do. */
+  ability: string | null
   bonuses: BonusView[]
   status: 'inUse' | 'stored' | 'locked'
   /** What to do for it, and how much of it is done. */
@@ -735,7 +888,7 @@ export interface ItemView {
   goal: number
 }
 
-function getItemsView(member: StaffMember): ItemsView {
+export function getItemsView(member: ItemOwner): ItemsView {
   return {
     inUse: getItemsInUse(member).flatMap((id) => ITEMS_BY_ID.get(id)?.name ?? []),
     slots: getItemSlots(member.role, member.level),
@@ -744,6 +897,9 @@ function getItemsView(member: StaffMember): ItemsView {
       id: item.id,
       name: item.name,
       description: item.description,
+      rarity: item.rarity,
+      rarityName: item.isUnique ? `${RARITIES[item.rarity].name}, the only one` : RARITIES[item.rarity].name,
+      ability: item.ability ? ABILITIES[item.ability].description : null,
       bonuses: getPerkBonuses(item),
       status: isInUse(member, item.id) ? 'inUse' : member.items.includes(item.id) ? 'stored' : 'locked',
       task: FEATS[item.feat].label,
@@ -782,7 +938,7 @@ function getGrowthView({ staff }: GameState, member: StaffMember): GrowthView {
 }
 
 function getStaffView(state: GameState, member: StaffMember): StaffView {
-  const desk = member.role === 'trader' ? getTraderDeskView(state, member) : null
+  const desk = canDo(member, 'trade') ? getTraderDeskView(state, member) : null
   const archetype = ARCHETYPES_BY_ID.get(member.archetypeId)
   const { record } = member
   const netAlpha = record.grossAlpha - record.tradingCosts
@@ -806,12 +962,12 @@ function getStaffView(state: GameState, member: StaffMember): StaffView {
     xpShare: member.level < MAX_STAFF_LEVEL ? member.xp / getXpToNextLevel(member.level) : null,
     growth: getGrowthView(state, member),
     skills: getSkillViews(member),
-    traits: getTraitViews(member),
-    potential: getPotentialGuess(member),
+    traits: getTraitsView(state, member),
+    potential: getPotentialGuess(member, getInsightShare(state, member.id)),
     morale: member.morale,
     burnout: member.burnout,
     burnoutWarning,
-    assignmentKey: ROLES[member.role].isPost ? null : getAssignmentKey(member.assignment),
+    focus: getFocusView(state, member),
     postReport: POST_REPORTS[member.role]?.(state, member) ?? [],
     skillTree: getSkillTreeView(
       member,
@@ -859,6 +1015,12 @@ const POST_REPORTS: Partial<
       `The office is ${Math.round(cleanliness * 100)}% clean, with ${countOf(cleaners, 'cleaner')}.`,
     ]
   },
+  hrManager: (state, member) => {
+    if (!isWorking(member)) return []
+    if (getHrManager(state) !== member) return ['A better colleague does this job already.']
+    const count = Object.values(state.insight.opinions).filter(({ by }) => by === member.name).length
+    return [`Has an opinion about ${countOf(count, 'person', 'people')} who may still hide something.`]
+  },
 }
 
 /** Every bonus the UI shows, in order. Dormant ones feed systems not in the game yet. */
@@ -883,13 +1045,19 @@ const BONUS_INFO: readonly {
 /** Bonuses for one person, in the order the UI shows them. */
 const PERSON_BONUS_LABELS: Readonly<Record<keyof PersonModifiers, string>> = {
   outputMult: 'Output',
-  bookLimitMult: 'Money limit',
+  bookLimitMult: 'Money handled well',
   positionShareMult: 'Size per idea',
   temptationMult: 'Falls for hype',
   researchMult: 'Help for traders',
   cautionMult: 'Worry about large trades',
   stopDaysMult: 'Length of a stop',
   cleaningMult: 'Work per cleaner',
+  slipMult: 'Lost by clumsy orders',
+  newsMult: 'Sense for news',
+  scoutMult: 'Eye for hidden gems',
+  momentMult: 'Special moments',
+  teachingMult: 'Help for a student',
+  insightMult: 'Found out per talk',
   macroFocusMult: 'On the whole portfolio',
   sectorFocusMult: 'On a sector',
   tickerFocusMult: 'On one ticker',
@@ -902,6 +1070,7 @@ const PERSON_BONUS_LABELS: Readonly<Record<keyof PersonModifiers, string>> = {
 const FACTORY_BONUS_LABELS: Readonly<Record<keyof FactoryModifiers, string>> = {
   growthMult: 'Growth it can take',
   wordOfMouthMult: 'New customers',
+  buildTimeMult: 'Time to build',
   sideJobMult: 'Skill in vacant jobs',
   workMult: 'Work per person',
   lineOutputMult: 'Output per line',
@@ -1213,13 +1382,15 @@ export interface ExecutionView {
   total: number
   costs: number
   early: boolean
+  /** Whose trade it was. Null for shares that nobody looked after. */
+  traderName: string | null
   daysAgo: number
 }
 
 export interface AutomationTabView {
   reserve: ReserveView
   rules: RuleView[]
-  targetOptions: TargetOption[]
+  targetOptions: Record<RuleActionType, RuleTargetGroups>
   maxRules: number
   checkIntervalDays: number
   /** Waiting for a sweep rule. Null when no such rule is on. */
@@ -1227,17 +1398,30 @@ export interface AutomationTabView {
   executions: ExecutionView[]
 }
 
-export interface TargetOption {
-  key: string
-  label: string
-  target: RuleTarget
-}
+const getTargetKey = (target: RuleTarget): string =>
+  target.scope === 'trader' ? `trader:${target.traderId}` : getAssignmentKey(target)
 
-/** Everything a rule can trade. The key identifies it in a form. */
-const getTargetOptions = (state: GameState): TargetOption[] =>
-  getAssignmentOptions(state).flatMap(({ key, label, assignment }) =>
-    assignment.scope === 'macro' ? [] : { key, label, target: assignment },
-  )
+/** The last list for each version of the listings, and for which traders it was made. */
+const sellTargets = new WeakMap<RuleTargetGroups, { traders: string; groups: RuleTargetGroups }>()
+
+/**
+ * What a rule can trade. Selling can also be for the trades of one trader. The lists stay
+ * the same until a stock or a trader joins or leaves, so they are not drawn again and again.
+ */
+function getTargetOptions(state: GameState): Record<RuleActionType, RuleTargetGroups> {
+  const buy = getAssignmentOptions(state)
+  const team = state.staff.filter((member) => canDo(member, 'trade') && member.accountId === FIRM_ID)
+  const traders = team.map(({ id, name }) => `${id}:${name}`).join()
+  const known = sellTargets.get(buy)
+  if (known?.traders === traders) return { buy, sell: known.groups }
+  const options = team.map(({ id, name }) => {
+    const target: RuleTarget = { scope: 'trader', traderId: id }
+    return { key: getTargetKey(target), label: name, assignment: target }
+  })
+  const groups = options.length > 0 ? [{ label: 'Trades of one person', options }, ...buy] : buy
+  sellTargets.set(buy, { traders, groups })
+  return { buy, sell: groups }
+}
 
 export const REGIME_OPTIONS = REGIMES.map(({ id, name }) => ({ id, name }))
 export const TEMPLATE_OPTIONS = RULE_TEMPLATES.map(({ id, name, description }) => ({
@@ -1259,7 +1443,7 @@ export function getAutomationTabView(state: GameState): AutomationTabView {
     reserve: getReserveView(state, state.accounts.firm),
     dividendCash: isSweeping(state, FIRM_ID) ? state.accounts.firm.sweepableDividends : null,
     executions: log.map((entry) => ({
-      key: `${entry.tick}:${entry.ruleId}`,
+      key: `${entry.tick}:${entry.ruleId}:${entry.assetId}:${entry.traderName}`,
       ruleName: getRuleName(entry),
       actionType: entry.actionType,
       ticker: getAssetLabel(state, entry.assetId).ticker,
@@ -1267,6 +1451,7 @@ export function getAutomationTabView(state: GameState): AutomationTabView {
       total: entry.total,
       costs: entry.costs,
       early: entry.early,
+      traderName: entry.traderName ?? null,
       daysAgo: Math.floor((state.tick - entry.tick) / TICKS_PER_DAY),
     })),
   }
@@ -1283,7 +1468,7 @@ function getRuleView(state: GameState, rule: AutomationRule, mods: GameModifiers
     isFirst: rule.priority === 1,
     isLast: rule.priority === state.automation.rules.length,
     status: getRuleStatus(state, rule, mods),
-    targetKey: getAssignmentKey(rule.target),
+    targetKey: getTargetKey(rule.target),
     regimeId: rule.triggerType === 'regime' ? rule.regimeId : null,
     threshold: {
       ...trigger.threshold,

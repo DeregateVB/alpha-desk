@@ -56,10 +56,13 @@ Engine functions are pure: they return a new state and never mutate the one they
 | `src/engine/market.ts`, `dividends.ts`, `staff.ts`, `upkeep.ts` | Working stages |
 | `src/engine/realTime.ts` | Turns market time into the real time that the player sees |
 | `src/engine/desk.ts` | Trades that traders make on their own, called by `processStaff` |
+| `src/engine/watchlist.ts` | Which assets a trader follows closely enough to buy |
+| `src/engine/focus.ts` | What traders and analysts work on, which they choose themselves |
 | `src/engine/signals.ts` | What there is to know about an asset before trading it |
 | `src/engine/positions.ts` | Which shares a trader looks after, and which are the player's |
 | `src/engine/riskOffice.ts` | The risk officer: which trades to close, and what may not be bought again for a while |
 | `src/engine/housekeeping.ts` | How clean the office is, and how many cleaners the office manager hires |
+| `src/engine/staffTasks.ts` | Which type of employee does what |
 | `src/engine/staffMember.ts` | Facts about one person, shared by stages, actions and UI |
 | `src/engine/office.ts` | Facts about the office and gear: seats, slots, levels, resale |
 | `src/engine/accounts.ts` | Separate pots of money |
@@ -83,6 +86,7 @@ Engine functions are pure: they return a new state and never mutate the one they
 | `src/engine/candidates.ts` | Who can be hired for the jobs in a factory |
 | `src/engine/keyPeople.ts` | The people who run a factory: how they learn, and what their skill trees do for it |
 | `src/engine/conditions.ts` | What it is like to work in a factory: mood, dirt, cleaners and what site upgrades do |
+| `src/engine/construction.ts` | What building a site costs, and how long it takes |
 | `src/engine/freight.ts` | How a factory ships its goods: own trucks, contracts and what they cost |
 | `src/engine/logisticsFirm.ts`, `newSubsidiary.ts` | Turning own trucks into a logistics firm, and how the player's company builds a subsidiary |
 | `src/engine/factoryView.ts` | Derived values for the player's own company |
@@ -107,19 +111,24 @@ Engine functions are pure: they return a new state and never mutate the one they
 | `src/engine/briefing.ts`, `briefingView.ts` | The report for a player who comes back: when it opens and what it compares with, and what it says |
 | `src/engine/afk.ts` | AFK mode: what goes on while the player is away, and what it brings |
 | `src/engine/devMode.ts` | Dev mode, and the speeds that the player can pick |
+| `src/engine/worlds.ts` | Which worlds and tabs there are, and which tab belongs where |
 | `src/engine/switches.ts`, `switchList.ts` | Turns features and single entries off, and the names of all that can be |
 | `src/engine/tips.ts` | Analysts who follow the news: early tips, opinions and rumours |
 | `src/engine/companyPage.ts` | What the player can look up about a company |
 | `src/engine/influence.ts`, `happenings.ts` | Who had a part in what somebody else did, and the line about what just happened |
+| `src/engine/teamWorth.ts` | What the people of a factory are worth to it, for leaders who hire and for the player |
 | `src/engine/decision.ts` | How skill turns options into a choice |
 | `src/engine/minds.ts` | People with minds of their own: what the player asks them for, and how far they trust the player |
 | `src/engine/person.ts` | Bonuses of one person |
 | `src/engine/traits.ts` | What people are born with: how it is drawn, what it costs and what the player may see |
+| `src/engine/insight.ts` | How well the player knows each person, and who finds out more |
 | `src/engine/potential.ts` | How far a person can grow, and what others may guess of it |
 | `src/engine/recruits.ts` | Who can be hired now, and the recruits who come and go |
+| `src/engine/abilities.ts` | What a perk lets a person do that others cannot |
 | `src/engine/items.ts` | Personal items: what is counted for each person, and which items they have and use |
 | `src/engine/experience.ts`, `moments.ts` | What a level needs and brings, teaching, and rare special moments at work |
 | `src/engine/skillTree.ts` | Skill points, learning, resets and plans |
+| `src/engine/skillLines.ts` | The branch that a person only finds in themselves at work |
 | `src/engine/macro.ts` | Market regimes and the forecast of the next shift |
 | `src/engine/automation.ts` | The rule engine: cadence, triggers, sizing, orders, log |
 | `src/engine/automationRule.ts` | Checks and facts of one rule, shared by actions, saves and UI |
@@ -162,16 +171,18 @@ Engine functions are pure: they return a new state and never mutate the one they
 20. `updateMarket`: stock prices, then ETF prices from their constituents
 21. `processDividends`: builds up dividends, then pays cash or reinvests (DRIP)
 22. `runHousekeeping`: cleaners come and go, and the office gets cleaner or dirtier, once per market day
-23. `processStaff`: XP, levels, skill plans, burnout and morale, lessons and good days, then risk officers and at most one trade per trader per market day
-24. `awardItems`: counts what people went through, and hands out personal items, once per market day
-25. `updateRecruits`: recruits leave and arrive, once per market day
-26. `runAutomation`: checks the rules by priority and places their orders
-27. `processUpkeep`: each account pays its salaries, rent, cleaners and gear upkeep from built-up dividends, then cash, then `upkeep.unpaid`
-28. `runFund`: the hedge fund pays fees and investors who leave, once per market day, and reports each quarter
-29. `runClients`: jobs for clients end, and clients come and go, once per market day
-30. `followPath`: notes which milestones and stages the firm has reached, once per market day
-31. `repayRescue`: a recovered firm pays back its rescue loan, once per market day
-32. `trackPace`: remembers what each person earns lately, for AFK mode, once per market day
+23. `chooseFocus`: traders and analysts pick what they work on, once per market day
+24. `processStaff`: XP, levels, skill plans, burnout and morale, lessons and good days, then risk officers and at most one trade per trader per market day
+25. `awardItems`: counts what people went through, and hands out personal items, once per market day
+26. `updateRecruits`: recruits leave and arrive, once per market day
+27. `updateInsight`: people at work show more of themselves, and HR talks to someone, once per market day
+28. `runAutomation`: checks the rules by priority and places their orders
+29. `processUpkeep`: each account pays its salaries, rent, cleaners and gear upkeep from built-up dividends, then cash, then `upkeep.unpaid`
+30. `runFund`: the hedge fund pays fees and investors who leave, once per market day, and reports each quarter
+31. `runClients`: jobs for clients end, and clients come and go, once per market day
+32. `followPath`: notes which milestones and stages the firm has reached, once per market day
+33. `repayRescue`: a recovered firm pays back its rescue loan, once per market day
+34. `trackPace`: remembers what each person earns lately, for AFK mode, once per market day
 
 In AFK mode `runAfkTick` runs instead of all of these.
 
@@ -192,6 +203,17 @@ In AFK mode `runAfkTick` runs instead of all of these.
 - Rules keep market days in the save, and the fields show them as seconds. That only works while a market day is one second.
 - `tests/realTime.test.ts` looks for calendar words in the code of the game.
 
+## Worlds and tabs
+
+- Peter's rule: the trading firm and the company are two worlds that share no money. The player looks at one at a time and sees only its tabs, people and numbers.
+- `src/data/tabs.ts` is the only list of worlds and tabs. `src/components/screens.tsx` says what each tab shows, and `src/engine/worlds.ts` answers which tab belongs where. `App.tsx` names no tab except those that a notice opens.
+- What belongs to nobody, such as news and the companies to look up, has `EVERYWHERE` as its worlds.
+- `openTab` of `Navigation` also changes the world if it has to, so anything can send the player to any tab.
+- The header shows the numbers of the open world, from `STATS` in `TopHud.tsx`. Never show money of one world in the other.
+- A tab of every world gets `world` and shows only what belongs to it, such as the news without the firm's analysts.
+- The briefing speaks about the open world: `world` on `FIGURES` and `HIGHLIGHT_KINDS`, and the tab of a decision. It only counts what waits in the other one.
+- A third world is one entry in `WORLDS` and one in `STATS`.
+
 ## Accounts
 
 - `state.accounts` holds separate pots of money. `firm` is the trading firm and always exists. The hedge fund (`FUND_ID`) and a factory company are entries made with `createAccount`.
@@ -208,6 +230,8 @@ In AFK mode `runAfkTick` runs instead of all of these.
 - A stock is pulled toward `getExpectedValue`: the last report, plus growth that investors expect to go on. `getFairValue` is what the company really earns today. It is hidden: the UI shows reports, and staff may only see estimates.
 - Every company reports each `REPORT_INTERVAL_DAYS`, on different days. A surprise is news, and `HEADLINES` picks its cause.
 - Only `PRICE_NOISE` of a stock's `volatility` is pure chance. Do not raise it to make the market livelier. Add a cause.
+- Peter's rule: prices move slowly in real time, and only sudden news about a company may move them sharply. A typical stock moves about 0.2% per second and 4 to 5% per minute. The clock stayed as it was, because it also sets wages, learning, contracts and permits, and slowing it would only add waiting. `EVENT_REACH_MOVE` keeps news about an industry or the whole market milder. `tests/growth.test.ts` watches the pace.
+- Prices, `DESK_JUDGMENT_SCALE`, `BIG_WIN` and `BIG_LOSS` go together: if moves get larger or smaller, so should the mistakes of traders and what counts as a big win.
 - `asset.moves` remembers what moved a price lately, by `MoveCause`. A new force source is included by itself and only needs a name in `MOVE_LABELS`.
 - Its swings are the sum of a market move (times `beta`), a sector move and its own. `volatility` is the total, so the own part is what is left. `PRICE_NOISE` scales all of it.
 - Anything else that pushes a stock is a `ForceSource` in `forces.ts`. Regimes and events are sources.
@@ -229,6 +253,7 @@ Every company runs on the same model: the player's own, a subsidiary, a supplier
 
 - `demandAnnual` is what it could sell if it was as good as its rivals. Events change it for good, and so will new sites and markets. The regime scales it for everyone.
 - `STRENGTH_SOURCES` say what wins customers from the other companies of the same industry: the leader's skill and boldness, and trust. Quality, prices and the brand are one entry each. `stockStrength` counts the held shares of a listed company, and never its price. Otherwise stock and orders would push each other up without end.
+- Customers do not vanish. While the makers of the same goods sell less than when the game began (`USUAL_SALES`), all who are left win some of what is missing (`LOST_CUSTOMERS_SPEED`). Before this, the giants of the start died out one by one, and a third of the economy went with them. Goods with a `market` do it by their shortages, and factories win customers in their own way. An economy that grows over months would raise `USUAL_SALES`. The `long-game` scenario watches it.
 - A team can handle only so much change per year (`HANDLED_GROWTH`, by skill). Anything above adds `strain`, and `trust` follows it with a delay. Lost trust costs money and customers. So fast growth looks great at first, then takes itself back.
 - `leader` is only a skill and a boldness for now. A board replaces its leader now and then, and much sooner when there is trouble. In a subsidiary it is a copy of the CEO. With `null` a company is average and never overdoes it. In a factory the manager's skill counts instead (`getHandledGrowth`).
 - The leader of a company that belongs to the player is never replaced by itself.
@@ -266,7 +291,7 @@ Every company runs on the same model: the player's own, a subsidiary, a supplier
 - A good with a `market` has buyers and rivals of its own. `wins` says how much each entry of `STRENGTH_SOURCES` counts there. That is what makes gaming computers different from servers.
 - `updateProductMarkets` compares buyers with all sales. A shortage brings every maker orders and a better price, so makers grow and founders join until it is crowded. So the best product changes, and always for a reason. Events move the buyers with `goodBuyers`, and must cancel out.
 - The `branches` and `part-branches` scenarios check that each product earns money and that looking for buyers pays off.
-- Parts such as memory and screens are goods with a `market` that are no `endProduct`. `PARTS_PULL` of a shortage of computers reaches their makers. Scarce parts cost more, but a line never waits for them. The industry `computer-parts` makes them.
+- Building materials are an industry with branches too. Parts such as memory and screens are goods with a `market` that are no `endProduct`. `PARTS_PULL` of a shortage of computers reaches their makers. Scarce parts cost more, but a line never waits for them. The industry `computer-parts` makes them.
 - Not built yet: several products on one site (a list instead of `productId`), a brand per product, a plant that makes parts for the other plants of the same company (today a subsidiary does that), stock that loses value, and rivals that add products (`addSales` works for every company).
 
 **Plant teams.** Every site is a plant with its own `team`: a manager and the `KEY_POSTS` with the scope `plant`. Jobs with the scope `company`, such as logistics, exist once, in `factory.keyPeople`.
@@ -292,6 +317,16 @@ Every company runs on the same model: the player's own, a subsidiary, a supplier
 - To remove leaders, delete `regionStage.ts`, their part of `regionView.ts`, `fromLeader`, `LEADER_CANDIDATES`, the tree and the scenario. Regions go on without them.
 - The `leader-wishes` scenario checks that wishes change what a leader does, and that none is a mistake.
 - Not built yet: leaders who build plants (a step in `reviewRegion`), who replace or promote people, customers and workers per region (`finishWork` and the hiring department), and more regions.
+
+**Building.** A site needs a permit, then materials and time. `buildSite` pays and sets the status `building`, and `permitTick` says when it is finished.
+
+- `BUILDING_MATERIALS` in `src/data/construction.ts` lists what a site is built from. Their prices of the day change the price of sites and site upgrades, and a shortage makes the work longer (`SCARCITY_DELAY`). Nothing stops a building.
+- Who makes a material, or owns a company that does, pays `OWN_MATERIALS_PRICE` and never waits. So the industry `building-materials` helps itself.
+- `buildTimeMult` of a skill step makes sites and lines faster.
+- Building takes seconds to minutes on purpose. Peter's rule: not at once, but never weeks.
+- The `material-branches` scenario checks that each material earns money.
+- To remove it, delete `construction.ts` and its data, and let `buildSite` open the site for `tier.cost`.
+- Not built yet: mines that need materials (`MineType.cost`), paying more to build faster (a choice in `buildSite`), what the player builds as demand for the materials (`updateProductMarkets`), and very large projects.
 
 **Working conditions.** `conditions.ts` holds the mood of the workers, cleanliness and what site upgrades do.
 
@@ -382,6 +417,7 @@ Every company runs on the same model: the player's own, a subsidiary, a supplier
 - `goPublic` moves no money. The caller does, as `listOwnCompany` shows. `floatShare` is the part of the shares that can be traded, and all of them if it is missing.
 - `processFoundings` calls `goPublic` for a background company that is large and sound.
 - The player's main company never closes by itself.
+- A game starts with more than 170 stocks. The market tab shows a page at a time, and an order of its list is one entry in `MARKET_SORTS`. Lists of assets in a form use `AssetOptions`, which draws them only when the listings change.
 
 **Many companies.** Plan for a thousand and more. Look at all of them once and remember the result, as `getBestOffers` does, and never loop over all companies for each company. Measured on 2026-12-23: 1,000 companies with officers and workers take 4.5 ms per market day and 0.5 MB in the save, 5,000 take 25 ms and 2 MB. Browsers allow about 5 MB.
 
@@ -431,7 +467,7 @@ Where the next parts go:
 - A closed game stands still, and a background tab goes on. So the briefing covers the time since the player closed the last one (`briefing.look`). It opens after `BRIEFING_MIN_DAYS`: in a new visit since that look, and in a background tab since the player left.
 - It only reads the game. Each part is a list: `FIGURES` for the numbers, `HIGHLIGHT_KINDS` for journal entries and `DECISIONS` for what needs the player, both in order of importance. A new system adds one entry. A decision names the tab to open, and goes away by itself once it is done.
 - Highlights come from the journal, which keeps `JOURNAL_LENGTH` entries. After a very long time they only cover the end of it, while figures and people cover all of it.
-- To remove it, delete the two files, `Briefing.tsx`, the slice, `hydrateBriefing`, `closeBriefing`, `offerBriefing` in `store.ts` and the `BRIEFING_...` constants. `TabId` can stay.
+- To remove it, delete the two files, `Briefing.tsx`, the slice, `hydrateBriefing`, `closeBriefing`, `offerBriefing` in `store.ts` and the `BRIEFING_...` constants.
 - Peter decided that no time passes while the game is closed. AFK mode takes that place, and its end opens the briefing.
 
 ## AFK mode
@@ -477,7 +513,8 @@ Where the next parts go:
 - Another way to help is an id in `ContributionKind`, an entry in `CONTRIBUTIONS` in `src/data/contributions.ts`, and a call where it happens. It can be deleted again: saves drop unknown kinds.
 - The line on every tab shows what mattered most in the last `HAPPENING_DAYS`. Another part of the game joins with one entry in `HAPPENING_SOURCES`.
 - To remove it, delete both engine files, the registry, `Contributions.tsx`, `JustHappened.tsx`, the slice and `parts`.
-- Not built yet: people outside `state.staff` (`hydrateInfluence` and `getTeamwork` look names up there), the risk officer's stops, trades that an analyst talked someone out of (they leave no trade behind), and the factory.
+- Not built yet: people outside `state.staff` (`hydrateInfluence` and `getTeamwork` look names up there), the risk officer's stops, trades that an analyst talked someone out of (they leave no trade behind), and moments in the factory for the line on every tab.
+- In a factory people work all the time instead of making single choices. So `getPersonWork` in `teamWorth.ts` compares the company with and without each person, by the normal rules, and the job card shows what changes. It counts only the traits that the player knows of, or it would give hidden sides away. A new effect is one entry in `WORK_EFFECTS`. Money alone would hide people such as the head of research, whose work pays off later.
 
 ## Minds and wishes
 
@@ -543,9 +580,19 @@ Levels run to 99 for everyone who learns: the staff, key people in a factory and
 - To remove moments, delete `moments.ts`, its slice, the rewards and the calls. To remove teaching, delete `studentId` and what the compiler then finds.
 - Not built yet: rewards for key people and CEOs (`getRewards` takes a staff role), new kinds of trades or a second field of work by level, hard moments in which experience counts more than skill, a teacher who passes on a skill step, and news about a level (`LEVEL_REWARDS` and the journal's `levelUp`).
 
+## Staff types
+
+- `STAFF_TYPES` in `src/data/staffTypes.ts` lists every kind of employee in all three places: the office, the factory and subsidiaries. It says what each is better and worse at, and which tasks are theirs. Look there before adding a type, because two that do the same are one too many.
+- Peter's rule: every type needs at least one thing that only it can do, and each task feeds a system. Such a task is `isSpecial` and belongs to one type, which the content test checks.
+- An empty job can be covered, but only the everyday part of it. `isCovered` marks special tasks that whoever covers the job still does today: shipping contracts and the next level. They should become truly special.
+- The engine asks `canDo(person, 'trade')` or `findPostHolder(state, 'limitRisk', ...)`, never `role === 'trader'`. So a task can move to another type, or be switched off with `task:scout`, without a change where it is carried out.
+- Skill changes the chance and the size of a task, and never switches it on or off.
+- Still without a special task: office manager, plant manager, floor manager, training officer and the heads in a subsidiary. `WITHOUT_SPECIAL` in the content test lists them. Take a type out there once it has one.
+- To add a task, add an id to `StaffTaskId` and an entry to `STAFF_TASKS`, give it to a type, and ask `canDo` where it is carried out.
+
 ## Posts in the office
 
-- A role with `isPost` in `ROLES` works on everything at once. It has no assignment, and only the best person at work counts (`findPostHolder`). Another post, such as a personnel manager, is a role with `isPost`, people in `officers.ts`, a tree, and a line in `POST_REPORTS`.
+- A role with `isPost` in `ROLES` works on everything at once. It has no assignment, and only the best person at work counts (`findPostHolder`). Another post is a role with `isPost`, people in `officers.ts`, a tree, and a line in `POST_REPORTS`.
 - The risk officer of an account limits how much goes into one asset (`RISK_LIMIT`). Every `RISK_REVIEW_DAYS` they may also close one trade with `decide`, if it is bad enough to be worth the costs (`RISK_STOP_BAR`). More often would eat up the money in fees. Large and wild positions count as more dangerous (`RISK_CAUTION`). A bad officer panics after a fall. Nobody may buy the asset again for `RISK_STOP_DAYS`.
 - `record` counts the stops that are over, and after how many the price was lower.
 - The office manager picks the number of cleaners every `HOUSEKEEPING_REVIEW_DAYS`. Cleanliness changes burnout and morale through the modifier pipeline, as part of the office.
@@ -553,6 +600,19 @@ Levels run to 99 for everyone who learns: the staff, key people in a factory and
 - To remove one of them, delete its file, slice, role and people. For the risk officer, also the calls in `desk.ts`. For cleanliness, also the stage, the cost and the modifiers.
 - The `risk-officer` and `office-manager` scenarios check this: the first helps weak traders and costs strong ones some of their return, the second is worth the seat only in a large office.
 - Not built yet: rules of the player for the risk officer (a `mandate`), and investors who like small losses (`MOOD_SOURCES`).
+
+## Focus
+
+- Peter's rule: people choose themselves whether they work on one stock, an industry or the whole market, and better people choose better. The player only says what they would like (`suggestFocus`), which is the leaning `asked`.
+- `chooseFocus` lets each person look at it again after about `FOCUS_DAYS`. `JUDGES` says for each role what an assignment is worth. A role without an entry has no focus.
+- `getIdeas` says what comes to mind: the market, every industry, and single stocks that their desk holds already or that the player asked for. With all stocks in the list, one of them always looked great by mistake, and a larger market made everyone choose worse.
+- For a trader an assignment is worth a part of today's best chances (`FOCUS_TODAY`), because they pass, new ones that a wide field brings (`FOCUS_FRESH_CHANCES`), their skill there, the risk of having few shares, and what it costs to move. For an analyst it is what traders learn from them where nobody helps yet, and the chance to find hidden gems.
+- `state.focus` holds the wish, the reason and the date. The assignment itself is on the person, so everything goes on without this file.
+- Focus has its own random numbers. On loan, the client decides.
+- `assignStaff` holds someone on one thing for good. Only tests and the balance tool use it.
+- The `focus` scenario compares the choice with staying on one thing. Good traders choose about as well as the best of these. Average ones lose a little, because they notice fewer fields and fall for hype.
+- To remove it, delete `focus.ts`, its slice, stage, action and scenario, `asked`, and the box on the card.
+- Not built yet: character that pulls at the choice, and a desk leader who divides the market between people.
 
 ## Potential and recruits
 
@@ -562,7 +622,7 @@ Levels run to 99 for everyone who learns: the staff, key people in a factory and
 - `getJobSeekers` lists everyone who can be hired: `STAFF_CANDIDATES`, who wait forever, and `state.recruits`, who find another job after a while.
 - Recruits have their own random numbers in `state.recruits.rngState`, so changing them never changes the market.
 - Names, skills, prices and the length of a stay are in `src/data/recruits.ts`. Change them at any time.
-- Not built yet: someone who sees potential better, such as a personnel manager (make `getGuessWidth` smaller), and a talent for another role (another field next to `limit`).
+- Not built yet: a talent for another role (another field next to `limit`).
 
 ## Skill trees
 
@@ -570,10 +630,24 @@ Levels run to 99 for everyone who learns: the staff, key people in a factory and
 - A step is a perk with a `cost`. `modifiers` change the person, `firmModifiers` count for the whole firm while they are at work, and `factoryModifiers` for the factory they work in.
 - `skillTree.ts` works for any `Learner`, and `SkillTree.tsx` for any tree view. Each kind of person only needs its own actions, reset price and place to keep the state.
 - The last step of a branch is a `mastery`. A plan learns it only after the ordinary steps of all its branches.
+- A `fork` in the data is a choice: steps in a row with the same `choice`, of which a person learns one. All ways of a fork cost the same. `getStages` groups them, and `getPaths` lists every way through a branch. Never loop over `steps` to see what someone could learn.
+- At a fork a plan goes the person's own way (`getOwnPath`), always the same for one person. Whoever plans for others asks for it too. The player can pick the other way by hand.
+- Points stay as rare as before, although the trees grow. More choice comes from more to pick from, not from more power.
 - Points are never saved. They follow from the level (`getPointsAt`), less the learned steps, so a deleted step gives its points back.
 - No branch may be the best everywhere. Give each a situation in its `description`, and a downside to its strongest steps. The `skill-trees` scenario checks this for traders, and `factory-trees` for a factory. `office-trees` does it for the others in the office.
 - A `skillPlan` lists branches, and `followPlan` spends points in that order. `state.skillPlans` holds the plan that new people of a role start with. A person that the player may not control, such as the staff of a subsidiary, only needs a plan that someone else picks.
 - `resetSkillBranch` is expensive on purpose, and switches the plan off.
+
+**Skill lines.** One more branch that everyone finds in themselves at work (`SKILL_LINES` in `src/data/skillLines.ts`). It is unknown when hiring, and shows between `LINE_LEVELS`.
+
+- Which line, and when, follows from the id of a person and their job (`skillLines.ts`). So nothing is saved before. Once found, it is written into `line`, and new lines change nobody.
+- `findOutLine` is the only place that uses the hidden part. The UI only says that there is something (`hasHiddenLine`).
+- `getOwnBranches` is the tree of the job plus the line. Ask it for a person, and `getSkillTree` for a job.
+- A line is an extra way to spend the same points, so nobody has to use it. Lines may do what no tree does, such as luck with special moments, or help beyond the own job.
+- Whoever becomes a CEO finds another line, because a new job brings out another side.
+- The `skill-lines` scenario checks that no line of a trader is a money machine. The other jobs have no such check yet.
+- To remove them, delete the two files, `line`, `findOutLine` in the stages, the `lineFound` journal kind, the scenario and what the compiler then finds.
+- Not built yet: personnel staff who get a guess of the line early, a price for known lines, news about lines of people in the factory, more than one line per person, and forks for the jobs in a factory other than the manager and the leaders.
 
 ## Born traits
 
@@ -583,23 +657,38 @@ The player calls them perks. In the code, a perk is anything that changes how a 
 - `getPerks` in `person.ts` puts both together, and every pipeline asks it. Never read `traits` or `perks` for a bonus elsewhere.
 - `TRAIT_RARITIES` says how often each rarity is drawn, what it does to the price of hiring, and how long such a person looks for a job. Building a team of people with rare traits is a goal for months, so keep `legendary` rare instead of making it weaker.
 - Two traits with the same `theme` never come together.
-- `getKnownTraits` is what the player may see. The UI, news and prices use only that.
+- `getKnownTraits` is what the player may see after some days with a person. The UI, news and leaders who hire use only that, and prices what everyone sees on the first day. See "Hidden sides".
 - Recruits draw theirs with `drawTraits`. Everyone who is made up from an id, in a factory or as a CEO, gets them from it by `getBornTraits`, so old saves agree with new ones. Only the team that a CEO picks has none.
 - `roles` of a trait says who can have it. A trait that does nothing in the present job, such as after `sendAsCeo`, stays and is shown as idle.
 - Not every trait has a downside, because its price and rarity are the downside. The `born-traits` scenario checks how much each one is worth for traders, and `factory-traits` for the jobs in a factory. The other roles have no such check yet.
 - People from before traits existed draw them from their id, so nobody is left without.
 - To remove them, delete `src/data/traits.ts`, `traits.ts`, `Traits.tsx`, both scenarios, the `traits` fields and the `starRecruit` journal kind.
-- Not built yet: traits that stay hidden until someone has worked (leave them out in `getKnownTraits`), and personnel staff who see them earlier.
+
+**Hidden sides.** `insight.ts` keeps one number per person: how many days the player knows them. Everything hidden about people only asks for it, so a new secret needs no code there.
+
+- Peter's rule: people say what you want to hear, and only at work you see that someone is bad at it, or a superstar.
+- Working together raises the number by one per market day, up to `INSIGHT_FULL_DAYS`. `getShowDay` says when a trait shows. It follows from the person's id, so nothing about it is saved.
+- `hideChance` of a rarity says how often a trait is hidden. `isSecret` ones always are, so they may be stronger. A trait that changes the wage never is, because the wage is seen by everyone.
+- The price only follows what a person tells. So whoever finds out more than others gets great people cheaply, and that is what HR is for.
+- `JUDGES` lists who finds out about people: the HR manager for the trading firm, and the best hiring manager for the factory. Each picks someone with `decide`. A talk is worth many days, by skill, and brings an opinion of what is still hidden, which can be wrong.
+- The guess of the potential gets narrower by the same number.
+- The UI must never show that something is hidden, only how well the player knows a person.
+- `hiddenSides` switches all of it off, and then nobody has secrets. To remove it, delete `insight.ts`, its slice, stage and AFK step, the role with its people, tree and traits, `hideChance`, `isSecret`, and the days in `getKnownTraits`.
+- Not built yet: the player asking HR to look at one person (a leaning in `talk`), a cheap trial period, HR that warns before someone leaves, leaders of regions as candidates, and a scenario for what HR is worth. The players in `balance/` do not hire recruits yet.
 
 ## Personal items
 
 - People earn items by what happens to them at work, never by chance and never for money. `PERSONAL_ITEMS` in `src/data/items.ts` names a feat and a goal, and `FEATS` in `items.ts` counts the feats once per market day.
+- The staff and everyone who runs the player's factory can earn them. `roles` of an item are roles of the staff or jobs in the factory. `count` of a feat is for the office, `countInFactory` for the factory.
 - An item in use is a perk, so it needs no code where it counts. `items` lists what a person owns, and `perks` also has those in use.
-- `itemSlots` in `LEVEL_REWARDS` limits how many are in use. A new item fills a free place by itself, and `toggleItem` lets the player change that.
+- `rarity` is one of `RARITIES` in `src/data/rarities.ts`, which everything with tiers shares. A tier has a name, a colour (`rarityColors.ts`) and `mostChange`, the most that an item may change any single number. So a rare item is a little stronger, but what makes it special is what it can do.
+- `isUnique` means there is only one in the world. It becomes free again when its owner leaves.
+- `ability` lets a person do something that no number can say. `ABILITIES` names it, and the stage that carries it out asks `hasAbility`. It never names the item, so traits and skill steps can have abilities too.
+- Levels open places for items in use (`itemSlots` in `LEVEL_REWARDS`). A new item fills a free place by itself, and `toggleItem` or `toggleKeyItem` lets the player change that.
 - Items belong to the person and leave with them. Nobody can pass them on, or hiring and firing would collect them.
-- Every item has a downside, and its effect stays small. The `personal-items` scenario checks this for traders. The items of the other roles have no such check yet.
-- To remove them, delete `src/data/items.ts`, `items.ts`, `PersonalItems.tsx`, the stage, the action, the scenario, `ItemsView`, the `itemSlots` in `LEVEL_REWARDS`, `BIG_WIN`, `BIG_LOSS`, and the two fields on `StaffMember`.
-- Not built yet: items for key people in the factory and CEOs (they are learners with `perks` too), a sprite per item, a `JournalKind` for news about a new item, and swapping by a plan.
+- Every item has a downside. A rarer one may bring more, and the rarest only pay off for a master, because it takes years to earn them. The `personal-items` scenario checks those of traders, and `factory-items` those of the people in a factory. The others in the office have no such check yet.
+- To remove them, delete `src/data/items.ts`, `items.ts`, `PersonalItems.tsx`, the stage, the two actions, the scenario, `ItemsView`, `itemSlots`, `BIG_WIN`, `BIG_LOSS`, `FULL_DELIVERY`, `CLEAN_PLANT`, and `items` and `feats` on `StaffMember` and `KeyPerson`.
+- Not built yet: items for CEOs (call `giveItems` for them, as `awardInFactory` does), items that get better with use (a list of goals instead of one), a sprite per item, a `JournalKind` for news about a new item, and swapping by a plan.
 
 ## Trading desk
 
@@ -609,9 +698,12 @@ The player calls them perks. In the code, a perk is anything that changes how a 
 - The `interns` scenario checks that a firm can grow from each of them.
 - Once per market day `runDesk` lets every trader do the one thing they believe is best, or nothing. Traders buy with the account's cash.
 - Signals say what is true, `ORDER_SOURCES` lists what a trader could do, `decide` picks, and `placeOrder` carries it out with `buyAsset` and `sellLot`.
+- A trader only buys what is on their watchlist (`getWatchlist`, about `WATCHLIST_SIZE` assets). An industry fits, the whole market does not. Without it, every new stock would make strong traders richer. It changes bit by bit, and nothing about it is saved. More of it for a skill or a level would be a key in `PersonModifiers`.
 - Signals are forces seen from the other side. A force moves the price, and a signal says how far it still has to go. Traders ignore a force that has no signal.
 - `state.desk.positions` only says who looks after which shares. The shares are normal holdings, so dividends and net worth need not know. When a trader leaves, they become the player's.
-- A budget is any share of the free cash plus the trader's own positions, capped by `bookLimit` times level. So traders share what is there, and none of them can use up the last dollar.
+- A budget is any share of the free cash plus the trader's own positions. So traders share what is there, and none of them can use up the last dollar.
+- Within it, a trader stops at the money they handle well (`getHandledMoney`): `bookLimit` of the job, `BOOK_BY_SKILL`, `BOOK_PER_LEVEL` and `bookLimitMult`. This keeps one good trader from making a new firm rich, and a weak one from ruining it. Levels count little on purpose, because the first ones come within minutes.
+- With `mandate.stretch` they invest the whole budget, and `strain` lowers all their skills by how much it is too much. It is never free money. The `money-handled` scenario checks all of this.
 - A clumsy order costs extra, by `execution` (`ORDER_SLIP`, paid in `paySlip`). Luck cannot hide it, so it is what makes low levels felt. To remove it, delete both.
 - `TRADER_STYLES` puts the skill curves into words for the trader card. Keep them true when a curve changes.
 - The skill curves and `DESK_...` constants were tuned together. `tests/desk.test.ts` checks that more skill makes clearly more money.
@@ -687,7 +779,13 @@ Everything can be switched off without deleting it, to test the balance or becau
 
 - Rules are checked every `AUTOMATION_CHECK_INTERVAL_TICKS`, divided by `automationTickSpeedMult`. Cooldowns count normal ticks.
 - `planRule` decides without acting. The engine and the status badges both use it, so they cannot disagree.
-- Orders go through `buyAsset` and `sellAsset`. Each asset is traded by at most one rule per check.
+- A rule is a rule of the house. Its `target` is everything, an industry, one asset or the trades of one trader (`RuleTarget`). Another kind of target is one more scope there, in `isInTarget`, `isValidTarget` and `getTargetOptions`.
+- `getLots` lists what a rule could sell: shares that nobody looks after, and each trade of a trader on its own. A rule sells all that meet the condition at once, but buys only one thing per check.
+- A trade of a trader is closed by `closeByRule`, so it counts in their record and their log like any other. Free shares go through `buyAsset` and `sellAsset`. Each asset is traded by at most one rule per check.
+- After a rule that sells in fear (`KEEPS_OUT`), nobody buys the asset again for `RISK_STOP_DAYS`, by `forbid` of the risk office. Otherwise a trader would buy it back the next day.
+- A rule never tells a trader what to buy, because people decide that themselves. A trader who left is no error: the rule then has nothing to do.
+- The `house-rules` scenario checks that the ready-made rules do not ruin anyone.
+- Not built yet: rules for the hedge fund in the UI (the engine has `accountId`), and traders who dislike a strict house (a `TRUST_SOURCES` entry once they have a `Mind`).
 - Thresholds and sizes are stored in the unit the player sees: whole percents, dollars, days or shares.
 - A regime rule acts once per regime (`lastRegimeTick`). Once the next shift is in sight, the current regime no longer counts.
 - `sweepableDividends` of an account collects dividends paid as cash, only while a sweep rule is on.
@@ -738,9 +836,11 @@ Peter's rule: everything gets a hint on hover and a page in the wiki that also t
 
 ## How to add things
 
+**Tab.** Append to `TABS` in `src/data/tabs.ts` with its `worlds`, and add its screen to `SCREENS` in `src/components/screens.tsx`. To remove one, delete both, and what the compiler then finds.
+
 **Feature.** Append it to `FEATURES`, then ask for it as described in "Switches". A new registry gets a word in `SwitchKind` and a group in `SWITCH_GROUPS`.
 
-**Stock.** Append one line to `LISTED_STOCKS` in `src/data/stocks.ts`. It needs a sector from `SECTORS` and a `product` from `GOODS`. The logo comes from the sector until `public/sprites/assets/<id>.png` exists.
+**Stock.** Append one line to `LISTED_STOCKS` in `src/data/stocks.ts`. It needs a sector from `SECTORS` and a `product` from `GOODS`. The logo comes from the sector until `public/sprites/assets/<id>.png` exists. Keep small, wild and calm ones in every sector, and raise `COMPANY_ROOM` and `LISTING_ROOM` with many new ones. Older saves get it on load, with buyers of its own (`bringBuyers`).
 
 **Fund.** Append to `ASSETS` in `src/data/assets.ts` and add its sprite. Set `kind: 'etf'` and `constituents` with weights that sum to 1 and refer to stocks only, not other ETFs. `inverse: true` makes it rise when they fall. `dividendYieldAnnual` is before the expense ratio. Existing saves pick the asset up on load. Never rename or delete a shipped id, because players would lose that holding.
 
@@ -774,15 +874,19 @@ Peter's rule: everything gets a hint on hover and a page in the wiki that also t
 
 **Worker tier.** Append to `WORKER_TIERS` in `src/data/workers.ts`. A save turns workers of a deleted tier into newly hired ones.
 
-**Staff.** Append people, with their `potential`, to `INTERNS`, `TRADER_CANDIDATES`, `ANALYST_CANDIDATES` or `OFFICER_CANDIDATES` and job types to the archetype arrays beside them. Skill bonuses are in `SKILL_BUFFS` and scope weights beside it, in `src/data/staff.ts`. Never rename or delete a shipped id. For a new role, add its id to `StaffRole`, its skills to `StaffSkill`, an entry to `ROLES`, and labels and buffs in `src/data/staff.ts`. Then write what it does in a stage.
+**Staff.** Append people, with their `potential`, to `INTERNS`, `TRADER_CANDIDATES`, `ANALYST_CANDIDATES` or `OFFICER_CANDIDATES` and job types to the archetype arrays beside them. Skill bonuses are in `SKILL_BUFFS` and scope weights beside it, in `src/data/staff.ts`. Never rename or delete a shipped id. For a new role, add its id to `StaffRole`, its skills to `StaffSkill`, an entry to `ROLES`, and labels and buffs in `src/data/staff.ts`. Every role and job also needs an entry in `STAFF_TYPES`. Then write what it does in a stage, which asks `canDo` for its task.
 
 **Something traders react to.** Append to `SIGNALS` in `src/engine/signals.ts`. For something new they can do, such as selling short, add an `OrderSource` to `ORDER_SOURCES` in `src/engine/desk.ts` and carry it out in `placeOrder`. Both can be deleted again without touching anything else.
 
 **Skill step or branch.** Append to a tree in `src/data/skillTrees.ts`. Both can be deleted at any time. For a new kind of effect, add a key to `PersonModifiers`, `BASE_PERSON_MODIFIERS` and `PERSON_BONUS_LABELS`, then use it where it counts. For a factory, that is `FactoryModifiers`, `BASE_FACTORY_MODIFIERS` and `FACTORY_BONUS_LABELS`. A new role or job gets its tree in `SKILL_TREES`, and a job also its situations in the `factory-trees` scenario.
 
+**Skill line.** Append to `SKILL_LINES` in `src/data/skillLines.ts`, with the jobs that can have it. One can be deleted at any time, and whoever had it finds another one.
+
 **Something that opens at a level.** Append to `LEVEL_REWARDS` in `src/data/experience.ts`. For a new kind of reward, add a field to `LevelReward` and read it in `experience.ts`. An entry can be deleted at any time.
 
-**Personal item.** Append to `PERSONAL_ITEMS` in `src/data/items.ts`, with a downside. For something new to count, add an id to `FeatId` and an entry to `FEATS`. An item can be deleted at any time.
+**Personal item.** Append to `PERSONAL_ITEMS` in `src/data/items.ts`, with a `rarity` and a downside. For something new to count, add an id to `FeatId` and an entry to `FEATS`. An item can be deleted at any time.
+
+**Special ability.** Add its word to `AbilityId` and an entry to `ABILITIES`, put it on an item, trait or skill step, and ask `hasAbility` in the one place that carries it out. **Tier of rarity.** Add its word to `Rarity`, an entry to `RARITIES` and a colour.
 
 **Born trait.** Append to `TRAITS` in `src/data/traits.ts`. A trait can be deleted at any time.
 
@@ -809,7 +913,8 @@ Peter's rule: everything gets a hint on hover and a page in the wiki that also t
 - Work on a short-lived branch: `feat/...`, `fix/...` or `chore/...`. Keep `main` playable.
 - Use Conventional Commits, such as `feat: add trader hiring`. One logical change per commit, and explain why in the body when it is not obvious.
 - Run all checks before committing, and review `git diff --staged`.
-- Right before a merge, merge `origin/main` into the branch, run `npm run build` on a clean `git status`, and wait for the `build` check on GitHub. Several people merge at the same time, and a file that was never committed only breaks the build for everyone else.
+- Right before a merge, merge the latest `origin/main` into the branch, then run `npm run build` and `npm test` on that with a clean `git status`, and wait for the `build` check on GitHub. Check the balance of whatever changes numbers. If `main` moves meanwhile, start again: two branches that each pass alone can break the build together.
+- After a merge, check that the production deployment of `alpha-desk` on Vercel is ready. If it failed, fix that before anything else, because players only get the newest version from there.
 - Keep balance changes apart from engine changes.
 - Never commit `node_modules`, `dist`, `.env` or secrets. Commit `package-lock.json`.
 - Never force-push `main`.

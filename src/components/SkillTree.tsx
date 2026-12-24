@@ -4,9 +4,10 @@ import { BonusList } from './BonusList'
 import { ConfirmButton } from './ConfirmButton'
 import { formatMoney } from './format'
 import { hint, topicHint } from './hints'
+import { Term } from './Term'
 
 /** How many branches a plan can name here. Nobody gets points for more. */
-const PLAN_SLOTS = ['Learns on their own', 'Then'] as const
+const PLAN_SLOTS = ['Learns on their own', 'Then', 'Then'] as const
 
 const BUTTON = 'rounded border border-line px-2 py-1 text-xs hover:bg-raised disabled:opacity-50'
 
@@ -14,7 +15,7 @@ export interface SkillTreeProps {
   /** Whose tree it is. */
   name: string
   tree: SkillTreeView
-  onLearn: (branchId: string) => void
+  onLearn: (branchId: string, stepId: string) => void
   onReset: (branchId: string) => void
   onPlan: (plan: string[]) => void
   /** Offers to give the plan to a whole group, such as all traders. */
@@ -22,7 +23,7 @@ export interface SkillTreeProps {
 }
 
 export function SkillTree(props: SkillTreeProps) {
-  const { branches, pointsFree, pointsTotal, nextPointLevel } = props.tree
+  const { branches, pointsFree, pointsTotal, nextPointLevel, hasHiddenLine } = props.tree
   if (branches.length === 0) return null
   return (
     <details className="text-xs">
@@ -42,6 +43,11 @@ export function SkillTree(props: SkillTreeProps) {
         {branches.map((branch) => (
           <Branch key={branch.id} {...props} branch={branch} />
         ))}
+        {hasHiddenLine && (
+          <p className="rounded border border-dashed border-line p-3 text-muted">
+            <Term id="skillLine">Skill line</Term>: there is more in {props.name} than anyone knows yet. It shows after some time at work.
+          </p>
+        )}
       </div>
     </details>
   )
@@ -56,11 +62,14 @@ function PlanSelect({ tree, onPlan, forAll }: SkillTreeProps) {
     onPlan(next[0] ? next.filter(Boolean) : [])
   }
   return (
-    <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+    <div
+      className="flex flex-wrap items-center gap-x-3 gap-y-2"
+      {...hint('Where they can learn only one of several steps, they choose for themselves')}
+    >
       {PLAN_SLOTS.map((label, slot) => {
         if (slot > plan.length) return null
         return (
-          <div key={label} className="flex items-center gap-2">
+          <div key={slot} className="flex items-center gap-2">
             <label htmlFor={`${id}-${slot}`} className="text-muted">{label}</label>
             <select
               id={`${id}-${slot}`}
@@ -96,10 +105,18 @@ type BranchProps = Pick<SkillTreeProps, 'name' | 'onLearn' | 'onReset'> & { bran
 
 function Branch({ name, branch, onLearn, onReset }: BranchProps) {
   return (
-    <section aria-label={branch.name} className="rounded border border-line p-3">
+    <section
+      aria-label={branch.name}
+      className={`rounded border p-3 ${branch.rarityName ? 'border-amber' : 'border-line'}`}
+    >
       <div className="flex items-start justify-between gap-3">
         <div>
-          <h4 className="font-semibold">{branch.name}</h4>
+          <h4 className="font-semibold">
+            {branch.name}
+            {branch.rarityName && (
+              <span className="font-normal text-amber"> Found at work, {branch.rarityName.toLowerCase()}</span>
+            )}
+          </h4>
           <p className="text-muted">{branch.description}</p>
         </div>
         {branch.resetCost !== null &&
@@ -118,24 +135,37 @@ function Branch({ name, branch, onLearn, onReset }: BranchProps) {
           ))}
       </div>
       <ol className="mt-2 divide-y divide-line">
-        {branch.steps.map((step) => (
-          <Step key={step.id} name={name} branch={branch} step={step} onLearn={onLearn} />
+        {branch.stages.map((stage) => (
+          <li key={stage[0]?.id} className="py-2">
+            {stage.length > 1 && <p className="mb-1 font-semibold">Only one of these</p>}
+            <div className={stage.length > 1 ? 'grid gap-x-6 gap-y-2 sm:grid-cols-2' : ''}>
+              {stage.map((step) => (
+                <Step key={step.id} name={name} step={step} onLearn={(id) => onLearn(branch.id, id)} />
+              ))}
+            </div>
+          </li>
         ))}
       </ol>
     </section>
   )
 }
 
-interface StepProps extends Pick<SkillTreeProps, 'name' | 'onLearn'> {
-  branch: SkillBranchView
-  step: SkillStepView
+export const STATUS_LABELS: Partial<Record<SkillStepView['status'], string>> = {
+  learned: 'Learned',
+  passed: 'Not taken',
 }
 
-function Step({ name, branch, step, onLearn }: StepProps) {
+interface StepProps {
+  name: string
+  step: SkillStepView
+  onLearn: (stepId: string) => void
+}
+
+function Step({ name, step, onLearn }: StepProps) {
   const price = `${step.cost} ${step.cost === 1 ? 'point' : 'points'}`
   return (
-    <li className="flex items-start justify-between gap-3 py-2">
-      <div className={step.status === 'locked' ? 'text-muted' : ''}>
+    <div className="flex items-start justify-between gap-3">
+      <div className={step.status === 'locked' || step.status === 'passed' ? 'text-muted' : ''}>
         <div className={step.status === 'learned' ? 'text-amber' : ''}>{step.name}</div>
         <p className="mb-1 text-muted">{step.description}</p>
         <BonusList bonuses={step.bonuses} />
@@ -143,18 +173,18 @@ function Step({ name, branch, step, onLearn }: StepProps) {
       {step.status === 'next' ? (
         <button
           type="button"
-          disabled={!branch.canLearn}
+          disabled={!step.canLearn}
           aria-label={`Teach ${name} ${step.name} for ${price}`}
-          onClick={() => onLearn(branch.id)}
-          className={`${BUTTON} shrink-0 ${branch.canLearn ? 'border-amber text-amber' : ''}`}
+          onClick={() => onLearn(step.id)}
+          className={`${BUTTON} shrink-0 ${step.canLearn ? 'border-amber text-amber' : ''}`}
         >
           {price}
         </button>
       ) : (
         <span className="shrink-0 px-2 py-1 text-muted">
-          {step.status === 'learned' ? 'Learned' : price}
+          {STATUS_LABELS[step.status] ?? price}
         </span>
       )}
-    </li>
+    </div>
   )
 }

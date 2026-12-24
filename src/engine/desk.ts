@@ -1,4 +1,5 @@
 import {
+  BOOK_PER_LEVEL,
   DESK_HURDLE,
   DESK_HYPE_SCALE,
   DESK_JUDGMENT_SCALE,
@@ -9,7 +10,7 @@ import {
   RESEARCH_MAX_BOOST,
   TICKS_PER_DAY,
 } from '../data/config'
-import { ORDER_SLIP, POSITION_SHARE } from '../data/skillCurves'
+import { BOOK_BY_SKILL, ORDER_SLIP, POSITION_SHARE } from '../data/skillCurves'
 import { ARCHETYPES_BY_ID } from '../data/staff'
 import { TRADER_STYLES, type TraderStyle } from '../data/traderStyles'
 import type {
@@ -43,6 +44,9 @@ import { capChance } from './stacking'
 import { covers, getEffectiveness, getOutput, isWorking } from './staffMember'
 import { getAvailableShares, getFloat } from './supply'
 import { getRoundTripCosts, getSharesFor, quoteSell } from './trading'
+import { getWatchlist } from './watchlist'
+import { hasAbility } from './abilities'
+import { canDo } from './staffTasks'
 
 /**
  * The trading desk. Once per market day each trader looks at everything they
@@ -103,6 +107,7 @@ const DELISTED = 'delisted'
 const PAYOUT = 'payout'
 const STOPPED = 'stopped'
 const LEFTOVER = 'leftover'
+const RULE = 'rule'
 
 const priceOf = (state: GameState, assetId: string): number => state.assets[assetId]?.price ?? 0
 
@@ -111,17 +116,29 @@ export interface TraderBudget {
   invested: number
   /** Most they may have invested now. */
   limit: number
-  /** What experience allows, however large the account is. */
-  bookLimit: number
+  /** Most that they handle well, however large the account is. */
+  handles: number
+  /** What the player lets them invest. They stop at `handles`, unless they may stretch. */
+  allowed: number
+  /** How much of their skill is left if they invest all that is allowed. Below 1 if it is too much. */
+  focus: number
+}
+
+/** What somebody with this job, level and skill handles well, for one account. */
+function getHandledMoney(trader: StaffMember): number {
+  const skills = Object.values(trader.skills)
+  const average = skills.reduce((sum, skill) => sum + skill, 0) / Math.max(1, skills.length)
+  return (
+    (ARCHETYPES_BY_ID.get(trader.archetypeId)?.bookLimit ?? 0) *
+    readCurve(BOOK_BY_SKILL, average) *
+    (1 + BOOK_PER_LEVEL * (trader.level - 1)) *
+    getPersonModifiers(trader).bookLimitMult *
+    getBookMult(trader.accountId)
+  )
 }
 
 export function getTraderBudget(state: GameState, trader: StaffMember): TraderBudget {
-  const base = ARCHETYPES_BY_ID.get(trader.archetypeId)?.bookLimit ?? 0
-  const bookLimit = 
-    base *
-    trader.level *
-    getPersonModifiers(trader).bookLimitMult *
-    getBookMult(trader.accountId)
+  const handles = getHandledMoney(trader)
   const invested = getPositions(state, trader).reduce(
     (sum, { assetId, shares }) => sum + shares * priceOf(state, assetId),
     0,
@@ -130,29 +147,45 @@ export function getTraderBudget(state: GameState, trader: StaffMember): TraderBu
   // and none of them can use up the last dollar.
   const account = getAccount(state, trader.accountId)
   const cash = account ? getInvestable(state, account).cash : 0
-  const limit = Math.min(bookLimit, trader.mandate.budgetShare * (cash + invested))
-  return { invested, limit, bookLimit }
+  const allowed = trader.mandate.budgetShare * (cash + invested)
+  return {
+    invested,
+    limit: trader.mandate.stretch ? allowed : Math.min(handles, allowed),
+    handles,
+    allowed,
+    focus: allowed > handles ? handles / allowed : 1,
+  }
 }
 
-/** How much money of an account its traders could invest at most. */
+/** Someone with more money than they handle well does everything worse, buying and selling. */
+function strain(trader: StaffMember, { focus }: TraderBudget): StaffMember {
+  if (!trader.mandate.stretch || focus >= 1) return trader
+  const skills = Object.entries(trader.skills).map(([id, skill]) => [id, Math.max(MIN_SKILL, skill * focus)])
+  return { ...trader, skills: Object.fromEntries(skills) }
+}
+
+/** How much money of an account its traders can handle well. */
 export const getDeskCapacity = (state: GameState, accountId: AccountId): number =>
   state.staff
-    .filter((member) => member.role === 'trader' && member.accountId === accountId)
-    .reduce((sum, trader) => sum + getTraderBudget(state, trader).bookLimit, 0)
+    .filter((member) => canDo(member, 'trade') && member.accountId === accountId)
+    .reduce((sum, trader) => sum + getHandledMoney(trader), 0)
 
-/** Opens a position in anything the trader covers and does not hold yet. */
+/** The largest part of the budget that goes into one of so many assets. */
+export function getPositionShare(trader: StaffMember, assetCount: number): number {
+  const riskControl = (trader.skills.riskControl ?? MIN_SKILL) * getOutput(trader)
+  const share = readCurve(POSITION_SHARE, riskControl) * getPersonModifiers(trader).positionShareMult
+  // Someone who covers a single asset can put everything into it.
+  return Math.min(1, Math.max(share, 1 / assetCount))
+}
+
+/** Opens a position in anything the trader follows and does not hold yet. */
 const findPurchases: OrderSource = (view) => {
   const { state, mods, trader, account, positions, budget } = view
   // Wages and investors who leave come before new shares.
   if (account.upkeep.unpaid > 0 || getOwed(state, account.id) > 0) return []
-  const covered = getMarket(state).assets.filter((def) => covers(trader.assignment, def))
+  const covered = getWatchlist(state, trader)
   const personal = getPersonModifiers(trader)
-  const riskControl = (trader.skills.riskControl ?? MIN_SKILL) * getOutput(trader)
-  // Someone who covers a single asset can put everything into it.
-  const positionShare = Math.min(
-    1,
-    Math.max(readCurve(POSITION_SHARE, riskControl) * personal.positionShareMult, 1 / covered.length),
-  )
+  const positionShare = getPositionShare(trader, covered.length)
   const money = Math.min(
     budget.limit * positionShare,
     budget.limit - budget.invested,
@@ -224,7 +257,7 @@ const findSales: OrderSource = ({
 /**
  * Sells shares of the firm that nobody looks after: those of people who left, reinvested
  * dividends, and what players of older versions bought themselves. What an automation rule
- * trades is left to the rule.
+ * trades is left to the rule. It is nobody's focus, so everybody may do it.
  */
 const findLeftovers: OrderSource = (view) => {
   const { state, account, trader } = view
@@ -233,7 +266,7 @@ const findLeftovers: OrderSource = (view) => {
   const leftovers = Object.keys(account.holdings).flatMap((assetId): DeskPosition[] => {
     const def = getMarket(state).byId.get(assetId)
     const free = getFreeHolding(state, account, assetId)
-    if (!def || !free || !covers(trader.assignment, def)) return []
+    if (!def || !free) return []
     if (free.shares * priceOf(state, assetId) < MIN_DESK_ORDER) return []
     if (state.automation.rules.some((rule) => isTradedBy(rule, account.id, def))) return []
     const { shares, costBasis } = free
@@ -269,6 +302,7 @@ export function getReasonLabel({ reason, actionType }: DeskTrade): string {
   if (reason === PAYOUT) return 'Investors want their money'
   if (reason === STOPPED) return 'Stopped by the risk officer'
   if (reason === LEFTOVER) return 'Nobody looked after it'
+  if (reason === RULE) return 'A rule of the house'
   const signal = SIGNALS.find(({ id }) => id === reason)
   return (actionType === 'buy' ? signal?.buyReason : signal?.sellReason) ?? ''
 }
@@ -303,14 +337,14 @@ function findPayoutSales(view: TraderView): Option<OrderPlan>[] {
   }))
 }
 
-const getResearchStrength = (analyst: StaffMember): number =>
+export const getResearchStrength = (analyst: StaffMember): number =>
   capChance(getEffectiveness(analyst) * getPersonModifiers(analyst).researchMult)
 
 /** An analyst closes part of the gap between the trader and top skill. */
 function getInsightReader(state: GameState, trader: StaffMember): TraderView['getInsight'] {
   const own = getEffectiveness(trader)
   const analysts = state.staff
-    .filter((m) => m.role === 'analyst' && m.accountId === trader.accountId && isWorking(m))
+    .filter((m) => canDo(m, 'advise') && m.accountId === trader.accountId && isWorking(m))
     .map((member) => ({ member, strength: getResearchStrength(member) }))
     .sort((a, b) => b.strength - a.strength)
   return (def) => {
@@ -344,7 +378,7 @@ export function runDesk(state: GameState): GameState {
   // Even someone at rest answers when investors want their money back.
   const traders = state.staff.filter((m) => {
     const account = getAccount(state, m.accountId)
-    return m.role === 'trader' && (isWorking(m) || (account && mustRaiseCash(state, account)))
+    return canDo(m, 'trade') && (isWorking(m) || (account && mustRaiseCash(state, account)))
   })
   if (traders.length === 0) return state
   // The actions price orders with fresh modifiers, so the plans do too.
@@ -360,7 +394,9 @@ export function runDesk(state: GameState): GameState {
   for (const [accountId, getOutlook] of outlooks) state = runRiskOfficer(state, accountId, mods, getOutlook)
   return traders.reduce((next, trader) => {
     const getOutlook = outlooks.get(trader.accountId)
-    return getOutlook ? runTrader(next, trader, mods, getOutlook) : next
+    if (!getOutlook) return next
+    const traded = runTrader(next, trader, mods, getOutlook)
+    return hasAbility(trader, 'secondOrder') ? runTrader(traded, trader, mods, getOutlook) : traded
   }, state)
 }
 
@@ -390,6 +426,8 @@ function runTrader(
   if (!mustSell && !isWorking(trader)) return state
   const reassigned = findReassigned(trader, positions, getMarket(state))
   if (reassigned) return placeOrder(state, trader, reassigned)
+  const budget = getTraderBudget(state, trader)
+  trader = strain(trader, budget)
 
   const view: TraderView = {
     trader,
@@ -397,7 +435,7 @@ function runTrader(
     state,
     mods,
     positions,
-    budget: getTraderBudget(state, trader),
+    budget,
     getOutlook,
     getTrap: getTrapReader(state, trader.accountId),
     getInsight: getInsightReader(state, trader),
@@ -454,7 +492,7 @@ function paySlip(
   const account = getAccount(state, accountId)
   if (!account) return state
   const execution = (trader.skills.execution ?? MIN_SKILL) * getOutput(trader)
-  const slip = Math.min(Math.max(0, account.cash), amount * readCurve(ORDER_SLIP, execution))
+  const slip = Math.min(Math.max(0, account.cash), amount * readCurve(ORDER_SLIP, execution) * getPersonModifiers(trader).slipMult)
   return slip > 0 ? setAccount(state, { ...account, cash: account.cash - slip }) : state
 }
 
@@ -543,6 +581,26 @@ function closePosition(
     trader,
     { assetId, actionType: 'sell', shares, total, reason, profit: total - costBasis, parts, ...(critical > 0 && { critical }) },
   )
+}
+
+/** Closes a trade, or a part of it, because of a rule. The trader carries it out. */
+export function closeByRule(state: GameState, position: DeskPosition, shares: number): GameState {
+  const trader = state.staff.find(({ id }) => id === position.traderId)
+  if (!trader || !state.desk.positions.includes(position)) return state
+  const share = Math.min(1, shares / position.shares)
+  if (share >= 1) return closePosition(state, trader, position, RULE)
+  const take = (part: number): DeskPosition => ({
+    ...position,
+    shares: position.shares * part,
+    costBasis: position.costBasis * part,
+    costs: position.costs * part,
+  })
+  const [sold, kept] = [take(share), take(1 - share)]
+  const positions = state.desk.positions.flatMap((p) => (p === position ? [sold, kept] : p))
+  const split = { ...state, desk: { ...state.desk, positions } }
+  const next = closePosition(split, trader, sold, RULE)
+  // Without a sale the trade stays in one piece.
+  return next === split ? state : next
 }
 
 /**

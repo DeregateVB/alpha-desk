@@ -19,6 +19,12 @@ export const BASE_PERSON_MODIFIERS: Readonly<PersonModifiers> = {
   cautionMult: 1,
   stopDaysMult: 1,
   cleaningMult: 1,
+  slipMult: 1,
+  newsMult: 1,
+  scoutMult: 1,
+  momentMult: 1,
+  teachingMult: 1,
+  insightMult: 1,
   macroFocusMult: 1,
   sectorFocusMult: 1,
   tickerFocusMult: 1,
@@ -27,6 +33,7 @@ export const BASE_PERSON_MODIFIERS: Readonly<PersonModifiers> = {
 /** What to switch off to test a game without one kind of perk. */
 const PERK_FEATURES: Readonly<Record<Perk['kind'], FeatureId>> = {
   skill: 'skillTrees',
+  line: 'skillLines',
   item: 'items',
   trait: 'traits',
 }

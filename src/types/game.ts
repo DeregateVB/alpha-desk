@@ -478,7 +478,9 @@ export interface SiteTier {
   area: number
   permitFee: number
   permitDays: number
-  /** Price of land and building, once the permit is there. */
+  /** From the start of the work until lines can be bought. */
+  buildDays: number
+  /** Normal price of land and building, once the permit is there. */
   cost: number
   upkeepAnnual: number
 }
@@ -512,9 +514,9 @@ export interface FactorySite {
   regionId?: RegionDefinition['id']
   /** What all its lines make. Missing: the first product of the industry. */
   productId?: GoodId
-  /** `applied`: waits for the permit. `permitted`: can be built. */
-  status: 'applied' | 'permitted' | 'open'
-  /** When the permit arrives. */
+  /** `applied`: waits for the permit. `permitted`: can be built. `building`: the work goes on. */
+  status: 'applied' | 'permitted' | 'building' | 'open'
+  /** When the permit arrives, or when the building is finished. */
   permitTick: number
   /** Finished lines. */
   lines: number
@@ -591,6 +593,10 @@ export interface Mind {
 /** Someone who runs a factory or has a job in it, with what they learned there. */
 export interface KeyPerson extends FactoryManager, Learner {
   xp: number
+  /** Ids of all personal items they have earned. Those in use are also in `perks`. */
+  items: string[]
+  /** How often each feat has been counted. */
+  feats: Partial<Record<FeatId, number>>
   /** Only people whom the player can ask for something. */
   mind?: Mind
 }
@@ -759,7 +765,9 @@ export interface GameState {
   /** People who give the firm money to invest for a while. */
   clients: ClientsState
   /** What analysts found among companies that nobody knows. */
+  focus: FocusState
   scouting: ScoutingState
+  insight: InsightState
   /** Parts of companies without a stock. */
   stakes: Stake[]
   risk: RiskState
@@ -775,22 +783,6 @@ export interface GameState {
   /** What goes on while the player is away. */
   afk: AfkState
 }
-
-/** A section of the game, for whatever sends the player there. */
-export type TabId =
-  | 'market'
-  | 'companies'
-  | 'gems'
-  | 'factory'
-  | 'subsidiaries'
-  | 'materials'
-  | 'fund'
-  | 'news'
-  | 'staff'
-  | 'automation'
-  | 'office'
-  | 'firm'
-  | 'wiki'
 
 export interface AfkState {
   /** Null while the player is here. */
@@ -947,7 +939,10 @@ export type JournalKind =
   | 'hired'
   | 'left'
   | 'starRecruit'
+  | 'talentShown'
+  | 'flawShown'
   | 'levelUp'
+  | 'lineFound'
   | 'burnedOut'
   | 'officeMoved'
   | 'listed'
@@ -955,6 +950,7 @@ export type JournalKind =
   | 'bankrupt'
   | 'founded'
   | 'permitGranted'
+  | 'siteBuilt'
   | 'report'
   | 'leaderChanged'
   | 'leaderHired'
@@ -1024,7 +1020,7 @@ export interface JournalEntry {
 // Staff
 // ---------------------------------------------------------------------------
 
-export type StaffRole = 'trader' | 'analyst' | 'riskOfficer' | 'officeManager'
+export type StaffRole = 'trader' | 'analyst' | 'riskOfficer' | 'officeManager' | 'hrManager'
 export type StaffSkill =
   | 'execution'
   | 'macroSense'
@@ -1038,6 +1034,7 @@ export type StaffSkill =
   | 'composure'
   | 'organization'
   | 'empathy'
+  | 'judgment'
 
 /** Exactly the skills that the role lists, from `MIN_SKILL` to `MAX_SKILL`. */
 export type StaffSkills = Partial<Record<StaffSkill, number>>
@@ -1074,7 +1071,7 @@ export interface StaffArchetype {
   primarySkill: StaffSkill
   /** Only for people in the registry. Recruits have worked somewhere before. */
   isFirstJob?: true
-  /** Traders only: money they can work with at level 1. Grows with level. */
+  /** Traders only: money that a good one handles well at level 1. Skill and level count on top. */
   bookLimit?: number
 }
 
@@ -1135,6 +1132,18 @@ export interface PersonModifiers {
   stopDaysMult: number
   /** What each cleaner gets done under an office manager. */
   cleaningMult: number
+  /** What a trader loses by clumsy orders. */
+  slipMult: number
+  /** How well an analyst hears and judges news. */
+  newsMult: number
+  /** How well an analyst judges unknown companies. */
+  scoutMult: number
+  /** How often special moments happen, once the level has opened them. */
+  momentMult: number
+  /** How much faster a student learns, once the level allows to teach. */
+  teachingMult: number
+  /** How much comes out when they talk to people. */
+  insightMult: number
   /** Results on each scope. */
   macroFocusMult: number
   sectorFocusMult: number
@@ -1156,6 +1165,8 @@ export interface FactoryModifiers {
   /** How much growth the factory can take. */
   growthMult: number
   wordOfMouthMult: number
+  /** Time to build sites and lines. */
+  buildTimeMult: number
   /** Skill of the manager in jobs that nobody has. */
   sideJobMult: number
   /** Wages of the manager and all key people. */
@@ -1178,7 +1189,7 @@ export interface FactoryModifiers {
 
 export interface Perk {
   id: string
-  kind: 'skill' | 'item' | 'trait'
+  kind: 'skill' | 'line' | 'item' | 'trait'
   name: string
   description: string
   modifiers: Partial<PersonModifiers>
@@ -1188,10 +1199,48 @@ export interface Perk {
   factoryModifiers?: Partial<FactoryModifiers>
   /** What it does for the subsidiary that the person helps to run. */
   companyModifiers?: Partial<CompanyModifiers>
+  /** Something that others cannot do at all. See `src/data/abilities.ts`. */
+  ability?: AbilityId
 }
 
+/** `src/data/abilities.ts` says what each one is. */
+/** Work that belongs to a type of employee. See `src/data/staffTypes.ts`. */
+export type StaffTaskId =
+  | 'trade'
+  | 'advise'
+  | 'earlyNews'
+  | 'scout'
+  | 'limitRisk'
+  | 'stopTrades'
+  | 'runOffice'
+  | 'meetPeople'
+  | 'meetWorkers'
+  | 'bookTrucks'
+  | 'nextLevel'
+  | 'fillJobs'
+  | 'orderLines'
+  | 'pickTeam'
+  | 'spendExtra'
+
+/** Static registry entry: something that a type of employee does. */
+export interface StaffTask {
+  name: string
+  description: string
+  /** What it has an effect on, so that every type is tied into the rest of the game. */
+  feeds: string
+  /** Nobody else can do it. Otherwise it is everyday work, which others may share or cover. */
+  isSpecial?: boolean
+  /** Whoever covers the empty job still does this too. To make it special for real, end that. */
+  isCovered?: boolean
+}
+
+export type AbilityId = 'secondOrder' | 'helpingHands'
+
+/** From the usual to the rarest. `src/data/rarities.ts` says what each means. */
+export type Rarity = 'common' | 'uncommon' | 'rare' | 'epic' | 'legendary' | 'mythical'
+
 /** From worst to best. `TRAIT_RARITIES` says what each means. */
-export type TraitRarity = 'flaw' | 'common' | 'rare' | 'legendary'
+export type TraitRarity = 'flaw' | Extract<Rarity, 'common' | 'rare' | 'legendary'>
 
 /** Static registry entry: something a person is born with. */
 export interface Trait extends Perk {
@@ -1201,6 +1250,8 @@ export interface Trait extends Perk {
   theme: string
   /** Who can have it. Everyone if it is missing. */
   roles?: readonly string[]
+  /** Always hidden at first. Others only sometimes, by `hideChance`. */
+  isSecret?: true
 }
 
 /** Something at work that is counted for each person. `FEATS` in `items.ts` says how. */
@@ -1215,13 +1266,18 @@ export type FeatId =
   | 'rightStories'
   | 'rightStops'
   | 'cleanDays'
+  | 'deliveryDays'
+  | 'cleanPlantDays'
   | 'moments'
 
 /** Static registry entry: something a person gets for what they went through. */
 export interface PersonalItem extends Perk {
   kind: 'item'
-  /** Who can earn it. Everyone if it is missing. */
-  roles?: readonly StaffRole[]
+  rarity: Rarity
+  /** There is only one in the world. Nobody else can earn it while its owner works for the player. */
+  isUnique?: boolean
+  /** Who can earn it: roles of the staff, or jobs in the factory. All staff if it is missing. */
+  roles?: readonly string[]
   /** It is earned once this feat has been counted `goal` times. */
   feat: FeatId
   goal: number
@@ -1234,6 +1290,8 @@ export interface SkillStep extends Perk {
   cost: number
   /** The last step of a branch. Plans leave it until all their ordinary steps are done. */
   isMastery?: boolean
+  /** A person can learn only one of the steps in a row that have the same choice. */
+  choice?: string
 }
 
 /** A direction in which a person can grow. */
@@ -1246,6 +1304,14 @@ export interface SkillBranch {
   steps: readonly SkillStep[]
 }
 
+/** Static registry entry: a branch that some people find in themselves at work. */
+export interface SkillLine extends SkillBranch {
+  /** How seldom it is drawn, as for traits. */
+  rarity: Exclude<TraitRarity, 'flaw'>
+  /** Trees of the people who can have it. */
+  roles: readonly string[]
+}
+
 /** Static registry entry: everything that people of one role can learn. */
 export interface SkillTree {
   branches: readonly SkillBranch[]
@@ -1256,6 +1322,7 @@ export type SkillPlan = string[]
 
 /** Anyone who can learn from a skill tree. */
 export interface Learner {
+  id: string
   /** Names the tree in `SKILL_TREES`: a staff role, or a job in a factory. */
   role: string
   level: number
@@ -1264,12 +1331,16 @@ export interface Learner {
   /** Ids of what they learned, and of whatever else they have. */
   perks: string[]
   skillPlan: SkillPlan
+  /** Id of the skill line they have found in themselves. Null or missing until then. */
+  line?: string | null
 }
 
 /** What the player lets a person do. A future limit, such as on risk, goes here. */
 export interface StaffMandate {
   /** Traders only: share of the cash outside the reserve, plus their own trades, that they may invest. 0 to 1. */
   budgetShare: number
+  /** Traders only: also invests more than they handle well, and gets worse at it. */
+  stretch?: boolean
 }
 
 /** Lifetime totals of one person. */
@@ -1308,6 +1379,8 @@ export interface StaffMember {
   feats: Partial<Record<FeatId, number>>
   /** How they spend skill points on their own. */
   skillPlan: SkillPlan
+  /** Id of the skill line they have found in themselves. Null until then. */
+  line: string | null
   level: number
   xp: number
   /** The colleague they teach. */
@@ -1578,6 +1651,24 @@ export interface Find {
   endTick: number
 }
 
+/** What one person has decided to work on. The assignment itself is on the person. */
+export interface FocusPlan {
+  /** What the player would like them to work on. Null: no wish. */
+  wish: StaffAssignment | null
+  sinceTick: number
+  /** When they think about it again. */
+  nextTick: number
+  /** Id of the reason. Null if they never picked anything themselves. */
+  reason: string | null
+}
+
+export interface FocusState {
+  /** Own random numbers, apart from those of the market. */
+  rngState: number
+  /** By person id. */
+  plans: Record<string, FocusPlan>
+}
+
 export interface ScoutingState {
   /** Own random numbers, apart from those of the market. */
   rngState: number
@@ -1709,6 +1800,16 @@ export interface OfficeState {
   housekeeping: HousekeepingState
 }
 
+/** Belongs to `insight.ts`. */
+export interface InsightState {
+  /** Days that the player knows each person for, by their id. */
+  days: Readonly<Record<string, number>>
+  /** What somebody last thought of what a person does not say. */
+  opinions: Readonly<Record<string, { by: string; worth: number }>>
+  /** Own random numbers, so that talks never change the market. */
+  rngState: number
+}
+
 /** Belongs to `housekeeping.ts`. */
 export interface HousekeepingState {
   /** 0 = filthy, 1 = spotless. */
@@ -1735,7 +1836,8 @@ export type RuleActionType = 'buy' | 'sell'
 export type RuleSizingMode = 'percent' | 'amount' | 'shares' | 'dividends'
 
 /** One asset, or the best match in a sector. */
-export type RuleTarget = Exclude<StaffAssignment, { scope: 'macro' }>
+/** A trader stands for what they look after, whatever it is. */
+export type RuleTarget = StaffAssignment | { scope: 'trader'; traderId: string }
 
 /** What the player decides about a rule. */
 export interface RuleSettings {
@@ -1769,6 +1871,8 @@ export interface AutomationRule extends RuleSettings {
 
 /** One order placed by a rule. Stays readable after the rule is deleted. */
 export interface AutomationLogEntry {
+  /** Whose trade a rule closed. Missing for shares that nobody looked after. */
+  traderName?: string
   tick: number
   ruleId: string
   triggerType: RuleTriggerType

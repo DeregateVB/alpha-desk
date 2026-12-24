@@ -2,6 +2,8 @@ import { RESET_COST_SALARY_MINUTES } from '../data/config'
 import { SKILL_TREES } from '../data/skillTrees'
 import type { Learner, SkillBranch, SkillPlan, SkillStep, SkillTree, StaffMember } from '../types/game'
 import { getPointsAt } from './experience'
+import { hashText } from './rng'
+import { findLine } from './skillLines'
 
 /**
  * Skill points and what can be learned with them. Works for staff and
@@ -17,8 +19,33 @@ const NO_TREE: SkillTree = { branches: [] }
 
 export const getSkillTree = (role: string): SkillTree => (Object.hasOwn(SKILL_TREES, role) ? SKILL_TREES[role] : undefined) ?? NO_TREE
 
-export const findBranch = (role: string, branchId: string): SkillBranch | undefined =>
-  getSkillTree(role).branches.find(({ id }) => id === branchId)
+/** The tree of the job, and the line that the person has found in themselves. */
+export const getOwnBranches = (person: Pick<Learner, 'role' | 'line'>): readonly SkillBranch[] => {
+  const line = findLine(person)
+  const { branches } = getSkillTree(person.role)
+  return line ? [...branches, line] : branches
+}
+
+export const findBranch = (person: Pick<Learner, 'role' | 'line'>, branchId: string): SkillBranch | undefined =>
+  getOwnBranches(person).find(({ id }) => id === branchId)
+
+/** The steps of a branch in the order they are learned. A stage with several steps is a choice. */
+export function getStages({ steps }: SkillBranch): SkillStep[][] {
+  const stages: SkillStep[][] = []
+  for (const step of steps) {
+    const last = stages.at(-1)
+    if (step.choice && last?.[0]?.choice === step.choice) last.push(step)
+    else stages.push([step])
+  }
+  return stages
+}
+
+/** Every way to learn a whole branch, one for each combination of choices. */
+export const getPaths = (branch: SkillBranch): SkillStep[][] =>
+  getStages(branch).reduce<SkillStep[][]>(
+    (paths, stage) => paths.flatMap((path) => stage.map((step) => [...path, step])),
+    [[]],
+  )
 
 export const hasLearned = (member: Learner, step: SkillStep): boolean =>
   member.perks.includes(step.id)
@@ -28,20 +55,34 @@ export const getPointsIn = (member: Learner, branch: SkillBranch): number =>
   branch.steps.reduce((sum, step) => sum + (hasLearned(member, step) ? step.cost : 0), 0)
 
 export function getSkillPoints(member: Learner): { free: number; total: number } {
-  const { branches } = getSkillTree(member.role)
+  const branches = getOwnBranches(member)
   const total = branches.length > 0 ? getPointsAt(member.level) : 0
   const spent = branches.reduce((sum, branch) => sum + getPointsIn(member, branch), 0)
   // Below zero only if a step became more expensive after it was learned.
   return { free: Math.max(0, total - spent), total }
 }
 
-/** The steps of a branch are learned in order. Undefined when all are. */
-export const getNextStep = (member: Learner, branch: SkillBranch): SkillStep | undefined =>
-  branch.steps.find((step) => !hasLearned(member, step))
+/** What can be learned next in a branch. Several steps are a choice, and none means all is done. */
+export const getNextSteps = (member: Learner, branch: SkillBranch): SkillStep[] =>
+  getStages(branch).find((stage) => !stage.some((step) => hasLearned(member, step))) ?? []
 
-/** Undefined when the branch is finished or there are too few points. */
-export function learnNext<T extends Learner>(member: T, branch: SkillBranch): T | undefined {
-  const step = getNextStep(member, branch)
+/** Which way a person takes at a fork if nobody tells them. Always the same for one person. */
+const pickOwnWay = ({ id }: Learner, stage: readonly SkillStep[]): SkillStep | undefined =>
+  stage.length < 2 ? stage[0] : stage[hashText(`${id}:${stage[0]?.choice}`) % stage.length]
+
+/** A branch as this person has learned it, or would without help. For whoever plans for others. */
+export const getOwnPath = (member: Learner, branch: SkillBranch): SkillStep[] =>
+  getStages(branch).flatMap(
+    (stage) => stage.find((step) => hasLearned(member, step)) ?? pickOwnWay(member, stage) ?? [],
+  )
+
+/**
+ * Undefined when the branch is finished or there are too few points. At a fork, people
+ * go their own way unless `stepId` names one.
+ */
+export function learnNext<T extends Learner>(member: T, branch: SkillBranch, stepId?: string): T | undefined {
+  const stage = getNextSteps(member, branch)
+  const step = stepId === undefined ? pickOwnWay(member, stage) : stage.find(({ id }) => id === stepId)
   if (!step || step.cost > getSkillPoints(member).free) return undefined
   return { ...member, perks: [...member.perks, step.id] }
 }
@@ -56,9 +97,9 @@ export const forgetBranch = <T extends Learner>(member: T, branch: SkillBranch):
 })
 
 /** Takes unknown input, because saves are checked with it too. */
-export const cleanPlan = (raw: unknown, role: string): SkillPlan =>
+export const cleanPlan = (raw: unknown, person: Pick<Learner, 'role' | 'line'>): SkillPlan =>
   [...new Set(Array.isArray(raw) ? raw : [])].filter(
-    (id): id is string => typeof id === 'string' && findBranch(role, id) !== undefined,
+    (id): id is string => typeof id === 'string' && findBranch(person, id) !== undefined,
   )
 
 /**
@@ -68,11 +109,11 @@ export const cleanPlan = (raw: unknown, role: string): SkillPlan =>
  */
 export function followPlan<T extends Learner>(member: T): T {
   let next = member
-  const branches = member.skillPlan.flatMap((id) => findBranch(member.role, id) ?? [])
+  const branches = member.skillPlan.flatMap((id) => findBranch(member, id) ?? [])
   for (const mastery of [false, true]) {
     for (const branch of branches) {
       for (;;) {
-        const step = getNextStep(next, branch)
+        const [step] = getNextSteps(next, branch)
         if (!step || (step.isMastery && !mastery)) break
         const learned = learnNext(next, branch)
         // Not enough points yet, so they are saved for this one.
@@ -86,4 +127,4 @@ export function followPlan<T extends Learner>(member: T): T {
 
 /** Has points that no plan will spend. */
 export const canLearn = (person: Learner): boolean =>
-  getSkillTree(person.role).branches.some((branch) => learnNext(person, branch) !== undefined)
+  getOwnBranches(person).some((branch) => learnNext(person, branch) !== undefined)

@@ -54,6 +54,7 @@ import type {
   ClientOffer,
   ClientResult,
   ClientsState,
+  FocusState,
   FirmPathState,
   CompanyId,
   CompanyLeader,
@@ -78,6 +79,7 @@ import type {
   Fleet,
   FreightContract,
   Find,
+  InsightState,
   FactoryState,
   PlantTeam,
   GameSpeed,
@@ -104,6 +106,7 @@ import type {
   ScoutingState,
   RiskState,
   StaffCandidate,
+  StaffMandate,
   StaffMember,
   HelpEffect,
   InfluenceLink,
@@ -148,11 +151,13 @@ import { createRecruits } from './recruits'
 import { getReserveError } from './reserve'
 import { LEADER_ROLE, LED_REGIONS } from './regions'
 import { saveStorage } from './saveStorage'
+import { readLine } from './skillLines'
 import { cleanPlan } from './skillTree'
 import { createStaffMember, isValidAssignment } from './staffMember'
 import { createInitialState, SAVE_VERSION } from './state'
 import { createWorkers } from './workforce'
 import { getAccountWorth } from './worth'
+import { knowEveryone } from './insight'
 import { readTraits } from './traits'
 
 export const SAVE_KEY = 'alpha-desk:save'
@@ -293,6 +298,14 @@ function getCandidate(saved: RawRecord): StaffCandidate | null {
   return { id, name, role, archetypeId: archetype.id, skills: {}, hireCost: 0, salaryPerMinute: 0 }
 }
 
+function hydrateMandate(raw: unknown, usualShare: number): StaffMandate {
+  const { budgetShare, stretch } = toRecord(raw)
+  return {
+    budgetShare: toShare(budgetShare, usualShare),
+    ...(typeof stretch === 'boolean' && { stretch }),
+  }
+}
+
 /** People from before potentials existed keep growing without a limit. */
 function hydratePotential(raw: unknown): StaffPotential | null {
   const { limit, guessAt } = toRecord(raw)
@@ -345,7 +358,6 @@ function hydrateStaff(raw: unknown, accounts: Accounts, market: Market): StaffMe
     if (!candidate || staff.has(candidate.id)) continue
     const fresh = createStaffMember(candidate)
     const record = toRecord(saved.record)
-    const mandate = toRecord(saved.mandate)
     const level = Math.min(MAX_STAFF_LEVEL, Math.floor(toNumber(saved.level, 1, 1)))
     staff.set(fresh.id, complete<StaffMember>({
       id: fresh.id,
@@ -358,7 +370,8 @@ function hydrateStaff(raw: unknown, accounts: Accounts, market: Market): StaffMe
       traits: readTraits(saved.traits, candidate),
       ...cleanItems(saved.items, hydratePerks(saved.perks), fresh.role, level),
       feats: hydrateFeats(saved.feats),
-      skillPlan: cleanPlan(saved.skillPlan, fresh.role),
+      line: readLine(saved.line),
+      skillPlan: cleanPlan(saved.skillPlan, { role: fresh.role, line: readLine(saved.line) }),
       level,
       xp: toNumber(saved.xp, 0, 0),
       studentId: typeof saved.studentId === 'string' ? saved.studentId : null,
@@ -368,7 +381,7 @@ function hydrateStaff(raw: unknown, accounts: Accounts, market: Market): StaffMe
       resting: saved.resting === true,
       burnedOut: saved.burnedOut === true,
       assignment: isValidAssignment(saved.assignment, market) ? saved.assignment : fresh.assignment,
-      mandate: { budgetShare: toShare(mandate.budgetShare, fresh.mandate.budgetShare) },
+      mandate: hydrateMandate(saved.mandate, fresh.mandate.budgetShare),
       record: {
         grossAlpha: toNumber(record.grossAlpha, 0),
         tradingCosts: toNumber(record.tradingCosts, 0, 0),
@@ -397,7 +410,7 @@ function hydrateSkillPlans(raw: unknown): GameState['skillPlans'] {
   const saved = toRecord(raw)
   const plans: GameState['skillPlans'] = {}
   for (const { id } of Object.values(ROLES)) {
-    const plan = cleanPlan(saved[id], id)
+    const plan = cleanPlan(saved[id], { role: id })
     if (plan.length > 0) plans[id] = plan
   }
   return plans
@@ -628,6 +641,7 @@ function hydrateAutomation(
         total: toNumber(rest.total, 0, 0),
         costs: toNumber(rest.costs, 0, 0),
         early: rest.early === true,
+        ...(typeof rest.traderName === 'string' && { traderName: rest.traderName }),
       },
     ]
   })
@@ -924,7 +938,7 @@ function hydrateFactory(saved: RawRecord): FactoryState {
     const { id, tierId, regionId, productId, status, permitTick, lines, building, upgrades, team } =
       toRecord(entry)
     if (typeof id !== 'number' || typeof tierId !== 'string' || !SITE_TIERS_BY_ID.has(tierId)) return []
-    if (status !== 'applied' && status !== 'permitted' && status !== 'open') return []
+    if (status !== 'applied' && status !== 'permitted' && status !== 'building' && status !== 'open') return []
     return [
       {
         id,
@@ -1064,19 +1078,22 @@ function hydrateKeyPeople(
 
 /** People from before skill trees start at level 1. */
 function hydrateKeyPerson(raw: unknown, role: string): KeyPerson | null {
-  const { id, name, traits, skill, salaryAnnual, level, xp, perks, skillPlan, mind } = toRecord(raw)
+  const { id, name, traits, skill, salaryAnnual, level, xp, perks, line, skillPlan, mind, items, feats } = toRecord(raw)
   if (typeof id !== 'string' || typeof name !== 'string') return null
+  const reached = Math.min(MAX_STAFF_LEVEL, Math.floor(toNumber(level, 1, 1)))
   return {
     id,
     name,
     skill: Math.min(MAX_SKILL, toNumber(skill, MIN_SKILL, MIN_SKILL)),
     salaryAnnual: toNumber(salaryAnnual, 0, 0),
     role,
-    level: Math.min(MAX_STAFF_LEVEL, Math.floor(toNumber(level, 1, 1))),
+    level: reached,
     xp: toNumber(xp, 0, 0),
     traits: readTraits(traits, { id, role }),
-    perks: hydratePerks(perks),
-    skillPlan: cleanPlan(skillPlan, role),
+    ...cleanItems(items, hydratePerks(perks), role, reached),
+    feats: hydrateFeats(feats),
+    line: readLine(line),
+    skillPlan: cleanPlan(skillPlan, { role, line: readLine(line) }),
     ...(isRecord(mind) && { mind: hydrateMind(mind) }),
   }
 }
@@ -1242,6 +1259,23 @@ function hydrateJournal(raw: unknown): JournalEntry[] {
  * Drops finds about companies that are gone. An argument that no longer exists stays,
  * and is shown without its text.
  */
+/** People who are gone are dropped by the next look at everyone. */
+function hydrateInsight(raw: unknown, fresh: InsightState): InsightState {
+  const { days, opinions, rngState } = toRecord(raw)
+  return {
+    days: Object.fromEntries(
+      Object.entries(toRecord(days)).map(([id, value]) => [id, toNumber(value, 0, 0)]),
+    ),
+    opinions: Object.fromEntries(
+      Object.entries(toRecord(opinions)).flatMap(([id, entry]) => {
+        const { by, worth } = toRecord(entry)
+        return typeof by === 'string' ? [[id, { by, worth: toNumber(worth, 0) }]] : []
+      }),
+    ),
+    rngState: toNumber(rngState, fresh.rngState) >>> 0,
+  }
+}
+
 function hydrateScouting(
   raw: unknown,
   tick: number,
@@ -1282,6 +1316,23 @@ function hydrateScouting(
       ),
     ),
   }
+}
+
+function hydrateFocus(raw: unknown, tick: number, fresh: FocusState, staff: StaffMember[], market: Market): FocusState {
+  const saved = toRecord(raw)
+  const known = new Set(staff.map(({ id }) => id))
+  const plans: FocusState['plans'] = {}
+  for (const [id, entry] of Object.entries(toRecord(saved.plans))) {
+    if (!known.has(id)) continue
+    const { wish, sinceTick, nextTick, reason } = toRecord(entry)
+    plans[id] = {
+      wish: isValidAssignment(wish, market) ? wish : null,
+      sinceTick: Math.min(tick, toNumber(sinceTick, tick, 0)),
+      nextTick: toNumber(nextTick, tick, 0),
+      reason: typeof reason === 'string' ? reason : null,
+    }
+  }
+  return { rngState: toNumber(saved.rngState, fresh.rngState) >>> 0, plans }
 }
 
 /** Keeps a stake in a company that is gone, because the next day settles it. */
@@ -1447,7 +1498,6 @@ function hydrateClients(
     const member = staff.find((m) => m.id === entry.staffId && m.accountId === accountId)
     if (!isOffer(entry) || !member || !Object.hasOwn(accounts, accountId)) return null
     const before = toRecord(entry.before)
-    const { budgetShare } = toRecord(before.mandate)
     return {
       id,
       accountId,
@@ -1461,7 +1511,7 @@ function hydrateClients(
       marketPrice: toNumber(entry.marketPrice, 0, 0),
       before: {
         assignment: isValidAssignment(before.assignment, market) ? before.assignment : { scope: 'macro' },
-        mandate: { budgetShare: toShare(budgetShare, DEFAULT_BUDGET_SHARE) },
+        mandate: hydrateMandate(before.mandate, DEFAULT_BUDGET_SHARE),
       },
     }
   })
@@ -1504,6 +1554,17 @@ function returnFromClients(state: GameState): GameState {
   }
 }
 
+/** Stocks that are newer than a save bring their own buyers, or they would crowd out the others. */
+function bringBuyers(goods: GoodsState, rawCompanies: unknown, { stocks }: Market): void {
+  const saved = toRecord(rawCompanies)
+  for (const { id, company } of stocks) {
+    const good = goods[company.productId]
+    if (Object.hasOwn(saved, id) || !good?.buyers) continue
+    const annual = good.buyers.annual + company.revenueAnnual
+    goods[company.productId] = { ...good, buyers: { ...good.buyers, annual } }
+  }
+}
+
 /** Fills gaps with defaults and replaces invalid values. */
 function hydrate(save: RawRecord): GameState {
   const defaults = createInitialState()
@@ -1514,6 +1575,7 @@ function hydrate(save: RawRecord): GameState {
   const accounts = hydrateAccounts(save.accounts, assets)
   const staff = hydrateStaff(save.staff, accounts, market)
   const goods = hydrateGoods(save.goods)
+  bringBuyers(goods, save.companies, market)
   const companies = hydrateCompanies(save.companies, market)
   const stakes = hydrateStakes(save.stakes, tick, accounts, companies)
   const state = complete<Omit<GameState, 'briefing'>>({
@@ -1533,8 +1595,10 @@ function hydrate(save: RawRecord): GameState {
     rescue: isRecord(save.rescue) ? { owed: toNumber(save.rescue.owed, 0, 0) } : null,
     fund: hydrateFund(save.fund, { tick, accounts, assets, companies, goods, listings, stakes }),
     desk: hydrateDesk(save.desk, tick, staff, accounts, listings),
+    focus: hydrateFocus(save.focus, tick, defaults.focus, staff, market),
     influence: hydrateInfluence(save.influence, staff),
     scouting: hydrateScouting(save.scouting, tick, defaults.scouting, companies),
+    insight: hydrateInsight(save.insight, defaults.insight),
     stakes,
     risk: hydrateRisk(save.risk, accounts, market),
     office: hydrateOffice(save.office, defaults.office),
@@ -1549,7 +1613,8 @@ function hydrate(save: RawRecord): GameState {
     clients: hydrateClients(save.clients, tick, defaults.clients, accounts, staff, market),
   })
   const full = { ...state, briefing: hydrateBriefing(save.briefing, state) }
-  const checked = returnFromClients(full)
+  const settled = returnFromClients(full)
+  const checked = isRecord(save.insight) ? settled : knowEveryone(settled)
   // A firm from before the path gets what it has reached already, without any news of it.
   return isRecord(save.firmPath) ? checked : catchUp(checked)
 }

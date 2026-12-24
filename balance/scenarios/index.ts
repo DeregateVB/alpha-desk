@@ -1,5 +1,5 @@
 import type { Scenario } from '../types'
-import { branches, partBranches } from './branches'
+import { branches, materialBranches, partBranches } from './branches'
 import { bornTraits } from './bornTraits'
 import { afk } from './afk'
 import { brands } from './brands'
@@ -8,18 +8,23 @@ import { clients } from './clients'
 import { events } from './events'
 import { extraMoney } from './extraMoney'
 import { factory } from './factory'
+import { factoryItems } from './factoryItems'
 import { factoryTraits } from './factoryTraits'
 import { factoryTrees } from './factoryTrees'
 import { siteUpgrades } from './siteUpgrades'
+import { focus } from './focus'
 import { hedgeFund } from './hedgeFund'
 import { hiddenGems } from './hiddenGems'
+import { houseRules } from './houseRules'
 import { industries } from './industries'
 import { interns } from './interns'
 import { keyPeople } from './keyPeople'
 import { logistics } from './logistics'
+import { skillLines } from './skillLines'
 import { levels } from './levels'
 import { longGame } from './longGame'
 import { minesScenario } from './mines'
+import { moneyHandled } from './moneyHandled'
 import { newsTips } from './newsTips'
 import { officeTiers } from './offices'
 import { officeTrees } from './officeTrees'
@@ -42,7 +47,9 @@ import { without } from './without'
 /** Every question the tool can answer. Nothing else names a scenario. */
 export const SCENARIOS: readonly Scenario[] = [
   skill,
+  moneyHandled,
   skillTrees,
+  skillLines,
   bornTraits,
   personalItems,
   wages,
@@ -50,6 +57,7 @@ export const SCENARIOS: readonly Scenario[] = [
   officeTiers,
   officeTrees,
   riskOfficer,
+  houseRules,
   officeManager,
   interns,
   career,
@@ -61,18 +69,21 @@ export const SCENARIOS: readonly Scenario[] = [
   regionLeaders,
   leaderWishes,
   factoryTrees,
+  factoryItems,
   factoryTraits,
   siteUpgrades,
   logistics,
   brands,
   branches,
   partBranches,
+  materialBranches,
   subsidiaries,
   extraMoney,
   takeovers,
   minesScenario,
   ownStock,
   industries,
+  focus,
   hedgeFund,
   hiddenGems,
   newsTips,
