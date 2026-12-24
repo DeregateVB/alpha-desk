@@ -1016,6 +1016,8 @@ export interface GameState {
   desk: DeskState
   /** Who helped whom so far. */
   influence: InfluenceLink[]
+  /** What the perks of people did in real decisions. */
+  proof: ProofState
   /** How far the trading firm has come. */
   firmPath: FirmPathState
   /** People who give the firm money to invest for a while. */
@@ -1987,6 +1989,20 @@ export interface FocusPlan {
 
 /** Days that each person has worked in an industry, by person id and industry. */
 export type KnowledgeState = Record<string, Record<string, number>>
+
+/** Something that went another way because of a perk. The words are in `src/data/proof.ts`. */
+export type ProofId =
+  | 'hypeAvoided' | 'panicAvoided' | 'rumourAvoided' | 'saleAvoided'
+  | 'hypeFollowed' | 'panicked' | 'rumourBelieved' | 'soldEarly'
+
+export interface ProofCount {
+  times: number
+  /** The tick of the last time, by asset. Only the latest ones. */
+  recent: Record<string, number>
+}
+
+/** By person id and perk id. */
+export type ProofState = Record<string, Record<string, Partial<Record<ProofId, ProofCount>>>>
 
 export interface FocusState {
   /** Own random numbers, apart from those of the market. */

@@ -31,6 +31,7 @@ import {
   STAFF_XP_PER_SECOND,
   EARLY_POINT_LEVELS,
   LATE_POINT_INTERVAL,
+  PROOF_SAME_DAYS,
 } from '../data/config'
 import { LEVEL_REWARDS, MOMENT_CHANCE } from '../data/experience'
 import { ABILITIES } from '../data/abilities'
@@ -124,7 +125,24 @@ export const PEOPLE = {
       'Every number comes from the same rule that the game uses.',
     ],
     tab: 'staff',
-    related: ['skill', 'decisions', 'skillTree', 'stacking'],
+    related: ['skill', 'decisions', 'skillTree', 'stacking', 'proof'],
+  },
+  proof: {
+    title: 'Seen in real trades',
+    short: 'What a skill, item or perk really changed: hypes they stayed out of, panics, rumours and trades they held on to.',
+    more: [
+      'It is on the stats page of a trader, for everything that changes what they fall for or how long they hold on.',
+      'Skills that make them better in another way, such as larger trades, show in the numbers below it.',
+    ],
+    sums: [
+      'At each decision the game asks what the same trader would have done with the same luck, but without this one skill, item or perk.',
+      'If they would have done something else, it counts. A hype counts when nothing but the hype spoke for the trade.',
+      'If they would not even have looked at it, it counts only if they would still have done it after a closer look.',
+      `The same story about one asset counts once, until ${formatDays(PROOF_SAME_DAYS)} have passed without it.`,
+      'If two skills would each have been enough alone, neither of them counts. So the real effect is rather larger.',
+    ],
+    tab: 'staff',
+    related: ['stats', 'decisions'],
   },
   decisions: {
     title: 'How people decide',
