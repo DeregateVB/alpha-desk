@@ -11,5 +11,6 @@ export const LATER_POINTS: readonly MapPoint[] = [
   { no: '7', name: 'Coins', is: 'planned', wish: true, text: 'A fourth path for much later: digital coins such as Bitcoin, and the machines that mine them.' },
   { no: '7.1', name: 'Mining rigs', is: 'planned', wish: true, text: 'Build and improve the machines that make coins.' },
   { no: '7.2', name: 'How it ties into the rest', is: 'planned', wish: true, text: 'Still to be decided with Peter.' },
-  { no: '7.3', name: 'Rigs need power and graphics cards', is: 'idea', text: 'Your company could make the parts, and dear power would hurt. So the coin path pulls at goods that exist already.' },
+  { no: '7.3', name: 'Coins move real prices', is: 'planned', wish: true, text: 'When many people want coins, power, chips and graphics cards get dearer. Then their makers produce more, until the prices sink again.' },
+  { no: '7.4', name: 'Your company makes parts for rigs', is: 'idea', text: 'Such as graphics cards, which it can make already. A coin boom would then be its best time.' },
 ]
