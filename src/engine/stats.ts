@@ -382,6 +382,7 @@ function getBare(person: StaffMember): StaffMember {
     traits: [],
     perks: [],
     studentId: null,
+    study: undefined,
     morale: 1,
     burnout: 0,
     // Someone who rests or is burned out is shown as they are at work.
@@ -414,7 +415,7 @@ const withPerson = (scene: Scene, change: Partial<StaffMember>): Scene => {
 /** What makes up a person, from the inside out. Each one is added to those before. */
 function getLayers(state: GameState, member: StaffMember): Layer[] {
   const known = { ...state, staff: state.staff.map((person) => asKnown(state, person)) }
-  const { traits = [], perks, level, morale, burnout, studentId } = asKnown(state, member)
+  const { traits = [], perks, level, morale, burnout, studentId, study } = asKnown(state, member)
   const perkLayers = [...traits, ...perks].flatMap((id): Layer[] => {
     const perk = PERKS_BY_ID.get(id)
     if (!perk) return []
@@ -437,6 +438,7 @@ function getLayers(state: GameState, member: StaffMember): Layer[] {
       add: (scene) => ({ ...scene, state: { ...scene.state, knowledge: state.knowledge } }),
     },
     ...(studentId ? [{ label: 'Teaches a colleague', kind: 'Now', add: (scene: Scene) => withPerson(scene, { studentId }) }] : []),
+    ...(study ? [{ label: 'Takes a course', kind: 'Now', add: (scene: Scene) => withPerson(scene, { study }) }] : []),
     { label: `Morale ${percent(morale)}`, kind: 'Now', add: (scene) => withPerson(scene, { morale }) },
     { label: `Burnout ${percent(burnout)}`, kind: 'Now', add: (scene) => withPerson(scene, { burnout }) },
     {

@@ -44,7 +44,7 @@ export const FIRM_ROAD: readonly RoadStep[] = [
   {
     id: 'small-firm',
     title: 'Become a small firm',
-    why: 'Once your team has enough trades that made money, people in town hear of you.',
+    why: 'Once your team has enough trades that made money, people in town hear of you. A course for one of your people may help, but it costs money that is then missing for trades.',
     place: { tab: 'firm', page: 'goals' },
     isDone: (state) => hasStage(state, 'small-firm'),
     progressLabel: 'How far you are',

@@ -1,3 +1,4 @@
+import { COURSES } from '../data/courses'
 import { formatBonus, formatDays, formatPercent, formatWholeMoney } from '../components/format'
 import {
   BREAK_RETURN_LEVEL,
@@ -403,6 +404,28 @@ export const PEOPLE = {
     ],
     tab: 'staff',
     related: ['breaks', 'morale'],
+  },
+  courses: {
+    title: 'Courses',
+    needs: 'feature:courses',
+    short: 'Money and tiredness now, for a better skill later. You pick the skill, and everyone takes each course once.',
+    more: [
+      'It is on the card of a person. They go on working while they study.',
+      'A course cannot lift anybody above their potential. So it is worth most for people who can still grow.',
+      'It is a bet at the start: what you pay for it is missing for trades.',
+    ],
+    sums: ['The more somebody knows already, the less a course teaches them. At skill 50 it is about half of what a beginner learns.'],
+    list: {
+      title: 'All courses',
+      entries: () =>
+        onlyOn('course', COURSES).map(({ name, description, cost, days, gain }) => ({
+          name,
+          text: `${description} ${formatWholeMoney(cost)}, ${formatDays(days)}, up to ${gain} points for a beginner.`,
+        })),
+    },
+    tab: 'staff',
+    page: 'team',
+    related: ['skill', 'burnout', 'skillTree'],
   },
   breaks: {
     title: 'Breaks',

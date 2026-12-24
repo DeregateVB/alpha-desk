@@ -1,3 +1,4 @@
+import { COURSES_BY_ID } from '../data/courses'
 import { RULE_TEMPLATES_BY_ID } from '../data/automation'
 import {
   CONTRACT_LIMITS,
@@ -66,6 +67,7 @@ import type {
   StaffAssignment,
   StaffMember,
   StaffRole,
+  StaffSkill,
   Stake,
 } from '../types/game'
 import {
@@ -75,6 +77,7 @@ import {
   getAccount,
   getClientAccountId,
   setAccount,
+  getEmployer,
 } from './accounts'
 import { beginAfk, finishAfk } from './afk'
 import { getSettingsError, renumber } from './automationRule'
@@ -171,6 +174,7 @@ import { getMaxStake } from './scouting'
 import { forkRng } from './rng'
 import { findStake, getStakeSaleValue } from './stakes'
 import { canTeach, cleanLessons, getTeaching } from './experience'
+import { getCourseProblem, startCourse } from './courses'
 import { createStaffMember, getBreakError, isValidAssignment } from './staffMember'
 import { createInitialState } from './state'
 import { createLogisticsFirm, getLogisticsFirmPlan } from './logisticsFirm'
@@ -637,6 +641,19 @@ export function setStudent(
     return m.studentId === studentId ? { ...m, studentId: null } : m
   })
   return ok({ ...state, staff })
+}
+
+/** Pays for a course that makes one skill better. */
+export function takeCourse(state: GameState, staffId: string, courseId: string, skill: StaffSkill): ActionResult {
+  if (!isFeatureOn('courses') || !isOn('course', courseId)) return fail(OFF)
+  const member = state.staff.find(({ id }) => id === staffId)
+  const course = COURSES_BY_ID.get(courseId)
+  if (!member) return fail('Nobody by that name works here.')
+  if (!course) return fail('There is no such course.')
+  const problem = getCourseProblem(member, course, skill)
+  if (problem) return fail(problem)
+  const paid = pay(state, getEmployer(member.accountId), course.cost, 'Not enough cash for this course.')
+  return paid.ok ? updateStaff(paid.state, staffId, (m) => startCourse(paid.state, m, course, skill)) : paid
 }
 
 /** Learns the next step of a branch. `stepId` picks one at a fork. */

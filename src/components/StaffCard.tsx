@@ -10,6 +10,7 @@ import {
   setTraderBudget,
   setTraderStretch,
   suggestFocus,
+  takeCourse,
   toggleItem,
   toggleStaffRest,
 } from '../engine/actions'
@@ -30,6 +31,7 @@ import { useMediaQuery } from '../hooks/useMediaQuery'
 import { AssetOptions } from './AssetOptions'
 import { ConfirmButton } from './ConfirmButton'
 import { Teamwork } from './Contributions'
+import { Courses } from './Courses'
 import { DeskTrades } from './DeskTrades'
 import { formatAbout, formatDays, formatMinuteRate, formatMoney, formatPercent, formatSigned, formatWholeMoney } from './format'
 import { hint } from './hints'
@@ -89,6 +91,19 @@ const PARTS = [
     isFor: ({ skillTree }) => skillTree.branches.length > 0,
     waiting: ({ canLearn, skillTree }) => (canLearn ? skillTree.pointsFree : 0),
     show: ({ member }) => <Skills member={member} />,
+  },
+  {
+    id: 'courses',
+    label: 'Courses',
+    isFor: ({ courses }) => courses !== null,
+    show: ({ member }) =>
+      member.courses && (
+        <Courses
+          name={member.name}
+          view={member.courses}
+          onTake={(id, skill) => gameStore.dispatch((s) => takeCourse(s, member.id, id, skill))}
+        />
+      ),
   },
   { id: 'person', label: 'Person', show: ({ member }) => <Person member={member} /> },
   {
