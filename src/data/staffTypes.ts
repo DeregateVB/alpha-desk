@@ -51,9 +51,9 @@ export const STAFF_TYPES: Readonly<Record<string, StaffType>> = {
   hrManager: {
     name: 'HR manager',
     place: 'office',
-    better: 'Finding out who people really are.',
+    better: 'Finding out who people really are, and bringing in the right ones.',
     worse: 'Everything that earns money right now.',
-    tasks: ['meetPeople'],
+    tasks: ['meetPeople', 'inviteRecruits'],
   },
   manager: {
     name: 'Plant manager',
@@ -176,6 +176,12 @@ export const STAFF_TASKS: Readonly<Record<StaffTaskId, StaffTask>> = {
   meetPeople: {
     name: 'Interviews',
     description: 'Finds out what people do not tell, before you hire them.',
+    feeds: 'hiring for the office',
+    isSpecial: true,
+  },
+  inviteRecruits: {
+    name: 'Invitations',
+    description: 'Picks who gets invited when several people ask for a job, so more promising ones come.',
     feeds: 'hiring for the office',
     isSpecial: true,
   },

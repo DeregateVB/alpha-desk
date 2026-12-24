@@ -75,6 +75,10 @@ export const getKnownTraits = (person: Pick<Born, 'id' | 'traits'>, days = 0): T
     .filter((trait) => getShowDay(person, trait) <= days)
     .sort((a, b) => RARITIES.indexOf(b.rarity) - RARITIES.indexOf(a.rarity))
 
+/** Good traits minus bad ones, to compare people. */
+export const getTraitsWorth = (traits: readonly Trait[]): number =>
+  traits.reduce((sum, { rarity }) => sum + TRAIT_RARITIES[rarity].worth, 0)
+
 /** What traits do to the price of hiring someone. */
 export const getTraitPriceMult = (person: Pick<Born, 'id' | 'traits'>): number =>
   stackMults(getKnownTraits(person).map(({ rarity }) => TRAIT_RARITIES[rarity].hireCostMult))

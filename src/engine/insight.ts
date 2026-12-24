@@ -23,7 +23,7 @@ import { getJobSeekers } from './recruits'
 import { getSubsidiaries } from './subsidiaries'
 import { findPostHolder, getEffectiveness, isWorking } from './staffMember'
 import { isFeatureOn } from './switches'
-import { getBornTraits, getKnownTraits, type Born } from './traits'
+import { getBornTraits, getKnownTraits, getTraitsWorth, type Born } from './traits'
 import { canDo } from './staffTasks'
 
 /**
@@ -165,9 +165,8 @@ function getToKnow(state: GameState, subject: Subject, days: number): GameState 
 /** What is still hidden about someone, good minus bad. */
 export function getHiddenWorth(state: GameState, person: Born): number {
   const born = { id: person.id, traits: getBornTraits(person) }
-  const worth = (traits: readonly Trait[]) =>
-    traits.reduce((sum, { rarity }) => sum + TRAIT_RARITIES[rarity].worth, 0)
-  return worth(getKnownTraits(born, INSIGHT_FULL_DAYS)) - worth(getKnownTraits(born, getInsight(state, person.id)))
+  const worthAfter = (days: number) => getTraitsWorth(getKnownTraits(born, days))
+  return worthAfter(INSIGHT_FULL_DAYS) - worthAfter(getInsight(state, person.id))
 }
 
 /** One talk. Skill sets how much comes out, and how well the rest is judged. */
