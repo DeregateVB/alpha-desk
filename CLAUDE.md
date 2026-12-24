@@ -91,7 +91,7 @@ Engine functions are pure: they return a new state and never mutate the one they
 | `src/engine/investors.ts` | Reports, public figures and what investors expect |
 | `src/engine/companyEffects.ts` | Combines everything that makes a company run better or worse |
 | `src/engine/startup.ts`, `startupStage.ts`, `startupView.ts`, `helpers.ts` | The garage and the workshop, before the player's company has a factory: what it can make, what happens each day, derived values, and who offers to help |
-| `src/engine/road.ts`, `companyRoad.ts` | The next goal for beginners, and the steps of the company |
+| `src/engine/road.ts`, `firmRoad.ts`, `companyRoad.ts` | The next goal for beginners, and the steps of each world |
 | `src/engine/factory.ts`, `factoryStage.ts` | Sites, lines, managers and loans, and what happens to them each day |
 | `src/engine/bigOrders.ts` | Big orders of single customers, and extra shifts to finish them in time |
 | `src/engine/talents.ts` | Workers who turn out to be made for a job in the team |
@@ -397,8 +397,9 @@ Every company runs on the same model: the player's own, a subsidiary, a supplier
 - `road.ts` knows no world. `ROADS` gives a world its list of steps, and `RoadCard` shows the first one after the last that is done, with the one behind it. So whoever goes ahead passes steps, and an older game with a factory never sees them.
 - `isDone` reads the game, so only the wish to hide the road is saved (`hiddenRoads`). It must stay true, or a later step has to cover it.
 - Nothing may wait for a step or reward it, or the road becomes a chore.
-- To give the trading firm one, write its steps in a file of their own and add it to `ROADS`.
-- To remove it, delete the two files, `RoadCard.tsx`, the slice, the action, the feature, the topic and the test.
+- The firm's ends with a team of four in the first office. Its last steps read milestones, because those stay when people leave. A third world writes its steps in a file of their own and adds it to `ROADS`.
+- `place` is where the player can do it, `feature` leaves a step out while that is switched off, and `progressLabel` says what the bar counts.
+- To remove it, delete the three files, `RoadCard.tsx`, the slice, the action, the feature, the topic and the test.
 
 **Products and branches.** An industry can have `branches`: products that the company adds or drops at any time, such as five kinds of computers. All others have one product, and the same code runs for them.
 

@@ -15,7 +15,6 @@ export const NEXT_STEPS: readonly NextStep[] = [
     goal: 'Both paths are fun from zero. There is always a next goal, and you never get stuck.',
     points: [
       { no: '5.4.7', todo: 'Check again what the risk officer is worth.' },
-      { no: '5.2.7', todo: 'The same road for beginners in the trading firm.' },
       { no: '5.1.5', todo: 'New parts come once you need them.' },
       { no: '1.1', todo: 'Play the trading firm from zero, and fix what is boring, confusing or stuck.' },
       { no: '2.1', todo: 'The same for the company.' },

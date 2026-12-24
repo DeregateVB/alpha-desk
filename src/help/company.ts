@@ -136,17 +136,6 @@ export const COMPANY = {
     tab: 'factory',
     related: ['startupPeople', 'startupCustomers', 'startupTools', 'ownCompany'],
   },
-  road: {
-    title: 'Next goal',
-    needs: 'feature:road',
-    short: 'A suggestion for the beginning, and what comes after it. You can ignore it, go another way or hide it.',
-    more: [
-      'Nothing in the game waits for it. If you do something later first, it goes on from there.',
-      'It ends once your first hall sells its goods. From then on you decide alone what to aim for.',
-    ],
-    tab: 'factory',
-    related: ['startup', 'ownCompany'],
-  },
   startupPeople: {
     title: 'Helpers in the workshop',
     needs: 'feature:startup',
