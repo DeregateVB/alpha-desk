@@ -23,6 +23,7 @@ import { SITE_UPGRADES } from '../src/data/siteUpgrades'
 import { SKILL_LINES } from '../src/data/skillLines'
 import { SKILL_TREES } from '../src/data/skillTrees'
 import { ARCHETYPES_BY_ID, STAFF_CANDIDATES } from '../src/data/staff'
+import { STARTUP_CUSTOMERS, STARTUP_PLACES, STARTUP_TOOLS } from '../src/data/startup'
 import { WISHES } from '../src/data/wishes'
 import { WORKER_TIERS } from '../src/data/workers'
 import { getBriefingView } from '../src/engine/briefingView'
@@ -41,10 +42,12 @@ import {
   getOfficeTabView,
   getStaffTabView,
 } from '../src/engine/selectors'
+import { getStartupView } from '../src/engine/startupView'
 import { getGroupView } from '../src/engine/subsidiaryView'
 import type { GameState } from '../src/types/game'
 import { findBrokenNumbers, runDays } from './helpers'
 import everySystem from './saves/every-system-v5.json'
+import garage from './saves/garage-v7.json'
 
 /**
  * Saves of real games from earlier versions of the code. They are never changed. When a
@@ -154,9 +157,9 @@ const VIEWS: readonly ((state: GameState) => unknown)[] = [
 ]
 
 /** A save cannot tell an id that was deleted from one that never existed. */
-const withoutContent = (ids: readonly string[]): unknown => {
+const withoutContent = (ids: readonly string[], save: unknown = everySystem): unknown => {
   const gone = new Set(ids)
-  const text = JSON.stringify(everySystem)
+  const text = JSON.stringify(save)
   return JSON.parse(text.replace(/"([^"\\]*)"/g, (all, id) => (gone.has(id) ? `"gone-${id}"` : all)))
 }
 
@@ -169,5 +172,21 @@ test.each(Object.entries(REGISTRIES))('a save outlives all of its %s', (_, ids) 
     for (const [id, { ownerId }] of Object.entries(state.companies)) {
       if (ownerId === PLAYER_ID) expect(() => getCompanyPage(state, id)).not.toThrow()
     }
+  }
+})
+
+/** The big save has a factory, so what the garage has is checked with one of its own. */
+test.each(
+  Object.entries({
+    places: getIds(STARTUP_PLACES),
+    tools: getIds(STARTUP_TOOLS),
+    customers: getIds(STARTUP_CUSTOMERS),
+    industries: getIds(INDUSTRIES),
+  }),
+)('a garage outlives all of its %s', (_, ids) => {
+  const loaded = load(withoutContent(ids, garage))
+  for (const state of [loaded, runDays(loaded, 5)]) {
+    expect(findBrokenNumbers(state)).toEqual([])
+    expect(() => getStartupView(state)).not.toThrow()
   }
 })

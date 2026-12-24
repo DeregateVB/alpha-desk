@@ -14,7 +14,7 @@ export const NEXT_STEPS: readonly NextStep[] = [
     title: 'Start the company in a garage',
     goal: 'A real way up from almost nothing.',
     points: [
-      { no: '2.1.5', todo: 'Garage, rented workshop, small hall, then the factory.' },
+      { no: '2.1.5.4', todo: 'The garage is in the game. Now a road that shows the way to the first hall.' },
     ],
   },
   {
@@ -29,7 +29,7 @@ export const NEXT_STEPS: readonly NextStep[] = [
     title: 'The first hours',
     goal: 'Both paths are fun from zero. There is always a next goal, and you never get stuck.',
     points: [
-      { no: '5.2.7', todo: 'A road for beginners in both worlds.' },
+      { no: '5.2.7', todo: 'The same road for beginners in the trading firm.' },
       { no: '5.1.5', todo: 'New parts come once you need them.' },
       { no: '1.1', todo: 'Play the trading firm from zero, and fix what is boring, confusing or stuck.' },
       { no: '2.1', todo: 'The same for the company.' },

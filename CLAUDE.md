@@ -87,6 +87,7 @@ Engine functions are pure: they return a new state and never mutate the one they
 | `src/engine/founding.ts` | Companies that the game founds, and when they go public |
 | `src/engine/investors.ts` | Reports, public figures and what investors expect |
 | `src/engine/companyEffects.ts` | Combines everything that makes a company run better or worse |
+| `src/engine/startup.ts`, `startupStage.ts`, `startupView.ts`, `helpers.ts` | The garage and the workshop, before the player's company has a factory: what it can make, what happens each day, derived values, and who offers to help |
 | `src/engine/factory.ts`, `factoryStage.ts` | Sites, lines, managers and loans, and what happens to them each day |
 | `src/engine/bigOrders.ts` | Big orders of single customers, and extra shifts to finish them in time |
 | `src/engine/talents.ts` | Workers who turn out to be made for a job in the team |
@@ -182,6 +183,7 @@ Engine functions are pure: they return a new state and never mutate the one they
 1. `runSubsidiaries`: CEOs run their companies, and owners hear what they earn, once per market day
 1. `runGroupVisits`: heads of subsidiaries help other companies of the group, once per market day
 1. `runFactories`: customers come, permits arrive, lines get finished, and companies with an account are paid their result, once per market day
+1. `runStartup`: helpers in the garage or workshop finish orders and pick new ones, and the rent is paid, once per market day
 1. `runSavings`: what the player saves for leaves the list once it is done, and what they ticked is bought, once per market day
 1. `runBigOrders`: plants work on their big orders, and managers look for new ones, once per market day
 1. `findTalents`: training officers may find a talent among the workers, once per market day
@@ -248,6 +250,7 @@ Peter's rule: the whole game has one rhythm, and a new feature must not mean tun
 - The header shows the numbers of the open world, from `STATS` in `TopHud.tsx`. Never show money of one world in the other.
 - A tab of every world gets `world` and shows only what belongs to it, such as the news without the firm's analysts.
 - The briefing speaks about the open world: `world` on `FIGURES` and `HIGHLIGHT_KINDS`, and the tab of a decision. It only counts what waits in the other one.
+- `needsFactory` hides a tab until the player's company has its first hall, so that beginners see only what they can use.
 - A third world is one entry in `WORLDS` and one in `STATS`.
 
 ## Accounts
@@ -319,8 +322,8 @@ Every company runs on the same model: the player's own, a subsidiary, a supplier
 
 **Factories.** `factory` on a company holds its sites with their teams, lines, loan and pace. Without it a company always has enough of them, so a subsidiary or a rival can get one at any time.
 
-- The player founds one main company with `foundCompany`. `getMainCompany` finds it. Industries, sites and managers are registries in `src/data/`.
-- Its only money is the founding loan. Nothing goes to or from the trading firm. Losses that cash cannot cover add to the loan, so the player can always go on, or close the company and start again.
+- The player's company starts in a garage, and `openFirstHall` turns it into a factory with `foundCompany` (see "Garage and workshop"). `getMainCompany` finds it, and is null before that. Industries, sites and managers are registries in `src/data/`.
+- Its only money is the founding loan and what it saved before. Nothing goes to or from the trading firm. Losses that cash cannot cover add to the loan, so the player can always go on, or close the company and start again.
 - The player gets permits, builds sites, buys lines, picks the teams and sets budgets. Workers and pace are never the player's choice, because the entries of `DEPARTMENTS` decide them.
 - The manager and the key people learn (`keyPeople.ts`). They gain XP each day, and a level brings skill, a higher wage and a point. Their job is the id of their skill tree. Whoever is replaced takes it all along.
 - `factoryModifiers` of a skill step count for the plant where the person works, or for all plants if their job serves the whole company. `getPlantModifiers` combines them, `getFactoryModifiers` is the average, and nothing else may ask who learned what.
@@ -331,6 +334,20 @@ Every company runs on the same model: the player's own, a subsidiary, a supplier
 - The skill of the manager sets how fast the company can grow. `LEADERSHIP` turns the skill into what workers get done.
 - Not built yet for suppliers: large customers with contracts of their own (a list on the company, read by `winCustomers`), and taking over a customer (a third `Relation` in `subsidiaries.ts`).
 - The `factory` scenario checks that every industry can live from its loan, and `key-people` that everyone is worth the wage in a large factory but not in a small one.
+
+**Garage and workshop.** Peter's rule: a real rags to riches story. The company starts in a garage with a few thousand dollars and one helper, moves into a rented workshop, and saves for its first hall, which is the factory with its loan.
+
+- `state.startup` is a slice of its own and no `CompanyState`, so the market, reports and every system of a factory know nothing of it. `openFirstHall` founds the normal company, moves the cash of the account over and drops the slice.
+- Places, tools, customers and kinds of helpers are registries in `src/data/startup.ts`. The next place is simply the next entry. `SMALL_BEGINNINGS` says how each product starts at home, and the tests want one for every product of every industry.
+- Two numbers decide: what people can make and what customers want (`getStartupFlow`). The smaller one is earned. So each purchase is a decision, and the screen shows both. The engine, the hints and the balance player all read the same function.
+- Helpers work alone. They pick from `STARTUP_OFFERS` orders with `decide`, learn from each, and get a share instead of a wage. Rent only takes cash that is there. So nobody can go broke, and there is nothing to click for ordinary work.
+- Peter's rule: people are made up anew in every game. `getHelpers` makes them from `state.seed`, which never changes in a game, and a number. Use `seed` for whoever else is made up that way. One of the first is always decent, and the game does not say so.
+- In the hall they wait as talents (`createTalent`), the most skilled for the job of the manager. The name of the company gives its brand a head start (`getNameHeadStart`).
+- Amounts are per minute, because no yearly amount makes sense for a garage.
+- Tabs with `needsFactory` stay away until the first hall.
+- The `garage` scenario checks that it takes about an hour, less with a plan, and that the factory after it earns money. `foundCompany` still starts a factory at once, for the balance tool, the tests, and while the feature is off.
+- To remove it, delete the four files, `src/data/startup.ts`, `Startup.tsx`, its part of `Founding.tsx`, the slice, the stage, the actions, the scenario with `startupPlayers.ts`, the feature, the four topics, the journal kind and what the compiler then finds.
+- Not built yet: the road for beginners (map 2.1.5.4), letting a helper go, regular customers, things of the workshop on the savings list (`GOAL_KINDS`), and born perks that count in the workshop.
 
 **Products and branches.** An industry can have `branches`: products that the company adds or drops at any time, such as five kinds of computers. All others have one product, and the same code runs for them.
 
@@ -1035,9 +1052,11 @@ Peter's rule: everything gets a hint on hover and a page in the wiki that also t
 
 **Good.** Append to `GOODS` in `src/data/goods.ts` with its recipe, and `endProduct` if people buy it, then use it in other recipes or as `product` of a stock. To remove one, take it out of all three.
 
-**Industry, site or factory manager.** Append to `INDUSTRIES`, `SITE_TIERS` or `MANAGER_CANDIDATES` in `src/data/`. The good of an industry must exist. If it is no `endProduct`, the industry is a supplier start by itself, with a reputation instead of a brand. Never rename or delete a shipped industry or site. Managers can go.
+**Industry, site or factory manager.** Append to `INDUSTRIES`, `SITE_TIERS` or `MANAGER_CANDIDATES` in `src/data/`. A new industry needs its start in `SMALL_BEGINNINGS`. The good of an industry must exist. If it is no `endProduct`, the industry is a supplier start by itself, with a reputation instead of a brand. Never rename or delete a shipped industry or site. Managers can go.
 
-**Branch of an industry.** Append to its list in `src/data/industries.ts`, such as `COMPUTERS`. The good needs a `market` in `GOODS`, and events with `goodBuyers` in pairs. To give another industry branches, set `branches` with its present product first. Never rename or delete a shipped one.
+**Place, tool, customer or kind of helper in the garage.** Append to `STARTUP_PLACES`, `STARTUP_TOOLS`, `STARTUP_CUSTOMERS` or `HELPER_TYPES` in `src/data/startup.ts`. Never rename a shipped place. The others can be deleted at any time.
+
+**Branch of an industry.** Append to its list in `src/data/industries.ts`, such as `COMPUTERS`. It also needs its start in `SMALL_BEGINNINGS`. The good needs a `market` in `GOODS`, and events with `goodBuyers` in pairs. To give another industry branches, set `branches` with its present product first. Never rename or delete a shipped one.
 
 **Region or leader.** Append to `REGIONS` or `LEADER_CANDIDATES` in `src/data/regions.ts`. Never rename or delete a shipped region. Leaders can go at any time.
 

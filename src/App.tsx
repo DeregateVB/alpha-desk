@@ -29,7 +29,7 @@ export function App() {
 
   const worlds = getWorlds()
   const world = (worlds.find(({ id }) => id === wantedWorld) ?? WORLDS[0]).id
-  const tabs = getTabs(world)
+  const tabs = getTabs(world, snapshot.state)
   const active = tabs.find(({ id }) => id === lastTabs[world]) ?? tabs[0]
 
   const openTab = (id: TabId) => {

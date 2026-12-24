@@ -1,19 +1,22 @@
 import { describe, expect, it } from 'vitest'
 import { TABS, WORLDS } from '../src/data/tabs'
 import { findWorld, getTabs } from '../src/engine/worlds'
+import { withCompany } from './helpers'
+
+const state = withCompany()
 
 describe('the two worlds', () => {
   it('have a tab each to open with, and unique ids', () => {
-    for (const { id } of WORLDS) expect(getTabs(id).length).toBeGreaterThan(0)
+    for (const { id } of WORLDS) expect(getTabs(id, state).length).toBeGreaterThan(0)
     expect(new Set(TABS.map(({ id }) => id)).size).toBe(TABS.length)
     for (const { worlds } of TABS) expect(worlds.length).toBeGreaterThan(0)
   })
 
   it('show no tab of the other one', () => {
-    const company = getTabs('company').map(({ id }) => id)
+    const company = getTabs('company', state).map(({ id }) => id)
     expect(company).not.toContain('staff')
     expect(company).not.toContain('market')
-    expect(getTabs('firm').map(({ id }) => id)).not.toContain('factory')
+    expect(getTabs('firm', state).map(({ id }) => id)).not.toContain('factory')
   })
 
   it('stay open for a shared tab, and change for one of the other world', () => {
