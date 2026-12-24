@@ -967,7 +967,7 @@ Peter's rule: every person has a page with all stats, what each one really does,
 - `state.desk.positions` only says who looks after which shares. The shares are normal holdings, so dividends and net worth need not know. When a trader leaves, they become the player's.
 - A budget is any share of the free cash plus the trader's own positions. So traders share what is there, and none of them can use up the last dollar.
 - Within it, a trader stops at the money they handle well (`getHandledMoney`): `bookLimit` of the job, `BOOK_BY_SKILL`, `BOOK_PER_LEVEL` and `bookLimitMult`. This keeps one good trader from making a new firm rich, and a weak one from ruining it. Levels count little on purpose, because the first ones come within minutes.
-- With `mandate.stretch` they invest the whole budget, and `strain` lowers all their skills by how much it is too much. It is never free money. The `money-handled` scenario checks all of this.
+- With `mandate.stretch` they invest the whole budget, and `strain` lowers all their skills by how much it is too much. It is never free money. The `money-handled` scenario checks all of this, and `rich-firm` what a million needs: experience, because six new traders leave about nine tenths of it idle.
 - A clumsy order costs extra, by `execution` (`ORDER_SLIP`, paid in `paySlip`). Luck cannot hide it, so it is what makes low levels felt. To remove it, delete both.
 - `TRADER_STYLES` puts the skill curves into words for the trader card. Keep them true when a curve changes.
 - The skill curves and `DESK_...` constants were tuned together. `tests/desk.test.ts` checks that more skill makes clearly more money.
