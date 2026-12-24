@@ -108,7 +108,7 @@ export function App() {
         ) : (
           <ShortLines snapshot={snapshot} world={world} onOpen={() => openTab(getHome(world, snapshot.state))} />
         )}
-        <RoadCard snapshot={snapshot} world={world} tab={active?.id} onOpenTab={openTab} />
+        <RoadCard snapshot={snapshot} world={world} tab={active?.id} pageId={pageId} openTab={openTab} />
         <main ref={main} className="scroll-mt-[calc(var(--header-height)+1rem)] pt-2">
           {active &&
             SCREENS[active.id](snapshot, {

@@ -119,6 +119,16 @@ export const BASICS = {
     tab: 'overview',
     related: ['needsYou', 'briefing', 'savings'],
   },
+  road: {
+    title: 'Next goal',
+    needs: 'feature:road',
+    short: 'A suggestion for the beginning, and what comes after it. You can ignore it, go another way or hide it.',
+    more: [
+      'Nothing in the game waits for it. If you do something later first, it goes on from there.',
+      'In the trading firm it ends with a small team in your first office, and in your company once your first hall sells its goods. From then on you decide alone what to aim for.',
+    ],
+    related: ['overview', 'stages', 'startup'],
+  },
   needsYou: {
     title: 'Needs you',
     short: 'What waits for a decision of yours, the most urgent first. Press a line to go there.',
