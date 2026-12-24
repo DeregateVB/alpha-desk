@@ -1,5 +1,6 @@
 import {
   CLIENT_ARRIVAL_DAYS,
+  CLIENT_MIN_TRUST,
   CLIENT_MONEY_PER_REPUTATION,
   CLIENT_MONEY_SPREAD,
   CLIENT_STAY_DAYS,
@@ -16,9 +17,10 @@ import type {
   StaffAssignment,
   StaffMember,
 } from '../types/game'
-import { FIRM_ID, getAccount } from './accounts'
+import { FIRM_ID, getAccount, getClientAccountId, getEmployer } from './accounts'
 import { getReputation, hasStage } from './firmPath'
 import { getBenchmarkPrice } from './fund'
+import { getHandledMoney } from './handledMoney'
 import { nextUniform } from './rng'
 import { getAccountWorth } from './worth'
 import { onlyOn } from './switches'
@@ -75,12 +77,12 @@ export function addOffer(state: GameState): ClientsState {
   const nextArrivalTick = tick + CLIENT_ARRIVAL_DAYS * TICKS_PER_DAY
   if (!type) return { ...clients, rngState, nextArrivalTick }
   const spread = 1 + CLIENT_MONEY_SPREAD * (2 * roll() - 1)
-  const money = type.money * (1 + CLIENT_MONEY_PER_REPUTATION) ** reputation * spread
+  const money = getTrustedMoney(state) * type.size * (1 + CLIENT_MONEY_PER_REPUTATION) ** reputation * spread
   const offer: ClientOffer = {
     id: clients.nextId,
     typeId: type.id,
     name: pick(CLIENT_NAMES) ?? type.name,
-    money: Math.round(money / 1_000) * 1_000,
+    money: Math.round(money / 100) * 100,
     sector: type.isSectorOnly ? (pick(SECTORS)?.id ?? null) : null,
     leavesTick: tick + CLIENT_STAY_DAYS * TICKS_PER_DAY,
   }
@@ -92,6 +94,15 @@ export function addOffer(state: GameState): ClientsState {
     offers: [...clients.offers, offer],
   }
 }
+
+/** Clients ask around first: what the best trader of the firm handles well, also one who is busy now. */
+const getTrustedMoney = ({ staff }: Pick<GameState, 'staff'>): number =>
+  Math.max(
+    CLIENT_MIN_TRUST,
+    ...staff
+      .filter((member) => canDo(member, 'trade') && getEmployer(member.accountId) === FIRM_ID)
+      .map((member) => getHandledMoney(member, getClientAccountId(0))),
+  )
 
 /** Traders of the firm who could go now. Analysts and officers stay. */
 export const canServe = (member: StaffMember): boolean =>
@@ -171,6 +182,15 @@ export const isOver = (state: GameState, job: ClientJob): boolean =>
   readTerms(CLIENT_TYPES_BY_ID.get(job.typeId)?.terms ?? {}, getStanding(state, job)).some(
     (term) => term.isFinal && !term.isMet,
   )
+
+/**
+ * The market fell, and the trader kept more of the money than an index fund would have. That is
+ * worth a thank-you, but no pay. A client who left early is only angry.
+ */
+export const isThankful = ({ typeId }: Pick<ClientJob, 'typeId'>, standing: JobStanding): boolean =>
+  standing.marketGain < 0 &&
+  standing.gain > standing.marketGain &&
+  readTerms(CLIENT_TYPES_BY_ID.get(typeId)?.terms ?? {}, standing).every(({ isFinal, isMet }) => isMet || !isFinal)
 
 /** What a client pays at the end. 0 if they did not get what they wanted. */
 export function getPay({ typeId, money }: Pick<ClientJob, 'typeId' | 'money'>, standing: JobStanding): number {

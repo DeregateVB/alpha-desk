@@ -1,5 +1,4 @@
 import {
-  BOOK_PER_LEVEL,
   COMEBACK_LOSS,
   DESK_HURDLE,
   DESK_HYPE_SCALE,
@@ -11,8 +10,7 @@ import {
   RESEARCH_MAX_BOOST,
   TICKS_PER_DAY,
 } from '../data/config'
-import { BOOK_BY_SKILL, ORDER_SLIP, POSITION_SHARE } from '../data/skillCurves'
-import { ARCHETYPES_BY_ID } from '../data/staff'
+import { ORDER_SLIP, POSITION_SHARE } from '../data/skillCurves'
 import { TRADER_STYLES, type TraderStyle } from '../data/traderStyles'
 import type {
   AccountId,
@@ -32,7 +30,8 @@ import { FIRM_ID, getAccount, isClientAccount, setAccount } from './accounts'
 import { buyAsset, sellLot } from './actions'
 import { isTradedBy } from './automationRule'
 import { decide, readCurve, type Decision, type Option } from './decision'
-import { getBookMult, getOwed } from './fund'
+import { getOwed } from './fund'
+import { getHandledMoney } from './handledMoney'
 import { noteContribution } from './influence'
 import { endLook, getLook, getSuddenMove, isWatchingNews, startLook } from './looks'
 import { getContactGain, getFieldBonus } from './knowledge'
@@ -132,19 +131,6 @@ export interface TraderBudget {
   allowed: number
   /** How much of their skill is left if they invest all that is allowed. Below 1 if it is too much. */
   focus: number
-}
-
-/** What somebody with this job, level and skill handles well, for one account. */
-function getHandledMoney(trader: StaffMember): number {
-  const skills = Object.values(trader.skills)
-  const average = skills.reduce((sum, skill) => sum + skill, 0) / Math.max(1, skills.length)
-  return (
-    (ARCHETYPES_BY_ID.get(trader.archetypeId)?.bookLimit ?? 0) *
-    readCurve(BOOK_BY_SKILL, average) *
-    (1 + BOOK_PER_LEVEL * (trader.level - 1)) *
-    getPersonModifiers(trader).bookLimitMult *
-    getBookMult(trader.accountId)
-  )
 }
 
 export function getTraderBudget(state: GameState, trader: StaffMember): TraderBudget {

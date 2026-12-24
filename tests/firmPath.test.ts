@@ -13,7 +13,9 @@ import {
   setTraderBudget,
   type ActionResult,
 } from '../src/engine/actions'
-import { getPay, readTerms } from '../src/engine/clients'
+import { addOffer, getPay, readTerms } from '../src/engine/clients'
+import { FUND_BENCHMARK_ID } from '../src/data/config'
+import { getTraderBudget } from '../src/engine/desk'
 import { getClientsView } from '../src/engine/clientsView'
 import { catchUp, getFirmPathView, getReputation, getStage, hasStage } from '../src/engine/firmPath'
 import { countSeatedStaff } from '../src/engine/office'
@@ -134,8 +136,8 @@ test('a happy client pays from their own money, and the trader does what they di
   const staff = before.staff.map((m) => ({ ...m, mandate: { budgetShare: 0.3 } }))
   const state = atEnd(setClientCash(onJob({ ...before, staff }), 40_000))
   const done = unwrap(endClientJob(state, 7))
-  // 30% of the gain.
-  expect(done.accounts.firm.cash - state.accounts.firm.cash).toBeCloseTo(3_000)
+  const share = CLIENT_TYPES_BY_ID.get('founder')?.gainShare ?? 0
+  expect(done.accounts.firm.cash - state.accounts.firm.cash).toBeCloseTo(10_000 * share)
   expect(done.clients).toMatchObject({ served: 1, disappointed: 0, jobs: [] })
   expect(done.clients.bestGain).toBeCloseTo(1 / 3)
   expect(getAccount(done, accountId)).toBeUndefined()
@@ -147,6 +149,52 @@ test('a client who did not get what they wanted pays nothing, and the next one t
   expect(failed.clients).toMatchObject({ served: 0, disappointed: 1 })
   expect(failed.accounts.firm.cash).toBe(40_000)
   expect(failed.clients.nextArrivalTick).toBeGreaterThan(failed.tick + 100 * TICKS_PER_DAY)
+})
+
+test('a client says thank you when the market fell more, but only a real gain is paid', () => {
+  const state = atEnd(setClientCash(onJob(), 29_000))
+  const index = state.assets[FUND_BENCHMARK_ID]
+  if (!index) throw new Error('No index')
+  const crashed = { ...state, assets: { ...state.assets, [FUND_BENCHMARK_ID]: { ...index, price: index.price * 0.6 } } }
+  const done = unwrap(endClientJob(crashed, 7))
+  expect(done.accounts.firm.cash).toBe(40_000)
+  expect(done.clients).toMatchObject({ served: 1, disappointed: 0, bestGain: 0 })
+  expect(done.clients.results[0]).toMatchObject({ pay: 0, isThanked: true })
+  expect(migrateSave(JSON.parse(JSON.stringify(done)))?.clients).toEqual(done.clients)
+  // Whoever is called back early is no reason to say thank you.
+  expect(unwrap(endClientJob({ ...crashed, tick: 0 }, 7)).clients.disappointed).toBe(1)
+})
+
+test('clients bring about what the best trader handles, and beginners get little', () => {
+  const biggest = (level: number) => {
+    const firm = createSmallFirm()
+    let state = { ...firm, staff: firm.staff.map((member) => ({ ...member, level })) }
+    const sizes = Array.from({ length: 12 }, () => {
+      state = { ...state, clients: { ...addOffer(state), offers: [] } }
+      const { offers } = addOffer(state)
+      return offers[0]?.money ?? 0
+    })
+    return Math.max(...sizes)
+  }
+  expect(biggest(2)).toBeLessThan(100_000)
+  expect(biggest(50)).toBeGreaterThan(biggest(2) * 20)
+})
+
+test('only somebody overconfident invests more than they handle for a client', () => {
+  const sentAs = (traits: string[]) => {
+    const firm = createSmallFirm()
+    const staff = firm.staff.map((member) => ({ ...member, traits }))
+    return unwrap(acceptClient(withOffer({ ...firm, staff }, { money: 1_000_000 }), 7, trader.id))
+  }
+  const limitOf = (state: GameState) => {
+    const [member] = state.staff
+    if (!member) throw new Error('Nobody')
+    return getTraderBudget(state, member)
+  }
+  expect(limitOf(sentAs([])).limit).toBeLessThan(100_000)
+  const bold = limitOf(sentAs(['overconfident']))
+  expect(bold.limit).toBe(1_000_000)
+  expect(bold.focus).toBeLessThan(0.2)
 })
 
 test('calling a trader back early or firing them brings no money', () => {
@@ -165,11 +213,11 @@ test('a careful client leaves as soon as they have lost too much', () => {
 })
 
 test('terms compare with the index fund where the client wants that', () => {
-  const terms = CLIENT_TYPES_BY_ID.get('skeptic')?.terms ?? {}
+  const { terms = {}, fee = 0, gainShare = 0 } = CLIENT_TYPES_BY_ID.get('skeptic') ?? {}
   const standing = { worth: 0, gain: 0.1, marketGain: 0.2 }
   expect(readTerms(terms, standing).map(({ isMet }) => isMet)).toEqual([true, false])
   expect(getPay({ typeId: 'skeptic', money: 1_000 }, standing)).toBe(0)
-  expect(getPay({ typeId: 'skeptic', money: 1_000 }, { ...standing, marketGain: 0 })).toBeCloseTo(30)
+  expect(getPay({ typeId: 'skeptic', money: 1_000 }, { ...standing, marketGain: 0 })).toBeCloseTo(1_000 * (fee + 0.1 * gainShare))
 })
 
 test('a save keeps jobs and offers, and brings a trader back whose client is gone', () => {

@@ -60,7 +60,7 @@ export interface ClientJobView extends ClientWish, JobStanding {
 export interface ClientsView {
   offers: ClientOfferView[]
   jobs: ClientJobView[]
-  results: { key: string; daysAgo: number; name: string; staffName: string; money: number; gain: number; pay: number }[]
+  results: { key: string; daysAgo: number; name: string; staffName: string; money: number; gain: number; pay: number; isThanked?: true }[]
   served: number
   disappointed: number
   earned: number

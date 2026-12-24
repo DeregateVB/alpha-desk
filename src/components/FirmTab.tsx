@@ -436,7 +436,7 @@ function Results({ view }: { view: ClientsView }) {
             </span>
             <Signed value={result.gain} />
             <span className="w-28 text-right">
-              {result.pay > 0 ? `paid ${formatWholeMoney(result.pay)}` : 'paid nothing'}
+              {result.pay > 0 ? `paid ${formatWholeMoney(result.pay)}` : result.isThanked ? 'said thanks' : 'paid nothing'}
             </span>
           </li>
         ))}

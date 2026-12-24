@@ -305,6 +305,12 @@ const MIGRATIONS: Readonly<Record<number, (save: RawRecord) => RawRecord>> = {
     )
     return { ...save, saveVersion: 8, staff, companies }
   },
+  // Version 9 lets clients bring what the firm can handle. Before, some offered many times that.
+  8: (save) => ({
+    ...save,
+    saveVersion: 9,
+    clients: isRecord(save.clients) ? { ...save.clients, offers: [], nextArrivalTick: 0 } : save.clients,
+  }),
 }
 
 /** Looks for people at any depth, because a company has them in many places. */
@@ -1902,6 +1908,7 @@ function hydrateClients(
       money: toNumber(entry.money, 0, 0),
       gain: toNumber(entry.gain, 0, -1),
       pay: toNumber(entry.pay, 0, 0),
+      ...(entry.isThanked === true && { isThanked: true as const }),
     })).slice(0, CLIENT_RESULTS_KEPT),
   }
 }

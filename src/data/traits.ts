@@ -274,6 +274,17 @@ export const TRAITS: readonly Trait[] = [
     modifiers: { macroFocusMult: 1.1, tickerFocusMult: 0.9 },
   },
   {
+    id: 'overconfident',
+    kind: 'trait',
+    rarity: 'flaw',
+    theme: 'size',
+    roles: ['trader'],
+    name: 'Overconfident',
+    description: 'No sum is too large for them. They think.',
+    modifiers: { temptationMult: 1.1 },
+    ability: 'overreaches',
+  },
+  {
     id: 'big-hands',
     kind: 'trait',
     rarity: 'rare',

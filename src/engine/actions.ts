@@ -106,7 +106,8 @@ import {
   getPermitDays,
   getSiteTier,
 } from './factory'
-import { canServe, findJobOf, getClientAssignment, getPay, getStanding, isOver } from './clients'
+import { hasAbility } from './abilities'
+import { canServe, findJobOf, getClientAssignment, getPay, isThankful, getStanding, isOver } from './clients'
 import { hasFocus, holdFocus, withWish } from './focus'
 import { carryOut, getChoiceCost, getOpenQuestion, getPayer } from './eventChoiceStage'
 import { createFund, getBenchmarkPrice, getFundOffer, payFees } from './fund'
@@ -1911,7 +1912,8 @@ export function acceptClient(state: GameState, offerId: number, staffId: string)
     ...m,
     accountId,
     assignment: getClientAssignment(offer),
-    mandate: { budgetShare: 1 },
+    // The rest of the money stays safe, unless the trader thinks that nothing is too much.
+    mandate: { budgetShare: 1, ...(hasAbility(m, 'overreaches') && { stretch: true }) },
   }))
 }
 
@@ -1941,8 +1943,10 @@ function finishJob(state: GameState, job: ClientJob, payShare: 0 | 1): GameState
     ? job.before.assignment
     : { scope: 'macro' }
   const isHappy = pay > 0
+  const isThanked = !isHappy && payShare > 0 && isThankful(job, standing)
+  const isFriend = isHappy || isThanked
   const { clients } = sold
-  const wait = isHappy ? 0 : CLIENT_DISAPPOINTED_DAYS * TICKS_PER_DAY
+  const wait = isFriend ? 0 : CLIENT_DISAPPOINTED_DAYS * TICKS_PER_DAY
   const result: ClientResult = {
     tick: state.tick,
     name: job.name,
@@ -1950,6 +1954,7 @@ function finishJob(state: GameState, job: ClientJob, payShare: 0 | 1): GameState
     money: job.money,
     gain: standing.gain,
     pay,
+    ...(isThanked && { isThanked }),
   }
   const next: GameState = {
     ...sold,
@@ -1961,15 +1966,15 @@ function finishJob(state: GameState, job: ClientJob, payShare: 0 | 1): GameState
       ...clients,
       jobs: clients.jobs.filter(({ id }) => id !== job.id),
       nextArrivalTick: Math.max(clients.nextArrivalTick, state.tick) + wait,
-      served: clients.served + (isHappy ? 1 : 0),
-      disappointed: clients.disappointed + (isHappy ? 0 : 1),
+      served: clients.served + (isFriend ? 1 : 0),
+      disappointed: clients.disappointed + (isFriend ? 0 : 1),
       earned: clients.earned + pay,
       bestGain: isHappy ? Math.max(clients.bestGain, standing.gain) : clients.bestGain,
       results: [result, ...clients.results].slice(0, CLIENT_RESULTS_KEPT),
     },
   }
   const label = `${result.staffName} for ${job.name}`
-  return record(next, { kind: isHappy ? 'clientPaid' : 'clientLeft', subjectId: String(job.id), label })
+  return record(next, { kind: isHappy ? 'clientPaid' : isThanked ? 'clientThanked' : 'clientLeft', subjectId: String(job.id), label })
 }
 
 export function setGameSpeed(state: GameState, speed: GameSpeed): ActionResult {

@@ -59,6 +59,7 @@ Engine functions are pure: they return a new state and never mutate the one they
 | `src/engine/desk.ts` | Trades that traders make on their own, called by `processStaff` |
 | `src/engine/tradeStory.ts` | Why a trade was made, told from what was noted at that moment |
 | `src/engine/moves.ts` | What moved a price lately, funds included |
+| `src/engine/handledMoney.ts` | How much money a trader handles well, for the firm and for others |
 | `src/engine/watchlist.ts` | Which assets a trader follows closely enough to buy |
 | `src/engine/focus.ts` | What traders and analysts work on, which they choose themselves |
 | `src/engine/knowledge.ts` | How well people know the industries they work in, and what that brings |
@@ -930,7 +931,7 @@ Peter's rule: every person has a page with all stats, what each one really does,
 - The fund's traders are normal staff with `accountId: FUND_ID`, and the desk trades for them as for the firm. The player never buys or sells here. `moveStaff` lets people change sides, and their shares stay behind. The fund sells what nobody looks after.
 - The fund pays its people's wages. They sit in the same office (`OFFICE_ACCOUNTS`).
 - Once per `FUND_QUARTER_DAYS` the firm charges every entry of `FUND_FEES`, investors get a `FundReport`, and `getFlowShare` says how much money joins or leaves. It adds up `MOOD_SOURCES`, which read the reports alone. A new fee or a new reason to join is one entry.
-- One person can handle only so much money. In the fund it is `FUND_BOOK_MULT` times as much as for the firm, because investors carry the losses. Without that, a person in the fund would bring the firm far less than at its own desk.
+- One person can handle only so much money. For investors and clients it grows with the level (`OTHERS_BOOK_BY_LEVEL`): a beginner handles no more than for the firm, and someone at level 50 twenty times as much. It was twenty times for everyone before, so an intern looked after half a million after 20 minutes. Without that, a person in the fund would bring the firm far less than at its own desk.
 - Investors never bring more than the traders can handle (`getDeskCapacity`), so the team limits how large the fund gets.
 - `getOwed` is what must be paid out. While it is more than the cash, traders of that account sell and pick what goes themselves, even at rest.
 - A good person in the fund is missing in the firm. The `hedge-fund` scenario checks that a fund pays off for a firm that gives it some of its people, and that nobody gets paid for an empty one for long.
@@ -950,7 +951,9 @@ Peter's rule: every person has a page with all stats, what each one really does,
 
 - The trader works alone and with all of the money. Their trades for the firm wait, and `getPositions` only gives those of the account they work with now. The firm goes on paying them (`getEmployer`), and they keep their seat.
 - The player chooses whom to send, and nothing else until the end. Otherwise a budget of 0 would be a safe way to get paid. For the same reason every client wants some gain.
-- `TERMS` says what clients can ask for, and `CLIENT_TYPES` what each kind wants and pays. The money grows with reputation, so clients still matter to a large firm.
+- `TERMS` says what clients can ask for, and `CLIENT_TYPES` what each kind wants and pays. How much money a client brings follows from what the firm's best trader handles for others (`size` of the kind), then from reputation. So nobody hands a fortune to a firm of beginners, and clients still matter to a large firm.
+- Peter's rule: losing less than the index fund is no win. Every kind wants a real gain. Whoever loses less than a falling market is thanked (`isThankful`): it counts for reputation and nobody waits longer, but nobody pays.
+- On a job a trader also invests only what they handle, and the rest stays cash. Whoever has the ability `overreaches` invests all of it, with the strain that this brings.
 - A disappointed client costs time: the next one takes `CLIENT_DISAPPOINTED_DAYS` longer.
 - They have their own random numbers, and stand still in AFK mode.
 - While a job runs, the Clients page explains the result with `getJobProgress`. It only reads.

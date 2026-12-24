@@ -10,7 +10,6 @@ import {
   EVENT_LEAD_DAYS,
   FIRST_LOOK_SHARE,
   LOOK_DAYS,
-  FUND_BOOK_MULT,
   GROWTH_HOPE_YEARS,
   DAYS_PER_YEAR,
   PRICE_NOISE,
@@ -22,13 +21,20 @@ import { ETFS } from '../data/assets'
 import { EVENT_CHOICES } from '../data/eventChoices'
 import { SECTORS } from '../data/sectors'
 import { REGIMES } from '../data/regimes'
-import { BOOK_BY_SKILL, EARLY_NEWS_CHANCE, LOOK_PATIENCE, ORDER_SLIP, POSITION_SHARE } from '../data/skillCurves'
+import {
+  BOOK_BY_SKILL,
+  EARLY_NEWS_CHANCE,
+  LOOK_PATIENCE,
+  ORDER_SLIP,
+  OTHERS_BOOK_BY_LEVEL,
+  POSITION_SHARE,
+} from '../data/skillCurves'
 import { TRADER_STYLES } from '../data/traderStyles'
 import { getFactList } from '../engine/companyPage'
 import { getMarket } from '../engine/listings'
 import { SIGNALS } from '../engine/signals'
 import { onlyOn } from '../engine/switches'
-import { atSkills, percent } from './text'
+import { atLevels, atSkills, percent } from './text'
 import type { Topic } from './types'
 
 /** Stocks, prices and how people trade them. */
@@ -204,7 +210,7 @@ export const TRADING = {
       'An amount for the job × skill × level × skill tree and items.',
       `By the average of all skills, this part of it counts: ${atSkills(BOOK_BY_SKILL)}.`,
       `Each level adds ${percent(BOOK_PER_LEVEL)} of the amount at level 1.`,
-      `In your fund and for clients it is ${FUND_BOOK_MULT} times as much, because the money belongs to others.`,
+      `Experienced people handle more in your fund and for clients: ${atLevels(OTHERS_BOOK_BY_LEVEL)}.`,
       'With twice as much money as they handle, half of their skill is left.',
     ],
     tab: 'staff',

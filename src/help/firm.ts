@@ -4,7 +4,6 @@ import {
   CLIENT_MONEY_PER_REPUTATION,
   EQUIPMENT_RESALE_SHARE,
   FIND_OPEN_DAYS,
-  FUND_BOOK_MULT,
   FUND_MANAGEMENT_FEE,
   FUND_MIN_FIRM_WORTH,
   FUND_PERFORMANCE_FEE,
@@ -17,8 +16,9 @@ import { CLIENT_TYPES } from '../data/clients'
 import { FIRM_MILESTONES, FIRM_STAGES } from '../data/firmStages'
 import { OFFICE_TIERS } from '../data/offices'
 import { getReputation } from '../engine/firmPath'
+import { OTHERS_BOOK_BY_LEVEL } from '../data/skillCurves'
 import { onlyOn } from '../engine/switches'
-import { percent } from './text'
+import { atLevels, percent } from './text'
 import type { Topic } from './types'
 
 /** How the trading firm grows. */
@@ -64,8 +64,13 @@ export const FIRM = {
     more: [
       'You pick the trader, and nothing else until the end. That trader does not trade for your firm in the meantime.',
       'A loss is the loss of the client, not yours. But without a gain there is no pay.',
+      'If the market falls and your trader loses less, the client does not pay, but thanks you and tells others.',
+      'A trader only invests what they handle well, and the rest stays safe. Overconfident ones invest all of it and make more mistakes.',
     ],
-    sums: [`After a disappointed client the next one takes ${formatDays(CLIENT_DISAPPOINTED_DAYS)} longer to come.`],
+    sums: [
+      'They look at what your best trader handles well, and bring some part or several times of it.',
+      `After a disappointed client the next one takes ${formatDays(CLIENT_DISAPPOINTED_DAYS)} longer to come.`,
+    ],
     list: {
       title: 'Who comes',
       entries: () => onlyOn('client', CLIENT_TYPES).map(({ name, description }) => ({ name, text: description })),
@@ -106,7 +111,7 @@ export const FIRM = {
     short: 'Your traders invest the money of others. The investors carry the losses, and your firm earns fees.',
     more: [
       `Investors trust you once your firm is worth ${formatWholeMoney(FUND_MIN_FIRM_WORTH)}.`,
-      `One trader can handle ${FUND_BOOK_MULT} times as much money here as in the firm. But a good trader in the fund is missing at your own desk.`,
+      `An experienced trader handles more money here than in the firm: ${atLevels(OTHERS_BOOK_BY_LEVEL)}. But a good trader in the fund is missing at your own desk.`,
     ],
     sums: [
       `You get ${formatShareRate(FUND_MANAGEMENT_FEE)} of the money ${PER_LONG}, and ${percent(FUND_PERFORMANCE_FEE)} of all gains above the best value so far.`,
