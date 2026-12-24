@@ -356,7 +356,7 @@ const COMPANY_CARDS: readonly CardDefinition<CompanySource>[] = [
       if (!view || view.materials.length === 0) return null
       const { materials, mines } = view
       return {
-        main: figure('rate', 'Extra cost of today’s prices', materials.reduce((sum, { extraAnnual }) => sum + extraAnnual, 0)),
+        main: figure('rate', 'Extra cost of the prices now', materials.reduce((sum, { extraAnnual }) => sum + extraAnnual, 0)),
         figures: [
           outOf('With a contract', materials.filter(({ contract }) => contract).length, materials.length),
           figure('count', 'Own mines', mines.length),
