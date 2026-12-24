@@ -19,6 +19,7 @@ import {
   type OfferView,
   type SubsidiaryView,
   type SupplyView,
+  type VisitView,
 } from '../engine/subsidiaryView'
 import { Quality } from './CompanyPage'
 import { ConfirmButton } from './ConfirmButton'
@@ -59,6 +60,7 @@ export function SubsidiariesTab({ snapshot }: { snapshot: GameSnapshot }) {
   return (
     <div className="flex flex-col gap-8">
       <Overview view={view} error={snapshot.error} />
+      {view.visits.length > 0 && <Visits visits={view.visits} />}
       {view.companies.map((company) => (
         <Subsidiary key={company.id} company={company} />
       ))}
@@ -98,6 +100,28 @@ function Overview({ view, error }: { view: GroupView; error: string | null }) {
         </dl>
       </div>
       <p role="alert" className="mt-2 min-h-5 text-sm text-down">{error}</p>
+    </Section>
+  )
+}
+
+function Visits({ visits }: { visits: VisitView[] }) {
+  return (
+    <Section title="Help inside your group" help="groupVisits">
+      <ul className="flex flex-col divide-y divide-line rounded border border-line bg-panel px-4 text-sm">
+        {visits.map(({ key, who, what, change, daysLeft, saved }) => (
+          <li
+            key={key}
+            className={`flex flex-wrap items-baseline justify-between gap-x-4 py-2 ${daysLeft === null ? 'text-muted' : ''}`}
+          >
+            <span>{who}</span>
+            <span className="text-xs tabular-nums">
+              {what} {change < 0 ? '−' : '+'}{formatPercent(Math.abs(change), 1)}
+              {saved > 0 && <>, saved <span className="text-up">{formatWholeMoney(saved)}</span></>}
+              {daysLeft !== null && `, ${formatDays(daysLeft)} left`}
+            </span>
+          </li>
+        ))}
+      </ul>
     </Section>
   )
 }

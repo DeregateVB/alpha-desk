@@ -9,19 +9,19 @@ export const MANAGEMENT_POSTS: readonly ManagementPost[] = [
   {
     id: 'group-operations',
     name: 'Head of production',
-    description: 'Keeps costs down.',
+    description: 'Keeps costs down. Shows other companies of your group how to save, too.',
     duty: 'costs',
   },
   {
     id: 'group-staff',
     name: 'Head of staff',
-    description: 'Lets the company grow without trouble.',
+    description: 'Lets the company grow without trouble. Lends a team to others of your group that grow.',
     duty: 'growth',
   },
   {
     id: 'group-research',
     name: 'Head of research',
-    description: 'Reaches the next quality level with less money.',
+    description: 'Reaches the next quality level with less money. Shares know-how with your other companies.',
     duty: 'research',
   },
 ]

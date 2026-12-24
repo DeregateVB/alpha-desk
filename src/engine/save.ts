@@ -29,6 +29,7 @@ import { PERKS_BY_ID } from '../data/perks'
 import { REGIMES_BY_ID } from '../data/regimes'
 import { ROLES } from '../data/roles'
 import { SECTORS } from '../data/sectors'
+import { VISIT_KINDS } from '../data/groupVisits'
 import { KEY_POSTS, KEY_POSTS_BY_ID } from '../data/keyPeople'
 import { MANAGEMENT_POSTS } from '../data/management'
 import { MINES_BY_ID } from '../data/mines'
@@ -66,6 +67,8 @@ import type {
   BigOrderResult,
   BigOrdersState,
   Talent,
+  GroupVisit,
+  VisitTaskId,
   TalentsState,
   Contribution,
   ContributionKind,
@@ -899,7 +902,7 @@ function hydrateCompanies(raw: unknown, { stocks }: Market): Record<CompanyId, C
   for (const [id, entry] of Object.entries(saved)) {
     const { name, ownerId, revenueAnnual, netMargin, demandAnnual, leader, strain, trust } = toRecord(entry)
     const { lines, workers, departments, lossDays, fixedCostsAnnual, factory } = toRecord(entry)
-    const { management, groupIncome, mine, claims, contracts, brand } = toRecord(entry)
+    const { management, groupIncome, mine, claims, contracts, brand, visits } = toRecord(entry)
     const listed = Object.hasOwn(companies, id) ? companies[id] : undefined
     if (!listed && typeof name !== 'string') continue
     const revenue = toNumber(revenueAnnual, listed?.revenueAnnual ?? 0, 0)
@@ -934,6 +937,7 @@ function hydrateCompanies(raw: unknown, { stocks }: Market): Record<CompanyId, C
       brand: isRecord(brand) ? hydrateBrand(brand) : undefined,
       claims: Array.isArray(claims) ? hydrateClaims(claims) : undefined,
       contracts: Array.isArray(contracts) ? hydrateContracts(contracts) : undefined,
+      visits: Array.isArray(visits) ? hydrateVisits(visits) : undefined,
     })
   }
   return dropBrokenOwners(companies)
@@ -1012,6 +1016,26 @@ function hydrateFleet(raw: unknown): Fleet {
   const { trucks, limit } = toRecord(raw)
   return { trucks: toNumber(trucks, 0, 0), limit: Math.min(1, toNumber(limit, 0, 0)) }
 }
+
+/** Drops kinds of visits that are gone. */
+const hydrateVisits = (saved: unknown[]): GroupVisit[] =>
+  saved.flatMap((entry): GroupVisit[] => {
+    const { taskId, personId, name, fromName, untilTick, strength, saved: money, isOver } = toRecord(entry)
+    if (typeof taskId !== 'string' || !Object.hasOwn(VISIT_KINDS, taskId)) return []
+    if (typeof personId !== 'string' || typeof name !== 'string') return []
+    return [
+      complete<GroupVisit>({
+        taskId: taskId as VisitTaskId,
+        personId,
+        name,
+        fromName: typeof fromName === 'string' ? fromName : '',
+        untilTick: toNumber(untilTick, 0, 0),
+        strength: Math.min(VISIT_KINDS[taskId as VisitTaskId].most, toNumber(strength, 0, 0)),
+        saved: toNumber(money, 0, 0),
+        isOver: isOver === true,
+      }),
+    ]
+  })
 
 /** Whoever is made for a job that is gone stays an ordinary worker. */
 function hydrateTalents(raw: unknown): TalentsState {

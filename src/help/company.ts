@@ -42,6 +42,10 @@ import {
   TRUCK_LIFE_YEARS,
   TRUCK_PRICE,
   TRUCK_YARD_ANNUAL,
+  VISIT_COSTS,
+  VISIT_DAYS,
+  VISIT_GROWTH,
+  VISIT_RESEARCH,
   WORK_FROM_MOOD,
 } from '../data/config'
 import { BUILDING_MATERIALS } from '../data/construction'
@@ -53,7 +57,7 @@ import { MINES } from '../data/mines'
 import { REGIONS } from '../data/regions'
 import { SITE_TIERS } from '../data/sites'
 import { SITE_UPGRADES } from '../data/siteUpgrades'
-import { HANDLED_GROWTH, LEADERSHIP, MONEY_WELL_SPENT, RESEARCH_SPEED, SHIFT_OUTPUT, SUPPLY_SAVING } from '../data/skillCurves'
+import { HANDLED_GROWTH, LEADERSHIP, MONEY_WELL_SPENT, RESEARCH_SPEED, SHIFT_OUTPUT, SUPPLY_SAVING, VISIT_SKILL } from '../data/skillCurves'
 import { WISHES } from '../data/wishes'
 import { WORKER_TIERS } from '../data/workers'
 import { getMoodNotes } from '../engine/conditions'
@@ -374,6 +378,24 @@ export const COMPANY = {
     list: describe('The team', MANAGEMENT_POSTS, 'job'),
     tab: 'subsidiaries',
     related: ['subsidiaries', 'skillTree', 'growth'],
+  },
+  groupVisits: {
+    title: 'Help inside your group',
+    needs: 'feature:groupVisits',
+    short: 'Heads of a subsidiary now and then help another of your companies, each in a way that nobody else can.',
+    more: [
+      'They decide themselves when and where they help, yours included. Good ones go where it brings the most.',
+      'Only someone who has the job can do it. A CEO who does it on the side never travels.',
+    ],
+    sums: [
+      `A head of production takes up to ${percent(VISIT_COSTS)} off the costs.`,
+      `With a head of staff a company can take up to ${percent(VISIT_GROWTH)} more growth without trouble.`,
+      `With a head of research, research is up to ${percent(VISIT_RESEARCH)} faster.`,
+      `A visit lasts ${formatDays(VISIT_DAYS)}. How much of this they reach: ${atSkills(VISIT_SKILL, (share) => percent(share))}.`,
+      'Two who show the same at once would only repeat each other, so only one of each kind visits a company.',
+    ],
+    tab: 'subsidiaries',
+    related: ['subsidiaries', 'ceo', 'growth'],
   },
   supplier: {
     title: 'Own suppliers',

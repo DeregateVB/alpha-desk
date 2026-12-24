@@ -161,6 +161,24 @@ export const ORDER_SLIP: SkillCurve = [
   [70, 0],
 ]
 
+/** Chance per market day that a head of a subsidiary visits another company of the group. */
+export const VISIT_CHANCE: SkillCurve = [
+  [1, 0.002],
+  [20, 0.004],
+  [50, 0.007],
+  [70, 0.009],
+  [99, 0.012],
+]
+
+/** How much a visit brings, as a share of what the best could do. */
+export const VISIT_SKILL: SkillCurve = [
+  [1, 0.1],
+  [20, 0.2],
+  [50, 0.5],
+  [70, 0.7],
+  [99, 1],
+]
+
 /** Chance per market day that a training officer finds a talent among very many workers. */
 export const TALENT_CHANCE: SkillCurve = [
   [1, 0.0006],

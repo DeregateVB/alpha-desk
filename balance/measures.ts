@@ -13,6 +13,7 @@ import { count, dollars, percent, years } from './format'
 import { mean } from './statistics'
 import type { Measure } from './types'
 import { getAccount } from '../src/engine/accounts'
+import { getVisitSaving } from '../src/engine/groupVisits'
 import { getSaleValue, getSubsidiaries } from '../src/engine/subsidiaries'
 import { getAccountWorth } from '../src/engine/worth'
 
@@ -318,6 +319,26 @@ export const orderProfitShare: Measure = {
         usual += getPlainProfit(state, main.company) / DAYS_PER_YEAR
       },
       read: () => (usual > 0 ? orders / usual : null),
+    }
+  },
+}
+
+/** What heads of production save the whole group, compared with the profit of the own company. */
+export const visitSavings: Measure = {
+  id: 'visitSavings',
+  label: 'Saved by cost tricks, compared with the profit',
+  format: percent,
+  start: () => {
+    let saved = 0
+    let usual = 0
+    return {
+      watch: (state) => {
+        const main = getMainCompany(state)
+        if (!main) return
+        for (const { company } of [main, ...getSubsidiaries(state)]) saved += getVisitSaving(company)
+        usual += getPlainProfit(state, main.company)
+      },
+      read: () => (usual > 0 ? saved / usual : null),
     }
   },
 }

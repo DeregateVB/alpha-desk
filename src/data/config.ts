@@ -602,6 +602,18 @@ export const TALENT_SKILL_MEAN = 35
 export const TALENT_SKILL_SPREAD = 14
 /** What they ask for, as a share of the usual wage for their skill. */
 export const TALENT_WAGE = 0.6
+/** Heads of subsidiaries who help another company of the group: how long they stay. */
+export const VISIT_DAYS = 60
+/** What the best head of production takes off the costs, as a share. */
+export const VISIT_COSTS = 0.025
+/** How much more growth a company can take with the best head of staff. 0.4 = 40%. */
+export const VISIT_GROWTH = 0.4
+/** How much faster research is with the best head of research. */
+export const VISIT_RESEARCH = 0.4
+/** Visits that are over and still shown, per company. */
+export const VISITS_KEPT = 4
+/** Lines in the list of visits. */
+export const VISITS_SHOWN = 8
 /** Days of working together until nothing about someone is hidden any more. */
 export const INSIGHT_FULL_DAYS = 900
 /** The first day on which a hidden perk can show. */

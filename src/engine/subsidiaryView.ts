@@ -1,4 +1,5 @@
-import { EXTRA_MONEY_SHARES, MAX_STAFF_LEVEL } from '../data/config'
+import { EXTRA_MONEY_SHARES, MAX_STAFF_LEVEL, TICKS_PER_DAY, VISITS_SHOWN } from '../data/config'
+import { VISIT_KINDS } from '../data/groupVisits'
 import { KEY_POSTS_BY_ID } from '../data/keyPeople'
 import { CEO_CANDIDATES, MANAGEMENT_POSTS } from '../data/management'
 import type { CeoCandidate, CompanyId, CompanyState, FactoryState, GameState, GoodId, KeyPerson } from '../types/game'
@@ -25,6 +26,7 @@ import {
   lowersQuality,
   type Relation,
 } from './subsidiaries'
+import { isFeatureOn } from './switches'
 import { getBornTraits } from './traits'
 
 /** Derived values for the companies that belong to the player's own. Only reads. */
@@ -37,6 +39,20 @@ export interface GroupView {
   companies: SubsidiaryView[]
   offers: { relation: Relation; title: string; hint: string; entries: OfferView[] }[]
   interests: InterestView[]
+  /** Heads who help another company of the group: those who are there now, then the last ones. */
+  visits: VisitView[]
+}
+
+export interface VisitView {
+  key: string
+  who: string
+  /** What they do, and what it changes. */
+  what: string
+  change: number
+  /** Market days until they leave. Null: they left. */
+  daysLeft: number | null
+  /** What it saved so far. 0 where it is not about money. */
+  saved: number
 }
 
 /** Money that the player's accounts have in a rival or a supplier on the stock market. */
@@ -223,6 +239,7 @@ export function getGroupView(state: GameState): GroupView | null {
       },
     ],
     interests: getInterests(state, main.company),
+    visits: getVisits(state, [main, ...subsidiaries]),
   }
 }
 
@@ -239,6 +256,20 @@ function viewExtraMoney(company: CompanyState): SubsidiaryView['extraMoney'] {
     lastUse: lastUse && { label: getUseLabel(lastUse.useId), amount: lastUse.amount },
   }
 }
+
+const getVisits = (state: GameState, group: { id: CompanyId; company: CompanyState }[]): VisitView[] =>
+  (isFeatureOn('groupVisits') ? group : [])
+    .flatMap(({ id, company }) => (company.visits ?? []).map((visit) => ({ id, name: company.name, visit })))
+    .sort((a, b) => Number(a.visit.isOver) - Number(b.visit.isOver) || b.visit.untilTick - a.visit.untilTick)
+    .slice(0, VISITS_SHOWN)
+    .map(({ id, name, visit }) => ({
+      key: `${id}:${visit.taskId}:${visit.untilTick}`,
+      who: `${visit.name} of ${visit.fromName} ${visit.isOver ? 'helped' : 'helps'} ${name}`,
+      what: VISIT_KINDS[visit.taskId].what,
+      change: VISIT_KINDS[visit.taskId].sign * visit.strength,
+      daysLeft: visit.isOver ? null : Math.max(0, visit.untilTick - state.tick) / TICKS_PER_DAY,
+      saved: visit.saved,
+    }))
 
 /** The most money first. */
 function getInterests(state: GameState, owner: CompanyState): InterestView[] {

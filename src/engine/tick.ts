@@ -15,6 +15,7 @@ import { growCompanies } from './growth'
 import { updateGoods } from './goodsMarket'
 import { chooseFocus } from './focus'
 import { updateKnowledge } from './knowledge'
+import { runGroupVisits } from './groupVisitStage'
 import { runHousekeeping } from './housekeeping'
 import { updateBrands } from './brandStage'
 import { publishReports } from './investors'
@@ -59,6 +60,7 @@ const STAGES: readonly TickStage[] = [
   partOf('brands', updateBrands),
   partOf('materials', runMaterials),
   runSubsidiaries,
+  partOf('groupVisits', runGroupVisits),
   partOf('ownCompany', runFactories),
   partOf('bigOrders', runBigOrders),
   findTalents,

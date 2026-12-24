@@ -48,6 +48,7 @@ import { getPlantModifiers } from './keyPeople'
 import { getMarket } from './listings'
 import { getRegime } from './macro'
 import { getShortageOrders } from './productMarkets'
+import { getVisitHelp } from './groupVisits'
 import { getDutySkill, getManagementModifiers } from './management'
 import { getControl } from './ownership'
 import { averageOverPlants, getPlantLead } from './plants'
@@ -207,14 +208,15 @@ const getFactoryHandling = (factory: FactoryState): number =>
 
 /** The growth per year that a company can take. In a factory it depends on who runs each plant. */
 export const getHandledGrowth = (company: CompanyState): number =>
-  company.factory
+  (1 + getVisitHelp(company, 'lendTeam')) *
+  (company.factory
     ? getFactoryHandling(company.factory) * ON_SITE_HANDLING
     : readCurve(
         HANDLED_GROWTH,
         getDutySkill(company, 'growth') ?? company.leader?.skill ?? AVERAGE_SKILL,
       ) *
       getAgility(company) *
-      getManagementModifiers(company).growthMult
+      getManagementModifiers(company).growthMult)
 
 /** The change per year that the company goes for, as a log, and what it can handle. */
 export function getPace(company: CompanyState, demand: number): { pace: number; handled: number } {
