@@ -107,6 +107,7 @@ const DELISTED = 'delisted'
 const PAYOUT = 'payout'
 const STOPPED = 'stopped'
 const LEFTOVER = 'leftover'
+const RULE = 'rule'
 
 const priceOf = (state: GameState, assetId: string): number => state.assets[assetId]?.price ?? 0
 
@@ -301,6 +302,7 @@ export function getReasonLabel({ reason, actionType }: DeskTrade): string {
   if (reason === PAYOUT) return 'Investors want their money'
   if (reason === STOPPED) return 'Stopped by the risk officer'
   if (reason === LEFTOVER) return 'Nobody looked after it'
+  if (reason === RULE) return 'A rule of the house'
   const signal = SIGNALS.find(({ id }) => id === reason)
   return (actionType === 'buy' ? signal?.buyReason : signal?.sellReason) ?? ''
 }
@@ -579,6 +581,26 @@ function closePosition(
     trader,
     { assetId, actionType: 'sell', shares, total, reason, profit: total - costBasis, parts, ...(critical > 0 && { critical }) },
   )
+}
+
+/** Closes a trade, or a part of it, because of a rule. The trader carries it out. */
+export function closeByRule(state: GameState, position: DeskPosition, shares: number): GameState {
+  const trader = state.staff.find(({ id }) => id === position.traderId)
+  if (!trader || !state.desk.positions.includes(position)) return state
+  const share = Math.min(1, shares / position.shares)
+  if (share >= 1) return closePosition(state, trader, position, RULE)
+  const take = (part: number): DeskPosition => ({
+    ...position,
+    shares: position.shares * part,
+    costBasis: position.costBasis * part,
+    costs: position.costs * part,
+  })
+  const [sold, kept] = [take(share), take(1 - share)]
+  const positions = state.desk.positions.flatMap((p) => (p === position ? [sold, kept] : p))
+  const split = { ...state, desk: { ...state.desk, positions } }
+  const next = closePosition(split, trader, sold, RULE)
+  // Without a sale the trade stays in one piece.
+  return next === split ? state : next
 }
 
 /**

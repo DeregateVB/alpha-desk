@@ -10,17 +10,22 @@ import type {
   AssetId,
   AutomationLogEntry,
   AutomationRule,
+  DeskPosition,
   GameModifiers,
   GameState,
+  Holding,
+  RuleTriggerType,
 } from '../types/game'
 import { getAccount, setAccount } from './accounts'
 import { buyAsset, sellAsset } from './actions'
+import { isInTarget } from './automationRule'
+import { closeByRule } from './desk'
 import { getMarket } from './listings'
 import { getRegime, getRegimeForecast } from './macro'
 import { getModifiers } from './modifiers'
 import { getFreeHolding } from './positions'
 import { getInvestable } from './reserve'
-import { covers } from './staffMember'
+import { forbid } from './riskOffice'
 import { getAvailableShares, getFloat } from './supply'
 import { getSharesFor, quoteBuy, quoteSell } from './trading'
 
@@ -29,6 +34,21 @@ import { getSharesFor, quoteBuy, quoteSell } from './trading'
  * the cash and holdings that the rules above it left, and an asset that one
  * rule has traded is off limits to the rest until the next check.
  */
+
+/** Shares that a rule could trade, and whose they are. */
+interface Lot {
+  def: AssetDefinition
+  /** What there is to sell. Undefined for something to buy. */
+  held?: Holding
+  /** Null when no trader looks after them. */
+  position: DeskPosition | null
+}
+
+export interface RuleOrder {
+  assetId: AssetId
+  shares: number
+  position: DeskPosition | null
+}
 
 export type RulePlan =
   | { status: 'off' }
@@ -41,8 +61,8 @@ export type RulePlan =
   | { status: 'blocked'; reason: string }
   | {
       status: 'ready'
-      assetId: AssetId
-      shares: number
+      /** One when it buys. It sells everything in its reach that meets the condition. */
+      orders: RuleOrder[]
       /** Ahead of a regime shift that is still in sight. */
       early: boolean
       /** Start of the regime it acts on. Null for other triggers. */
@@ -57,6 +77,24 @@ export function getCheckIntervalDays(mods: GameModifiers): number {
 export function getCooldownLeft(rule: AutomationRule, tick: number): number {
   if (rule.lastTriggeredTick === null) return 0
   return Math.max(0, rule.lastTriggeredTick + rule.cooldownTicks - tick)
+}
+
+function getLots(state: GameState, account: AccountState, { actionType, target }: AutomationRule): Lot[] {
+  const covered = getMarket(state).assets.filter((def) => isInTarget(target, def))
+  if (actionType === 'buy') return covered.map((def) => ({ def, position: null }))
+  return covered.flatMap((def): Lot[] => {
+    const free = target.scope === 'trader' ? undefined : getFreeHolding(state, account, def.id)
+    const positions = state.desk.positions.filter(
+      ({ accountId, assetId, traderId }) =>
+        accountId === account.id &&
+        assetId === def.id &&
+        (target.scope !== 'trader' || traderId === target.traderId),
+    )
+    return [
+      ...(free ? [{ def, held: free, position: null }] : []),
+      ...positions.map((position) => ({ def, held: position, position })),
+    ]
+  })
 }
 
 /**
@@ -75,8 +113,8 @@ export function planRule(
   const account = getAccount(state, rule.accountId)
   if (!account) return { status: 'blocked', reason: 'Unknown account' }
 
-  const covered = getMarket(state).assets.filter((def) => covers(rule.target, def))
-  let candidates = covered
+  const lots = getLots(state, account, rule)
+  let candidates = lots
   let early = false
   let regimeTick: number | null = null
   if (rule.triggerType === 'regime') {
@@ -86,11 +124,11 @@ export function planRule(
     early = signal.early
     regimeTick = signal.startTick
   } else {
-    // In a sector, the asset with the strongest reading goes first.
-    const readings = covered
-      .map((def) => ({ def, reading: readTrigger(state, account, rule, def, mods) ?? -Infinity }))
+    // The strongest reading goes first.
+    const readings = lots
+      .map((lot) => ({ lot, reading: readTrigger(state, account, rule, lot, mods) ?? -Infinity }))
       .sort((a, b) => b.reading - a.reading)
-    candidates = readings.filter((r) => r.reading >= rule.threshold).map((r) => r.def)
+    candidates = readings.filter((r) => r.reading >= rule.threshold).map((r) => r.lot)
     if (candidates.length === 0) {
       const strongest = readings[0]?.reading ?? -Infinity
       return { status: 'watching', reading: Number.isFinite(strongest) ? strongest : null }
@@ -98,15 +136,18 @@ export function planRule(
   }
 
   let reason: string | null = null
-  for (const def of candidates) {
-    if (claimed.has(def.id)) continue
-    const order = sizeOrder(state, account, rule, def, mods)
-    if (typeof order === 'number') {
-      return { status: 'ready', assetId: def.id, shares: order, early, regimeTick }
-    }
-    reason ??= order
+  const orders: RuleOrder[] = []
+  for (const lot of candidates) {
+    if (claimed.has(lot.def.id)) continue
+    const shares = sizeOrder(state, account, rule, lot, mods)
+    if (typeof shares === 'number') orders.push({ assetId: lot.def.id, shares, position: lot.position })
+    else reason ??= shares
+    // One purchase per check, or a rule could spend everything at once.
+    if (orders.length > 0 && rule.actionType === 'buy') break
   }
-  return { status: 'blocked', reason: reason ?? 'Nothing to trade' }
+  return orders.length > 0
+    ? { status: 'ready', orders, early, regimeTick }
+    : { status: 'blocked', reason: reason ?? 'Nothing to trade' }
 }
 
 /**
@@ -134,7 +175,7 @@ function readTrigger(
   state: GameState,
   account: AccountState,
   rule: AutomationRule,
-  def: AssetDefinition,
+  { def, held }: Lot,
   mods: GameModifiers,
 ): number | null {
   const asset = state.assets[def.id]
@@ -146,7 +187,6 @@ function readTrigger(
     case 'loss': {
       // Measured on what a sale would bring in now, so costs cannot turn a
       // profit into a loss.
-      const held = getFreeHolding(state, account, def.id)
       if (!held || held.costBasis <= 0) return null
       const gain = (quoteSell(asset.price, held.shares, mods, getFloat(def)).total / held.costBasis - 1) * 100
       return rule.triggerType === 'profit' ? gain : -gain
@@ -168,14 +208,14 @@ function sizeOrder(
   state: GameState,
   account: AccountState,
   rule: AutomationRule,
-  def: AssetDefinition,
+  { def, held }: Lot,
   mods: GameModifiers,
 ): number | string {
   const price = state.assets[def.id]?.price ?? 0
   if (price <= 0) return `${def.ticker} has no price`
   return rule.actionType === 'buy'
     ? sizeBuy(state, account, rule, def, price, mods)
-    : sizeSell(getFreeHolding(state, account, def.id)?.shares ?? 0, rule, def, quoteSell(price, 1, mods).total)
+    : sizeSell(held?.shares ?? 0, rule, def, quoteSell(price, 1, mods).total)
 }
 
 function sizeBuy(
@@ -250,7 +290,10 @@ export function runAutomation(state: GameState, _dt: number, mods: GameModifiers
   return next
 }
 
-/** Places the order of one rule, if it has one, by the same way as the player. */
+/** Rules that sell in fear. Nobody may buy the same thing again right away. */
+const KEEPS_OUT: readonly RuleTriggerType[] = ['loss', 'dip']
+
+/** Carries out what one rule wants, if anything, by the same ways as people do. */
 function runRule(
   state: GameState,
   ruleId: string,
@@ -262,19 +305,53 @@ function runRule(
   const plan = planRule(state, rule, mods, claimed)
   if (plan.status !== 'ready') return state
 
-  const { assetId, shares, early, regimeTick } = plan
-  const trade = rule.actionType === 'buy' ? buyAsset : sellAsset
+  const next = plan.orders.reduce((now, order) => {
+    const done = placeOrder(now, rule, order, plan.early)
+    if (done !== now) claimed.add(order.assetId)
+    return done
+  }, state)
+  if (next === state) return state
+  const { automation } = next
+  return {
+    ...next,
+    automation: {
+      ...automation,
+      rules: automation.rules.map((r) =>
+        r.id === ruleId
+          ? { ...r, lastTriggeredTick: state.tick, lastRegimeTick: plan.regimeTick, runs: r.runs + 1 }
+          : r,
+      ),
+    },
+  }
+}
+
+function placeOrder(
+  state: GameState,
+  rule: AutomationRule,
+  { assetId, shares, position }: RuleOrder,
+  early: boolean,
+): GameState {
   const before = getAccount(state, rule.accountId)
-  const result = trade(state, assetId, shares, rule.accountId)
-  const after = result.ok && getAccount(result.state, rule.accountId)
-  if (!result.ok || !before || !after) return state
-  claimed.add(assetId)
+  let traded: GameState
+  if (position) {
+    traded = closeByRule(state, position, shares)
+    if (traded !== state && KEEPS_OUT.includes(rule.triggerType)) {
+      traded = forbid(traded, rule.accountId, assetId)
+    }
+  } else {
+    const trade = rule.actionType === 'buy' ? buyAsset : sellAsset
+    const result = trade(state, assetId, shares, rule.accountId)
+    traded = result.ok ? result.state : state
+  }
+  const after = getAccount(traded, rule.accountId)
+  if (traded === state || !before || !after) return state
 
   const total = Math.abs(after.cash - before.cash)
   const marketValue = shares * (state.assets[assetId]?.price ?? 0)
+  const trader = position && state.staff.find(({ id }) => id === position.traderId)
   const entry: AutomationLogEntry = {
     tick: state.tick,
-    ruleId,
+    ruleId: rule.id,
     triggerType: rule.triggerType,
     actionType: rule.actionType,
     assetId,
@@ -282,28 +359,16 @@ function runRule(
     total,
     costs: Math.abs(total - marketValue),
     early,
+    ...(trader && { traderName: trader.name }),
   }
-  const { automation } = result.state
   const swept = rule.sizingMode === 'dividends' ? total : 0
-  const next = setAccount(result.state, {
+  const next = setAccount(traded, {
     ...after,
     sweepableDividends: Math.max(0, after.sweepableDividends - swept),
   })
+  const { automation } = next
   return {
     ...next,
-    automation: {
-      ...automation,
-      log: [entry, ...automation.log].slice(0, AUTOMATION_LOG_LENGTH),
-      rules: automation.rules.map((r) =>
-        r.id === ruleId
-          ? {
-              ...r,
-              lastTriggeredTick: state.tick,
-              lastRegimeTick: regimeTick,
-              runs: r.runs + 1,
-            }
-          : r,
-      ),
-    },
+    automation: { ...automation, log: [entry, ...automation.log].slice(0, AUTOMATION_LOG_LENGTH) },
   }
 }
