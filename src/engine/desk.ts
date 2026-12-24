@@ -1,5 +1,6 @@
 import {
   BOOK_PER_LEVEL,
+  COMEBACK_LOSS,
   DESK_HURDLE,
   DESK_HYPE_SCALE,
   DESK_JUDGMENT_SCALE,
@@ -8,7 +9,6 @@ import {
   MIN_DESK_ORDER,
   MIN_SKILL,
   RESEARCH_MAX_BOOST,
-  SUDDEN_MOVE,
   TICKS_PER_DAY,
 } from '../data/config'
 import { BOOK_BY_SKILL, ORDER_SLIP, POSITION_SHARE } from '../data/skillCurves'
@@ -31,16 +31,16 @@ import type {
 import { FIRM_ID, getAccount, isClientAccount, setAccount } from './accounts'
 import { buyAsset, sellLot } from './actions'
 import { isTradedBy } from './automationRule'
-import { decide, readCurve, type Option } from './decision'
+import { decide, readCurve, type Decision, type Option } from './decision'
 import { getBookMult, getOwed } from './fund'
 import { noteContribution } from './influence'
-import { endLook, getLook, isWatchingNews, startLook } from './looks'
+import { endLook, getLook, getSuddenMove, isWatchingNews, startLook } from './looks'
 import { getContactGain, getFieldBonus } from './knowledge'
 import { getMarket, type Market } from './listings'
 import { getModifiers } from './modifiers'
 import { getCriticalGain, rollMoment } from './moments'
 import { getSurprise } from './moves'
-import { getPersonModifiers } from './person'
+import { getNature, getPersonModifiers } from './person'
 import { getFreeHolding, getPositions } from './positions'
 import { getInvestable } from './reserve'
 import { checkOrder, findStop, getRoomReader, isStopped, reviewStops } from './riskOffice'
@@ -233,6 +233,10 @@ const findPurchases: OrderSource = (view) => {
   })
 }
 
+/** From 0 to 1: how much a trade has fallen, for people who take that to heart. */
+const getLoss = ({ costBasis }: DeskPosition, amount: number): number =>
+  costBasis > 0 ? Math.min(1, Math.max(0, 1 - amount / costBasis) / COMEBACK_LOSS) : 0
+
 /** Closes a position that is no longer worth its money. */
 const findSales: OrderSource = ({
   state,
@@ -259,6 +263,7 @@ const findSales: OrderSource = ({
       },
       value: amount * (DESK_HURDLE - expected) - costs,
       temptation: -amount * trap.move * getPersonModifiers(trader).temptationMult,
+      leans: { hold: -1, comeback: -getLoss(position, amount) },
       scale: amount * DESK_JUDGMENT_SCALE,
       skill,
       alone,
@@ -443,7 +448,7 @@ function runRiskOfficer(
 function getThought(
   { state, getOutlook, getTrap }: TraderView,
   { choice, value }: Option<OrderPlan>,
-  picked: { estimate: number; tempted: number },
+  { estimate, tempted, pull, reason }: NonNullable<Decision<OrderPlan>['picked']>,
 ): TradeThought | undefined {
   const { assetId, action } = getSubject(choice)
   const def = getMarket(state).byId.get(assetId)
@@ -457,9 +462,10 @@ function getThought(
     price: priceOf(state, assetId),
     signals: Object.fromEntries(Object.entries(parts).filter(([, move]) => move !== 0)),
     expected,
-    believed: expected + toMove(picked.estimate - value),
-    tempted: toMove(picked.tempted),
-    trap: picked.tempted > 0 ? getTrap(def).reason : null,
+    believed: expected + toMove(estimate - pull - value),
+    tempted: toMove(tempted),
+    trap: tempted > 0 ? getTrap(def).reason : null,
+    ...(reason !== 'worth' && reason !== 'temptation' && { nature: reason }),
   }
 }
 
@@ -481,7 +487,7 @@ function runTrader(
   if (!mustSell && !isWorking(trader)) return state
   const look = getLook(state, trader.id)
   const isStudying = look !== undefined && state.tick < look.untilTick
-  const hearsNews = isWatchingNews(state, trader.id)
+  const hearsNews = isWatchingNews(state, trader)
   if (!mustSell && isStudying && !hearsNews) return state
 
   const view = createView(state, trader, account, mods, getOutlook)
@@ -510,7 +516,7 @@ function runTrader(
   const reassigned = findReassigned(trader, view.positions, getMarket(state))
   const { rngState, picked } = reassigned
     ? { rngState: state.rngState, picked: null }
-    : decide(state.rngState, findOrders(view), getOwnSkill(view.trader))
+    : decide(state.rngState, findOrders(view), getOwnSkill(view.trader), getNature(trader))
   const next = reassigned ? placeOrder(state, trader, reassigned) : { ...state, rngState }
   return startLook(
     next,
@@ -546,11 +552,11 @@ function createView(
 const findOrders = (view: TraderView): Option<OrderPlan>[] => ORDER_SOURCES.flatMap((source) => source(view))
 
 /** News is so big, and speaks so much for this order, that it cannot wait. */
-function isSudden({ choice }: Option<OrderPlan>, { state, getOutlook }: TraderView): boolean {
+function isSudden({ choice }: Option<OrderPlan>, { state, trader, getOutlook }: TraderView): boolean {
   const { assetId, action } = getSubject(choice)
   const def = getMarket(state).byId.get(assetId)
   const move = def ? getOutlook(def).sudden : 0
-  return (action === 'buy' ? move : -move) > SUDDEN_MOVE
+  return (action === 'buy' ? move : -move) > getSuddenMove(trader)
 }
 
 /** Lets a trader pick one of these orders and carries it out, unless the risk officer refuses. */
@@ -562,7 +568,7 @@ function choose(
 ): { state: GameState; isPlaced: boolean } {
   if (options.length === 0) return { state, isPlaced: false }
   const { trader, account } = view
-  const { rngState, picked } = decide(state.rngState, options, getOwnSkill(trader))
+  const { rngState, picked } = decide(state.rngState, options, getOwnSkill(trader), getNature(trader))
   const next = { ...state, rngState }
   if (!picked) return { state: next, isPlaced: false }
   const plan = options.find(({ choice }) => choice === picked.choice)

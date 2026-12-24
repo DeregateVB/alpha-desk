@@ -839,7 +839,10 @@ Peter's rule: every person has a page with all stats, what each one really does,
 - `runDesk` lets a trader pick the one thing that looks best, study it (`DeskLook` in `looks.ts`), and only then decide with fresh numbers whether they really do it. Traders buy with the account's cash.
 - Peter's rule: about a trade a minute, held for minutes. A look takes `LOOK_DAYS`, by `LOOK_PATIENCE`, and less while much of the budget is idle, so that a new firm gets going. The card says what they think about.
 - What cannot wait goes past the look: news marked `isSudden` in `SIGNALS` that moves more than `SUDDEN_MOVE`, investors who leave, the risk officer and rules of the house.
-- `startLook` is the only place that knows how long someone takes. A type or a perk that is faster or more patient would be a key in `PersonModifiers` that it reads. Holding on for longer would be a leaning or a value on the options of `findSales`.
+- `startLook` is the only place that knows how long someone takes. `lookMult` makes a type or a perk faster or more patient.
+- `nature` of an archetype is a perk that everyone of this type has (`getPerks`), so a new type is only data: modifiers, an ability and leanings. A type needs something that no other can do and a clear weakness, otherwise make it a trait. The day trader is the only fast one, by `lookMult`, `onTheWire` (small news at once) and a leaning against holding.
+- Whatever makes someone hold on or let go is a leaning on the options of `findSales`: `hold` for every trade, and `comeback` for one that has lost money, up to `COMEBACK_LOSS`. Perks bring them with `leanings`, `getNature` adds them up, and the story of a trade says when they decided it.
+- The `trader-types` scenario checks that a day trader is another way and not a better one. `trader-nature` does it for the perks.
 - These go together, because a trader who trades less has fewer chances: `MEAN_REVERSION_PER_YEAR` and `DESK_HORIZON_DAYS` (how long a chance lasts, which must be several looks), `EVENT_REACH_MOVE`, `POSITION_SHARE`, `ORDER_SLIP`, and `bookLimit`, which replaces speed with larger sums.
 - Signals say what is true, `ORDER_SOURCES` lists what a trader could do, `decide` picks, and `placeOrder` carries it out with `buyAsset` and `sellLot`.
 - A trader only buys what is on their watchlist (`getWatchlist`, about `WATCHLIST_SIZE` assets). An industry fits, the whole market does not. Without it, every new stock would make strong traders richer. It changes bit by bit, and nothing about it is saved. More of it for a skill or a level would be a key in `PersonModifiers`.
@@ -1063,6 +1066,8 @@ Peter's rule: everything gets a hint on hover and a page in the wiki that also t
 **Personal item.** Append to `PERSONAL_ITEMS` in `src/data/items.ts`, with a `rarity` and a downside. For something new to count, add an id to `FeatId` and an entry to `FEATS`. An item can be deleted at any time.
 
 **Special ability.** Add its word to `AbilityId` and an entry to `ABILITIES`, put it on an item, trait or skill step, and ask `hasAbility` in the one place that carries it out. **Tier of rarity.** Add its word to `Rarity`, an entry to `RARITIES` and a colour.
+
+**Type of trader.** Append to `TRADER_ARCHETYPES` in `src/data/traders.ts` with its `nature`, and to the `trader-types` scenario. Never rename or delete a shipped id.
 
 **Born trait.** Append to `TRAITS` in `src/data/traits.ts`. A trait can be deleted at any time.
 

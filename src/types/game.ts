@@ -1,5 +1,6 @@
 import type { WorldId } from '../data/tabs'
 import type { Leanings } from '../engine/decision'
+import type { LeaningId, Leanings } from '../engine/decision'
 /** Core domain types. Pure types only: no values, no logic. */
 
 export type AssetId = string
@@ -1253,6 +1254,8 @@ export interface StaffArchetype {
   isFirstJob?: true
   /** Traders only: money that a good one handles well at level 1. Skill and level count on top. */
   bookLimit?: number
+  /** What makes this type work in another way than the others. It counts like a perk that nobody can lose. */
+  nature?: Pick<Perk, 'modifiers' | 'leanings' | 'ability'>
 }
 
 export interface StaffCandidate {
@@ -1314,6 +1317,8 @@ export interface PersonModifiers {
   cleaningMult: number
   /** What a trader loses by clumsy orders. */
   slipMult: number
+  /** How long a trader studies something before the order. */
+  lookMult: number
   /** How well an analyst hears and judges news. */
   newsMult: number
   /** How well an analyst judges unknown companies. */
@@ -1369,7 +1374,8 @@ export interface FactoryModifiers {
 
 export interface Perk {
   id: string
-  kind: 'skill' | 'line' | 'item' | 'trait'
+  /** `type` is what everyone of an archetype has. */
+  kind: 'skill' | 'line' | 'item' | 'trait' | 'type'
   name: string
   description: string
   modifiers: Partial<PersonModifiers>
@@ -1381,6 +1387,8 @@ export interface Perk {
   companyModifiers?: Partial<CompanyModifiers>
   /** Something that others cannot do at all. See `src/data/abilities.ts`. */
   ability?: AbilityId
+  /** What it draws the person to, whatever it is worth. */
+  leanings?: Leanings
 }
 
 /** `src/data/abilities.ts` says what each one is. */
@@ -1425,7 +1433,7 @@ export interface StaffTask {
   isCovered?: boolean
 }
 
-export type AbilityId = 'secondOrder' | 'helpingHands'
+export type AbilityId = 'secondOrder' | 'onTheWire' | 'helpingHands'
 
 /** From the usual to the rarest. `src/data/rarities.ts` says what each means. */
 export type Rarity = 'common' | 'uncommon' | 'rare' | 'epic' | 'legendary' | 'mythical'
@@ -1779,6 +1787,8 @@ export interface TradeThought {
   /** The part of that which a trap made them believe, and which one. 0 without. */
   tempted: number
   trap: string | null
+  /** What decided it if it was their nature and not what they expected. */
+  nature?: LeaningId
 }
 
 /**

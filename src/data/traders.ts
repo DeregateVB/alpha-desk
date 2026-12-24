@@ -42,6 +42,20 @@ export const TRADER_ARCHETYPES: readonly StaffArchetype[] = [
     primarySkill: 'quant',
     bookLimit: 96_000,
   },
+  {
+    id: 'day-trader',
+    role: 'trader',
+    name: 'Day Trader',
+    description: 'Hops on every story and is out again before others have read it. Great with skill, a money burner without.',
+    spriteId: 'staff-junior-trader',
+    primarySkill: 'execution',
+    bookLimit: 48_000,
+    nature: {
+      modifiers: { lookMult: 0.15, outputMult: 0.88, slipMult: 2, positionShareMult: 0.6, burnoutRateMult: 1.4 },
+      leanings: { hold: -0.4 },
+      ability: 'onTheWire',
+    },
+  },
 ]
 
 /**
@@ -132,5 +146,16 @@ export const TRADER_CANDIDATES: readonly StaffCandidate[] = [
     salaryPerMinute: 75,
     potential: { limit: 91, guessAt: 0.6 },
     traits: ['sceptic'],
+  },
+  {
+    id: 'trader-kai-lindqvist',
+    role: 'trader',
+    archetypeId: 'day-trader',
+    name: 'Kai Lindqvist',
+    skills: { execution: 62, macroSense: 34, riskControl: 28, quant: 40 },
+    hireCost: 3_200,
+    salaryPerMinute: 24,
+    potential: { limit: 82, guessAt: 0.6 },
+    traits: ['night-owl'],
   },
 ]

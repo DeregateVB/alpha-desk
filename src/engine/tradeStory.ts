@@ -1,4 +1,5 @@
 import { DESK_HORIZON_DAYS, DESK_HURDLE } from '../data/config'
+import { LEANING_WORDS } from '../data/wishes'
 import type { DeskPosition, DeskTrade, TradeThought } from '../types/game'
 import { HYPE, RUMOUR } from './desk'
 import { getMoveLabel } from './moves'
@@ -59,10 +60,13 @@ function tell(thought: TradeThought, side: Side, isOver: boolean): StoryLine[] {
   const isTrapped = trap && Math.abs(thought.tempted) >= MIN_SHOWN && (isOver || thought.trap !== RUMOUR)
   const isOff = Math.abs(thought.believed - thought.expected) >= JUDGED_RIGHT
   const isTooLittle = side === 'sell' && thought.believed >= 0
+  // Only sales lean one way, and always away from keeping it.
+  const nature = thought.nature && LEANING_WORDS[thought.nature].less.reason
   return [
     { label: 'Spoke for it', parts: saw.length > 0 ? saw : [{ text: isOver ? 'Nothing' : 'Little that anyone could see', change: null }] },
     { label: 'Spoke against it', parts: against },
     { label: 'Fell for', parts: isTrapped ? [{ text: trap, change: thought.tempted }] : [] },
+    { label: 'What decided it', parts: nature ? [{ text: nature, change: null }] : [] },
     { label: 'Expected', parts: [{ text: isTooLittle ? 'Too little to keep it' : '', change: thought.believed }] },
     {
       label: 'Really likely then',

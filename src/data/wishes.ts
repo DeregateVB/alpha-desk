@@ -51,6 +51,14 @@ export const LEANING_WORDS: Readonly<
     more: { trait: 'Likes to hire expensive people', reason: 'Good people have their price' },
     less: { trait: 'Hates to pay high wages', reason: 'I do not pay more than I must' },
   },
+  hold: {
+    more: { trait: 'Waits for the right moment', reason: 'I was in no hurry' },
+    less: { trait: 'Never holds anything for long', reason: 'Took what was there and moved on' },
+  },
+  comeback: {
+    more: { trait: 'Holds on to what has fallen', reason: 'It has to come back' },
+    less: { trait: 'Sells as soon as something falls', reason: 'Could not watch it fall any longer' },
+  },
   growth: {
     more: { trait: 'Loves to build', reason: 'I want this region to be the largest' },
     less: { trait: 'Grows with care', reason: 'One step at a time' },

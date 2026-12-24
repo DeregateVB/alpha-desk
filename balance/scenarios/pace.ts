@@ -12,9 +12,9 @@ import type { Measure, Scenario, Variant } from '../types'
 const MINUTE = 60 * TICKS_PER_SECOND
 const minutesSince = (start: GameState, state: GameState) => (state.tick - start.tick) / MINUTE
 const number = (value: number) => value.toFixed(value < 10 ? 1 : 0)
-const seconds = (value: number) => (value < 120 ? `${Math.round(value)} s` : `${number(value / 60)} min`)
+export const seconds = (value: number) => (value < 120 ? `${Math.round(value)} s` : `${number(value / 60)} min`)
 
-const createTrades = (id: string, label: string, minutes = Infinity): Measure => ({
+export const createTrades = (id: string, label: string, minutes = Infinity): Measure => ({
   id,
   label,
   format: number,
@@ -31,7 +31,7 @@ const createTrades = (id: string, label: string, minutes = Infinity): Measure =>
 })
 
 /** Follows how long trades were open. */
-const createHeld = (id: string, label: string, format: Measure['format'], read: (held: number[]) => number): Measure => ({
+export const createHeld = (id: string, label: string, format: Measure['format'], read: (held: number[]) => number): Measure => ({
   id,
   label,
   format,
@@ -85,7 +85,7 @@ const createFall = (id: string, label: string, read: (falls: number[]) => number
   },
 })
 
-const middle = (sorted: number[]) => sorted[Math.floor(sorted.length / 2)] ?? 0
+export const middle = (sorted: number[]) => sorted[Math.floor(sorted.length / 2)] ?? 0
 
 const createTrader = (skill: number): Variant => ({
   id: `trader-${skill}`,

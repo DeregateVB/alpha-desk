@@ -12,6 +12,10 @@ export const ABILITIES: Readonly<Record<AbilityId, { name: string; description: 
     name: 'Second line',
     description: 'Studies two things at once, so they decide twice as fast.',
   },
+  onTheWire: {
+    name: 'On the wire',
+    description: 'Reads the news every second, and trades on small stories that others think about first.',
+  },
   helpingHands: {
     name: 'Helping hands',
     description: 'When a job in the plant is empty, the best person of the team steps in.',

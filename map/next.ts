@@ -22,8 +22,6 @@ export const NEXT_STEPS: readonly NextStep[] = [
     title: 'Traders with a style of their own',
     goal: 'Everyone trades in their own way, and you can see why.',
     points: [
-      { no: '3.1.20', todo: 'The day trader first, as the only fast one.' },
-      { no: '3.2.10', todo: 'Along with it, perks for patience and for holding on.' },
       { no: '3.5.7', todo: 'Items that suit a type of trader.' },
       { no: '3.5.8', todo: 'Items from achievements.' },
       { no: '3.5.9', todo: 'Hidden achievements with a unique item for one person.' },
