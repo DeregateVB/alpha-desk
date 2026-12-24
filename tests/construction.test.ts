@@ -135,7 +135,13 @@ describe('building in sections', () => {
     const { id } = main(state)
     const account = state.accounts[id]!
     const rich = { ...state, accounts: { ...state.accounts, [id]: { ...account, cash: 1e9 } } }
-    return runDays(unwrap(applyForPermit(rich, 'hall')), 400)
+    let ready = runDays(unwrap(applyForPermit(rich, 'hall')), 400)
+    // A shortage would make the work longer, and which one there is by now is luck.
+    for (const { goodId } of BUILDING_MATERIALS) {
+      const buyers = ready.goods[goodId]?.buyers
+      if (buyers) ready = withGood(ready, goodId, { buyers: { ...buyers, shortage: 0 } })
+    }
+    return ready
   }
   const site = (state: GameState) => main(state).factory.sites[0]!
   const cash = (state: GameState) => state.accounts[main(state).id]!.cash
