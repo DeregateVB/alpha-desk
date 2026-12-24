@@ -1,5 +1,4 @@
 import type { WorldId } from '../data/tabs'
-import type { Leanings } from '../engine/decision'
 import type { LeaningId, Leanings } from '../engine/decision'
 /** Core domain types. Pure types only: no values, no logic. */
 
