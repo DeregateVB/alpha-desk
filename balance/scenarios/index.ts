@@ -36,6 +36,8 @@ import { officeTiers } from './offices'
 import { officeTrees } from './officeTrees'
 import { officeManager, riskSeat } from './officeSeats'
 import { pace } from './pace'
+import { traderTypes } from './traderTypes'
+import { traderNature } from './traderNature'
 import { ownStock } from './ownStock'
 import { personalItems } from './personalItems'
 import { leaderWishes } from './leaderWishes'
@@ -98,6 +100,8 @@ export const SCENARIOS: readonly Scenario[] = [
   takeovers,
   minesScenario,
   pace,
+  traderTypes,
+  traderNature,
   ownStock,
   industries,
   focus,

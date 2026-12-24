@@ -8,8 +8,9 @@ const sources = import.meta.glob<string>(
   { query: '?raw', import: 'default', eager: true },
 )
 
+/** A day trader is a job and no date. */
 const CALENDAR =
-  /(\/ ?|\b(per|a|every|this|last) )(year|month|week|quarter|day)\b(?!\.\w)|\b(market|\d+|\}) days?\b|\d-day\b|\bdays (ago|left)\b|\b(yearly|monthly|weekly|daily|today|tomorrow|yesterday)\b/i
+  /(\/ ?|\b(per|a|every|this|last) )(year|month|week|quarter|day(?! traders?\b))\b(?!\.\w)|\b(market|\d+|\}) days?\b|\d-day\b|\bdays (ago|left)\b|\b(yearly|monthly|weekly|daily|today|tomorrow|yesterday)\b/i
 
 const withoutComments = (code: string) => code.replace(/\/\*[\s\S]*?\*\/|(^|\s)\/\/.*$/gm, '')
 

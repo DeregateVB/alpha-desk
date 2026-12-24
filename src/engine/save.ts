@@ -37,7 +37,7 @@ import { KEY_POSTS, KEY_POSTS_BY_ID } from '../data/keyPeople'
 import { MANAGEMENT_POSTS } from '../data/management'
 import { MINES_BY_ID } from '../data/mines'
 import { REGIONS, REGIONS_BY_ID } from '../data/regions'
-import { WISHES_BY_ID } from '../data/wishes'
+import { LEANING_WORDS, WISHES_BY_ID } from '../data/wishes'
 import { SITE_TIERS_BY_ID } from '../data/sites'
 import { SITE_UPGRADES_BY_ID } from '../data/siteUpgrades'
 import { ARCHETYPES_BY_ID, CANDIDATES_BY_ID } from '../data/staff'
@@ -528,7 +528,7 @@ function hydrateInfluence(raw: unknown, staff: readonly StaffMember[]): Influenc
 
 /** Null if it is not complete, because half a thought would tell something wrong. */
 function hydrateThought(raw: unknown): TradeThought | null {
-  const { price, signals, expected, believed, tempted, trap } = toRecord(raw)
+  const { price, signals, expected, believed, tempted, trap, nature } = toRecord(raw)
   const numbers = [price, expected, believed, tempted].map((value) => toNumber(value, NaN))
   const [at, truth, guess, fooled] = numbers
   if (at === undefined || truth === undefined || guess === undefined || fooled === undefined) return null
@@ -543,6 +543,7 @@ function hydrateThought(raw: unknown): TradeThought | null {
     believed: guess,
     tempted: fooled,
     trap: typeof trap === 'string' ? trap : null,
+    ...(typeof nature === 'string' && nature in LEANING_WORDS && { nature: nature as keyof typeof LEANING_WORDS }),
   }
 }
 

@@ -27,6 +27,9 @@ export const CANDIDATES_BY_ID: ReadonlyMap<string, StaffCandidate> = new Map(
   STAFF_CANDIDATES.map((candidate) => [candidate.id, candidate]),
 )
 
+/** The perk that everyone of a type has, such as the pace of a day trader. */
+export const getNatureId = (archetypeId: string): string => `type:${archetypeId}`
+
 export const ARCHETYPES_BY_ID: ReadonlyMap<string, StaffArchetype> = new Map(
   [...TRADER_ARCHETYPES, ...ANALYST_ARCHETYPES, ...OFFICER_ARCHETYPES].map((archetype) => [
     archetype.id,

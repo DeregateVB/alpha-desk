@@ -1,7 +1,9 @@
 import { TEACHING_EFFORT } from '../data/config'
 import { PERKS_BY_ID } from '../data/perks'
+import { getNatureId } from '../data/staff'
 import type { FeatureId } from '../data/features'
 import type { GameModifiers, Learner, Perk, PersonModifiers, StaffMember } from '../types/game'
+import { addLeanings, type Leanings } from './decision'
 import { stackModifiers } from './stacking'
 import { isFeatureOn, isOn } from './switches'
 
@@ -20,6 +22,7 @@ export const BASE_PERSON_MODIFIERS: Readonly<PersonModifiers> = {
   stopDaysMult: 1,
   cleaningMult: 1,
   slipMult: 1,
+  lookMult: 1,
   newsMult: 1,
   scoutMult: 1,
   momentMult: 1,
@@ -36,22 +39,25 @@ const PERK_FEATURES: Readonly<Record<Perk['kind'], FeatureId>> = {
   line: 'skillLines',
   item: 'items',
   trait: 'traits',
+  type: 'staffNatures',
 }
 
+type PerkOwner = Pick<Learner, 'traits' | 'perks'> & Partial<Pick<StaffMember, 'archetypeId'>>
+
 /**
- * Everything that changes how a person works: what they were born with, and what they
+ * Everything that changes how a person works: the nature of their type, what they were born with, and what they
  * got since then. Every pipeline asks this, so nobody else needs to know where a perk is
  * from.
  */
-export const getPerks = ({ traits = [], perks }: Pick<Learner, 'traits' | 'perks'>): Perk[] =>
-  [...traits, ...perks].flatMap((id) => {
+export const getPerks = ({ traits = [], perks, archetypeId }: PerkOwner): Perk[] =>
+  [...(archetypeId === undefined ? [] : [getNatureId(archetypeId)]), ...traits, ...perks].flatMap((id) => {
     const perk = PERKS_BY_ID.get(id)
     return perk && isOn('perk', id) && isFeatureOn(PERK_FEATURES[perk.kind]) ? perk : []
   })
 
 /** The only place where personal bonuses are combined. */
 export function getPersonModifiers(
-  member: Pick<Learner, 'traits' | 'perks'> & Partial<Pick<StaffMember, 'studentId'>>,
+  member: PerkOwner & Partial<Pick<StaffMember, 'studentId'>>,
 ): Readonly<PersonModifiers> {
   const perks = getPerks(member)
   if (perks.length === 0 && !member.studentId) return BASE_PERSON_MODIFIERS
@@ -60,11 +66,15 @@ export function getPersonModifiers(
   return stackModifiers(BASE_PERSON_MODIFIERS, parts)
 }
 
+/** What one person is drawn to by nature. */
+export const getNature = (member: PerkOwner): Leanings =>
+  addLeanings(...getPerks(member).flatMap(({ leanings }) => leanings ?? []))
+
 /** What the perks of one person do for the whole firm. */
 export const getFirmContributions = (member: StaffMember): Partial<GameModifiers>[] =>
   getPerks(member).flatMap(({ firmModifiers }) => firmModifiers ?? [])
 
 export const getSalary = (
-  member: Pick<Learner, 'traits' | 'perks'> & Pick<StaffMember, 'salaryPerMinute'>,
+  member: PerkOwner & Pick<StaffMember, 'salaryPerMinute'>,
 ): number =>
   member.salaryPerMinute * getPersonModifiers(member).salaryMult

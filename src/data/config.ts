@@ -204,6 +204,10 @@ export const LOOK_AGAIN_DAYS = lasts('short', 0.3)
 /** How often traders check for news that cannot wait, and how large the move has to be. */
 export const SUDDEN_CHECK_DAYS = lasts('moment')
 export const SUDDEN_MOVE = 0.08
+/** For a day trader, who does not want to miss anything. */
+export const SMALL_SUDDEN_MOVE = 0.02
+/** A trade that has lost this much is all that `comeback` is about. Half of it counts half. */
+export const COMEBACK_LOSS = 0.05
 export const DESK_LOG_LENGTH = 40
 /** Market days for which the line about what just happened shows the same thing. */
 export const HAPPENING_DAYS = 6

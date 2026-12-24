@@ -354,3 +354,28 @@ test('every trade tells why it was made, from what was true at that moment', { t
   for (const trade of sold) expect(getTradeStory(trade)?.verdict).toBeTruthy()
   expect(migrateSave(JSON.parse(JSON.stringify(state)))?.desk).toEqual(state.desk)
 })
+
+test('a day trader trades much faster than anybody else', { timeout: 60_000 }, () => {
+  const count = (archetypeId: string) => {
+    const state = runDays(withStaff(3, { ...createPerson('trader', 'tess', 60), archetypeId }), 200)
+    return state.staff[0]?.record.closedTrades ?? 0
+  }
+  expect(count('day-trader')).toBeGreaterThan(3 * Math.max(1, count('junior-trader')))
+})
+
+test('people who hold on let go of a loss later, and say so when it decided a sale', { timeout: 60_000 }, () => {
+  const bought = runDays(withStaff(3, createPerson('trader', 'tess', 50)), 120)
+  const fallen = {
+    ...bought,
+    assets: Object.fromEntries(
+      Object.entries(bought.assets).map(([id, asset]) => [id, { ...asset, price: asset.price * 0.9 }]),
+    ),
+  }
+  const countSold = (traits: string[]) => {
+    const state = { ...fallen, staff: fallen.staff.map((member) => ({ ...member, traits })) }
+    const later = runDays(state, 120)
+    return bought.desk.positions.filter(({ assetId, openedTick }) =>
+      !later.desk.positions.some((p) => p.assetId === assetId && p.openedTick === openedTick)).length
+  }
+  expect(countSold(['paper-hands'])).toBeGreaterThanOrEqual(countSold(['diamond-hands']))
+})

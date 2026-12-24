@@ -34,7 +34,7 @@ export const PEOPLE_POINTS: readonly MapPoint[] = [
   { no: '3.1.17', name: 'Permit expert', is: 'idea', text: 'Permits arrive sooner.' },
   { no: '3.1.18', name: 'Personal assistant', is: 'idea', text: 'Handles small decisions and leaves only the important ones to you.' },
   { no: '3.1.19', name: 'Types of traders', is: 'planned', wish: true, text: 'Each type trades in its own way, with other skills, strengths and weaknesses. A patient investor holds for a long time, and most trade slowly and with care.' },
-  { no: '3.1.20', name: 'Day trader', is: 'planned', wish: true, text: 'The one type that trades very fast and jumps on every signal. Everyone else is slower.' },
+  { no: '3.1.20', topic: 'traderTypes', is: 'game', wish: true, feature: 'staffNatures' },
   { no: '3.1.21', name: 'Gambler', is: 'planned', wish: true, text: 'Trades puts and calls. Needs options with real calculations in the game first (1.3.13).' },
 
   { no: '3.2', topic: 'recruits', is: 'game', wish: true, feature: 'recruits' },
@@ -54,7 +54,7 @@ export const PEOPLE_POINTS: readonly MapPoint[] = [
       fix: 'Say once whom you look for, such as a trader with a rare perk. HR tells you when such a person shows up.',
     },
   },
-  { no: '3.2.10', name: 'Perks for patience', is: 'planned', wish: true, text: 'Someone patient waits longer for the right moment. Someone with diamond hands holds on even while a price falls, and hopes that it comes back.' },
+  { no: '3.2.10', name: 'Perks for patience', is: 'game', wish: true, text: 'Someone patient waits longer for the right moment. Someone with diamond hands holds on even while a price falls, and hopes that it comes back.' },
 
   { no: '3.3', topic: 'skill', is: 'game', wish: true },
   { no: '3.3.1', topic: 'level', is: 'game', wish: true },

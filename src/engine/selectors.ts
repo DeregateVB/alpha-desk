@@ -1093,6 +1093,7 @@ const PERSON_BONUS_LABELS: Readonly<Record<keyof PersonModifiers, string>> = {
   stopDaysMult: 'Length of a stop',
   cleaningMult: 'Work per cleaner',
   slipMult: 'Lost by clumsy orders',
+  lookMult: 'Time to study a trade',
   newsMult: 'Sense for news',
   scoutMult: 'Eye for hidden gems',
   momentMult: 'Special moments',
