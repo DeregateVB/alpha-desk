@@ -52,6 +52,7 @@ Engine functions are pure: they return a new state and never mutate the one they
 |---|---|
 | `src/types/` | Types only |
 | `src/data/` | Registries and tuning constants |
+| `src/data/pace.ts` | How long things take in the whole game. See "Pace" |
 | `src/engine/tick.ts` | Runs the stages in order |
 | `src/engine/market.ts`, `dividends.ts`, `staff.ts`, `upkeep.ts` | Working stages |
 | `src/engine/realTime.ts` | Turns market time into the real time that the player sees |
@@ -104,6 +105,7 @@ Engine functions are pure: they return a new state and never mutate the one they
 | `src/engine/extraMoney.ts` | What the CEO of a subsidiary does with extra money from its owner |
 | `src/engine/departments.ts`, `departmentStage.ts`, `workforce.ts` | Officers who use a budget, when they decide, and workers as numbers |
 | `src/engine/listings.ts`, `stockMarket.ts` | What can be traded now, and how companies join and leave |
+| `src/engine/fundMembers.ts` | What the funds hold: who fits their rule by now |
 | `src/engine/supply.ts` | How many shares are left to buy, and what scarcity does to the price |
 | `src/engine/quality.ts`, `ownership.ts` | Facts about quality levels, and who owns a company |
 | `src/engine/qualityMarket.ts` | What every line makes, and which levels buyers want |
@@ -160,45 +162,46 @@ Engine functions are pure: they return a new state and never mutate the one they
 `runTick(state, dt)` computes the modifiers once, then runs:
 
 1. `updateMacro`: starts the next market regime when the current one is over
-2. `processEvents`: ends and starts events that are due, and draws new ones once per market day
-3. `followNews`: analysts hear of news and rumours, and old tips turn out true or false, once per market day
-4. `updateProductMarkets`: how many buyers there are for goods with a market of their own, once per market day
-5. `updateGoods`: prices of goods, once per market day
-6. `growCompanies`: companies win and lose customers, and boards pick leaders, once per market day
-7. `planResearch`: companies decide how much research they want, every few weeks
-8. `runDepartments`: officers of companies decide, once per market day
-9. `updateQuality`: what every line makes and who wants it, once per market day
-10. `updateBrands`: levels move toward what companies deserve, and leaders decide about marketing, once per market day
-11. `runMaterials`: permits for mines arrive, contracts end, and mines get emptier, once per market day
-12. `runSubsidiaries`: CEOs run their companies, and owners hear what they earn, once per market day
-13. `runGroupVisits`: heads of subsidiaries help other companies of the group, once per market day
-14. `runFactories`: customers come, permits arrive, lines get finished, and companies with an account are paid their result, once per market day
-15. `runSavings`: what the player saves for leaves the list once it is done, and what they ticked is bought, once per market day
-16. `runBigOrders`: plants work on their big orders, and managers look for new ones, once per market day
-17. `findTalents`: training officers may find a talent among the workers, once per market day
-18. `runRegions`: leaders of regions trust the player more or less, once per market day, and now and then hire for vacant jobs and order lines and buildings
-19. `processBankruptcies`: closes companies that lost money for too long, once per market day
-20. `processFoundings`: new companies start, and good ones go public, once per market day
-21. `updateStakes`: stakes follow companies that went public or closed, once per market day
-22. `runScouting`: analysts bring companies that nobody knows, once per market day
-23. `publishReports`: companies whose turn it is report to investors, once per market day
-24. `updateMarket`: stock prices, then ETF prices from their constituents
-25. `processDividends`: builds up dividends, then pays cash or buys more of the same shares
-26. `runHousekeeping`: cleaners come and go, and the office gets cleaner or dirtier, once per market day
-27. `runSeating`: the office manager decides who sits together, once per market day
-28. `chooseFocus`: traders and analysts pick what they work on, once per market day
-29. `updateKnowledge`: traders and analysts learn about the industry they work in, once per market day
-30. `processStaff`: XP, levels, skill plans, burnout and morale, lessons and good days, then risk officers and at most one trade per trader per market day
-31. `awardItems`: counts what people went through, and hands out personal items, once per market day
-32. `updateRecruits`: recruits leave and arrive, once per market day
-33. `updateInsight`: people at work show more of themselves, and HR talks to someone, once per market day
-34. `runAutomation`: checks the rules by priority and places their orders
-35. `processUpkeep`: each account pays its salaries, rent, cleaners and gear upkeep from built-up dividends, then cash, then `upkeep.unpaid`
-36. `runFund`: the hedge fund pays fees and investors who leave, once per market day, and reports each quarter
-37. `runClients`: jobs for clients end, and clients come and go, once per market day
-38. `followPath`: notes which milestones and stages the firm has reached, once per market day
-39. `repayRescue`: a recovered firm pays back its rescue loan, once per market day
-40. `trackPace`: remembers what each person earns lately, for AFK mode, once per market day
+1. `processEvents`: ends and starts events that are due, and draws new ones once per market day
+1. `followNews`: analysts hear of news and rumours, and old tips turn out true or false, once per market day
+1. `updateProductMarkets`: how many buyers there are for goods with a market of their own, once per market day
+1. `updateGoods`: prices of goods, once per market day
+1. `growCompanies`: companies win and lose customers, and boards pick leaders, once per market day
+1. `planResearch`: companies decide how much research they want, every few weeks
+1. `runDepartments`: officers of companies decide, once per market day
+1. `updateQuality`: what every line makes and who wants it, once per market day
+1. `updateBrands`: levels move toward what companies deserve, and leaders decide about marketing, once per market day
+1. `runMaterials`: permits for mines arrive, contracts end and new ones get signed, and mines get emptier, once per market day
+1. `runSubsidiaries`: CEOs run their companies, and owners hear what they earn, once per market day
+1. `runGroupVisits`: heads of subsidiaries help other companies of the group, once per market day
+1. `runFactories`: customers come, permits arrive, lines get finished, and companies with an account are paid their result, once per market day
+1. `runSavings`: what the player saves for leaves the list once it is done, and what they ticked is bought, once per market day
+1. `runBigOrders`: plants work on their big orders, and managers look for new ones, once per market day
+1. `findTalents`: training officers may find a talent among the workers, once per market day
+1. `runRegions`: leaders of regions trust the player more or less, once per market day, and now and then hire for vacant jobs and order lines and buildings
+1. `processBankruptcies`: closes companies that lost money for too long, once per market day
+1. `processFoundings`: new companies start, and good ones go public, once per market day
+1. `updateStakes`: stakes follow companies that went public or closed, once per market day
+1. `runScouting`: analysts bring companies that nobody knows, once per market day
+1. `publishReports`: companies whose turn it is report to investors, once per market day
+1. `reviewFunds`: funds look which stocks fit their rule by now, every few weeks
+1. `updateMarket`: stock prices, then ETF prices from their constituents
+1. `processDividends`: builds up dividends, then pays cash or buys more of the same shares
+1. `runHousekeeping`: cleaners come and go, and the office gets cleaner or dirtier, once per market day
+1. `runSeating`: the office manager decides who sits together, once per market day
+1. `chooseFocus`: traders and analysts pick what they work on, once per market day
+1. `updateKnowledge`: traders and analysts learn about the industry they work in, once per market day
+1. `processStaff`: XP, levels, skill plans, burnout and morale, lessons and good days, then risk officers and at most one trade per trader per market day
+1. `awardItems`: counts what people went through, and hands out personal items, once per market day
+1. `updateRecruits`: recruits leave and arrive, once per market day
+1. `updateInsight`: people at work show more of themselves, and HR talks to someone, once per market day
+1. `runAutomation`: checks the rules by priority and places their orders
+1. `processUpkeep`: each account pays its salaries, rent, cleaners and gear upkeep from built-up dividends, then cash, then `upkeep.unpaid`
+1. `runFund`: the hedge fund pays fees and investors who leave, once per market day, and reports each quarter
+1. `runClients`: jobs for clients end, and clients come and go, once per market day
+1. `followPath`: notes which milestones and stages the firm has reached, once per market day
+1. `repayRescue`: a recovered firm pays back its rescue loan, once per market day
+1. `trackPace`: remembers what each person earns lately, for AFK mode, once per market day
 
 In AFK mode `runAfkTick` runs instead of all of these.
 
@@ -218,6 +221,16 @@ In AFK mode `runAfkTick` runs instead of all of these.
 - P/E stays the usual number, because players know it from real markets.
 - Rules keep market days in the save, and the fields show them as seconds. That only works while a market day is one second.
 - `tests/realTime.test.ts` looks for calendar words in the code of the game.
+
+## Pace
+
+Peter's rule: the whole game has one rhythm, and a new feature must not mean tuning the numbers again.
+
+- `PACE` in `src/data/pace.ts` has five steps, from a moment of seconds to many hours of play, each about ten times the one before. It knows no part of the game.
+- Whatever takes time or comes now and then picks a step: `lasts('short')` for market days, `lastsTicks` for ticks, and `timesPerYear('medium')` for how often something comes. The second argument is a part or several of it, within `PACE_RANGE`. Never write your own seconds, days or times per year.
+- Ask first who has to do something. What the player should see coming or answer is never shorter than `medium`, and the larger an event, the longer it takes to build up and to fade.
+- `tests/pace.test.ts` fails for a new time that picks no step. Its list `NOT_MOVED` holds the ones from before, which move over one part of the game at a time. Rates such as wages and growth stay per year, because they are amounts and not times.
+- The `pace` scenario shows how it feels in real time: trades per minute, how long shares are held, news per minute and the worst half minute of a stock.
 
 ## Worlds and tabs
 
@@ -481,7 +494,10 @@ Every company runs on the same model: the player's own, a subsidiary, a supplier
 
 - `goPublic` lists an existing company. `delist` takes a stock off the market for a payout per share, and the company goes on. `closeCompany` ends it, and its shares are worth nothing.
 - A system that holds or watches a stock needs one entry in `LEAVING_STEPS`. Nothing else knows about it.
-- A fund loses what its shares lost, then buys the next largest stock, from the same sector if it can. Its price does not jump from the swap.
+- A fund loses what its shares lost, then buys what else fits its `rule`. One without a rule buys the next largest stock, from the same sector if it can. Its price does not jump from the swap.
+- A rule such as "an industry" or "the 30 largest" says what a fund holds, each stock by the size of its company. `reviewFunds` looks every `FUND_REVIEW_DAYS` who fits by now, so new companies get in, also the player's, and nobody is preferred. The weights stay right by themselves until someone joins or leaves.
+- The `funds` scenario checks that good traders beat every fund.
+- Not built yet: funds whose buying moves a price (a force), news that the own company got into a fund, inverse funds of an industry, and a limit for the largest stock in a fund.
 - `goPublic` moves no money. The caller does, as `listOwnCompany` shows. `floatShare` is the part of the shares that can be traded, and all of them if it is missing.
 - `processFoundings` calls `goPublic` for a background company that is large and sound.
 - The player's main company never closes by itself.
@@ -962,7 +978,7 @@ Peter's rule: everything gets a hint on hover and a page in the wiki that also t
 
 **Stock.** Append one line to `LISTED_STOCKS` in `src/data/stocks.ts`. It needs a sector from `SECTORS` and a `product` from `GOODS`. The logo comes from the sector until `public/sprites/assets/<id>.png` exists. Keep small, wild and calm ones in every sector, and raise `COMPANY_ROOM` and `LISTING_ROOM` with many new ones. Older saves get it on load, with buyers of its own (`bringBuyers`).
 
-**Fund.** Append to `ASSETS` in `src/data/assets.ts` and add its sprite. Set `kind: 'etf'` and `constituents` with weights that sum to 1 and refer to stocks only, not other ETFs. `inverse: true` makes it rise when they fall. `dividendYieldAnnual` is before the expense ratio. Existing saves pick the asset up on load. Never rename or delete a shipped id, because players would lose that holding.
+**Fund.** Append a line with its `rule` to `FUND_LISTINGS` in `src/data/funds.ts`. For a new kind of rule, extend `FundRule` and `chooseMembers`. A new sector gets its fund by itself. Only a fund that always holds the same stocks goes in `ETFS` in `src/data/assets.ts`, with its sprite and `constituents` with weights that sum to 1 and refer to stocks only, not other ETFs. There, `inverse: true` makes it rise when they fall. `dividendYieldAnnual` is before the expense ratio. Nobody buys a fund whose switch `fund:<id>` is off. Existing saves pick the asset up on load. Never rename or delete a shipped id, because players would lose that holding.
 
 **Facts about what a company makes.** `getMainGood`, `getSector` and `getGoodName` in `goods.ts` are the only answers. Never sort the lines or look the industry up yourself.
 

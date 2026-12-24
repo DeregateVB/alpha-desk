@@ -1,5 +1,6 @@
-import { ETFS } from '../src/data/assets'
 import { GOODS } from '../src/data/goods'
+import { formatDays } from '../src/components/format'
+import { lasts, PACE, type PaceStep } from '../src/data/pace'
 import { RARITIES } from '../src/data/rarities'
 import { SECTORS } from '../src/data/sectors'
 import { SKILL_TREES } from '../src/data/skillTrees'
@@ -15,7 +16,11 @@ export const listStocks = (): TopicEntry[] =>
     return { name: `${id} (${names.length})`, text: names.join(', ') }
   })
 
-export const listFunds = (): TopicEntry[] => ETFS.map(({ name, sector }) => ({ name, text: sector }))
+export const listPace = (): TopicEntry[] =>
+  Object.entries(PACE).map(([step, { name, for: text }]) => ({
+    name: `${name}, about ${formatDays(lasts(step as PaceStep))}`,
+    text,
+  }))
 
 export const listGoods = (): TopicEntry[] => {
   const names = new Map(GOODS.map(({ id, name }) => [id, name]))

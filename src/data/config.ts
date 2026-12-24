@@ -1,12 +1,13 @@
 import type { AssignmentScope, GameSpeed } from '../types/game'
+import { CLOCK } from './pace'
 
 /** Tuning constants. Balance changes belong here, not in engine code. */
 
-// Time. One market day is one real second at 1x.
-export const TICKS_PER_SECOND = 20
+// Time. How long things take is in `pace.ts`.
+export const TICKS_PER_SECOND = CLOCK.ticksPerSecond
 export const TICK_DT = 1 / TICKS_PER_SECOND
-export const TICKS_PER_DAY = 20
-export const DAYS_PER_YEAR = 252
+export const TICKS_PER_DAY = CLOCK.ticksPerDay
+export const DAYS_PER_YEAR = CLOCK.daysPerYear
 export const TICKS_PER_YEAR = TICKS_PER_DAY * DAYS_PER_YEAR
 export const SECONDS_PER_YEAR = TICKS_PER_YEAR / TICKS_PER_SECOND
 export const GAME_SPEEDS: readonly GameSpeed[] = [0, 1]
@@ -46,6 +47,8 @@ export const MEAN_REVERSION_PER_YEAR = 3
 export const PRICE_NOISE = 0.1
 /** Moves are remembered for about this many days, to tell what moved a price. */
 export const PRICE_MOVES_DAYS = 60
+/** How often a fund looks which stocks fit its rule by now. */
+export const FUND_REVIEW_DAYS = 60
 /** Annualised volatility of the moves that all stocks share, at beta 1. */
 export const MARKET_VOLATILITY = 0.12
 export const PRICE_FLOOR_MULT = 0.05

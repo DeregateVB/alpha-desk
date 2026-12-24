@@ -89,7 +89,7 @@ export interface ListingsState {
   added: StockListing[]
   /** Stocks that are gone, with what old news and logs still show. */
   removed: Record<AssetId, { ticker: string; name: string }>
-  /** Funds that had to replace a stock, with everything they hold since. */
+  /** Funds that hold other stocks by now than at the start, with everything they hold since. */
   funds: Record<AssetId, Constituent[]>
 }
 
@@ -99,6 +99,31 @@ export interface EtfDefinition extends AssetBase {
   constituents: readonly Constituent[]
   /** The price moves against the constituents. */
   inverse?: boolean
+  /** What it holds follows from this. Missing: always the same stocks. */
+  rule?: FundRule
+}
+
+/** Which stocks a fund holds. Everything that is given has to fit. */
+export interface FundRule {
+  sector?: string
+  /** 0.03 = stocks that pay at least 3% a year. */
+  minYield?: number
+  /** Only so many of the largest or smallest companies among them. */
+  largest?: number
+  smallest?: number
+}
+
+/** A fund with a rule. `listFund` works out the rest. */
+export interface FundListing {
+  id: AssetId
+  ticker: string
+  name: string
+  /** An industry, or a kind of fund. */
+  sector: string
+  spriteId: string
+  /** Taken from its dividends, per year. */
+  expenseRatio: number
+  rule: FundRule
 }
 
 export type AssetDefinition = StockDefinition | EtfDefinition

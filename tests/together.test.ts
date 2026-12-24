@@ -24,7 +24,6 @@ import { withCash } from '../balance/setups'
 import { RULE_TEMPLATES } from '../src/data/automation'
 import { DAYS_PER_YEAR } from '../src/data/config'
 import { addAutomationRule, foundCompany } from '../src/engine/actions'
-import { ETFS } from '../src/data/assets'
 import { migrateSave } from '../src/engine/save'
 import { createInitialState } from '../src/engine/state'
 import type { GameState } from '../src/types/game'
@@ -70,14 +69,6 @@ function play(state: GameState, days: number): GameState {
 
 const toJson = (state: GameState): GameState => JSON.parse(JSON.stringify(state)) as GameState
 
-/** A load works out the price of funds again, from stocks that moved since the last tick. */
-const withoutFundPrices = (state: GameState): GameState => ({
-  ...state,
-  assets: Object.fromEntries(
-    Object.entries(state.assets).filter(([id]) => !ETFS.some((fund) => fund.id === id)),
-  ),
-})
-
 // What the old save lacks gets its luck from the clock, so the clock stands still here.
 const clock = vi.spyOn(Date, 'now').mockReturnValue(1)
 const oldGame = migrateSave(saveV4)
@@ -107,6 +98,6 @@ describe.each([
   it('is the same after saving and loading', () => {
     const loaded = migrateSave(toJson(end))
     if (!loaded) throw new Error('The save did not load')
-    expect(withoutFundPrices(toJson(loaded))).toEqual(withoutFundPrices(toJson(end)))
+    expect(toJson(loaded)).toEqual(toJson(end))
   })
 })

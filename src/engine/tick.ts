@@ -11,6 +11,7 @@ import { runFactories } from './factoryStage'
 import { runSavings } from './savingsStage'
 import { followPath } from './firmPath'
 import { processFoundings } from './founding'
+import { reviewFunds } from './fundMembers'
 import { runFund } from './fundStage'
 import { growCompanies } from './growth'
 import { updateGoods } from './goodsMarket'
@@ -73,6 +74,7 @@ const STAGES: readonly TickStage[] = [
   updateStakes,
   partOf('hiddenGems', runScouting),
   publishReports,
+  reviewFunds,
   updateMarket,
   processDividends,
   partOf('cleanliness', runHousekeeping),

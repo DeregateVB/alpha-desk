@@ -1,5 +1,6 @@
 import { HISTORY_SPAN, PER_LONG, formatDays, formatPercent } from '../components/format'
 import {
+  FUND_REVIEW_DAYS,
   BASE_FEE_RATE,
   BASE_SLIPPAGE_RATE,
   BOOK_PER_LEVEL,
@@ -13,6 +14,7 @@ import {
   SCARCITY,
   WATCHLIST_SIZE,
 } from '../data/config'
+import { ETFS } from '../data/assets'
 import { SECTORS } from '../data/sectors'
 import { REGIMES } from '../data/regimes'
 import { BOOK_BY_SKILL, EARLY_NEWS_CHANCE, ORDER_SLIP, POSITION_SHARE } from '../data/skillCurves'
@@ -72,7 +74,12 @@ export const TRADING = {
     sums: [
       'Its price follows its stocks, each by its weight. An inverse fund goes the other way.',
       'A small fee is taken from its dividends.',
+      `Most funds have a rule, such as all stocks of an industry. Every ${formatDays(FUND_REVIEW_DAYS)} each fund looks which stocks fit by now. A large company is a large part of it, and your own company gets in like any other.`,
     ],
+    list: {
+      title: 'The funds',
+      entries: () => ETFS.map(({ name, ticker, constituents }) => ({ name: `${name} (${ticker})`, text: `${constituents.length} stocks when a game starts.` })),
+    },
     tab: 'market',
     related: ['dividends', 'regime'],
   },

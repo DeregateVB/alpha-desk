@@ -16,6 +16,7 @@ import { factoryTraits } from './factoryTraits'
 import { factoryTrees } from './factoryTrees'
 import { siteUpgrades } from './siteUpgrades'
 import { focus } from './focus'
+import { funds } from './funds'
 import { hedgeFund } from './hedgeFund'
 import { hiddenGems } from './hiddenGems'
 import { houseRules } from './houseRules'
@@ -34,6 +35,7 @@ import { newsTips } from './newsTips'
 import { officeTiers } from './offices'
 import { officeTrees } from './officeTrees'
 import { officeManager, riskSeat } from './officeSeats'
+import { pace } from './pace'
 import { ownStock } from './ownStock'
 import { personalItems } from './personalItems'
 import { leaderWishes } from './leaderWishes'
@@ -95,10 +97,12 @@ export const SCENARIOS: readonly Scenario[] = [
   extraMoney,
   takeovers,
   minesScenario,
+  pace,
   ownStock,
   industries,
   focus,
   knowledge,
+  funds,
   hedgeFund,
   hiddenGems,
   newsTips,

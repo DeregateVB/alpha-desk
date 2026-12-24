@@ -23,6 +23,7 @@ import { getLastingProfit, getResults } from './company'
 import { settlePositions } from './desk'
 import { getMainGood, getSector } from './goods'
 import { getUsualPriceEarnings } from './investors'
+import { refillFund } from './fundMembers'
 import { record } from './journal'
 import { getMarket } from './listings'
 import { computeEtfPrice } from './market'
@@ -149,7 +150,7 @@ function settleAccount(account: AccountState, assetId: AssetId, payout: number):
   }
 }
 
-/** A fund loses what its shares lost, then fills the gap with the next largest stock. */
+/** A fund loses what its shares lost, then buys what else fits: by its rule, or the next largest stock. */
 const settleFunds: LeavingStep = (state, leaving) => {
   const funds = { ...state.listings.funds }
   const assets = { ...state.assets }
@@ -173,7 +174,7 @@ const settleFunds: LeavingStep = (state, leaving) => {
  */
 function replaceConstituent(
   state: GameState,
-  { constituents }: EtfDefinition,
+  { constituents, rule }: EtfDefinition,
   { assetId: goneId, sector, payout }: Leaving,
 ): Constituent[] {
   const market = getMarket(state)
@@ -194,6 +195,7 @@ function replaceConstituent(
   const left = rest.reduce((sum, { assetId, weight }) => sum + weight * getGrowth(assetId), 0)
   const value = left + gone.weight * (payout / (market.byId.get(goneId)?.basePrice ?? 1))
   if (value <= 0) return rest
+  if (rule) return refillFund(state, rule, value, goneId)
 
   const total = constituents.reduce((sum, { weight }) => sum + weight, 0)
   const share = next ? gone.weight / total : 0
