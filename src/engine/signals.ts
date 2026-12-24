@@ -5,11 +5,13 @@ import {
   PRICE_NOISE,
   TICKS_PER_DAY,
 } from '../data/config'
-import type { AccountId, AssetDefinition, AssetId, GameModifiers, GameState, StockDefinition } from '../types/game'
+import type { AccountId, AssetDefinition, AssetId, GameModifiers, GameState, StaffSkill, StockDefinition } from '../types/game'
 import { FIRM_ID } from './accounts'
 import { getNetYield } from './dividends'
-import { getPendingEventMove } from './events'
-import { getDaysToReport, getExpectedValue, getNextReport } from './investors'
+import { getValueOfProfit } from './company'
+import { getChainMove } from './chains'
+import { getPendingEventMove, getWholeEventMove } from './events'
+import { getDaysToReport, getExpectedValue, getNextReport, getReport } from './investors'
 import { getMarket } from './listings'
 import { getRegime, getRegimeForecast } from './macro'
 import { clampPrice } from './market'
@@ -22,7 +24,7 @@ import { isFeatureOn, onlyOn } from './switches'
  * how far it is still going to move. To let traders react to something new, add
  * a signal. To take one away, delete it: nothing else names them.
  *
- * Signals are the truth. How much of it a person sees is up to `decide`.
+ * Signals are the truth. What a trader makes of it is up to `opinions.ts`.
  */
 export interface Signal {
   /** Also the reason noted on a trade. */
@@ -32,18 +34,32 @@ export interface Signal {
   sellReason: string
   /** Something that just happened, so that a large one cannot wait. */
   isSudden?: boolean
-  /** Nobody can look it up yet, so the player only hears of it after the trade. */
+  /** The skill of a trader that it takes. Without one, it is their usual skill. */
+  skill?: StaffSkill
+  /** How rarely traders think of it, see `Clue`. 1 without a number. */
+  hardness?: number
+  /** What it seems to mean at first. The same as `read` if it is missing. */
+  glance?: SignalReader
+  /** Nobody can look it up yet, so before the end of a trade the player only hears of it as what a trader believes. */
   isSecret?: boolean
   /**
    * Expected return over the next `DESK_HORIZON_DAYS`. 0.05 = 5%. The account only
    * matters for what its own people found out.
    */
-  read: (
-    state: GameState,
-    mods: GameModifiers,
-    accountId: AccountId,
-  ) => (def: AssetDefinition) => number
+  read: SignalReader
 }
+
+type SignalReader = (
+  state: GameState,
+  mods: GameModifiers,
+  accountId: AccountId,
+) => (def: AssetDefinition) => number
+
+/** The signal that takes thinking on. A trader notes what they followed. */
+export const CHAINS = 'chains'
+
+/** Nobody expects more than this from one glance at a company. */
+const GLANCE_LIMIT = 0.5
 
 const HORIZON_YEARS = DESK_HORIZON_DAYS / DAYS_PER_YEAR
 /** Part of a gap to the fair value that closes within `years`. */
@@ -94,6 +110,18 @@ const readValue: Signal['read'] = (state) => {
 }
 
 /**
+ * Cheap for the profit in the last report, as anyone can see. That the customers are
+ * leaving, or that the inputs got dearer since, takes a second thought.
+ */
+const glanceAtValue: Signal['read'] = (state) =>
+  throughStocks(state, (def) => {
+    const price = state.assets[def.id]?.price ?? def.basePrice
+    const simple = clampPrice(def, getValueOfProfit(def, getReport(state, def).profitAnnual))
+    const gap = Math.min(GLANCE_LIMIT, Math.max(-GLANCE_LIMIT, Math.log(simple / price)))
+    return gap * getClosedShare(HORIZON_YEARS)
+  })
+
+/**
  * The next report corrects what investors think. Whoever knows the company well sees
  * it coming, such as growth that is about to end.
  */
@@ -120,20 +148,32 @@ const readMarket: Signal['read'] = (state, mods) => {
   return throughStocks(state, () => move)
 }
 
+/** Good times are here, so they stay. */
+const glanceAtMarket: Signal['read'] = (state) => {
+  const move = (getRegime(state).driftAnnual * getClosedShare(HORIZON_YEARS)) / MEAN_REVERSION_PER_YEAR
+  return throughStocks(state, () => move)
+}
+
 const readNews: Signal['read'] = (state) => throughStocks(state, getPendingEventMove(state))
+
+/** The whole story, although most of it may be in the price already. */
+const glanceAtNews: Signal['read'] = (state) => throughStocks(state, getWholeEventMove(state))
 
 const readTips: Signal['read'] = (state, _mods, accountId) =>
   throughStocks(state, isFeatureOn('newsAnalysts') ? getTippedMove(state, accountId) : () => 0)
 
+const readChains: Signal['read'] = (state) => throughStocks(state, getChainMove(state))
+
 const readIncome: Signal['read'] = (_state, mods) => (def) => getNetYield(def, mods) * HORIZON_YEARS
 
 export const SIGNALS: readonly Signal[] = [
-  { id: 'value', buyReason: 'Looks cheap', sellReason: 'Looks expensive', read: readValue },
-  { id: 'reports', buyReason: 'Expects a strong report', sellReason: 'Expects a weak report', isSecret: true, read: readReports },
-  { id: 'market', buyReason: 'Market is rising', sellReason: 'Market is falling', read: readMarket },
-  { id: 'news', buyReason: 'Good news', sellReason: 'Bad news', isSudden: true, read: readNews },
-  { id: 'tips', buyReason: 'Tip from an analyst', sellReason: 'Warning from an analyst', read: readTips },
-  { id: 'income', buyReason: 'Pays well', sellReason: 'Pays little', read: readIncome },
+  { id: 'value', buyReason: 'Looks cheap', sellReason: 'Looks expensive', skill: 'quant', hardness: 0.7, glance: glanceAtValue, read: readValue },
+  { id: 'reports', buyReason: 'Expects a strong report', sellReason: 'Expects a weak report', isSecret: true, skill: 'quant', hardness: 1.8, read: readReports },
+  { id: 'market', buyReason: 'Market is rising', sellReason: 'Market is falling', skill: 'macroSense', glance: glanceAtMarket, read: readMarket },
+  { id: 'news', buyReason: 'Good news', sellReason: 'Bad news', isSudden: true, skill: 'execution', hardness: 0.2, glance: glanceAtNews, read: readNews },
+  { id: 'tips', buyReason: 'Tip from an analyst', sellReason: 'Warning from an analyst', hardness: 0.2, read: readTips },
+  { id: CHAINS, buyReason: 'Its costs or prices will get better', sellReason: 'Its costs or prices will get worse', isSecret: true, skill: 'macroSense', hardness: 2.5, glance: () => () => 0, read: readChains },
+  { id: 'income', buyReason: 'Pays well', sellReason: 'Pays little', hardness: 0.4, read: readIncome },
 ]
 
 export interface Outlook {
@@ -146,6 +186,8 @@ export interface Outlook {
   sudden: number
   /** What each signal says, by its id. */
   parts: Readonly<Record<string, number>>
+  /** What each seems to say at first. */
+  glances: Readonly<Record<string, number>>
 }
 
 /** The only place where signals are combined. Reads the state once, then answers per asset. */
@@ -155,17 +197,25 @@ export function getOutlooks(
   signals: readonly Signal[] = SIGNALS,
   accountId: AccountId = FIRM_ID,
 ): (def: AssetDefinition) => Outlook {
-  const readers = onlyOn('signal', signals).map(({ id, isSudden, read }) => ({ id, isSudden, read: read(state, mods, accountId) }))
+  const readers = onlyOn('signal', signals).map(({ id, isSudden, read, glance }) => ({
+    id,
+    isSudden,
+    read: read(state, mods, accountId),
+    glance: glance?.(state, mods, accountId),
+  }))
   return (def) => {
     const parts: Record<string, number> = {}
-    const outlook: Outlook = { expected: 0, best: null, worst: null, sudden: 0, parts }
+    const glances: Record<string, number> = {}
+    const outlook: Outlook = { expected: 0, best: null, worst: null, sudden: 0, parts, glances }
     let highest = 0
     let lowest = 0
-    for (const { id, isSudden, read } of readers) {
+    for (const { id, isSudden, read, glance } of readers) {
       const value = read(def)
       if (!Number.isFinite(value)) continue
       outlook.expected += value
       parts[id] = value
+      const first = glance?.(def) ?? value
+      glances[id] = Number.isFinite(first) ? first : value
       if (isSudden) outlook.sudden += value
       if (value > highest) [highest, outlook.best] = [value, id]
       if (value < lowest) [lowest, outlook.worst] = [value, id]

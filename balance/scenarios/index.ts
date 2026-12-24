@@ -9,6 +9,7 @@ import { groupVisits } from './groupVisits'
 import { companyPace } from './companyPace'
 import { courses, coursesTeam } from './courses'
 import { breaks } from './breaks'
+import { richFirm } from './richFirm'
 import { brands } from './brands'
 import { career } from './career'
 import { clients } from './clients'
@@ -112,6 +113,7 @@ export const SCENARIOS: readonly Scenario[] = [
   breaks,
   courses,
   coursesTeam,
+  richFirm,
   traderTypes,
   traderNature,
   ownStock,

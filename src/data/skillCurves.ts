@@ -15,6 +15,56 @@ export const JUDGMENT_ERROR: SkillCurve = [
   [99, 0.03],
 ]
 
+/**
+ * How people think something through (`thinking.ts`). The chance that a usual clue comes to
+ * their mind, such as what the end of good times means for a stock.
+ */
+export const CLUE_NOTICE: SkillCurve = [
+  [1, 0.1],
+  [20, 0.36],
+  [35, 0.55],
+  [50, 0.7],
+  [70, 0.84],
+  [99, 0.97],
+]
+
+/** How far they get from what a clue seems to mean at first to what it really means. */
+export const CLUE_DEPTH: SkillCurve = [
+  [1, 0.05],
+  [20, 0.3],
+  [35, 0.5],
+  [50, 0.68],
+  [70, 0.85],
+  [99, 1],
+]
+
+/** How well they know how little they know. The rest of it is feeling sure for no reason. */
+export const SELF_KNOWLEDGE: SkillCurve = [
+  [1, 0.05],
+  [20, 0.3],
+  [50, 0.7],
+  [70, 0.88],
+  [99, 1],
+]
+
+/** Chance to see one's own mistake after a loss. By self-knowledge. */
+export const MISTAKE_INSIGHT: SkillCurve = [
+  [1, 0.15],
+  [20, 0.35],
+  [50, 0.65],
+  [70, 0.8],
+  [99, 0.95],
+]
+
+/** How many assets a trader follows at once. An industry fits, and the whole market never does. */
+export const WATCHLIST_SIZE: SkillCurve = [
+  [1, 40],
+  [20, 55],
+  [50, 90],
+  [70, 130],
+  [99, 200],
+]
+
 /** Chance to notice each option at all. */
 export const NOTICE_CHANCE: SkillCurve = [
   [1, 0.15],

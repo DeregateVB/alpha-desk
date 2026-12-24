@@ -137,6 +137,10 @@ Engine functions are pure: they return a new state and never mutate the one they
 | `src/engine/influence.ts`, `happenings.ts` | Who had a part in what somebody else did, and the line about what just happened |
 | `src/engine/teamWorth.ts` | What the people of a factory are worth to it, for leaders who hire and for the player |
 | `src/engine/decision.ts` | How skill turns options into a choice |
+| `src/engine/thinking.ts`, `opinions.ts` | How a person thinks something through, for any job, and what a trader makes of an asset |
+| `src/engine/mistakes.ts` | What traders got wrong in a trade, whether they see it, and what that teaches them |
+| `src/engine/chains.ts` | What follows for a stock from prices of goods that are still on their way |
+| `src/engine/curve.ts` | Reads a skill curve |
 | `src/engine/minds.ts` | People with minds of their own: what the player asks them for, and how far they trust the player |
 | `src/engine/person.ts` | Bonuses of one person |
 | `src/engine/stats.ts` | What a person can really do, and where each part of a number comes from |
@@ -685,6 +689,41 @@ Where the next parts go:
 - Only leaders of regions have leanings so far. `getLeanings` in `minds.ts` is the only place that adds them up, so that no stage knows where a leaning comes from. A new direction is one word in `LeaningId` and its words in `LEANING_WORDS`.
 - Everyone who decides uses this: traders, risk officers, office managers, analysts, officers of companies and CEOs. A new kind of leader does too.
 
+## Thinking
+
+- Peter's rule: skill means better thinking, not better luck. It has to be so for everyone in the game in the end, one job after the other. Traders are first.
+- `think` in `thinking.ts` knows no job. Clues go in, and an `Opinion` with every step comes out: which clues came to mind (`CLUE_NOTICE`), whether they stopped at what a clue seems to mean at first (`glance`, `CLUE_DEPTH`), how far off they added it up, and how sure they are (`SELF_KNOWLEDGE`).
+- `knows` is how much they understand, and `sure` how much they think they do. The gap is what makes a beginner bet everything on a headline. Whoever is honest with themselves trusts a great number less, and trades smaller.
+- The luck follows from a `key` and not from `rngState`. So an opinion can be read at any time, also by the UI, never changes the game and is never saved.
+- To let another job think: turn what there is to see into `Clue`s, call `think` with a key of the person, the matter and the time, and give the result to `decide` as `belief`. An option without a `belief` is guessed as before.
+- For traders, `opinions.ts` does this. Each entry of `SIGNALS` says which skill it takes (`skill`), how rarely people think of it (`hardness`) and what it seems to mean at first (`glance`). A trap such as hype is one entry in `getTrapReader`.
+- A closer look (`isStudied`) finds more and errs less, and that opinion lasts `OPINION_DAYS`. A first impression changes after `IMPRESSION_DAYS`. With one length for both, weak traders studied the same bad idea again and again, and a new firm stood still for minutes.
+- `getSize` turns an opinion into the size of a trade. This and the number of assets that someone follows (`WATCHLIST_SIZE`) are most of what a great trader earns more than a good one.
+- With hardly any of their budget free, a trade has to beat the best new idea and not only idle money (`getBar` in `desk.ts`). So traders swap, and good ones gain by it while weak ones only pay for it. Without it, a trader held on for minutes, because an opinion no longer changes by chance.
+- `getThoughts` is what all traders think of one asset, for the Market tab, with the money they would put into it.
+- The `skill` scenario and `tests/thinking.test.ts` compare a beginner with a master.
+- Not built yet: other jobs than traders.
+
+**Thinking ahead.** The signal `chains` is what prices of today do to a stock later: dear oil, then dearer transport, then less profit for whoever ships a lot.
+
+- `forecastGoods` runs the prices of goods ahead by the same rule as `updateGoods`, without chance. So a new good, recipe or push counts by itself. `getChainMove` says what that does to a stock over the time that traders look ahead.
+- At first glance it is nothing (`glance` 0), and few think of it (`hardness`). It adds a chance that a beginner hardly sees.
+- `getChain` finds the goods behind it for the story of the trade, and `TradeThought.chain` keeps them.
+- Measured: the forecast comes true (stocks move about as far as it says). In the same market, masters who think ahead earn about 0.9% ± 1.1 more a year than masters who do not, and weak traders gain nothing. Whole games with and without it are too different to tell. Compare people within one game for effects this small.
+- It costs about 6 ms per market day with 180 stocks. The forecast is shared by all traders. Working it out for a part of the stocks each day would be the first way to make it faster.
+- To remove it, delete `chains.ts`, `forecastGoods`, the signal, its entry in `MISTAKES`, `chain`, the topic and what the compiler then finds.
+- Not built yet: chains that go through customers, such as a boom in computers that helps the makers of parts, and analysts who think ahead.
+
+**Learning from mistakes.** `reviewTrade` looks at each trade of a trader once it is over. `findMistake` compares what they thought with what was noted as true: the largest part that made them expect too much. A good idea that went another way is no mistake.
+
+- `MISTAKE_INSIGHT` is the chance to see it, by self-knowledge. After a win it is squared, because few people question what made them money. So average traders learn most: beginners make many mistakes but see few, and masters make few.
+- `state.mistakes` only counts lessons by person and matter. `getTaughtSkill` and `getTrapLeft` say what they are worth, for that matter alone. It never runs out, and never closes the whole gap to the top.
+- The luck follows from the trade, so nothing else changes by it.
+- Measured with 24 traders of a skill, 30 lessons in everything against none: about 1% more a year (skill 5, 35 and 50 gain, 20 does not, each ± 1.5 to 2). One to four lessons an hour.
+- Another job learns the same way: give it matters in `MISTAKES`, and call it where the result is known.
+- To remove it, delete `mistakes.ts`, `src/data/mistakes.ts`, the slice, `mistake` on `DeskTrade`, the feature, the topic, the test and what the compiler then finds.
+- Not built yet: mistakes in selling, such as a panic (needs a look at the price some time later), wrong lessons that make someone worse, and mentors who pass lessons on.
+
 ## Who helped whom
 
 - Peter's rule: the player must see what just happened, why, and who caused it. Only real numbers count. Never make up an effect to have something to show.
@@ -945,16 +984,16 @@ Peter's rule: every person has a page with all stats, what each one really does,
 - Whatever makes someone hold on or let go is a leaning on the options of `findSales`: `hold` for every trade, and `comeback` for one that has lost money, up to `COMEBACK_LOSS`. Perks bring them with `leanings`, `getNature` adds them up, and the story of a trade says when they decided it.
 - The `trader-types` scenario checks that a day trader is another way and not a better one. `trader-nature` does it for the perks.
 - These go together, because a trader who trades less has fewer chances: `MEAN_REVERSION_PER_YEAR` and `DESK_HORIZON_DAYS` (how long a chance lasts, which must be several looks), `EVENT_REACH_MOVE`, `POSITION_SHARE`, `ORDER_SLIP`, and `bookLimit`, which replaces speed with larger sums.
-- Signals say what is true, `ORDER_SOURCES` lists what a trader could do, `decide` picks, and `placeOrder` carries it out with `buyAsset` and `sellLot`.
-- A trader only buys what is on their watchlist (`getWatchlist`, about `WATCHLIST_SIZE` assets). An industry fits, the whole market does not. Without it, every new stock would make strong traders richer. It changes bit by bit, and nothing about it is saved. More of it for a skill or a level would be a key in `PersonModifiers`.
+- Signals say what is true, `opinions.ts` what the trader makes of it, `ORDER_SOURCES` lists what a trader could do, `decide` picks, and `placeOrder` carries it out with `buyAsset` and `sellLot`.
+- A trader only buys what is on their watchlist (`getWatchlist`, by `WATCHLIST_SIZE`). An industry fits, the whole market does not. Without it, every new stock would make strong traders richer. It changes bit by bit, and nothing about it is saved. More of it for a perk would be a key in `PersonModifiers`.
 - Peter's rule: the player can see and understand why a trader made a trade, also a bad one. `getThought` notes a `TradeThought` at the moment of the decision: every signal, what was really likely, what the person believed and what they fell for. A position keeps it, and the sale takes it along as `opened`. `tradeStory.ts` only puts it into words, so nothing is made up afterwards.
-- An open trade never tells what nobody can know: numbers of signals, `isSecret` ones, false stories and how far off the trader is. All of it shows once the trade is over. Whatever nobody decided, such as a house rule, has no thought.
+- An open trade never tells what nobody can know: numbers of signals, false stories, what the trader overlooks and how far off they are. An `isSecret` signal is only told as what the trader believes, or nobody would understand a good one. All of it shows once the trade is over. Whatever nobody decided, such as a house rule, has no thought.
 - Not built yet: trades that somebody stayed out of, and what a perk did for a choice (the same luck without the perk, next to `picked.help` in `decide`).
 - Signals are forces seen from the other side. A force moves the price, and a signal says how far it still has to go. Traders ignore a force that has no signal.
 - `state.desk.positions` only says who looks after which shares. The shares are normal holdings, so dividends and net worth need not know. When a trader leaves, they become the player's.
 - A budget is any share of the free cash plus the trader's own positions. So traders share what is there, and none of them can use up the last dollar.
 - Within it, a trader stops at the money they handle well (`getHandledMoney`): `bookLimit` of the job, `BOOK_BY_SKILL`, `BOOK_PER_LEVEL` and `bookLimitMult`. This keeps one good trader from making a new firm rich, and a weak one from ruining it. Levels count little on purpose, because the first ones come within minutes.
-- With `mandate.stretch` they invest the whole budget, and `strain` lowers all their skills by how much it is too much. It is never free money. The `money-handled` scenario checks all of this.
+- With `mandate.stretch` they invest the whole budget, and `strain` lowers all their skills by how much it is too much. It is never free money. The `money-handled` scenario checks all of this, and `rich-firm` what a million needs: experience, because six new traders leave about nine tenths of it idle.
 - A clumsy order costs extra, by `execution` (`ORDER_SLIP`, paid in `paySlip`). Luck cannot hide it, so it is what makes low levels felt. To remove it, delete both.
 - `TRADER_STYLES` puts the skill curves into words for the trader card. Keep them true when a curve changes.
 - The skill curves and `DESK_...` constants were tuned together. `tests/desk.test.ts` checks that more skill makes clearly more money.
@@ -1163,7 +1202,7 @@ Peter's rule: everything gets a hint on hover and a page in the wiki that also t
 
 **Staff.** Append models of people, with their `potential`, to `INTERNS`, `TRADER_CANDIDATES`, `ANALYST_CANDIDATES` or `OFFICER_CANDIDATES` and job types to the archetype arrays beside them. Skill bonuses are in `SKILL_BUFFS` and scope weights beside it, in `src/data/staff.ts`. An intern also needs `INTERN_STORIES`. Never rename or delete a shipped id. For a new role, add its id to `StaffRole`, its skills to `StaffSkill`, an entry to `ROLES`, and labels and buffs in `src/data/staff.ts`. Every role and job also needs an entry in `STAFF_TYPES`. Then write what it does in a stage, which asks `canDo` for its task.
 
-**Something traders react to.** Append to `SIGNALS` in `src/engine/signals.ts`. For something new they can do, such as selling short, add an `OrderSource` to `ORDER_SOURCES` in `src/engine/desk.ts` and carry it out in `placeOrder`. Both can be deleted again without touching anything else.
+**Something traders react to.** Append to `SIGNALS` in `src/engine/signals.ts`, with its lesson in `MISTAKES`. For something new they can do, such as selling short, add an `OrderSource` to `ORDER_SOURCES` in `src/engine/desk.ts` and carry it out in `placeOrder`. Both can be deleted again without touching anything else.
 
 **Skill step or branch.** Append to a tree in `src/data/skillTrees.ts`. Both can be deleted at any time. For a new kind of effect, add a key to `PersonModifiers`, `BASE_PERSON_MODIFIERS` and `PERSON_BONUS_LABELS`, then use it where it counts. For a factory, that is `FactoryModifiers`, `BASE_FACTORY_MODIFIERS` and `FACTORY_BONUS_LABELS`. A new role or job gets its tree in `SKILL_TREES`, and a job also its situations in the `factory-trees` scenario.
 

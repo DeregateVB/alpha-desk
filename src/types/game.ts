@@ -1028,6 +1028,8 @@ export interface GameState {
   influence: InfluenceLink[]
   /** What the perks of people did in real decisions. */
   proof: ProofState
+  /** What traders learned from trades that were a mistake. */
+  mistakes: MistakesState
   /** How far the trading firm has come. */
   firmPath: FirmPathState
   /** People who give the firm money to invest for a while. */
@@ -1932,6 +1934,13 @@ export interface DeskPosition {
  * What a person had in mind when they decided on an order, and what was true at that moment.
  * All moves are over the time a trade usually takes, 0.05 = a rise of 5%.
  */
+/** Goods that follow from each other, the first cause first, such as oil and then transport. */
+export interface ThoughtChain {
+  links: { goodId: GoodId; isDearer: boolean }[]
+  /** Whether the company sells the last one. Otherwise it is in its costs. */
+  isSold: boolean
+}
+
 export interface TradeThought {
   price: number
   /** What there was to see, by the id of a signal. */
@@ -1943,8 +1952,15 @@ export interface TradeThought {
   /** The part of that which a trap made them believe, and which one. 0 without. */
   tempted: number
   trap: string | null
+  /** What they took each signal for. One that never came to their mind is missing. */
+  read?: Readonly<Record<string, number>>
+  /** From 0 to 1: how much of it they really understood, and how much they thought they did. */
+  knows?: number
+  sure?: number
   /** What decided it if it was their nature and not what they expected. */
   nature?: LeaningId
+  /** What they followed, if they thought of `chains`. */
+  chain?: ThoughtChain
 }
 
 /**
@@ -2008,6 +2024,15 @@ export interface DeskTrade {
   costs?: number
   /** For a sale: what helped or hurt most lately without anyone planning for it. */
   cause?: string
+  /** For a sale: what they got wrong when they bought it, if it was no good idea. */
+  mistake?: Mistake
+}
+
+export interface Mistake {
+  /** A signal or a trap, see `MISTAKES`. */
+  matter: string
+  /** Whether they saw it themselves. */
+  isLearned: boolean
 }
 
 /** What a trader thinks about before the next order. */
@@ -2076,6 +2101,9 @@ export interface ProofCount {
 
 /** By person id and perk id. */
 export type ProofState = Record<string, Record<string, Partial<Record<ProofId, ProofCount>>>>
+
+/** How often someone learned from each kind of mistake. By person id and `MISTAKES` id. */
+export type MistakesState = Record<string, Record<string, number>>
 
 export interface FocusState {
   /** Own random numbers, apart from those of the market. */

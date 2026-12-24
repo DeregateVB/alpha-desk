@@ -349,10 +349,16 @@ export const eventForces: ForceSource = (state) => {
  * The expected log price move that running events still have to give a stock. This
  * is the truth: a person should only get an estimate of it, by their skill.
  */
-export function getPendingEventMove(state: GameState): (def: StockDefinition) => number {
+export const getPendingEventMove = (state: GameState): ((def: StockDefinition) => number) =>
+  readEventMoves(state, (event) => getMoveLeft(event, state.tick))
+
+/** All that running events do to a price, also what is over. It is what a headline sounds like. */
+export const getWholeEventMove = (state: GameState): ((def: StockDefinition) => number) => readEventMoves(state, () => 1)
+
+function readEventMoves(state: GameState, getShare: (event: ActiveEvent) => number): (def: StockDefinition) => number {
   const pending = getRunningEffects(state).map(({ event, effect, on }) => ({
     on,
-    move: getPriceMove(effect, on) * event.strength * getMoveLeft(event, state.tick),
+    move: getPriceMove(effect, on) * event.strength * getShare(event),
   }))
   return (def) => pending.reduce((sum, { on, move }) => (isHit(on, def) ? sum + move : sum), 0)
 }

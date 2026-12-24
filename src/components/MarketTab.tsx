@@ -10,6 +10,7 @@ import {
   type MarketRow,
 } from '../engine/selectors'
 import { gameStore, type GameSnapshot } from '../engine/store'
+import { getOpinionViews, type OpinionView } from '../engine/tradeStory'
 import type { TopicId } from '../help'
 import type { GameState } from '../types/game'
 import { Fact } from './Fact'
@@ -34,6 +35,7 @@ import { Sparkline } from './Sparkline'
 import { Sprite } from './Sprite'
 import { TabPages } from './TabPages'
 import { Term } from './Term'
+import { StoryLines } from './TradeStory'
 
 const QUANTITIES: readonly TradeQuantity[] = [1, 10, 'max']
 /** What the list can be narrowed to, besides a sector. */
@@ -130,7 +132,7 @@ function Assets({ state, pickedId, onPick, onOpenCompany }: AssetsProps) {
           openId={pickedId}
           onOpen={onPick}
           row={(row) => <AssetRow row={row} figure={getFigure?.(row)} />}
-          detail={(row) => <Asset key={row.id} row={row} onOpenCompany={onOpenCompany} />}
+          detail={(row) => <Asset key={row.id} row={row} opinions={getOpinionViews(state, row.id)} onOpenCompany={onOpenCompany} />}
           more={rows.length > limit && <ShowMore count={Math.min(PAGE_SIZE, rows.length - limit)} onClick={() => setLimit(limit + PAGE_SIZE)} />}
         />
       )}
@@ -172,13 +174,19 @@ function AssetRow({ row, figure }: { row: MarketRow; figure: string | null | und
   )
 }
 
-function Asset({ row, onOpenCompany }: { row: MarketRow; onOpenCompany: (id: string) => void }) {
+interface AssetProps {
+  row: MarketRow
+  opinions: readonly OpinionView[]
+  onOpenCompany: (id: string) => void
+}
+
+function Asset({ row, opinions, onOpenCompany }: AssetProps) {
   const { def, company, fund } = row
   const change = formatSigned(row.change, formatPercent)
   const pnl = formatSigned(row.unrealizedPnl, formatMoney)
   const heldByTraders = row.shares - row.freeShares
   return (
-    <article aria-label={def.name} className="flex flex-col gap-5 rounded border border-line bg-panel p-4 text-sm">
+    <article aria-label={def.name} className="@container flex flex-col gap-5 rounded border border-line bg-panel p-4 text-sm">
       <header className="flex flex-wrap items-center gap-x-8 gap-y-3">
         <div className="flex min-w-0 items-center gap-3">
           <Sprite id={def.spriteId} size={48} state={row.shares > 0 ? 'active' : 'idle'} />
@@ -225,6 +233,20 @@ function Asset({ row, onOpenCompany }: { row: MarketRow; onOpenCompany: (id: str
           <Figures figures={company ?? fund?.figures ?? null} isFund={fund !== null} />
         </dl>
       </Block>
+
+      {opinions.length > 0 && (
+        <Block title="What your traders think of it" help="opinions">
+          <ul className="grid gap-3 text-xs tabular-nums @xl:grid-cols-2">
+            {opinions.map(({ traderId, name, style, wants, lines }) => (
+              <li key={traderId} className="rounded border border-line bg-raised p-3">
+                <p className="mb-1"><span className="font-semibold">{name}</span>, {style.toLowerCase()}</p>
+                <p className="mb-1">{wants > 0 ? `Would put ${formatWholeMoney(wants)} into it.` : 'Would not buy it now.'}</p>
+                <StoryLines lines={lines} />
+              </li>
+            ))}
+          </ul>
+        </Block>
+      )}
 
       <Block title="What your firm owns of it">
         {row.shares > 0 ? (
