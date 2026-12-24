@@ -26,6 +26,7 @@ import type {
   GameState,
   HelpEffect,
   StaffMember,
+  TradeThought,
 } from '../types/game'
 import { FIRM_ID, getAccount, isClientAccount, setAccount } from './accounts'
 import { buyAsset, sellLot } from './actions'
@@ -38,6 +39,7 @@ import { getContactGain, getFieldBonus } from './knowledge'
 import { getMarket, type Market } from './listings'
 import { getModifiers } from './modifiers'
 import { getCriticalGain, rollMoment } from './moments'
+import { getSurprise } from './moves'
 import { getPersonModifiers } from './person'
 import { getFreeHolding, getPositions } from './positions'
 import { getInvestable } from './reserve'
@@ -49,7 +51,6 @@ import { covers, getEffectiveness, getOutput, isWorking } from './staffMember'
 import { getAvailableShares, getFloat } from './supply'
 import { getRoundTripCosts, getSharesFor, quoteSell } from './trading'
 import { getWatchlist } from './watchlist'
-import { hasAbility } from './abilities'
 import { canDo } from './staffTasks'
 
 /**
@@ -107,8 +108,8 @@ type OrderSource = (view: TraderView) => Option<OrderPlan>[]
 
 /** Reasons that are not a signal. */
 const HUNCH = 'hunch'
-const HYPE = 'hype'
-const RUMOUR = 'rumour'
+export const HYPE = 'hype'
+export const RUMOUR = 'rumour'
 const SPENT = 'spent'
 const REASSIGNED = 'reassigned'
 const DELISTED = 'delisted'
@@ -438,6 +439,30 @@ function runRiskOfficer(
   return position && trader ? closePosition(next, trader, position, STOPPED) : next
 }
 
+/** What they had in mind. The amounts of a choice become moves of the price again. */
+function getThought(
+  { state, getOutlook, getTrap }: TraderView,
+  { choice, value }: Option<OrderPlan>,
+  picked: { estimate: number; tempted: number },
+): TradeThought | undefined {
+  const { assetId, action } = getSubject(choice)
+  const def = getMarket(state).byId.get(assetId)
+  const amount = getOrderAmount(state, choice.order)
+  if (!def || amount <= 0) return undefined
+  // Whoever sells is right about a fall, and whoever buys about a rise.
+  const direction = action === 'buy' ? 1 : -1
+  const toMove = (money: number) => (direction * money) / amount
+  const { expected, parts } = getOutlook(def)
+  return {
+    price: priceOf(state, assetId),
+    signals: Object.fromEntries(Object.entries(parts).filter(([, move]) => move !== 0)),
+    expected,
+    believed: expected + toMove(picked.estimate - value),
+    tempted: toMove(picked.tempted),
+    trap: picked.tempted > 0 ? getTrap(def).reason : null,
+  }
+}
+
 const getSubject = ({ order }: OrderPlan): { assetId: string; action: 'buy' | 'sell' } =>
   order.kind === 'buy'
     ? { assetId: order.def.id, action: 'buy' }
@@ -493,7 +518,6 @@ function runTrader(
     picked && getSubject(picked.choice),
     budget.limit > 0 ? budget.invested / budget.limit : 1,
     getOwnSkill(view.trader),
-    hasAbility(trader, 'secondOrder') ? 0.5 : 1,
   )
 }
 
@@ -532,20 +556,22 @@ function isSudden({ choice }: Option<OrderPlan>, { state, getOutlook }: TraderVi
 /** Lets a trader pick one of these orders and carries it out, unless the risk officer refuses. */
 function choose(
   state: GameState,
-  { trader, account }: TraderView,
+  view: TraderView,
   options: readonly Option<OrderPlan>[],
   { isChecked = true } = {},
 ): { state: GameState; isPlaced: boolean } {
   if (options.length === 0) return { state, isPlaced: false }
+  const { trader, account } = view
   const { rngState, picked } = decide(state.rngState, options, getOwnSkill(trader))
   const next = { ...state, rngState }
   if (!picked) return { state: next, isPlaced: false }
   const plan = options.find(({ choice }) => choice === picked.choice)
+  // Whoever has to raise cash has no choice, so there is nothing to explain.
   if (!plan || !isChecked) return { state: placeOrder(next, trader, picked.choice, picked.help), isPlaced: true }
   const amount = getOrderAmount(state, picked.choice.order)
   const check = checkOrder(next, account.id, plan.value - getSlip(trader, amount), amount)
   if (check.isRefused) return { state: check.state, isPlaced: false }
-  return { state: placeOrder(check.state, trader, picked.choice, picked.help), isPlaced: true }
+  return { state: placeOrder(check.state, trader, picked.choice, picked.help, getThought(view, plan, picked)), isPlaced: true }
 }
 
 const getOrderAmount = (state: GameState, order: Order): number =>
@@ -559,11 +585,12 @@ function placeOrder(
   trader: StaffMember,
   { order, reason }: OrderPlan,
   help: HelpEffect | null = null,
+  thought?: TradeThought,
 ): GameState {
   const research = order.research && help ? { ...order.research, effect: help } : null
   return order.kind === 'buy'
-    ? openPosition(state, trader, { ...order, research }, reason)
-    : closePosition(state, trader, order.position, reason, research)
+    ? openPosition(state, trader, { ...order, research }, reason, thought)
+    : closePosition(state, trader, order.position, reason, research, thought)
 }
 
 /** What an analyst did for a trade. Nobody if they have left. */
@@ -640,6 +667,7 @@ function openPosition(
   trader: StaffMember,
   { def, shares, research }: Extract<Order, { kind: 'buy' }>,
   reason: string,
+  thought?: TradeThought,
 ): GameState {
   const { accountId } = trader
   const result = buyAsset(state, def.id, shares, accountId)
@@ -660,12 +688,13 @@ function openPosition(
     costs: total + contact - amount,
     openedTick: state.tick,
     research,
+    ...(thought && { thought }),
   }
   const next = {
     ...bought,
     desk: { ...bought.desk, positions: [...bought.desk.positions, position] },
   }
-  return logTrade(next, trader, { assetId: def.id, actionType: 'buy', shares, total, reason, profit: null, parts: getParts(state, 'pick', research, null), ...(contact > 0 && { contact }) })
+  return logTrade(next, trader, { assetId: def.id, actionType: 'buy', shares, total, reason, profit: null, parts: getParts(state, 'pick', research, null), ...(contact > 0 && { contact }), ...(thought && { thought }) })
 }
 
 function closePosition(
@@ -675,6 +704,7 @@ function closePosition(
   reason: string,
   /** Who helped to see that it was time to sell. */
   timing: DeskPosition['research'] = null,
+  thought?: TradeThought,
 ): GameState {
   // Not that of the trader, who may be on loan to a client.
   const { accountId, assetId, shares, costBasis } = position
@@ -706,8 +736,14 @@ function closePosition(
       desk: { ...next.desk, positions: next.desk.positions.filter((p) => p !== position) },
     },
     trader,
-    { assetId, actionType: 'sell', shares, total, reason, profit: total - costBasis, parts, ...(critical > 0 && { critical }) },
+    { assetId, actionType: 'sell', shares, total, reason, profit: total - costBasis, parts, ...(critical > 0 && { critical }), ...(thought && { thought }), ...getEnding(state, position, gross, costs) },
   )
+}
+
+/** What is worth knowing about a whole trade once it is over. */
+function getEnding(state: GameState, { assetId, thought, openedTick }: DeskPosition, gross: number, costs: number) {
+  const cause = getSurprise(state, assetId, Math.sign(gross))
+  return { costs, ...(cause && { cause }), ...(thought && { opened: { ...thought, tick: openedTick } }) }
 }
 
 /** Closes a trade, or a part of it, because of a rule. The trader carries it out. */
@@ -757,6 +793,7 @@ export function settlePositions(
       reason: DELISTED,
       profit: total - costBasis,
       parts,
+      ...getEnding(state, position, gross, costs),
     })
   }
   const positions = next.desk.positions.filter((position) => position.assetId !== assetId)

@@ -8,6 +8,7 @@ import {
 } from '../data/config'
 import { LOOK_PATIENCE } from '../data/skillCurves'
 import type { DeskLook, GameState, StaffMember } from '../types/game'
+import { hasAbility } from './abilities'
 import { readCurve } from './decision'
 import { getAssetLabel } from './listings'
 import { hashText, nextUniform } from './rng'
@@ -25,21 +26,23 @@ export function endLook(state: GameState, traderId: string): GameState {
   return { ...state, desk: { ...state.desk, looks } }
 }
 
+/** How long someone with this skill studies something, before hurry and luck. */
+export const getLookDays = (trader: StaffMember, skill: number): number =>
+  LOOK_DAYS * readCurve(LOOK_PATIENCE, skill) * (hasAbility(trader, 'secondOrder') ? 0.5 : 1)
+
 /** `subject` is null when nothing looks good, so they wait a little and search again. */
 export function startLook(
   state: GameState,
-  trader: Pick<StaffMember, 'id'>,
+  trader: StaffMember,
   subject: DeskLook['subject'],
   /** Share of their budget that is invested. Whoever has idle money is in more of a hurry. */
   investedShare: number,
   skill: number,
-  /** 0.5 = in half the time. */
-  haste = 1,
 ): GameState {
   const luck = nextUniform(state.rngState)
-  const usual = subject ? LOOK_DAYS * readCurve(LOOK_PATIENCE, skill) : LOOK_AGAIN_DAYS
+  const usual = subject ? getLookDays(trader, skill) : LOOK_AGAIN_DAYS
   const hurry = FIRST_LOOK_SHARE + (1 - FIRST_LOOK_SHARE) * Math.min(1, investedShare)
-  const days = usual * hurry * haste * (1 + LOOK_SPREAD * (2 * luck.value - 1))
+  const days = usual * hurry * (1 + LOOK_SPREAD * (2 * luck.value - 1))
   const look = { subject, untilTick: state.tick + Math.max(1, Math.round(days)) * TICKS_PER_DAY }
   return {
     ...state,

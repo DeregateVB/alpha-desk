@@ -203,6 +203,16 @@ function AssetRow({ row, canTrade, onOpenCompany }: AssetRowProps) {
             <div className="text-xs text-muted" {...hint('What most of its money is in')}>
               {row.fund.largest.join(', ')}
             </div>
+            {row.fund.figures && (
+              <>
+                <div className="text-xs text-muted" {...hint('How dear its stocks are for what they earn together. Lower is cheaper')}>
+                  P/E {row.fund.figures.priceEarnings?.toFixed(1) ?? 'none'}
+                </div>
+                <div className="text-xs text-muted" {...hint(`Growth of their sales ${PER_LONG}, by the last reports`)}>
+                  Sales {formatGrowth(row.fund.figures.growthAnnual).text}
+                </div>
+              </>
+            )}
           </>
         )}
       </td>

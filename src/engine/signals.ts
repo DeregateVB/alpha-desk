@@ -32,6 +32,8 @@ export interface Signal {
   sellReason: string
   /** Something that just happened, so that a large one cannot wait. */
   isSudden?: boolean
+  /** Nobody can look it up yet, so the player only hears of it after the trade. */
+  isSecret?: boolean
   /**
    * Expected return over the next `DESK_HORIZON_DAYS`. 0.05 = 5%. The account only
    * matters for what its own people found out.
@@ -127,7 +129,7 @@ const readIncome: Signal['read'] = (_state, mods) => (def) => getNetYield(def, m
 
 export const SIGNALS: readonly Signal[] = [
   { id: 'value', buyReason: 'Looks cheap', sellReason: 'Looks expensive', read: readValue },
-  { id: 'reports', buyReason: 'Expects a strong report', sellReason: 'Expects a weak report', read: readReports },
+  { id: 'reports', buyReason: 'Expects a strong report', sellReason: 'Expects a weak report', isSecret: true, read: readReports },
   { id: 'market', buyReason: 'Market is rising', sellReason: 'Market is falling', read: readMarket },
   { id: 'news', buyReason: 'Good news', sellReason: 'Bad news', isSudden: true, read: readNews },
   { id: 'tips', buyReason: 'Tip from an analyst', sellReason: 'Warning from an analyst', read: readTips },
@@ -142,6 +144,8 @@ export interface Outlook {
   worst: string | null
   /** The part of it that just happened. */
   sudden: number
+  /** What each signal says, by its id. */
+  parts: Readonly<Record<string, number>>
 }
 
 /** The only place where signals are combined. Reads the state once, then answers per asset. */
@@ -153,13 +157,15 @@ export function getOutlooks(
 ): (def: AssetDefinition) => Outlook {
   const readers = onlyOn('signal', signals).map(({ id, isSudden, read }) => ({ id, isSudden, read: read(state, mods, accountId) }))
   return (def) => {
-    const outlook: Outlook = { expected: 0, best: null, worst: null, sudden: 0 }
+    const parts: Record<string, number> = {}
+    const outlook: Outlook = { expected: 0, best: null, worst: null, sudden: 0, parts }
     let highest = 0
     let lowest = 0
     for (const { id, isSudden, read } of readers) {
       const value = read(def)
       if (!Number.isFinite(value)) continue
       outlook.expected += value
+      parts[id] = value
       if (isSudden) outlook.sudden += value
       if (value > highest) [highest, outlook.best] = [value, id]
       if (value < lowest) [lowest, outlook.worst] = [value, id]

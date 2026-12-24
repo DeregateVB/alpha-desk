@@ -29,7 +29,6 @@ import type {
   AccountState,
   AssetDefinition,
   EtfDefinition,
-  AssetState,
   AutomationRule,
   CashReserve,
   EquipmentItem,
@@ -77,7 +76,8 @@ import { getAssetLabel, getMarket } from './listings'
 import { getLookView, type LookView } from './looks'
 import { getInvestable } from './reserve'
 import { getRegime, getRegimeForecast } from './macro'
-import type { MoveCause } from './market'
+import { getFundParts, getPriceReasons, type PriceReason } from './moves'
+import { getPositionStory, getTradeStory, type TradeStory } from './tradeStory'
 import { getModifiers, getSourceModifiers } from './modifiers'
 import {
   countSeatedStaff,
@@ -145,7 +145,12 @@ export interface MarketRow {
   /** Null for funds. */
   company: { marketCap: number; priceEarnings: number | null; growthAnnual: number } | null
   /** Null for stocks. */
-  fund: { count: number; largest: readonly string[] } | null
+  fund: {
+    count: number
+    largest: readonly string[]
+    /** Of all its stocks together. Null if it rises when they fall. */
+    figures: { priceEarnings: number | null; growthAnnual: number } | null
+  } | null
   /** What moved the price lately, the biggest cause first. */
   reasons: readonly PriceReason[]
   shares: number
@@ -186,47 +191,30 @@ export function getRescueView(state: GameState): {
   return { offer: offer && { ...offer, repayFrom: RESCUE_REPAY_FROM } }
 }
 
-/** How each cause of a price move is called. A cause without a name is not shown. */
-const MOVE_LABELS: Record<MoveCause, string> = {
-  earnings: 'Company results',
-  market: 'Whole market',
-  sector: 'Sector',
-  chance: 'Ordinary trading',
-  regime: 'Market mood',
-  events: 'News',
-}
-/** Smaller moves are not worth a line. */
-const MIN_SHOWN_MOVE = 0.01
-
-export interface PriceReason {
-  label: string
-  /** 0.05 = it lifted the price by about 5%. */
-  change: number
-}
-
-/** What moved a stock lately, the biggest cause first. Funds have none of their own. */
-function getPriceReasons({ moves }: AssetState): PriceReason[] {
-  return Object.entries(MOVE_LABELS)
-    .map(([cause, label]) => ({ label, change: Math.expm1(moves[cause] ?? 0) }))
-    .filter(({ change }) => Math.abs(change) >= MIN_SHOWN_MOVE)
-    .sort((a, b) => Math.abs(b.change) - Math.abs(a.change))
-}
-
 const SHOWN_MEMBERS = 3
 
-/** How many stocks a fund holds, and which most of its money is in. */
-function getFundContents(state: GameState, { constituents }: EtfDefinition): MarketRow['fund'] {
+/**
+ * How many stocks a fund holds, which most of its money is in, and what all of them earn
+ * together. A fund that rises when they fall has no such figures.
+ */
+function getFundContents(state: GameState, def: EtfDefinition): MarketRow['fund'] {
   const { byId } = getMarket(state)
-  const largest = constituents
-    .flatMap(({ assetId, weight }) => {
-      const def = byId.get(assetId)
-      if (!def) return []
-      return { ticker: def.ticker, size: (weight * (state.assets[assetId]?.price ?? 0)) / def.basePrice }
-    })
-    .sort((a, b) => b.size - a.size)
-    .slice(0, SHOWN_MEMBERS)
-    .map(({ ticker }) => ticker)
-  return { count: constituents.length, largest }
+  const parts = getFundParts(state, def.id).sort((a, b) => b.share - a.share)
+  // What one dollar in the fund earns, losses included.
+  let earnings = 0
+  let growthAnnual = 0
+  for (const { assetId, share } of parts) {
+    const stock = byId.get(assetId)
+    if (stock?.kind !== 'stock') continue
+    const figures = getCompanyFigures(state, stock)
+    earnings += (share * figures.profitAnnual) / figures.marketCap
+    growthAnnual += share * figures.growthAnnual
+  }
+  return {
+    count: def.constituents.length,
+    largest: parts.slice(0, SHOWN_MEMBERS).map(({ assetId }) => getAssetLabel(state, assetId).ticker),
+    figures: def.inverse ? null : { priceEarnings: earnings > 0 ? 1 / earnings : null, growthAnnual },
+  }
 }
 
 export function getMarketRows(state: GameState): MarketRow[] {
@@ -244,7 +232,7 @@ export function getMarketRows(state: GameState): MarketRow[] {
       price: asset.price,
       change: asset.price / start - 1,
       history: [...asset.history, asset.price],
-      reasons: getPriceReasons(asset),
+      reasons: getPriceReasons(state, def.id),
       netYield: getNetYield(def, mods),
       company: def.kind === 'stock' ? getCompanyFigures(state, def) : null,
       fund: def.kind === 'etf' ? getFundContents(state, def) : null,
@@ -259,6 +247,9 @@ export function getMarketRows(state: GameState): MarketRow[] {
     }
   })
 }
+
+const getPriceEarnings = ({ company, fund }: MarketRow): number =>
+  (company ?? fund?.figures)?.priceEarnings ?? Infinity
 
 /** Orders of the market list. Funds have no size of their own, so they come last there. */
 export const MARKET_SORTS: readonly {
@@ -277,7 +268,7 @@ export const MARKET_SORTS: readonly {
   {
     id: 'cheap',
     label: 'Lowest P/E',
-    compare: (a, b) => (a.company?.priceEarnings ?? Infinity) - (b.company?.priceEarnings ?? Infinity) || 0,
+    compare: (a, b) => getPriceEarnings(a) - getPriceEarnings(b) || 0,
   },
   { id: 'name', label: 'Ticker', compare: (a, b) => a.def.ticker.localeCompare(b.def.ticker) },
 ]
@@ -479,6 +470,8 @@ export interface PositionView {
   ticker: string
   value: number
   result: number
+  /** Why they bought it. Null if that was never noted. */
+  story: TradeStory | null
 }
 
 export interface TradeView {
@@ -496,6 +489,8 @@ export interface TradeView {
   profit: number | null
   /** Who helped, and what it did. */
   parts: ContributionView[]
+  /** What they had in mind. Null if nobody decided it. */
+  story: TradeStory | null
   daysAgo: number
 }
 
@@ -671,6 +666,7 @@ export function getStaffTabView(state: GameState): StaffTabView {
       contact: trade.contact ?? 0,
       profit: trade.profit,
       parts: viewContributions(trade.parts ?? [], trade.traderName),
+      story: getTradeStory(trade),
       daysAgo: Math.floor((state.tick - trade.tick) / TICKS_PER_DAY),
     })),
     bonuses: getBonusViews(mods),
@@ -781,9 +777,11 @@ export function getReserveView(state: GameState, account: AccountState): Reserve
 
 function getTraderDeskView(state: GameState, trader: StaffMember): TraderDeskView {
   const { invested, limit, handles, allowed, focus } = getTraderBudget(state, trader)
-  const positions = getPositions(state, trader).map(({ assetId, shares, costBasis }) => {
+  const positions = getPositions(state, trader).map((position) => {
+    const { assetId, shares, costBasis } = position
     const value = shares * (state.assets[assetId]?.price ?? 0)
-    return { assetId, ticker: getAssetLabel(state, assetId).ticker, value, result: value - costBasis }
+    const story = getPositionStory(position)
+    return { assetId, ticker: getAssetLabel(state, assetId).ticker, value, result: value - costBasis, story }
   })
   return {
     style: getTraderStyle(trader),

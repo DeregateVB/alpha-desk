@@ -26,6 +26,7 @@ import { getOutlooks, SIGNALS } from '../src/engine/signals'
 import { createStaffMember } from '../src/engine/staffMember'
 import { createInitialState } from '../src/engine/state'
 import { runTick } from '../src/engine/tick'
+import { getPositionStory, getTradeStory } from '../src/engine/tradeStory'
 import { getWatchlist } from '../src/engine/watchlist'
 import type { AutomationRule, GameState, StaffMember } from '../src/types/game'
 import { runDays, withAccount } from './helpers'
@@ -167,7 +168,7 @@ test('signals can be taken away or added one by one', () => {
   const all = getOutlooks(state, mods)(nova).expected
   const each = SIGNALS.map((signal) => getOutlooks(state, mods, [signal])(nova).expected)
   expect(each.reduce((sum, value) => sum + value, 0)).toBeCloseTo(all)
-  expect(getOutlooks(state, mods, [])(nova)).toEqual({ expected: 0, best: null, worst: null, sudden: 0 })
+  expect(getOutlooks(state, mods, [])(nova)).toEqual({ expected: 0, best: null, worst: null, sudden: 0, parts: {} })
 
   const rumour = { id: 'rumour', buyReason: '', sellReason: '', read: () => () => 0.5 }
   const more = getOutlooks(state, mods, [...SIGNALS, rumour])(nova)
@@ -328,4 +329,28 @@ test('nobody can follow a whole large market, but an industry fits', () => {
     const industry = getMarket(state).assets.filter((def) => def.sector === sector)
     expect(getWatchlist(state, { ...trader, assignment: { scope: 'sector', sector } })).toEqual(industry)
   }
+})
+
+test('every trade tells why it was made, from what was true at that moment', { timeout: 60_000 }, () => {
+  const state = runDays(withStaff(3, createPerson('trader', 'tess', 20)), 700)
+  const bought = state.desk.trades.filter(({ actionType }) => actionType === 'buy')
+  const sold = state.desk.trades.filter(({ opened }) => opened)
+  expect(bought.length).toBeGreaterThan(2)
+  expect(sold.length).toBeGreaterThan(2)
+  for (const { thought } of bought) {
+    if (!thought) throw new Error('Nothing noted')
+    const sum = Object.values(thought.signals).reduce((total, move) => total + move, 0)
+    expect(sum).toBeCloseTo(thought.expected)
+    // Nobody buys what they do not believe in.
+    expect(thought.believed).toBeGreaterThan(0)
+  }
+  // What the player could not know yet stays out of an open trade.
+  const open = state.desk.positions.flatMap((position) => getPositionStory(position) ?? [])
+  expect(open.length).toBe(state.desk.positions.length)
+  for (const { verdict, chapters } of open) {
+    expect(verdict).toBeNull()
+    expect(chapters.flatMap(({ lines }) => lines).some(({ label }) => label === 'Really likely then')).toBe(false)
+  }
+  for (const trade of sold) expect(getTradeStory(trade)?.verdict).toBeTruthy()
+  expect(migrateSave(JSON.parse(JSON.stringify(state)))?.desk).toEqual(state.desk)
 })

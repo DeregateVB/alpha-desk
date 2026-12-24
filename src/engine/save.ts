@@ -84,6 +84,7 @@ import type {
   DeskPosition,
   DeskState,
   DeskTrade,
+  TradeThought,
   FundReport,
   FundState,
   EventsState,
@@ -525,6 +526,26 @@ function hydrateInfluence(raw: unknown, staff: readonly StaffMember[]): Influenc
   return [...links.values()]
 }
 
+/** Null if it is not complete, because half a thought would tell something wrong. */
+function hydrateThought(raw: unknown): TradeThought | null {
+  const { price, signals, expected, believed, tempted, trap } = toRecord(raw)
+  const numbers = [price, expected, believed, tempted].map((value) => toNumber(value, NaN))
+  const [at, truth, guess, fooled] = numbers
+  if (at === undefined || truth === undefined || guess === undefined || fooled === undefined) return null
+  if (!numbers.every(Number.isFinite)) return null
+  const known = Object.entries(toRecord(signals)).flatMap(([id, move]) =>
+    typeof move === 'number' && Number.isFinite(move) ? [[id, move] as const] : [],
+  )
+  return {
+    price: at,
+    signals: Object.fromEntries(known),
+    expected: truth,
+    believed: guess,
+    tempted: fooled,
+    trap: typeof trap === 'string' ? trap : null,
+  }
+}
+
 /** Drops positions without a trader or without the shares: those are the player's. */
 function hydrateDesk(
   raw: unknown,
@@ -540,6 +561,7 @@ function hydrateDesk(
   const positions: DeskPosition[] = []
   for (const entry of Array.isArray(saved.positions) ? saved.positions : []) {
     const { traderId, accountId, assetId, research, ...rest } = toRecord(entry)
+    const thought = hydrateThought(rest.thought)
     const account = Object.values(accounts).find(({ id }) => id === accountId)
     const shares = toNumber(rest.shares, 0, 0)
     if (!account || typeof assetId !== 'string' || !byId.has(assetId) || shares === 0) continue
@@ -557,11 +579,14 @@ function hydrateDesk(
       costs: toNumber(rest.costs, 0, 0),
       openedTick: toPastTick(rest.openedTick),
       research: typeof analystId === 'string' ? { analystId, share: toShare(share, 0), ...(isHelpEffect(effect) && { effect }) } : null,
+      ...(thought && { thought }),
     })
   }
 
   const trades = (Array.isArray(saved.trades) ? saved.trades : []).flatMap((entry): DeskTrade[] => {
-    const { traderId, traderName, assetId, actionType, reason, profit, critical, contact, parts, ...rest } = toRecord(entry)
+    const { traderId, traderName, assetId, actionType, reason, profit, critical, contact, parts, costs, cause, ...rest } = toRecord(entry)
+    const thought = hydrateThought(rest.thought)
+    const opened = hydrateThought(rest.opened)
     if (typeof traderId !== 'string' || typeof assetId !== 'string') return []
     if (!isKnownAsset({ listings }, assetId) || (actionType !== 'buy' && actionType !== 'sell')) return []
     return [
@@ -578,6 +603,10 @@ function hydrateDesk(
         ...(typeof critical === 'number' && { critical }),
         ...(typeof contact === 'number' && { contact }),
         parts: hydrateParts(parts),
+        ...(typeof costs === 'number' && { costs }),
+        ...(typeof cause === 'string' && { cause }),
+        ...(thought && { thought }),
+        ...(opened && { opened: { ...opened, tick: toPastTick(toRecord(rest.opened).tick) } }),
       },
     ]
   })

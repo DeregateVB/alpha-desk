@@ -5,6 +5,7 @@ import {
   BASE_SLIPPAGE_RATE,
   BOOK_PER_LEVEL,
   DESK_HORIZON_DAYS,
+  DESK_HURDLE,
   EVENT_LEAD_DAYS,
   FIRST_LOOK_SHARE,
   LOOK_DAYS,
@@ -154,6 +155,22 @@ export const TRADING = {
     ],
     tab: 'staff',
     related: ['desk', 'decisions'],
+  },
+  thoughts: {
+    title: 'Why they made a trade',
+    short: 'Click the reason of a trade to see what the trader saw, expected and got wrong.',
+    more: [
+      'It is written down at the moment of the decision, so nobody makes up a better reason afterwards.',
+      'While a trade is open, you see what they saw and expected. Once it is over, you also see what was really likely and what they could not know.',
+      'A good idea can lose money and a bad one can win. That is why the end of a trade says which of them it was.',
+    ],
+    sums: [
+      `All of it is about the next ${formatDays(DESK_HORIZON_DAYS)}. A stock has to bring more than ${percent(DESK_HURDLE)} in that time, or the money is better used elsewhere.`,
+      'What they expect is what was really likely, plus what they fell for, plus how far off they judged it. Skill makes the last two smaller.',
+      'Someone who picks from many stocks often picks the one that they overrate most. So a weak trader expects far too much.',
+    ],
+    tab: 'staff',
+    related: ['desk', 'decisions', 'style'],
   },
   style: {
     title: 'Trading style',
