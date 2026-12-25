@@ -19,6 +19,7 @@ Peter has a small plan. Every command sends the whole conversation again, which 
 - Wait inside one command that ends by itself. Never look at a running command again and again.
 - Print only what you need (`grep -n`, `sed -n`, `tail`). Do not read again what you just wrote.
 - Balance: test finished features together with `--together`, not one by one. Ask everything about a change in one run. See `docs/tools.md`.
+- Start a test from a firm after 5, 15, 50, 100 or 200 hours (`createAt(50)`, `--at 50`) instead of making one up, and run `npm run balance -- --health` once before merging a change of the market, the desk or people.
 - Take one picture per changed screen, and look at it once.
 - One feature per thread. The next one starts in a new thread, because an old one costs several times as much per step.
 - This file says how work goes here. Load skills for brainstorming, planning, test-driven work or reviews only if Peter asks for one.
