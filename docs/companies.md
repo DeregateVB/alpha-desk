@@ -66,6 +66,7 @@ Once a day `growCompanies` compares what a company could sell with its revenue, 
 - Only listed companies without a factory sign. Everyone else trades on the open market, which costs nothing. The next step for the player's own company is a `TradeContract` with it on one side, instead of `SupplyContract`.
 - Measured in a world that was 3 hours old, for one hour: about 430 contracts, and about 80 of them break. The number of stocks and the spread of values stay as they are without contracts. All companies together sell about 1% less, because a broken contract takes a while to be replaced. A broken contract that is news takes about 7% off the value of the supplier on that day, and one in twenty takes 20% or more. About one stock in a hundred is in that danger at a time. With `TRADE_DEPENDENCE` at 0.5 for transport and key inputs, every broken contract broke the next ones, and the market shrank.
 - To remove it, delete `trade.ts`, `tradeContracts.ts`, the slice, `trade` on `CompanyState`, the stage, the source, the feature, the topic, both journal kinds, the tab of the page and what the compiler then finds.
+- A company carries its sum (`trade`), which only changes when it matters (`SMALLEST_CHANGE`). Contracts take about a tenth more time per market day.
 - Not built yet: contracts of background companies, penalties agreed by hand, and several suppliers for one good.
 
 ## Goods
