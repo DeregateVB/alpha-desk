@@ -161,6 +161,9 @@ function hydrateResults(
     const known = pickSettings(toRecord(settings) as unknown as RuleSettings)
     if (typeof id !== 'number' || tries.has(id) || typeof ruleId !== 'string' || !rules.has(ruleId)) continue
     if (getSettingsError(known, getMarket({ listings }))) continue
+    const ticks = toNumber(rest.ticks, -1, 0)
+    // Saves from before the time counted hold sums of another kind.
+    if (ticks < 0) continue
     const orders = toNumber(rest.orders, 0, 0)
     tries.set(id, {
       id,
@@ -168,10 +171,9 @@ function hydrateResults(
       settings: known,
       orders,
       good: Math.min(orders, toNumber(rest.good, 0, 0)),
-      money: toNumber(rest.money, 0, 0),
-      result: toNumber(rest.result, 0),
-      sumShares: toNumber(rest.sumShares, 0),
-      sumSquares: toNumber(rest.sumSquares, 0, 0),
+      ticks,
+      effect: toNumber(rest.effect, 0),
+      squares: toNumber(rest.squares, 0, 0),
       lastTick: Math.min(tick, toNumber(rest.lastTick, 0, 0)),
     })
   }

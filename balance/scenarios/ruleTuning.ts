@@ -2,7 +2,7 @@ import { TICKS_PER_YEAR } from '../../src/data/config'
 import { addAutomationRule, toggleAutomationRule, updateAutomationRule } from '../../src/engine/actions'
 import type { GameState } from '../../src/types/game'
 import { count, percent } from '../format'
-import { getWorth, returnPerYear, worstFall } from '../measures'
+import { returnPerYear, worstFall } from '../measures'
 import { createGame, createTestPerson, unwrap, withStaff } from '../setups'
 import type { Measure, Scenario, Variant } from '../types'
 
@@ -20,15 +20,14 @@ function withRule(state: GameState, templateId: string, threshold: number): Game
   return unwrap(toggleAutomationRule(unwrap(updateAutomationRule(added, id, { threshold })), id))
 }
 
-/** What the card of the rule says, in the unit of `returnPerYear`. */
+/** What the card compares settings by, in the unit of `returnPerYear`. */
 const shownPerYear: Measure = {
   id: 'shownPerYear',
-  label: 'Shown on the rule, per year',
+  label: 'What the rule compares by, per year',
   format: percent,
   start: (start) => ({
     read: (state) =>
-      state.automation.results.tries.reduce((sum, { result }) => sum + result, 0) /
-      getWorth(start) /
+      state.automation.results.tries.reduce((sum, { effect }) => sum + effect, 0) /
       ((state.tick - start.tick) / TICKS_PER_YEAR),
   }),
 }
@@ -56,12 +55,12 @@ const variants = SKILLS.flatMap((skill): Variant[] => {
 
 export const ruleTuning: Scenario = {
   id: 'rule-tuning',
-  question: 'Does the number of a house rule matter, and does its card tell the truth?',
+  question: 'Does the number of a house rule matter, and does its card compare settings correctly?',
   setup: 'One trader without a wage and $50,000. One rule for every trade, with different numbers.',
   years: 6,
   games: 10,
   variants,
   measures: [returnPerYear, worstFall, shownPerYear, orders],
-  // To be read, not judged: the order of the first and the third column should agree. The third exaggerates, see `docs/desk.md`.
+  // To be read, not judged: the order of the first and the third column should agree. The third is not what the firm gains, see `docs/desk.md`.
   checks: [],
 }

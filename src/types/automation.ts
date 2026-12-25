@@ -72,12 +72,12 @@ export interface RuleTry {
   /** Judged orders, and how many of them helped. */
   orders: number
   good: number
-  /** Dollars that were traded, and what that brought or cost. */
-  money: number
-  result: number
-  /** Result of each order as a share of its money, summed up and squared, to tell luck from skill. */
-  sumShares: number
-  sumSquares: number
+  /** Ticks that the rule was on with these settings. */
+  ticks: number
+  /** What each order brought as a share of what the account was worth, summed up. */
+  effect: number
+  /** The same squared, to tell luck from skill. */
+  squares: number
   lastTick: number
 }
 

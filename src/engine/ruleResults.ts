@@ -16,22 +16,25 @@ import type {
   RuleSettings,
   RuleTry,
 } from '../types/game'
+import { getAccount } from './accounts'
 import { pickSettings } from './automationRule'
 import { getNetYield } from './dividends'
 import { getMarket } from './listings'
 import { getFloat } from './supply'
 import { isFeatureOn } from './switches'
 import { quoteSell } from './trading'
+import { getAccountWorth } from './worth'
 
 /**
- * What each rule of the house earned or cost, so that tuning it is no guess. Some time after
- * an order this file asks what would have happened without it:
+ * Whether each rule of the house helps, so that tuning it is no guess. Some time after an order
+ * this file asks what would have happened without it:
  *
  * - Something bought: what it brings in now, compared with what was paid.
  * - Something sold: what it brought, compared with what the shares would bring in now.
  *
  * That is what the shares did, and only an estimate for the firm: traders make up for part of it
- * with other trades. The longer the wait, the more it exaggerates. `docs/desk.md` has the numbers.
+ * with other trades. So the screen shows no amounts, only how settings compare with each other over
+ * the same time. `docs/desk.md` has the numbers.
  *
  * Results belong to the settings that placed the order. It only looks, and never trades.
  */
@@ -48,29 +51,38 @@ const setResults = (state: GameState, results: RuleResults): GameState => ({
   automation: { ...state.automation, results },
 })
 
+/** Whether these settings have placed an order that still counts. */
+export const isUsed = ({ orders, id }: RuleTry, { open }: RuleResults): boolean =>
+  orders > 0 || open.some(({ tryId }) => tryId === id)
+
+/** The try for the settings of now, started if it is new. Settings that never placed an order are forgotten first. */
+function openTry(results: RuleResults, rule: AutomationRule, tick: number): { results: RuleResults; current: RuleTry } {
+  const known = findTry(results, rule)
+  if (known) return { results, current: known }
+  const current: RuleTry = {
+    id: Math.max(0, ...results.tries.map(({ id }) => id)) + 1,
+    ruleId: rule.id,
+    settings: pickSettings(rule),
+    orders: 0,
+    good: 0,
+    ticks: 0,
+    effect: 0,
+    squares: 0,
+    lastTick: tick,
+  }
+  const earlier = results.tries
+    .filter(({ ruleId }) => ruleId === rule.id)
+    .sort((a, b) => Number(isUsed(b, results)) - Number(isUsed(a, results)) || b.lastTick - a.lastTick)
+    .slice(0, RULE_TRIES_KEPT - 1)
+  const tries = [...results.tries.filter(({ ruleId }) => ruleId !== rule.id), current, ...earlier]
+  const open = results.open.filter(({ tryId }) => tries.some(({ id }) => id === tryId))
+  return { results: { tries, open }, current }
+}
+
 /** Remembers an order until it can be judged. */
 export function watchOrder(state: GameState, rule: AutomationRule, entry: AutomationLogEntry): GameState {
   if (!isFeatureOn('ruleResults')) return state
-  const { results } = state.automation
-  const known = findTry(results, rule)
-  const current: RuleTry = known
-    ? { ...known, lastTick: state.tick }
-    : {
-        id: Math.max(0, ...results.tries.map(({ id }) => id)) + 1,
-        ruleId: rule.id,
-        settings: pickSettings(rule),
-        orders: 0,
-        good: 0,
-        money: 0,
-        result: 0,
-        sumShares: 0,
-        sumSquares: 0,
-        lastTick: state.tick,
-      }
-  const own = [current, ...results.tries.filter((t) => t.ruleId === rule.id && t.id !== current.id)]
-    .sort((a, b) => b.lastTick - a.lastTick)
-    .slice(0, RULE_TRIES_KEPT)
-  const tries = [...results.tries.filter((t) => t.ruleId !== rule.id), ...own]
+  const { results, current } = openTry(state.automation.results, rule, state.tick)
   const { actionType, assetId, shares, total, traderName } = entry
   const order: OpenRuleOrder = {
     tryId: current.id,
@@ -81,8 +93,23 @@ export function watchOrder(state: GameState, rule: AutomationRule, entry: Automa
     total,
     ...(traderName !== undefined && { traderName }),
   }
-  const open = [...results.open, order].filter(({ tryId }) => tries.some(({ id }) => id === tryId))
-  return setResults(state, { tries, open })
+  return setResults(state, { ...results, open: [...results.open, order] })
+}
+
+/** Counts how long each rule has been on with its settings, because a rule that trades more often also costs more. */
+function countTime(state: GameState): GameState {
+  if (state.tick % TICKS_PER_DAY !== 0) return state
+  const { rules, results: before } = state.automation
+  const results = rules
+    .filter(({ enabled }) => enabled)
+    .reduce((next, rule) => {
+      const { results: opened, current } = openTry(next, rule, state.tick)
+      const tries = opened.tries.map((t) =>
+        t.id === current.id ? { ...t, ticks: t.ticks + TICKS_PER_DAY, lastTick: state.tick } : t,
+      )
+      return { ...opened, tries }
+    }, before)
+  return results === before ? state : setResults(state, results)
 }
 
 /** What dividends add to an asset since a tick, as a factor. */
@@ -97,8 +124,11 @@ const getResult = (order: OpenRuleOrder, worth: number): number =>
 
 function judgeOne(state: GameState, order: OpenRuleOrder, result: number): GameState {
   const { results, log } = state.automation
-  const share = order.total > 0 ? result / order.total : 0
   const judged = results.tries.find(({ id }) => id === order.tryId)
+  const accountId = state.automation.rules.find(({ id }) => id === judged?.ruleId)?.accountId
+  const account = accountId && getAccount(state, accountId)
+  const worth = account ? getAccountWorth(state, account) : 0
+  const share = worth > 0 ? result / worth : 0
   return {
     ...state,
     automation: {
@@ -120,10 +150,8 @@ function judgeOne(state: GameState, order: OpenRuleOrder, result: number): GameS
                 ...t,
                 orders: t.orders + 1,
                 good: t.good + (result > 0 ? 1 : 0),
-                money: t.money + order.total,
-                result: t.result + result,
-                sumShares: t.sumShares + share,
-                sumSquares: t.sumSquares + share * share,
+                effect: t.effect + share,
+                squares: t.squares + share * share,
               },
         ),
       },
@@ -132,7 +160,8 @@ function judgeOne(state: GameState, order: OpenRuleOrder, result: number): GameS
 }
 
 /** Judges every order that is old enough. */
-export function judgeOrders(state: GameState, _dt: number, mods: GameModifiers): GameState {
+export function judgeOrders(before: GameState, _dt: number, mods: GameModifiers): GameState {
+  const state = countTime(before)
   const { open } = state.automation.results
   if (open.length === 0) return state
   const dueTick = state.tick - RULE_JUDGE_DAYS * TICKS_PER_DAY
@@ -164,10 +193,23 @@ export function forgetResults(state: GameState, ruleId: string): GameState {
   })
 }
 
-/** Whether a result is more than luck: on average further from zero than twice its usual error. */
-export function isSureResult({ orders, sumShares, sumSquares }: RuleTry): boolean {
-  if (orders < RULE_LEAST_ORDERS) return false
-  const mean = sumShares / orders
-  const variance = Math.max(0, sumSquares / orders - mean * mean) / (orders - 1)
-  return Math.abs(mean) > 2 * Math.sqrt(variance)
+const isClear = (difference: number, error: number): boolean => Math.abs(difference) > 2 * Math.sqrt(error)
+
+/** Whether a result is more than luck: further from zero than twice its usual error. */
+export function isSureResult({ orders, effect, squares }: RuleTry): boolean {
+  return orders >= RULE_LEAST_ORDERS && isClear(effect, squares + squares / orders)
+}
+
+/**
+ * Above 0 if `a` clearly did better than `b` in the same time, below 0 if worse, and 0 if nobody
+ * can say yet. One more order of the usual size is added to the error of both, because settings
+ * that hardly ever trade would look certain otherwise.
+ */
+export function compareTries(a: RuleTry, b: RuleTry): number {
+  const orders = a.orders + b.orders
+  if (orders < RULE_LEAST_ORDERS || a.ticks === 0 || b.ticks === 0) return 0
+  const usual = (a.squares + b.squares) / orders
+  const difference = a.effect / a.ticks - b.effect / b.ticks
+  const error = (a.squares + usual) / a.ticks ** 2 + (b.squares + usual) / b.ticks ** 2
+  return isClear(difference, error) ? Math.sign(difference) : 0
 }

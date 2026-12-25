@@ -17,7 +17,7 @@ import { getCheckIntervalDays, planRule } from '../automation'
 import { getRuleName, getSettingsError, isSweeping } from '../automationRule'
 import { getAssetLabel, getMarket } from '../listings'
 import { getModifiers } from '../modifiers'
-import { findTry, isSureResult } from '../ruleResults'
+import { compareTries, findTry, isSureResult, isUsed } from '../ruleResults'
 import { canDo } from '../staffTasks'
 import type { RuleTargetGroups } from './choices'
 import { findAssetOption, getAssignmentKey, getAssignmentOptions } from './choices'
@@ -62,22 +62,24 @@ export interface RuleView {
   earlier: RuleTryView[]
 }
 
-/** What a rule brought or cost with one set of settings. */
+/**
+ * How a rule did with one set of settings. The amounts behind it say too much for the whole
+ * firm, so they stay in the engine, and the screen gets only what they can really tell.
+ */
 export interface RuleResultView {
   /** Judged orders, and those that helped. */
   orders: number
   good: number
   /** Orders that nobody can judge yet. */
   open: number
-  /** Dollars brought or lost, and the same as a share of the money that was traded. */
-  result: number
-  share: number
-  /** More than luck. */
-  isSure: boolean
+  /** Null while it could still be luck. */
+  verdict: 'helps' | 'hurts' | null
 }
 
 export interface RuleTryView extends RuleResultView {
   id: number
+  /** Against the settings of now. Null while there is no clear difference. */
+  against: 'better' | 'worse' | null
   settings: RuleSettings
   /** What was different from now. */
   changes: RuleChangeView[]
@@ -100,8 +102,8 @@ export interface ExecutionView {
   early: boolean
   /** Whose trade it was. Null for shares that nobody looked after. */
   traderName: string | null
-  /** Dollars it brought or cost. Null until it is judged. */
-  result: number | null
+  /** Compared with not placing it. Null until it is judged. */
+  helped: boolean | null
   daysAgo: number
 }
 
@@ -170,22 +172,25 @@ export function getAutomationTabView(state: GameState): AutomationTabView {
       costs: entry.costs,
       early: entry.early,
       traderName: entry.traderName ?? null,
-      result: entry.result ?? null,
+      helped: entry.result === undefined ? null : entry.result > 0,
       daysAgo: Math.floor((state.tick - entry.tick) / TICKS_PER_DAY),
     })),
   }
 }
 
 function getResultView(state: GameState, tried: RuleTry): RuleResultView {
-  const { id, orders, good, money, result } = tried
+  const { id, orders, good, effect } = tried
   return {
     orders,
     good,
     open: state.automation.results.open.filter(({ tryId }) => tryId === id).length,
-    result,
-    share: money > 0 ? result / money : 0,
-    isSure: isSureResult(tried),
+    verdict: isSureResult(tried) ? (effect > 0 ? 'helps' : 'hurts') : null,
   }
+}
+
+function getAgainst(tried: RuleTry, current: RuleTry | null): RuleTryView['against'] {
+  const difference = current ? compareTries(tried, current) : 0
+  return difference === 0 ? null : difference > 0 ? 'better' : 'worse'
 }
 
 /** Where old settings differ from those of now, in the words of the card. */
@@ -223,14 +228,15 @@ function getRuleView(
   const current = findTry(results, rule)
   const earlier = results.tries
     .filter((tried) => tried.ruleId === rule.id && tried !== current && tried.orders > 0)
+    .sort((a, b) => b.effect / Math.max(1, b.ticks) - a.effect / Math.max(1, a.ticks))
     .map((tried) => ({
       ...getResultView(state, tried),
       id: tried.id,
+      against: getAgainst(tried, current),
       settings: tried.settings,
       changes: getChanges(tried.settings, rule, targets),
       canUse: getSettingsError(tried.settings, getMarket(state)) === null,
     }))
-    .sort((a, b) => b.share - a.share)
   const trigger = TRIGGERS[rule.triggerType]
   const sizing = SIZING_MODES[rule.sizingMode]
   return {
@@ -266,7 +272,7 @@ function getRuleView(
       step: 1,
     },
     runs: rule.runs,
-    result: current && getResultView(state, current),
+    result: current && isUsed(current, results) ? getResultView(state, current) : null,
     earlier,
   }
 }
