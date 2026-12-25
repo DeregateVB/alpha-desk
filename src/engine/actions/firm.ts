@@ -9,7 +9,7 @@ import {
   TICKS_PER_DAY,
 } from '../../data/config'
 import { PROMISES_BY_ID, USUAL_PROMISE } from '../../data/regulars'
-import type { AccountId, ClientJob, ClientResult, CompanyId, GameState, StaffAssignment, StaffMember, Stake } from '../../types/game'
+import type { AccountId, ClientJob, ClientResult, CompanyId, GameState, StaffAssignment, StaffMember, Stake, StakeKeeper } from '../../types/game'
 import { hasAbility } from '../abilities'
 import { createAccount, FIRM_ID, FUND_ID, getAccount, getClientAccountId, setAccount } from '../accounts'
 import { getClientManager, getDeal, thankManager } from '../clientTime'
@@ -35,8 +35,8 @@ import { sellAsset } from './trades'
 
 /** The trading firm: hidden gems, the hedge fund and clients. */
 
-/** Takes an analyst's advice and buys a part of an unknown company. */
-export function investInFind(state: GameState, findId: number, amount: number): ActionResult {
+/** Buys a part of an unknown company that an analyst found. `keeper` is the trader who decided it. */
+export function investInFind(state: GameState, findId: number, amount: number, keeper?: StakeKeeper): ActionResult {
   if (!isFeatureOn('hiddenGems')) return fail(OFF)
   const { scouting, accounts } = state
   const find = scouting.finds.find(({ id }) => id === findId)
@@ -58,27 +58,13 @@ export function investInFind(state: GameState, findId: number, amount: number): 
     boughtTick: state.tick,
     foundBy: find.analystName,
     history: [],
+    ...(keeper && { keeper }),
   }
   const paid = setAccount(state, { ...accounts.firm, cash: accounts.firm.cash - amount })
   return ok({
     ...paid,
     stakes: [...state.stakes, stake],
     scouting: { ...scouting, finds: scouting.finds.filter(({ id }) => id !== findId) },
-  })
-}
-
-/** Turns a find down for good. */
-export function declineFind(state: GameState, findId: number): ActionResult {
-  const { scouting } = state
-  const find = scouting.finds.find(({ id }) => id === findId)
-  if (!find) return fail('This offer is already gone.')
-  return ok({
-    ...state,
-    scouting: {
-      ...scouting,
-      finds: scouting.finds.filter(({ id }) => id !== findId),
-      declined: [...scouting.declined, find.companyId],
-    },
   })
 }
 

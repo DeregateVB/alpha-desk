@@ -80,7 +80,9 @@ Some large events ask the player one question per world: a falling or rising mar
 
 ## Hidden gems and stakes
 
-- An analyst of the firm who covers a sector or everything looks at `SCOUT_SAMPLE` background companies in about `SCOUT_INTERVAL_DAYS`, picks one with `decide` and brings it as a `Find`. The player invests or declines.
+- An analyst of the firm who covers a sector or everything looks at `SCOUT_SAMPLE` background companies in about `SCOUT_INTERVAL_DAYS`, picks one with `decide` and brings it as a `Find`. Traders decide about it, never the player (Peter's rule. Hiring hidden gems among people stays the player's choice).
+- `gemStage.ts`: every `GEM_TALK_DAYS` the analyst tells one more trader, picked by chance and sooner if they like small companies. That trader makes one `decide` with `lookAhead` as the truth, the analyst's skill as help and `GEM_LEANS` as taste, and buys or lands in `refused`. One after the other and not all at once, because with thirty traders the most mistaken one would always buy.
+- Such money is stuck, so `getGemMoney` limits it by trader, by firm and by find, and leaves the reserve alone. The buyer is the `keeper` of the stake. They review it every `GEM_REVIEW_DAYS`, sell at once if the firm cannot pay, and get its shares as a normal trade when it goes public. A stake without a keeper (older saves, somebody left) goes to another trader, and the player can sell it only if the firm has no trader.
 - The truth is `lookAhead`: it runs the company ahead with `growCompany`, while the rest of the world stands still. So whatever changes how companies grow counts by itself. It is hidden, and the UI shows only the analyst's guess.
 - The trap is `getHype`: sales that shoot up look great, but the team often cannot keep up. Good analysts see through it.
 - What an analyst says is one entry in `ARGUMENTS`. Skills that count are in `SCOUT_SKILLS`.
@@ -88,5 +90,5 @@ Some large events ask the player one question per world: a falling or rising mar
 - `getAskedPrice` uses only what everyone can see. If it followed from the truth, the price would give it away.
 - `MAX_STAKE_OF_WORTH` keeps one lucky find from making the firm rich. The `hidden-gems` scenario checks that tips of a beginner lose money and those of an expert pay off.
 - Scouting has its own random numbers, so it never changes the market.
-- To remove finds, delete `scouting.ts`, its view, slice and stage. Stakes go on without them, and the dealmaker also buys and sells them (`docs/firm-path.md`).
-- Not built yet: finds for the hedge fund (`canScout` and the actions take the firm), signing a gem as a supplier or buying all of it, a bonus or skill step for scouting (`getScoutSkill`), and a page for a company you own a part of (`getVisibleStocks`).
+- To remove finds, delete `scouting.ts`, `gemStage.ts`, the view, slice and stages. Stakes go on without them, and the dealmaker also buys and sells them (`docs/firm-path.md`).
+- Not built yet: finds for extra teams, results of stakes in a trader's report card, finds for the hedge fund (`canScout` and the actions take the firm), signing a gem as a supplier or buying all of it, a bonus or skill step for scouting (`getScoutSkill`), and a page for a company you own a part of (`getVisibleStocks`).

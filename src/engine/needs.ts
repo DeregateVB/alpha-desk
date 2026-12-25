@@ -68,16 +68,6 @@ const NEEDS: readonly {
         : null,
   },
   {
-    id: 'finds',
-    place: { tab: 'market', page: 'gems' },
-    read: ({ scouting: { finds } }) => {
-      if (finds.length === 0) return null
-      return finds.length === 1
-        ? 'An analyst found a small company. Invest in it or decline.'
-        : `Analysts found ${finds.length} small companies. Invest in them or decline.`
-    },
-  },
-  {
     id: 'clients',
     place: { tab: 'firm', page: 'clients' },
     read: ({ clients, staff }) => {

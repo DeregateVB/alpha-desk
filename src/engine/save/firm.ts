@@ -74,6 +74,7 @@ export function hydrateScouting(
         argumentId: String(argumentId),
         foundTick: Math.min(tick, toNumber(rest.foundTick, tick, 0)),
         endTick: toNumber(rest.endTick, tick, 0),
+        refused: (Array.isArray(rest.refused) ? rest.refused : []).map(toRecord).map((entry) => ({ id: String(entry.id), name: String(entry.name) })),
       },
     ]
   })
@@ -82,7 +83,6 @@ export function hydrateScouting(
     rngState: toNumber(saved.rngState, fresh.rngState) >>> 0,
     nextId: Math.max(lastId + 1, toNumber(saved.nextId, 1, 1)),
     finds,
-    declined: (Array.isArray(saved.declined) ? saved.declined : []).filter(isKnown),
     searches: Object.fromEntries(
       Object.entries(toRecord(saved.searches)).filter(
         (entry): entry is [string, number] => Number.isFinite(entry[1]),
@@ -100,7 +100,8 @@ export function hydrateStakes(
 ): Stake[] {
   const stakes: Stake[] = []
   for (const entry of Array.isArray(raw) ? raw : []) {
-    const { companyId, name, accountId, foundBy, history, ...rest } = toRecord(entry)
+    const { companyId, name, accountId, foundBy, history, keeper, ...rest } = toRecord(entry)
+    const by = toRecord(keeper)
     const share = toShare(rest.share, 0)
     if (typeof companyId !== 'string' || share === 0) continue
     const owner = toAccountId(accountId, accounts)
@@ -116,6 +117,15 @@ export function hydrateStakes(
       history: (Array.isArray(history) ? history : [])
         .filter((value): value is number => typeof value === 'number' && value >= 0)
         .slice(-STAKE_HISTORY_LENGTH),
+      ...(typeof by.id === 'string' && {
+        keeper: {
+          id: by.id,
+          name: typeof by.name === 'string' ? by.name : 'A trader',
+          estimate: typeof by.estimate === 'number' ? by.estimate : null,
+          reason: typeof by.reason === 'string' ? by.reason : null,
+          isConvinced: by.isConvinced === true,
+        },
+      }),
     })
   }
   return stakes

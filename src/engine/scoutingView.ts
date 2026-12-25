@@ -6,15 +6,18 @@ import {
   TICKS_PER_DAY,
 } from '../data/config'
 import { JUDGMENT_ERROR } from '../data/skillCurves'
-import type { CompanyState, GameState } from '../types/game'
+import type { CompanyState, GameState, StakeKeeper } from '../types/game'
+import { FIRM_ID } from './accounts'
 import { getResults } from './company'
 import { viewStory, type CompanyPage } from './companyPage'
 import { readCurve } from './decision'
+import { isStake } from './deals'
 import { getGoodName, getMainGood } from './goods'
 import { getDemand, getPace } from './growth'
-import { ARGUMENTS, canScout, getScoutSkill, getStakeOptions } from './scouting'
+import { ARGUMENTS, canScout, getScoutSkill } from './scouting'
 import { getStakeSaleValue, getStakeWorth } from './stakes'
 import { isWorking } from './staffMember'
+import { canDo } from './staffTasks'
 
 /** Derived values for finds and stakes. It never shows how good a company really is. */
 
@@ -41,7 +44,10 @@ export interface FindView {
   /** What the analyst expects a dollar to become, give or take their usual error. */
   expected: { low: number; high: number }
   daysLeft: number
-  options: { amount: number; share: number }[]
+  /** Names of traders who said no. */
+  refused: string[]
+  /** Whether any trader is there who could look at it. */
+  hasTraders: boolean
 }
 
 export interface StakeView {
@@ -55,6 +61,10 @@ export interface StakeView {
   worth: number
   saleValue: number
   foundBy: string | null
+  /** Who looks after it. Null for a deal, or if nobody does. */
+  keeper: { name: string; text: string } | null
+  /** The player may sell it only if nobody else could. */
+  canSell: boolean
   yearsHeld: number
   history: number[]
 }
@@ -102,6 +112,7 @@ function readCompanies(state: GameState): Pick<ScoutingView, 'finds' | 'stakes'>
       growthAnnual: Math.expm1(getPace(company, readDemand(company, id)).pace),
     }
   }
+  const hasTraders = hasGemTraders(state)
   return {
     finds: state.scouting.finds.flatMap((find): FindView[] => {
       const books = readBooks(find.companyId)
@@ -117,7 +128,8 @@ function readCompanies(state: GameState): Pick<ScoutingView, 'finds' | 'stakes'>
           asked: find.asked,
           expected: { low: Math.max(0, find.estimate - error), high: find.estimate + error },
           daysLeft: Math.ceil((find.endTick - state.tick) / TICKS_PER_DAY),
-          options: getStakeOptions(state, find),
+          refused: find.refused.map(({ name }) => name),
+          hasTraders,
         },
       ]
     }),
@@ -131,10 +143,28 @@ function readCompanies(state: GameState): Pick<ScoutingView, 'finds' | 'stakes'>
       worth: getStakeWorth(state, stake),
       saleValue: getStakeSaleValue(state, stake),
       foundBy: stake.foundBy,
+      keeper: stake.keeper ? { name: stake.keeper.name, text: getKeeperText(stake.keeper) } : null,
+      canSell: !hasTraders && !state.deals.held.some((held) => isStake(held) && held.subjectId === stake.companyId),
       yearsHeld: (state.tick - stake.boughtTick) / TICKS_PER_DAY / DAYS_PER_YEAR,
       history: stake.history,
     })),
   }
+}
+
+const hasGemTraders = ({ staff }: GameState): boolean =>
+  staff.some((member) => canDo(member, 'trade') && member.accountId === FIRM_ID)
+
+/** Why a trader bought a part of a small company, by what decided it. Another taste is one more entry. */
+const KEEPER_TEXTS: Readonly<Record<string, string>> = {
+  temptation: 'Its sales are shooting up. I had to be part of it.',
+  small: 'I love companies that nobody has heard of.',
+  bold: 'Somebody has to dare something.',
+}
+
+function getKeeperText({ estimate, reason, isConvinced }: StakeKeeper): string {
+  if (estimate === null) return 'I took it over and look after it now.'
+  const why = KEEPER_TEXTS[reason ?? ''] ?? 'I did the sums, and it should earn more than it costs.'
+  return isConvinced ? `${why} Without the analyst I would not have bought it.` : why
 }
 
 const getProductName = (company: CompanyState): string => {

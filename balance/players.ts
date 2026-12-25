@@ -68,11 +68,10 @@ import { getKnownTraits, getTraitsWorth } from '../src/engine/traits'
 import { getSalary } from '../src/engine/person'
 import type { SeatView } from '../src/engine/plantView'
 import { getJobSeekers } from '../src/engine/recruits'
-import { getStakeOptions } from '../src/engine/scouting'
+import { getMaxStake } from '../src/engine/scouting'
 import { getEffectiveness, isWorking } from '../src/engine/staffMember'
 import { getTakeoverOffers } from '../src/engine/subsidiaries'
 import { getTrial, getTrialProblem, isTrialOver } from '../src/engine/trial'
-import { getStakesWorth } from '../src/engine/stakes'
 import { getWorth } from './measures'
 import type { Player } from './types'
 
@@ -600,25 +599,12 @@ const sellOldStakes =
       .filter(({ boughtTick }) => state.tick - boughtTick >= years * TICKS_PER_YEAR)
       .reduce((next, { companyId }) => attempt(next, sellStake(next, companyId)), state)
 
-/** Puts as much as the firm can into every company that analysts found. */
+/** Puts as much as the firm can into every company that analysts found. In the game traders decide it, so this only measures tips. */
 const buyFinds: Player = (state) =>
   state.scouting.finds.reduce((next, find) => {
-    const best = getStakeOptions(next, find).at(-1)
-    return best ? attempt(next, investInFind(next, find.id, best.amount)) : next
+    const amount = Math.floor(getMaxStake(next, find) / 10) * 10
+    return attempt(next, investInFind(next, find.id, amount))
   }, state)
-
-/** Follows every tip of the analysts with spare cash, and sells a stake after this many years. */
-export const investInFinds = (years: number): Player => withHabits(sellOldStakes(years), buyFinds)
-
-/** Puts at most this share of the firm into one find, and into all of them together four times as much. */
-export const investSome =
-  (share: number, years: number): Player =>
-  (state) =>
-    state.scouting.finds.reduce((next, find) => {
-      const worth = getWorth(next)
-      const best = getStakeOptions(next, find).findLast(({ amount }) => amount <= worth * share)
-      return best && getStakesWorth(next, FIRM_ID) < worth * share * 3 ? attempt(next, investInFind(next, find.id, best.amount)) : next
-    }, sellOldStakes(years)(state))
 
 /** Sells a stake or a share that the player owns before the firm cannot pay its people. */
 export const payDebts: Player = (state) => {
@@ -628,7 +614,7 @@ export const payDebts: Player = (state) => {
   return Object.keys(state.accounts.firm.holdings).reduce((next, id) => attempt(next, sellAsset(next, id, 'max')), state)
 }
 
-/** Like `investInFinds`, with everything else in one asset. */
+/** Follows every tip of the analysts, with everything else in one asset. */
 export const followTips =
   (assetId: string, years: number): Player =>
   (state) => {

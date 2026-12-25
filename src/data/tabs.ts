@@ -86,7 +86,7 @@ export const TABS = [
     worlds: FIRM,
     pages: [
       { id: 'assets', label: 'Stocks & funds', about: 'Prices, why they moved, and what your traders think' },
-      { id: 'gems', label: 'Hidden gems', about: 'Small companies that your analysts found. Buy a part of one', feature: 'hiddenGems', from: 'scout' },
+      { id: 'gems', label: 'Hidden gems', about: 'Small companies that your analysts found, and which of them your traders bought', feature: 'hiddenGems', from: 'scout' },
     ],
   },
   {

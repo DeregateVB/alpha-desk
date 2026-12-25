@@ -9,7 +9,7 @@ import {
   STAKE_SALE_COST,
   TICKS_PER_DAY,
 } from '../data/config'
-import type { AccountId, CompanyId, CompanyState, GameState, Stake } from '../types/game'
+import type { AccountId, CompanyId, CompanyState, DeskPosition, GameState, Stake } from '../types/game'
 import { getAccount, setAccount } from './accounts'
 import { getLastingProfit } from './company'
 import { getSector } from './goods'
@@ -77,10 +77,25 @@ function turnIntoShares(state: GameState, stake: Stake, sharesOutstanding: numbe
     shares: held.shares + stake.share * sharesOutstanding,
     costBasis: held.costBasis + stake.paid,
   }
-  return setAccount(state, {
+  const next = setAccount(state, {
     ...account,
     holdings: { ...account.holdings, [stake.companyId]: holding },
   })
+  const keeper = state.staff.find(({ id, accountId }) => id === stake.keeper?.id && accountId === stake.accountId)
+  if (!keeper) return next
+  // From now on it is a trade like any other.
+  const position: DeskPosition = {
+    traderId: keeper.id,
+    accountId: stake.accountId,
+    assetId: stake.companyId,
+    shares: stake.share * sharesOutstanding,
+    costBasis: stake.paid,
+    costs: 0,
+    openedTick: state.tick,
+    research: null,
+  }
+  const listed = { ...next, desk: { ...next.desk, positions: [...next.desk.positions, position] } }
+  return record(listed, { kind: 'gemListed', subjectId: keeper.id, label: `${stake.name} is on the stock market now, and ${keeper.name} has a part of it` })
 }
 
 /** The company is gone, and the money with it. */

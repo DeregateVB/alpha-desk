@@ -145,14 +145,11 @@ export const FIRM_POINTS: readonly MapPoint[] = [
   { no: '1.12.2', name: 'Rivals with clients', is: 'idea', text: 'Both firms want the same client, and the better name gets them.' },
   {
     no: '1.7', topic: 'gems', is: 'game', wish: true, feature: 'hiddenGems', tab: 'market',
-    review: {
-      kind: 'click', phase: 'middle',
-      why: 'A find waits ten minutes now, but you still have to answer every one of them.',
-      fix: 'Give analysts a limit up to which they invest alone. Only larger finds ask you.',
-    },
   },
   { no: '1.7.1', name: 'What the analyst says', is: 'game', text: 'Reasons for and against. A weak analyst falls for companies that only look great.' },
   { no: '1.7.2', name: 'Stakes', is: 'game', text: 'A part of a small company. It turns into shares if the company goes public, and can be sold before.' },
+  { no: '1.7.8', name: 'Traders decide', is: 'game', wish: true, text: 'Each trader does their own sums. Some like small companies more than others, and only a part of the money may be stuck in them.' },
+  { no: '1.7.9', name: 'Gems for extra teams', is: 'idea', text: 'A team looks for small companies with its own money.' },
   { no: '1.7.3', name: 'Gems for the hedge fund', is: 'idea', text: 'The fund invests in small companies too.' },
   { no: '1.7.4', name: 'A gem as a supplier', is: 'idea', text: 'Your company signs a contract with it, or buys all of it.' },
   { no: '1.7.5', name: 'Page of a gem you own a part of', is: 'idea', text: 'Look it up like any larger company.' },
