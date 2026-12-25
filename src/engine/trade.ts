@@ -13,6 +13,7 @@ import {
 import type {
   CompanyId,
   CompanyState,
+  CompanyTrade,
   GameModifiers,
   GameState,
   GoodId,
@@ -248,13 +249,20 @@ function sign(state: GameState): GameState {
   }, { ...state, trade })
 }
 
+/** Smaller changes than this part of the sales wait, because a company that changes is worked out anew. */
+const SMALLEST_CHANGE = 0.0003
+
+const isClose = (a: CompanyTrade | undefined, b: CompanyTrade | undefined, revenueAnnual: number): boolean =>
+  !!a === !!b &&
+  Math.abs((a?.lateAnnual ?? 0) - (b?.lateAnnual ?? 0)) + Math.abs((a?.swing ?? 0) - (b?.swing ?? 0)) <= SMALLEST_CHANGE * revenueAnnual
+
 /** Companies carry the sum of their contracts, because their results know no other state. */
 function shareResults(state: GameState): GameState {
   const results = getTradeResults(state)
   const companies = { ...state.companies }
   for (const [id, company] of Object.entries(companies)) {
     const trade = results.get(id)
-    if (trade || company.trade) companies[id] = { ...company, trade }
+    if (!isClose(trade, company.trade, company.revenueAnnual)) companies[id] = { ...company, trade }
   }
   return { ...state, companies }
 }

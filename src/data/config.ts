@@ -1026,6 +1026,8 @@ export const TRADE_TROUBLE_DISCOUNT = 0.15
 /** What it costs a customer to replace late goods, and a supplier to be late, as a share of them. */
 export const TRADE_RUSH_COST = 0.35
 export const TRADE_LATE_COST = 0.12
+/** Usual delays are part of the normal costs, as with research. Whoever has better partners saves money. */
+export const TRADE_USUAL_LATE = 0.045
 /** Stocks and spare parts hide trouble for about this long before customers feel it. */
 export const TRADE_BUFFER_DAYS = lasts('short', 0.5)
 /** Everyone is a little late now and then. Nobody counts less than this. */

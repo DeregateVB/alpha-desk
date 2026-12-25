@@ -126,7 +126,7 @@ export function hydrateCompanies(raw: unknown, { stocks }: Market): Record<Compa
         isRecord(mine) && typeof mine.typeId === 'string'
           ? { typeId: mine.typeId, left: mine.left === null ? null : toNumber(mine.left, 0, 0) }
           : undefined,
-      trade: isRecord(trade) ? { lateAnnual: toNumber(trade.lateAnnual, 0, 0), swing: toNumber(trade.swing, 0) } : undefined,
+      trade: isRecord(trade) ? { lateAnnual: toNumber(trade.lateAnnual, 0), swing: toNumber(trade.swing, 0) } : undefined,
       brand: isRecord(brand) ? hydrateBrand(brand) : undefined,
       origin: hydrateOrigin(origin),
       claims: Array.isArray(claims) ? hydrateClaims(claims) : undefined,

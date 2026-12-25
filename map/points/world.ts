@@ -22,7 +22,7 @@ export const WORLD_POINTS: readonly MapPoint[] = [
   { no: '4.1.14', topic: 'reserves', is: 'game', wish: true, feature: 'reserves' },
   { no: '4.1.15', topic: 'mergers', is: 'game', wish: true, feature: 'mergers' },
   { no: '4.1.16', topic: 'companyContracts', is: 'game', wish: true, feature: 'trade' },
-  { no: '4.1.17', name: 'People read contracts', is: 'planned', wish: true, text: 'Analysts and good traders notice that a partner is in trouble, and expect the contract to fail before the price falls.' },
+  { no: '4.1.17', name: 'People read contracts', is: 'game', wish: true, text: 'Skilled traders notice that a company is about to lose a customer, and sell before the price falls. Analysts help them.' },
 
   {
     no: '4.2', topic: 'events', is: 'game', wish: true, feature: 'events', group: 'Events', tab: 'news',

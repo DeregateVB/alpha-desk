@@ -281,7 +281,7 @@ export interface TradeContract {
 
 /** The sum of all contracts of one company. Worked out once a day from `GameState.trade`. */
 export interface CompanyTrade {
-  /** Costs per year of late deliveries, its own and those of its suppliers. They pass. */
+  /** Costs per year of late deliveries, its own and those of its suppliers, next to usual delays. Below 0 it saves money. They pass. */
   lateAnnual: number
   /** What fixed prices bring per year compared with the prices of today. */
   swing: number
