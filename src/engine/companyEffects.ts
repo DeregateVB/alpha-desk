@@ -50,7 +50,7 @@ export const getTroubleCost = ({ trust, revenueAnnual, netMargin }: CompanyState
 
 /** Everything that costs money now and passes. Investors know that. */
 export const getPassingTrouble = (company: CompanyState): number =>
-  getTroubleCost(company) + (isFeatureOn('trade') ? (company.trade?.lateAnnual ?? 0) : 0)
+  getTroubleCost(company) + (isFeatureOn('trade') ? Math.max(0, company.trade?.lateAnnual ?? 0) : 0)
 
 const troubleEffects: CompanyEffectSource = (company) => ({ overheadAnnual: getTroubleCost(company) })
 

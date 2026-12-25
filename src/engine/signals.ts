@@ -18,6 +18,7 @@ import { getRegime, getRegimeForecast } from './macro'
 import { clampPrice } from './market'
 import { getImaginedMove, getTippedMove } from './tips'
 import { isFeatureOn, onlyOn } from './switches'
+import { getComingLosses } from './tradeContracts'
 
 /**
  * What there is to know about an asset before trading it. This is the force
@@ -180,6 +181,18 @@ const readBankruptcy: Signal['read'] = (state) =>
     return -(1 - (1 - SURE_LOSS) * (daysLeft / DESK_HORIZON_DAYS))
   })
 
+/** Customers who are about to leave take their orders with them. Nobody hears of it before they go. */
+const readContracts: Signal['read'] = (state) => {
+  if (!isFeatureOn('trade')) return () => 0
+  const losses = getComingLosses(state)
+  return throughStocks(state, ({ id }) =>
+    (losses.get(id) ?? []).reduce((move, { share, days }) => {
+      const yearsLeft = HORIZON_YEARS - days / DAYS_PER_YEAR
+      return yearsLeft > 0 ? move + Math.log(1 - share) * getClosedShare(yearsLeft) : move
+    }, 0),
+  )
+}
+
 const readIncome: Signal['read'] = (_state, mods) => (def) => getNetYield(def, mods) * HORIZON_YEARS
 
 export const SIGNALS: readonly Signal[] = [
@@ -190,6 +203,7 @@ export const SIGNALS: readonly Signal[] = [
   { id: 'tips', buyReason: 'Tip from an analyst', sellReason: 'Warning from an analyst', hardness: 0.2, read: readTips },
   { id: CHAINS, buyReason: 'Its costs or prices will get better', sellReason: 'Its costs or prices will get worse', isSecret: true, skill: 'macroSense', hardness: 2.5, glance: () => () => 0, read: readChains },
   { id: 'bankruptcy', buyReason: 'Will survive', sellReason: 'Could go bankrupt', skill: 'riskControl', hardness: 0.7, glance: () => () => 0, read: readBankruptcy },
+  { id: 'contracts', buyReason: 'Its customers are happy', sellReason: 'Could lose a large customer', isSecret: true, skill: 'riskControl', hardness: 2, glance: () => () => 0, read: readContracts },
   { id: 'income', buyReason: 'Pays well', sellReason: 'Pays little', hardness: 0.4, read: readIncome },
 ]
 

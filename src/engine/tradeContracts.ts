@@ -9,12 +9,16 @@ import {
   TRADE_LARGEST_CUSTOMER,
   TRADE_LATE_COST,
   TRADE_LEADER_LOSS,
+  TRADE_LOST_SALES,
   TRADE_MONEY_LOSS,
+  TRADE_PATIENCE_DAYS,
   TRADE_RUSH_COST,
   TRADE_SAFETY,
+  TRADE_SLACK,
   TRADE_SMALLEST,
   TRADE_STRAIN_LOSS,
   TRADE_TROUBLE_DISCOUNT,
+  TRADE_USUAL_LATE,
 } from '../data/config'
 import { GOODS_BY_ID } from '../data/goods'
 import type {
@@ -183,7 +187,7 @@ export function getTradeResults(
     results.set(id, { lateAnnual: known.lateAnnual + lateAnnual, swing: known.swing + swing })
   }
   for (const { supplierId, customerId, goodId, volumeAnnual, price, delivered, isBroken } of state.trade) {
-    const late = volumeAnnual * (1 - delivered)
+    const late = volumeAnnual * (1 - delivered - TRADE_USUAL_LATE)
     // What one of them gains by the fixed price, the other loses.
     const swing = isBroken ? 0 : volumeAnnual * delivered * (getGoodPrice(state, goodId) - price)
     add(customerId, late * TRADE_RUSH_COST, swing)
@@ -205,3 +209,36 @@ export const inheritContracts = (
       customerId: contract.customerId === goneId ? heirId : contract.customerId,
     }))
     .filter(({ supplierId, customerId }) => supplierId !== customerId)
+
+// What is still to come ------------------------------------------------------------------
+
+/** Part of its sales that a supplier is going to lose, and in how many days. */
+export interface ComingLoss {
+  share: number
+  days: number
+}
+
+const comingLosses = new WeakMap<readonly TradeContract[], ReadonlyMap<CompanyId, ComingLoss[]>>()
+
+/**
+ * Contracts that break within so many days if nothing gets better. It is the hidden truth, so
+ * only a `Signal` may read it. Worked out once a day, because the list is replaced and never edited.
+ */
+export function getComingLosses({ trade, companies }: Pick<GameState, 'trade' | 'companies'>): ReadonlyMap<CompanyId, ComingLoss[]> {
+  const known = comingLosses.get(trade)
+  if (known) return known
+  const supplies = new Map<CompanyId, TradeContract[]>()
+  for (const contract of trade) supplies.set(contract.customerId, [...(supplies.get(contract.customerId) ?? []), contract])
+  const losses = new Map<CompanyId, ComingLoss[]>()
+  for (const { supplierId, goodId, volumeAnnual, owed, isBroken } of trade) {
+    const supplier = companies[supplierId]
+    if (!supplier || supplier.factory || isBroken) continue
+    const missing = 1 - getDelivery(supplier, supplies.get(supplierId) ?? []).able - TRADE_SLACK
+    if (missing <= 0) continue
+    const lost = Math.min(volumeAnnual * TRADE_LOST_SALES, getSales(supplier, goodId) / 2)
+    const loss = { share: lost / supplier.revenueAnnual, days: Math.max(0, TRADE_PATIENCE_DAYS - owed) / missing }
+    losses.set(supplierId, [...(losses.get(supplierId) ?? []), loss])
+  }
+  comingLosses.set(trade, losses)
+  return losses
+}

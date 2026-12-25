@@ -6,6 +6,7 @@ import { getExpectedValue } from '../src/engine/investors'
 import { getMarket } from '../src/engine/listings'
 import { getModifiers } from '../src/engine/modifiers'
 import { migrateSave } from '../src/engine/save'
+import { SIGNALS } from '../src/engine/signals'
 import { createInitialState } from '../src/engine/state'
 import { closeCompany } from '../src/engine/stockMarket'
 import { setSwitchedOff } from '../src/engine/switches'
@@ -100,6 +101,20 @@ test('trouble moves along the chain and gets weaker', () => {
   }
   expect(lost(next)).toBeGreaterThan(0.01)
   expect(lost(next)).toBeLessThan(lost(carrier) / 2)
+})
+
+test('a trader can see a broken contract coming, but only while it is still to come', () => {
+  const signal = SIGNALS.find(({ id }) => id === 'contracts')
+  if (!signal) throw new Error('No signal')
+  const read = (state: GameState) => signal.read(state, mods, 'firm')(getStock(state, largest.supplierId))
+  const late = trade(signed, 10, overwhelmed)
+  expect(read(late)).toBeLessThan(-0.005)
+  expect(Math.abs(read(signed))).toBeLessThan(Math.abs(read(late)) / 2)
+  const glance = signal.glance?.(late, mods, 'firm')
+  expect(glance?.(getStock(late, largest.supplierId))).toBe(0)
+  const after = trade(late, 200, overwhelmed)
+  expect(after.trade.some(({ supplierId, isBroken }) => supplierId === largest.supplierId && !isBroken)).toBe(false)
+  expect(Math.abs(read(after))).toBe(0)
 })
 
 test('a fixed price only moves money between the two', () => {

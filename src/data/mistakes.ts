@@ -19,5 +19,6 @@ export const MISTAKES: Readonly<Record<string, MistakeDefinition>> = {
   news: { name: 'What news is worth', lesson: 'Most of the news is in the price already' },
   tips: { name: 'Tips of analysts', lesson: 'Listen to what the analysts say' },
   bankruptcy: { name: 'Companies in trouble', lesson: 'A cheap stock can still become worthless' },
+  contracts: { name: 'Contracts of companies', lesson: 'Look at who a company depends on, and at who depends on it' },
   income: { name: 'Dividends', lesson: 'Look at what a stock pays' },
 }
