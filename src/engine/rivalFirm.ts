@@ -23,6 +23,7 @@ import { createScouting } from './scouting'
 import { createStaffReports } from './staffReports'
 import { createTeams } from './teams'
 import { createTips } from './tips'
+import { createTrials } from './trial'
 
 /**
  * How the code of the game runs a second trading firm. A stage or an action only knows a
@@ -60,7 +61,7 @@ const OWN_SLICES = Object.keys(OWN) as FirmSlice[]
 type Without =
   | 'savings' | 'recruits' | 'teams' | 'skillPlans' | 'newLearnAlone' | 'breakAt' | 'rescue' | 'fund' | 'firmPath' | 'clients'
   | 'deals' | 'engineering' | 'startup' | 'scouting' | 'stakes' | 'eyes' | 'depot' | 'inquiries' | 'eventChoices' | 'journal'
-  | 'automation' | 'briefing' | 'hiddenRoads' | 'afk' | 'testGame'
+  | 'automation' | 'trials' | 'briefing' | 'hiddenRoads' | 'afk' | 'testGame'
 
 /** The world that all firms share, with one market for everybody. */
 type Shared =
@@ -93,6 +94,7 @@ const createNothing = (): Omit<Pick<GameState, Without>, 'briefing' | 'afk' | 'h
   eventChoices: createEventChoices(),
   journal: [],
   automation: createAutomationState(),
+  trials: createTrials(0),
 })
 
 let nothing: ReturnType<typeof createNothing> | null = null
