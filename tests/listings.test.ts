@@ -191,7 +191,7 @@ test('a fund loses what its shares lost, and finds a replacement', () => {
   expect(reload(later)).toEqual(later)
 })
 
-test('a company closes after a long time of losses, and the player\'s own never does', () => {
+test('a company closes after a long time of losses, and the player\'s own never does', { tags: 'slow' }, () => {
   const failing = { ...young, netMargin: -0.2 }
   let state = withCompany(createInitialState(3), failing, 'bad')
   state = withCompany(state, { ...failing, ownerId: PLAYER_ID }, 'mine')

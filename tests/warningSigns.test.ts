@@ -31,7 +31,7 @@ test('a loss costs most of the price, and lasting losses take the rest step by s
   expect(getWorth(BANKRUPTCY_LOSS_DAYS / 2)).toBe(usual)
 })
 
-test('everyone can see a company run out of money before it closes', () => {
+test('everyone can see a company run out of money before it closes', { tags: 'slow' }, () => {
   const company = {
     ...getStockCompany(start, def),
     fixedCostsAnnual: 2 * def.company.revenueAnnual,

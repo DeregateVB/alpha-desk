@@ -13,6 +13,10 @@ Balance tool, changelog, map and the desktop app.
 - All variants play the same seeds. `UNCLEAR` means that chance could explain the result, so use more `--games`.
 - Build variants from the registries, such as `STAFF_CANDIDATES`, so that new content is measured without a change here. People come from `getJobSeekers`, which includes recruits.
 - The limits in the checks are opinions about good balance, not rules. A `PROBLEM` never fails `npm test`.
+- **Together.** `--together clients,dealmakers,perk:old-umbrella` tests up to 15 switches at once. Every game has another mix of them, each is on in half of the games, and the others are balanced out (a fractional factorial design, `balance/together.ts`). So 7 features take 16 games per seed instead of 56 for the same certainty. The ± is what chance may do, so ask for more `--games` when it is larger than what matters. With up to 4 it also shows what two bring on top of each other. It is the usual check of finished features: collect a few, then run it once. It only sees what a switch turns off and what `runEverything` uses ("none" means unused), so ways to play one job still need a scenario.
+- **Played once.** Results are kept in `node_modules/.cache/balance/played`, by the exact code. A second look, more `--games` or a run that was cut off only plays what is missing. After any change of the code everything is played again.
+- **Before and after.** `--against origin/main` plays the same games on that version too and prints both tables. No `git stash` is needed.
+- **One question only.** A file in `balance/scratch/` with `export const scenario: Scenario` works like any other scenario. Git ignores the folder. Use it instead of a script of your own.
 - `src/` never imports from `balance/`. Only `run.js` knows Node. To compare two saved reports by machine, add an output format next to `formatReport`.
 
 **Journeys.** `--journey firm`, `--journey gear` or an industry leaves out what takes long to compute, so many hours are played within a minute.
@@ -23,9 +27,11 @@ Balance tool, changelog, map and the desktop app.
 
 ## Tests
 
-- `npm run test:quick` leaves out the tests with `tags: 'slow'` and takes about 2 minutes. Use it while you work, or only the files that matter (`npx vitest run tests/desk.test.ts`).
-- `npm test` runs everything, once before a merge.
-- A test that plays for more than about 3 seconds gets `tags: 'slow'`. An untagged one that takes 10 fails in the quick run.
+- `npm run test:quick` leaves out the tests with `tags: 'slow'` and takes about 3 minutes. Use it while you work, or only the files that matter (`npx vitest run tests/desk.test.ts`).
+- `npm run ready` is for right before a merge. It merges `origin/main`, builds and tests. It leaves the slow tests out if `src/engine`, `src/data`, `src/types`, `balance` and `tests` are the same as on `main`, because those are all that slow tests see (`tests/slowTests.test.ts` checks that). Tests that only ran out of time get a second try on their own. It works in the background, so if it says "still running", the same command waits on.
+- `npm run land` needs a version that passed `ready`. It pushes, opens or updates the pull request, waits for GitHub, merges, waits for Vercel and starts the branch again from `main`. For work that Peter wants to see first, open the pull request with `gh` instead.
+- `npm test` runs everything, about 13 minutes on 4 cores.
+- A test that plays for more than about 3 seconds gets `tags: 'slow'`. An untagged one that takes 30 fails in the quick run.
 - Only files run at the same time. So one very long test gets a file of its own and a place in `LONGEST` of `tests/sequencer.ts`.
 - What the engine worked out before is kept in a `WeakMap` by the object that it follows from. That only works because nothing in the state is ever edited, so a test must not edit it either.
 

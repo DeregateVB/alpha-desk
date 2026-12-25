@@ -2,7 +2,7 @@ import { DAYS_PER_YEAR, TICK_DT, TICKS_PER_DAY } from '../src/data/config'
 import { SWITCHED_OFF } from '../src/data/features'
 import { setSwitchedOff } from '../src/engine/switches'
 import { runTick } from '../src/engine/tick'
-import { SCENARIOS } from './scenarios'
+import { findScenario } from './findScenario'
 import type { Job, JobResult, Scenario } from './types'
 
 /** Seeds far apart, because neighbours start with similar random numbers. */
@@ -23,7 +23,7 @@ export function planJobs({ id, variants }: Scenario, games: number, years: numbe
 
 /** Plays one game with the real tick pipeline. The same job gives the same result. */
 export function runJob(job: Job): JobResult {
-  const scenario = SCENARIOS.find(({ id }) => id === job.scenarioId)
+  const scenario = findScenario(job.scenarioId)
   const variant = scenario?.variants.find(({ id }) => id === job.variantId)
   if (!scenario || !variant) throw new Error(`Unknown job: ${job.scenarioId}, ${job.variantId}`)
 
