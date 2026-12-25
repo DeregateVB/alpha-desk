@@ -52,6 +52,7 @@ import { processBankruptcies } from './stockMarket'
 import { whenOn } from './switches'
 import { findTalents } from './talents'
 import { followNews } from './tips'
+import { runTrade } from './trade'
 import { watchTraders } from './watchingStage'
 import { processUpkeep } from './upkeep'
 
@@ -82,6 +83,7 @@ const STAGES: readonly TickStage[] = [
   partOf('bigOrders', runBigOrders),
   findTalents,
   runRegions,
+  partOf('trade', runTrade),
   processBankruptcies,
   partOf('mergers', runMergers),
   partOf('founding', processFoundings),

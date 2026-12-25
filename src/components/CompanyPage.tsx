@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import type { CompanyFact, CompanyPage, GoodView, MergerView, QualityView } from '../engine/companyPage'
+import type { CompanyFact, CompanyPage, ContractView, GoodView, MergerView, QualityView } from '../engine/companyPage'
 import { useKept } from '../hooks/useKept'
 import { CompanyLink } from './CompanyLink'
 import { Fact } from './Fact'
@@ -32,6 +32,7 @@ interface SectionProps {
 const SECTIONS: readonly { id: string; label: string; render: (props: SectionProps) => ReactNode }[] = [
   { id: 'figures', label: 'Key figures', render: Figures },
   { id: 'goods', label: 'Makes and buys', render: Goods },
+  { id: 'contracts', label: 'Contracts', render: Contracts },
   { id: 'news', label: 'News', render: News },
   { id: 'sector', label: 'Its sector by size', render: Sector },
 ]
@@ -165,6 +166,67 @@ function Inputs({ page, onOpen }: SectionProps) {
   )
 }
 
+function Contracts({ page, onOpen }: SectionProps) {
+  const { buys, sells } = page.contracts
+  if (buys.length + sells.length === 0) {
+    return <p className="text-sm text-muted">It has no contracts and trades on the open market.</p>
+  }
+  return (
+    <div className="grid gap-x-10 gap-y-8 lg:grid-cols-2">
+      <Section title="Who supplies it">
+        <ContractList contracts={buys} shareOf="of its costs" none="Nobody. It buys day by day." onOpen={onOpen} />
+      </Section>
+      <Section title="Whom it supplies">
+        <ContractList contracts={sells} shareOf="of its sales" none="Nobody. It sells day by day." onOpen={onOpen} />
+      </Section>
+      <p className="text-xs text-muted lg:col-span-2">
+        Look at the companies on the other side of <Term id="companyContracts">a contract</Term>. If one of them is in trouble, this one feels it next.
+      </p>
+    </div>
+  )
+}
+
+interface ContractListProps {
+  contracts: readonly ContractView[]
+  shareOf: string
+  none: string
+  onOpen: (id: string) => void
+}
+
+function ContractList({ contracts, shareOf, none, onOpen }: ContractListProps) {
+  if (contracts.length === 0) return <p className="text-sm text-muted">{none}</p>
+  return (
+    <ul className="text-sm">
+      {contracts.map(({ key, partner, good, share, priceChange, daysLeft, isBroken }) => (
+        <li key={key} className="border-b border-line py-2">
+          <div className="flex items-baseline gap-3">
+            <span className="grow">
+              {partner.isListed ? (
+                <button
+                  type="button"
+                  onClick={() => onOpen(partner.id)}
+                  className="text-left underline decoration-line underline-offset-4 hover:text-amber"
+                >
+                  {partner.name}
+                </button>
+              ) : (
+                partner.name
+              )}
+            </span>
+            <span className="text-xs text-muted tabular-nums">
+              {formatPercent(share, 1)} {shareOf}
+            </span>
+            {isBroken ? <span className="w-36 text-right text-xs text-amber">Broken</span> : <PriceLevel change={priceChange} base="market" />}
+          </div>
+          <div className="mt-1 text-xs text-muted tabular-nums">
+            {good} · {isBroken ? 'looks for somebody else' : `ends in ${formatDays(daysLeft)}`}
+          </div>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
 interface GoodListProps {
   goods: readonly GoodView[]
   shareOf: string
@@ -223,11 +285,11 @@ export function Quality({ quality, label }: { quality: QualityView; label: strin
 }
 
 /** The price compared to normal, without red or green: a high price is good for the seller and bad for the buyer. */
-function PriceLevel({ change }: { change: number }) {
+function PriceLevel({ change, base = 'normal' }: { change: number; base?: 'normal' | 'market' }) {
   const size = formatPercent(Math.abs(change), 1)
   return (
     <span className="w-36 text-right text-xs tabular-nums">
-      {size === '0.0%' ? 'Normal price' : `${size} ${change > 0 ? 'above' : 'below'} normal`}
+      {size === '0.0%' ? (base === 'market' ? 'Market price' : 'Normal price') : `${size} ${change > 0 ? 'above' : 'below'} ${base}`}
     </span>
   )
 }

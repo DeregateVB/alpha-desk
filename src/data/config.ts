@@ -1005,6 +1005,48 @@ export const MERGER_STRAIN = 0.5
 export const MERGER_PULL = 250
 export const MERGER_SWINGS = 0.3
 
+// Contracts between companies.
+/** From signing to the end. Each contract draws its length from this range. */
+export const TRADE_TICKS: readonly [number, number] = [lastsTicks('medium', 0.7), lastsTicks('medium', 2)]
+/** Other inputs than transport that a company signs contracts for, the most important ones first. */
+export const TRADE_INPUTS = 2
+/** Part of what a company needs of a good that comes from a contract. The rest it buys day by day. */
+export const TRADE_COVER = 0.6
+/** The most that one customer, and all of them together, may take of what a supplier makes. */
+export const TRADE_LARGEST_CUSTOMER = 0.2
+export const TRADE_ALL_CUSTOMERS = 0.6
+/** Below this part of its need, a contract is not worth the paper. */
+export const TRADE_SMALLEST = 0.1
+/** What a customer sees in a contract, as a share of its volume: no search, and a known price. */
+export const TRADE_SAFETY = 0.08
+/** Changing the supplier costs this much of the volume. */
+export const TRADE_CHANGE_COST = 0.02
+/** How much cheaper a supplier offers that cannot deliver at all. Smaller troubles, smaller discounts. */
+export const TRADE_TROUBLE_DISCOUNT = 0.15
+/** What it costs a customer to replace late goods, and a supplier to be late, as a share of them. */
+export const TRADE_RUSH_COST = 0.35
+export const TRADE_LATE_COST = 0.12
+/** Stocks and spare parts hide trouble for about this long before customers feel it. */
+export const TRADE_BUFFER_DAYS = lasts('short', 0.5)
+/** Everyone is a little late now and then. Nobody counts less than this. */
+export const TRADE_TOLERATED = 0.15
+/** Days of missing deliveries until a customer leaves, and how many a good day makes up for. */
+export const TRADE_PATIENCE_DAYS = 20
+export const TRADE_FORGIVEN = 0.03
+/** While a customer without a supplier looks for another one, it finds this much elsewhere. */
+export const TRADE_SEARCH_TICKS = lastsTicks('short')
+export const TRADE_MAKESHIFT = 0.85
+/** Sales that a supplier loses with a customer. It finds somebody else for the rest. */
+export const TRADE_LOST_SALES = 0.6
+/** How much late supplies hold back a company: all of its transport, a key input, or another one. */
+export const TRADE_DEPENDENCE = { transport: 0.3, key: 0.3, other: 0.15 } as const
+/** Deliveries that fail with full strain, without any reserves, and with the worst boss. */
+export const TRADE_STRAIN_LOSS = 0.5
+export const TRADE_MONEY_LOSS = 0.4
+export const TRADE_LEADER_LOSS = 0.12
+/** A contract is news if it stands for this much of the sales of the supplier. */
+export const TRADE_NEWS_SHARE = 0.05
+
 // Hidden gems and stakes in companies without a stock.
 /** Such a stake is hard to sell, so people pay less for the same profit than on the market. */
 export const PRIVATE_DISCOUNT = 0.8

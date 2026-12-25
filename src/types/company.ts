@@ -204,6 +204,8 @@ export interface CompanyState {
   brand?: BrandState
   /** How it came to be. Missing: nobody knows. */
   origin?: CompanyOrigin
+  /** What its contracts with other companies do to it. Missing: it has none. */
+  trade?: CompanyTrade
   /** Costs per year that do not depend on sales. Missing: they are part of the margin. */
   fixedCostsAnnual?: number
   /** Sites and lines in detail. Missing: it always has enough of them. */
@@ -255,3 +257,35 @@ export interface BrandState {
   /** Marketing, as a share of what is usual for its size. */
   effort: number
 }
+
+/**
+ * A contract between two companies: one delivers a good to the other at a fixed price. Transport
+ * is a good like any other. How well it goes is hidden, and shows in the results of both.
+ */
+export interface TradeContract {
+  supplierId: CompanyId
+  customerId: CompanyId
+  goodId: GoodId
+  /** Dollars per year at the normal price of the good. */
+  volumeAnnual: number
+  /** Agreed for the whole time. 1 = the normal price of the good. */
+  price: number
+  endTick: number
+  /** Share of what was promised that arrives, from 0 to 1. */
+  delivered: number
+  /** Days of deliveries that are missing. When it is too much, the customer leaves. */
+  owed: number
+  /** The customer has left and looks for someone else until `endTick`. */
+  isBroken?: true
+}
+
+/** The sum of all contracts of one company. Worked out once a day from `GameState.trade`. */
+export interface CompanyTrade {
+  /** Costs per year of late deliveries, its own and those of its suppliers. They pass. */
+  lateAnnual: number
+  /** What fixed prices bring per year compared with the prices of today. */
+  swing: number
+}
+
+/** Why a company does not deliver all that it promised. The words are in `TRADE_TROUBLES`. */
+export type TradeTroubleId = 'strain' | 'money' | 'leader' | 'supplies'

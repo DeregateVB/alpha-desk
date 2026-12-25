@@ -26,6 +26,7 @@ The tick, the bonuses that everything shares, switches and speed.
 1. `runBigOrders`: plants work on their big orders, and managers look for new ones, once per market day
 1. `findTalents`: training officers may find a talent among the workers, once per market day
 1. `runRegions`: leaders of regions trust the player more or less, once per market day, and now and then hire for vacant jobs and order lines and buildings
+1. `runTrade`: contracts between companies get signed, delivered and broken, once per market day
 1. `processBankruptcies`: closes companies that lost money for too long, once per market day
 1. `processFoundings`: new companies start, and good ones go public, once per market day
 1. `updateStakes`: stakes follow companies that went public or closed, once per market day

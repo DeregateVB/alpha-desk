@@ -9,7 +9,7 @@ import { getVisitSaving } from './groupVisits'
 import { getManagementCosts } from './management'
 import { getExtraResearch } from './research'
 import { getWorkerUse } from './workforce'
-import { getSwitches, whenOn } from './switches'
+import { getSwitches, isFeatureOn, whenOn } from './switches'
 
 /**
  * Everything that makes a company run better or worse than its plain business.
@@ -48,6 +48,10 @@ const budgetEffects: CompanyEffectSource = ({ departments }) => ({
 export const getTroubleCost = ({ trust, revenueAnnual, netMargin }: CompanyState): number =>
   (1 - trust) * revenueAnnual * (TROUBLE_PROFIT_COST * Math.max(0, netMargin) + TROUBLE_REVENUE_COST)
 
+/** Everything that costs money now and passes. Investors know that. */
+export const getPassingTrouble = (company: CompanyState): number =>
+  getTroubleCost(company) + (isFeatureOn('trade') ? (company.trade?.lateAnnual ?? 0) : 0)
+
 const troubleEffects: CompanyEffectSource = (company) => ({ overheadAnnual: getTroubleCost(company) })
 
 /** Weighs on small companies. Whoever grows hardly notices it any more. */
@@ -73,6 +77,8 @@ const groupEffects: CompanyEffectSource = ({ groupIncome }) => ({
   overheadAnnual: groupIncome ? -groupIncome.profit - groupIncome.supply - groupIncome.contracts : 0,
 })
 
+const tradeEffects: CompanyEffectSource = ({ trade }) => ({ overheadAnnual: trade?.lateAnnual ?? 0 })
+
 /** What a head of production from another company of the group makes cheaper. */
 const visitEffects: CompanyEffectSource = (company) => ({
   overheadAnnual: -getVisitSaving(company),
@@ -97,6 +103,7 @@ const EFFECT_SOURCES = {
   group: groupEffects,
   visits: visitEffects,
   eventChoice: getChoiceEffects,
+  trade: whenOn('trade', tradeEffects, () => ({})),
 } satisfies Record<string, CompanyEffectSource>
 
 /** Sources that depend on how much is made in the end. They cannot limit it any more. */

@@ -17,6 +17,8 @@ Balance tool, changelog, map and the desktop app.
 
 **Journeys.** `--journey firm`, `--journey gear` or an industry leaves out what takes long to compute, so many hours are played within a minute.
 
+**The world alone.** `balance/world.ts` plays only the stages of the companies, one step per market day. An hour of play takes about half a minute, so it answers questions about very old worlds. `playLateStart` founds a company in such a world and shows how it does. A new stage of companies needs its line there.
+
 **Fingerprint.** `npm run fingerprint` plays 14 fixed games in about 15 seconds and prints a few letters for how each one ended, with its speed. Whatever must not change the game, such as moving code or making it faster, prints the same letters before and after. Run it with your change put away (`git stash`), then with it. It finds what tests with ranges miss, so it is the first check for such a change. A save in `tests/saves/` joins by itself.
 
 ## Tests

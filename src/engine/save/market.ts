@@ -1,5 +1,6 @@
 import { ETFS } from '../../data/assets'
 import { HISTORY_LENGTH, MAX_QUALITY, TICKS_PER_DAY } from '../../data/config'
+import { GOODS_BY_ID } from '../../data/goods'
 import { REGIMES_BY_ID } from '../../data/regimes'
 import { SECTORS } from '../../data/sectors'
 import type {
@@ -14,6 +15,7 @@ import type {
   Merger,
   MacroState,
   StockListing,
+  TradeContract,
 } from '../../types/game'
 import { clampGoodPrice, createGoods } from '../goods'
 import { getMarket } from '../listings'
@@ -188,5 +190,29 @@ export function hydrateMergers(raw: unknown, { byId }: Market): Merger[] {
     if (typeof reasonId !== 'string' || (pay !== 'cash' && pay !== 'shares')) return []
     if (toNumber(amount, 0) <= 0) return []
     return [{ reasonId, buyerId, targetId, pay, amount: Number(amount), closesTick: toNumber(closesTick, 0, 0) }]
+  })
+}
+
+/** Drops contracts of companies that are gone, unless the customer is looking for somebody else already. */
+export function hydrateTrade(raw: unknown, companies: GameState['companies']): TradeContract[] {
+  const isCompany = (id: unknown): id is string => typeof id === 'string' && Object.hasOwn(companies, id)
+  return (Array.isArray(raw) ? raw : []).flatMap((entry): TradeContract[] => {
+    const { supplierId, customerId, goodId, volumeAnnual, price, endTick, delivered, owed, isBroken } = toRecord(entry)
+    if (typeof supplierId !== 'string' || !isCompany(customerId) || supplierId === customerId) return []
+    if (!isCompany(supplierId) && isBroken !== true) return []
+    if (typeof goodId !== 'string' || !GOODS_BY_ID.has(goodId) || toNumber(volumeAnnual, 0) <= 0) return []
+    return [
+      {
+        supplierId,
+        customerId,
+        goodId,
+        volumeAnnual: Number(volumeAnnual),
+        price: clampGoodPrice(toNumber(price, 1, 0)),
+        endTick: toNumber(endTick, 0, 0),
+        delivered: Math.min(1, toNumber(delivered, 1, 0)),
+        owed: toNumber(owed, 0, 0),
+        ...(isBroken === true && { isBroken: true as const }),
+      },
+    ]
   })
 }

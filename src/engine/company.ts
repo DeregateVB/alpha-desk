@@ -11,6 +11,7 @@ import { withoutAnswer } from './eventChoices'
 import { getCompanyEffects } from './companyEffects'
 import { getGoodPrice, getRecipe } from './goods'
 import { getLevelPremium, getNeededLevel } from './quality'
+import { isFeatureOn } from './switches'
 
 /**
  * The one model behind every company, listed or not, whoever owns it. A company
@@ -76,7 +77,8 @@ export function getResults(
     }
   }
   const revenueAnnual = company.revenueAnnual * output * priceLevel
-  const swing = persistence * (company.groupIncome?.swing ?? 0)
+  const contracts = isFeatureOn('trade') ? (company.trade?.swing ?? 0) : 0
+  const swing = persistence * ((company.groupIncome?.swing ?? 0) + contracts)
   const costsAnnual =
     company.revenueAnnual * (1 - company.netMargin) * costLevel + overheadAnnual - swing
   return { revenueAnnual, costsAnnual, profitAnnual: revenueAnnual - costsAnnual }

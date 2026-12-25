@@ -17,7 +17,7 @@ import type {
   StockDefinition,
 } from '../types/game'
 import { getLastingProfit, getPlainProfit, getReserves, getStockCompany, getValueOfProfit } from './company'
-import { getTroubleCost } from './companyEffects'
+import { getPassingTrouble } from './companyEffects'
 import { record } from './journal'
 import { getMarket } from './listings'
 import { getScarcity } from './supply'
@@ -37,7 +37,7 @@ const createReport = (
   tick: state.tick,
   revenueAnnual: company.revenueAnnual,
   profitAnnual: getPlainProfit(state, company),
-  troubleAnnual: getTroubleCost(company),
+  troubleAnnual: getPassingTrouble(company),
   growthAnnual,
   reserves: getReserves(company),
 })
