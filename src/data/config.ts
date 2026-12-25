@@ -958,7 +958,7 @@ export const TRIAL_DAYS = lasts('medium')
 /** How long they wait for an answer afterwards. Without one they go home. */
 export const TRIAL_WAIT_DAYS = lasts('medium', 3)
 /** Part of the price that is paid at the start of a trial. Whoever stays costs only the rest. */
-export const TRIAL_FEE = 0.2
+export const TRIAL_FEE = 0.05
 /** People in the team before there is a chair for a trial. */
 export const TRIAL_FROM_TEAM = 3
 /** Days of getting to know somebody per day on trial, so that nothing is hidden at the end. */
