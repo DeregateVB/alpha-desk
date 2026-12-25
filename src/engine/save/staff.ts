@@ -144,6 +144,7 @@ export function hydrateStaff(raw: unknown, accounts: Accounts, market: Market): 
       skillPlan: readPlan(saved.skillPlan, { role: fresh.role, line: readLine(saved.line) }),
       level,
       xp: toNumber(saved.xp, 0, 0),
+      giftedPoints: toNumber(saved.giftedPoints, 0, 0) || undefined,
       study: hydrateStudy(saved.study, fresh.role),
       courses: Array.isArray(saved.courses) ? saved.courses.filter((id): id is string => typeof id === 'string' && COURSES_BY_ID.has(id)) : undefined,
       studentId: typeof saved.studentId === 'string' ? saved.studentId : null,

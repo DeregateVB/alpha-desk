@@ -57,7 +57,7 @@ export const getPointsIn = (member: Learner, branch: SkillBranch): number =>
 
 export function getSkillPoints(member: Learner): { free: number; total: number } {
   const branches = getOwnBranches(member)
-  const total = branches.length > 0 ? getPointsAt(member.level) : 0
+  const total = branches.length > 0 ? getPointsAt(member.level) + (member.giftedPoints ?? 0) : 0
   const spent = branches.reduce((sum, branch) => sum + getPointsIn(member, branch), 0)
   // Below zero only if a step became more expensive after it was learned.
   return { free: Math.max(0, total - spent), total }

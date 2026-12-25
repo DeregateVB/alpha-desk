@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import { AfkPanel } from './components/AfkPanel'
 import { Briefing } from './components/Briefing'
+import { DevConsole } from './components/DevConsole'
 import { DevSwitches } from './components/DevSwitches'
 import { EventDecision } from './components/EventDecision'
 import { FirstHire } from './components/FirstHire'
@@ -125,7 +126,12 @@ export function App() {
               pick: (id) => setPicks((last) => ({ ...last, [pickKey]: id })),
             })}
         </main>
-        {isDevMode() && <DevSwitches />}
+        {isDevMode() && (
+          <>
+            <DevConsole />
+            <DevSwitches />
+          </>
+        )}
       </div>
       <HintLayer onOpenTopic={openTopic} />
     </>

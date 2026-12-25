@@ -1,5 +1,6 @@
 import { DEV_GAME_SPEEDS } from '../data/config'
 import type { GameSpeed, GameState } from '../types/game'
+import { isDevMode } from './devMode'
 import { catchUp } from './firmPath'
 import { knowEveryone } from './insight'
 import { getMarket } from './listings'
@@ -35,6 +36,9 @@ import { getBreakError } from './staffMember'
 import { createInitialState, SAVE_VERSION } from './state'
 
 export const SAVE_KEY = 'alpha-desk:save'
+
+/** A game that the dev console has changed, so that it never overwrites the real one. */
+export const TEST_SAVE_KEY = 'alpha-desk:test-save'
 
 /** An unreadable save is copied here before a new game can overwrite it. */
 export const BACKUP_KEY = 'alpha-desk:save-backup'
@@ -106,6 +110,7 @@ function hydrate(save: RawRecord): GameState {
     engineering: hydrateEngineering(save.engineering, tick, defaults.engineering),
     clients: hydrateClients(save.clients, tick, defaults.clients, accounts, staff, market),
     startup: hydrateStartup(save.startup, accounts),
+    testGame: save.testGame === true || undefined,
     hiddenRoads: Array.isArray(save.hiddenRoads) ? save.hiddenRoads.filter((id) => typeof id === 'string') : [],
   })
   const full = { ...state, briefing: hydrateBriefing(save.briefing, state) }
@@ -147,15 +152,39 @@ export function parseSave(text: string): GameState | null {
 /** Returns false when storage is full or blocked. */
 export function saveGame(state: GameState): boolean {
   try {
-    saveStorage.write(SAVE_KEY, JSON.stringify(state))
+    saveStorage.write(state.testGame ? TEST_SAVE_KEY : SAVE_KEY, JSON.stringify(state))
     return true
   } catch {
     return false
   }
 }
 
-/** Returns null when there is no usable save. */
+/** The game to go on with. In dev mode that is the test game, as long as there is one. */
 export function loadGame(): GameState | null {
+  return (isDevMode() ? loadTestGame() : null) ?? loadOwnGame()
+}
+
+function loadTestGame(): GameState | null {
+  try {
+    const text = saveStorage.read(TEST_SAVE_KEY)
+    const state = text ? parseSave(text) : null
+    return state && { ...state, testGame: true }
+  } catch {
+    return null
+  }
+}
+
+/** Ends the test game for good. The real one is as it was before. */
+export function dropTestGame(): void {
+  try {
+    saveStorage.write(TEST_SAVE_KEY, '')
+  } catch {
+    // Storage is blocked, so there is no test game either.
+  }
+}
+
+/** The player's real game. Returns null when there is no usable save. */
+export function loadOwnGame(): GameState | null {
   let text: string | null
   try {
     text = saveStorage.read(SAVE_KEY)
