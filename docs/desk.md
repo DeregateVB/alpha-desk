@@ -95,6 +95,7 @@ What only an office manager can do (`seatPeople`). Everything is in `seating.ts`
 - A trade of a trader is closed by `closeByRule`, so it counts in their record and their log like any other. Free shares go through `buyAsset` and `sellAsset`. Each asset is traded by at most one rule per check.
 - After a rule that sells in fear (`KEEPS_OUT`), nobody buys the asset again for `RISK_STOP_DAYS`, by `forbid` of the risk office. Otherwise a trader would buy it back the next day.
 - A rule never tells a trader what to buy, because people decide that themselves. A trader who left is no error: the rule then has nothing to do.
+- What rules buy needs no people. So `houseMoney.ts` limits it to what the traders of the account handle (`getHouseLimit`), and dividends of those shares come as cash once it is full. Without it, a rule that buys an index fund grew by its dividends alone (about 2% in 4.2 minutes, so nearly ten times in a day of 8 hours), and nobody needed traders. Measured before: $100,000 in the index fund became $113,000 to $162,000 in 90 minutes. To remove it, delete the file, `HOUSE_LEAST_MONEY` and its calls.
 - The `house-rules` scenario checks that the ready-made rules do not ruin anyone.
 - Not built yet: rules for the hedge fund in the UI (the engine has `accountId`), and traders who dislike a strict house (a `TRUST_SOURCES` entry once they have a `Mind`).
 - Thresholds and sizes are stored in the unit the player sees: whole percents, dollars, days or shares.

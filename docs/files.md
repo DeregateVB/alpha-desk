@@ -145,3 +145,4 @@ What each file is for. Search it instead of reading it: `grep -i "scout" docs/fi
 | `src/components/` | UI. `Sprite.tsx` is the only way to show a game image |
 | `balance/fingerprint.ts` | The fixed games behind `npm run fingerprint` |
 | `tests/scenarios.ts`, `sequencer.ts` | Runs each balance scenario once, and which test files start first |
+| `src/engine/houseMoney.ts` | How much rules may invest without a trader |

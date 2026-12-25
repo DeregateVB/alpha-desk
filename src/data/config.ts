@@ -316,6 +316,8 @@ export const SEAT_SCALE = 0.2
 /** Ticks between two checks of the rules at normal automation speed. */
 export const AUTOMATION_CHECK_INTERVAL_TICKS = 2 * TICKS_PER_DAY
 export const MAX_AUTOMATION_RULES = 12
+/** What rules may invest without a trader who handles that much. */
+export const HOUSE_LEAST_MONEY = STARTING_CASH
 export const MAX_RULE_COOLDOWN_TICKS = TICKS_PER_YEAR
 export const AUTOMATION_LOG_LENGTH = 30
 /** Smallest order a rule places, in dollars. */

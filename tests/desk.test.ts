@@ -105,10 +105,12 @@ test('the player cannot sell the shares of a trader, and keeps them when the tra
 test('a trader leaves the shares that a new assignment does not cover', { tags: 'slow' }, () => {
   const start = runDays(withStaff(3, createPerson('trader', 'tess', 50)), 600)
   expect(start.desk.positions.length).toBeGreaterThan(0)
-  // An industry that they do not work on already.
+  // An industry in which they neither work nor hold anything.
   const assignment = start.staff[0]?.assignment
-  const isThere = assignment?.scope === 'sector' && assignment.sector === 'Energy'
-  const sector = isThere ? 'Healthcare' : 'Energy'
+  const held = start.desk.positions.map(({ assetId }) => ASSETS_BY_ID.get(assetId)?.sector)
+  const known = [...held, assignment?.scope === 'sector' ? assignment.sector : undefined]
+  const sector = ['Energy', 'Healthcare', 'Technology', 'Industrials', 'Real Estate'].find((name) => !known.includes(name))
+  if (!sector) throw new Error('They hold everything')
   const assigned = unwrap(assignStaff(start, 'tess', { scope: 'sector', sector }))
   const state = runDays(assigned, start.desk.positions.length * lasts('short'))
   for (const { assetId } of state.desk.positions) {
