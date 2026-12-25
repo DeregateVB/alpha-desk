@@ -30,6 +30,7 @@ import {
   getWantedMoney,
   HUNCH,
   LEFTOVER,
+  LET_GO,
   PAYOUT,
   priceOf,
   REASSIGNED,
@@ -133,12 +134,13 @@ const findSales: OrderSource = (view) => {
     const { insight, outlook, opinion, alone } = formOpinion(view, def)
     const costs =
       amount - quoteSell(priceOf(state, def.id), position.shares, mods, getFloat(def)).total
-    // They still like it, but like something else more.
-    const isSwap = opinion.believed >= DESK_HURDLE
+    // With no better idea, whoever sells what they still like only lets it go.
+    const isLiked = opinion.believed >= DESK_HURDLE
+    const isSwap = isLiked && bar.believed > opinion.believed
     return {
       choice: {
         order: { kind: 'sell', position, research: insight.research },
-        reason: isSwap ? SWAPPED : getOwnReason(view, def, opinion, -1, SPENT),
+        reason: isSwap ? SWAPPED : isLiked ? LET_GO : getOwnReason(view, def, opinion, -1, SPENT),
       },
       value: amount * (bar.expected - outlook.expected) - costs,
       belief: {
