@@ -49,6 +49,7 @@ export const FEATURES = {
   groupVisits: { name: 'Visits in the group', whenOff: 'Heads of subsidiaries stay at home, and running visits help nobody.' },
   materials: { name: 'Contracts and mines', whenOff: 'Nothing can be signed or dug. Contracts bring nothing.' },
   brands: { name: 'Brands', whenOff: 'Names change neither prices nor customers, and marketing costs nothing extra.' },
+  origins: { name: 'Backstories', whenOff: 'New companies have no story, and all start in the same way.' },
   founding: { name: 'New companies', whenOff: 'Nobody founds a company, and none goes public by itself.' },
 } as const satisfies Record<string, FeatureDefinition>
 

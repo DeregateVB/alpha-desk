@@ -46,6 +46,7 @@ What each file is for. Search it instead of reading it: `grep -i "scout" docs/fi
 | `src/engine/company.ts` | The one model of every company: results and fair value |
 | `src/engine/growth.ts` | Why companies grow and shrink: demand, rivals, leaders and strain |
 | `src/engine/founding.ts` | Companies that the game founds, and when they go public |
+| `src/engine/origins.ts` | The backstories of new companies (`src/data/origins.ts`), and what each one changes |
 | `src/engine/investors.ts` | Reports, public figures and what investors expect |
 | `src/engine/companyEffects.ts` | Combines everything that makes a company run better or worse |
 | `src/engine/startup.ts`, `startupStage.ts`, `startupView.ts`, `helpers.ts` | The garage and the workshop, before the player's company has a factory: what it can make, what happens each day, derived values, and who offers to help |

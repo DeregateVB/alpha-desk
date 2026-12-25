@@ -113,10 +113,10 @@ test('a second person for the same post is not needed', () => {
 
 test('it only watches a real game, adds up, and survives a save', () => {
   const start = withPeople(createPerson('trader', 20), createPerson('analyst'), createPerson('riskOfficer'))
-  // Until an order of theirs waits for its result, which does not happen all the time.
-  let state = runDays(start, 1_000)
-  let days = 1_000
-  for (; state.staffReports.waiting.length === 0 && days < 2_000; days += 10) state = runDays(state, 10)
+  let days = 1_200
+  let state = runDays(start, days)
+  // Most calls are judged after a while, so on some days nothing waits.
+  for (; state.staffReports.waiting.length === 0 && days < 1_500; days += 10) state = runDays(state, 10)
   const { people, waiting } = state.staffReports
   const { record } = state.staff[0]!
   expect(people.trader!.right + people.trader!.wrong).toBe(record.closedTrades)

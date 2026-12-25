@@ -94,7 +94,7 @@ export function hydrateCompanies(raw: unknown, { stocks }: Market): Record<Compa
   for (const [id, entry] of Object.entries(saved)) {
     const { name, ownerId, revenueAnnual, netMargin, demandAnnual, leader, strain, trust } = toRecord(entry)
     const { lines, workers, departments, lossDays, fixedCostsAnnual, factory } = toRecord(entry)
-    const { management, groupIncome, mine, claims, contracts, contractLimit, contractsSaved, brand, visits } = toRecord(entry)
+    const { management, groupIncome, mine, claims, contracts, contractLimit, contractsSaved, brand, visits, origin } = toRecord(entry)
     const listed = Object.hasOwn(companies, id) ? companies[id] : undefined
     if (!listed && typeof name !== 'string') continue
     const revenue = toNumber(revenueAnnual, listed?.revenueAnnual ?? 0, 0)
@@ -127,6 +127,7 @@ export function hydrateCompanies(raw: unknown, { stocks }: Market): Record<Compa
           ? { typeId: mine.typeId, left: mine.left === null ? null : toNumber(mine.left, 0, 0) }
           : undefined,
       brand: isRecord(brand) ? hydrateBrand(brand) : undefined,
+      origin: hydrateOrigin(origin),
       claims: Array.isArray(claims) ? hydrateClaims(claims) : undefined,
       contracts: Array.isArray(contracts) ? hydrateContracts(contracts) : undefined,
       contractLimit:
@@ -139,6 +140,12 @@ export function hydrateCompanies(raw: unknown, { stocks }: Market): Record<Compa
     })
   }
   return dropBrokenOwners(companies)
+}
+
+function hydrateOrigin(raw: unknown): CompanyState['origin'] {
+  const { id, founder, other, tick } = toRecord(raw)
+  if (typeof id !== 'string' || typeof founder !== 'string') return undefined
+  return { id, founder, ...(typeof other === 'string' && { other }), tick: toNumber(tick, 0, 0) }
 }
 
 /** An option that is gone ends right away. */

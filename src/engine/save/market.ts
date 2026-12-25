@@ -45,10 +45,12 @@ export function hydrateListings(raw: unknown): ListingsState {
   const saved = toRecord(raw)
   const removed: ListingsState['removed'] = {}
   for (const [id, entry] of Object.entries(toRecord(saved.removed))) {
-    const { ticker, name } = toRecord(entry)
+    const { ticker, name, closed } = toRecord(entry)
+    const { sector, tick } = toRecord(closed)
     removed[id] = {
       ticker: typeof ticker === 'string' ? ticker : id,
       name: typeof name === 'string' ? name : id,
+      ...(typeof sector === 'string' && { closed: { sector, tick: toNumber(tick, 0, 0) } }),
     }
   }
 
