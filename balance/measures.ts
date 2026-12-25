@@ -23,13 +23,13 @@ import { getPersonModifiers } from '../src/engine/person'
 import { getSkillLimit } from '../src/engine/potential'
 import { getSaleValue, getSubsidiaries } from '../src/engine/subsidiaries'
 import { getNextPlace } from '../src/engine/startup'
-import { getAccountWorth } from '../src/engine/worth'
+import { getFirmWorth } from '../src/engine/worth'
 
 /** What can be measured. Add one here, then list it in a scenario. */
 
 /** Everything the trading firm has, less what it owes, the rescue loan included. */
 export const getWorth = (state: GameState): number =>
-  getAccountWorth(state, state.accounts.firm) - getRescueDebt(state)
+  getFirmWorth(state) - getRescueDebt(state)
 
 const yearsSince = (start: GameState, state: GameState): number =>
   (state.tick - start.tick) / TICKS_PER_YEAR

@@ -15,6 +15,14 @@ export const isMoneyOfOthers = (id: AccountId): boolean => id === FUND_ID || isC
 /** Who pays the wages of the people who work for an account. */
 export const getEmployer = (id: AccountId): AccountId => (isClientAccount(id) ? FIRM_ID : id)
 
+const TEAM_PREFIX = 'team-'
+/** The account of an extra team. It is money of the firm that a chief works with. */
+export const getTeamAccountId = (teamId: number): AccountId => `${TEAM_PREFIX}${teamId}`
+export const isTeamAccount = (id: AccountId): boolean => id.startsWith(TEAM_PREFIX)
+/** Everyone whom the player leads, and not the chief of an extra team. */
+export const getMainStaff = <T extends { accountId: AccountId }>(staff: readonly T[]): T[] =>
+  staff.filter(({ accountId }) => !isTeamAccount(accountId))
+
 export function createAccount(id: AccountId, name: string, cash: number): AccountState {
   return {
     id,

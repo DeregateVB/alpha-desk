@@ -164,6 +164,9 @@ export type JournalKind =
   | 'clientLeft'
   | 'clientThanked'
   | 'startupMoved'
+  | 'teamOpened'
+  | 'teamStar'
+  | 'teamOffer'
 
 /** What one analyst believes about a story, before or while it happens. */
 export interface NewsTip {

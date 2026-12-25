@@ -7,7 +7,7 @@ import { getMainCompany } from './factory'
 import { getUnitPrice } from './fund'
 import { RATE_PERIOD } from './realTime'
 import { getRescueDebt } from './rescue'
-import { getAccountWorth } from './worth'
+import { getFirmWorth } from './worth'
 
 /**
  * The report for a player who comes back. It remembers how things stood when the
@@ -35,7 +35,7 @@ export const FIGURES: Readonly<Record<string, BriefingFigure>> = {
     label: 'Trading firm',
     world: 'firm',
     kind: 'money',
-    read: (state) => getAccountWorth(state, state.accounts.firm) - getRescueDebt(state),
+    read: (state) => getFirmWorth(state) - getRescueDebt(state),
   },
   company: {
     label: `My company, profit ${RATE_PERIOD.long}`,

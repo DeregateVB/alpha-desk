@@ -1,0 +1,75 @@
+import type { AccountId } from './account'
+import type { Mind } from './factory'
+
+/** Trading teams that a chief runs alone. The player picks the chief, the money and one wish. */
+
+/** Static registry entry: a place where one team can work. */
+export interface TeamPlace {
+  id: string
+  name: string
+  description: string
+  /** Every place is on one map, so that later ones can be in other buildings and cities. */
+  city: string
+  building: string
+  /** The chief needs one too. */
+  seats: number
+  cost: number
+  rentPerMinute: number
+  /** Id of the smallest office that the firm needs for it. */
+  fromOffice: string
+}
+
+/** What happened in a team. The words are in `src/data/teams.ts`. */
+export type TeamEventKind = 'opened' | 'chief' | 'joined' | 'replaced' | 'course' | 'offer' | 'stayed' | 'left' | 'star' | 'toMain' | 'fromMain'
+
+export interface TeamEvent {
+  tick: number
+  kind: TeamEventKind
+  /** Names at that time, because people leave. */
+  name: string
+  /** Whoever had the seat before, or the name of a course. */
+  other?: string
+  /** What the chief says about it. */
+  reason?: string
+}
+
+/** Somebody of a team thinks about a job elsewhere. */
+export interface TeamOffer {
+  staffId: string
+  untilTick: number
+  /** How good it is. 0.5 is usual. */
+  pull: number
+}
+
+export interface Team {
+  id: number
+  /** The money of the team. Everybody in the team works for this account, the chief included. */
+  accountId: AccountId
+  placeId: string
+  openedTick: number
+  chiefId: string | null
+  /** What the player asks the chief for, and how much the chief trusts the player. */
+  mind: Mind
+  /** Part of all the money of the firm that the team may have. 0 to 1. */
+  share: number
+  /** What the firm gave, less what came back. */
+  given: number
+  /** The most it ever earned. The chief gets a part of what is above it. */
+  bestProfit: number
+  paidToChief: number
+  /** When the chief looks at the team again. */
+  nextTick: number
+  offers: TeamOffer[]
+  /** People who are known as a star already. */
+  starIds: string[]
+  /** Newest first. */
+  log: TeamEvent[]
+}
+
+export interface TeamsState {
+  /** Own random numbers, apart from those of the market. */
+  rngState: number
+  /** Makes ids of teams and people that are never used twice. */
+  nextId: number
+  list: Team[]
+}

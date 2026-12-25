@@ -27,8 +27,36 @@ export const WISHES: readonly WishDefinition[] = [
   },
 ]
 
+/** The same for the chiefs of extra teams, see `src/engine/teams.ts`. */
+export const TEAM_WISHES: readonly WishDefinition[] = [
+  {
+    id: 'team-young',
+    name: 'Train young people',
+    description: 'Hire people with a lot of room to grow, even if they cannot do much yet.',
+    leanings: { young: 1 },
+  },
+  {
+    id: 'team-best',
+    name: 'Get experienced people',
+    description: 'Pay for people who are good already, even if they will not grow much.',
+    leanings: { generous: 1, young: -0.5 },
+  },
+  {
+    id: 'team-steady',
+    name: 'Keep the team together',
+    description: 'Give people time, and replace nobody without a very good reason.',
+    leanings: { loyal: 1 },
+  },
+  {
+    id: 'team-fresh',
+    name: 'Only the best may stay',
+    description: 'Replace people as soon as somebody better comes along.',
+    leanings: { loyal: -1, bold: 0.5 },
+  },
+]
+
 export const WISHES_BY_ID: ReadonlyMap<string, WishDefinition> = new Map(
-  WISHES.map((wish) => [wish.id, wish]),
+  [...WISHES, ...TEAM_WISHES].map((wish) => [wish.id, wish]),
 )
 
 /**
@@ -86,6 +114,10 @@ export const LEANING_WORDS: Readonly<
   loyal: {
     more: { trait: 'Stands by people', reason: 'I know what I have in them' },
     less: { trait: 'Has no favourites', reason: 'It was time for somebody new' },
+  },
+  young: {
+    more: { trait: 'Believes in young people', reason: 'There is a lot in them' },
+    less: { trait: 'Trusts only experience', reason: 'They have seen it all before' },
   },
   growth: {
     more: { trait: 'Loves to build', reason: 'I want this region to be the largest' },

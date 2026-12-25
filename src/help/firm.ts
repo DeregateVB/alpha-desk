@@ -1,5 +1,7 @@
 import { formatDays, formatWholeMoney, formatShareRate, PER_LONG } from '../components/format'
 import {
+  CHIEF_GAIN_SHARE,
+  CHIEF_REVIEW_DAYS,
   CLIENT_DISAPPOINTED_DAYS,
   CLIENT_MONEY_PER_REPUTATION,
   EQUIPMENT_RESALE_SHARE,
@@ -11,6 +13,9 @@ import {
   MAX_STAKE_OF_WORTH,
   OFFICE_REFUND_SHARE,
   STAKE_SALE_COST,
+  TEAM_COURSE_SHARE,
+  TEAM_SPEND_SHARE,
+  TEAM_TAKE_TRUST,
 } from '../data/config'
 import { CLIENT_TYPES } from '../data/clients'
 import { EQUIPMENT } from '../data/equipment'
@@ -140,6 +145,25 @@ export const FIRM = {
     tab: 'firm',
     page: 'fund',
     related: ['investors', 'budget'],
+  },
+  teams: {
+    title: 'Extra teams',
+    needs: 'feature:teams',
+    short: 'A trading team that its chief runs alone. You pick the chief, the money and one wish.',
+    more: [
+      'A desk leader is the chief. The better they are, the better they judge whom to hire, whom to teach and whom to let go. Their character pulls at each choice, and so does your wish, as far as they trust you.',
+      'Other firms ask good people, too. A good chief and good spirits keep them. A star who thinks about an offer still has time to come to your main team instead.',
+      'Anybody can grow into a star there. You can take people into your main team, and give people to the chief.',
+    ],
+    sums: [
+      `The chief looks at the team every ${formatDays(CHIEF_REVIEW_DAYS)} and does one thing: fill a seat, compare somebody with other people, or pay for a course.`,
+      `One person may cost ${percent(TEAM_SPEND_SHARE)} of the money of the team at most, and one course ${percent(TEAM_COURSE_SHARE)}.`,
+      `The team pays its own wages and rent. The chief keeps ${percent(CHIEF_GAIN_SHARE)} of gains above the best result so far.`,
+      `Taking somebody away costs ${percent(TEAM_TAKE_TRUST)} of trust.`,
+    ],
+    tab: 'staff',
+    page: 'teams',
+    related: ['wishes', 'deskLeader', 'potential'],
   },
   investors: {
     title: 'What investors think',

@@ -22,7 +22,9 @@ One paragraph per kind of thing. Search it instead of reading it: `grep -i "^\*\
 
 **Region or leader.** Append to `REGIONS` or `LEADER_GRADES` in `src/data/regions.ts`. Never rename or delete a shipped region. Leaders can go at any time.
 
-**Wish.** Append to `WISHES` in `src/data/wishes.ts`. One can be deleted at any time.
+**Place for an extra team, or a job in one.** Append to `TEAM_PLACES` or `TEAM_JOBS` in `src/data/teams.ts`. A place without its entry brings its people and money back to the firm when a save loads. Something new in the story of a team is one more `TeamEventKind` and its words in `TEAM_EVENTS`.
+
+**Wish.** For a chief of an extra team append to `TEAM_WISHES`. For regional leaders append to `WISHES` in `src/data/wishes.ts`. One can be deleted at any time.
 
 **Mine, farm or other source of a raw material.** Append to `MINES` in `src/data/mines.ts`. The good must be `raw`. One can be deleted at any time.
 

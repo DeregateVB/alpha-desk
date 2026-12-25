@@ -17,6 +17,7 @@ import type { RoomsState } from './rooms'
 import type { ScoutingState, Stake } from './scouting'
 import type { FocusState, InsightState, KnowledgeState, RecruitsState, StaffMember, StaffRole } from './staff'
 import type { StartupState } from './startup'
+import type { TeamsState } from './teams'
 
 /** The whole game, as it is saved, and what belongs to no part of it alone. */
 
@@ -44,6 +45,8 @@ export interface GameState {
   savings: Record<AccountId, SavingsPlan>
   staff: StaffMember[]
   recruits: RecruitsState
+  /** Extra teams that their chiefs run alone. Their people are in `staff`, with the account of the team. */
+  teams: TeamsState
   /** The plan that new people of a role start with. */
   skillPlans: Partial<Record<StaffRole, SkillPlan>>
   /** Whoever the player hires from now on spends skill points on their own. */

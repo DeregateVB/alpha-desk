@@ -60,7 +60,7 @@ export const STAFF_TYPES: Readonly<Record<string, StaffType> & Record<StaffRole,
     place: 'office',
     better: 'Getting money to the traders who make the most of it.',
     worse: 'Small teams, where there is nobody to choose from.',
-    tasks: ['backTraders', 'coachTraders'],
+    tasks: ['backTraders', 'coachTraders', 'leadTeam'],
   },
   systemsEngineer: {
     name: 'Systems engineer',
@@ -229,6 +229,12 @@ export const STAFF_TASKS: Readonly<Record<StaffTaskId, StaffTask>> = {
     name: 'Coach traders',
     description: 'Whoever gets their attention learns faster.',
     feeds: 'levels',
+    isSpecial: true,
+  },
+  leadTeam: {
+    name: 'Lead a team alone',
+    description: 'As the chief of an extra team they hire, train and replace people without you.',
+    feeds: 'extra teams',
     isSpecial: true,
   },
   writePrograms: {
