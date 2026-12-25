@@ -55,6 +55,8 @@ What each file is for. Search it instead of reading it: `grep -i "scout" docs/fi
 | `src/engine/rescue.ts` | The one-time loan for a broke firm |
 | `src/engine/company.ts` | The one model of every company: results and fair value |
 | `src/engine/growth.ts` | Why companies grow and shrink: demand, rivals, leaders and strain |
+| `src/engine/bosses.ts`, `bossStage.ts` | The people who run listed companies: what they change and what the page shows, and who gets, loses and leaves a job (`src/data/bosses.ts`) |
+| `src/engine/hiring.ts` | How anybody in charge fills a job. For any kind of boss |
 | `src/engine/mergers.ts` | Listed companies that buy each other: reasons (`src/data/mergers.ts`), offers, and how two become one |
 | `src/engine/trade.ts` | Contracts between companies: signing, late deliveries, broken contracts and who gets the orders |
 | `src/engine/tradeContracts.ts` | Facts about those contracts: needs, offers, why a supplier fails (`TRADE_TROUBLES`), and what they do to results |

@@ -1,7 +1,11 @@
 import { EYE_SOURCES } from '../data/eyes'
 import { SKILL_LABELS } from '../data/staff'
 import { HISTORY_SPAN, PER_LONG, formatDays, formatPercent } from '../components/format'
+import { BOSS_POSTS } from '../data/bosses'
 import {
+  BOARD_TRIAL_TICKS,
+  BOSS_COSTS,
+  SALES_PART,
   FUND_REVIEW_DAYS,
   BASE_FEE_RATE,
   BASE_SLIPPAGE_RATE,
@@ -427,6 +431,28 @@ export const TRADING = {
     ],
     needs: 'feature:trade',
     related: ['prices', 'reserves', 'news'],
+  },
+  bosses: {
+    title: 'Who runs a company',
+    short: 'Every listed company has a CEO and heads for finance, operations, sales and research. Good ones make it work better.',
+    more: [
+      'They change how well the company works, and never the price itself. Investors see it in the reports, and then the price follows.',
+      'A CEO picks the team. A good one finds good people. A weak one falls for big names, or keeps friends who are not up to it.',
+      'The board looks at what everyone can see: losses, falling sales, or growth that got out of hand. Then it looks for somebody else, and sometimes it blames the wrong one.',
+      'People move between companies. Whoever is fired looks for a new job, and a larger company can hire somebody away.',
+      'Nobody tells you how good they are. Look at how sales went since the CEO began.',
+    ],
+    sums: [
+      `Winning customers is ${formatPercent(1 - SALES_PART, 0)} up to the CEO and ${formatPercent(SALES_PART, 0)} up to the head of sales.`,
+      `Between the best and the worst head of finance lies about ${formatPercent(BOSS_COSTS, 0)} of a usual profit.`,
+      `A CEO is safe for the first ${formatDays(BOARD_TRIAL_TICKS / TICKS_PER_DAY)}.`,
+    ],
+    list: {
+      title: 'Below the CEO',
+      entries: () => BOSS_POSTS.map(({ name, description }) => ({ name, text: description })),
+    },
+    needs: 'feature:bosses',
+    related: ['growth', 'prices', 'companyContracts'],
   },
   newCompanies: {
     title: 'New companies',

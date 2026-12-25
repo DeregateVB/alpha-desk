@@ -23,6 +23,7 @@ import type {
 } from '../types/game'
 import { ASSETS_BY_ID } from '../data/assets'
 import type { ActionResult } from './actions'
+import { releaseBosses } from './bossStage'
 import { getLastingProfit, getResults } from './company'
 import { settlePositions, swapPositions } from './desk'
 import { getMainGood, getSector } from './goods'
@@ -378,11 +379,12 @@ export function delist(
  * two businesses together. Whatever the smaller one owned belongs to the buyer.
  */
 export function absorbStock(
-  state: GameState,
+  before: GameState,
   goneId: CompanyId,
   buyerId: CompanyId,
   offer: { cash: number } | { shares: number },
 ): GameState {
+  const state = releaseBosses(before, goneId)
   const swap = 'shares' in offer ? { assetId: buyerId, ratio: offer.shares } : undefined
   const payout = 'cash' in offer ? offer.cash : offer.shares * (state.assets[buyerId]?.price ?? 0)
   const next = leaveMarket(state, goneId, payout, {}, swap)
@@ -394,7 +396,8 @@ export function absorbStock(
 }
 
 /** The end of a company. Its shares are worth nothing, and what it owned is on its own. */
-export function closeCompany(state: GameState, companyId: CompanyId, reason?: string): GameState {
+export function closeCompany(before: GameState, companyId: CompanyId, reason?: string): GameState {
+  const state = releaseBosses(before, companyId)
   const company = Object.hasOwn(state.companies, companyId) ? state.companies[companyId] : undefined
   if (!company) return state
   const wasListed = getMarket(state).byId.has(companyId)

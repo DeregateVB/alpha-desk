@@ -83,6 +83,10 @@ export const LEANING_WORDS: Readonly<
     more: { trait: 'Loves new faces', reason: 'Loves to meet new people' },
     less: { trait: 'Stands by the team', reason: 'Would rather help the people who are here' },
   },
+  loyal: {
+    more: { trait: 'Stands by people', reason: 'I know what I have in them' },
+    less: { trait: 'Has no favourites', reason: 'It was time for somebody new' },
+  },
   growth: {
     more: { trait: 'Loves to build', reason: 'I want this region to be the largest' },
     less: { trait: 'Grows with care', reason: 'One step at a time' },

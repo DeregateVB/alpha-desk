@@ -1,6 +1,7 @@
 import type { EyesState } from './eyes'
 import type { AccountId, Accounts, RescueState, SavingsPlan } from './account'
 import type { AutomationState } from './automation'
+import type { BossesState } from './bosses'
 import type { CompanyId, CompanyState, GoodsState, TradeContract } from './company'
 import type { AttentionState, BackingState, DeskState, InfluenceLink, MistakesState, ProofState, RiskState, StaffReportsState } from './desk'
 import type { EventChoicesState, EventsState, JournalEntry, MomentsState, TipsState } from './events'
@@ -85,6 +86,8 @@ export interface GameState {
   mergers: Merger[]
   /** Contracts between companies. */
   trade: TradeContract[]
+  /** People who could run a listed company and have no job now. The others are in their company. */
+  bosses: BossesState
   risk: RiskState
   office: OfficeState
   rooms: RoomsState

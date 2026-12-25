@@ -42,6 +42,7 @@ import type {
   ProductLine,
   StrengthId,
 } from '../types/game'
+import { getCustomerSkill } from './bosses'
 import { getBrandStrength } from './brand'
 import { readCurve } from './decision'
 import { getLineDemand, multiplyDemand, shiftSales } from './products'
@@ -57,7 +58,7 @@ import { averageOverPlants, getPlantLead } from './plants'
 import { getQualityStrength } from './quality'
 import { forkRng, nextGaussian, nextUniform } from './rng'
 import { getHeldShare } from './supply'
-import { whenOn } from './switches'
+import { isFeatureOn, whenOn } from './switches'
 
 /**
  * Why companies grow and shrink. Customers decide what a company could sell, by how
@@ -80,8 +81,11 @@ type StrengthSource = (
 
 const AVERAGE_SKILL = (MIN_SKILL + MAX_SKILL) / 2
 
-const leaderStrength: StrengthSource = ({ leader }) =>
-  leader ? LEADER_STRENGTH * (leader.skill / AVERAGE_SKILL - 1) : 0
+/** The leader, and the head of sales where somebody has that job. */
+const leaderStrength: StrengthSource = (company) => {
+  const skill = getCustomerSkill(company)
+  return skill === null ? 0 : LEADER_STRENGTH * (skill / AVERAGE_SKILL - 1)
+}
 
 /** Bold leaders promise a lot. Whether the team can keep up is another matter. */
 const salesStrength: StrengthSource = ({ leader }) =>
@@ -315,11 +319,14 @@ export function growCompanies(state: GameState, _dt: number, _mods: GameModifier
     const demand = demands.reduce((sum, value) => sum + value, 0)
     let company = shiftSales(growCompany(before, demand), demands, GROWTH_SPEED / DAYS_PER_YEAR)
     if (!company.factory) company = multiplyDemand(company, getWon(id, company))
-    if (getControl(state.companies, id) === 'other') {
+    // The board of a listed company decides in `bossStage.ts`.
+    const hasBoard = company.bosses && isFeatureOn('bosses')
+    if (!hasBoard && getControl(state.companies, id) === 'other') {
       const roll = nextUniform(luck.own)
       if (roll.value < getLeaderChangeRate(company) / DAYS_PER_YEAR) {
         if (company.leader) replaced.push(id)
-        company = { ...company, leader: findLeader(roll.rngState).leader }
+        const { leader } = findLeader(roll.rngState)
+        company = { ...company, leader: company.leader ? { ...leader, isLater: true } : leader }
       }
     }
     companies[id] = company
