@@ -71,6 +71,10 @@ export const LEANING_WORDS: Readonly<
     more: { trait: 'Trusts nobody', reason: 'Nobody is above the rules' },
     less: { trait: 'Gives people room', reason: 'They know what they are doing' },
   },
+  output: {
+    more: { trait: 'Gets things done', reason: 'Wants to see results' },
+    less: { trait: 'Cares about people', reason: 'Nobody should work until they drop' },
+  },
   talents: {
     more: { trait: 'Loves new faces', reason: 'Loves to meet new people' },
     less: { trait: 'Stands by the team', reason: 'Would rather help the people who are here' },

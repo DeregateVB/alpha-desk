@@ -27,6 +27,7 @@ What each file is for. Search it instead of reading it: `grep -i "scout" docs/fi
 | `src/engine/riskOffice.ts` | The risk officer: which trades to close, and what may not be bought again for a while |
 | `src/engine/watching.ts`, `watchingStage.ts`, `watchingView.ts` | Whom the risk officer watches, how they decide it, and derived values |
 | `src/engine/hrTime.ts`, `hrTimeStage.ts`, `hrTimeView.ts` | What an HR manager does with their time: new people or the own team |
+| `src/engine/officeTime.ts`, `officeTimeStage.ts`, `officeTimeView.ts` | Whom the office manager looks after, what they do for breaks and the rent |
 | `src/engine/housekeeping.ts` | How clean the office is, and how many cleaners the office manager hires |
 | `src/engine/seating.ts`, `seatingStage.ts` | Who sits together and what it brings, and how the office manager decides it |
 | `src/engine/staffTasks.ts` | Which type of employee does what |

@@ -9,6 +9,7 @@ import { getInterns, getStory } from '../applicants'
 import { findJobOf } from '../clients'
 import type { AttentionView, SettingView } from '../backingView'
 import { getAdviceView } from '../adviceView'
+import { getOfficeTimeView, getSupportedByView, type SupportedByView } from '../officeTimeView'
 import { getCaredByView, getHrTimeView, type CaredByView } from '../hrTimeView'
 import { getWatchingView } from '../watchingView'
 import { getLeaderView, getSettingView } from '../backingView'
@@ -112,6 +113,8 @@ export interface StaffView {
   helps: AttentionView | null
   /** What the HR manager does for them. */
   cared: CaredByView | null
+  /** What the office manager does for them. */
+  supported: SupportedByView | null
   /** Whom they helped, and who helped them. */
   teamwork: TeamworkView[]
   /** Lifetime result of closed trades after trading costs. */
@@ -352,7 +355,8 @@ function getStaffView(state: GameState, member: StaffMember): StaffView {
     salaryPerMinute: getSalary(member),
     desk,
     setting: getSettingView(member),
-    helps: getLeaderView(state, member) ?? getAdviceView(state, member) ?? getWatchingView(state, member) ?? getHrTimeView(state, member),
+    helps: getLeaderView(state, member) ?? getAdviceView(state, member) ?? getWatchingView(state, member) ?? getHrTimeView(state, member) ?? getOfficeTimeView(state, member),
+    supported: getSupportedByView(state, member),
     cared: getCaredByView(state, member),
     teamwork: getTeamwork(state, member.id),
     netAlpha,

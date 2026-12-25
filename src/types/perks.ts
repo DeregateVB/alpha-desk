@@ -28,6 +28,12 @@ export interface PersonModifiers {
   stopDaysMult: number
   /** What each cleaner gets done under an office manager. */
   cleaningMult: number
+  /** How much people get out of the time of an office manager. */
+  hostMult: number
+  /** How fast everybody recovers on a break while this office manager is there. */
+  breakMult: number
+  /** What the office costs while this office manager runs it. */
+  rentMult: number
   /** What a trader loses by clumsy orders. */
   slipMult: number
   /** How long a trader studies something before the order. */
@@ -79,7 +85,7 @@ export interface Perk {
   leanings?: Leanings
 }
 
-export type AbilityId = 'secondOrder' | 'onTheWire' | 'helpingHands' | 'overreaches' | 'redStamp' | 'fireAxe' | 'addressBook' | 'armchair' | 'schoolReport'
+export type AbilityId = 'secondOrder' | 'onTheWire' | 'helpingHands' | 'overreaches' | 'redStamp' | 'fireAxe' | 'addressBook' | 'armchair' | 'schoolReport' | 'wallPlanner' | 'bunchOfKeys'
 
 /** From the usual to the rarest. `src/data/rarities.ts` says what each means. */
 export type Rarity = 'common' | 'uncommon' | 'rare' | 'epic' | 'legendary' | 'mythical'

@@ -15,6 +15,7 @@ import type {
   StaffMember,
   StaffRole,
   StaffSkills,
+  StaffSupport,
   StudyState,
 } from '../../types/game'
 import { cleanLessons } from '../experience'
@@ -55,6 +56,13 @@ function getCandidate(saved: RawRecord): StaffCandidate | null {
   if (!archetype || typeof name !== 'string') return null
   const { role } = archetype
   return { id, name, role, archetypeId: archetype.id, skills: {}, hireCost: 0, salaryPerMinute: 0 }
+}
+
+/** Undefined for somebody without support, and for anything that is no number. */
+function readSupport(raw: unknown): StaffSupport | undefined {
+  if (!isRecord(raw)) return undefined
+  const { output, tiring } = raw
+  return complete<StaffSupport>({ output: toNumber(output, 1, 0), tiring: toNumber(tiring, 1, 0) })
 }
 
 export function hydrateMandate(raw: unknown, usualShare: number): StaffMandate {
@@ -142,6 +150,7 @@ export function hydrateStaff(raw: unknown, accounts: Accounts, market: Market): 
       resting: saved.resting === true,
       burnedOut: saved.burnedOut === true,
       onBreak: saved.onBreak === true || undefined,
+      support: readSupport(saved.support),
       assignment: isValidAssignment(saved.assignment, market) ? saved.assignment : fresh.assignment,
       mandate: hydrateMandate(saved.mandate, fresh.mandate.budgetShare),
       record: {

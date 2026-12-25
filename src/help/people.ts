@@ -25,6 +25,10 @@ import {
   POTENTIAL_TALK_DAYS,
   POTENTIAL_TALK_SKILL_DAYS,
   CARE_XP,
+  OFFICE_OUTPUT,
+  OFFICE_PUSH,
+  OFFICE_REST,
+  OFFICE_REVIEW_DAYS,
   HR_REVIEW_DAYS,
   INVITE_PER_PART,
   KNOWLEDGE_CONTACT_CHANCE,
@@ -62,7 +66,7 @@ import { POTENTIAL_RANKS } from '../data/potentialRanks'
 import { RARITIES } from '../data/rarities'
 import { ROLES } from '../data/roles'
 import { TRADER_ARCHETYPES } from '../data/traders'
-import { ADVICE_ATTENTION, JUDGMENT_ERROR, LEADER_ATTENTION, NOTICE_CHANCE, POTENTIAL_ERROR, RISK_LIMIT, TALENT_SPEED, TEMPTATION, WATCH_ATTENTION, HR_ATTENTION } from '../data/skillCurves'
+import { ADVICE_ATTENTION, JUDGMENT_ERROR, LEADER_ATTENTION, NOTICE_CHANCE, POTENTIAL_ERROR, RISK_LIMIT, TALENT_SPEED, TEMPTATION, WATCH_ATTENTION, HR_ATTENTION, OFFICE_ATTENTION } from '../data/skillCurves'
 import { LINE_LEVELS } from '../data/skillLines'
 import { SKILL_LABELS, SKILL_NOTES } from '../data/staff'
 import { SKILL_RANKS } from '../data/skillRanks'
@@ -270,14 +274,27 @@ export const PEOPLE = {
   officeManager: {
     title: 'Office manager',
     needs: 'role:officeManager',
-    short: 'The only one who hires cleaners. Keeps everyone fresh, which pays off in a large office. One is enough.',
+    short: 'The only one who hires cleaners. Keeps everyone fresh and looks after some people more than others. One is enough.',
     sums: [
       `One cleaner is enough for ${PEOPLE_PER_CLEANER} people. A good manager hires no more than it takes.`,
       ...getSpecials('officeManager'),
     ],
     list: getSkills('officeManager'),
     tab: 'staff',
-    related: ['cleanliness', 'seating', 'burnout'],
+    related: ['officeTime', 'cleanliness', 'seating', 'burnout'],
+  },
+  officeTime: {
+    title: 'Whom the office manager looks after',
+    needs: 'feature:officeTime',
+    short: 'Apart from the cleaners, the office manager looks after some people. They work better or tire more slowly, and you can say what you would like.',
+    sums: [
+      `Has ${OFFICE_ATTENTION[0]?.[1]} parts of time at level 1, and up to ${OFFICE_ATTENTION.at(-1)?.[1]} with experience. They think again about one part every ${formatDays(OFFICE_REVIEW_DAYS)}.`,
+      `A perfect one with all their time for one person makes them work ${percent(OFFICE_OUTPUT)} better and tire ${percent(1 - 1 / (1 + OFFICE_REST))} slower. One part brings half of that.`,
+      `All the way to output, the first is twice as much, and people tire up to ${percent(OFFICE_PUSH)} faster. All the way to rest, nobody works better, and they tire even more slowly.`,
+      'Whoever does a lot for the firm comes first, and so does whoever is tired.',
+    ],
+    tab: 'staff',
+    related: ['officeManager', 'burnout', 'morale'],
   },
   hrManager: {
     title: 'HR manager',

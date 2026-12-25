@@ -40,6 +40,14 @@ export const ABILITIES: Readonly<Record<AbilityId, { name: string; description: 
     name: 'School report',
     description: 'The more somebody can still grow, the more they learn from them.',
   },
+  wallPlanner: {
+    name: 'Wall planner',
+    description: 'Nobody goes for a break while a colleague of the same job is away, unless they are really tired.',
+  },
+  bunchOfKeys: {
+    name: 'Bunch of keys',
+    description: 'Lets strangers use the empty desks. What they pay makes the rent smaller.',
+  },
   helpingHands: {
     name: 'Helping hands',
     description: 'When a job in the plant is empty, the best person of the team steps in.',
