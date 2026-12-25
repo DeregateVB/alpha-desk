@@ -56,6 +56,18 @@ export const ABILITIES: Readonly<Record<AbilityId, { name: string; description: 
     name: 'Guest book',
     description: 'A client who has paid asks again at once, and brings more money.',
   },
+  chessClock: {
+    name: 'Chess clock',
+    description: 'Lets sellers wait half as long again, and gets half as much more off the price.',
+  },
+  invitation: {
+    name: 'Invitation',
+    description: 'Owners of companies without a stock talk to nobody else, and start with a lower price.',
+  },
+  luckyCoin: {
+    name: 'Lucky coin',
+    description: 'Every second deal that goes wrong, they get out before it gets worse.',
+  },
   helpingHands: {
     name: 'Helping hands',
     description: 'When a job in the plant is empty, the best person of the team steps in.',

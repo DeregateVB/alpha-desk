@@ -35,6 +35,7 @@ import type {
 import { DIGGING } from '../advice'
 import { SEARCHING } from '../hrTime'
 import { MEETING } from '../clientTime'
+import { isDealPart } from '../deals'
 import { isClientAccount } from '../accounts'
 import { getMarket, isKnownAsset } from '../listings'
 import type { Market } from '../listings'
@@ -150,7 +151,7 @@ export function hydrateAttention(raw: unknown, tick: number, defaults: Attention
         const together = Object.entries(toRecord(plan.together)).filter(([other]) => isHere(other))
         return [[id, complete<AttentionPlan>({
           nextTick: toNumber(plan.nextTick, 0, 0),
-          parts: readAttention(plan.parts, tick, (other) => other === DIGGING || other === SEARCHING || other === MEETING || isClientAccount(other) || isHere(other)),
+          parts: readAttention(plan.parts, tick, (other) => other === DIGGING || other === SEARCHING || other === MEETING || isDealPart(other) || isClientAccount(other) || isHere(other)),
           together: Object.fromEntries(together.map(([other, days]) => [other, toNumber(days, 0, 0)])),
         })]]
       }),

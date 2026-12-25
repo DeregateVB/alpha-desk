@@ -26,7 +26,7 @@ Staff, levels, who can be hired and what people want.
 
 ## Settings of a job
 
-One slider per job between two ways to work, such as backing the stars or sharing evenly. The desk leader, the analyst, the risk officer, the HR manager, the office manager and the client manager have one.
+One slider per job between two ways to work, such as backing the stars or sharing evenly. The desk leader, the analyst, the risk officer, the HR manager, the office manager, the client manager and the dealmaker have one.
 
 - A setting is one entry in `JOB_SETTINGS` (`src/data/jobSettings.ts`): the role, a name, and for each end a name, a sentence and `leanings`. The view, the slider (`JobSetting`), the action `setJobSetting` and the save serve all jobs.
 - The value runs from -1 to 1 and is kept in `mandate.setting`. Missing means 0. So a job that gets a setting later works as before until the player moves it.

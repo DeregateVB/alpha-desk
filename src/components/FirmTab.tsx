@@ -13,6 +13,7 @@ import { gameStore, type GameSnapshot } from '../engine/store'
 import type { GameState } from '../types/game'
 import { ClientSenders } from './ClientSenders'
 import { ConfirmButton } from './ConfirmButton'
+import { DealsPage } from './DealsPage'
 import { DeskTrades } from './DeskTrades'
 import { Explain } from './Explain'
 import { Fact } from './Fact'
@@ -62,6 +63,7 @@ export function FirmTab({ snapshot, navigation }: FirmTabProps) {
             <p className="text-sm text-muted">Nobody knows your firm yet. Clients come from the second stage on.</p>
           )
         },
+        deals: () => <DealsPage state={state} />,
         fund: () => <FundPage state={state} />,
       }}
     />

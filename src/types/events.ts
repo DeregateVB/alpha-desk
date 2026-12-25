@@ -159,6 +159,7 @@ export type JournalKind =
   | 'stageReached'
   | 'milestone'
   | 'clientPaid'
+  | 'dealListed'
   | 'clientLeft'
   | 'clientThanked'
   | 'startupMoved'

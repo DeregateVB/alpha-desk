@@ -11,10 +11,12 @@ import { FUND_ID, getAccount } from './accounts'
 import { getBacking, getCoachingOf, getDeskLeader, getDeskTraders } from './backing'
 import { findJobOf } from './clients'
 import { getClientManager, getClientSize, getDeal } from './clientTime'
+import { getDealmaker } from './deals'
 import { getTraderBudget } from './desk'
 import { getCleaningCosts, getCleaningGain, getOfficeManager } from './housekeeping'
 import { getHrManager } from './insight'
 import { getAssetLabel } from './listings'
+import { getInvestable } from './reserve'
 import { getBrought } from './staffReports'
 import { getRiskOfficer } from './riskOffice'
 import { isWorking } from './staffMember'
@@ -64,15 +66,20 @@ const HIT_LABELS = [
   { task: 'advise', label: 'Trades they helped with that made money', result: 'Part in closed trades' },
   { task: 'backTraders', label: 'Trades where their split paid off', result: 'Result of the split' },
   { task: 'limitRisk', label: 'Trades they stopped that would have lost money', result: 'Result of stopping trades' },
+  { task: 'makeDeals', label: 'Deals that made money', result: 'Closed and open deals' },
   { task: 'findClients', label: 'Clients who paid', result: 'Pay of clients, less the wages of your traders meanwhile' },
 ] as const
 
 const findHitLabel = (member: StaffMember) => HIT_LABELS.find(({ task }) => canDo(member, task))
 
-/** A trader who would be worth it with as much money as they handle well. */
+/** Somebody with money of their own who would be worth it with as much money as they handle well. */
 function hasTooLittleMoney(state: GameState, member: StaffMember, { brought, paid }: WorkReport['recent']): boolean {
-  if (!canDo(member, 'trade')) return false
-  const { limit, handles } = getTraderBudget(state, member)
+  const isDealmaker = canDo(member, 'makeDeals')
+  if (!isDealmaker && !canDo(member, 'trade')) return false
+  const account = getAccount(state, member.accountId)
+  const money = isDealmaker ? account && getInvestable(state, account).purse : getTraderBudget(state, member)
+  if (!money) return false
+  const { limit, handles } = money
   if (limit <= 0 || limit >= handles * REPORT_SMALL_FIRM) return false
   return (brought * handles) / limit >= paid
 }
@@ -126,6 +133,15 @@ function getLeaderFacts(state: GameState, { accountId }: StaffMember): ReportVie
   ]
 }
 
+function getDealFacts({ deals: { talks, held, results } }: GameState): ReportView['facts'] {
+  const paid = results.reduce((sum, deal) => sum + deal.paid, 0)
+  const earned = results.reduce((sum, { profit }) => sum + profit, 0)
+  return [
+    { label: 'Talks and deals now', value: `${talks.length} and ${held.length}` },
+    ...(paid > 0 ? [{ label: 'Gain of the last deals', value: percent(earned / paid) }] : []),
+  ]
+}
+
 function getClientFacts(state: GameState, manager: StaffMember): ReportView['facts'] {
   const allowed = state.staff.filter(({ mandate }) => mandate.serves).length
   return [
@@ -152,6 +168,7 @@ function getMoneyReport(state: GameState, member: StaffMember, report: WorkRepor
     worst: toCall(state, report.worst),
     facts: [
       ...(canDo(member, 'limitRisk') ? getRiskFacts(state, member) : []),
+      ...(canDo(member, 'makeDeals') ? getDealFacts(state) : []),
       ...(canDo(member, 'findClients') ? getClientFacts(state, member) : []),
       ...(canDo(member, 'coachTraders') ? getLeaderFacts(state, member) : []),
     ],
@@ -215,6 +232,7 @@ const POSTS = [
   { task: 'limitRisk', find: getRiskOfficer },
   { task: 'backTraders', find: getDeskLeader },
   { task: 'runOffice', find: getOfficeManager },
+  { task: 'makeDeals', find: getDealmaker },
   { task: 'findClients', find: getClientManager },
   { task: 'meetPeople', find: getHrManager },
 ] as const

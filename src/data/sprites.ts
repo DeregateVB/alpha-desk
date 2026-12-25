@@ -190,6 +190,18 @@ export const SPRITES: readonly SpriteDefinition[] = [
     pixelated: true,
   },
   {
+    id: 'staff-dealmaker',
+    category: 'staff',
+    alt: 'Dealmaker with a phone at each ear',
+    states: {
+      idle: { src: 'sprites/staff/dealmaker-idle.png' },
+      active: { src: 'sprites/staff/dealmaker-active.png' },
+      stressed: { src: 'sprites/staff/dealmaker-stressed.png' },
+    },
+    fallback: { text: 'DM', color: '#ff9f6b' },
+    pixelated: true,
+  },
+  {
     id: 'staff-client-manager',
     category: 'staff',
     alt: 'Client manager who shakes hands',

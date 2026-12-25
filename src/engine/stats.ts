@@ -1,12 +1,14 @@
 import {
   ADVICE_BOND,
   COMEBACK_LOSS,
+  DEAL_FIND_DAYS,
   DESK_HYPE_SCALE,
   DESK_JUDGMENT_SCALE,
   LEADER_BOOK,
   LEANING_STRENGTH,
   OPINION_ERROR,
   STUDY_ERROR,
+  EARLY_FIND_DAYS,
   EVENT_LEAD_DAYS,
   MAX_SKILL,
   RESEARCH_MAX_BOOST,
@@ -39,6 +41,8 @@ import { getProofView, type ProofView } from './proof'
 import { getNature, getPersonModifiers, getSalary } from './person'
 import { getSelfKnowledge } from './opinions'
 import { getAssetLimit, getStopDays } from './riskOffice'
+import { getFindChance, getHaggling } from './deals'
+import { getHandledMoney } from './handledMoney'
 import { getClientSize, getDeal, getMeetSpeed, getPatience } from './clientTime'
 import { getSupport } from './officeTime'
 import { getCareLesson, getPicks } from './hrTime'
@@ -426,6 +430,42 @@ const STATS: readonly Stat[] = [
     has: does('meetPeople'),
     read: (scene) => getTalkDays(getSkillAtWork(scene), getPersonModifiers(scene.person).insightMult),
     says: () => 'One talk tells as much about a person as working with them for this long.',
+  },
+  {
+    id: 'dealPrice',
+    label: 'Gets off the price with one part of their time',
+    group: 'work',
+    unit: 'share',
+    has: does('makeDeals'),
+    read: ({ person }) => getHaggling(person, 1),
+    says: () => 'On top of what the seller offers. More parts add less and less.',
+  },
+  {
+    id: 'dealSpeed',
+    label: 'Sellers found with one part of their time',
+    group: 'work',
+    unit: 'times',
+    has: does('makeDeals'),
+    read: ({ person }) => getFindChance(person, 'block', 1) * DEAL_FIND_DAYS,
+    says: () => 'Next to a perfect dealmaker without any extras.',
+  },
+  {
+    id: 'earlyDeals',
+    label: 'Companies found before they go public',
+    group: 'work',
+    unit: 'times',
+    has: does('openDoors'),
+    read: ({ person }) => getFindChance(person, 'early', 1) * EARLY_FIND_DAYS,
+    says: () => 'Next to a perfect dealmaker without any extras. They also get listed sooner.',
+  },
+  {
+    id: 'dealMoney',
+    label: 'Money in deals that they handle well',
+    group: 'work',
+    unit: 'money',
+    has: does('makeDeals'),
+    read: ({ person }) => getHandledMoney(person),
+    says: () => 'They never have more in deals, however rich your firm is.',
   },
   {
     id: 'clientPay',

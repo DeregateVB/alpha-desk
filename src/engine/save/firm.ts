@@ -1,6 +1,7 @@
 import { CLIENT_TYPES_BY_ID } from '../../data/clients'
 import {
   CLIENT_RESULTS_KEPT,
+  DEAL_RESULTS,
   DEFAULT_BUDGET_SHARE,
   FUND_REPORTS_KEPT,
   MAX_SKILL,
@@ -23,6 +24,10 @@ import type {
   GameState,
   ScoutingState,
   StaffMember,
+  DealHeld,
+  DealResult,
+  DealsState,
+  DealTalk,
   Stake,
 } from '../../types/game'
 import { FIRM_ID, FUND_ID, getClientAccountId, isClientAccount } from '../accounts'
@@ -107,6 +112,47 @@ export function hydrateStakes(
     })
   }
   return stakes
+}
+
+/** Drops what is gone. The next day settles deals whose shares or stake are gone. */
+export function hydrateDeals(raw: unknown, tick: number, fresh: DealsState, staff: readonly StaffMember[]): DealsState {
+  const saved = toRecord(raw)
+  const toList = (value: unknown) => (Array.isArray(value) ? value : []).map(toRecord)
+  const toPast = (value: unknown) => Math.min(tick, toNumber(value, tick, 0))
+  const readSubject = ({ id, kind, subjectId, name, sellerId, discount }: RawRecord) =>
+    typeof subjectId === 'string' && (kind === 'block' || kind === 'early')
+      ? [{ id: toNumber(id, 0, 0), kind, subjectId, name: typeof name === 'string' ? name : subjectId, sellerId: typeof sellerId === 'string' ? sellerId : '', discount: toShare(discount, 0) } as const]
+      : []
+  const talks = toList(saved.talks).flatMap((entry): DealTalk[] =>
+    readSubject(entry).map((subject) => ({ ...subject, haggled: toShare(entry.haggled, 0), foundTick: toPast(entry.foundTick), endsTick: toNumber(entry.endsTick, tick, 0) })),
+  )
+  const held = toList(saved.held).flatMap((entry): DealHeld[] => {
+    const { staffId } = entry
+    if (typeof staffId !== 'string' || !staff.some(({ id }) => id === staffId)) return []
+    return readSubject(entry).map((subject) => ({
+      ...subject,
+      staffId,
+      paid: toNumber(entry.paid, 0, 0),
+      boughtTick: toPast(entry.boughtTick),
+      untilTick: toNumber(entry.untilTick, tick, 0),
+      ...(entry.isListed === true && { isListed: true as const }),
+      ...(entry.isLucky === true && { isLucky: true as const }),
+    }))
+  })
+  const results = toList(saved.results).flatMap((entry): DealResult[] => {
+    const { kind, name } = entry
+    if ((kind !== 'block' && kind !== 'early') || typeof name !== 'string') return []
+    return [{ tick: toPast(entry.tick), name, kind, paid: toNumber(entry.paid, 0, 0), profit: toNumber(entry.profit, 0) }]
+  })
+  return {
+    rngState: toNumber(saved.rngState, fresh.rngState) >>> 0,
+    nextId: Math.max(toNumber(saved.nextId, 1, 1), ...[...talks, ...held].map(({ id }) => id + 1)),
+    talks,
+    held,
+    results: results.slice(0, DEAL_RESULTS),
+    done: toNumber(saved.done, 0, 0),
+    earned: toNumber(saved.earned, 0),
+  }
 }
 
 /** A fund exists as long as its account does. Without its own data it starts a new record. */

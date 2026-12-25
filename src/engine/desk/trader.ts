@@ -93,6 +93,12 @@ export const RULE = 'rule'
 
 export const SWAPPED = 'swapped'
 
+export const DEAL = 'deal'
+
+export const DEAL_OVER = 'dealOver'
+
+export const ESCAPED = 'escaped'
+
 /** What they think of an asset, with help and without. */
 export function formOpinion(view: TraderView, def: AssetDefinition) {
   const { state, trader, isStudied } = view
@@ -270,5 +276,5 @@ export function getTraderStyle(trader: StaffMember): TraderStyle {
 /** What a clumsy order of this size costs. */
 export const getSlip = (trader: StaffMember, amount: number): number =>
   amount *
-  readCurve(ORDER_SLIP, (trader.skills.execution ?? MIN_SKILL) * getOutput(trader)) *
+  readCurve(ORDER_SLIP, (trader.skills.execution ?? trader.skills.negotiation ?? MIN_SKILL) * getOutput(trader)) *
   getPersonModifiers(trader).slipMult

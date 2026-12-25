@@ -23,7 +23,10 @@ import { getSelfKnowledge } from '../opinions'
 import { SIGNALS } from '../signals'
 import { noteCall, notePart } from '../staffReports'
 import {
+  DEAL,
+  DEAL_OVER,
   DELISTED,
+  ESCAPED,
   getSlip,
   HUNCH,
   HYPE,
@@ -52,6 +55,9 @@ export function getReasonLabel({ reason, actionType }: DeskTrade): string {
   if (reason === STOPPED) return 'Stopped by the risk officer'
   if (reason === LEFTOVER) return 'Nobody looked after it'
   if (reason === SWAPPED) return 'Found something better'
+  if (reason === DEAL) return 'A deal below the price'
+  if (reason === DEAL_OVER) return 'The promised time was over'
+  if (reason === ESCAPED) return 'Got out just in time'
   if (reason === RULE) return 'A rule of the house'
   const signal = SIGNALS.find(({ id }) => id === reason)
   return (actionType === 'buy' ? signal?.buyReason : signal?.sellReason) ?? ''
@@ -356,7 +362,7 @@ function creditResult(
   }
 }
 
-function logTrade(
+export function logTrade(
   state: GameState,
   trader: StaffMember,
   trade: Omit<DeskTrade, 'tick' | 'traderId' | 'traderName'>,

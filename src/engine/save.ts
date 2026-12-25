@@ -12,6 +12,7 @@ import {
   hydrateFirmPath,
   hydrateFund,
   hydrateScouting,
+  hydrateDeals,
   hydrateStakes,
   returnFromClients,
 } from './save/firm'
@@ -92,6 +93,7 @@ function hydrate(save: RawRecord): GameState {
     automation: hydrateAutomation(save.automation, tick, accounts, listings),
     afk: hydrateAfk(save.afk),
     firmPath: hydrateFirmPath(save.firmPath),
+    deals: hydrateDeals(save.deals, tick, defaults.deals, staff),
     clients: hydrateClients(save.clients, tick, defaults.clients, accounts, staff, market),
     startup: hydrateStartup(save.startup, accounts),
     hiddenRoads: Array.isArray(save.hiddenRoads) ? save.hiddenRoads.filter((id) => typeof id === 'string') : [],

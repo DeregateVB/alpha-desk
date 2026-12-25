@@ -3,6 +3,7 @@ import type { AutomationState } from './automation'
 import type { CompanyId, CompanyState, GoodsState, TradeContract } from './company'
 import type { AttentionState, BackingState, DeskState, InfluenceLink, MistakesState, ProofState, RiskState, StaffReportsState } from './desk'
 import type { EventChoicesState, EventsState, JournalEntry, MomentsState, TipsState } from './events'
+import type { DealsState } from './deals'
 import type { ClientsState, FirmPathState, FundState } from './firm'
 import type { AssetId, AssetState, CompanyReport, ListingsState, MacroState, Merger } from './market'
 import type { OfficeState } from './office'
@@ -64,6 +65,8 @@ export interface GameState {
   firmPath: FirmPathState
   /** People who give the firm money to invest for a while. */
   clients: ClientsState
+  /** What the dealmaker works on, and what the firm bought from them. */
+  deals: DealsState
   /** The player's company before it has a factory. Null before the start and after the first hall. */
   startup: StartupState | null
   /** What analysts found among companies that nobody knows. */

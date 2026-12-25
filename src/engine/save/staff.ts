@@ -1,5 +1,5 @@
 import { ASSET_SECTORS } from '../../data/assets'
-import { INSIGHT_FULL_DAYS, MAX_SKILL, MAX_STAFF_LEVEL, MIN_SKILL, POTENTIAL_FULL_DAYS } from '../../data/config'
+import { DEAL_SHARE, INSIGHT_FULL_DAYS, MAX_SKILL, MAX_STAFF_LEVEL, MIN_SKILL, POTENTIAL_FULL_DAYS } from '../../data/config'
 import { COURSES_BY_ID } from '../../data/courses'
 import { ROLES } from '../../data/roles'
 import { ARCHETYPES_BY_ID, CANDIDATES_BY_ID } from '../../data/staff'
@@ -66,11 +66,12 @@ function readSupport(raw: unknown): StaffSupport | undefined {
 }
 
 export function hydrateMandate(raw: unknown, usualShare: number): StaffMandate {
-  const { budgetShare, stretch, breakAt, setting, serves } = toRecord(raw)
+  const { budgetShare, stretch, breakAt, setting, serves, dealShare } = toRecord(raw)
   return {
     budgetShare: toShare(budgetShare, usualShare),
     ...(typeof stretch === 'boolean' && { stretch }),
     ...(typeof serves === 'boolean' && { serves }),
+    ...(typeof dealShare === 'number' && { dealShare: toShare(dealShare, DEAL_SHARE) }),
     ...(typeof breakAt === 'number' && !getBreakError(breakAt) && { breakAt }),
     ...(typeof setting === 'number' && !getSettingError(setting) && { setting }),
   }
