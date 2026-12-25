@@ -107,6 +107,9 @@ What each file is for. Search it instead of reading it: `grep -i "scout" docs/fi
 | `src/engine/person.ts` | Bonuses of one person |
 | `src/engine/stats.ts` | What a person can really do, and where each part of a number comes from |
 | `src/engine/proof.ts` | What the skills, items and perks of a trader changed in real decisions |
+| `src/engine/backing.ts`, `backingStage.ts`, `backingView.ts` | The desk leader: what their attention does, who gets it, and how the card shows it |
+| `src/engine/helping.ts` | Whom a helper picks, for every job that helps others |
+| `src/data/jobSettings.ts` | The slider that the player sets for a job |
 | `src/engine/staffReports.ts`, `staffReportView.ts` | What each person of the firm brought and cost, and whether they are worth it |
 | `src/engine/companyStats.ts` | The same for the people of the player's company |
 | `src/engine/traits.ts` | What people are born with: how it is drawn, what it costs and what the player may see |

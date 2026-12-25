@@ -1,4 +1,5 @@
 import { COURSES_BY_ID } from '../../data/courses'
+import { getJobSetting } from '../../data/jobSettings'
 import { ROLES } from '../../data/roles'
 import type { AccountId, GameState, SkillPlan, StaffAssignment, StaffRole, StaffSkill } from '../../types/game'
 import { getAccount, getEmployer } from '../accounts'
@@ -29,7 +30,7 @@ import {
   getResetCost,
   learnNext,
 } from '../skillTree'
-import { createStaffMember, getBreakError, isValidAssignment } from '../staffMember'
+import { createStaffMember, getBreakError, getSettingError, isValidAssignment } from '../staffMember'
 import { isFeatureOn, isOn } from '../switches'
 import { finishJob, ON_LOAN } from './firm'
 import type { ActionResult } from './shared'
@@ -146,6 +147,15 @@ export function setBreakAt(state: GameState, staffId: string | null, breakAt: nu
     return ok({ ...state, breakAt, staff })
   }
   return updateStaff(state, staffId, (member) => ({ ...member, mandate: { ...member.mandate, breakAt } }))
+}
+
+/** Where somebody works between the two ends of `jobSettings.ts`, from -1 to 1. */
+export function setJobSetting(state: GameState, staffId: string, setting: number): ActionResult {
+  const member = state.staff.find((m) => m.id === staffId)
+  if (member && !getJobSetting(member.role)) return fail('There is nothing to set for this job.')
+  const error = getSettingError(setting)
+  if (error) return fail(error)
+  return updateStaff(state, staffId, (m) => ({ ...m, mandate: { ...m.mandate, setting } }))
 }
 
 export function toggleStaffRest(state: GameState, staffId: string): ActionResult {

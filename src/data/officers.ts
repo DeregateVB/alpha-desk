@@ -32,6 +32,17 @@ export const OFFICER_ARCHETYPES: readonly StaffArchetype[] = [
     spriteId: 'staff-hr-manager',
     primarySkill: 'judgment',
   },
+  {
+    id: 'desk-leader',
+    role: 'deskLeader',
+    name: 'Desk Leader',
+    description:
+      'Decides which of your traders get more of the money, and teaches them. Takes a seat and pays off with several traders. One is enough.',
+    spriteId: 'staff-desk-leader',
+    primarySkill: 'leadership',
+    // Nobody likes to leave people out. Without this, all of it would always go to one person.
+    nature: { modifiers: {}, leanings: { stars: -0.4 } },
+  },
 ]
 
 /** People who can be hired, cheapest first in each job. */
@@ -132,6 +143,39 @@ export const OFFICER_CANDIDATES: readonly StaffCandidate[] = [
     skills: { judgment: 80, empathy: 68 },
     hireCost: 9_500,
     salaryPerMinute: 48,
+    potential: { limit: 94, guessAt: 0.6 },
+    traits: ['diligent'],
+  },
+  {
+    id: 'leader-tomas-reyes',
+    role: 'deskLeader',
+    archetypeId: 'desk-leader',
+    name: 'Tomas Reyes',
+    skills: { leadership: 30, judgment: 26 },
+    hireCost: 1_800,
+    salaryPerMinute: 14,
+    potential: { limit: 70, guessAt: 0.5 },
+    traits: ['modest'],
+  },
+  {
+    id: 'leader-nadia-brandt',
+    role: 'deskLeader',
+    archetypeId: 'desk-leader',
+    name: 'Nadia Brandt',
+    skills: { leadership: 54, judgment: 46 },
+    hireCost: 5_500,
+    salaryPerMinute: 34,
+    potential: { limit: 84, guessAt: 0.4 },
+    traits: ['open-ear'],
+  },
+  {
+    id: 'leader-victor-adeyemi',
+    role: 'deskLeader',
+    archetypeId: 'desk-leader',
+    name: 'Victor Adeyemi',
+    skills: { leadership: 78, judgment: 72 },
+    hireCost: 14_000,
+    salaryPerMinute: 72,
     potential: { limit: 94, guessAt: 0.6 },
     traits: ['diligent'],
   },

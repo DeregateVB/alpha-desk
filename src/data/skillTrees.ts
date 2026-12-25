@@ -557,6 +557,140 @@ const OPEN_DOOR: SkillBranch = {
   ],
 }
 
+/** Nearly everything for a few. */
+const BACKS_WINNERS: SkillBranch = {
+  id: 'desk-backs-winners',
+  name: 'Backs winners',
+  description: 'More money for whoever gets the attention. Traders without it have to do with less.',
+  steps: [
+    step(1, {
+      id: 'desk-good-word',
+      name: 'A good word',
+      description: 'One call, and there is more to work with.',
+      modifiers: { backingMult: 1.15 },
+    }),
+    step(2, {
+      id: 'desk-star-table',
+      name: 'Table for the stars',
+      description: 'Lunch with the best, every day. The others eat at their desks.',
+      modifiers: { backingMult: 1.3, coachingMult: 0.85 },
+      leanings: { stars: 0.3 },
+    }),
+    ...fork(
+      3,
+      'desk-winner-way',
+      {
+        id: 'desk-big-stage',
+        name: 'The big stage',
+        description: 'Builds the whole desk around a few names.',
+        modifiers: { backingMult: 1.5, coachingMult: 0.8 },
+        leanings: { stars: 0.4 },
+      },
+      {
+        id: 'desk-sees-through',
+        name: 'Sees through luck',
+        description: 'A lucky week does not count. Neither does an unlucky one.',
+        modifiers: { outputMult: 1.1, temptationMult: 0.5 },
+      },
+    ),
+    mastery({
+      id: 'desk-king-maker',
+      name: 'Kingmaker',
+      description: 'Half the famous traders in town owe their name to this person, who also wants to be paid like it.',
+      modifiers: { backingMult: 1.6, salaryMult: 1.3 },
+    }),
+  ],
+}
+
+/** Less money now, better people later. */
+const ONE_TEAM: SkillBranch = {
+  id: 'desk-one-team',
+  name: 'One team',
+  description: 'Traders learn more from the attention they get, and it goes round. That costs some of the money it would move.',
+  steps: [
+    step(1, {
+      id: 'desk-morning-round',
+      name: 'Morning round',
+      description: 'Everyone says what they plan, and why.',
+      modifiers: { coachingMult: 1.3 },
+    }),
+    step(2, {
+      id: 'desk-open-books',
+      name: 'Open books',
+      description: 'Every trade of yesterday is on the wall, the bad ones too.',
+      modifiers: { coachingMult: 1.35, backingMult: 0.95 },
+      leanings: { stars: -0.3 },
+    }),
+    ...fork(
+      3,
+      'desk-team-way',
+      {
+        id: 'desk-school',
+        name: 'A school of its own',
+        description: 'People come here to become good, and go home late.',
+        modifiers: { coachingMult: 1.6, backingMult: 0.85 },
+      },
+      {
+        id: 'desk-one-for-all',
+        name: 'One for all',
+        description: 'Whoever has a bad day is not alone with it.',
+        modifiers: { coachingMult: 1.1 },
+        firmModifiers: { moraleOffset: 0.02, burnoutRateMult: 0.94 },
+        leanings: { stars: -0.3 },
+      },
+    ),
+    mastery({
+      id: 'desk-legacy',
+      name: 'Legacy',
+      description: 'Talks more about the people than about the money.',
+      modifiers: { coachingMult: 1.9, backingMult: 0.9 },
+    }),
+  ],
+}
+
+/** Money never stays where it does nothing. */
+const ALWAYS_THERE: SkillBranch = {
+  id: 'desk-always-there',
+  name: 'Always there',
+  description: 'Looks at the desk far more often, so attention never goes cold and nobody who is away keeps the money for long. Hard to keep up.',
+  steps: [
+    step(1, {
+      id: 'desk-walks-around',
+      name: 'Walks around',
+      description: 'Hears more on the way to the coffee machine than in any meeting.',
+      modifiers: { reviewMult: 1.4 },
+    }),
+    step(2, {
+      id: 'desk-second-wind',
+      name: 'Second wind',
+      description: 'Knows what to say to someone tired. It comes up more often than it should.',
+      modifiers: { reviewMult: 1.25, momentMult: 1.4, burnoutRateMult: 1.1 },
+    }),
+    ...fork(
+      3,
+      'desk-watch-way',
+      {
+        id: 'desk-every-minute',
+        name: 'Every minute counts',
+        description: 'Decides, and decides again. Now and then because of nothing.',
+        modifiers: { reviewMult: 1.9, temptationMult: 1.3, burnoutRateMult: 1.1 },
+      },
+      {
+        id: 'desk-steady-hand',
+        name: 'Steady hand',
+        description: 'Is there early, and still thinks first.',
+        modifiers: { reviewMult: 1.2, temptationMult: 0.7, outputMult: 1.05 },
+      },
+    ),
+    mastery({
+      id: 'desk-everywhere',
+      name: 'Everywhere at once',
+      description: 'People have stopped asking how.',
+      modifiers: { reviewMult: 2, momentMult: 1.5, burnoutRateMult: 1.15 },
+    }),
+  ],
+}
+
 /** Pays off while there are customers left to win. */
 const EXPANSION: SkillBranch = {
   id: 'manager-expansion',
@@ -1773,6 +1907,7 @@ export const SKILL_TREES: Readonly<Record<string, SkillTree> & Record<StaffRole,
   riskOfficer: { branches: [SAFETY_NET, SHARP_EYE, COACH] },
   officeManager: { branches: [GOOD_HOST, LEARNING_HOUSE, CLEAN_HOUSE] },
   hrManager: { branches: [SHARP_QUESTIONS, OPEN_DOOR] },
+  deskLeader: { branches: [BACKS_WINNERS, ONE_TEAM, ALWAYS_THERE] },
   manager: { branches: [EXPANSION, ALL_ROUNDER, LEAN_OFFICE] },
   leader: { branches: [NEW_FRONTIER, ONE_OF_US, TIGHT_BOOKS] },
   floor: { branches: [STRONG_TEAM, MACHINES] },

@@ -120,6 +120,10 @@ export const FEATS: Readonly<Record<FeatId, Feat>> = {
     label: 'Stops after which the price fell',
     count: (_, member) => member.record.goodTrades,
   },
+  backedWins: {
+    label: 'Trades where their split paid off',
+    count: (state, member) => state.staffReports.people[member.id]?.right ?? 0,
+  },
   moments: {
     label: 'Special moments',
     // Counted when they happen, by `rollMoment`.

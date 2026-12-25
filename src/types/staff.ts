@@ -5,7 +5,7 @@ import type { FeatId, Perk, SkillPlan } from './perks'
 
 /** The people in the office, and what is known about them. */
 
-export type StaffRole = 'trader' | 'analyst' | 'riskOfficer' | 'officeManager' | 'hrManager'
+export type StaffRole = 'trader' | 'analyst' | 'riskOfficer' | 'officeManager' | 'hrManager' | 'deskLeader'
 
 export type StaffSkill =
   | 'execution'
@@ -21,6 +21,7 @@ export type StaffSkill =
   | 'organization'
   | 'empathy'
   | 'judgment'
+  | 'leadership'
 
 /** Exactly the skills that the role lists, from `MIN_SKILL` to `MAX_SKILL`. */
 export type StaffSkills = Partial<Record<StaffSkill, number>>
@@ -37,6 +38,8 @@ export interface RoleDefinition {
   xpModifier: 'traderXpMult' | 'analystXpMult' | null
   /** Works on everything at once: has no assignment, and a second one adds next to nothing. */
   isPost?: boolean
+  /** Nobody of this job applies before the firm has so many people, because there is nothing to do yet. */
+  fromTeam?: number
 }
 
 /** What a person covers. `macro` is the whole portfolio. */
@@ -116,6 +119,8 @@ export type StaffTaskId =
   | 'seatPeople'
   | 'meetPeople'
   | 'inviteRecruits'
+  | 'backTraders'
+  | 'coachTraders'
   | 'meetWorkers'
   | 'bookTrucks'
   | 'nextLevel'
@@ -149,6 +154,8 @@ export interface StaffMandate {
   stretch?: boolean
   /** Burnout at which they take a break by themselves. 0 to 1, and 1 means never. Missing: like everyone. */
   breakAt?: number
+  /** Between the two ends of the setting of their job, -1 to 1. Missing: in the middle. See `jobSettings.ts`. */
+  setting?: number
 }
 
 /** A course that somebody takes. */

@@ -1,5 +1,6 @@
 import { TEACHING_EFFORT } from '../data/config'
 import { PERKS_BY_ID } from '../data/perks'
+import { getSettingLeanings } from '../data/jobSettings'
 import { getNatureId } from '../data/staff'
 import type { FeatureId } from '../data/features'
 import type { GameModifiers, Learner, Perk, PersonModifiers, StaffMember } from '../types/game'
@@ -28,6 +29,9 @@ export const BASE_PERSON_MODIFIERS: Readonly<PersonModifiers> = {
   momentMult: 1,
   teachingMult: 1,
   insightMult: 1,
+  backingMult: 1,
+  coachingMult: 1,
+  reviewMult: 1,
   macroFocusMult: 1,
   sectorFocusMult: 1,
   tickerFocusMult: 1,
@@ -42,7 +46,7 @@ const PERK_FEATURES: Readonly<Record<Perk['kind'], FeatureId>> = {
   type: 'staffNatures',
 }
 
-type PerkOwner = Pick<Learner, 'traits' | 'perks'> & Partial<Pick<StaffMember, 'archetypeId'>>
+type PerkOwner = Pick<Learner, 'traits' | 'perks'> & Partial<Pick<Learner, 'role'>> & Partial<Pick<StaffMember, 'archetypeId'>>
 
 type ModifiedPerson = PerkOwner & Partial<Pick<StaffMember, 'studentId'>>
 
@@ -95,9 +99,12 @@ export function getPersonModifiers(member: ModifiedPerson): Readonly<PersonModif
   return result
 }
 
-/** What one person is drawn to by nature. */
-export const getNature = (member: PerkOwner): Leanings =>
-  addLeanings(...getPerks(member).flatMap(({ leanings }) => leanings ?? []))
+/** What one person is drawn to, by nature and by the setting of their job. */
+export const getNature = (member: PerkOwner & Partial<Pick<StaffMember, 'mandate'>>): Leanings =>
+  addLeanings(
+    ...getPerks(member).flatMap(({ leanings }) => leanings ?? []),
+    ...(member.mandate?.setting ? [getSettingLeanings(member.role, member.mandate.setting)] : []),
+  )
 
 /** What the perks of one person do for the whole firm. */
 export const getFirmContributions = (member: StaffMember): Partial<GameModifiers>[] =>

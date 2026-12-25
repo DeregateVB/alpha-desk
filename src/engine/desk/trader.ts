@@ -12,6 +12,7 @@ import type {
   StaffMember,
 } from '../../types/game'
 import { getAccount } from '../accounts'
+import { getBackingEffects, weigh } from '../backing'
 import { readCurve } from '../curve'
 import type { Option } from '../decision'
 import { getOwed } from '../fund'
@@ -124,7 +125,8 @@ export interface TraderBudget {
 }
 
 export function getTraderBudget(state: GameState, trader: StaffMember): TraderBudget {
-  const handles = getHandledMoney(trader)
+  const { weight, book } = getBackingEffects(state, trader)
+  const handles = getHandledMoney(trader) * book
   const invested = getPositions(state, trader).reduce(
     (sum, { assetId, shares }) => sum + shares * priceOf(state, assetId),
     0,
@@ -133,7 +135,7 @@ export function getTraderBudget(state: GameState, trader: StaffMember): TraderBu
   // and none of them can use up the last dollar.
   const account = getAccount(state, trader.accountId)
   const cash = account ? getInvestable(state, account).cash : 0
-  const allowed = trader.mandate.budgetShare * (cash + invested)
+  const allowed = weigh(trader.mandate.budgetShare, weight) * (cash + invested)
   return {
     invested,
     limit: trader.mandate.stretch ? allowed : Math.min(handles, allowed),
@@ -154,7 +156,7 @@ export function strain(trader: StaffMember, { focus }: TraderBudget): StaffMembe
 export const getDeskCapacity = (state: GameState, accountId: AccountId): number =>
   state.staff
     .filter((member) => canDo(member, 'trade') && member.accountId === accountId)
-    .reduce((sum, trader) => sum + getHandledMoney(trader), 0)
+    .reduce((sum, trader) => sum + getHandledMoney(trader) * getBackingEffects(state, trader).book, 0)
 
 /** The largest part of the budget that goes into one of so many assets. */
 export function getPositionShare(trader: StaffMember, assetCount: number): number {

@@ -55,6 +55,13 @@ export const STAFF_TYPES: Readonly<Record<string, StaffType> & Record<StaffRole,
     worse: 'Everything that earns money right now.',
     tasks: ['meetPeople', 'inviteRecruits'],
   },
+  deskLeader: {
+    name: 'Desk leader',
+    place: 'office',
+    better: 'Getting money to the traders who make the most of it.',
+    worse: 'Small teams, where there is nobody to choose from.',
+    tasks: ['backTraders', 'coachTraders'],
+  },
   manager: {
     name: 'Plant manager',
     place: 'factory',
@@ -183,6 +190,18 @@ export const STAFF_TASKS: Readonly<Record<StaffTaskId, StaffTask>> = {
     name: 'Invitations',
     description: 'Picks who gets invited when several people ask for a job, so more promising ones come.',
     feeds: 'hiring for the office',
+    isSpecial: true,
+  },
+  backTraders: {
+    name: 'Split the money',
+    description: 'Decides which traders get more of the money, and helps them to handle it.',
+    feeds: 'trades',
+    isSpecial: true,
+  },
+  coachTraders: {
+    name: 'Coach traders',
+    description: 'Whoever gets their attention learns faster.',
+    feeds: 'levels',
     isSpecial: true,
   },
   meetWorkers: {

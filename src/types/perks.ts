@@ -38,6 +38,12 @@ export interface PersonModifiers {
   teachingMult: number
   /** How much comes out when they talk to people. */
   insightMult: number
+  /** How much money a desk leader moves with their attention. */
+  backingMult: number
+  /** How much traders learn from the attention of a desk leader. */
+  coachingMult: number
+  /** How often a desk leader looks at the desk again. */
+  reviewMult: number
   /** Results on each scope. */
   macroFocusMult: number
   sectorFocusMult: number
@@ -94,6 +100,7 @@ export type FeatId =
   | 'bigLosses'
   | 'rightStories'
   | 'rightStops'
+  | 'backedWins'
   | 'cleanDays'
   | 'deliveryDays'
   | 'cleanPlantDays'
