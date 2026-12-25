@@ -24,7 +24,7 @@ Balance tool, changelog, map and the desktop app.
 - In a scenario or a file in `balance/scratch/`: `create: createAt(50)`.
 - For switches: `--together clients,courses --at 50`. Run it for the hours in which the player should feel the feature.
 - `npm run balance -- first-200-hours` plays on from all of them and shows how they do and whether something new comes up.
-- `testPlayers.ts` has three players: careless, relaxed and min-maxer. `--journey players --hours 200` shows in a minute how far each gets. Minutes from a station cannot compare them, because courses and gear cost now and pay later.
+- `testPlayers.ts` has three players: careless, relaxed and min-maxer. The health check uses all of them, because each gets the firm into other situations. `--journey players --hours 200` shows in two minutes how far each gets, as far as hiring, courses, gear and offices decide it. Minutes from a station cannot compare them, because courses and gear cost now and pay later.
 - They are normal saves, so they load in every later version, and `npm run fingerprint` plays them too. Make them again with `npm run balance -- --stations` after a change of how fast a firm grows, or when a new system should have been there for a while. The first 5 hours are really played. Later ones grow the fast way of `--journey firm`, live in an older world for a while, and end with half an hour of real play. Their people, levels and offices fit real games, and their money is rough.
 - They have no company of the player. A station for it would be another start and player in `stations.ts`.
 
