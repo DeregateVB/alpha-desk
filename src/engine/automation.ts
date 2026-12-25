@@ -243,7 +243,7 @@ function sizeBuy(
       ? `Not enough cash outside the reserve for ${def.ticker}`
       : `Not enough cash for ${def.ticker}`
   if (rule.sizingMode === 'shares') {
-    if (rule.size > available) return `Too few ${def.ticker} left to buy. Rules stop at a quarter of a company`
+    if (rule.size > available) return `Too few ${def.ticker} left to buy. Rules stop at 25% of a company`
     const { total } = quoteBuy(price, rule.size, mods, float)
     if (total > room) return `Rules may only buy for $${Math.floor(room).toLocaleString('en-US')} more`
     return total <= cash ? rule.size : tooLittle(total)
