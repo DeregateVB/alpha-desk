@@ -1,12 +1,11 @@
 import { FIRM_ID } from '../../src/engine/accounts'
-import { OFFICE_TIERS } from '../../src/data/offices'
 import { SKILL_TREES } from '../../src/data/skillTrees'
 import { getOutput, isWorking } from '../../src/engine/staffMember'
 import { getUpkeepBreakdown } from '../../src/engine/upkeep'
 import type { GameState, StaffMember } from '../../src/types/game'
 import { beats } from '../checks'
 import { gainPerYear } from '../measures'
-import { BRANCH_LEVEL, createGame, createTestPerson, withStaff } from '../setups'
+import { BRANCH_LEVEL, createGame, createTestPerson, LARGE_OFFICE, withStaff } from '../setups'
 import type { Measure, Scenario, Variant } from '../types'
 
 const MANAGER_SKILL = 60
@@ -34,7 +33,7 @@ const createVariant = (id: string, label: string, create: () => StaffMember | nu
     const game = createGame(seed, 1_000_000)
     // Never learn, so that only the work itself changes.
     const team = TRADERS.map((skill, i) => ({ ...createTestPerson('trader', skill), id: `t${i}`, name: `t${i}`, potential: { limit: skill, guessAt: 0 } }))
-    const tierId = OFFICE_TIERS.at(-1)?.id ?? game.office.tierId
+    const tierId = LARGE_OFFICE.id
     return withStaff({ ...game, office: { ...game.office, tierId } }, ...team, ...(manager ? [manager] : []))
   },
 })

@@ -3,7 +3,9 @@ import { playGearJourney } from './gearJourney'
 import { COMPANY_JOURNEYS, playCompanyJourney } from './journey'
 
 /** What `run.js` needs. It runs this file once it is bundled. */
-export { formatReport } from './report'
+export { formatReport, isSettled } from './report'
+export { checkHealth, formatHealth, planHealth } from './health'
+export { makeStation, STATION_HOURS, STATION_IDS } from './stations'
 export { SCENARIOS } from './scenarios'
 export { findScenario, SCRATCH } from './findScenario'
 export { formatTogether, getTogetherId, MOST_TOGETHER } from './together'

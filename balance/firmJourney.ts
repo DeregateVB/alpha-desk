@@ -20,6 +20,7 @@ import { hireLike } from './grades'
 import { DAYS_PER_HOUR, LOOKS_EVERY, LOOKS_FOR, REPORT_HOURS } from './journey'
 import { buyGear, fillPosts, hirePeople, improveTeam, looksIn, moveOffice, takeCourses, withHabits } from './players'
 import { startGame, unwrap } from './setups'
+import type { Player } from './types'
 
 /**
  * The same as `journey.ts` for the trading firm. Traders need the whole market, which would take
@@ -40,7 +41,7 @@ const ANALYST_HELP = 0.1
 /** Market days in one go. People learn slowly enough. */
 const STEP_DAYS = 10
 
-const player = looksIn(
+const usualPlayer = looksIn(
   withHabits(moveOffice(0.8), hirePeople(0.25), improveTeam(10, 0.05), takeCourses(0.1), buyGear(0.1), fillPosts(5, 0.05)),
   LOOKS_EVERY,
   LOOKS_FOR,
@@ -66,10 +67,17 @@ const describeTeam = ({ staff }: GameState): string => {
   return `${levels.length} (${levels[0] ?? 0} to ${levels.at(-1) ?? 0})`
 }
 
-export function playFirmJourney(hours: number, off: readonly string[] = [], seed = 1): string {
-  setSwitchedOff([...SWITCHED_OFF, ...off])
-  let state = unwrap(hireLike(startGame(seed), INTERNS[seed % INTERNS.length]?.id ?? ''))
-  const rows: string[][] = []
+/** A new firm with its first intern. */
+export const startFirm = (seed: number): GameState => unwrap(hireLike(startGame(seed), INTERNS[seed % INTERNS.length]?.id ?? ''))
+
+/** Plays this many hours in seconds. `watch` sees the firm after every step, with what it earns per market day. */
+export function growFirm(
+  start: GameState,
+  hours: number,
+  player: Player = usualPlayer,
+  watch?: (state: GameState, day: number, income: number) => void,
+): GameState {
+  let state = start
   for (let day = STEP_DAYS; day <= hours * DAYS_PER_HOUR; day += STEP_DAYS) {
     state = player({ ...state, tick: state.tick + STEP_DAYS * TICKS_PER_DAY })
     const mods = getModifiers(state)
@@ -79,9 +87,19 @@ export function playFirmJourney(hours: number, off: readonly string[] = [], seed
     const costs = getUpkeepBreakdown(state, FIRM_ID).total
     const cash = Math.max(0, state.accounts.firm.cash + STEP_DAYS * (income - costs / 60))
     state = { ...state, accounts: { ...state.accounts, firm: { ...state.accounts.firm, cash } } }
-    if (!REPORT_HOURS.includes(day / DAYS_PER_HOUR)) continue
-    rows.push([`${day / DAYS_PER_HOUR}`, dollars(cash), dollars(income * 60), dollars(costs), getOfficeTier(state).name, describeTeam(state)])
+    watch?.(state, day, income)
   }
+  return state
+}
+
+export function playFirmJourney(hours: number, off: readonly string[] = [], seed = 1): string {
+  setSwitchedOff([...SWITCHED_OFF, ...off])
+  const rows: string[][] = []
+  growFirm(startFirm(seed), hours, usualPlayer, (state, day, income) => {
+    if (!REPORT_HOURS.includes(day / DAYS_PER_HOUR)) return
+    const costs = getUpkeepBreakdown(state, FIRM_ID).total
+    rows.push([`${day / DAYS_PER_HOUR}`, dollars(state.accounts.firm.cash), dollars(income * 60), dollars(costs), getOfficeTier(state).name, describeTeam(state)])
+  })
   const head = ['Hours', 'Money', 'Earned per minute', 'Costs per minute', 'Office', 'People (levels)']
   const table = [head, head.map(() => '---'), ...rows].map((row) => `| ${row.join(' | ')} |`)
   return ['## The trading firm', '', ...table, ''].join('\n')

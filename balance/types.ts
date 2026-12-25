@@ -53,6 +53,8 @@ export type Verdict = 'ok' | 'problem' | 'unclear'
 export interface Finding {
   verdict: Verdict
   text: string
+  /** More games would not change it, so a test may stop. Missing: nobody knows. */
+  isSure?: boolean
 }
 
 export type Check = (results: Results) => Finding

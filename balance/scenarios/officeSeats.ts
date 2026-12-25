@@ -3,11 +3,11 @@ import { STAFF_CANDIDATES } from '../../src/data/staff'
 import { createStaffMember } from '../../src/engine/staffMember'
 import { beats } from '../checks'
 import { burnoutsPerYear, gainPerYear, wagesPerYear } from '../measures'
-import { createGame, pickTeam, withStaff } from '../setups'
+import { createGame, LARGE_OFFICE, pickTeam, withStaff } from '../setups'
 import type { StaffRole } from '../../src/types/game'
 import type { Scenario, Variant } from '../types'
 
-const LARGE = { tier: OFFICE_TIERS.at(-1), cash: 1_000_000 }
+const LARGE = { tier: LARGE_OFFICE, cash: 1_000_000 }
 const SMALL = { tier: OFFICE_TIERS[0], cash: 20_000 }
 
 /** Asks whether somebody with a post of their own is worth a seat that a trader or analyst could have. */

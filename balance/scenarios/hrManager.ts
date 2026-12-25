@@ -1,10 +1,9 @@
-import { OFFICE_TIERS } from '../../src/data/offices'
 import { STAFF_CANDIDATES } from '../../src/data/staff'
 import { createStaffMember } from '../../src/engine/staffMember'
 import { beats } from '../checks'
 import { gainPerYear, teamPromise, wagesPerYear } from '../measures'
 import { improveTeam, withHabits } from '../players'
-import { createGame, pickTeam, withStaff } from '../setups'
+import { createGame, LARGE_OFFICE, pickTeam, withStaff } from '../setups'
 import type { StaffCandidate } from '../../src/types/game'
 import type { Scenario, Variant } from '../types'
 
@@ -13,7 +12,7 @@ const managers = STAFF_CANDIDATES.filter(({ role }) => role === 'hrManager')
 /** How much better a recruit must look than the weakest person, in skill points. */
 const MARGIN = 8
 
-const tier = OFFICE_TIERS.at(-1)
+const tier = LARGE_OFFICE
 
 /** The largest office with every seat taken. The HR manager has the seat of the last person. */
 const createVariant = (id: string, label: string, manager?: StaffCandidate): Variant => ({
@@ -21,7 +20,6 @@ const createVariant = (id: string, label: string, manager?: StaffCandidate): Var
   label,
   create: (seed) => {
     const game = createGame(seed, 1_000_000)
-    if (!tier) return game
     const officers = manager ? [createStaffMember(manager)] : []
     const team = pickTeam(game, tier.staffSlots - officers.length).map((person) => createStaffMember(person))
     return withStaff({ ...game, office: { ...game.office, tierId: tier.id } }, ...team, ...officers)

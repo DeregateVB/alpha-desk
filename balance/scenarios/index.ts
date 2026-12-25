@@ -25,6 +25,7 @@ import { factoryItems } from './factoryItems'
 import { factoryTraits } from './factoryTraits'
 import { factoryTrees } from './factoryTrees'
 import { siteUpgrades } from './siteUpgrades'
+import { firstHours } from './firstHours'
 import { firmStart } from './firmStart'
 import { focus } from './focus'
 import { funds } from './funds'
@@ -78,6 +79,7 @@ import { without } from './without'
 
 /** Every question the tool can answer. Nothing else names a scenario. */
 export const SCENARIOS: readonly Scenario[] = [
+  firstHours,
   skill,
   moneyHandled,
   skillTrees,

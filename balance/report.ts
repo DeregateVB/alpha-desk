@@ -21,6 +21,12 @@ export function collectResults(jobResults: readonly JobResult[]): Results {
 export const runChecks = ({ checks }: Scenario, results: Results): Finding[] =>
   checks.map((check) => check(results))
 
+/** Whether every answer is certain already. Without checks somebody wants the numbers, so all games count. */
+export function isSettled(scenario: Scenario, jobResults: readonly JobResult[]): boolean {
+  const findings = runChecks(scenario, collectResults(jobResults))
+  return findings.length > 0 && findings.every(({ isSure }) => isSure)
+}
+
 /** The average, and how far off it may be by chance. */
 function formatCell(values: readonly (number | null)[], { format }: Measure): string {
   const known = values.filter(isNumber)
