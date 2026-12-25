@@ -27,6 +27,7 @@ import { focus } from './focus'
 import { funds } from './funds'
 import { hedgeFund } from './hedgeFund'
 import { hiddenGems } from './hiddenGems'
+import { gearKinds } from './gearKinds'
 import { houseRules } from './houseRules'
 import { ruleTuning } from './ruleTuning'
 import { analysts } from './analysts'
@@ -85,6 +86,7 @@ export const SCENARIOS: readonly Scenario[] = [
   officeTrees,
   riskOfficer,
   riskAttention,
+  gearKinds,
   houseRules,
   ruleTuning,
   officeManager,
