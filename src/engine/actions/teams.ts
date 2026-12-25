@@ -9,9 +9,8 @@ import { record } from '../journal'
 import { askFor, createMind } from '../minds'
 import { countSeatedStaff, getStaffSlots } from '../office'
 import { releasePositions } from '../positions'
-import { getJobSeekers, removeRecruit } from '../recruits'
-import { getFirstPlan, getUsualPlan } from '../skillTree'
-import { createStaffMember } from '../staffMember'
+import { getJobSeekers, startWork } from '../recruits'
+import { getUsualPlan } from '../skillTree'
 import { canDo } from '../staffTasks'
 import { isFeatureOn } from '../switches'
 import { changeTeam, findTeam, getChief, getSeats, getTeamPeople, isPlaceOpen, tell } from '../teams'
@@ -58,8 +57,7 @@ function seatChief(state: GameState, team: Team, personId: string): ActionResult
     if (!candidate) return fail('This person is not looking for a job.')
     const paid = payFromFirm(state, candidate.hireCost, `Not enough cash to hire ${candidate.name}.`)
     if (!paid.ok) return paid
-    const chief = { ...createStaffMember(candidate, team.accountId), skillPlan: getFirstPlan(state, candidate.role) }
-    seated = ok(removeRecruit({ ...paid.state, staff: [...paid.state.staff, chief] }, candidate.id))
+    seated = ok(startWork(paid.state, candidate, team.accountId))
   }
   if (!seated.ok) return seated
   const before = getChief(state, team)?.name

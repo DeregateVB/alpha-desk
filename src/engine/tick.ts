@@ -55,6 +55,7 @@ import { runScouting } from './scouting'
 import { runSubsidiaries } from './subsidiaries'
 import { runLifeGoals } from './lifeGoalStage'
 import { runTeams } from './teamStage'
+import { runRivals } from './rivalStage'
 import { runCourses } from './courses'
 import { processStaff } from './staff'
 import { updateStakes } from './stakes'
@@ -127,6 +128,8 @@ const STAGES: readonly TickStage[] = [
   partOf('eyes', noteEyes),
   partOf('courses', runCourses),
   partOf('items', awardItems),
+  // Before recruits leave, because some of them go to a rival.
+  partOf('rivals', runRivals),
   partOf('recruits', updateRecruits),
   partOf('trials', runTrials),
   partOf('hiddenSides', updateInsight),

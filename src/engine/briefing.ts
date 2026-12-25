@@ -77,6 +77,12 @@ function takeLook(state: ReadableState): BriefingLook {
   }
 }
 
+/** Whatever somebody earned before they came is not news. */
+export const startCounting = (state: GameState, member: StaffMember): GameState => ({
+  ...state,
+  briefing: { ...state.briefing, look: { ...state.briefing.look, people: { ...state.briefing.look.people, [member.id]: getEarned(member) } } },
+})
+
 /** Closed, and starting from now. */
 export const createBriefing = (state: ReadableState): BriefingState => ({
   isOpen: false,

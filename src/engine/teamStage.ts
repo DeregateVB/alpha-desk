@@ -3,10 +3,7 @@ import {
   MAX_SKILL,
   TEAM_BOND,
   TEAM_COURSE_SHARE,
-  TEAM_EXPERIENCED_SKILL,
   TEAM_LEAST_WORTH,
-  TEAM_LEVEL_WORTH,
-  TEAM_MEETS,
   TEAM_OFFER_CHANCE,
   TEAM_OFFER_DAYS,
   TEAM_OFFER_SKILL,
@@ -15,32 +12,25 @@ import {
   TEAM_STAR_SKILL,
   TICKS_PER_DAY,
 } from '../data/config'
-import { COURSES } from '../data/courses'
-import { ROLES } from '../data/roles'
-import { TEAM_JOBS } from '../data/teams'
 import type { GameState, StaffCandidate, StaffMember, StaffRole, Team } from '../types/game'
-import { fireStaff, sellUnmanaged, takeCourse } from './actions'
+import { takeCourse } from './actions'
 import { FIRM_ID, getAccount, setAccount } from './accounts'
-import { getCourseProblem } from './courses'
-import { decide, type Leanings, type Option, type Reason } from './decision'
+import { dismiss, findCourses, getMissingRole, meetPeople } from './chiefChoices'
+import { decide, type Leanings, type Reason } from './decision'
 import { chooseForJob, type Applicant } from './hiring'
 import { record } from './journal'
 import { explain, followTrust } from './minds'
 import { getNature } from './person'
-import { getSkillLimit } from './potential'
-import { meetPerson } from './recruits'
 import { getInvestable } from './reserve'
 import { createRolls, nextUniform } from './rng'
 import { getUsualPlan } from './skillTree'
 import { createStaffMember, getEffectiveness, isWorking } from './staffMember'
-import { onlyOn } from './switches'
 import {
   changeTeam,
   getBestSkill,
   getChief,
   getChiefCharacter,
   getChiefLeanings,
-  getGrowth,
   getPersonWorth,
   getSeats,
   getSpendLimit,
@@ -120,12 +110,6 @@ function answerOffer(state: GameState, team: Team, member: StaffMember, pull: nu
   return dismiss(tell(next, team.id, { kind: 'left', name: member.name, reason: chief ? 'They pay more, and here nobody listened' : 'Nobody leads us here' }), member)
 }
 
-/** Shares that nobody looks after any more are sold, because nobody else in the house may. */
-function dismiss(state: GameState, member: StaffMember): GameState {
-  const gone = fireStaff(state, member.id)
-  return gone.ok ? sellUnmanaged(gone.state, member.accountId) : state
-}
-
 function followOffers(state: GameState, team: Team): GameState {
   let next = state
   const here = new Map(getTeamPeople(state, team).map((member) => [member.id, member]))
@@ -170,30 +154,10 @@ function noteStars(state: GameState, team: Team): GameState {
 const say = (reason: Reason | 'friend', chief: StaffMember, team: Team, usual = 'I think they are good'): string =>
   reason === 'worth' || reason === 'friend' ? usual : explain(reason, getChiefCharacter(chief), team.mind)
 
-/** What speaks for somebody with a chief of the right kind. */
-function getLeans(person: StaffCandidate, isExperienced: boolean): Leanings {
-  // Somebody who does not care about risks may win or lose a lot.
-  const { riskControl } = person.skills
-  return {
-    young: isExperienced ? -0.4 : getGrowth(person) / 100,
-    generous: isExperienced ? 0.5 : -0.2,
-    ...(riskControl !== undefined && { bold: (30 - riskControl) / 60 }),
-  }
-}
-
 /** People whom the chief meets for a job, as long as the team can pay them. */
 function meetApplicants(state: GameState, team: Team, role: StaffRole): { state: GameState; applicants: Applicant<StaffCandidate>[] } {
-  const limit = getSpendLimit(state, team)
-  let { rngState, nextId } = state.teams
-  const applicants: Applicant<StaffCandidate>[] = []
-  for (let i = 0; i < TEAM_MEETS.beginners + TEAM_MEETS.experienced; i++) {
-    const isExperienced = i >= TEAM_MEETS.beginners
-    const met = meetPerson(rngState, `team-person-${nextId++}`, role, isExperienced ? TEAM_EXPERIENCED_SKILL : undefined)
-    rngState = met.rngState
-    if (met.person.hireCost > limit) continue
-    applicants.push({ person: met.person, skill: getPersonWorth(met.person), leans: getLeans(met.person, isExperienced) })
-  }
-  return { state: { ...state, teams: { ...state.teams, rngState, nextId } }, applicants }
+  const { applicants, ...luck } = meetPeople(state.teams, 'team-person', role, getSpendLimit(state, team))
+  return { state: { ...state, teams: { ...state.teams, ...luck } }, applicants }
 }
 
 /** Pays and seats somebody. They learn on their own, because the player does not lead them. */
@@ -202,12 +166,6 @@ function join(state: GameState, team: Team, person: StaffCandidate): GameState {
   if (!account) return state
   const member = { ...createStaffMember(person, team.accountId), skillPlan: getUsualPlan({ role: person.role, line: null }) }
   return { ...setAccount(state, { ...account, cash: account.cash - person.hireCost }), staff: [...state.staff, member] }
-}
-
-/** The job that has the fewest people for what it needs. */
-function getMissingRole(people: readonly StaffMember[]): StaffRole | undefined {
-  const getFill = ({ role, parts }: (typeof TEAM_JOBS)[number]) => people.filter((member) => member.role === role).length / parts
-  return TEAM_JOBS.reduce<(typeof TEAM_JOBS)[number] | undefined>((least, job) => (least && getFill(least) <= getFill(job) ? least : job), undefined)?.role
 }
 
 function fillSeat(state: GameState, team: Team, chief: StaffMember, people: readonly StaffMember[]): GameState {
@@ -233,24 +191,7 @@ function reviewPerson(state: GameState, team: Team, chief: StaffMember, member: 
 
 /** Sends somebody on a course. What it really brings follows from how far they can grow. */
 function teach(state: GameState, team: Team, chief: StaffMember, people: readonly StaffMember[]): GameState {
-  const limit = getSpendLimit(state, team, TEAM_COURSE_SHARE)
-  const affordable = onlyOn('course', COURSES).filter(({ cost }) => cost <= limit)
-  const options = people.flatMap((member) =>
-    affordable.flatMap((course) =>
-      ROLES[member.role].skills.flatMap((skill): Option<{ member: StaffMember; courseId: string; skill: typeof skill; name: string }>[] => {
-        if (getCourseProblem(member, course, skill)) return []
-        const value = member.skills[skill] ?? 0
-        const gain = Math.min(getSkillLimit(member) - value, course.gain * (1 - value / MAX_SKILL))
-        return [{
-          choice: { member, courseId: course.id, skill, name: course.name },
-          // A skill counts by its part in the job. A course that brings next to nothing is not worth it.
-          value: gain * ((ROLES[member.role].scopeWeights.macro[skill] ?? 0) + TEAM_LEVEL_WORTH) - 1,
-          scale: 8,
-          leans: { young: getGrowth(member) / 100, stars: (getBestSkill(member) - 50) / 50 },
-        }]
-      }),
-    ),
-  )
+  const options = findCourses(people, getSpendLimit(state, team, TEAM_COURSE_SHARE))
   const { rngState, picked } = decide(state.teams.rngState, options, getEffectiveness(chief) * MAX_SKILL, getChiefLeanings(state, chief, team))
   const next = setLuck(state, rngState)
   if (!picked) return next
