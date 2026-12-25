@@ -55,7 +55,7 @@ export const TRADING = {
     short: 'Every company here can be traded. A wide market means more chances, but also more to keep an eye on.',
     more: [
       'Your people look through the market themselves. Weak ones overlook most of it, and good ones find the best chances.',
-      'Good young companies join the stock market, and bad ones go bankrupt and leave it.',
+      'Bad companies go bankrupt and leave the stock market. Some time later a good young one from the same industry takes the place, so there is always about the same choice.',
     ],
     now: (state) =>
       SECTORS.map(({ id }) => ({

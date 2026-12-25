@@ -1,15 +1,17 @@
 import { expect, test } from 'vitest'
 import { STOCKS } from '../src/data/assets'
-import { COMPANY_ROOM, LISTING_MIN_REVENUE, LISTING_ROOM, STARTING_COMPANIES } from '../src/data/config'
+import { COMPANY_ROOM, FORMER_STOCKS_KEPT, STARTING_COMPANIES, TICK_DT, TICKS_PER_DAY } from '../src/data/config'
 import { NAME_ENDS } from '../src/data/companyNames'
 import { GOODS } from '../src/data/goods'
 import { SECTORS } from '../src/data/sectors'
 import { countHiddenCompanies, getCompanyDirectory } from '../src/engine/companyPage'
 import { getResults } from '../src/engine/company'
-import { foundCompany, foundStartingCompanies } from '../src/engine/founding'
+import { foundCompany, foundStartingCompanies, getStockGaps, processFoundings } from '../src/engine/founding'
 import { getMarket } from '../src/engine/listings'
 import { migrateSave } from '../src/engine/save'
+import { getModifiers } from '../src/engine/modifiers'
 import { createInitialState } from '../src/engine/state'
+import { closeCompany } from '../src/engine/stockMarket'
 import type { CompanyState, GameState } from '../src/types/game'
 import { runDays } from './helpers'
 
@@ -59,10 +61,7 @@ test('companies come, fail and go public, and the world does not overflow', { ta
 
   const newcomers = getMarket(state).stocks.filter(({ id }) => id.startsWith('founded-'))
   expect(newcomers.length).toBeGreaterThan(0)
-  expect(getMarket(state).stocks.length).toBeLessThanOrEqual(LISTING_ROOM)
-  for (const { company } of newcomers) {
-    expect(company.revenueAnnual).toBeGreaterThanOrEqual(LISTING_MIN_REVENUE)
-  }
+  expect(getMarket(state).stocks.length).toBeLessThanOrEqual(STOCKS.length)
   expect(migrateSave(JSON.parse(JSON.stringify(state)))).toEqual(state)
 })
 
@@ -84,4 +83,50 @@ test('names fit sectors that exist', () => {
   for (const sector of Object.keys(NAME_ENDS)) {
     if (sector !== 'other') expect(sectors).toContain(sector)
   }
+})
+
+/** Plays only the founding and listing of companies, which is much faster than whole days. */
+function found(state: GameState, days: number): GameState {
+  const mods = getModifiers(state)
+  for (let day = 0; day < days; day++) {
+    state = processFoundings({ ...state, tick: state.tick + TICKS_PER_DAY }, TICK_DT, mods)
+  }
+  return state
+}
+
+test('a lost stock is replaced from its own industry, and never by more than one', () => {
+  const full = createInitialState(4)
+  expect(Math.max(...getStockGaps(full).values())).toBe(0)
+  expect(getMarket(found(full, 3_000)).stocks.length).toBe(STOCKS.length)
+
+  const lost = STOCKS.filter(({ sector }) => sector === 'Healthcare').slice(0, 3)
+  const poorer = lost.reduce((state, { id }) => closeCompany(state, id), full)
+  expect(getStockGaps(poorer).get('Healthcare')).toBeGreaterThan(0.1)
+  const large = Object.entries(poorer.companies).map(([id, company]): [string, CompanyState] =>
+    id.startsWith('founded-') ? [id, { ...company, revenueAnnual: 400_000_000 }] : [id, company],
+  )
+  const next = found({ ...poorer, companies: Object.fromEntries(large) }, 6_000)
+  const newcomers = getMarket(next).stocks.filter(({ id }) => id.startsWith('founded-'))
+  expect(newcomers.length).toBeGreaterThan(0)
+  expect(newcomers.length).toBeLessThanOrEqual(lost.length)
+  expect(newcomers.every(({ sector }) => sector === 'Healthcare')).toBe(true)
+})
+
+test('only the latest former newcomers are remembered, but every stock of the list', () => {
+  const state = createInitialState(5)
+  const [first, second] = STOCKS
+  if (!first || !second) throw new Error('No stocks')
+  const old = Object.fromEntries(
+    Array.from({ length: FORMER_STOCKS_KEPT }, (_, i) => [`founded-old-${i}`, { ticker: `O${i}`, name: `Old ${i}` }]),
+  )
+  const removed = { [first.id]: { ticker: first.ticker, name: first.name }, ...old }
+  const base = { ...state, listings: { ...state.listings, removed } }
+  const next = closeCompany(base, second.id).listings.removed
+  expect(Object.keys(next)).toEqual([...Object.keys(removed), second.id])
+
+  const tooMany = { ...base, listings: { ...base.listings, removed: { ...removed, 'founded-x': { ticker: 'X', name: 'X' } } } }
+  const kept = closeCompany(tooMany, second.id).listings.removed
+  expect(Object.hasOwn(kept, 'founded-old-0')).toBe(false)
+  expect(Object.hasOwn(kept, first.id)).toBe(true)
+  expect(Object.hasOwn(kept, 'founded-x')).toBe(true)
 })

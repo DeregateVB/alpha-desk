@@ -30,9 +30,12 @@ Once a day `growCompanies` compares what a company could sell with its revenue, 
 `processFoundings` founds small companies in the background and lets the best go public.
 
 - Founders pick goods with good prices and few makers. They draw a hidden idea (`demandAnnual`), which is how far the company can get, and `fixedCostsAnnual`, which it can only carry if it grows. So weak ones fail by themselves, through `processBankruptcies`.
-- The world has room for `COMPANY_ROOM` companies and `LISTING_ROOM` stocks. The fuller it is, the rarer new ones get. More rooms, such as one per industry, would replace these two numbers.
+- The world has room for `COMPANY_ROOM` companies. The fuller it is, the rarer new ones get.
+- Peter's rule: companies die and rise, but the number of stocks stays the same. Every industry has room for as many as in `STOCKS` (`getStockGaps`), so whoever leaves gets replaced some minutes later (`LISTING_RATE`), by the largest sound company of the background. If none is large enough, investors take a smaller one the more stocks are missing (`LISTING_GAP_PATIENCE`), while more founders with larger ideas go there (`FOUNDING_GAP_PULL`, `IDEAS_IN_GAP`). When stocks are missing overall, any industry may take up to `LISTING_SPARE` more than usual. So the total can end up a few above the list. A stock more in the list makes its own room.
+- Going public pays for new markets. So small stocks win more of the lost customers than giants (`LOST_CUSTOMERS_SIZE`). Without it the middle stock shrank to a sixth within 90 hours, because newcomers never caught up.
+- Names of former newcomers are only kept for old logs (`FORMER_STOCKS_KEPT`).
+- Measured in three worlds without a player, over 250 market years, which are 18 hours of play: 179 to 180 stocks, about a third of them newcomers, and the middle one sells $4.4B to $5.6B a year. The emptiest industry had 9 of its 17 places filled, and all others two thirds or more. About one company fails every 15 to 20 minutes, and one takes its place.
 - A new game starts with `STARTING_COMPANIES` of all sizes. An older save fills up over the first years.
-- Measured over 60 years: about 200 companies in the background, 10 to 15 new ones a year, about as many failures, a new stock every 3 years, and a listed company that fails every 10 to 20 years.
 - Events hit only listed companies so far. The money from going public is not modelled for them yet.
 
 ## Goods

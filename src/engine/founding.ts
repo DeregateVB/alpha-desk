@@ -3,13 +3,16 @@ import {
   DAYS_PER_YEAR,
   FOUNDING_CROWD,
   FOUNDING_FIXED_COSTS,
+  FOUNDING_GAP_PULL,
   FOUNDING_RATE,
   FOUNDING_REVENUE,
+  IDEAS_IN_GAP,
   LARGEST_IDEA,
+  LISTING_GAP_PATIENCE,
   LISTING_MIN_REVENUE,
   LISTING_MIN_TRUST,
   LISTING_RATE,
-  LISTING_ROOM,
+  LISTING_SPARE,
   RARE_IDEAS,
   STARTING_COMPANIES,
   STARTING_COMPANY_SPREAD,
@@ -29,7 +32,7 @@ import type {
 } from '../types/game'
 import { createCompany } from './company'
 import { createBrand } from './brand'
-import { getGoodPrice } from './goods'
+import { getGoodPrice, getSector } from './goods'
 import { findLeader } from './growth'
 import { getMarket } from './listings'
 import { getControl } from './ownership'
@@ -42,7 +45,7 @@ import { goPublic } from './stockMarket'
  * on the same model as all others. Most stay small or fail. The best go public.
  */
 
-type World = Pick<GameState, 'companies' | 'goods'>
+type World = Pick<GameState, 'companies' | 'goods' | 'listings'>
 
 /** Whatever has a sector can be made by a company. */
 const FOUNDABLE_GOODS = GOODS.filter(({ sector }) => sector !== undefined)
@@ -57,14 +60,38 @@ const USUAL_MARGINS: ReadonlyMap<GoodId, number> = new Map(
   }),
 )
 
-/** Founders go where prices are good and few others are. */
+/** Every industry keeps as many stocks as when the game began. */
+const STOCK_ROOM: ReadonlyMap<string, number> = STOCKS.reduce(
+  (rooms, { sector }) => rooms.set(sector, (rooms.get(sector) ?? 0) + 1),
+  new Map<string, number>(),
+)
+
+/** The part of its stocks that each industry has lost: 1 = all of them. Below 0 it has more than usual. */
+export function getStockGaps(state: Pick<GameState, 'listings'>): Map<string, number> {
+  const listed = new Map<string, number>()
+  for (const { sector } of getMarket(state).stocks) listed.set(sector, (listed.get(sector) ?? 0) + 1)
+  return new Map(
+    [...STOCK_ROOM].map(([sector, room]) => [
+      sector,
+      1 - (listed.get(sector) ?? 0) / room,
+    ]),
+  )
+}
+
+const getLost = (gaps: ReadonlyMap<string, number>, sector: string | undefined): number =>
+  Math.max(0, gaps.get(sector ?? '') ?? 0)
+
+/** Founders go where prices are good, few others are, and stocks have disappeared. */
 function pickGood(state: World, roll: number): GoodDefinition | undefined {
   const makers = new Map<GoodId, number>()
   for (const { lines } of Object.values(state.companies)) {
     for (const { goodId } of lines) makers.set(goodId, (makers.get(goodId) ?? 0) + 1)
   }
+  const gaps = getStockGaps(state)
   const appeals = FOUNDABLE_GOODS.map(
-    ({ id }) => getGoodPrice(state, id) ** 2 / (FOUNDING_CROWD + (makers.get(id) ?? 0)),
+    ({ id, sector }) =>
+      ((1 + FOUNDING_GAP_PULL * getLost(gaps, sector)) * getGoodPrice(state, id) ** 2) /
+      (FOUNDING_CROWD + (makers.get(id) ?? 0)),
   )
   let left = roll * appeals.reduce((sum, appeal) => sum + appeal, 0)
   return FOUNDABLE_GOODS.find((_, i) => (left -= appeals[i] ?? 0) < 0)
@@ -105,7 +132,8 @@ export function foundCompany<T extends World>(
 
   const [low, high] = FOUNDING_REVENUE
   const revenueAnnual = growth * (low + roll() * (high - low))
-  const idea = Math.exp(Math.log(LARGEST_IDEA / low) * roll() ** RARE_IDEAS)
+  const rarity = RARE_IDEAS - IDEAS_IN_GAP * getLost(getStockGaps(state), good.sector)
+  const idea = Math.exp(Math.log(LARGEST_IDEA / low) * roll() ** rarity)
   const netMargin = (USUAL_MARGINS.get(good.id) ?? 0.1) * (0.8 + 0.4 * roll())
   const [cheap, dear] = FOUNDING_FIXED_COSTS
   const found = findLeader(rngState)
@@ -138,9 +166,14 @@ export function foundStartingCompanies<T extends World>(state: T, seed: number):
 }
 
 /** A company that is large, sound and independent, and has no stock yet. */
-function canGoPublic(state: GameState, id: CompanyId, company: CompanyState): boolean {
+function canGoPublic(
+  state: GameState,
+  id: CompanyId,
+  company: CompanyState,
+  minRevenue: number,
+): boolean {
   return (
-    company.revenueAnnual >= LISTING_MIN_REVENUE &&
+    company.revenueAnnual >= minRevenue &&
     company.trust >= LISTING_MIN_TRUST &&
     company.lossDays === 0 &&
     company.ownerId === null &&
@@ -149,8 +182,26 @@ function canGoPublic(state: GameState, id: CompanyId, company: CompanyState): bo
 }
 
 /**
- * Once per market day: maybe someone founds a company, and maybe one goes public. The
- * more there are, the less room there is for another one.
+ * The largest company that could replace a lost stock, from the industry that misses most.
+ * If nobody there is ready, the next one gets its turn, and in the end one that is a little
+ * fuller than usual. So the number of stocks comes back even if an industry has bad times.
+ */
+function findNewcomer(state: GameState, gaps: ReadonlyMap<string, number>): CompanyId | undefined {
+  const least = getMarket(state).stocks.length < STOCKS.length ? -LISTING_SPARE : 0
+  const best = new Map<string, [CompanyId, CompanyState]>()
+  for (const [id, company] of Object.entries(state.companies)) {
+    const sector = getSector(company) ?? ''
+    if ((gaps.get(sector) ?? 0) <= least || (best.get(sector)?.[1].revenueAnnual ?? 0) >= company.revenueAnnual) continue
+    const minRevenue = LISTING_MIN_REVENUE * (1 - getLost(gaps, sector)) ** LISTING_GAP_PATIENCE
+    if (canGoPublic(state, id, company, minRevenue)) best.set(sector, [id, company])
+  }
+  const [first] = [...best].sort(([a], [b]) => (gaps.get(b) ?? 0) - (gaps.get(a) ?? 0))
+  return first?.[1][0]
+}
+
+/**
+ * Once per market day: maybe someone founds a company, as long as there is room, and
+ * maybe one goes public in place of a stock that is gone.
  */
 export function processFoundings(state: GameState, _dt: number, _mods: GameModifiers): GameState {
   if (state.tick % TICKS_PER_DAY !== 0) return state
@@ -169,12 +220,12 @@ export function processFoundings(state: GameState, _dt: number, _mods: GameModif
     next = foundCompany(next, `founded-${day}`, listing.rngState).state
   }
 
-  const listed = getMarket(state).stocks.length
-  if (listing.value < (LISTING_RATE * (1 - listed / LISTING_ROOM)) / DAYS_PER_YEAR) {
-    const [best] = Object.entries(next.companies)
-      .filter(([id, company]) => canGoPublic(next, id, company))
-      .sort(([, a], [, b]) => b.revenueAnnual - a.revenueAnnual)
-    const result = best && goPublic(next, best[0])
+  const gaps = getStockGaps(next)
+  let missing = 0
+  for (const [sector, room] of STOCK_ROOM) missing += getLost(gaps, sector) * room
+  if (listing.value < (LISTING_RATE * missing) / DAYS_PER_YEAR) {
+    const newcomer = findNewcomer(next, gaps)
+    const result = newcomer === undefined ? null : goPublic(next, newcomer)
     if (result?.ok) next = result.state
   }
   return next

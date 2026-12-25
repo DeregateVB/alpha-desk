@@ -1,5 +1,6 @@
 import {
   BANKRUPTCY_LOSS_DAYS,
+  FORMER_STOCKS_KEPT,
   IPO_BETA,
   IPO_SHARE_PRICE,
   IPO_VOLATILITY,
@@ -16,8 +17,10 @@ import type {
   EtfDefinition,
   GameModifiers,
   GameState,
+  ListingsState,
   StockListing,
 } from '../types/game'
+import { ASSETS_BY_ID } from '../data/assets'
 import type { ActionResult } from './actions'
 import { getLastingProfit, getResults } from './company'
 import { settlePositions } from './desk'
@@ -249,6 +252,18 @@ const settleReports: LeavingStep = (state, { assetId }) => {
   return { ...state, reports }
 }
 
+/**
+ * A stock of the registry has to stay, or it would be back on the market. Of the others
+ * only the latest matter, or a save would grow for as long as the game goes on.
+ */
+function forgetOldest(removed: ListingsState['removed']): ListingsState['removed'] {
+  const newcomers = Object.keys(removed).filter((id) => !ASSETS_BY_ID.has(id))
+  const old = new Set(newcomers.slice(0, Math.max(0, newcomers.length - FORMER_STOCKS_KEPT)))
+  return old.size === 0
+    ? removed
+    : Object.fromEntries(Object.entries(removed).filter(([id]) => !old.has(id)))
+}
+
 /** Runs last, because the other steps still need to look the stock up. */
 const removeListing: LeavingStep = (state, { assetId }) => {
   const { [assetId]: _gone, ...assets } = state.assets
@@ -260,7 +275,10 @@ const removeListing: LeavingStep = (state, { assetId }) => {
     listings: {
       ...state.listings,
       added: added.filter(({ id }) => id !== assetId),
-      removed: { ...removed, [assetId]: { ticker: def?.ticker ?? '', name: def?.name ?? '' } },
+      removed: forgetOldest({
+        ...removed,
+        [assetId]: { ticker: def?.ticker ?? '', name: def?.name ?? '' },
+      }),
     },
   }
 }

@@ -7,6 +7,7 @@ import { getFactoryView } from '../src/engine/factoryView'
 import { FIRM_STAGES } from '../src/data/firmStages'
 import { hasStage } from '../src/engine/firmPath'
 import { getFundWorth, getUnitPrice } from '../src/engine/fund'
+import { getStockGaps } from '../src/engine/founding'
 import { getMarket } from '../src/engine/listings'
 import { getOfficeTier } from '../src/engine/office'
 import { getRescueDebt } from '../src/engine/rescue'
@@ -706,6 +707,26 @@ export const stockCount: Measure = {
   label: 'Stocks',
   format: count,
   start: () => ({ read: (state) => getMarket(state).stocks.length }),
+}
+
+/** Of the industry that has lost most, next to when the game began. */
+export const emptiestIndustry: Measure = {
+  id: 'emptiestIndustry',
+  label: 'Stocks of the emptiest industry, 100% = all of its places',
+  format: percent,
+  start: () => ({ read: (state) => 1 - Math.max(...getStockGaps(state).values()) }),
+}
+
+function getUsualStock(state: GameState): number {
+  const sales = getMarket(state).stocks.map(({ id }) => state.companies[id]?.revenueAnnual ?? 0)
+  return sales.sort((a, b) => a - b)[Math.floor(sales.length / 2)] ?? 0
+}
+
+export const usualStock: Measure = {
+  id: 'usualStock',
+  label: 'Sales of the middle stock, 100% = at the start',
+  format: percent,
+  start: (start) => ({ read: (state) => getUsualStock(state) / getUsualStock(start) }),
 }
 
 /** Browsers keep about 5 MB. */
