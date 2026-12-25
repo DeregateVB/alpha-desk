@@ -20,7 +20,7 @@ const LOOKS = {
   },
   /** The subtabs of a tab. */
   page: {
-    // All of them stay in view, because on a phone nobody looks for what is out of sight.
+    // These wrap, so that all stay in view. Nobody looks for what is beyond the edge of a phone.
     list: 'flex-wrap gap-2',
     tab: 'rounded border px-3 py-1.5 text-xs',
     on: 'border-amber text-amber',
@@ -28,7 +28,7 @@ const LOOKS = {
   },
   /** The parts of one person or thing. */
   part: {
-    list: 'border-b border-line',
+    list: 'flex-wrap border-b border-line',
     tab: 'border-b-2 px-2.5 py-2 text-xs',
     on: 'border-amber text-text',
     off: 'border-transparent text-muted hover:text-text',

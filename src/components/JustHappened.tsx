@@ -23,11 +23,11 @@ export function JustHappened({ snapshot, world, onOpenTab }: Props) {
       className="flex w-full items-baseline gap-3 pb-2 text-left text-xs text-muted hover:text-text"
     >
       <span className="font-semibold text-amber">Team</span>
-      <span key={key} className="just-happened flex min-h-12 min-w-0 grow flex-col gap-x-4 tabular-nums sm:min-h-4 sm:flex-row">
+      <span key={key} className="just-happened flex min-h-8 min-w-0 grow flex-col gap-x-4 tabular-nums sm:min-h-4 sm:flex-row">
         <span className="truncate text-text">
           {text} <span className={result.className}>{result.text}</span>
         </span>
-        <Contributions parts={parts} />
+        <span className="truncate"><Contributions parts={parts} /></span>
       </span>
     </button>
   )
