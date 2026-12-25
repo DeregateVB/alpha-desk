@@ -6,14 +6,12 @@ import {
   MAX_SKILL,
   TICKS_PER_DAY,
 } from '../data/config'
-import type { AccountId, Backing, GameState, StaffMember } from '../types/game'
+import type { AccountId, GameState, StaffMember } from '../types/game'
 import { isClientAccount } from './accounts'
 import { getAttention, getBackingStrength, getDeskLeader, getDeskTraders, getPool, getReviewDays, splitMoney } from './backing'
-import type { Leanings } from './decision'
-import { chooseWhom, type Candidate } from './helping'
+import { reviewParts, type Candidate, type Parts } from './helping'
 import { rollMoment } from './moments'
 import { getNature, getPersonModifiers } from './person'
-import { nextUniform } from './rng'
 import { getEffectiveness, isWorking } from './staffMember'
 import { getOpenResult } from './staffReports'
 
@@ -30,20 +28,6 @@ export const BACKING_REASONS: Readonly<Record<string, string>> = {
   temptation: 'On a roll',
   stars: 'The best get the most',
   even: 'Everyone gets a turn',
-}
-
-type Parts = Record<string, Backing>
-
-const count = (parts: Parts): number => Object.values(parts).reduce((sum, { units }) => sum + units, 0)
-
-function takeOne(parts: Parts, id: string): Parts {
-  const { [id]: before, ...others } = parts
-  return before && before.units > 1 ? { ...parts, [id]: { ...before, units: before.units - 1 } } : others
-}
-
-function giveOne(parts: Parts, id: string, reason: string, tick: number): Parts {
-  const before = parts[id]
-  return { ...parts, [id]: { units: (before?.units ?? 0) + 1, sinceTick: before?.sinceTick ?? tick, reason } }
 }
 
 /** What one more part would bring with each trader who is there, on this desk and with this money. */
@@ -82,34 +66,16 @@ function getLuck(state: GameState, trader: StaffMember): number {
 /** One look at a desk. */
 function review(state: GameState, leader: StaffMember, traders: readonly StaffMember[]): GameState {
   const { accountId } = leader
-  let { rngState } = state.backing
   const here = new Set(traders.filter(isWorking).map(({ id }) => id))
-  let parts: Parts = Object.fromEntries(
-    Object.entries(state.backing.desks[accountId]?.traders ?? {}).filter(([id]) => here.has(id)),
+  const { rngState, parts } = reviewParts(
+    state.backing.rngState,
+    Object.fromEntries(Object.entries(state.backing.desks[accountId]?.traders ?? {}).filter(([id]) => here.has(id))),
+    getAttention(leader),
+    state.tick,
+    (parts, known) => getCandidates(state, leader, traders, parts, known),
+    getEffectiveness(leader) * MAX_SKILL,
+    getNature(leader),
   )
-  // Then they think again about one part, whoever has it.
-  const attention = getAttention(leader)
-  let known: string | null = null
-  if (count(parts) >= attention) {
-    const roll = nextUniform(rngState)
-    rngState = roll.rngState
-    let at = roll.value * count(parts)
-    known = Object.entries(parts).find(([, { units }]) => (at -= units) < 0)?.[0] ?? null
-    if (known) parts = takeOne(parts, known)
-  }
-  const nature: Leanings = getNature(leader)
-  while (count(parts) < attention) {
-    const { rngState: after, picked } = chooseWhom(
-      rngState,
-      getCandidates(state, leader, traders, parts, known),
-      getEffectiveness(leader) * MAX_SKILL,
-      nature,
-    )
-    rngState = after
-    // Sees nobody worth it now, and looks again next time.
-    if (!picked) break
-    parts = giveOne(parts, picked.id, picked.reason, state.tick)
-  }
   const nextTick = state.tick + getReviewDays(leader) * TICKS_PER_DAY
   return { ...state, backing: { rngState, desks: { ...state.backing.desks, [accountId]: { nextTick, traders: parts } } } }
 }

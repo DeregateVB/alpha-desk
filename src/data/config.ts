@@ -275,6 +275,28 @@ export const LEADER_LUCK = 3
 /** Chance of a special moment at each look, compared with other occasions, and how much rest it is worth. */
 export const LEADER_WORDS_SHARE = 0.5
 export const LEADER_WORDS_RELIEF = 0.15
+// What analysts do with their time. See `advice.ts`.
+/** How long until they think again about whom they help. */
+export const ADVICE_REVIEW_DAYS = lasts('short', 0.6)
+/** What parts of the attention are worth: this times parts / (parts + half). Two parts are worth 1. */
+export const ADVICE_HALF = 1.5
+export const ADVICE_PEAK = (2 + ADVICE_HALF) / 2
+/** What it does when two know each other well, and how many days of full attention that takes. */
+export const ADVICE_BOND = 0.15
+export const ADVICE_BOND_DAYS = lasts('long')
+/** As `LEADER_FRESH`. */
+export const ADVICE_FRESH = 0.5
+/** How much faster a trader learns with all the attention of a perfect analyst. */
+export const ADVICE_XP = 0.25
+/** Most of the gap to top skill that help can ever close. */
+export const ADVICE_LIMIT = 0.9
+/** Share of their time that analysts usually keep for news and unknown companies, and what is left of that without any. */
+export const USUAL_DIGGING = 1 / 3
+export const DIG_FLOOR = 0.2
+/** What all their time for it seems worth, as a share of the traders' money. */
+export const DIG_WORTH = 0.2
+/** Who loves to dig stops to want more at this share of their time. */
+export const DIG_PULL_END = 0.85
 /** Someone who brings this many times their wage is worth far more than it. */
 export const REPORT_GREAT = 3
 /** Below this share of what they handle well, a trader has too little money to work with. */

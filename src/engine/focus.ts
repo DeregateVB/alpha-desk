@@ -19,6 +19,7 @@ import {
   MARKET_VOLATILITY,
   MAX_SKILL,
   TICKS_PER_DAY,
+  USUAL_DIGGING,
   USUAL_WATCHLIST,
 } from '../data/config'
 import type {
@@ -31,6 +32,7 @@ import type {
   StaffMember,
   StaffRole,
 } from '../types/game'
+import { getAdviceAttention, getAdviceFactor, getAdviceQuality, getBestSplit } from './advice'
 import { findJobOf } from './clients'
 import { decide, type Option } from './decision'
 import { getPositionShare, getResearchStrength, getTraderBudget } from './desk'
@@ -45,6 +47,7 @@ import { getHype, getOutlooks, SIGNALS, type Outlook } from './signals'
 import { covers, getEffectiveness, isWorking } from './staffMember'
 import { getRoundTripCosts } from './trading'
 import { canDo } from './staffTasks'
+import { isFeatureOn } from './switches'
 import { getWatchlist } from './watchlist'
 
 /**
@@ -145,7 +148,8 @@ const analyst: FocusJudge = {
     const others = state.staff.filter(
       (m) => canDo(m, 'advise') && m.accountId === member.accountId && m.id !== member.id,
     )
-    let chances = canScout(member) ? FOCUS_SCOUTING * stake : 0
+    // What help at full strength would bring with each trader.
+    const worths: number[] = []
     for (const m of state.staff) {
       if (!canDo(m, 'trade') || m.accountId !== member.accountId) continue
       const covered = getCovered(state, m.assignment)
@@ -156,13 +160,18 @@ const analyst: FocusJudge = {
           0,
           ...others
             .filter(({ assignment }) => covers(assignment, def))
-            .map((other) => getResearchStrength(state, other, def.sector)),
+            .map((other) => getResearchStrength(state, other, def.sector) * getAdviceFactor(state, other, m.id)),
         )
-        const mine = getResearchStrength(state, member, def.sector, FOCUS_FORESIGHT_DAYS)
+        const mine = getResearchStrength(state, member, def.sector, FOCUS_FORESIGHT_DAYS) * getAdviceQuality(state, member, m.id)
         help += Math.max(0, mine - known)
       }
-      chances += (getTraderBudget(state, m).limit * help) / Math.max(1, covered.length)
+      worths.push((getTraderBudget(state, m).limit * help) / Math.max(1, covered.length))
     }
+    // Their time is limited, so a field with one trader who needs them can be enough.
+    const helping = isFeatureOn('analystTime')
+      ? getBestSplit(worths, Math.round(getAdviceAttention(member) * (1 - USUAL_DIGGING)))
+      : worths.reduce((sum, worth) => sum + worth, 0)
+    const chances = helping + (canScout(member) ? FOCUS_SCOUTING * stake : 0)
     // Help is already the skill that counts.
     return { total: chances, chances, skill: 1, risk: 0, temptation: 0 }
   },

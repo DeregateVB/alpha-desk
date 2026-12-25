@@ -325,6 +325,14 @@ export const LEADER_ATTENTION: SkillCurve = [
   [99, 10],
 ]
 
+/** Into how many parts an analyst divides their time, by level. */
+export const ADVICE_ATTENTION: SkillCurve = [
+  [1, 3],
+  [20, 5],
+  [60, 8],
+  [99, 10],
+]
+
 /** Chance per market day that a manager without a big order finds customers for one. */
 export const BIG_ORDER_CHANCE: SkillCurve = [
   [1, 0.002],

@@ -23,6 +23,7 @@ import type {
   TipRecord,
   TipsState,
 } from '../types/game'
+import { getDigging } from './advice'
 import { decide, judge, readCurve } from './decision'
 import { getPersonModifiers } from './person'
 import {
@@ -37,6 +38,7 @@ import { rollMoment } from './moments'
 import { getMarket } from './listings'
 import { nextUniform } from './rng'
 import { getOutput, isWorking } from './staffMember'
+import { capChance } from './stacking'
 import { onlyOn } from './switches'
 import { canDo } from './staffTasks'
 
@@ -69,8 +71,8 @@ export function getNewsSkill(member: StaffMember): number {
 }
 
 /** Chance per market day to hear of a story in their field before everyone else does. */
-export const getEarlyNewsChance = (analyst: StaffMember): number =>
-  readCurve(EARLY_NEWS_CHANCE, getNewsSkill(analyst)) * EARLY_NEWS_REACH[analyst.assignment.scope]
+export const getEarlyNewsChance = (state: GameState, analyst: StaffMember): number =>
+  capChance(readCurve(EARLY_NEWS_CHANCE, getNewsSkill(analyst)) * EARLY_NEWS_REACH[analyst.assignment.scope] * getDigging(state, analyst))
 
 function follows(state: GameState, { assignment }: StaffMember, target: EventTarget): boolean {
   if (assignment.scope === 'macro') return true
@@ -182,7 +184,7 @@ function hearNews(
   let next = state
   const tips = [...state.tips.tips]
   for (const analyst of analysts) {
-    const chance = getEarlyNewsChance(analyst)
+    const chance = getEarlyNewsChance(state, analyst)
     for (const story of stories) {
       if (!follows(state, analyst, story.target)) continue
       if (tips.some((t) => t.storyId === story.id && t.analystId === analyst.id)) continue

@@ -40,10 +40,14 @@ export interface PersonModifiers {
   insightMult: number
   /** How much money a desk leader moves with their attention. */
   backingMult: number
-  /** How much traders learn from the attention of a desk leader. */
+  /** How much traders learn from the attention of a desk leader or an analyst. */
   coachingMult: number
-  /** How often a desk leader looks at the desk again. */
+  /** How often a desk leader or an analyst thinks again about whom they help. */
   reviewMult: number
+  /** What it brings that an analyst and a trader know each other. */
+  bondMult: number
+  /** How much comes out of the time that analysts keep for work of their own. */
+  digMult: number
   /** Results on each scope. */
   macroFocusMult: number
   sectorFocusMult: number

@@ -1,5 +1,7 @@
 import { HELP_PULL, HELP_RANK } from '../data/config'
+import type { Backing } from '../types/game'
 import { decide, type Leanings } from './decision'
+import { nextUniform } from './rng'
 
 /**
  * Whom a helper helps, such as a desk leader who backs a trader. It is a choice like any
@@ -18,6 +20,8 @@ export interface Candidate {
   helped: number
   /** The helper has them in front of them now, so they cannot overlook them. */
   isKnown?: boolean
+  /** Set for something that is no person, such as work of their own. How much it goes in each direction. */
+  leans?: Leanings
 }
 
 export interface HelpChoice {
@@ -45,18 +49,19 @@ export function chooseWhom(
 ): { rngState: number; picked: HelpChoice | null } {
   if (people.length === 0) return { rngState, picked: null }
   const scale = Math.max(...people.map(({ value }) => Math.abs(value)))
-  const leans = people.map((person) => getStarLean(person, people))
+  const colleagues = people.filter((person) => !person.leans)
+  const leans = colleagues.map((person) => getStarLean(person, colleagues))
   // Counted from whoever they like least, so that a taste never keeps them from helping at all.
-  const least = (leanings.stars ?? 0) < 0 ? Math.max(...leans) : Math.min(...leans)
+  const least = leans.length === 0 ? 0 : (leanings.stars ?? 0) < 0 ? Math.max(...leans) : Math.min(...leans)
   const { rngState: after, picked } = decide(
     rngState,
-    people.map((person, i) => ({
+    people.map((person) => ({
       choice: person.id,
       value: person.value,
       scale,
       temptation: person.temptation,
       isKnown: person.isKnown,
-      leans: { stars: (leans[i] ?? 0) - least },
+      leans: person.leans ?? { stars: (leans[colleagues.indexOf(person)] ?? 0) - least },
     })),
     skill,
     leanings,
@@ -64,4 +69,53 @@ export function chooseWhom(
   if (!picked) return { rngState: after, picked: null }
   const shares = picked.reason === 'stars' && (leanings.stars ?? 0) < 0
   return { rngState: after, picked: { id: picked.choice, reason: shares ? 'even' : picked.reason } }
+}
+
+// Attention in parts ---------------------------------------------------------------------
+
+/** Who has how many parts of somebody's attention. */
+export type Parts = Record<string, Backing>
+
+export const countParts = (parts: Parts): number => Object.values(parts).reduce((sum, { units }) => sum + units, 0)
+
+function takeOne(parts: Parts, id: string): Parts {
+  const { [id]: before, ...others } = parts
+  return before && before.units > 1 ? { ...parts, [id]: { ...before, units: before.units - 1 } } : others
+}
+
+/**
+ * One look at who gets the attention. `parts` holds only what still makes sense. The helper
+ * thinks again about one part, whoever has it, and then gives away all that is free. So it
+ * changes step by step, and who looks more often notices sooner that something has changed.
+ */
+export function reviewParts(
+  start: number,
+  parts: Parts,
+  attention: number,
+  tick: number,
+  getCandidates: (parts: Parts, known: string | null) => Candidate[],
+  skill: number,
+  leanings: Leanings,
+): { rngState: number; parts: Parts } {
+  const before = parts
+  let rngState = start
+  let known: string | null = null
+  if (countParts(parts) >= attention) {
+    const roll = nextUniform(rngState)
+    rngState = roll.rngState
+    let at = roll.value * countParts(parts)
+    known = Object.entries(parts).find(([, { units }]) => (at -= units) < 0)?.[0] ?? null
+    if (known) parts = takeOne(parts, known)
+  }
+  while (countParts(parts) < attention) {
+    const { rngState: after, picked } = chooseWhom(rngState, getCandidates(parts, known), skill, leanings)
+    rngState = after
+    // Sees nobody worth it now, and looks again next time.
+    if (!picked) break
+    const { id, reason } = picked
+    // Whoever keeps their only part has had it all along.
+    const sinceTick = parts[id]?.sinceTick ?? before[id]?.sinceTick ?? tick
+    parts = { ...parts, [id]: { units: (parts[id]?.units ?? 0) + 1, sinceTick, reason } }
+  }
+  return { rngState, parts }
 }

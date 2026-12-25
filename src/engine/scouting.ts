@@ -26,6 +26,7 @@ import type {
   StaffSkills,
 } from '../types/game'
 import { FIRM_ID } from './accounts'
+import { getDigging } from './advice'
 import { getLastingProfit } from './company'
 import { decide, readCurve, type Option } from './decision'
 import { getSector } from './goods'
@@ -280,7 +281,7 @@ export function runScouting(state: GameState): GameState {
     // Not exactly the same time for everyone, or they would all report on one day.
     const roll = nextUniform(rngState)
     rngState = roll.rngState
-    const days = Math.round(SCOUT_INTERVAL_DAYS * (0.75 + 0.5 * roll.value))
+    const days = Math.max(1, Math.round((SCOUT_INTERVAL_DAYS * (0.75 + 0.5 * roll.value)) / getDigging(state, scout)))
     searches[scout.id] = state.tick + days * TICKS_PER_DAY
   }
   const declined = scouting.declined.filter((id) => Object.hasOwn(state.companies, id))

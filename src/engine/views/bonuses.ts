@@ -51,6 +51,8 @@ const PERSON_BONUS_LABELS: Readonly<Record<keyof PersonModifiers, string>> = {
   teachingMult: 'Help for a student',
   insightMult: 'Found out per talk',
   backingMult: 'Money for whom they back',
+  bondMult: 'Gain from knowing a trader well',
+  digMult: 'News and finds from their own work',
   coachingMult: 'Lessons for whom they back',
   reviewMult: 'How often they decide again',
   macroFocusMult: 'On the whole portfolio',
