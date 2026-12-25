@@ -24,6 +24,18 @@ Staff, levels, who can be hired and what people want.
 - Every type has a special task now. A new type without one goes into `WITHOUT_SPECIAL` in the content test until it has.
 - To add a task, add an id to `StaffTaskId` and an entry to `STAFF_TASKS`, give it to a type, and ask `canDo` where it is carried out.
 
+## Settings of a job
+
+Decided on 2026-12-25 and not built yet. It comes with the first job that uses it, the desk leader, because a frame without content cannot be tested.
+
+- A setting has two ends, such as strict and loose. It is one entry in `JOB_SETTINGS` (`src/data/jobSettings.ts`): the role, a name, and for each end a name, a sentence, and `modifiers` or `leanings`.
+- The value runs from -1 to 1 and is kept in `mandate.setting`. Missing means 0, which is how the job works today. So old saves and the balance stay as they are until the player moves it.
+- It works like one more perk of the person: `getPersonModifiers` and `getNature` add the end that is chosen, scaled by the value. Both keep their results, so the value has to become part of what they are kept by. No stage asks for a setting by name.
+- Perks, items and skill steps change a job through the same `modifiers` and `leanings`. So they already work together with every setting, and none of them needs to know which settings exist.
+- One action, one line in `hydrateMandate` and one control on the card serve all jobs.
+- Whom a helper helps is a choice like any other: `decide` over the people, with a pull for need and one against people who already get help. One function for all helpers, which each job calls with its own idea of need.
+- A way to trade, such as Sniper or Surfer, is a type in `TRADER_ARCHETYPES` with its `nature`. It needs no frame of its own.
+
 ## Levels
 
 Levels run to 99 for everyone who learns: the staff, key people in a factory and CEOs. They are the main long-term progress of a person, counted in hours of play: about 2 for level 10, 30 for level 30, 100 for level 50 and 500 for level 99.

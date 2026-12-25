@@ -6,6 +6,7 @@ What each file is for. Search it instead of reading it: `grep -i "scout" docs/fi
 |---|---|
 | `src/types/` | Types only, one file per part of the game. `game.ts` passes all of them on, so import from there |
 | `src/data/` | Registries and tuning constants |
+| `src/data/jobs.ts` | Groups of jobs, such as everybody in the office, for perks, items and skill lines |
 | `src/data/pace.ts` | How long things take in the whole game. See "Pace" |
 | `src/data/money.ts` | What goals cost in the whole game. See "Prices of goals" |
 | `src/engine/tick.ts` | Runs the stages in order |
