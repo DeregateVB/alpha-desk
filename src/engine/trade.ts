@@ -8,7 +8,7 @@ import {
   TRADE_PATIENCE_DAYS,
   TRADE_SEARCH_TICKS,
   TRADE_TICKS,
-  TRADE_TOLERATED,
+  TRADE_SLACK,
 } from '../data/config'
 import type {
   CompanyId,
@@ -159,7 +159,7 @@ function deliver(state: GameState): GameState {
       continue
     }
     const delivered = contract.delivered + (read(supplierId).able - contract.delivered) / TRADE_BUFFER_DAYS
-    const missing = 1 - delivered - TRADE_TOLERATED
+    const missing = 1 - delivered - TRADE_SLACK
     const owed = Math.max(0, contract.owed + (missing > 0 ? missing : -TRADE_FORGIVEN))
     if (owed > TRADE_PATIENCE_DAYS) {
       trade.push(leave)
@@ -240,8 +240,11 @@ function sign(state: GameState): GameState {
   }
   return moves.reduce<GameState>((next, { from, to }) => {
     // Who broke a contract has lost the customer already.
-    const left = from.isBroken ? next : loseSales(next, from.supplierId, from, 'somebody else made a better offer')
-    return winSales(left, to.supplierId, to)
+    if (from.isBroken) return winSales(next, to.supplierId, to)
+    // The same orders for both, or sales would vanish when the new contract is smaller.
+    const volumeAnnual = Math.min(from.volumeAnnual, to.volumeAnnual)
+    const left = loseSales(next, from.supplierId, { ...from, volumeAnnual }, 'somebody else made a better offer')
+    return winSales(left, to.supplierId, { ...to, volumeAnnual })
   }, { ...state, trade })
 }
 

@@ -1029,9 +1029,9 @@ export const TRADE_LATE_COST = 0.12
 /** Stocks and spare parts hide trouble for about this long before customers feel it. */
 export const TRADE_BUFFER_DAYS = lasts('short', 0.5)
 /** Everyone is a little late now and then. Nobody counts less than this. */
-export const TRADE_TOLERATED = 0.15
+export const TRADE_SLACK = 0.15
 /** Days of missing deliveries until a customer leaves, and how many a good day makes up for. */
-export const TRADE_PATIENCE_DAYS = 20
+export const TRADE_PATIENCE_DAYS = lasts('short', 0.33)
 export const TRADE_FORGIVEN = 0.03
 /** While a customer without a supplier looks for another one, it finds this much elsewhere. */
 export const TRADE_SEARCH_TICKS = lastsTicks('short')
