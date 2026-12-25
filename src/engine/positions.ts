@@ -50,6 +50,12 @@ export function getFreeHolding(
   return shares > SHARE_ROUNDING ? { shares, costBasis: Math.max(0, costBasis) } : undefined
 }
 
+/** Cash paid for all shares of a holding, with the clumsy orders that only the trades know of. */
+export function getPaid(state: HasPositions, account: AccountState, assetId: AssetId): number {
+  const own = state.desk.positions.filter((p) => p.accountId === account.id && p.assetId === assetId)
+  return own.reduce((sum, { costBasis }) => sum + costBasis, getFreeHolding(state, account, assetId)?.costBasis ?? 0)
+}
+
 /** Hands all shares of a trader to the player, and ends what they were thinking about. */
 export const releasePositions = (state: GameState, traderId: string): GameState => ({
   ...state,

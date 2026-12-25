@@ -1,3 +1,4 @@
+import type { DepotState } from './depot'
 import type { EyesState } from './eyes'
 import type { InquiriesState } from './inquiries'
 import type { AccountId, Accounts, RescueState, SavingsPlan } from './account'
@@ -96,6 +97,8 @@ export interface GameState {
   office: OfficeState
   rooms: RoomsState
   eyes: EyesState
+  /** How the shares of an account did over time. */
+  depot: DepotState
   /** What analysts find out about the people who run listed companies. */
   inquiries: InquiriesState
   macro: MacroState

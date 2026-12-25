@@ -55,7 +55,6 @@ export interface MarketRow {
   /** Shares that no trader looks after. Only these can be sold here. */
   freeShares: number
   value: number
-  unrealizedPnl: number
   /** Most whole shares the player can buy now. */
   maxBuy: number
 }
@@ -137,7 +136,6 @@ export function getMarketRows(state: GameState): MarketRow[] {
       shares,
       freeShares: getFreeHolding(state, firm, def.id)?.shares ?? 0,
       value,
-      unrealizedPnl: value - (holding?.costBasis ?? 0),
       maxBuy: Math.min(
         Math.floor(getAvailableShares(state, def)),
         maxAffordableShares(asset.price, firm.cash, mods, getFloat(def)),

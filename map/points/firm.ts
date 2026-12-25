@@ -32,6 +32,8 @@ export const FIRM_POINTS: readonly MapPoint[] = [
   { no: '1.2.10', topic: 'rescue', is: 'game', feature: 'rescueLoan' },
   { no: '1.2.11', name: 'Bank loans for the firm', is: 'idea', text: 'Quick money with interest.' },
   { no: '1.2.12', name: 'The firm goes public', is: 'idea', text: 'Sell shares of the trading firm itself.' },
+  { no: '1.2.14', topic: 'depot', is: 'game', wish: true, feature: 'depot', tab: 'depot' },
+  { no: '1.2.14.1', name: 'Depot by team', is: 'planned', wish: true, text: 'Which team holds what, once the firm has several.' },
   { no: '1.2.13', name: 'Insurance', is: 'idea', text: 'Pay a little all the time, and lose less when something bad happens.' },
 
   {

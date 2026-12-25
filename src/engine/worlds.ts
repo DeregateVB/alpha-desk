@@ -2,6 +2,7 @@ import { TABS, WORLDS, type Destination, type PageDefinition, type PageId, type 
 import { OFFICE_TIERS } from '../data/offices'
 import type { GameState } from '../types/game'
 import { hasClients } from './clients'
+import { getDepotAccounts } from './depot'
 import { getMainCompany } from './factory'
 import { getFloorPlan } from './rooms'
 import { canScout } from './scouting'
@@ -21,6 +22,8 @@ const isShown = (entry: { id: string; feature?: FeatureId }): boolean => !entry.
  */
 const REVEALS: Readonly<Record<RevealId, (state: GameState) => boolean>> = {
   factory: (state) => getMainCompany(state) !== null,
+  // Stays while the depot is empty between two trades.
+  firstShares: (state) => Object.keys(state.depot).length > 0 || getDepotAccounts(state).some(({ holdings }) => Object.keys(holdings).length > 0),
   firstTrade: ({ staff, automation }) =>
     automation.rules.length > 0 || staff.some(({ record }) => record.closedTrades > 0),
   scout: ({ staff, scouting, stakes }) => staff.some(canScout) || scouting.finds.length + stakes.length > 0,

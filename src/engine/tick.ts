@@ -44,6 +44,7 @@ import { judgeOrders } from './ruleResults'
 import { runRegions } from './regionStage'
 import { repayRescue } from './rescue'
 import { runRooms } from './roomStage'
+import { keepDepot } from './depot'
 import { noteEyes } from './eyeStage'
 import { runInquiries } from './inquiryStage'
 import { planResearch } from './research'
@@ -136,6 +137,7 @@ const STAGES: readonly TickStage[] = [
   partOf('rescueLoan', repayRescue),
   trackPace,
   partOf('reportCards', updateStaffReports),
+  partOf('depot', keepDepot),
 ]
 
 /**

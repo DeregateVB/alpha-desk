@@ -24,6 +24,7 @@ import { describeMerger, getOffer } from './mergers'
 import { getStory, type CompanyStory } from './origins'
 import { getControl } from './ownership'
 import { RATE_PERIOD } from './realTime'
+import { getPaid } from './positions'
 import { getBestLevel, getNeededLevel, getPressure, getUsualLevel } from './quality'
 
 /**
@@ -320,7 +321,7 @@ export function getCompanyPage(state: GameState, id: AssetId): CompanyPage | nul
     pastNews: getPastNews(state, def),
     position:
       holding && holding.shares > 0
-        ? { shares: holding.shares, value, unrealizedPnl: value - holding.costBasis }
+        ? { shares: holding.shares, value, unrealizedPnl: value - getPaid(state, state.accounts.firm, id) }
         : null,
   }
 }

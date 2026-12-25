@@ -54,6 +54,7 @@ The tick, the bonuses that everything shares, switches and speed.
 1. `repayRescue`: a recovered firm pays back its rescue loan, once per market day
 1. `trackPace`: remembers what each person earns lately, for AFK mode, once per market day
 1. `updateStaffReports`: adds up what each person of the firm brought and cost, once per market day
+1. `keepDepot`: notes what shares earned, and draws the curves of the depot
 
 In AFK mode `runAfkTick` runs instead of all of these.
 
