@@ -1,23 +1,26 @@
 import type { NumberRange, RuleUnit } from '../../data/automation'
 import { RULE_TEMPLATES, SIZING_MODES, TRIGGERS } from '../../data/automation'
 import { MAX_AUTOMATION_RULES, MAX_RULE_COOLDOWN_TICKS, TICKS_PER_DAY } from '../../data/config'
-import { REGIMES } from '../../data/regimes'
+import { REGIMES, REGIMES_BY_ID } from '../../data/regimes'
 import type {
   AutomationRule,
   GameModifiers,
   GameState,
   RuleActionType,
+  RuleSettings,
   RuleSizingMode,
   RuleTarget,
+  RuleTry,
 } from '../../types/game'
 import { FIRM_ID } from '../accounts'
 import { getCheckIntervalDays, planRule } from '../automation'
-import { getRuleName, isSweeping } from '../automationRule'
-import { getAssetLabel } from '../listings'
+import { getRuleName, getSettingsError, isSweeping } from '../automationRule'
+import { getAssetLabel, getMarket } from '../listings'
 import { getModifiers } from '../modifiers'
+import { findTry, isSureResult } from '../ruleResults'
 import { canDo } from '../staffTasks'
 import type { RuleTargetGroups } from './choices'
-import { getAssignmentKey, getAssignmentOptions } from './choices'
+import { findAssetOption, getAssignmentKey, getAssignmentOptions } from './choices'
 
 /** Rules of the house. */
 
@@ -53,7 +56,38 @@ export interface RuleView {
   size: RuleField | null
   cooldown: RuleField
   runs: number
+  /** With the settings of now. Null before the first order. */
+  result: RuleResultView | null
+  /** Other settings that were tried before, the best first. */
+  earlier: RuleTryView[]
 }
+
+/** What a rule brought or cost with one set of settings. */
+export interface RuleResultView {
+  /** Judged orders, and those that helped. */
+  orders: number
+  good: number
+  /** Orders that nobody can judge yet. */
+  open: number
+  /** Dollars brought or lost, and the same as a share of the money that was traded. */
+  result: number
+  share: number
+  /** More than luck. */
+  isSure: boolean
+}
+
+export interface RuleTryView extends RuleResultView {
+  id: number
+  settings: RuleSettings
+  /** What was different from now. */
+  changes: RuleChangeView[]
+  /** The settings still make sense. */
+  canUse: boolean
+}
+
+export type RuleChangeView =
+  | { label: string; text: string }
+  | { label: string; value: number; unit: RuleUnit }
 
 export interface ExecutionView {
   key: string
@@ -66,6 +100,8 @@ export interface ExecutionView {
   early: boolean
   /** Whose trade it was. Null for shares that nobody looked after. */
   traderName: string | null
+  /** Dollars it brought or cost. Null until it is judged. */
+  result: number | null
   daysAgo: number
 }
 
@@ -117,9 +153,10 @@ export const daysToTicks = (days: number) => Math.round(days * TICKS_PER_DAY)
 export function getAutomationTabView(state: GameState): AutomationTabView {
   const mods = getModifiers(state)
   const { rules, log } = state.automation
+  const targetOptions = getTargetOptions(state)
   return {
-    rules: rules.map((rule) => getRuleView(state, rule, mods)),
-    targetOptions: getTargetOptions(state),
+    rules: rules.map((rule) => getRuleView(state, rule, mods, targetOptions)),
+    targetOptions,
     maxRules: MAX_AUTOMATION_RULES,
     checkIntervalDays: getCheckIntervalDays(mods),
     dividendCash: isSweeping(state, FIRM_ID) ? state.accounts.firm.sweepableDividends : null,
@@ -133,12 +170,67 @@ export function getAutomationTabView(state: GameState): AutomationTabView {
       costs: entry.costs,
       early: entry.early,
       traderName: entry.traderName ?? null,
+      result: entry.result ?? null,
       daysAgo: Math.floor((state.tick - entry.tick) / TICKS_PER_DAY),
     })),
   }
 }
 
-function getRuleView(state: GameState, rule: AutomationRule, mods: GameModifiers): RuleView {
+function getResultView(state: GameState, tried: RuleTry): RuleResultView {
+  const { id, orders, good, money, result } = tried
+  return {
+    orders,
+    good,
+    open: state.automation.results.open.filter(({ tryId }) => tryId === id).length,
+    result,
+    share: money > 0 ? result / money : 0,
+    isSure: isSureResult(tried),
+  }
+}
+
+/** Where old settings differ from those of now, in the words of the card. */
+function getChanges(old: RuleSettings, now: RuleSettings, targets: Record<RuleActionType, RuleTargetGroups>): RuleChangeView[] {
+  const trigger = TRIGGERS[old.triggerType]
+  const sizing = SIZING_MODES[old.sizingMode]
+  const key = getTargetKey(old.target)
+  const changes: RuleChangeView[] = []
+  if (old.regimeId !== now.regimeId) {
+    changes.push({ label: 'When', text: REGIMES_BY_ID.get(old.regimeId ?? '')?.name ?? '' })
+  }
+  if (old.threshold !== now.threshold) {
+    changes.push({ label: trigger.label, value: old.threshold, unit: trigger.unit })
+  }
+  if (old.actionType !== now.actionType) changes.push({ label: 'Action', text: getRuleName(old) })
+  if (key !== getTargetKey(now.target)) {
+    changes.push({ label: 'Applies to', text: findAssetOption(targets[old.actionType], key)?.label ?? 'Somebody who left' })
+  }
+  if (sizing.size && (old.size !== now.size || old.sizingMode !== now.sizingMode)) {
+    changes.push({ label: `Size in ${sizing.labels[old.actionType]}`, value: old.size, unit: sizing.size.unit })
+  }
+  if (old.cooldownTicks !== now.cooldownTicks) {
+    changes.push({ label: 'Cooldown', value: old.cooldownTicks / TICKS_PER_DAY, unit: 'days' })
+  }
+  return changes
+}
+
+function getRuleView(
+  state: GameState,
+  rule: AutomationRule,
+  mods: GameModifiers,
+  targets: Record<RuleActionType, RuleTargetGroups>,
+): RuleView {
+  const { results } = state.automation
+  const current = findTry(results, rule)
+  const earlier = results.tries
+    .filter((tried) => tried.ruleId === rule.id && tried !== current && tried.orders > 0)
+    .map((tried) => ({
+      ...getResultView(state, tried),
+      id: tried.id,
+      settings: tried.settings,
+      changes: getChanges(tried.settings, rule, targets),
+      canUse: getSettingsError(tried.settings, getMarket(state)) === null,
+    }))
+    .sort((a, b) => b.share - a.share)
   const trigger = TRIGGERS[rule.triggerType]
   const sizing = SIZING_MODES[rule.sizingMode]
   return {
@@ -174,6 +266,8 @@ function getRuleView(state: GameState, rule: AutomationRule, mods: GameModifiers
       step: 1,
     },
     runs: rule.runs,
+    result: current && getResultView(state, current),
+    earlier,
   }
 }
 

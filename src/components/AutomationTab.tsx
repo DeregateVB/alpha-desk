@@ -8,7 +8,7 @@ import {
 } from '../engine/selectors'
 import { gameStore, type GameSnapshot } from '../engine/store'
 import { Explain } from './Explain'
-import { formatAgo, formatDays, formatMoney, formatShares } from './format'
+import { formatAgo, formatDays, formatMoney, formatShares, formatSigned } from './format'
 import { RegimeBar } from './RegimeBar'
 import { RuleCard } from './RuleCard'
 import type { Navigation } from './screens'
@@ -116,7 +116,8 @@ function Executions({ executions }: { executions: readonly ExecutionView[] }) {
 }
 
 function Execution({ execution }: { execution: ExecutionView }) {
-  const { ruleName, actionType, ticker, shares, total, costs, early, traderName, daysAgo } = execution
+  const { ruleName, actionType, ticker, shares, total, costs, early, traderName, daysAgo, result } = execution
+  const effect = result === null ? null : formatSigned(result, formatMoney)
   return (
     <li className="px-4 py-2">
       <div className="flex justify-between gap-3">
@@ -132,6 +133,7 @@ function Execution({ execution }: { execution: ExecutionView }) {
           {early && ', ahead of the shift'}
         </span>
         <span className="shrink-0">
+          {effect && <span className={effect.className}>{effect.text} </span>}
           costs {formatMoney(costs)}, {formatAgo(daysAgo)}
         </span>
       </div>

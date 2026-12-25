@@ -26,6 +26,7 @@ export const FEATURES = {
   cleanliness: { name: 'Clean office', whenOff: 'The office stays as clean as usual, without cleaners.' },
   seating: { name: 'Seating', whenOff: 'It does not matter who sits together.' },
   automation: { name: 'Automation', whenOff: 'Rules place no orders.' },
+  ruleResults: { name: 'Results of rules', whenOff: 'Nobody counts what a rule earned or cost.' },
   rescueLoan: { name: 'Rescue loan', whenOff: 'A broke firm gets no loan.' },
   hedgeFund: { name: 'Hedge fund', whenOff: 'No fund can be opened. An open one pays no fees and nobody joins or leaves.' },
   ownFocus: { name: 'Own focus', whenOff: 'People stay with what they work on.' },
