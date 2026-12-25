@@ -1,6 +1,7 @@
 import { DESK_LOG_LENGTH } from '../../data/config'
 import type {
   AccountId,
+  AssetId,
   Contribution,
   ContributionKind,
   DeskPosition,
@@ -231,6 +232,41 @@ export function closeByRule(state: GameState, position: DeskPosition, shares: nu
   const next = closePosition(split, trader, sold, RULE)
   // Without a sale the trade stays in one piece.
   return next === split ? state : next
+}
+
+/** Shares turn into shares of another company. Nothing was sold, so the trade goes on. */
+export function swapPositions(
+  state: GameState,
+  goneId: AssetId,
+  { assetId, ratio }: { assetId: AssetId; ratio: number },
+): GameState {
+  const positions: DeskPosition[] = []
+  for (const position of state.desk.positions) {
+    const moved =
+      position.assetId === goneId
+        ? {
+            ...position,
+            assetId,
+            shares: position.shares * ratio,
+            // Their plan was about the old stock, so its price has to fit the new shares.
+            ...(position.thought && { thought: { ...position.thought, price: position.thought.price / ratio } }),
+          }
+        : position
+    const index = positions.findIndex(
+      (p) => p.assetId === assetId && p.traderId === moved.traderId && p.accountId === moved.accountId,
+    )
+    const own = positions[index]
+    if (moved.assetId !== assetId || !own) positions.push(moved)
+    else {
+      positions[index] = {
+        ...own,
+        shares: own.shares + moved.shares,
+        costBasis: own.costBasis + moved.costBasis,
+        costs: own.costs + moved.costs,
+      }
+    }
+  }
+  return { ...state, desk: { ...state.desk, positions } }
 }
 
 /**

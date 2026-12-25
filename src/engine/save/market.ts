@@ -11,6 +11,7 @@ import type {
   GoodsState,
   GoodState,
   ListingsState,
+  Merger,
   MacroState,
   StockListing,
 } from '../../types/game'
@@ -176,4 +177,16 @@ export function bringBuyers(goods: GoodsState, rawCompanies: unknown, { stocks }
     const annual = good.buyers.annual + company.revenueAnnual
     goods[company.productId] = { ...good, buyers: { ...good.buyers, annual } }
   }
+}
+
+/** Drops deals about stocks that are gone. The companies then go on alone. */
+export function hydrateMergers(raw: unknown, { byId }: Market): Merger[] {
+  const isStock = (id: unknown): id is string => typeof id === 'string' && byId.get(id)?.kind === 'stock'
+  return (Array.isArray(raw) ? raw : []).flatMap((entry): Merger[] => {
+    const { reasonId, buyerId, targetId, pay, amount, closesTick } = toRecord(entry)
+    if (!isStock(buyerId) || !isStock(targetId) || buyerId === targetId) return []
+    if (typeof reasonId !== 'string' || (pay !== 'cash' && pay !== 'shares')) return []
+    if (toNumber(amount, 0) <= 0) return []
+    return [{ reasonId, buyerId, targetId, pay, amount: Number(amount), closesTick: toNumber(closesTick, 0, 0) }]
+  })
 }

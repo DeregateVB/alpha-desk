@@ -40,6 +40,8 @@ One paragraph per kind of thing. Search it instead of reading it: `grep -i "^\*\
 
 **Backstory of a new company.** Append to `ORIGINS` in `src/data/origins.ts`. If it needs something from the world, add a word to `OriginNeed` and say in `FIND_OTHER` who fits. One can be deleted at any time.
 
+**Reason for a merger.** Append to `MERGERS` in `src/data/mergers.ts`. For a new condition, add a word to `MergerNeed` and say in `IS_TRUE` when it holds. The first that is true counts. One can be deleted at any time.
+
 **Site upgrade.** Append to `SITE_UPGRADES` in `src/data/siteUpgrades.ts`, with a downside. One can be deleted at any time.
 
 **Department.** Add its id to `DepartmentId` and an entry to `DEPARTMENTS` in `src/engine/departments.ts`. To remove one, delete both.

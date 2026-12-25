@@ -17,6 +17,7 @@ import { getMarket } from './listings'
 import { getModifiers } from './modifiers'
 import { getActiveNews, getPastNews, type ActiveNews, type PastNews } from './news'
 import { isFeatureOn } from './switches'
+import { describeMerger, getOffer } from './mergers'
 import { getStory, type CompanyStory } from './origins'
 import { getControl } from './ownership'
 import { RATE_PERIOD } from './realTime'
@@ -90,10 +91,24 @@ export interface CompanyPage {
   sectorRank: number
   /** Where it comes from. Null if nobody knows. */
   story: (CompanyStory & { daysAgo: number | null }) | null
+  /** A deal that this company is part of, on either side. */
+  merger: MergerView | null
   activeNews: ActiveNews[]
   pastNews: PastNews[]
   /** What the firm holds. Null for nothing. */
   position: { shares: number; value: number; unrealizedPnl: number } | null
+}
+
+export interface MergerView {
+  text: string
+  /** Tickers. */
+  buyer: string
+  target: string
+  /** What each share of the smaller company brings now, in dollars. */
+  worth: number
+  /** Shares of the buyer for each share. Null: it pays cash. */
+  shares: number | null
+  daysLeft: number
 }
 
 interface FactSource {
@@ -274,12 +289,28 @@ export function getCompanyPage(state: GameState, id: AssetId): CompanyPage | nul
     sector,
     sectorRank: sector.findIndex((entry) => entry.id === id) + 1,
     story: viewStory(state, company),
+    merger: viewMerger(state, id),
     activeNews: getActiveNews(state, def),
     pastNews: getPastNews(state, def),
     position:
       holding && holding.shares > 0
         ? { shares: holding.shares, value, unrealizedPnl: value - holding.costBasis }
         : null,
+  }
+}
+
+function viewMerger(state: GameState, id: AssetId): MergerView | null {
+  const merger = state.mergers.find(({ buyerId, targetId }) => buyerId === id || targetId === id)
+  if (!merger || !isFeatureOn('mergers')) return null
+  const { byId } = getMarket(state)
+  const [buyer, target] = [merger.buyerId, merger.targetId].map((stock) => byId.get(stock)?.ticker ?? '')
+  return {
+    text: describeMerger(state, merger),
+    buyer: buyer ?? '',
+    target: target ?? '',
+    worth: getOffer(state, merger),
+    shares: merger.pay === 'shares' ? merger.amount : null,
+    daysLeft: Math.max(0, Math.ceil((merger.closesTick - state.tick) / TICKS_PER_DAY)),
   }
 }
 

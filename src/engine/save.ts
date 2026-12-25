@@ -15,7 +15,7 @@ import {
   hydrateStakes,
   returnFromClients,
 } from './save/firm'
-import { bringBuyers, hydrateAssets, hydrateGoods, hydrateListings, hydrateMacro, hydrateReports } from './save/market'
+import { bringBuyers, hydrateAssets, hydrateGoods, hydrateListings, hydrateMacro, hydrateMergers, hydrateReports } from './save/market'
 import { MIGRATIONS } from './save/migrations'
 import { hydrateAutomation, hydrateOffice } from './save/office'
 import { hydrateSkillPlans } from './save/people'
@@ -79,6 +79,7 @@ function hydrate(save: RawRecord): GameState {
     scouting: hydrateScouting(save.scouting, tick, defaults.scouting, companies),
     insight: hydrateInsight(save.insight, defaults.insight, staff),
     stakes,
+    mergers: hydrateMergers(save.mergers, market),
     risk: hydrateRisk(save.risk, accounts, staff, market),
     office: hydrateOffice(save.office, defaults.office),
     macro: hydrateMacro(save.macro, tick),
