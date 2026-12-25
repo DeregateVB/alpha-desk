@@ -8,6 +8,8 @@ import { enter } from '../src/engine/rivalFirm'
 import { addHunter, changeRival, getFounderSkill, getRivalWorth } from '../src/engine/rivals'
 import { runRivals } from '../src/engine/rivalStage'
 import { getRivalViews } from '../src/engine/rivalsView'
+import { getMarket } from '../src/engine/listings'
+import { delist } from '../src/engine/stockMarket'
 import { getJobSeekers } from '../src/engine/recruits'
 import { migrateSave } from '../src/engine/save'
 import { createInitialState } from '../src/engine/state'
@@ -172,4 +174,18 @@ test('without the feature the firm next door stands still, and people who leave 
   const state = runDays(start(), 20)
   expect(getRival(state).firm.staff).toHaveLength(0)
   expect(unwrap(fireStaff(state, state.staff[0]?.id ?? '')).rivals.hunters).toHaveLength(0)
+})
+
+test('shares of a company that is gone leave the firm next door too', () => {
+  const state = start()
+  const [stock] = getMarket(state).stocks
+  if (!stock) throw new Error('No stock')
+  const holds = changeRival(state, getRival(state).id, (rival) => {
+    const { firm } = rival.firm.accounts
+    return { ...rival, firm: { ...rival.firm, accounts: { firm: { ...firm, holdings: { [stock.id]: { shares: 10, costBasis: 100 } } } } } }
+  })
+  const before = getRival(holds).firm.accounts.firm.cash
+  const { firm } = getRival(delist(holds, stock.id, 7)).firm.accounts
+  expect(firm.holdings).toEqual({})
+  expect(firm.cash - before).toBeCloseTo(70)
 })

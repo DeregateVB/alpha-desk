@@ -63,13 +63,9 @@ const getNewEntries = (state: GameState): JournalEntry[] =>
 /** What everyone earned since the last briefing, best first. */
 export function getEarners(state: GameState): { member: StaffMember; earned: number }[] {
   const { people } = state.briefing.look
-  // Someone who left and came back starts again at zero.
-  const hired = new Set(
-    getNewEntries(state).flatMap(({ kind, subjectId }) => (kind === 'hired' ? [subjectId] : [])),
-  )
   return state.staff
     .map((member) => {
-      const before = Object.hasOwn(people, member.id) && !hired.has(member.id) ? people[member.id] : 0
+      const before = Object.hasOwn(people, member.id) ? people[member.id] : 0
       return { member, earned: getEarned(member) - (before ?? 0) }
     })
     .sort((a, b) => b.earned - a.earned)

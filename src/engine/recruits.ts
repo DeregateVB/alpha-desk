@@ -23,6 +23,7 @@ import { ARCHETYPES_BY_ID } from '../data/staff'
 import type { AccountId, GameState, Recruit, RecruitsState, StaffCandidate, StaffRole, StaffSkills } from '../types/game'
 import { FIRM_ID, getMainStaff } from './accounts'
 import { getApplicants } from './applicants'
+import { startCounting } from './briefing'
 import { decide, type Option } from './decision'
 import { record } from './journal'
 import { nextUniform } from './rng'
@@ -230,5 +231,6 @@ export function startWork(state: GameState, candidate: StaffCandidate, accountId
     ...(former ? { ...former, accountId } : createStaffMember(candidate, accountId)),
     skillPlan: getFirstPlan(state, candidate.role),
   }
-  return removeHunter(removeRecruit({ ...state, staff: [...state.staff, member] }, candidate.id), candidate.id)
+  const next = startCounting({ ...state, staff: [...state.staff, member] }, member)
+  return removeHunter(removeRecruit(next, candidate.id), candidate.id)
 }
