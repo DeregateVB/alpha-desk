@@ -1,8 +1,8 @@
 import { afterEach, expect, test } from 'vitest'
 import { RULE_JUDGE_DAYS, RULE_TRIES_KEPT, TICK_DT, TICKS_PER_DAY } from '../src/data/config'
-import { addAutomationRule, deleteAutomationRule, updateAutomationRule, type ActionResult } from '../src/engine/actions'
+import { addAutomationRule, deleteAutomationRule, toggleAutomationRule, updateAutomationRule, type ActionResult } from '../src/engine/actions'
 import { getModifiers } from '../src/engine/modifiers'
-import { isSureResult, judgeOrders, watchOrder } from '../src/engine/ruleResults'
+import { compareTries, isSureResult, judgeOrders, watchOrder } from '../src/engine/ruleResults'
 import { migrateSave } from '../src/engine/save'
 import { getAutomationTabView } from '../src/engine/selectors'
 import { createInitialState } from '../src/engine/state'
@@ -56,7 +56,7 @@ const later = (state: GameState, days = RULE_JUDGE_DAYS): GameState => {
   return judgeOrders(next, TICK_DT, getModifiers(next))
 }
 
-const resultOf = (state: GameState) => state.automation.results.tries[0]?.result ?? NaN
+const resultOf = (state: GameState) => state.automation.results.tries[0]?.effect ?? NaN
 
 test('a sale before a fall helped, and one before a rise did not', () => {
   const sold = trade(create())
@@ -66,7 +66,7 @@ test('a sale before a fall helped, and one before a rise did not', () => {
   const fallen = later(movePrice(sold, STOCK, 0.5))
   expect(fallen.automation.results.open).toEqual([])
   expect(resultOf(fallen)).toBeGreaterThan(0)
-  expect(fallen.automation.log[0]?.result).toBe(resultOf(fallen))
+  expect(fallen.automation.log[0]?.result).toBeGreaterThan(0)
   expect(fallen.automation.results.tries[0]).toMatchObject({ orders: 1, good: 1 })
   expect(resultOf(later(movePrice(sold, STOCK, 1.5)))).toBeLessThan(0)
 })
@@ -108,8 +108,8 @@ test('only the latest settings are kept, and a deleted rule leaves nothing', () 
 test('a stock that leaves the market is judged with what its shares paid', () => {
   const sold = trade(create())
   const price = sold.assets[STOCK]?.price ?? 0
-  expect(resultOf(delist(sold, STOCK, 0))).toBeCloseTo(10 * price)
-  expect(resultOf(delist(sold, STOCK, price * 2))).toBeCloseTo(-10 * price)
+  expect(delist(sold, STOCK, 0).automation.log[0]?.result).toBeCloseTo(10 * price)
+  expect(delist(sold, STOCK, price * 2).automation.log[0]?.result).toBeCloseTo(-10 * price)
   expect(delist(sold, STOCK, 0).automation.results.open).toEqual([])
 })
 
@@ -124,10 +124,41 @@ test('results survive a save, and broken ones are dropped', () => {
 })
 
 test('a few lucky orders prove nothing', () => {
-  const tried = { ...trade(create()).automation.results.tries[0]!, orders: 5, sumShares: 0.5, sumSquares: 0.0501 }
+  const tried = { ...trade(create()).automation.results.tries[0]!, orders: 5, effect: 0.5, squares: 0.0501 }
   expect(isSureResult(tried)).toBe(false)
-  expect(isSureResult({ ...tried, orders: 50, sumShares: 5, sumSquares: 0.6 })).toBe(true)
-  expect(isSureResult({ ...tried, orders: 50, sumShares: 0.5, sumSquares: 2 })).toBe(false)
+  expect(isSureResult({ ...tried, orders: 50, effect: 5, squares: 0.6 })).toBe(true)
+  expect(isSureResult({ ...tried, orders: 50, effect: 0.5, squares: 2 })).toBe(false)
+})
+
+test('settings are compared over the same time, and only when the difference is clear', () => {
+  const rare = { ...trade(create()).automation.results.tries[0]!, ticks: 1000, orders: 20, effect: -0.2, squares: 0.003 }
+  // Each order costs the same, but there are four times as many.
+  const often = { ...rare, orders: 80, effect: -0.8, squares: 0.012 }
+  expect(compareTries(rare, often)).toBe(1)
+  expect(compareTries(often, rare)).toBe(-1)
+  expect(compareTries(rare, { ...often, ticks: 4000 })).toBe(0)
+  const never = { ...rare, orders: 0, effect: 0, squares: 0 }
+  expect(compareTries(never, often)).toBe(1)
+  expect(compareTries({ ...never, ticks: 1 }, often)).toBe(0)
+  expect(compareTries(never, { ...often, orders: 5, effect: -0.05, squares: 0.0005 })).toBe(0)
+})
+
+test('time counts only while the rule is on', () => {
+  const off = create()
+  expect(later(off, 1).automation.results.tries).toEqual([])
+  const on = later(unwrap(toggleAutomationRule(off, getRule(off).id)), 1)
+  expect(on.automation.results.tries).toMatchObject([{ orders: 0, ticks: TICKS_PER_DAY }])
+  expect(getAutomationTabView(on).rules[0]?.result).toBeNull()
+})
+
+test('the screen gets a verdict and no amounts', () => {
+  const state = later(movePrice(trade(create()), STOCK, 0.5))
+  const view = getAutomationTabView(state)
+  expect(view.rules[0]?.result).toEqual({ orders: 1, good: 1, open: 0, verdict: null })
+  expect(view.executions[0]?.helped).toBe(true)
+  const tries = state.automation.results.tries.map((t) => ({ ...t, orders: 50, effect: 5, squares: 0.6 }))
+  const sure = { ...state, automation: { ...state.automation, results: { tries, open: [] } } }
+  expect(getAutomationTabView(sure).rules[0]?.result?.verdict).toBe('helps')
 })
 
 test('switched off, nothing is counted', () => {

@@ -1,11 +1,11 @@
 import { updateAutomationRule } from '../engine/actions'
-import type { RuleChangeView, RuleResultView, RuleView } from '../engine/selectors'
+import type { RuleChangeView, RuleResultView, RuleTryView, RuleView } from '../engine/selectors'
 import { gameStore } from '../engine/store'
-import { formatMoney, formatPercent, formatSigned, formatUnit } from './format'
+import { formatUnit } from './format'
 import { hint } from './hints'
 import { Term } from './Term'
 
-/** What a rule brought or cost, and how earlier settings did. */
+/** Whether a rule helps, and how earlier settings did against those of now. */
 export function RuleResult({ rule }: { rule: RuleView }) {
   if (!rule.result && rule.earlier.length === 0) return null
   return (
@@ -20,10 +20,10 @@ export function RuleResult({ rule }: { rule: RuleView }) {
             Settings you tried before ({rule.earlier.length})
           </summary>
           <ul className="mt-2 flex flex-col divide-y divide-line">
-            {rule.earlier.map(({ id, changes, settings, canUse, ...result }) => (
+            {rule.earlier.map(({ id, changes, settings, canUse, against, ...result }) => (
               <li key={id} className="flex flex-wrap items-center gap-x-4 gap-y-1 py-1.5">
                 <span>{changes.map(formatChange).join(', ')}</span>
-                <Result result={result} />
+                <Result result={result} against={against} />
                 {canUse && (
                   <button
                     type="button"
@@ -51,22 +51,31 @@ export function RuleResult({ rule }: { rule: RuleView }) {
 const formatChange = (change: RuleChangeView): string =>
   `${change.label}: ${'text' in change ? change.text : formatUnit(change.value, change.unit)}`
 
-function Result({ result: { orders, good, open, result, share, isSure } }: { result: RuleResultView }) {
+const VERDICTS = {
+  helps: { text: '▲ Its orders usually help', className: 'text-up' },
+  hurts: { text: '▼ Its orders usually hurt', className: 'text-down' },
+}
+
+const AGAINST = {
+  better: { text: '▲ Better than now', className: 'text-up' },
+  worse: { text: '▼ Worse than now', className: 'text-down' },
+}
+
+function Result({ result: { orders, good, open, verdict }, against }: { result: RuleResultView; against?: RuleTryView['against'] }) {
   if (orders === 0) return <span className="text-muted">{open} too new to judge</span>
-  const money = formatSigned(result, formatMoney)
-  const part = formatSigned(share, (value) => formatPercent(value, 1))
+  const known = against === undefined ? verdict && VERDICTS[verdict] : against && AGAINST[against]
   return (
     <>
-      <span className={money.className}>{money.text}</span>
-      <span className={part.className}>{part.text} of what it traded</span>
+      {known ? (
+        <span className={known.className}>{known.text}</span>
+      ) : (
+        <span className="text-muted" {...hint('Too few orders, or too mixed. Wait for more before you trust it.')}>
+          {against === undefined ? 'Could be luck' : 'No clear difference yet'}
+        </span>
+      )}
       <span className="text-muted">
         {good} of {orders} orders helped{open > 0 && `, ${open} too new to judge`}
       </span>
-      {!isSure && (
-        <span className="text-muted" {...hint('Too few orders, or too mixed. Wait for more before you trust it.')}>
-          could be luck
-        </span>
-      )}
     </>
   )
 }
