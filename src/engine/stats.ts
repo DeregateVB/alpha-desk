@@ -39,6 +39,7 @@ import { getProofView, type ProofView } from './proof'
 import { getNature, getPersonModifiers, getSalary } from './person'
 import { getSelfKnowledge } from './opinions'
 import { getAssetLimit, getStopDays } from './riskOffice'
+import { getClientSize, getDeal, getMeetSpeed, getPatience } from './clientTime'
 import { getSupport } from './officeTime'
 import { getCareLesson, getPicks } from './hrTime'
 import { getCheckedShare, getWatchLesson, getWatchReviewDays } from './watching'
@@ -425,6 +426,43 @@ const STATS: readonly Stat[] = [
     has: does('meetPeople'),
     read: (scene) => getTalkDays(getSkillAtWork(scene), getPersonModifiers(scene.person).insightMult),
     says: () => 'One talk tells as much about a person as working with them for this long.',
+  },
+  {
+    id: 'clientPay',
+    label: 'More pay from clients',
+    group: 'work',
+    unit: 'share',
+    has: does('findClients'),
+    read: ({ person }) => getDeal(person) - 1,
+    says: () => 'What they get on top when they bargain, also for a trader whom you send.',
+  },
+  {
+    id: 'clientSpeed',
+    label: 'Clients come sooner with one part of their time',
+    group: 'work',
+    unit: 'share',
+    has: does('findClients'),
+    read: ({ person }) => getMeetSpeed(person, 1) - 1,
+    says: () => 'Each more part for new people adds the same again.',
+  },
+  {
+    id: 'clientPatience',
+    label: 'Clients ask for less with one part of their time',
+    group: 'work',
+    unit: 'share',
+    has: does('findClients'),
+    read: ({ person }) => getPatience(person, 1),
+    says: () => 'A smaller gain is enough for whoever is looked after. More parts add less and less.',
+  },
+  {
+    id: 'clientSize',
+    label: 'Money that new clients bring',
+    group: 'work',
+    unit: 'times',
+    isLessBetter: null,
+    has: does('findClients'),
+    read: ({ worker }) => getClientSize(worker),
+    says: () => 'Next to clients who come alone. Large ones are rarer.',
   },
   {
     id: 'supportOutput',

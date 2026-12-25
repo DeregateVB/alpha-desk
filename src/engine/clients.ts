@@ -1,5 +1,5 @@
 import {
-  CLIENT_ARRIVAL_DAYS,
+  CLIENT_BIG_ASK,
   CLIENT_MIN_TRUST,
   CLIENT_MONEY_PER_REPUTATION,
   CLIENT_MONEY_SPREAD,
@@ -55,8 +55,19 @@ export const hasClients = (state: Pick<GameState, 'firmPath'>): boolean => hasSt
 export const findJobOf = (state: Pick<GameState, 'clients'>, staffId: string): ClientJob | undefined =>
   state.clients.jobs.find((job) => job.staffId === staffId)
 
+/** How clients find the firm. `clientTime.ts` knows what a client manager changes about it. */
+export interface ClientSearch {
+  /** Days until the next one can come. */
+  arrivalDays: number
+  /** How much money they bring, next to what is usual. */
+  size: number
+}
+
+/** When somebody who asks today stops waiting for an answer. */
+export const leavesAt = (tick: number): number => tick + CLIENT_STAY_DAYS * TICKS_PER_DAY
+
 /** Someone new asks for help. Better known firms hear from richer people. */
-export function addOffer(state: GameState): ClientsState {
+export function addOffer(state: GameState, { arrivalDays, size }: ClientSearch): ClientsState {
   let { rngState } = state.clients
   const roll = () => {
     const next = nextUniform(rngState)
@@ -74,17 +85,19 @@ export function addOffer(state: GameState): ClientsState {
         minReputation <= reputation && !clients.offers.some(({ typeId }) => typeId === id),
     ),
   )
-  const nextArrivalTick = tick + CLIENT_ARRIVAL_DAYS * TICKS_PER_DAY
+  const nextArrivalTick = tick + Math.round(arrivalDays * TICKS_PER_DAY)
   if (!type) return { ...clients, rngState, nextArrivalTick }
   const spread = 1 + CLIENT_MONEY_SPREAD * (2 * roll() - 1)
-  const money = getTrustedMoney(state) * type.size * (1 + CLIENT_MONEY_PER_REPUTATION) ** reputation * spread
+  const money = getTrustedMoney(state) * type.size * (1 + CLIENT_MONEY_PER_REPUTATION) ** reputation * spread * size
   const offer: ClientOffer = {
     id: clients.nextId,
     typeId: type.id,
     name: pick(CLIENT_NAMES) ?? type.name,
     money: Math.round(money / 100) * 100,
     sector: type.isSectorOnly ? (pick(SECTORS)?.id ?? null) : null,
-    leavesTick: tick + CLIENT_STAY_DAYS * TICKS_PER_DAY,
+    leavesTick: leavesAt(tick),
+    // Nobody can invest so much at once, so whoever brings more is happy with a smaller share.
+    ask: Math.max(1, size) ** -CLIENT_BIG_ASK,
   }
   return {
     ...clients,
@@ -96,7 +109,7 @@ export function addOffer(state: GameState): ClientsState {
 }
 
 /** Clients ask around first: what the best trader of the firm handles well, also one who is busy now. */
-const getTrustedMoney = ({ staff }: Pick<GameState, 'staff'>): number =>
+export const getTrustedMoney = ({ staff }: Pick<GameState, 'staff'>): number =>
   Math.max(
     CLIENT_MIN_TRUST,
     ...staff
@@ -176,10 +189,23 @@ export function readTerms(terms: ClientTerms, standing: JobStanding): TermView[]
   return (Object.keys(TERMS) as TermId[]).flatMap((id) => read(id))
 }
 
+/** What a client asks for who trusts the firm. Doing better than the index fund stays what it is. */
+export const softenTerms = (terms: ClientTerms, patience: number): ClientTerms => ({
+  ...terms,
+  ...(terms.minGain !== undefined && { minGain: terms.minGain * (1 - patience) }),
+  ...(terms.maxLoss !== undefined && { maxLoss: terms.maxLoss * (1 + patience) }),
+})
+
+/** What a client asks for now. */
+export function getTerms({ typeId, ask = 1, patience = 0 }: Pick<ClientJob, 'typeId' | 'ask' | 'patience'>): ClientTerms {
+  const terms = CLIENT_TYPES_BY_ID.get(typeId)?.terms ?? {}
+  return softenTerms({ ...terms, ...(terms.minGain !== undefined && { minGain: terms.minGain * ask }) }, patience)
+}
+
 /** A client who has lost too much does not wait. */
 export const isOver = (state: GameState, job: ClientJob): boolean =>
   state.tick >= job.endsTick ||
-  readTerms(CLIENT_TYPES_BY_ID.get(job.typeId)?.terms ?? {}, getStanding(state, job)).some(
+  readTerms(getTerms(job), getStanding(state, job)).some(
     (term) => term.isFinal && !term.isMet,
   )
 
@@ -187,14 +213,14 @@ export const isOver = (state: GameState, job: ClientJob): boolean =>
  * The market fell, and the trader kept more of the money than an index fund would have. That is
  * worth a thank-you, but no pay. A client who left early is only angry.
  */
-export const isThankful = ({ typeId }: Pick<ClientJob, 'typeId'>, standing: JobStanding): boolean =>
+export const isThankful = (job: Pick<ClientJob, 'typeId' | 'ask' | 'patience'>, standing: JobStanding): boolean =>
   standing.marketGain < 0 &&
   standing.gain > standing.marketGain &&
-  readTerms(CLIENT_TYPES_BY_ID.get(typeId)?.terms ?? {}, standing).every(({ isFinal, isMet }) => isMet || !isFinal)
+  readTerms(getTerms(job), standing).every(({ isFinal, isMet }) => isMet || !isFinal)
 
 /** What a client pays at the end. 0 if they did not get what they wanted. */
-export function getPay({ typeId, money }: Pick<ClientJob, 'typeId' | 'money'>, standing: JobStanding): number {
-  const type = CLIENT_TYPES_BY_ID.get(typeId)
-  if (!type || readTerms(type.terms, standing).some(({ isMet }) => !isMet)) return 0
-  return money * (type.fee + type.gainShare * Math.max(0, standing.gain))
+export function getPay(job: Pick<ClientJob, 'typeId' | 'money' | 'ask' | 'patience' | 'deal'>, standing: JobStanding): number {
+  const type = CLIENT_TYPES_BY_ID.get(job.typeId)
+  if (!type || readTerms(getTerms(job), standing).some(({ isMet }) => !isMet)) return 0
+  return (job.deal ?? 1) * job.money * (type.fee + type.gainShare * Math.max(0, standing.gain))
 }

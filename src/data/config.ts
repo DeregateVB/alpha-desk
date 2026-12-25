@@ -1117,6 +1117,32 @@ export const CLIENT_MIN_TRUST = 5_000
 /** How far the money of one client is above or below what is usual for the kind. */
 export const CLIENT_MONEY_SPREAD = 0.3
 export const CLIENT_RESULTS_KEPT = 12
+/** How long until a client manager looks again at who waits, and at their time. */
+export const CLIENT_REVIEW_DAYS = lasts('short', 0.5)
+/** How much sooner clients come with each part of a perfect client manager's time. */
+export const CLIENT_MEET_SPEED = 0.3
+/** How much more they get out of a client by bargaining. */
+export const CLIENT_DEAL = 0.3
+/** By how much a client asks for less with all their time, and how long trust takes to grow. */
+export const CLIENT_PATIENCE = 0.5
+export const CLIENT_TRUST_DAYS = lasts('short')
+/** How much more money clients bring for somebody who only wants the big ones, and how much rarer that makes them (1 = just as much). */
+export const CLIENT_SIZE_PULL = 1.8
+export const CLIENT_RARITY = 0.3
+/** How much less gain they ask for on so much more money (1 = just as much less). */
+export const CLIENT_BIG_ASK = 1.5
+/** How far the gain of a trader is usually off in one year, as a share of what they invest. */
+export const CLIENT_GAIN_SPREAD = 0.07
+/** What it costs to disappoint a client, next to what they would have paid. */
+export const ANGRY_CLIENT = 0.5
+/** What a new client seems worth next to the money of one, and how strongly a taste for small or big ones counts. */
+export const MEET_WORTH = 0.012
+export const MEET_PULL = 1.5
+/** What somebody who finds the right tone gets on top. */
+export const RIGHT_TONE_PAY = 0.5
+/** How much more money a client brings the next time, up to so many times what is usual for the kind. */
+export const GUEST_GROWTH = 1.25
+export const GUEST_MOST = 2
 
 /** What a hedge fund is called if the player picks no name. */
 export const USUAL_FUND_NAME = 'My hedge fund'

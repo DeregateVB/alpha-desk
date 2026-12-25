@@ -349,6 +349,28 @@ export const OFFICE_ATTENTION: SkillCurve = [
   [99, 10],
 ]
 
+/** Into how many parts a client manager divides their time, by level. */
+export const CLIENT_ATTENTION: SkillCurve = [
+  [1, 4],
+  [30, 6],
+  [60, 8],
+  [99, 10],
+]
+
+/**
+ * What a client manager expects from a trader, by skill: gain per year on the money that they
+ * invest. It is what they make in later years.
+ * The first years of a game bring twice as much. It changes nothing about the trades.
+ */
+export const CLIENT_GAIN: SkillCurve = [
+  [1, 0],
+  [20, 0.03],
+  [35, 0.055],
+  [50, 0.08],
+  [70, 0.105],
+  [99, 0.12],
+]
+
 /** Into how many parts an HR manager divides their time, by level. */
 export const HR_ATTENTION: SkillCurve = [
   [1, 4],

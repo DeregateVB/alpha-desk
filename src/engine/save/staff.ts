@@ -66,10 +66,11 @@ function readSupport(raw: unknown): StaffSupport | undefined {
 }
 
 export function hydrateMandate(raw: unknown, usualShare: number): StaffMandate {
-  const { budgetShare, stretch, breakAt, setting } = toRecord(raw)
+  const { budgetShare, stretch, breakAt, setting, serves } = toRecord(raw)
   return {
     budgetShare: toShare(budgetShare, usualShare),
     ...(typeof stretch === 'boolean' && { stretch }),
+    ...(typeof serves === 'boolean' && { serves }),
     ...(typeof breakAt === 'number' && !getBreakError(breakAt) && { breakAt }),
     ...(typeof setting === 'number' && !getSettingError(setting) && { setting }),
   }

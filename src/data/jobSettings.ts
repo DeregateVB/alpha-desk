@@ -92,6 +92,20 @@ export const JOB_SETTINGS: readonly JobSetting[] = [
       leanings: { output: -1 },
     },
   },
+  {
+    role: 'clientManager',
+    name: 'Clients',
+    more: {
+      name: 'Few big ones',
+      description: 'Clients bring far more money, pay more and ask for a smaller gain on it. They come less often.',
+      leanings: { bigClients: 1 },
+    },
+    less: {
+      name: 'Many small ones',
+      description: 'Clients come more often, and also a weaker trader can please them. Each of them pays little.',
+      leanings: { bigClients: -1 },
+    },
+  },
 ]
 
 const BY_ROLE: ReadonlyMap<string, JobSetting> = new Map(JOB_SETTINGS.map((setting) => [setting.role, setting]))

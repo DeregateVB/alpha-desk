@@ -44,6 +44,7 @@ const WORDS = {
   backing: { title: 'Backs these traders', away: 'Until they are back, all traders share the money alike.' },
   advice: { title: 'Their time goes to', away: 'Until they are back, nobody gets their help.' },
   officeTime: { title: 'Looks after', away: 'Until they are back, nobody gets their help.' },
+  clientTime: { title: 'Their time goes to', away: 'Until they are back, clients trust you a little less each day and come by chance.' },
   hrTime: { title: 'Their time goes to', away: 'Until they are back, nobody gets their help and new people come by chance.' },
   watching: { title: 'Checks the orders of', away: 'Until they are back, nobody checks any orders.' },
 } as const

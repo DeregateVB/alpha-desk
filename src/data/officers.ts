@@ -43,6 +43,15 @@ export const OFFICER_ARCHETYPES: readonly StaffArchetype[] = [
     // Nobody likes to leave people out. Without this, all of it would always go to one person.
     nature: { modifiers: {}, leanings: { stars: -0.4 } },
   },
+  {
+    id: 'client-manager',
+    role: 'clientManager',
+    name: 'Client Manager',
+    description:
+      'Brings clients to your firm, bargains about the pay and sends the right trader to each of them. You say who may go. Takes a seat and pays off once you can spare traders. One is enough.',
+    spriteId: 'staff-client-manager',
+    primarySkill: 'charm',
+  },
 ]
 
 /** People who can be hired, cheapest first in each job. */
@@ -177,6 +186,39 @@ export const OFFICER_CANDIDATES: readonly StaffCandidate[] = [
     hireCost: 14_000,
     salaryPerMinute: 72,
     potential: { limit: 94, guessAt: 0.6 },
+    traits: ['diligent'],
+  },
+  {
+    id: 'clients-ida-sorensen',
+    role: 'clientManager',
+    archetypeId: 'client-manager',
+    name: 'Ida Sorensen',
+    skills: { charm: 34, judgment: 24 },
+    hireCost: 1_800,
+    salaryPerMinute: 14,
+    potential: { limit: 70, guessAt: 0.5 },
+    traits: ['modest'],
+  },
+  {
+    id: 'clients-omar-haddad',
+    role: 'clientManager',
+    archetypeId: 'client-manager',
+    name: 'Omar Haddad',
+    skills: { charm: 56, judgment: 44 },
+    hireCost: 5_500,
+    salaryPerMinute: 34,
+    potential: { limit: 84, guessAt: 0.6 },
+    traits: ['never-forgets-a-name'],
+  },
+  {
+    id: 'clients-celeste-moreau',
+    role: 'clientManager',
+    archetypeId: 'client-manager',
+    name: 'Celeste Moreau',
+    skills: { charm: 80, judgment: 70 },
+    hireCost: 14_000,
+    salaryPerMinute: 72,
+    potential: { limit: 94, guessAt: 0.4 },
     traits: ['diligent'],
   },
 ]

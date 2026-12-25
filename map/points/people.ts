@@ -23,7 +23,7 @@ export const PEOPLE_POINTS: readonly MapPoint[] = [
   { no: '3.1.6', name: 'Jobs in a plant and in a subsidiary', is: 'game', wish: true, text: 'Everyone who is not in the office. The plant manager and the leaders of regions come on top.', group: 'Jobs in a company' },
   { no: '3.1.7', name: 'What only one type can do', is: 'game', wish: true, text: 'Every type has at least one task that nobody else has.', group: 'What staff types do' },
   { no: '3.1.8', topic: 'deskLeader', is: 'game', wish: true, feature: 'deskLeaders' },
-  { no: '3.1.9', name: 'Setting of a job', is: 'game', wish: true, text: 'One slider between two ways to work. The desk leader backs the stars or shares evenly, the analyst helps traders or digs into companies, the risk officer is strict or loose, the HR manager looks for new talents or helps the own people, and the office manager wants rest or output. New jobs get one as well.' },
+  { no: '3.1.9', name: 'Setting of a job', is: 'game', wish: true, text: 'One slider between two ways to work. The desk leader backs the stars or shares evenly, the analyst helps traders or digs into companies, the risk officer is strict or loose, the HR manager looks for new talents or helps the own people, the office manager wants rest or output, and the client manager looks for many small clients or few big ones. New jobs get one as well.' },
   { no: '3.1.23', topic: 'watching', is: 'game', wish: true, feature: 'riskAttention' },
   { no: '3.1.24', topic: 'hrTime', is: 'game', wish: true, feature: 'hrTime' },
   { no: '3.1.25', topic: 'officeTime', is: 'game', wish: true, feature: 'officeTime' },
@@ -115,6 +115,7 @@ export const PEOPLE_POINTS: readonly MapPoint[] = [
   { no: '3.4.22', name: 'One big tree for each world', is: 'idea', text: 'Each job starts in another corner of it. Some key steps change the rules.' },
   { no: '3.4.23', name: 'Trees or branches for new jobs', is: 'idea', text: 'Such as a branch for news.' },
   { no: '3.4.24', name: 'Tree: desk leader', is: 'game', wish: true, text: 'Every branch with its steps.', entries: listBranches('deskLeader') },
+  { no: '3.4.25', name: 'Tree: client manager', is: 'game', wish: true, text: 'Every branch with its steps.', entries: listBranches('clientManager') },
 
   { no: '3.5', topic: 'items', is: 'game', wish: true, feature: 'items', group: 'Personal items' },
   { no: '3.5.1', name: 'Tiers', is: 'game', wish: true, text: 'From common to mythical. A rare one can do more unusual things.', entries: listRarities },

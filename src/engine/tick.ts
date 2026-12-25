@@ -35,6 +35,7 @@ import { updateQuality } from './qualityMarket'
 import { updateRecruits } from './recruits'
 import { supportPeople } from './officeTimeStage'
 import { planHrTime } from './hrTimeStage'
+import { planClientTime } from './clientTimeStage'
 import { updateInsight } from './insight'
 import { updateStaffReports } from './staffReports'
 import { judgeOrders } from './ruleResults'
@@ -99,6 +100,7 @@ const STAGES: readonly TickStage[] = [
   partOf('analystTime', giveAdvice),
   partOf('riskAttention', watchTraders),
   partOf('hrTime', planHrTime),
+  partOf('clientManagers', planClientTime),
   // Also on without the feature, so that nobody keeps old support.
   supportPeople,
   processStaff,

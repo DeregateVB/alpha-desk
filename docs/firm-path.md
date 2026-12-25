@@ -26,7 +26,24 @@ They come from the second stage on. A `ClientJob` lends one trader to a client, 
 - While a job runs, the Clients page explains the result with `getJobProgress`. It only reads.
 - The `clients` scenario checks that clients are worth it with good traders and not with weak ones.
 - To remove them, delete the three files, `src/data/clients.ts`, the slice, the stage, the two actions and `finishJob`, their part of the tab, and the client functions in `accounts.ts`.
-- Not built yet: clients who come back, clients for a whole desk, and a leader who picks clients without the player.
+- Not built yet: clients for a whole desk.
+
+## Client manager
+
+A post (`clientManager`) for firms with a few people. They find clients, bargain, look after clients and send traders. All values are in `clientTime.ts`, all choices in `clientTimeStage.ts`.
+
+- Peter's rule: the player limits whom they may choose from. It is one tick per trader, `serves` on the mandate, set by `setServes` on the Clients page. Without a tick nobody goes, so the player still does it by hand. A tick set during a job also counts afterwards.
+- `getMatch` compares what a client should pay with what the trader would make at their own desk. `CLIENT_GAIN` is what to expect from a skill. It is about what they make once a game has settled. The first two years bring twice as much, and a curve measured there made managers promise far too much. It is only for this choice. So a firm with enough money for beginners gets no clients from its manager, because its traders earn more at home. Experienced traders handle far more for clients (`OTHERS_BOOK_BY_LEVEL`), and then it pays.
+- Their opinion of a client comes from the seed and the client's id. Otherwise a weak one would roll the dice every look until a bad idea wins.
+- `makeRoom` turns away the least promising client when the waiting room is full. Clients wait long, so three hopeless ones once kept everybody else out for years.
+- Time is divided (`CLIENT_ATTENTION`) between `MEETING` and each running job, by its account id. Meeting makes clients come sooner (`getClientSearch`, the only place that says how clients find the firm). Time for a client raises `patience` on the job, slowly, and `softenTerms` makes them ask for less.
+- `deal` is fixed when a job starts, also if the player sends somebody. What is on the job stays there when the manager leaves, but `patience` then fades.
+- The leaning is `bigClients`: more money (`CLIENT_SIZE_PULL`), and rarer (`CLIENT_RARITY`). Large clients want a smaller gain (`ask`), because nobody can invest so much at once. Without that, hardly any was happy.
+- Abilities: `businessCards` (the next client comes at once) and `guestBook` (the same one comes back with more money), both in `thankManager`. The moment `rightTone` adds to the pay.
+- Report card: `noteResult` counts the pay less the trader's wage if they picked the trader, and only what bargaining added if the player did.
+- To remove it, delete the three files and `ClientSenders.tsx`, the stage, `serves`, the four fields on `ClientJob`, `setServes` and `noteClient`, the three modifiers, the job in the lists of `docs/how-to-add.md`, the topics and the scenario.
+- Measured (`npm run balance -- client-manager`, 10 games, 4 years, skill 60, level 20, four traders of level 30 with a tick, $100,000). Paid by clients: $14,300 as usual, $5,900 with a weak manager, $15,200 for many small, $28,400 for few big, $26,700 for a networker, $26,700 for a whale hunter, $27,900 for a matchmaker, and $18,600 when a simple player sends somebody at once. There are only one or two clients in that time, so each number may be off by half. Open: longer runs, and many small clients in a larger team.
+- Not built yet: investors for the hedge fund, limits by kind of client, and one client for a whole desk.
 
 ## Hedge fund
 
