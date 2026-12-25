@@ -74,6 +74,7 @@ function OnTrial({ current }: { current: NonNullable<TrialView['current']> }) {
               ? `${formatDays(daysLeft)} left`
               : <span className="text-amber">The trial is over. Goes home in {formatDays(answerInDays ?? 0)} without an answer.</span>}
           </p>
+          {keepProblem && <p className="text-xs text-muted">{keepProblem}, so they can only stay for somebody else.</p>}
         </div>
         <div className="flex shrink-0 flex-wrap gap-2">
           <button
