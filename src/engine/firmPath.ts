@@ -6,7 +6,7 @@ import { getFundWorth } from './fund'
 import { record } from './journal'
 import { countSeatedStaff, getOfficeTier } from './office'
 import { getRescueDebt } from './rescue'
-import { getAccountWorth } from './worth'
+import { getFirmWorth } from './worth'
 
 /**
  * The long path of the trading firm. It goes through stages, and each opens something new.
@@ -25,7 +25,7 @@ export const GOALS: Readonly<Record<GoalId, GoalDefinition>> = {
   worth: {
     label: 'Your firm is worth',
     kind: 'money',
-    read: (state) => getAccountWorth(state, state.accounts.firm) - getRescueDebt(state),
+    read: (state) => getFirmWorth(state) - getRescueDebt(state),
   },
   team: { label: 'People in your team', kind: 'count', read: countSeatedStaff },
   // Of the people who are here now, for whoever they traded.

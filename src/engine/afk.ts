@@ -17,7 +17,7 @@ import type {
   GameState,
   StaffMember,
 } from '../types/game'
-import { FIRM_ID, getAccount, isClientAccount, setAccount } from './accounts'
+import { FIRM_ID, getAccount, isClientAccount, isTeamAccount, setAccount } from './accounts'
 import { getEarned } from './briefing'
 import { getResults } from './company'
 import { getNetYield } from './dividends'
@@ -92,6 +92,16 @@ const fromPeople: AfkSource = (state) => ({
     .reduce((sum, { id }) => sum + Math.max(0, state.afk.pace[id]?.perDay ?? 0), 0),
 })
 
+/** Extra teams earn for the firm. What is left after their own costs counts, and never a loss. */
+const fromTeams: AfkSource = (state) => ({
+  [FIRM_ID]: Object.keys(state.accounts).filter(isTeamAccount).reduce((sum, accountId) => {
+    const earned = state.staff
+      .filter((member) => member.accountId === accountId && isWorking(member))
+      .reduce((all, { id }) => all + Math.max(0, state.afk.pace[id]?.perDay ?? 0), 0)
+    return sum + Math.max(0, earned - (getUpkeepBreakdown(state, accountId).total * SECONDS_PER_DAY) / 60)
+  }, 0),
+})
+
 const fromDividends: AfkSource = (state, mods) => {
   const { holdings } = state.accounts.firm
   const annual = getMarket(state).assets.reduce((sum, def) => {
@@ -122,6 +132,7 @@ const fromStartup: AfkSource = ({ startup }) =>
 /** Append one for a new way to earn money. */
 const AFK_SOURCES: readonly AfkSource[] = [
   fromPeople,
+  whenOn('teams', fromTeams, () => ({})),
   fromDividends,
   whenOn('hedgeFund', fromFund, () => ({})),
   whenOn('ownCompany', fromCompanies, () => ({})),

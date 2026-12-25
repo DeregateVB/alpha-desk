@@ -5,6 +5,7 @@ import { getCleaningCosts } from './housekeeping'
 import { getRent } from './officeTime'
 import { getInstalledLevels, getOfficeTier } from './office'
 import { getSalary } from './person'
+import { getTeamRent } from './teams'
 
 /** Running costs per minute at 1x. */
 export interface UpkeepBreakdown {
@@ -28,7 +29,7 @@ export function getUpkeepBreakdown(
     (sum, member) => sum + (getEmployer(member.accountId) === accountId ? getSalary(member) : 0),
     0,
   )
-  const rent = isFirm ? getRent(state, getOfficeTier(state).rentPerMinute) : 0
+  const rent = isFirm ? getRent(state, getOfficeTier(state).rentPerMinute) : getTeamRent(state, accountId)
   const equipment = isFirm
     ? getInstalledLevels(state).reduce((sum, level) => sum + level.upkeepPerMinute, 0)
     : 0

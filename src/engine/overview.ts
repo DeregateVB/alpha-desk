@@ -12,6 +12,7 @@ import { countSeatedStaff, getOfficeTier, getStaffSlots } from './office'
 import { getScoutingView } from './scoutingView'
 import { getDepotSummary, getHudView, getRegimeView, getTradeView } from './selectors'
 import { getSalary } from './person'
+import { getMainStaff } from './accounts'
 import { isWorking } from './staffMember'
 import { getGroupView } from './subsidiaryView'
 import { isPlaceThere } from './worlds'
@@ -105,7 +106,7 @@ const FIRM_CARDS: readonly CardDefinition<GameState>[] = [
     title: 'Team',
     place: { tab: 'staff', page: 'team' },
     read: (state) => {
-      const { staff } = state
+      const staff = getMainStaff(state.staff)
       if (staff.length === 0) return null
       const tired = staff.reduce((most, member) => (member.burnout > most.burnout ? member : most))
       return {

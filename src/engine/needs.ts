@@ -1,6 +1,7 @@
 import { BRIEFING_LOSS_SHARE, BRIEFING_RESTED_LEVEL, NEEDS_SHOWN } from '../data/config'
 import type { Destination, WorldId } from '../data/tabs'
 import type { GameState } from '../types/game'
+import { getMainStaff, isTeamAccount } from './accounts'
 import { getEarners } from './briefingView'
 import { canServe } from './clients'
 import { getQuestionView } from './eventChoiceView'
@@ -10,6 +11,7 @@ import { hasManager } from './plants'
 import { getFirstHireView, getRescueView } from './selectors'
 import { canLearn } from './skillTree'
 import { canDo } from './staffTasks'
+import { getChief } from './teams'
 import { getSubsidiaries } from './subsidiaries'
 import { getTrial, isTrialOver } from './trial'
 import { getHome, isOverview, isPlaceThere } from './worlds'
@@ -110,7 +112,7 @@ const NEEDS: readonly {
     id: 'losses',
     place: { tab: 'staff', page: 'team' },
     read: (state) => {
-      const worst = getEarners(state).findLast(({ member }) => canDo(member, 'trade'))
+      const worst = getEarners(state).findLast(({ member }) => canDo(member, 'trade') && !isTeamAccount(member.accountId))
       if (!worst) return null
       const account = state.accounts[worst.member.accountId]
       const limit = account ? getAccountWorth(state, account) * BRIEFING_LOSS_SHARE : 0
@@ -135,10 +137,24 @@ const NEEDS: readonly {
     id: 'staff-skills',
     place: { tab: 'staff', page: 'team' },
     read: ({ staff }) => {
-      const learners = staff.filter(canLearn)
+      const learners = getMainStaff(staff).filter(canLearn)
       return learners.length > 0
         ? `${listNames(learners.map(({ name }) => name))} can learn a new skill.`
         : null
+    },
+  },
+  {
+    id: 'team-chief',
+    place: { tab: 'staff', page: 'teams' },
+    read: (state) => (state.teams.list.some((team) => !getChief(state, team)) ? 'One of your extra teams has no chief, so nobody hires for it.' : null),
+  },
+  {
+    id: 'team-offer',
+    place: { tab: 'staff', page: 'teams' },
+    read: ({ teams, staff }) => {
+      const stars = teams.list.flatMap(({ offers, starIds }) => offers.filter(({ staffId }) => starIds.includes(staffId)))
+      const name = staff.find(({ id }) => id === stars[0]?.staffId)?.name
+      return name ? `${name}, a star of an extra team, thinks about a job elsewhere. You could offer a seat in your main team.` : null
     },
   },
   {

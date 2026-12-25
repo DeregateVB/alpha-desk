@@ -1,6 +1,7 @@
 import { TICKS_PER_DAY, TRIAL_RIVALS_SHOWN } from '../../data/config'
 import { ROLES } from '../../data/roles'
 import type { GameState, StaffRole, TrialsState } from '../../types/game'
+import { getMainStaff } from '../accounts'
 import { countSeatedStaff, getStaffSlots } from '../office'
 import { isOn } from '../switches'
 import { getAnswerTick, getRestCost, getTrial, hasTrialChair } from '../trial'
@@ -65,6 +66,7 @@ export function getTrialView(state: GameState, members: readonly StaffView[]): T
   if (!trial && !hasTrialChair(state)) return null
   const member = trial && members.find(({ id }) => id === trial.person.id)
   const toDays = (tick: number) => Math.max(1, Math.ceil((tick - state.tick) / TICKS_PER_DAY))
+  const main = new Set(getMainStaff(state.staff).map(({ id }) => id))
   const hasSeat = countSeatedStaff(state) < getStaffSlots(state)
   const isOver = trial !== null && state.tick >= trial.endsTick
   return {
@@ -80,7 +82,7 @@ export function getTrialView(state: GameState, members: readonly StaffView[]): T
             keepProblem: hasSeat ? null : 'Every seat is taken',
             canPay: state.accounts.firm.cash >= getRestCost(trial),
             rivals: members
-              .filter(({ id }) => id !== member.id)
+              .filter(({ id }) => id !== member.id && main.has(id))
               .sort(
                 (a, b) =>
                   Number(b.role === member.role) - Number(a.role === member.role) ||

@@ -32,6 +32,7 @@ import { complete, isRecord, toNumber, toRecord } from './save/raw'
 import { hydrateAfk, hydrateBriefing } from './save/session'
 import { hydrateFocus, hydrateInsight, hydrateKnowledge, hydrateRecruits, hydrateTrials, hydrateStaff } from './save/staff'
 import { hydrateStartup } from './save/startup'
+import { hydrateTeams, returnFromTeams } from './save/teams'
 import { saveStorage } from './saveStorage'
 import { getBreakError } from './staffMember'
 import { createInitialState, SAVE_VERSION } from './state'
@@ -94,6 +95,7 @@ function hydrate(save: RawRecord): GameState {
     mergers: hydrateMergers(save.mergers, market),
     trade: hydrateTrade(save.trade, companies),
     bosses: hydrateBosses(save.bosses),
+    teams: hydrateTeams(save.teams, tick, defaults.teams, accounts),
     risk: hydrateRisk(save.risk, accounts, staff, market),
     office: hydrateOffice(save.office, defaults.office),
     rooms: hydrateRooms(save.rooms, tick, defaults.rooms, staff),
@@ -117,7 +119,7 @@ function hydrate(save: RawRecord): GameState {
     hiddenRoads: Array.isArray(save.hiddenRoads) ? save.hiddenRoads.filter((id) => typeof id === 'string') : [],
   })
   const full = { ...state, briefing: hydrateBriefing(save.briefing, state) }
-  const settled = returnFromClients(full)
+  const settled = returnFromTeams(returnFromClients(full))
   const checked = isRecord(save.insight) ? settled : knowEveryone(settled)
   // A firm from before the path gets what it has reached already, without any news of it.
   return isRecord(save.firmPath) ? checked : catchUp(checked)

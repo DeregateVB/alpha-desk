@@ -138,6 +138,11 @@ export const FIRM_POINTS: readonly MapPoint[] = [
   { no: '1.10.3', topic: 'traderProgram', is: 'game', wish: true, tab: 'staff' },
   { no: '1.10.2', name: 'Machines that trade alone', is: 'idea', text: 'Machines of your own that look for tiny differences in price, next to your traders.' },
 
+  { no: '1.11', topic: 'teams', is: 'game', wish: true, feature: 'teams', tab: 'staff' },
+  { no: '1.11.1', name: 'More teams', is: 'planned', wish: true, text: 'One after another, in more places, each with its own chief. First the traders have to take turns, so that the game stays smooth.' },
+  { no: '1.11.2', name: 'Other buildings and cities', is: 'planned', wish: true, text: 'Teams in a second building and later in other cities. The people differ from city to city. The stock market is the same one for all.' },
+  { no: '1.11.3', name: 'Ranking of the teams', is: 'planned', wish: true, text: 'Which team does best, your main team included.' },
+  { no: '1.11.4', name: 'Traders who become chiefs', is: 'planned', wish: true, text: 'A veteran of one team leads the next one.' },
   {
     no: '1.7', topic: 'gems', is: 'game', wish: true, feature: 'hiddenGems', tab: 'market',
     review: {

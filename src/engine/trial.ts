@@ -1,5 +1,6 @@
 import { TICKS_PER_DAY, TRIAL_FEE, TRIAL_FROM_TEAM, TRIAL_WAIT_DAYS } from '../data/config'
 import type { GameState, StaffCandidate, Trial, TrialsState } from '../types/game'
+import { getMainStaff } from './accounts'
 import { isFeatureOn } from './switches'
 
 /**
@@ -15,6 +16,8 @@ export const createTrials = (seed: number): TrialsState => ({
   triedIds: [],
   invites: null,
 })
+
+export const ON_TRIAL = 'They are on trial. Keep them first.'
 
 type HasTrials = Pick<GameState, 'trials' | 'staff'>
 
@@ -42,7 +45,7 @@ export const getRestCost = ({ person, paid }: Trial): number => Math.max(0, pers
 
 /** A small team has nobody who could look after someone new. */
 export const hasTrialChair = ({ staff }: Pick<GameState, 'staff'>): boolean =>
-  isFeatureOn('trials') && staff.length >= TRIAL_FROM_TEAM
+  isFeatureOn('trials') && getMainStaff(staff).length >= TRIAL_FROM_TEAM
 
 /** Why this person cannot start on trial now, or null. */
 export function getTrialProblem(state: GameState, person: StaffCandidate): string | null {

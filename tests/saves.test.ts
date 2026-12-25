@@ -1,5 +1,8 @@
 import { CONTRIBUTIONS } from '../src/data/contributions'
 import { describe, expect, it, test } from 'vitest'
+import { TEAM_PLACES } from '../src/data/teams'
+import { TEAM_WISHES } from '../src/data/wishes'
+import { getTeamsView } from '../src/engine/teamsView'
 import { ASSETS } from '../src/data/assets'
 import { SIZING_MODES, TRIGGERS } from '../src/data/automation'
 import { EQUIPMENT } from '../src/data/equipment'
@@ -126,6 +129,8 @@ const REGISTRIES: Record<string, readonly string[]> = {
   perks: getIds(PERKS),
   'skill branches': [...Object.values(SKILL_TREES).flatMap(({ branches }) => getIds(branches)), ...getIds(SKILL_LINES)],
   'office tiers': getIds(OFFICE_TIERS),
+  'places for teams': getIds(TEAM_PLACES),
+  'wishes for chiefs': getIds(TEAM_WISHES),
   equipment: getIds(EQUIPMENT),
   'gear directions': EQUIPMENT.flatMap(({ kinds = [] }) => getIds(kinds)),
   'rule triggers': Object.keys(TRIGGERS),
@@ -151,6 +156,7 @@ const VIEWS: readonly ((state: GameState) => unknown)[] = [
   getHudView,
   getMarketRows,
   getStaffTabView,
+  getTeamsView,
   getOfficeTabView,
   getAutomationTabView,
   getFactoryView,

@@ -1,6 +1,7 @@
 import { TICKS_PER_DAY, TRIAL_DAYS } from '../../data/config'
 import { ROLES } from '../../data/roles'
 import type { GameState, TrialsState } from '../../types/game'
+import { getMainStaff } from '../accounts'
 import { findJobOf } from '../clients'
 import { record } from '../journal'
 import { countSeatedStaff, getStaffSlots } from '../office'
@@ -59,6 +60,7 @@ export function swapFromTrial(state: GameState, staffId: string): ActionResult {
   if (!trial) return fail(NO_TRIAL)
   if (trial.person.id === staffId) return fail('Nobody can take their own seat.')
   if (findJobOf(state, staffId)) return fail(ON_LOAN)
+  if (!getMainStaff(state.staff).some(({ id }) => id === staffId)) return fail('Pick somebody of your main team.')
   const free = fireStaff(state, staffId)
   return free.ok ? keepFromTrial(free.state) : free
 }

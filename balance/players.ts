@@ -44,7 +44,7 @@ import {
 } from '../src/engine/actions'
 import { getEyesView } from '../src/engine/selectors'
 import { hireKeyPerson, hireManager } from './grades'
-import { FIRM_ID, FUND_ID, getAccount } from '../src/engine/accounts'
+import { FIRM_ID, FUND_ID, getAccount, getMainStaff } from '../src/engine/accounts'
 import { getGroupView } from '../src/engine/subsidiaryView'
 import { canServe } from '../src/engine/clients'
 import { getClientsView } from '../src/engine/clientsView'
@@ -108,7 +108,7 @@ const canSpend = (state: GameState, cost: number, share: number): boolean =>
 export const hirePeople =
   (share: number): Player =>
   (state) => {
-    const team = state.staff.filter(({ role }) => !ROLES[role].isPost)
+    const team = getMainStaff(state.staff).filter(({ role }) => !ROLES[role].isPost)
     const traders = team.filter(({ role }) => role === 'trader').length
     const needsTrader = traders < 2 || traders <= team.length - traders
     const person = getJobSeekers(state)
@@ -125,7 +125,7 @@ export const hirePeople =
 export const takeCourses =
   (share: number): Player =>
   (state) => {
-    for (const member of state.staff) {
+    for (const member of getMainStaff(state.staff)) {
       const best = ARCHETYPES_BY_ID.get(member.archetypeId)?.primarySkill
       const course = COURSES.find(({ id }) => !member.courses?.includes(id))
       if (!best || !course || member.study || !canSpend(state, course.cost, share)) continue
@@ -138,14 +138,14 @@ export const takeCourses =
 export const fillPosts =
   (teamSize: number, share: number): Player =>
   (state) => {
-    if (state.staff.length < teamSize) return state
+    if (getMainStaff(state.staff).length < teamSize) return state
     const person = getJobSeekers(state)
       .map((seeker) => seeker.person)
       .filter(
         ({ role, hireCost }) =>
           ROLES[role].isPost &&
           canSpend(state, hireCost, share) &&
-          !state.staff.some((member) => member.role === role),
+          !getMainStaff(state.staff).some((member) => member.role === role),
       )
       .sort((a, b) => b.hireCost - a.hireCost)[0]
     return person ? attempt(state, hireStaff(state, person.id)) : state
@@ -175,7 +175,7 @@ export const improveTeam =
       .map(({ person }) => ({ person, looks: getLooks(state, person) }))
       .sort((a, b) => b.looks - a.looks)
     for (const { person, looks } of seekers) {
-      const weakest = state.staff
+      const weakest = getMainStaff(state.staff)
         .filter(({ role }) => role === person.role)
         .map((member) => ({ id: member.id, looks: getLooks(state, member) }))
         .sort((a, b) => a.looks - b.looks)[0]
@@ -221,7 +221,7 @@ export const moveOffice =
   }
 
 const setBudgets = (state: GameState, share: number): GameState =>
-  state.staff
+  getMainStaff(state.staff)
     .filter(({ role, mandate }) => role === 'trader' && mandate.budgetShare !== share)
     .reduce((next, { id }) => attempt(next, setTraderBudget(next, id, share)), state)
 
@@ -243,7 +243,7 @@ const GROWN_LEVEL = 20
 
 /** The direction that teaches the most while the traders are young, and later the one for the most money. */
 function pickKind(state: GameState, item: EquipmentItem): string | undefined {
-  const traders = state.staff.filter((member) => canDo(member, 'trade'))
+  const traders = getMainStaff(state.staff).filter((member) => canDo(member, 'trade'))
   const key = mean(traders.map(({ level }) => level)) < GROWN_LEVEL ? 'traderXpMult' : 'bookLimitMult'
   const worth = (kind: EquipmentKind) => kind.levels.at(-1)?.modifiers[key] ?? 1
   return [...(item.kinds ?? [])].sort((a, b) => worth(b) - worth(a))[0]?.id
@@ -307,7 +307,7 @@ export const staffFund =
 export const serveClients =
   (keep: number): Player =>
   (state) => {
-    const free = state.staff.filter((member) => canServe(member) && isWorking(member))
+    const free = getMainStaff(state.staff).filter((member) => canServe(member) && isWorking(member))
     const best = free.sort((a, b) => getEffectiveness(b) - getEffectiveness(a))[0]
     const offer = (getClientsView(state)?.offers ?? []).sort(
       (a, b) => b.money * (b.fee + b.gainShare / 10) - a.money * (a.fee + a.gainShare / 10),
@@ -328,7 +328,7 @@ export const cutCosts: Player = (state) => {
   const { upkeep, holdings } = state.accounts.firm
   if (upkeep.unpaid <= 0) return state
   const [gear] = state.office.owned
-  const person = [...state.staff].sort((a, b) => getSalary(b) - getSalary(a))[0]
+  const person = [...getMainStaff(state.staff)].sort((a, b) => getSalary(b) - getSalary(a))[0]
   const steps: ActionResult[] = [
     ...Object.keys(holdings).map((id) => sellAsset(state, id, 'max')),
     ...(gear ? [sellEquipment(state, gear.itemId)] : []),

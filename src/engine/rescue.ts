@@ -10,7 +10,7 @@ import { EQUIPMENT_BY_ID } from '../data/equipment'
 import type { AccountState, GameState } from '../types/game'
 import { setAccount } from './accounts'
 import { getOfficeRefund, getResaleValue } from './office'
-import { getAccountWorth } from './worth'
+import { getFirmWorth } from './worth'
 
 /**
  * A loan that a broke trading firm can take once in a game. Nothing else knows
@@ -40,7 +40,7 @@ export function getRescueOffer(state: GameState): RescueOffer | null {
     const item = EQUIPMENT_BY_ID.get(owned.itemId)
     return sum + (item ? getResaleValue(item, owned) : 0)
   }, 0)
-  if (getAccountWorth(state, firm) + gear + getOfficeRefund(state) >= RESCUE_LIMIT) return null
+  if (getFirmWorth(state) + gear + getOfficeRefund(state) >= RESCUE_LIMIT) return null
   const settles = firm.upkeep.unpaid
   return { cash: RESCUE_LOAN, settles, owed: (RESCUE_LOAN + settles) * (1 + RESCUE_FEE) }
 }
@@ -60,7 +60,7 @@ export function repayRescue(state: GameState): GameState {
   const owed = getRescueDebt(state)
   if (owed <= 0 || state.tick % TICKS_PER_DAY !== 0) return state
   const { firm } = state.accounts
-  const spare = getAccountWorth(state, firm) - RESCUE_REPAY_FROM
+  const spare = getFirmWorth(state) - RESCUE_REPAY_FROM
   const payment = Math.min(owed, Math.max(0, firm.cash), Math.max(0, spare * RESCUE_REPAY_SHARE))
   if (payment <= 0) return state
   return {

@@ -20,7 +20,8 @@ import {
 } from '../data/recruits'
 import { ROLES } from '../data/roles'
 import { ARCHETYPES_BY_ID } from '../data/staff'
-import type { GameState, Recruit, RecruitsState, StaffCandidate, StaffSkills } from '../types/game'
+import type { GameState, Recruit, RecruitsState, StaffCandidate, StaffRole, StaffSkills } from '../types/game'
+import { getMainStaff } from './accounts'
 import { getApplicants } from './applicants'
 import { decide, type Option } from './decision'
 import { record } from './journal'
@@ -40,7 +41,14 @@ import { drawTraits, findStarTrait, getKnownTraits, getTraitPriceMult, getTraitS
 const ARCHETYPES = [...ARCHETYPES_BY_ID.values()].filter(({ isFirstJob }) => !isFirstJob)
 
 /** Decides everything about one new person, the hidden parts included. */
-function createRecruit(rngState: number, number: number, tick: number) {
+function createRecruit(
+  rngState: number,
+  number: number,
+  tick: number,
+  archetypes = ARCHETYPES,
+  best: { min: number; max: number } = RECRUIT_PRIMARY_SKILL,
+  id = `recruit-${number}`,
+) {
   const roll = (): number => {
     const next = nextUniform(rngState)
     rngState = next.rngState
@@ -50,8 +58,8 @@ function createRecruit(rngState: number, number: number, tick: number) {
     Math.round(min + (max - min) * share)
   const pick = <T>(list: readonly T[]): T => list[Math.floor(roll() * list.length)] as T
 
-  const archetype = pick(ARCHETYPES)
-  const primary = between(RECRUIT_PRIMARY_SKILL)
+  const archetype = pick(archetypes)
+  const primary = between(best)
   const skills: StaffSkills = {}
   for (const skill of ROLES[archetype.role].skills) {
     // Nobody is better at a side skill than at their own job.
@@ -64,7 +72,6 @@ function createRecruit(rngState: number, number: number, tick: number) {
   const born = drawTraits(rngState, archetype.role)
   rngState = born.rngState
 
-  const id = `recruit-${number}`
   const person: StaffCandidate = {
     id,
     role: archetype.role,
@@ -82,6 +89,12 @@ function createRecruit(rngState: number, number: number, tick: number) {
   const stayDays = Math.round(between(RECRUIT_STAY_DAYS) * getTraitStayMult(person))
   const recruit: Recruit = { person, leavesTick: tick + stayDays * TICKS_PER_DAY }
   return { rngState, recruit }
+}
+
+/** Somebody of this job whom only the chief of an extra team meets. They never wait in the pool of the player. */
+export function meetPerson(rngState: number, id: string, role: StaffRole, best?: { min: number; max: number }): { rngState: number; person: StaffCandidate } {
+  const { rngState: after, recruit } = createRecruit(rngState, 0, 0, ARCHETYPES.filter((archetype) => archetype.role === role), best, id)
+  return { rngState: after, person: recruit.person }
 }
 
 /** How a new game finds its first people. */
@@ -110,7 +123,7 @@ const isNeeded = ({ role }: StaffCandidate, staff: GameState['staff']): boolean 
 
 /** What someone has in them, hidden sides included. Nobody needs a second one for a post. */
 export function getPromise(person: StaffCandidate, staff: GameState['staff']): number {
-  if (ROLES[person.role].isPost && staff.some(({ role }) => role === person.role)) return 0
+  if (ROLES[person.role].isPost && getMainStaff(staff).some(({ role }) => role === person.role)) return 0
   if (!isNeeded(person, staff)) return 0
   const skill = Math.max(...Object.values(person.skills))
   const traits = getKnownTraits(person, INSIGHT_FULL_DAYS)

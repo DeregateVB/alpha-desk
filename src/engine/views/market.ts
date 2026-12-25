@@ -13,7 +13,7 @@ import type { RescueOffer } from '../rescue'
 import { getAvailableShares, getFloat } from '../supply'
 import { maxAffordableShares } from '../trading'
 import { getUpkeepBreakdown } from '../upkeep'
-import { getAccountWorth } from '../worth'
+import { getFirmWorth } from '../worth'
 
 /** The header, the list of what can be traded, and the mood of the market. */
 
@@ -70,7 +70,7 @@ export function getHudView(state: GameState): HudView {
   }
   const upkeep = getUpkeepBreakdown(state).total
   return {
-    netWorth: getAccountWorth(state, firm) - getRescueDebt(state),
+    netWorth: getFirmWorth(state) - getRescueDebt(state),
     cash: firm.cash,
     dividendsPerMinute,
     overheadCoverage: upkeep > 0 ? dividendsPerMinute / upkeep : 1,

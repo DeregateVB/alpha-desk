@@ -26,6 +26,7 @@ import { Sprite } from './Sprite'
 import { StaffCard, StaffRow, type StaffPartId } from './StaffCard'
 import { TabPages } from './TabPages'
 import { TabStrip } from './TabStrip'
+import { TeamsPage } from './TeamsPage'
 import { Term } from './Term'
 import { Traits } from './Traits'
 import { TrialPanel } from './TrialPanel'
@@ -61,6 +62,7 @@ export function StaffTab({ snapshot, navigation }: StaffTabProps) {
         team: () => <Team {...props} />,
         trades: () => <DeskTrades trades={view.trades} showTrader />,
         hire: () => <Hire {...props} />,
+        teams: () => <TeamsPage state={snapshot.state} navigation={navigation} />,
         money: () => (
           <div className="grid items-start gap-4 lg:grid-cols-2">
             <TeamSummary view={view} />

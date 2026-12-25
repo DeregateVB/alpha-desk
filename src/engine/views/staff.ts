@@ -40,6 +40,7 @@ import { getBrought } from '../staffReports'
 import { canDo } from '../staffTasks'
 import { isFeatureOn } from '../switches'
 import { getTrialFee, getTrialProblem, hasTrialChair, isOnTrial } from '../trial'
+import { isManaged } from '../teams'
 import { getAccountWorth } from '../worth'
 import { getTrialView, type TrialView } from './trial'
 import type { RuleField } from './automation'
@@ -169,11 +170,11 @@ export interface StaffTabView {
   members: StaffView[]
   /** Null while there is no chair for a trial. */
   trial: TrialView | null
-  /** Seats that are taken. */
-  seated: number
   assignmentOptions: readonly AssetOptionGroup[]
   candidates: CandidateView[]
   slots: number
+  /** People who need a seat in the office. Extra teams have their own. */
+  seated: number
   salariesPerMinute: number
   /** Money in open trades, and how they stand. */
   invested: number
@@ -219,26 +220,28 @@ function getFocusView(state: GameState, member: StaffMember): FocusView | null {
 
 export function getStaffTabView(state: GameState): StaffTabView {
   const mods = getModifiers(state)
-  const members = state.staff.map((member) => getStaffView(state, member))
+  const members = state.staff.filter((member) => !isManaged(state, member)).map((member) => getStaffView(state, member))
   const slots = getStaffSlots(state)
+  const seated = countSeatedStaff(state)
+  const managed = new Set(state.staff.filter((member) => isManaged(state, member)).map(({ id }) => id))
 
   return {
     members,
     trial: getTrialView(state, members),
-    seated: countSeatedStaff(state),
     assignmentOptions: getAssignmentOptions(state),
     candidates: getJobSeekers(state)
       .map(({ person, leavesTick }) => ({
-        ...getCandidateView(state, person, state.accounts.firm.cash, countSeatedStaff(state) < slots),
+        ...getCandidateView(state, person, state.accounts.firm.cash, seated < slots),
         leavesInDays: leavesTick && Math.max(1, Math.ceil((leavesTick - state.tick) / TICKS_PER_DAY)),
       }))
       .sort((a, b) => a.hireCost - b.hireCost),
     slots,
+    seated,
     salariesPerMinute: members.reduce((sum, member) => sum + member.salaryPerMinute, 0),
     invested: members.reduce((sum, { desk }) => sum + (desk?.invested ?? 0), 0),
     openResult: members.reduce((sum, { desk }) => sum + (desk?.openResult ?? 0), 0),
     reserve: getReserveView(state, state.accounts.firm),
-    trades: state.desk.trades.map((trade) => getTradeView(state, trade)),
+    trades: state.desk.trades.filter(({ traderId }) => !managed.has(traderId)).map((trade) => getTradeView(state, trade)),
     bonuses: getBonusViews(mods),
     paidFromDividends: state.accounts.firm.upkeep.paidFromDividends,
     paidFromCash: state.accounts.firm.upkeep.paidFromCash,
