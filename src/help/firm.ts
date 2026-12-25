@@ -13,6 +13,7 @@ import {
   STAKE_SALE_COST,
 } from '../data/config'
 import { CLIENT_TYPES } from '../data/clients'
+import { EQUIPMENT } from '../data/equipment'
 import { FIRM_MILESTONES, FIRM_STAGES } from '../data/firmStages'
 import { OFFICE_TIERS } from '../data/offices'
 import { getReputation } from '../engine/firmPath'
@@ -103,7 +104,26 @@ export const FIRM = {
       `In storage it does nothing and costs nothing. Selling returns ${percent(EQUIPMENT_RESALE_SHARE)} of what you paid.`,
     ],
     tab: 'office',
-    related: ['bonuses', 'office'],
+    related: ['gearKinds', 'bonuses', 'office'],
+  },
+  gearKinds: {
+    title: 'Directions of gear',
+    needs: 'feature:gearKinds',
+    short: 'After its common levels each item goes one of two ways. You can only have one, and each gives something up.',
+    more: [
+      'Which one is better depends on your people. Beginners need to learn, and experts want to handle more money. A tired team needs rest first.',
+      `You can go another way later. You get ${percent(EQUIPMENT_RESALE_SHARE)} of what the direction cost, and pay for the new one from its first level.`,
+    ],
+    list: {
+      title: 'All directions',
+      entries: () =>
+        onlyOn('equipment', EQUIPMENT).flatMap(({ name: item, kinds = [] }) =>
+          kinds.map(({ name, description }) => ({ name: `${item}: ${name}`, text: description })),
+        ),
+    },
+    tab: 'office',
+    page: 'gear',
+    related: ['gear', 'office'],
   },
   fund: {
     title: 'Hedge fund',

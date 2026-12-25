@@ -36,9 +36,9 @@ export interface RescueOffer {
 export function getRescueOffer(state: GameState): RescueOffer | null {
   const { firm } = state.accounts
   if (state.rescue) return null
-  const gear = state.office.owned.reduce((sum, { itemId, level }) => {
-    const item = EQUIPMENT_BY_ID.get(itemId)
-    return sum + (item ? getResaleValue(item, level) : 0)
+  const gear = state.office.owned.reduce((sum, owned) => {
+    const item = EQUIPMENT_BY_ID.get(owned.itemId)
+    return sum + (item ? getResaleValue(item, owned) : 0)
   }, 0)
   if (getAccountWorth(state, firm) + gear + getOfficeRefund(state) >= RESCUE_LIMIT) return null
   const settles = firm.upkeep.unpaid

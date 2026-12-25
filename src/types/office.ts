@@ -24,6 +24,18 @@ export interface EquipmentLevel {
   modifiers: Partial<GameModifiers>
 }
 
+/**
+ * A direction that gear can take after its last common level. Only one of them at a time, and each
+ * gives something up for what it is good at.
+ */
+export interface EquipmentKind {
+  id: string
+  name: string
+  description: string
+  /** They go on after the common ones, and state their full effect too. */
+  levels: readonly [EquipmentLevel, ...EquipmentLevel[]]
+}
+
 /** Static registry entry. What the player owns is in `OfficeState`. */
 export interface EquipmentItem {
   id: string
@@ -34,12 +46,16 @@ export interface EquipmentItem {
   slots: number
   /** Level 1 first. */
   levels: readonly [EquipmentLevel, ...EquipmentLevel[]]
+  /** What it can become after that. */
+  kinds?: readonly EquipmentKind[]
 }
 
 export interface OwnedEquipment {
   itemId: string
-  /** Starts at 1. */
+  /** Starts at 1, and goes on through the levels of the kind. */
   level: number
+  /** Missing until the player picked a direction. */
+  kindId?: string
 }
 
 export interface OfficeState {

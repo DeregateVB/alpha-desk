@@ -46,8 +46,10 @@ import { getFactoryView as createFactoryView, type FactoryView } from '../src/en
 import { createKeyPerson, getKeyHireCost, isPlantSlot, MANAGER_SLOT } from '../src/engine/keyPeople'
 import { getYearlyWorth, withPerson } from '../src/engine/teamWorth'
 import { getMaterialsView } from '../src/engine/materialsView'
-import { getNextOfficeTier, getOwnedLevel, getSlotUsage } from '../src/engine/office'
-import type { GameState, GoodId, StaffCandidate } from '../src/types/game'
+import { getGearLevels, getNextOfficeTier, getOwned, getOwnedLevel, getSlotUsage } from '../src/engine/office'
+import { mean } from './statistics'
+import { canDo } from '../src/engine/staffTasks'
+import type { EquipmentItem, EquipmentKind, GameState, GoodId, StaffCandidate } from '../src/types/game'
 import { getInsight } from '../src/engine/insight'
 import { getPotentialGuess, getPotentialShare } from '../src/engine/potential'
 import { getKnownTraits, getTraitsWorth } from '../src/engine/traits'
@@ -200,6 +202,17 @@ export const saveForOffice =
     return moved.ok ? setBudgets(moved.state, DEFAULT_BUDGET_SHARE) : setBudgets(state, 0)
   }
 
+/** From this level on, handling more money brings more than learning faster. */
+const GROWN_LEVEL = 20
+
+/** The direction that teaches the most while the traders are young, and later the one for the most money. */
+function pickKind(state: GameState, item: EquipmentItem): string | undefined {
+  const traders = state.staff.filter((member) => canDo(member, 'trade'))
+  const key = mean(traders.map(({ level }) => level)) < GROWN_LEVEL ? 'traderXpMult' : 'bookLimitMult'
+  const worth = (kind: EquipmentKind) => kind.levels.at(-1)?.modifiers[key] ?? 1
+  return [...(item.kinds ?? [])].sort((a, b) => worth(b) - worth(a))[0]?.id
+}
+
 /** Buys the cheapest gear that fits, or its next level. */
 export const buyGear =
   (share: number): Player =>
@@ -207,11 +220,12 @@ export const buyGear =
     const { used, total } = getSlotUsage(state)
     const offers = EQUIPMENT.flatMap((item) => {
       const level = getOwnedLevel(state, item.id)
-      const cost = item.levels[level]?.cost
+      const kindId = getOwned(state, item.id)?.kindId ?? pickKind(state, item)
+      const cost = getGearLevels(item, kindId)[level]?.cost
       if (cost === undefined || !canSpend(state, cost, share)) return []
-      return level > 0 || used + item.slots <= total ? [{ id: item.id, cost }] : []
+      return level > 0 || used + item.slots <= total ? [{ id: item.id, kindId, cost }] : []
     }).sort((a, b) => a.cost - b.cost)
-    return offers[0] ? attempt(state, buyEquipment(state, offers[0].id)) : state
+    return offers[0] ? attempt(state, buyEquipment(state, offers[0].id, offers[0].kindId)) : state
   }
 
 /** Opens a hedge fund as soon as investors trust the firm. A fund that failed stays closed. */

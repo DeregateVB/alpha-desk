@@ -3,7 +3,7 @@ import type { AccountId, GameState, GoalArg } from '../types/game'
 import { FIRM_ID } from './accounts'
 import { getFundOffer } from './fund'
 import type { GoalKindDefinition } from './goalKinds'
-import { getNextOfficeTier, getOwnedLevel } from './office'
+import { getGearLevels, getNextOfficeTier, getOwned, getOwnedLevel } from './office'
 import { getJobSeekers } from './recruits'
 
 /** What the trading firm can save for. Each entry can be deleted at any time. */
@@ -21,12 +21,18 @@ export const FIRM_GOALS = {
     const next = getNextOfficeTier(state)
     return next?.id === tierId && next ? { label: `Move to the ${next.name}`, cost: next.cost } : null
   }),
-  /** Item and level, so that it is done once this level is bought. */
-  gear: forFirm((state, [itemId, level]) => {
+  /** Item, level and direction, so that it is done once this level is bought. */
+  gear: forFirm((state, [itemId, level, kindId]) => {
     const item = EQUIPMENT_BY_ID.get(String(itemId))
-    const next = item?.levels[Number(level) - 1]
-    if (!item || !next || getOwnedLevel(state, item.id) !== Number(level) - 1) return null
-    return { label: level === 1 ? item.name : `${item.name}, level ${level}`, cost: next.cost }
+    if (!item || getOwnedLevel(state, item.id) !== Number(level) - 1) return null
+    const owned = getOwned(state, item.id)?.kindId
+    // The player went another way since.
+    if (owned !== undefined && kindId !== undefined && owned !== kindId) return null
+    const picked = owned ?? (typeof kindId === 'string' ? kindId : undefined)
+    const next = getGearLevels(item, picked)[Number(level) - 1]
+    if (!next) return null
+    const name = item.kinds?.find(({ id }) => id === picked && Number(level) > item.levels.length)?.name ?? item.name
+    return { label: level === 1 ? name : `${name}, level ${level}`, cost: next.cost }
   }),
   /** Person. A recruit who takes another job leaves the list. */
   colleague: forFirm((state, [personId]) => {

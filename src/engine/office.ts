@@ -7,6 +7,7 @@ import type {
   EquipmentLevel,
   GameState,
   OfficeTier,
+  OwnedEquipment,
   SlotUsage,
 } from '../types/game'
 import { FIRM_ID, FUND_ID, getEmployer } from './accounts'
@@ -49,9 +50,18 @@ export const getStaffSlots = (state: GameState): number => getOfficeTier(state).
 export const isInstalled = (state: GameState, itemId: string): boolean =>
   state.office.installedIds.includes(itemId)
 
+export const getOwned = (state: GameState, itemId: string): OwnedEquipment | undefined =>
+  state.office.owned.find((owned) => owned.itemId === itemId)
+
+/** All levels of an item, one after the other. The common ones only, as long as there is no kind. */
+export function getGearLevels(item: EquipmentItem, kindId?: string): readonly EquipmentLevel[] {
+  const kind = isFeatureOn('gearKinds') ? item.kinds?.find(({ id }) => id === kindId) : undefined
+  return kind ? [...item.levels, ...kind.levels] : item.levels
+}
+
 /** 0 when the player does not own the item. */
 export const getOwnedLevel = (state: GameState, itemId: string): number =>
-  state.office.owned.find((owned) => owned.itemId === itemId)?.level ?? 0
+  getOwned(state, itemId)?.level ?? 0
 
 /** Installed gear that fits into an office. What was installed last goes to storage first. */
 export function getFittingGear(state: GameState, tier: OfficeTier): string[] {
@@ -75,13 +85,17 @@ export function getInstalledLevels(state: GameState): EquipmentLevel[] {
   if (!isFeatureOn('equipment')) return []
   return state.office.installedIds.flatMap((id) => {
     if (!isOn('equipment', id)) return []
-    const level = EQUIPMENT_BY_ID.get(id)?.levels[getOwnedLevel(state, id) - 1]
+    const item = EQUIPMENT_BY_ID.get(id)
+    const owned = getOwned(state, id)
+    if (!item || !owned) return []
+    const levels = getGearLevels(item, owned.kindId)
+    const level = levels[Math.min(owned.level, levels.length) - 1]
     return level ? [level] : []
   })
 }
 
-/** Cash returned for an item at `level`, from the price of all levels bought. */
-export function getResaleValue(item: EquipmentItem, level: number): number {
-  const paid = item.levels.slice(0, level).reduce((sum, { cost }) => sum + cost, 0)
+/** Cash returned for the levels above `from`, by what they cost. */
+export function getResaleValue(item: EquipmentItem, { level, kindId }: OwnedEquipment, from = 0): number {
+  const paid = getGearLevels(item, kindId).slice(from, level).reduce((sum, { cost }) => sum + cost, 0)
   return paid * EQUIPMENT_RESALE_SHARE
 }

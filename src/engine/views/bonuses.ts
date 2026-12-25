@@ -25,6 +25,7 @@ export const BONUS_INFO: readonly {
   { key: 'slippageMult', label: 'Slippage', isLessBetter: true },
   { key: 'feeMult', label: 'Fees', isLessBetter: true },
   { key: 'dividendYieldMult', label: 'Dividends' },
+  { key: 'bookLimitMult', label: 'Money traders handle' },
   { key: 'traderXpMult', label: 'Trader XP' },
   { key: 'analystXpMult', label: 'Analyst XP' },
   { key: 'burnoutRateMult', label: 'Burnout speed', isLessBetter: true },

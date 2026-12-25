@@ -126,6 +126,8 @@ export interface GameModifiers {
   slippageMult: number
   feeMult: number
   dividendYieldMult: number
+  /** How much money traders handle well. */
+  bookLimitMult: number
   traderXpMult: number
   analystXpMult: number
   burnoutRateMult: number

@@ -3,7 +3,7 @@ import { TICKS_PER_DAY } from '../src/data/config'
 import { JOB_SETTINGS } from '../src/data/jobSettings'
 import { ROLES } from '../src/data/roles'
 import { STAFF_CANDIDATES } from '../src/data/staff'
-import { setJobSetting } from '../src/engine/actions'
+import { fireStaff, setJobSetting } from '../src/engine/actions'
 import { getAttention, getBackingEffects, getCoachingOf, getLeadersShare, splitMoney, weigh } from '../src/engine/backing'
 import { backTraders } from '../src/engine/backingStage'
 import { getLeaderView } from '../src/engine/backingView'
@@ -165,5 +165,24 @@ describe('the setting of a job', () => {
     const mended = migrateSave(broken)!
     expect(mended.backing.desks).toEqual({ firm: { nextTick: 0, traders: {} } })
     expect(find(mended, 'deskLeader').mandate.setting).toBeUndefined()
+  })
+})
+
+describe('people who are not on the desk', () => {
+  const toJson = (state: GameState): GameState => JSON.parse(JSON.stringify(state)) as GameState
+  const after = look(createDesk())
+  const [star] = Object.keys(after.backing.desks.firm!.traders)
+
+  test('a load changes nothing about someone who works elsewhere for a while', () => {
+    const away = { ...after, staff: after.staff.map((m) => (m.id === star ? { ...m, accountId: 'client-1' } : m)) }
+    const saved = toJson(away)
+    expect(migrateSave(saved)?.backing).toEqual(toJson(away).backing)
+  })
+
+  test('whoever is fired is forgotten at once', () => {
+    const fired = fireStaff(after, star!)
+    if (!fired.ok) throw new Error(fired.error)
+    expect(units(after, star!)).toBeGreaterThan(0)
+    expect(fired.state.backing.desks.firm!.traders).not.toHaveProperty(star!)
   })
 })

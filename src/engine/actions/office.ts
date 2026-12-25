@@ -5,8 +5,10 @@ import { record } from '../journal'
 import {
   countTooMany,
   getFittingGear,
+  getGearLevels,
   getNextOfficeTier,
   getOfficeRefund,
+  getOwned,
   getOwnedLevel,
   getPreviousOfficeTier,
   getResaleValue,
@@ -63,14 +65,21 @@ export function takeRescueLoan(state: GameState): ActionResult {
 
 /**
  * Buys an item, or the next level of an item the player owns. A new item is
- * installed at once if it fits, and otherwise goes to storage.
+ * installed at once if it fits, and otherwise goes to storage. After the common levels it needs
+ * a direction, and `kindId` picks it.
  */
-export function buyEquipment(state: GameState, itemId: string): ActionResult {
+export function buyEquipment(state: GameState, itemId: string, kindId?: string): ActionResult {
   if (!(isFeatureOn('equipment') && isOn('equipment', itemId))) return fail(OFF)
   const item = EQUIPMENT_BY_ID.get(itemId)
   if (!item) return fail('Unknown equipment.')
   const level = getOwnedLevel(state, itemId)
-  const next = item.levels[level]
+  const before = getOwned(state, itemId)?.kindId
+  const needsKind = level >= item.levels.length && before === undefined && isFeatureOn('gearKinds')
+  const picked = needsKind ? kindId : before
+  if (needsKind && item.kinds?.length && !item.kinds.some(({ id }) => id === picked)) {
+    return fail(`Pick a direction for ${item.name} first.`)
+  }
+  const next = getGearLevels(item, picked)[level]
   if (!next) return fail(`${item.name} is already at the top level.`)
   const paid = payFromFirm(state, next.cost, `Not enough cash for ${item.name} level ${level + 1}.`)
   if (!paid.ok) return paid
@@ -81,7 +90,7 @@ export function buyEquipment(state: GameState, itemId: string): ActionResult {
     level > 0
       ? {
           ...state.office,
-          owned: owned.map((o) => (o.itemId === itemId ? { ...o, level: level + 1 } : o)),
+          owned: owned.map((o) => (o.itemId === itemId ? { ...o, level: level + 1, ...(picked && { kindId: picked }) } : o)),
         }
       : {
           ...state.office,
@@ -89,6 +98,23 @@ export function buyEquipment(state: GameState, itemId: string): ActionResult {
           installedIds: used + item.slots <= total ? [...installedIds, itemId] : installedIds,
         }
   return ok({ ...paid.state, office })
+}
+
+/** Gives up the direction of an item for part of its price, so that another one can be picked. */
+export function leaveEquipmentKind(state: GameState, itemId: string): ActionResult {
+  const item = EQUIPMENT_BY_ID.get(itemId)
+  const owned = getOwned(state, itemId)
+  if (!item || !owned) return fail('Unknown equipment.')
+  if (owned.kindId === undefined) return fail(`${item.name} has no direction yet.`)
+  const common = item.levels.length
+  const { firm } = state.accounts
+  return ok({
+    ...setAccount(state, { ...firm, cash: firm.cash + getResaleValue(item, owned, common) }),
+    office: {
+      ...state.office,
+      owned: state.office.owned.map((o) => (o === owned ? { itemId, level: common } : o)),
+    },
+  })
 }
 
 export function toggleEquipmentInstalled(state: GameState, itemId: string): ActionResult {
@@ -111,11 +137,11 @@ export function toggleEquipmentInstalled(state: GameState, itemId: string): Acti
 export function sellEquipment(state: GameState, itemId: string): ActionResult {
   const item = EQUIPMENT_BY_ID.get(itemId)
   if (!item) return fail('Unknown equipment.')
-  const level = getOwnedLevel(state, itemId)
-  if (level === 0) return fail(`You do not own ${item.name}.`)
+  const sold = getOwned(state, itemId)
+  if (!sold) return fail(`You do not own ${item.name}.`)
   const { firm } = state.accounts
   return ok({
-    ...setAccount(state, { ...firm, cash: firm.cash + getResaleValue(item, level) }),
+    ...setAccount(state, { ...firm, cash: firm.cash + getResaleValue(item, sold) }),
     office: {
       ...state.office,
       owned: state.office.owned.filter((o) => o.itemId !== itemId),
