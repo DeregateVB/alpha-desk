@@ -381,6 +381,12 @@ export const MAX_AUTOMATION_RULES = 12
 export const HOUSE_LEAST_MONEY = STARTING_CASH
 export const MAX_RULE_COOLDOWN_TICKS = TICKS_PER_YEAR
 export const AUTOMATION_LOG_LENGTH = 30
+/** Days until an order of a rule is judged. Longer exaggerates more, see `docs/desk.md`. */
+export const RULE_JUDGE_DAYS = lasts('short')
+/** Settings of one rule that are remembered with their results. */
+export const RULE_TRIES_KEPT = 5
+/** With fewer orders nobody can tell a good rule from a lucky one. */
+export const RULE_LEAST_ORDERS = 10
 /** Smallest order a rule places, in dollars. */
 export const MIN_RULE_ORDER = 10
 

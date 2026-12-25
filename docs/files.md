@@ -131,6 +131,7 @@ What each file is for. Search it instead of reading it: `grep -i "scout" docs/fi
 | `src/engine/skillLines.ts` | The branch that a person only finds in themselves at work |
 | `src/engine/macro.ts` | Market regimes and the forecast of the next shift |
 | `src/engine/automation.ts` | The rule engine: cadence, triggers, sizing, orders, log |
+| `src/engine/ruleResults.ts` | What each house rule earned or cost, for each set of settings |
 | `src/engine/automationRule.ts` | Checks and facts of one rule, shared by actions, saves and UI |
 | `src/engine/modifiers.ts` | Combines all bonuses |
 | `src/engine/stacking.ts` | How bonuses of one kind stack, for every pipeline |

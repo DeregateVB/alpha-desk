@@ -34,6 +34,7 @@ import { getMarket } from './listings'
 import { computeEtfPrice } from './market'
 import { getStory } from './origins'
 import { getControl } from './ownership'
+import { judgeLeaving } from './ruleResults'
 
 /**
  * Companies that join and leave the stock market. Everything that can hold or
@@ -265,6 +266,9 @@ const settleRules: LeavingStep = (state, { assetId, sector }) => ({
   },
 })
 
+/** What a rule bought or sold is judged now, because later there is no price. */
+const settleRuleOrders: LeavingStep = (state, { assetId, payout }) => judgeLeaving(state, assetId, payout)
+
 const settleEvents: LeavingStep = (state, { assetId }) => {
   const stays = ({ target }: { target: EventTarget }) =>
     target.reach !== 'company' || target.assetId !== assetId
@@ -319,6 +323,7 @@ const LEAVING_STEPS: readonly LeavingStep[] = [
   settleFunds,
   settleStaff,
   settleRules,
+  settleRuleOrders,
   settleEvents,
   settleReports,
   removeListing,

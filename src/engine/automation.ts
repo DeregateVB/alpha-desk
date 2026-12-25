@@ -27,6 +27,7 @@ import { getModifiers } from './modifiers'
 import { getFreeHolding } from './positions'
 import { getInvestable } from './reserve'
 import { forbid } from './riskOffice'
+import { watchOrder } from './ruleResults'
 import { getAvailableShares, getFloat } from './supply'
 import { getSharesFor, quoteBuy, quoteSell } from './trading'
 
@@ -375,8 +376,9 @@ function placeOrder(
     sweepableDividends: Math.max(0, after.sweepableDividends - swept),
   })
   const { automation } = next
-  return {
+  const logged = {
     ...next,
     automation: { ...automation, log: [entry, ...automation.log].slice(0, AUTOMATION_LOG_LENGTH) },
   }
+  return watchOrder(logged, rule, entry)
 }

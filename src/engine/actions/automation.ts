@@ -4,6 +4,7 @@ import type { AutomationRule, GameState, RuleSettings } from '../../types/game'
 import { FIRM_ID } from '../accounts'
 import { getSettingsError, renumber } from '../automationRule'
 import { getMarket } from '../listings'
+import { forgetResults } from '../ruleResults'
 import { isFeatureOn } from '../switches'
 import type { ActionResult } from './shared'
 import { fail, OFF, ok } from './shared'
@@ -81,7 +82,7 @@ export function updateAutomationRule(
 export function deleteAutomationRule(state: GameState, ruleId: string): ActionResult {
   const rules = state.automation.rules.filter((rule) => rule.id !== ruleId)
   if (rules.length === state.automation.rules.length) return fail('Unknown rule.')
-  return setRules(state, rules)
+  return setRules(forgetResults(state, ruleId), rules)
 }
 
 function changeRule(

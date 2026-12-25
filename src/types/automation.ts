@@ -11,7 +11,6 @@ export type RuleActionType = 'buy' | 'sell'
 /** `percent` is of cash when buying, and of the position when selling. */
 export type RuleSizingMode = 'percent' | 'amount' | 'shares' | 'dividends'
 
-/** One asset, or the best match in a sector. */
 /** A trader stands for what they look after, whatever it is. */
 export type RuleTarget = StaffAssignment | { scope: 'trader'; traderId: string }
 
@@ -61,6 +60,43 @@ export interface AutomationLogEntry {
   costs: number
   /** Placed ahead of a regime shift. */
   early: boolean
+  /** Dollars that the order brought or cost. Missing until it is judged. */
+  result?: number
+}
+
+/** How one rule did with one set of settings. Going back to old settings goes on with the same try. */
+export interface RuleTry {
+  id: number
+  ruleId: string
+  settings: RuleSettings
+  /** Judged orders, and how many of them helped. */
+  orders: number
+  good: number
+  /** Dollars that were traded, and what that brought or cost. */
+  money: number
+  result: number
+  /** Result of each order as a share of its money, summed up and squared, to tell luck from skill. */
+  sumShares: number
+  sumSquares: number
+  lastTick: number
+}
+
+/** An order whose effect is not known yet. */
+export interface OpenRuleOrder {
+  tryId: number
+  tick: number
+  assetId: AssetId
+  actionType: RuleActionType
+  shares: number
+  /** Cash paid or received, costs included. */
+  total: number
+  traderName?: string
+}
+
+/** Belongs to `ruleResults.ts`. */
+export interface RuleResults {
+  tries: RuleTry[]
+  open: OpenRuleOrder[]
 }
 
 export interface AutomationState {
@@ -69,4 +105,5 @@ export interface AutomationState {
   log: AutomationLogEntry[]
   /** Counts up to the next check of all rules. */
   checkProgress: number
+  results: RuleResults
 }

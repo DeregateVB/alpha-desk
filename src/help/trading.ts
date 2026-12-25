@@ -16,6 +16,7 @@ import {
   DAYS_PER_YEAR,
   OPINION_DAYS,
   PRICE_NOISE,
+  RULE_JUDGE_DAYS,
   REPORT_INTERVAL_DAYS,
   MERGER_LARGEST_SHARE,
   MERGER_MIN_BUYER,
@@ -419,7 +420,24 @@ export const TRADING = {
       'After a trade a rule waits for its cooldown. Rules leave your cash reserve alone.',
     ],
     tab: 'automation',
-    related: ['reserve', 'tradingCosts'],
+    related: ['ruleResult', 'reserve', 'tradingCosts'],
+  },
+  ruleResult: {
+    title: 'What a rule earned',
+    needs: 'feature:ruleResults',
+    short: 'What the orders of a rule brought or cost, compared with not placing them.',
+    more: [
+      'Each set of settings has its own result. Change a number, wait for some orders, and compare it with what you had before.',
+      'It says "could be luck" until there are enough orders that agree with each other.',
+    ],
+    sums: [
+      `Every order is judged ${formatDays(RULE_JUDGE_DAYS)} later.`,
+      'For something bought: what a sale would bring in then, less what was paid.',
+      'For something sold: what it brought, less what a sale would bring in then.',
+      'This is an estimate. Your traders make up for part of it with other trades, so the whole firm gains or loses less. It is best for comparing settings with each other.',
+    ],
+    tab: 'automation',
+    related: ['automation', 'tradingCosts'],
   },
   priceChange: {
     title: 'Change',
