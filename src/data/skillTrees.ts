@@ -2117,7 +2117,7 @@ const LEARNING_HOUSE: SkillBranch = {
 const TINKERER: SkillBranch = {
   id: 'systems-tinkerer',
   name: 'Tinkerer',
-  description: 'Always tries out the next number. Programs hardly get time to settle.',
+  description: 'Always tries out the next number, and has new programs ready long before others.',
   steps: [
     step(1, {
       id: 'systems-one-more-try',
@@ -2160,7 +2160,7 @@ const TINKERER: SkillBranch = {
 const ARCHITECT: SkillBranch = {
   id: 'systems-architect',
   name: 'Architect',
-  description: 'Programs that really know your rules. New numbers come slowly.',
+  description: 'Programs that really know your traders and rules. New ones take their time.',
   steps: [
     step(1, {
       id: 'systems-solid-base',
@@ -2204,7 +2204,7 @@ const ARCHITECT: SkillBranch = {
 const DAREDEVIL: SkillBranch = {
   id: 'systems-daredevil',
   name: 'Daredevil',
-  description: 'Gets more out of the machines than they were built for. Now and then they break down.',
+  description: 'Programs that make traders fast, and machines at their limit. Now and then they break down.',
   steps: [
     step(1, {
       id: 'systems-louder',

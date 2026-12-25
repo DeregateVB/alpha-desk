@@ -140,6 +140,23 @@ Before, they only saw to the cleaners and the seats, which hardly paid for their
 - Measured (`npm run balance -- office-time`, 1 year, skill 60, level 20, six traders in the largest office). Work done by the traders, next to what fresh and happy ones would do: 86.2% without anybody, 90.4% as usual, 88.8% for "rest", 91.4% for "output", 95.1% for a conductor and 92.9% for a host, whose people are also the happiest (morale 89% instead of 80%). A penny-pincher halves the costs of a half-empty office ($207 instead of $435 a minute). In money, luck is larger than the differences in work. "Rest" alone is the weaker end of the slider for trading.
 - Not built yet: the player asking for one person, and a manager who sees who will be tired next.
 
+## Time of the systems engineer
+
+One post for the trading firm. Their time (`ENGINEER_ATTENTION`) goes to traders, to the machines or to single rules, by `reviewParts` in `engineerStage.ts`. They never trade, so nothing earns money without the traders.
+
+- **Programs for traders** (`programs.ts`) are what the seat is for. `engineering.programs` says how much of a trader's work a program knows. It makes the trader handle more money (`book`) and study a trade in less time (`look`). Only `getTraderBudget`, `getDeskCapacity`, `getOtherBooks` and `startLook` ask for it.
+- Why these two: 12 games of 4 market years with the same four traders on 2026-12-25 brought $12,200 a year as usual, $17,200 with 35% more money handled, $15,300 with half the time per trade, and $12,300 with clumsy orders at 30% of their cost. So the first version, which only had cheap orders and rules, could not pay for a seat, whatever its numbers.
+- The slider (`bold`) chooses: careful ones go for `book`, bold ones for `look`. More room is worth nothing without idle money, so a small firm needs speed and a rich one needs room.
+- Programs take `PROGRAM_DAYS` to know a trader. A new mood of the market makes them forget (`PROGRAM_MOOD`), which is where `testMult` and the blueprint count.
+- **Machines** lower fees, slippage and `clumsyMult` for everyone. **Rules**: a program that knows its rule holds back an order that looks like a mistake (`ruleCare.ts`), and the engineer tries out other numbers for real, by `compareTries`. The player's number is the middle, and a rule can be locked (`isFixed`).
+- Only bold ones have breakdowns (`getOutageChance`). Then nothing works for a while, and programs forget part of it.
+- The report counts the extra money by `getProgramShare`. What speed brought is an estimate (`SPEED_GAIN`), and the wiki says so.
+- Measured on 2026-12-25 (`systems-engineer`, 16 games of 4 market years, four traders of skill 45 to 60, an engineer of skill 60 at level 20 whose programs already know the traders). Gain per year with $400,000: $13,500 without, $16,400 with one (+22%), $17,700 with an architect, $16,500 with a daredevil. With $60,000: $5,900 without, $6,500 with one or with an architect, $8,300 with a daredevil (+41%). So each of the two is best in another firm. Whether an architect beats an engineer without perks is not certain yet.
+- What a part of their time seems worth (`PROGRAM_WORTH`, `RULE_WORTH`) matters more than any other number here: with 0.02 for rules, engineers left the traders alone as soon as these had trades.
+- The tinkerer is the weak build: about as good as no perks at all (9 games, before the change to `RULE_WORTH`). Those games are too short to see how much sooner their programs learn after a new mood.
+- To remove it, delete the files (`engineering.ts`, `programs.ts`, `ruleCare.ts`, `engineerStage.ts`, `engineerView.ts`, `RuleCare.tsx`), the slice, the stage, the role with its data, the calls above, `clumsyMult`, `isFixed`, the topics and the scenario. To remove only programs for traders, delete `programs.ts`, `engineering.programs` and its calls.
+- Not built yet: the player asking for one trader, programs for analysts, and machines that trade alone (map 1.10.2).
+
 ## Office and equipment
 
 - `upgradeOffice` moves up one tier at a time. `downgradeOffice` moves down one and returns `OFFICE_REFUND_SHARE` of the price of the office left. Too many people block the move, or a full team could work without rent. Gear without a slot goes to storage.
@@ -170,7 +187,8 @@ Before, they only saw to the cleaners and the seats, which hardly paid for their
 - Results belong to the settings that placed the order (`RuleTry`), found by comparing them. So no action has to tell the results that something changed, and going back to old settings goes on with their results.
 - To remove the results, delete that file, its stage, slice (`automation.results`), leaving step in `stockMarket.ts`, `hydrateResults`, `watchOrder` and `forgetResults`, `RuleResult.tsx`, the feature, the topic and `result` in the log.
 - The `house-rules` scenario checks that the ready-made rules do not ruin anyone.
-- Not built yet: a systems engineer who changes the numbers of rules by their results (`tries` is all they need to read), a comparison within the same mood of the market, and rules for the hedge fund in the UI (the engine has `accountId`), and traders who dislike a strict house (a `TRUST_SOURCES` entry once they have a `Mind`).
+- A systems engineer changes numbers by their results, see "Time of the systems engineer".
+- Not built yet: a comparison within the same mood of the market, and rules for the hedge fund in the UI (the engine has `accountId`), and traders who dislike a strict house (a `TRUST_SOURCES` entry once they have a `Mind`).
 - Thresholds and sizes are stored in the unit the player sees: whole percents, dollars, days or shares.
 - A regime rule acts once per regime (`lastRegimeTick`). Once the next shift is in sight, the current regime no longer counts.
 - `sweepableDividends` of an account collects dividends paid as cash, only while a sweep rule is on.

@@ -2,8 +2,9 @@ import { TICKS_PER_DAY } from '../data/config'
 import type { AutomationRule, GameState, StaffMember } from '../types/game'
 import type { AttentionView, BackedView } from './backingView'
 import { getRuleName } from './automationRule'
-import { canTune, getCare, getEngineer, getEngineerAttention, getEngineerParts, getMachineModifiers, getRulePart, isDown, MACHINES } from './engineering'
+import { canTune, getCare, getEngineer, getEngineerAttention, getEngineerParts, getMachineModifiers, getRulePart, getTraderPart, isDown, MACHINES } from './engineering'
 import { ENGINEER_REASONS } from './engineerStage'
+import { getProgram, getProgramEffects } from './programs'
 import { isWorking } from './staffMember'
 import { canDo } from './staffTasks'
 
@@ -29,11 +30,28 @@ export function getEngineerTimeView(state: GameState, member: StaffMember): Atte
     isAway: !isWorking(member),
     traders: [
       ...toView(MACHINES, 'Machines that place orders', isDown(state) ? 'They stand still now' : null),
+      ...state.staff.flatMap((trader) =>
+        toView(getTraderPart(trader.id), trader.name, `Their program knows ${percent(getProgram(state, trader.id))} of the work`),
+      ),
       ...state.automation.rules.flatMap((rule) =>
         toView(getRulePart(rule.id), `Rule ${rule.priority}, ${getRuleName(rule)}`, `Looks at ${percent(getCare(state, rule.id)?.care ?? 0)} of its orders`),
       ),
     ].sort((a, b) => b.units - a.units),
   }
+}
+
+export interface ProgramView {
+  engineer: string
+  /** How much more they handle, and how much less time they need for a trade. 0.2 = 20%. */
+  book: number
+  time: number
+}
+
+/** For the card of a trader. Null for somebody without a program. */
+export function getProgramView(state: GameState, member: StaffMember): ProgramView | null {
+  const engineer = getEngineer(state)
+  const { book, look } = getProgramEffects(state, member)
+  return engineer && book > 1 ? { engineer: engineer.name, book: book - 1, time: 1 - look } : null
 }
 
 export interface RuleCareView {
@@ -70,7 +88,9 @@ export function getRuleCareView(state: GameState, rule: AutomationRule): RuleCar
 export function getEngineerFacts(state: GameState): { label: string; value: string }[] {
   const { tested, kept, outages } = state.engineering
   const machines = getMachineModifiers(state)
+  const helped = Object.keys(state.engineering.programs).length
   return [
+    { label: 'Traders with a program', value: `${helped}` },
     { label: 'Fees of every trade', value: machines ? `${percent((machines.feeMult ?? 1) - 1)}` : 'As usual' },
     { label: 'Cost of clumsy orders', value: machines ? `${percent((machines.clumsyMult ?? 1) - 1)}` : 'As usual' },
     ...(tested > 0 ? [{ label: 'Numbers tried and kept', value: `${tested} and ${kept}` }] : []),

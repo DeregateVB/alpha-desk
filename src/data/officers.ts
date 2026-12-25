@@ -48,7 +48,7 @@ export const OFFICER_ARCHETYPES: readonly StaffArchetype[] = [
     role: 'systemsEngineer',
     name: 'Systems Engineer',
     description:
-      'Runs machines that make every trade cheaper, and looks after your rules: holds back bad orders and tries out other numbers. Takes a seat. One is enough.',
+      'Writes programs for your traders, who then handle more money and are faster. Also makes every trade cheaper and looks after your rules. Takes a seat. One is enough.',
     spriteId: 'staff-systems-engineer',
     primarySkill: 'systems',
   },

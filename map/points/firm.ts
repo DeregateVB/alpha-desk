@@ -133,6 +133,7 @@ export const FIRM_POINTS: readonly MapPoint[] = [
 
   { no: '1.10', topic: 'systemsEngineer', is: 'game', wish: true, feature: 'systemsEngineers', tab: 'staff' },
   { no: '1.10.1', topic: 'engineerTime', is: 'game', wish: true },
+  { no: '1.10.3', topic: 'traderProgram', is: 'game', wish: true, tab: 'staff' },
   { no: '1.10.2', name: 'Machines that trade alone', is: 'idea', text: 'Machines of your own that look for tiny differences in price, next to your traders.' },
 
   {

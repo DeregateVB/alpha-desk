@@ -2,13 +2,14 @@ import { afterEach, expect, test } from 'vitest'
 import { createTestPerson, withStaff } from '../balance/setups'
 import { TICKS_PER_DAY } from '../src/data/config'
 import { addAutomationRule, setRuleFixed, toggleAutomationRule, updateAutomationRule } from '../src/engine/actions'
-import { getSlip } from '../src/engine/desk'
-import { getCareTarget, getMachineGain, getMachineModifiers, getNextNumbers, getOutageChance, getRulePart, getTestDays, MACHINES } from '../src/engine/engineering'
+import { getSlip, getTraderBudget } from '../src/engine/desk'
+import { getCareTarget, getMachineGain, getMachineModifiers, getNextNumbers, getOutageChance, getRulePart, getTestDays, getTraderPart, MACHINES } from '../src/engine/engineering'
 import { runEngineering } from '../src/engine/engineerStage'
 import { getEngineerTimeView, getRuleCareView } from '../src/engine/engineerView'
 import { planRule } from '../src/engine/automation'
 import { getMarket } from '../src/engine/listings'
 import { getModifiers } from '../src/engine/modifiers'
+import { getEffectsOf, getProgramEffects } from '../src/engine/programs'
 import { checkRuleOrder } from '../src/engine/ruleCare'
 import { migrateSave } from '../src/engine/save'
 import { createInitialState } from '../src/engine/state'
@@ -163,12 +164,47 @@ test('a second screen runs two tries, and a blueprint follows the mood of the ma
   expect(inMood('downturn')).toBeGreaterThan(inMood('expansion'))
 })
 
+const T1 = { ...createTestPerson('trader', 60), id: 't1', name: 't1' }
+const settled = (person: StaffMember, days = 6_000): GameState => {
+  let state = setParts(firm(T1, person), { [getTraderPart('t1')]: 2 })
+  for (let i = 0; i < days; i++) state = day(state)
+  return state
+}
+
+test('a program lets a trader handle more and be faster, and careful and bold ones differ', () => {
+  const state = settled(engineer())
+  const { book, look } = getProgramEffects(state, T1)
+  expect(book).toBeGreaterThan(1.2)
+  expect(look).toBeLessThan(0.9)
+  expect(getTraderBudget(state, T1).handles / getTraderBudget(firm(T1), T1).handles).toBeCloseTo(book)
+  const [careful, bold] = [getEffectsOf(engineer(-1), 0.6), getEffectsOf(engineer(1), 0.6)]
+  expect(careful.book).toBeGreaterThan(bold.book)
+  expect(careful.look).toBeGreaterThan(bold.look)
+  expect(getProgramEffects(change(state, { outageUntilTick: 1e9 }), T1)).toEqual({ book: 1, look: 1 })
+  expect(getProgramEffects({ ...state, staff: [T1] }, T1)).toEqual({ book: 1, look: 1 })
+  setSwitchedOff(['feature:systemsEngineers'])
+  expect(getProgramEffects(state, T1)).toEqual({ book: 1, look: 1 })
+})
+
+test('programs forget when the mood of the market changes, but not with a blueprint', () => {
+  const inNewMood = (person: StaffMember) => {
+    const state = settled(person)
+    const moved = day({ ...state, macro: { ...state.macro, regimeId: 'downturn' } })
+    return (moved.engineering.programs.t1 ?? 0) / (state.engineering.programs.t1 ?? 1)
+  }
+  expect(inNewMood(engineer())).toBeLessThan(0.45)
+  expect(inNewMood(holding('blueprint'))).toBeGreaterThan(0.99)
+})
+
 test('a firm with an engineer runs, can be saved, and shows what they do', () => {
   const traders = [40, 60].map((skill, i) => ({ ...createTestPerson('trader', skill), id: `t${i}`, name: `t${i}` }))
   const state = runDays(firm(...traders, engineer(1)), 400)
   expect(findBrokenNumbers(state)).toEqual([])
   const view = getEngineerTimeView(state, state.staff.at(-1)!)
   expect(view?.traders.length).toBeGreaterThan(0)
+  // Traders bring far more than rules, also once they have trades that a rule could close.
+  const parts = state.attention.people.se?.parts ?? {}
+  expect(Object.keys(parts).some((id) => id.startsWith('trader-'))).toBe(true)
   const report = getReportView(state, state.staff.at(-1)!)
   expect(report?.total?.brought).toBeGreaterThan(0)
   const loaded = migrateSave(JSON.parse(JSON.stringify(state)))

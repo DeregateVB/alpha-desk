@@ -130,6 +130,7 @@ export type StaffTaskId =
   | 'openDoors'
   | 'runMachines'
   | 'tuneRules'
+  | 'writePrograms'
   | 'meetWorkers'
   | 'bookTrucks'
   | 'nextLevel'

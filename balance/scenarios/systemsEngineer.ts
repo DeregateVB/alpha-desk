@@ -1,7 +1,10 @@
 import { OFFICE_TIERS } from '../../src/data/offices'
 import { SKILL_TREES } from '../../src/data/skillTrees'
 import { addAutomationRule, toggleAutomationRule } from '../../src/engine/actions'
+import { runEngineering } from '../../src/engine/engineerStage'
 import { catchUp } from '../../src/engine/firmPath'
+import { TICKS_PER_DAY } from '../../src/data/config'
+import { getModifiers } from '../../src/engine/modifiers'
 import type { GameState, StaffMember } from '../../src/types/game'
 import { beats } from '../checks'
 import { engineerSaved, gainPerYear, goodHolds, heldOrders, numbersTried, outages } from '../measures'
@@ -37,45 +40,61 @@ const withRules = (state: GameState): GameState =>
     return unwrap(toggleAutomationRule(added, added.automation.rules.at(-1)?.id ?? ''))
   }, state)
 
-const createVariant = (id: string, label: string, create: () => StaffMember | null, skills = [45, 50, 55, 60], hasRules = true): Variant => ({
+/** Programs take longer to get to know a trader than these games last. So the engineer has been there for a while. */
+const SETTLE_DAYS = 6_000
+function settle(start: GameState): GameState {
+  let state = start
+  for (let day = 1; day <= SETTLE_DAYS; day++) {
+    const next = { ...state, tick: start.tick + day * TICKS_PER_DAY }
+    state = runEngineering(next, 0, getModifiers(next))
+  }
+  const { rules, programs, moodId } = state.engineering
+  return { ...start, attention: { ...state.attention, people: {} }, engineering: { ...start.engineering, rules, programs, moodId } }
+}
+
+const createVariant = (id: string, label: string, create: () => StaffMember | null, skills = [45, 50, 55, 60], money = MONEY): Variant => ({
   id,
   label,
   create: (seed) => {
     const engineer = create()
-    const game = createGame(seed, MONEY)
+    const game = createGame(seed, money)
     const team = skills.map((skill, i): StaffMember => ({
       ...createTestPerson('trader', skill), level: 30, id: `t${i}`, name: `t${i}`, potential: { limit: skill, guessAt: 0 },
     }))
     const tierId = OFFICE_TIERS.at(-1)?.id ?? game.office.tierId
     const state = catchUp(withStaff({ ...game, office: { ...game.office, tierId } }, ...team, ...(engineer ? [engineer] : [])))
-    return hasRules ? withRules(state) : state
+    return engineer ? settle(withRules(state)) : withRules(state)
   },
 })
 
 const none = createVariant('none', 'Nobody', () => null)
-const noRules = createVariant('no-rules', 'Nobody, and no rules', () => null, undefined, false)
 const weak = createVariant('weak', 'Weak engineer', () => createEngineer(0, [], [], 15))
 const usual = createVariant('usual', 'Engineer', () => createEngineer(0))
 const careful = createVariant('careful', 'Careful', () => createEngineer(-1))
 const aggressive = createVariant('aggressive', 'Aggressive', () => createEngineer(1))
 const tinkerer = createVariant('tinkerer', 'Tinkerer', () => createEngineer(0, learnBranch('systems-tinkerer', 'systems-works-at-night'), ['second-screen'], undefined, ['never-satisfied']))
-const architect = createVariant('architect', 'Architect', () => createEngineer(-0.5, learnBranch('systems-architect', 'systems-asks-why'), ['blueprint'], undefined, ['thinks-in-systems']))
-const daredevil = createVariant('daredevil', 'Daredevil', () => createEngineer(1, learnBranch('systems-daredevil', 'systems-red-zone'), ['big-red-switch'], undefined, ['press-the-button']))
-const CLUMSY = [15, 20, 25, 30]
-const clumsyNone = createVariant('clumsy-none', 'Clumsy traders, nobody', () => null, CLUMSY)
-const clumsy = createVariant('clumsy', 'Clumsy traders, engineer', () => createEngineer(0), CLUMSY)
+const createArchitect = () => createEngineer(-0.5, learnBranch('systems-architect', 'systems-asks-why'), ['blueprint'], undefined, ['thinks-in-systems'])
+const architect = createVariant('architect', 'Architect', createArchitect)
+const createDaredevil = () => createEngineer(1, learnBranch('systems-daredevil', 'systems-red-zone'), ['big-red-switch'], undefined, ['press-the-button'])
+const daredevil = createVariant('daredevil', 'Daredevil', createDaredevil)
+const SMALL = 60_000
+const smallNone = createVariant('small-none', 'Small firm, nobody', () => null, undefined, SMALL)
+const small = createVariant('small', 'Small firm, engineer', () => createEngineer(0), undefined, SMALL)
+const smallArchitect = createVariant('small-architect', 'Small firm, architect', createArchitect, undefined, SMALL)
+const smallDaredevil = createVariant('small-daredevil', 'Small firm, daredevil', createDaredevil, undefined, SMALL)
 
 export const systemsEngineer: Scenario = {
   id: 'systems-engineer',
   question: 'Is a systems engineer worth a seat, and do the ways to play one differ?',
-  setup: `Four traders of level 30 in the largest office with $${MONEY.toLocaleString('en-US')}, a stop loss and a rule that takes profit, and an engineer of skill ${ENGINEER_SKILL} at level ${BRANCH_LEVEL}. Nobody draws a wage.`,
-  years: 5,
+  setup: `Four traders of level 30 in the largest office with $${MONEY.toLocaleString('en-US')}, a stop loss and a rule that takes profit, and an engineer of skill ${ENGINEER_SKILL} at level ${BRANCH_LEVEL}. The programs already know the traders. The small firm has $60,000. Nobody draws a wage.`,
+  years: 4,
   games: 9,
-  variants: [none, noRules, weak, usual, careful, aggressive, tinkerer, architect, daredevil, clumsyNone, clumsy],
+  variants: [none, weak, usual, careful, aggressive, tinkerer, architect, daredevil, smallNone, small, smallArchitect, smallDaredevil],
   measures: [gainPerYear, engineerSaved, heldOrders, goodHolds, numbersTried, outages],
   checks: [
     beats(usual, weak, engineerSaved, 0, 'A good engineer saves more than a weak one'),
-    beats(usual, none, gainPerYear, 0, 'A firm with rules earns more with an engineer'),
-    beats(clumsy, clumsyNone, gainPerYear, 0, 'So does one with clumsy traders'),
+    beats(usual, none, gainPerYear, 0, 'A firm with idle money earns more with an engineer'),
+    beats(architect, usual, gainPerYear, 0, 'An architect earns more than an engineer without perks'),
+    beats(smallDaredevil, smallArchitect, gainPerYear, 0, 'Without idle money a daredevil earns more than an architect'),
   ],
 }

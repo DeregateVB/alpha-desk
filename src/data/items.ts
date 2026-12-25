@@ -255,7 +255,7 @@ export const PERSONAL_ITEMS: readonly PersonalItem[] = [
     roles: ['systemsEngineer'],
     feat: 'level',
     goal: 8,
-    modifiers: { machineMult: 0.95 },
+    modifiers: { testMult: 1.2, machineMult: 0.95 },
     ability: 'secondScreen',
   },
   {

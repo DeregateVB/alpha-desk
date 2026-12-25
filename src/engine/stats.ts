@@ -40,6 +40,7 @@ import { getMomentChance, MOMENT_IDS } from './moments'
 import { getLookDays } from './looks'
 import { getLearnedView, type LearnedView } from './mistakes'
 import { getProofView, type ProofView } from './proof'
+import { getEffectsOf } from './programs'
 import { getNature, getPersonModifiers, getSalary } from './person'
 import { getSelfKnowledge } from './opinions'
 import { getAssetLimit, getStopDays } from './riskOffice'
@@ -433,6 +434,24 @@ const STATS: readonly Stat[] = [
     has: does('meetPeople'),
     read: (scene) => getTalkDays(getSkillAtWork(scene), getPersonModifiers(scene.person).insightMult),
     says: () => 'One talk tells as much about a person as working with them for this long.',
+  },
+  {
+    id: 'programBook',
+    label: 'More money for a trader, with two parts of their time',
+    group: 'work',
+    unit: 'share',
+    has: does('writePrograms'),
+    read: ({ person }) => getEffectsOf(person, getCareTarget(person, 2)).book - 1,
+    says: () => 'Once the program knows the trader.',
+  },
+  {
+    id: 'programSpeed',
+    label: 'Less time per trade, with two parts of their time',
+    group: 'work',
+    unit: 'share',
+    has: does('writePrograms'),
+    read: ({ person }) => 1 - getEffectsOf(person, getCareTarget(person, 2)).look,
+    says: () => 'Once the program knows the trader.',
   },
   {
     id: 'machineGain',

@@ -1,0 +1,46 @@
+import { PROGRAM_BOLD, PROGRAM_BOOK, PROGRAM_MOST_SPEED, PROGRAM_SPEED } from '../data/config'
+import type { GameState, StaffMember } from '../types/game'
+import { FIRM_ID } from './accounts'
+import { getEngineer, isDown } from './engineering'
+import { getNature, getPersonModifiers } from './person'
+import { getEffectiveness, isWorking } from './staffMember'
+
+/**
+ * Programs that a systems engineer writes for single traders. They collect the numbers and
+ * split large orders, so the trader has their hands free. What to buy is still up to the
+ * trader, so a program is only worth as much as whoever uses it:
+ *
+ *   book   they handle more money well. Careful engineers get the most out of this
+ *   look   they study a trade in less time. Bold ones get the most out of this
+ */
+
+type ProgramState = Pick<GameState, 'engineering' | 'staff' | 'tick'>
+
+export interface ProgramEffects {
+  book: number
+  look: number
+}
+
+const NOTHING: ProgramEffects = { book: 1, look: 1 }
+
+/** How much of the work of a trader their program knows. 0 to 1. */
+export const getProgram = ({ engineering }: Pick<GameState, 'engineering'>, traderId: string): number =>
+  Object.hasOwn(engineering.programs, traderId) ? (engineering.programs[traderId] ?? 0) : 0
+
+/** What a program by this engineer does once it knows so much of the work. */
+export function getEffectsOf(engineer: StaffMember, known: number): ProgramEffects {
+  const quality = known * getEffectiveness(engineer)
+  const bold = getNature(engineer).bold ?? 0
+  const speed = PROGRAM_SPEED * quality * getPersonModifiers(engineer).machineMult * (1 + PROGRAM_BOLD * bold)
+  return { book: 1 + PROGRAM_BOOK * quality * (1 - PROGRAM_BOLD * bold), look: 1 - Math.min(PROGRAM_MOST_SPEED, speed) }
+}
+
+/** What a trader of the firm has from their program now. */
+export function getProgramEffects(state: ProgramState, trader: Pick<StaffMember, 'id' | 'accountId'>): ProgramEffects {
+  const known = getProgram(state, trader.id)
+  if (known <= 0 || trader.accountId !== FIRM_ID || isDown(state)) return NOTHING
+  const engineer = getEngineer(state)
+  if (!engineer) return NOTHING
+  // Programs run on without them, but only as well as before if somebody is there.
+  return getEffectsOf(engineer, isWorking(engineer) ? known : known / 2)
+}

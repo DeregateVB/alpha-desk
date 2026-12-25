@@ -65,9 +65,9 @@ export const STAFF_TYPES: Readonly<Record<string, StaffType> & Record<StaffRole,
   systemsEngineer: {
     name: 'Systems engineer',
     place: 'office',
-    better: 'Firms with many trades, clumsy traders or many rules of the house.',
-    worse: 'Small firms with a few strong traders and no rules.',
-    tasks: ['runMachines', 'tuneRules'],
+    better: 'Firms with more money than their traders handle, and a few very good traders.',
+    worse: 'Small firms, where traders already handle all the money.',
+    tasks: ['writePrograms', 'runMachines', 'tuneRules'],
   },
   dealmaker: {
     name: 'Dealmaker',
@@ -223,6 +223,12 @@ export const STAFF_TASKS: Readonly<Record<StaffTaskId, StaffTask>> = {
     name: 'Coach traders',
     description: 'Whoever gets their attention learns faster.',
     feeds: 'levels',
+    isSpecial: true,
+  },
+  writePrograms: {
+    name: 'Write programs for traders',
+    description: 'A trader with a program handles more money and studies a trade in less time.',
+    feeds: 'money traders handle and time per trade',
     isSpecial: true,
   },
   runMachines: {

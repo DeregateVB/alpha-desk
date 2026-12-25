@@ -8,7 +8,11 @@ import {
   MAX_SKILL,
   OUTAGE_CARE,
   OUTAGE_DAYS,
+  PROGRAM_DAYS,
+  PROGRAM_MOOD,
+  PROGRAM_WORTH,
   RULE_WORTH,
+  SPEED_GAIN,
   TEST_BUGS,
   TICKS_PER_DAY,
   TURNOVER,
@@ -37,16 +41,19 @@ import {
   getTestDays,
   getTestPause,
   getTestRoom,
+  getTraderPart,
   isDown,
   MACHINES,
 } from './engineering'
-import { reviewParts, type Candidate, type Parts } from './helping'
+import { countParts, reviewParts, type Candidate, type Parts } from './helping'
+import { getHandledMoney } from './handledMoney'
 import { getHouseRoom } from './houseMoney'
 import { record } from './journal'
 import { getMarket } from './listings'
 import { getRegime } from './macro'
 import { rollMoment } from './moments'
-import { getNature } from './person'
+import { getNature, getPersonModifiers } from './person'
+import { getEffectsOf } from './programs'
 import { getInvestable } from './reserve'
 import { nextUniform } from './rng'
 import { compareTries, findTry } from './ruleResults'
@@ -55,12 +62,12 @@ import { canDo } from './staffTasks'
 import { noteMoney } from './staffReports'
 
 /**
- * A systems engineer keeps the machines running, writes the programs behind the rules, tries
+ * A systems engineer keeps the machines running, writes the programs for traders and the programs behind the rules, tries
  * out other numbers and thinks about their time. Each of these steps can change alone.
  */
 
 /** Why something got the last part of the time. */
-export const ENGINEER_REASONS: Readonly<Record<string, string>> = { worth: 'Hopes to save the most here' }
+export const ENGINEER_REASONS: Readonly<Record<string, string>> = { worth: 'Brings the most here', stars: 'The best get the most', even: 'Everyone gets a turn' }
 
 const change = (state: GameState, edit: Partial<EngineeringState>): GameState => ({ ...state, engineering: { ...state.engineering, ...edit } })
 
@@ -217,16 +224,20 @@ function countSavings(state: GameState, engineer: StaffMember, mods: GameModifie
   return saved === 0 ? state : noteMoney(state, engineer.id, saved)
 }
 
+const keep = (programs: EngineeringState['programs'], share: number): EngineeringState['programs'] =>
+  Object.fromEntries(Object.entries(programs).map(([id, known]) => [id, known * share]))
+
 function runMachines(state: GameState, engineer: StaffMember): GameState {
   if (isDown(state) || !isWorking(engineer)) return state
   const { state: next, luck } = roll(state)
-  if (luck >= getOutageChance(engineer, getEngineerParts(state, engineer)[MACHINES]?.units ?? 0)) return next
-  const { rules, outages } = next.engineering
+  if (luck >= getOutageChance(engineer, countParts(getEngineerParts(state, engineer)))) return next
+  const { rules, programs, outages } = next.engineering
   const isStopped = hasAbility(engineer, 'redSwitch')
   const down = change(next, {
     outageUntilTick: state.tick + OUTAGE_DAYS * TICKS_PER_DAY,
     outages: outages + 1,
     rules: isStopped ? rules : Object.fromEntries(Object.entries(rules).map(([id, care]) => [id, { ...care, care: care.care * OUTAGE_CARE }])),
+    programs: isStopped ? programs : keep(programs, OUTAGE_CARE),
   })
   const label = isStopped ? `${engineer.name} stopped the machines and all rules before anything went wrong` : `The machines of ${engineer.name} broke down, and every order costs more for a while`
   return record(down, { kind: 'machinesDown', subjectId: engineer.id, label })
@@ -242,6 +253,28 @@ function writePrograms(state: GameState, engineer: StaffMember | undefined): Gam
     return [id, { ...care, care: care.care + (target - care.care) * (isBetter ? CARE_STEP : CARE_STEP / CARE_FORGET) }]
   })
   return change(state, { rules: Object.fromEntries(rules) })
+}
+
+const isTraderOfFirm = (member: StaffMember): boolean => canDo(member, 'trade') && member.accountId === FIRM_ID
+
+/** Programs for traders. They take longer than those for rules, because people are harder to understand. */
+function writeForTraders(state: GameState, engineer: StaffMember | undefined): GameState {
+  const { engineering } = state
+  const moodId = getRegime(state).id
+  const isNewMood = engineering.moodId !== null && engineering.moodId !== moodId
+  const before = isNewMood && !(engineer && hasAbility(engineer, 'blueprint')) ? keep(engineering.programs, PROGRAM_MOOD) : engineering.programs
+  const parts = engineer ? getEngineerParts(state, engineer) : {}
+  const step = engineer ? Math.min(1, getPersonModifiers(engineer).testMult / PROGRAM_DAYS) : 0
+  const programs = state.staff.flatMap((trader): [string, number][] => {
+    if (!canDo(trader, 'trade')) return []
+    const known = Object.hasOwn(before, trader.id) ? (before[trader.id] ?? 0) : 0
+    const target = engineer && isTraderOfFirm(trader) ? getCareTarget(engineer, parts[getTraderPart(trader.id)]?.units ?? 0) : 0
+    const isBetter = target > known
+    if (isBetter && !(engineer && isWorking(engineer))) return [[trader.id, known]]
+    const next = known + (target - known) * (isBetter ? step : 1 / (PROGRAM_DAYS * CARE_FORGET))
+    return isBetter || next > 0.001 ? [[trader.id, next]] : []
+  })
+  return change(state, { programs: Object.fromEntries(programs), moodId })
 }
 
 // Their time ----------------------------------------------------------------------------
@@ -271,10 +304,24 @@ function getMachineWorth(state: GameState): number {
   }, 0)
 }
 
+/** What a perfect program would bring with a trader in a market year, by what it would do for them. */
+function getTraderWorth(state: GameState, engineer: StaffMember, trader: StaffMember, idle: number): number {
+  const { book, look } = getEffectsOf(engineer, 1)
+  const handles = getHandledMoney(trader)
+  const invested = state.desk.positions.reduce((sum, { traderId, costBasis }) => (traderId === trader.id ? sum + costBasis : sum), 0)
+  // More room is worth nothing without money for it.
+  return PROGRAM_WORTH * getEffectiveness(trader) * (Math.min(idle, (book - 1) * handles) + SPEED_GAIN * (1 - look) * invested)
+}
+
 function review(state: GameState, engineer: StaffMember, before: AttentionPlan | undefined): GameState {
   const rules = state.automation.rules.filter((rule) => rule.enabled && canCheck(rule))
   const reaches = new Map(rules.map((rule) => [rule.id, getReach(state, rule)]))
   const machines = getMachineWorth(state)
+  const account = getAccount(state, FIRM_ID)
+  const idle = account ? getInvestable(state, account).cash : 0
+  const traders = state.staff
+    .filter((member) => isTraderOfFirm(member) && isWorking(member))
+    .map((trader) => ({ id: getTraderPart(trader.id), quality: getEffectiveness(trader), worth: getTraderWorth(state, engineer, trader, idle) }))
   const getCandidates = (parts: Parts, known: string | null): Candidate[] => {
     const units = (id: string) => parts[id]?.units ?? 0
     return [
@@ -287,6 +334,11 @@ function review(state: GameState, engineer: StaffMember, before: AttentionPlan |
         isKnown: true,
         leans: {},
       },
+      ...traders.map(({ id, quality, worth }): Candidate => {
+        const helped = units(id)
+        const value = worth * (getCareTarget(engineer, helped + 1) - getCareTarget(engineer, helped))
+        return { id, value, quality, helped, isKnown: known === id }
+      }),
       ...rules.map(({ id }): Candidate => {
         const part = getRulePart(id)
         const helped = units(part)
@@ -295,7 +347,7 @@ function review(state: GameState, engineer: StaffMember, before: AttentionPlan |
       }),
     ]
   }
-  const here = new Set([MACHINES, ...rules.map(({ id }) => getRulePart(id))])
+  const here = new Set([MACHINES, ...traders.map(({ id }) => id), ...rules.map(({ id }) => getRulePart(id))])
   const { rngState, parts } = reviewParts(
     state.attention.rngState,
     Object.fromEntries(Object.entries(before?.parts ?? {}).filter(([id]) => here.has(id))),
@@ -313,8 +365,9 @@ function review(state: GameState, engineer: StaffMember, before: AttentionPlan |
 export function runEngineering(state: GameState, _dt: number, mods: GameModifiers): GameState {
   if (state.tick % TICKS_PER_DAY !== 0) return state
   const engineer = getEngineer(state)
-  if (!engineer && Object.keys(state.engineering.rules).length === 0) return state
-  let next = writePrograms(followRules(state, engineer), engineer)
+  const { rules, programs } = state.engineering
+  if (!engineer && Object.keys(rules).length === 0 && Object.keys(programs).length === 0) return state
+  let next = writeForTraders(writePrograms(followRules(state, engineer), engineer), engineer)
   if (!engineer) return next
   next = runMachines(countSavings(next, engineer, mods), engineer)
   if (!isWorking(engineer)) return next

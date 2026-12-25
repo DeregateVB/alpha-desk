@@ -14,6 +14,7 @@ import { hasAbility } from './abilities'
 import { readCurve } from './decision'
 import { getAssetLabel } from './listings'
 import { getPersonModifiers } from './person'
+import { getProgramEffects } from './programs'
 import { hashText, nextUniform } from './rng'
 
 /**
@@ -43,7 +44,7 @@ export function startLook(
   skill: number,
 ): GameState {
   const luck = nextUniform(state.rngState)
-  const usual = subject ? getLookDays(trader, skill) : LOOK_AGAIN_DAYS
+  const usual = subject ? getLookDays(trader, skill) * getProgramEffects(state, trader).look : LOOK_AGAIN_DAYS
   const hurry = FIRST_LOOK_SHARE + (1 - FIRST_LOOK_SHARE) * Math.min(1, investedShare)
   const days = usual * hurry * (1 + LOOK_SPREAD * (2 * luck.value - 1))
   const look = { subject, untilTick: state.tick + Math.max(1, Math.round(days)) * TICKS_PER_DAY }

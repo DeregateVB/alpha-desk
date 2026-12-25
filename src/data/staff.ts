@@ -74,7 +74,7 @@ export const SKILL_NOTES: Readonly<Record<StaffSkill, string>> = {
   judgment: 'Sees what people do not say, and is wrong about them less often.',
   leadership: 'Gets more out of traders: they handle more money and learn faster.',
   negotiation: 'Finds sellers and gets a better price from them.',
-  systems: 'Builds machines that place orders, and programs behind your rules.',
+  systems: 'Builds machines that place orders, and programs for traders and rules.',
   charm: 'Gets clients to come, to pay more and to be patient.',
 }
 

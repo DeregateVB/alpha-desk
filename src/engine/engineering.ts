@@ -25,9 +25,10 @@ import { isFeatureOn } from './switches'
 
 /**
  * What a systems engineer does. They have a few parts of time, more with their level, and
- * two kinds of work:
+ * three kinds of work:
  *
  * - The machines that place orders. They make every trade cheaper, clumsy ones most of all.
+ * - A program for a single trader, who then handles more and is faster (`programs.ts`).
  * - The programs behind each rule of the house. A program that knows its rule looks at an
  *   order before it goes out (`ruleCare.ts`), and the engineer tries out other numbers.
  *
@@ -38,12 +39,16 @@ import { isFeatureOn } from './switches'
 export const MACHINES = 'machines'
 const RULE_PART = 'program-'
 export const getRulePart = (ruleId: string): string => `${RULE_PART}${ruleId}`
-export const isEngineerPart = (id: string): boolean => id === MACHINES || id.startsWith(RULE_PART)
+const TRADER_PART = 'trader-'
+export const getTraderPart = (traderId: string): string => `${TRADER_PART}${traderId}`
+export const isEngineerPart = (id: string): boolean => id === MACHINES || id.startsWith(RULE_PART) || id.startsWith(TRADER_PART)
 
 export const createEngineering = (seed: number): EngineeringState => ({
   // Mixed, so that engineers never change the luck of the market.
   rngState: (seed ^ 0x2f19c6d7) >>> 0,
   rules: {},
+  programs: {},
+  moodId: null,
   tests: [],
   held: [],
   nextTestTick: 0,
@@ -97,13 +102,13 @@ export function getMachineModifiers(state: Pick<GameState, 'engineering' | 'tick
   return { feeMult: 1 - MACHINE_FEES * now, slippageMult: 1 - MACHINE_FEES * now, clumsyMult: 1 - MACHINE_ORDERS * now }
 }
 
-/** How likely the machines break down within one market day. Never for somebody who is careful. */
+/** How likely everything they built breaks down within one market day. Never for somebody who is careful. */
 export const getOutageChance = (engineer: StaffMember, units: number): number =>
   units > 0 ? (Math.max(0, getBold(engineer)) * (1.5 - getEffectiveness(engineer))) / OUTAGE_EVERY_DAYS : 0
 
 // Rules ---------------------------------------------------------------------------------
 
-/** How well a program gets to know its rule in the end, with so many parts of their time. 0 to 1. */
+/** How well a program gets to know its rule or its trader in the end, with so many parts of their time. 0 to 1. */
 export function getCareTarget(engineer: StaffMember, units: number): number {
   const time = units * getPersonModifiers(engineer).careMult * (1 - 0.25 * getBold(engineer))
   return time / (time + 1)

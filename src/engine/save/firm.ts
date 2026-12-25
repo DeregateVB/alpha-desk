@@ -137,8 +137,11 @@ export function hydrateEngineering(raw: unknown, tick: number, fresh: Engineerin
     if (typeof ruleId !== 'string' || typeof assetId !== 'string') return []
     return [{ ruleId, assetId, traderId: typeof traderId === 'string' ? traderId : null, untilTick: toNumber(entry.untilTick, tick, 0) }]
   })
+  const programs = Object.entries(toRecord(saved.programs)).map(([id, known]): [string, number] => [id, toShare(known, 0)])
   return {
     rngState: toNumber(saved.rngState, fresh.rngState) >>> 0,
+    programs: Object.fromEntries(programs),
+    moodId: typeof saved.moodId === 'string' ? saved.moodId : null,
     rules: Object.fromEntries(rules),
     tests,
     held,

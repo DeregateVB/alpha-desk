@@ -69,7 +69,7 @@ const HIT_LABELS = [
   { task: 'backTraders', label: 'Trades where their split paid off', result: 'Result of the split' },
   { task: 'limitRisk', label: 'Trades they stopped that would have lost money', result: 'Result of stopping trades' },
   { task: 'makeDeals', label: 'Deals that made money', result: 'Closed and open deals' },
-  { task: 'tuneRules', label: 'Orders they held back that would have lost money', result: 'Cheaper trades and orders held back' },
+  { task: 'tuneRules', label: 'Orders they held back that would have lost money', result: 'More money at work, cheaper trades and orders held back' },
   { task: 'findClients', label: 'Clients who paid', result: 'Pay of clients, less the wages of your traders meanwhile' },
 ] as const
 

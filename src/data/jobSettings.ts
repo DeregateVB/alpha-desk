@@ -97,12 +97,12 @@ export const JOB_SETTINGS: readonly JobSetting[] = [
     name: 'Changes',
     more: {
       name: 'Aggressive',
-      description: 'Runs the machines at their limit and tries large steps for a short time. Trades cost less, until the machines break down.',
+      description: 'Programs that make traders faster, machines at their limit and large steps. All of it stands still when the machines break down.',
       leanings: { bold: 1 },
     },
     less: {
       name: 'Careful',
-      description: 'Small steps, tried for longer, and programs that know their rule better. Trades cost a little more, but nothing ever breaks.',
+      description: 'Programs that let traders handle more money, and small steps, tried for longer. Trades cost a little more, but nothing ever breaks.',
       leanings: { bold: -1 },
     },
   },

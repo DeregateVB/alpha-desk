@@ -70,11 +70,11 @@ export const ABILITIES: Readonly<Record<AbilityId, { name: string; description: 
   },
   blueprint: {
     name: 'Blueprint',
-    description: 'Rules have a number for each mood of the market: further away when prices jump more, closer when they are calm.',
+    description: 'Rules have a number for each mood of the market: further away when prices jump more, closer when they are calm. Programs for traders forget nothing when the mood changes.',
   },
   redSwitch: {
     name: 'Big red switch',
-    description: 'When the machines break down, they and all rules stop at once. Nothing costs extra and nothing is forgotten, but no rule helps either.',
+    description: 'When the machines break down, they and all rules stop at once. Nothing costs extra and nothing is forgotten, but no rule or program helps either.',
   },
   luckyCoin: {
     name: 'Lucky coin',

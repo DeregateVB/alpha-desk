@@ -38,6 +38,10 @@ export interface EngineeringState {
   rngState: number
   /** By id of the rule. */
   rules: Record<string, RuleCare>
+  /** By id of the trader: how much of their work the program for them knows. 0 to 1. */
+  programs: Record<string, number>
+  /** The mood of the market that the programs were written for. */
+  moodId: string | null
   tests: RuleTest[]
   held: HeldOrder[]
   /** No new test before that. */
