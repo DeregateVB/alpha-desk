@@ -54,6 +54,7 @@ export const DISPLAY_POINTS: readonly MapPoint[] = [
     { name: 'One branch too strong', text: 'One branch of the analyst and one of the technology officer win every test.' },
   ] },
   { no: '5.4.8', name: 'Fast in very long games', is: 'planned', text: 'Speed, memory and the size of a save after months of play, also on weak computers.' },
+  { no: '5.4.9', name: 'Firms to test with', is: 'game', wish: true, text: 'Ready-made trading firms after 5, 15, 50, 100 and 200 hours, and a check that plays them and tells what is strange.' },
 
   { no: '5.5', topic: 'stacking', is: 'game', wish: true },
 ]

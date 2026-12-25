@@ -1,6 +1,7 @@
 import { createEventsState } from '../src/engine/events'
 import { INDUSTRIES_BY_ID } from '../src/data/industries'
 import { ROLES } from '../src/data/roles'
+import { OFFICE_TIERS } from '../src/data/offices'
 import { STAFF_CANDIDATES } from '../src/data/staff'
 import { setAccount } from '../src/engine/accounts'
 import { foundCompany, setDepartmentBudget, type ActionResult } from '../src/engine/actions'
@@ -20,6 +21,10 @@ const LINES_IN_USE = 0.93
 
 /** From this level on, someone has the points for a whole branch with its mastery. */
 export const BRANCH_LEVEL = 20
+
+/** The largest office before the huge buildings, whose rent would ruin a firm that is only rich. */
+export const LARGE_OFFICE =
+  OFFICE_TIERS.find(({ id }) => id === 'institutional-trading-floor') ?? OFFICE_TIERS[0]
 
 /** For steps that must work. A scenario that cannot be set up should fail loudly. */
 export function unwrap(result: ActionResult): GameState {

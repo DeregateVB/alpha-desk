@@ -6,10 +6,25 @@ import type { Check, Finding, Measure, Variant, Verdict } from './types'
 /** How many standard errors a result must be away from a limit to count. */
 const CERTAINTY = 2
 
-function judge(values: readonly number[], min: number, max: number): Verdict {
+/** Looking again after every few games finds something by chance more often, so stopping early needs more. */
+const SURE = 2.6
+
+/** What a few games need for the same certainty as many (Cornish-Fisher). */
+const forFew = (z: number, count: number): number => {
+  const freedom = count - 1
+  return freedom < 1 ? Infinity : z + (z ** 3 + z) / (4 * freedom) + (5 * z ** 5 + 16 * z ** 3 + 3 * z) / (96 * freedom ** 2)
+}
+
+/** The verdict, and whether more games could still change it. */
+const judge = (values: readonly number[], min: number, max: number): Pick<Finding, 'verdict' | 'isSure'> => ({
+  verdict: getVerdict(values, min, max, CERTAINTY),
+  isSure: getVerdict(values, min, max, forFew(SURE, values.length)) !== 'unclear',
+})
+
+function getVerdict(values: readonly number[], min: number, max: number, certainty: number): Verdict {
   if (values.length === 0) return 'unclear'
   const average = mean(values)
-  const margin = CERTAINTY * standardError(values)
+  const margin = certainty * standardError(values)
   if (average - margin >= min && average + margin <= max) return 'ok'
   return average + margin < min || average - margin > max ? 'problem' : 'unclear'
 }
@@ -28,7 +43,7 @@ export const beats =
       return isNumber(value) && isNumber(against) ? [value - against] : []
     })
     return {
-      verdict: judge(gaps, gap, Infinity),
+      ...judge(gaps, gap, Infinity),
       text: `${claim}: ahead by ${describe(gaps, measure)}, should be at least ${measure.format(gap)}.`,
     }
   }
@@ -43,7 +58,7 @@ export const staysWithin =
       Number.isFinite(max) ? `at most ${measure.format(max)}` : '',
     ].filter(Boolean)
     return {
-      verdict: judge(values, min, max),
+      ...judge(values, min, max),
       text: `${claim}: ${describe(values, measure)}, should be ${limits.join(' and ')}.`,
     }
   }
@@ -57,7 +72,7 @@ export const isHigher =
       const against = other[i]
       return isNumber(value) && isNumber(against) ? [value - against] : []
     })
-    return { verdict: judge(gaps, 0, Infinity), text: `${claim}: ahead by ${describe(gaps, measure)}.` }
+    return { ...judge(gaps, 0, Infinity), text: `${claim}: ahead by ${describe(gaps, measure)}.` }
   }
 
 /** A goal must be reached in at least this share of the games. */

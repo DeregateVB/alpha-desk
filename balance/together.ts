@@ -1,4 +1,3 @@
-import { OFFICE_TIERS } from '../src/data/offices'
 import { ROLES } from '../src/data/roles'
 import { FEATURES, SWITCHED_OFF } from '../src/data/features'
 import { foundCompany } from '../src/engine/actions'
@@ -6,8 +5,10 @@ import { catchUp } from '../src/engine/firmPath'
 import type { GameState, StaffMember, StaffRole } from '../src/types/game'
 import { daysInDebt, factoryProfit, worstFall, worth } from './measures'
 import { runEverything } from './scenarios/strategies'
-import { createGame, createTestPerson, unwrap, withStaff } from './setups'
+import { createGame, createTestPerson, LARGE_OFFICE, unwrap, withStaff } from './setups'
 import { isNumber, mean } from './statistics'
+import { createAt } from './stations'
+import { getTestPlayer } from './testPlayers'
 import type { JobResult, Measure, Scenario, Variant } from './types'
 
 /**
@@ -17,6 +18,7 @@ import type { JobResult, Measure, Scenario, Variant } from './types'
  */
 
 const PREFIX = 'together:'
+const AT = '@'
 /** With so few, every mix is played, which also shows how two of them work on each other. */
 const ALL_MIXES_UP_TO = 4
 export const MOST_TOGETHER = 15
@@ -57,28 +59,36 @@ function create(seed: number): GameState {
     }),
   )
   const game = createGame(seed, CASH)
-  const tierId = OFFICE_TIERS.at(-1)?.id ?? game.office.tierId
+  const tierId = LARGE_OFFICE.id
   const firm = catchUp(withStaff({ ...game, office: { ...game.office, tierId } }, ...people))
   return unwrap(foundCompany(firm, 'car-parts', 'Brightline'))
 }
 
-export const getTogetherId = (keys: readonly string[]): string => PREFIX + keys.join(',')
+/** `at` is the hours of a station. Without it, a rich firm made up for the test. */
+export const getTogetherId = (keys: readonly string[], at?: number): string => PREFIX + keys.join(',') + (at ? AT + at : '')
+
+function readId(id: string): { keys: string[]; hours: number | null } {
+  const [keys = '', hours] = id.slice(PREFIX.length).split(AT)
+  return { keys: keys.split(','), hours: hours ? Number(hours) : null }
+}
 
 /** The scenario of an id from `getTogetherId`, so that a worker can build it again. */
 export function readTogether(id: string): Scenario | undefined {
   if (!id.startsWith(PREFIX)) return undefined
-  const keys = id.slice(PREFIX.length).split(',')
+  const { keys, hours } = readId(id)
   return {
     id,
     question: 'What does each of these bring?',
-    setup: 'A rich firm with somebody in every job and a company of its own, played by somebody who uses everything.',
+    setup: hours
+      ? `The trading firm after ${hours} hours, played by the min-maxer.`
+      : 'A rich firm with somebody in every job and a company of its own, played by somebody who uses everything.',
     years: 2,
     games: 4,
     variants: planMixes(keys.length).map((mix, i): Variant => ({
       id: `${i}`,
       label: `Mix ${i}`,
-      create,
-      player: runEverything,
+      create: hours ? createAt(hours) : create,
+      player: hours ? getTestPlayer('min-maxer').play : runEverything,
       off: keys.filter((_, key) => !mix[key]),
     })),
     measures: [worth, worstFall, daysInDebt, factoryProfit],
@@ -150,7 +160,7 @@ const getName = (key: string): string => {
 }
 
 export function formatTogether(scenario: Scenario, results: readonly JobResult[], games: number, years: number): string {
-  const keys = scenario.id.slice(PREFIX.length).split(',')
+  const { keys } = readId(scenario.id)
   const mixes = planMixes(keys.length)
   const { measures } = scenario
   const row = (cells: readonly string[]) => `| ${cells.join(' | ')} |`

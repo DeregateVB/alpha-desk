@@ -1,14 +1,13 @@
-import { OFFICE_TIERS } from '../../src/data/offices'
 import { STAFF_CANDIDATES } from '../../src/data/staff'
 import { createStaffMember } from '../../src/engine/staffMember'
 import type { StaffMember } from '../../src/types/game'
 import { beats } from '../checks'
 import { gainPerYear, seatLessons, seatResearch } from '../measures'
-import { createGame, pickTeam, withStaff } from '../setups'
+import { createGame, LARGE_OFFICE, pickTeam, withStaff } from '../setups'
 import type { Scenario, Variant } from '../types'
 
 const managers = STAFF_CANDIDATES.filter(({ role }) => role === 'officeManager')
-const tier = OFFICE_TIERS.at(-1) ?? OFFICE_TIERS[0]
+const tier = LARGE_OFFICE
 
 /** Half of the team has been there for a while, so there is something to learn. */
 const withLevels = (member: StaffMember, index: number): StaffMember => ({ ...member, level: index % 2 === 0 ? 20 : 1 })

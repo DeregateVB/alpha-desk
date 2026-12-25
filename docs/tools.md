@@ -19,7 +19,20 @@ Balance tool, changelog, map and the desktop app.
 - **One question only.** A file in `balance/scratch/` with `export const scenario: Scenario` works like any other scenario. Git ignores the folder. Use it instead of a script of your own.
 - `src/` never imports from `balance/`. Only `run.js` knows Node. To compare two saved reports by machine, add an output format next to `formatReport`.
 
-**Journeys.** `--journey firm`, `--journey gear` or an industry leaves out what takes long to compute, so many hours are played within a minute.
+**Firms along the way.** `balance/stations/` holds trading firms after 5, 15, 50, 100 and 200 hours, two for each, grown by the min-maxer. Start a test where the feature matters instead of making up a firm:
+
+- In a scenario or a file in `balance/scratch/`: `create: createAt(50)`.
+- For switches: `--together clients,courses --at 50`. Run it for the hours in which the player should feel the feature.
+- `npm run balance -- first-200-hours` plays on from all of them and shows how they do and whether something new comes up.
+- `testPlayers.ts` has three players: careless, relaxed and min-maxer. The health check uses all of them, because each gets the firm into other situations. `--journey players --hours 200` shows in two minutes how far each gets, as far as hiring, courses, gear and offices decide it. Minutes from a station cannot compare them, because courses and gear cost now and pay later.
+- They are normal saves, so they load in every later version, and `npm run fingerprint` plays them too. Make them again with `npm run balance -- --stations` after a change of how fast a firm grows, or when a new system should have been there for a while. The first 5 hours are really played. Later ones grow the fast way of `--journey firm`, live in an older world for a while, and end with half an hour of real play. Their people, levels and offices fit real games, and their money is rough.
+- They have no company of the player. A station for it would be another start and player in `stations.ts`.
+
+**Health check.** `npm run balance -- --health` plays all of them with all three players and prints only what is strange, such as an industry that dies out, traders who all own the same stock, a long time with nothing new, or a save that changes when it is loaded. Run it once before the merge of anything that changes the market, the desk or people. A new thing to look for is one entry in `HEALTH_CHECKS`.
+
+**It stops when the answer is certain.** A scenario looks after every 4 games per variant and plays on only for the variants of checks that more games could still change. So a report can say "4 to 24 games". `--games` turns that off. Looking several times finds something by chance more often, so stopping needs more certainty than a verdict (`SURE` in `checks.ts`). A check of your own joins by setting `isSure`.
+
+**Journeys.** `--journey firm`, `--journey players`, `--journey gear` or an industry leaves out what takes long to compute, so many hours are played within a minute.
 
 **The world alone.** `balance/world.ts` plays only the stages of the companies, one step per market day. An hour of play takes about half a minute, so it answers questions about very old worlds. `playLateStart` founds a company in such a world and shows how it does. A new stage of companies needs its line there.
 

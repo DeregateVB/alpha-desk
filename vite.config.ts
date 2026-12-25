@@ -6,6 +6,8 @@ import { LongestFirst } from './tests/sequencer.ts'
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
+  // The firms in `balance/stations/`, for tests. The game itself never imports them.
+  assetsInclude: ['**/*.gz'],
   define: { __BUILD_INFO__: JSON.stringify(readBuildInfo()) },
   // The map of the game is a page of its own, so every merge puts the newest one online.
   build: { rolldownOptions: { input: ['index.html', 'map.html'] } },

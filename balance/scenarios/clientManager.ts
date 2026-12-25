@@ -1,11 +1,10 @@
-import { OFFICE_TIERS } from '../../src/data/offices'
 import { SKILL_TREES } from '../../src/data/skillTrees'
 import { catchUp } from '../../src/engine/firmPath'
 import type { StaffMember } from '../../src/types/game'
 import { beats } from '../checks'
 import { clientsEarned, clientsHappy, clientsServed, gainPerYear } from '../measures'
 import { serveClients } from '../players'
-import { BRANCH_LEVEL, createGame, createTestPerson, withStaff } from '../setups'
+import { BRANCH_LEVEL, createGame, createTestPerson, LARGE_OFFICE, withStaff } from '../setups'
 import type { Player, Scenario, Variant } from '../types'
 
 const MANAGER_SKILL = 60
@@ -41,7 +40,7 @@ const createVariant = (id: string, label: string, create: () => StaffMember | nu
       const mandate = { ...trader.mandate, serves: skill >= SERVE_FROM }
       return { ...trader, level: TRADER_LEVEL, id: `t${i}`, name: `t${i}`, mandate, potential: { limit: skill, guessAt: 0 } }
     })
-    const tierId = OFFICE_TIERS.at(-1)?.id ?? game.office.tierId
+    const tierId = LARGE_OFFICE.id
     return catchUp(withStaff({ ...game, office: { ...game.office, tierId } }, ...team, ...(manager ? [manager] : [])))
   },
   player,
