@@ -1,43 +1,16 @@
-import { useId, useState, type ReactNode } from 'react'
-import { acceptClient, endClientJob } from '../engine/actions'
-import {
-  getClientsView,
-  type ClientJobView,
-  type ClientOfferView,
-  type ClientsView,
-} from '../engine/clientsView'
+import { getClientsView } from '../engine/clientsView'
 import { getFirmPathView, type FirmPathView, type GoalView } from '../engine/firmPath'
-import { getJobProgress, type JobProgress } from '../engine/jobProgress'
-import type { TradeView } from '../engine/selectors'
-import { gameStore, type GameSnapshot } from '../engine/store'
-import type { GameState } from '../types/game'
-import { ClientSenders } from './ClientSenders'
-import { ConfirmButton } from './ConfirmButton'
+import type { GameSnapshot } from '../engine/store'
+import { ClientsPage } from './ClientsPage'
 import { DealsPage } from './DealsPage'
-import { DeskTrades } from './DeskTrades'
-import { Explain } from './Explain'
 import { Fact } from './Fact'
-import {
-  formatAgo,
-  formatDays,
-  formatPercent,
-  formatSigned,
-  formatWholeMoney,
-} from './format'
+import { formatPercent, formatWholeMoney } from './format'
 import { FundPage } from './FundPage'
-import { ListDetail } from './ListDetail'
-import { Meter } from './Meter'
-import { OpenTrades } from './OpenTrades'
 import { RivalsPage } from './RivalsPage'
-import { Row } from './Row'
 import type { Navigation } from './screens'
 import { Section } from './Section'
 import { TabPages } from './TabPages'
-import { Term } from './Term'
 
-const BUTTON = 'rounded border border-line px-3 py-1.5 text-xs hover:bg-raised'
-const MAIN_BUTTON =
-  'rounded border border-amber px-3 py-1.5 text-xs text-amber tabular-nums hover:bg-raised disabled:border-line disabled:text-muted disabled:opacity-60 disabled:hover:bg-transparent'
 const PANEL = 'rounded border border-line bg-panel p-4 text-sm'
 
 interface FirmTabProps {
@@ -59,7 +32,7 @@ export function FirmTab({ snapshot, navigation }: FirmTabProps) {
         clients: () => {
           const view = getClientsView(state)
           return view ? (
-            <Clients view={view} state={state} pickedId={pickedId} onPick={pick} />
+            <ClientsPage view={view} state={state} pickedId={pickedId} onPick={pick} />
           ) : (
             <p className="text-sm text-muted">Nobody knows your firm yet. Clients come from the second stage on.</p>
           )
@@ -78,11 +51,6 @@ const Goals = ({ path }: { path: FirmPathView }) => (
     <Milestones path={path} />
   </div>
 )
-
-function Signed({ value }: { value: number }) {
-  const { text, className } = formatSigned(value, (abs) => formatPercent(abs, 1))
-  return <span className={className}>{text}</span>
-}
 
 // The path ------------------------------------------------------------------------------
 
@@ -169,286 +137,5 @@ function Milestones({ path: { upcoming, reached } }: { path: FirmPathView }) {
         </p>
       )}
     </Section>
-  )
-}
-
-// Clients -------------------------------------------------------------------------------
-
-type ClientEntry = { id: string } & ({ job: ClientJobView } | { offer: ClientOfferView })
-
-interface ClientsProps {
-  view: ClientsView
-  state: GameState
-  pickedId: string | null
-  onPick: (id: string | null) => void
-}
-
-function Clients({ view, state, pickedId, onPick }: ClientsProps) {
-  const entries: ClientEntry[] = [
-    ...view.jobs.map((job) => ({ id: `client-${job.id}`, job })),
-    ...view.offers.map((offer) => ({ id: `client-${offer.id}`, offer })),
-  ]
-  // With a tick, the client manager looks for somebody to send.
-  const isHandled = view.servers?.traders.some(({ serves }) => serves) === true
-  return (
-    <>
-      <Explain id="clients">
-        A client gives you money for a while. The trader you send works alone, without your
-        analysts, and leaves their own trades waiting. If the client gets what they asked for, they
-        pay. If not, you get nothing and the next client takes longer to come.
-      </Explain>
-      {view.servers && <ClientSenders servers={view.servers} />}
-      {entries.length > 0 ? (
-        <ListDetail
-          label="Clients"
-          back="Clients"
-          items={entries}
-          openId={pickedId}
-          onOpen={onPick}
-          row={(entry) => ('job' in entry ? <JobRow job={entry.job} /> : <OfferRow offer={entry.offer} isHandled={isHandled} />)}
-          detail={(entry) =>
-            'job' in entry ? (
-              <Job job={entry.job} state={state} />
-            ) : (
-              <Offer key={entry.id} offer={entry.offer} hasTrader={view.hasTrader} />
-            )
-          }
-        />
-      ) : (
-        <p className="text-sm text-muted">
-          Nobody waits for an answer. The next client should come in {formatDays(view.nextInDays)}.
-        </p>
-      )}
-      <Results view={view} />
-    </>
-  )
-}
-
-const JobRow = ({ job }: { job: ClientJobView }) => (
-  <Row
-    title={job.name}
-    value={<Signed value={job.gain} />}
-    note={job.traderName}
-    end={`${formatDays(job.daysLeft)} left`}
-  />
-)
-
-const OfferRow = ({ offer, isHandled }: { offer: ClientOfferView; isHandled: boolean }) => (
-  <Row
-    title={offer.name}
-    value={formatWholeMoney(offer.money)}
-    note={offer.kind}
-    end={isHandled ? 'Waits for a trader' : <span className="text-amber">Waits for you</span>}
-  />
-)
-
-function getPayText({ fee, gainShare, deal }: Pick<ClientOfferView, 'fee' | 'gainShare' | 'deal'>): string {
-  const parts = [
-    ...(fee > 0 ? [`${formatPercent(fee * deal, 1)} of the money`] : []),
-    ...(gainShare > 0 ? [`${formatPercent(gainShare * deal, 0)} of the gain`] : []),
-  ]
-  return parts.join(' and ')
-}
-
-function Offer({ offer, hasTrader }: { offer: ClientOfferView; hasTrader: boolean }) {
-  const id = useId()
-  const [picked, setPicked] = useState('')
-  const trader = offer.traders.find((t) => t.id === picked) ?? offer.traders[0]
-  return (
-    <article aria-label={offer.name} className={`${PANEL} flex flex-col gap-3`}>
-      <div className="flex items-start justify-between gap-3">
-        <div>
-          <h3 className="font-semibold">{offer.name}</h3>
-          <div className="text-xs text-muted">{offer.kind}</div>
-        </div>
-        <div className="text-right font-semibold tabular-nums">{formatWholeMoney(offer.money)}</div>
-      </div>
-      <p className="text-xs text-muted">{offer.description}</p>
-      <ul className="flex flex-col gap-1 text-xs">
-        {offer.sector && <li>Buy only {offer.sector}</li>}
-        {offer.terms.map((term) => <li key={term.id}>{term.text}</li>)}
-      </ul>
-      <dl className="flex flex-wrap gap-x-6 gap-y-2 text-xs tabular-nums">
-        <Fact label="Pays">{getPayText(offer)}</Fact>
-        <Fact label="Takes">{formatDays(offer.days)}</Fact>
-        <Fact label="Waits for">{formatDays(offer.leavesInDays)}</Fact>
-      </dl>
-      <div className="mt-auto border-t border-line pt-3 text-xs">
-        {trader ? (
-          <>
-            <label htmlFor={id} className="mb-1 block text-muted">Who goes?</label>
-            <div className="flex gap-2">
-              <select
-                id={id}
-                value={trader.id}
-                onChange={(event) => setPicked(event.target.value)}
-                className="min-w-0 grow rounded border border-line bg-raised px-2 py-1.5"
-              >
-                {offer.traders.map((t) => (
-                  <option key={t.id} value={t.id}>{t.name}, {t.style}</option>
-                ))}
-              </select>
-              <button
-                type="button"
-                aria-label={`Send ${trader.name} to ${offer.name}`}
-                onClick={() => gameStore.dispatch((s) => acceptClient(s, offer.id, trader.id))}
-                className={MAIN_BUTTON}
-              >
-                Send
-              </button>
-            </div>
-            <p className="mt-2 text-muted">
-              {trader.handles < 1
-                ? `Can handle only ${formatPercent(trader.handles, 0)} of this money. `
-                : 'Can handle all of this money. '}
-              {trader.waiting > 0 &&
-                `${trader.waiting} of their own trades would wait. `}
-              {!trader.isWorking && 'Is resting now and would not trade.'}
-            </p>
-          </>
-        ) : (
-          <p className="text-muted">
-            {hasTrader ? 'All your traders are busy.' : 'You need a free trader for this.'}
-          </p>
-        )}
-      </div>
-    </article>
-  )
-}
-
-function Job({ job, state }: { job: ClientJobView; state: GameState }) {
-  const running = state.clients.jobs.find(({ id }) => id === job.id)
-  const progress = running && getJobProgress(state, running)
-  return (
-    <article aria-label={`${job.traderName} for ${job.name}`} className={`${PANEL} flex flex-col gap-4`}>
-      <div className="flex items-start justify-between gap-3">
-        <div>
-          <h3 className="font-semibold">{job.traderName} for {job.name}</h3>
-          <div className="text-xs text-muted">
-            {job.kind}{job.sector && `, only ${job.sector}`}
-          </div>
-        </div>
-        <ConfirmButton
-          label={`Call ${job.traderName} back without pay`}
-          onConfirm={() => gameStore.dispatch((s) => endClientJob(s, job.id))}
-          className={BUTTON}
-        >
-          Call back
-        </ConfirmButton>
-      </div>
-      <dl className="flex flex-wrap gap-x-6 gap-y-2 tabular-nums">
-        <Fact label="Client's money">{formatWholeMoney(job.worth)}</Fact>
-        <Fact label="So far"><Signed value={job.gain} /></Fact>
-        <Fact label="Index fund"><Signed value={job.marketGain} /></Fact>
-        <Fact label="Time left">{formatDays(job.daysLeft)}</Fact>
-        <Fact label="Would pay now">{formatWholeMoney(job.pay)}</Fact>
-      </dl>
-      <ul className="flex flex-col gap-1 text-xs">
-        {job.terms.map((term) => (
-          <li key={term.id} className={term.isMet ? 'text-up' : 'text-muted'}>
-            {term.isMet ? '✓' : '○'} {term.text}
-          </li>
-        ))}
-      </ul>
-      {progress && <Progress progress={progress} />}
-    </article>
-  )
-}
-
-/** Where the result comes from, and what helps or hinders the trader. */
-function Progress({ progress }: { progress: JobProgress }) {
-  const { time, result, openResult, closedResult, indexResult, paceGain, missing, lossLeft, notes, style } = progress
-  return (
-    <div className="@container border-t border-line pt-4 text-xs">
-      <Meter label="Time" share={time} />
-      <div className="mt-4 grid items-start gap-x-8 gap-y-5 @2xl:grid-cols-2">
-        <div>
-          <h4 className="mb-1 font-semibold">Where the result comes from</h4>
-          <dl className="tabular-nums">
-            <Line label="Closed trades, dividends and costs"><SignedMoney value={closedResult} /></Line>
-            <Line label="Open trades, if sold now"><SignedMoney value={openResult} /></Line>
-            <Line label="Together" isTotal><SignedMoney value={result} /></Line>
-            <Line label="The index fund would have made"><SignedMoney value={indexResult} /></Line>
-            {paceGain !== null && <Line label="If it goes on like this, at the end"><Signed value={paceGain} /></Line>}
-            {missing !== null && missing > 0 && <Line label="Still missing for the client">{formatWholeMoney(missing)}</Line>}
-            {lossLeft !== null && <Line label="May still lose before the client leaves">{formatWholeMoney(lossLeft)}</Line>}
-          </dl>
-        </div>
-        <div>
-          <h4 className="mb-1 font-semibold">Why it goes this way</h4>
-          <p className="py-1">
-            <Term id="style">{style.name}</Term>. <span className="text-muted">{style.description}</span>
-          </p>
-          <ul>
-            {notes.map(({ id, text, isGood }) => (
-              <li key={id} className="py-1">
-                <span aria-hidden className={isGood ? 'text-up' : 'text-down'}>{isGood ? '▲' : '▼'}</span> {text}
-              </li>
-            ))}
-          </ul>
-        </div>
-      </div>
-      <div className="mt-5 grid items-start gap-x-8 gap-y-5 @2xl:grid-cols-2">
-        {progress.best && <Highlight title="Best trade" trade={progress.best} />}
-        {progress.worst && <Highlight title="Worst trade" trade={progress.worst} />}
-      </div>
-      <h4 className="mt-5 mb-2 font-semibold">Open trades</h4>
-      <OpenTrades positions={progress.positions} />
-      <h4 className="mt-5 mb-2 font-semibold">Latest trades for this client</h4>
-      <DeskTrades trades={progress.trades} />
-    </div>
-  )
-}
-
-function Line({ label, isTotal = false, children }: { label: string; isTotal?: boolean; children: ReactNode }) {
-  return (
-    <div className={`flex justify-between gap-4 border-t border-line py-1 ${isTotal ? 'font-semibold' : ''}`}>
-      <dt>{label}</dt>
-      <dd className="shrink-0">{children}</dd>
-    </div>
-  )
-}
-
-function SignedMoney({ value }: { value: number }) {
-  const { text, className } = formatSigned(value, formatWholeMoney)
-  return <span className={className}>{text}</span>
-}
-
-function Highlight({ title, trade }: { title: string; trade: TradeView }) {
-  return (
-    <div>
-      <h4 className="mb-1 font-semibold">{title}</h4>
-      <p className="tabular-nums">
-        {trade.ticker} <SignedMoney value={trade.profit ?? 0} />
-        <span className="text-muted">, {formatAgo(trade.daysAgo)}. {trade.story?.verdict ?? trade.reason}</span>
-      </p>
-    </div>
-  )
-}
-
-function Results({ view }: { view: ClientsView }) {
-  if (view.results.length === 0) return null
-  return (
-    <div className={`${PANEL} mt-4`}>
-      <dl className="flex flex-wrap gap-x-8 gap-y-3 tabular-nums">
-        <Fact label="Happy clients">{view.served}</Fact>
-        <Fact label="Disappointed">{view.disappointed}</Fact>
-        <Fact label="Earned with clients">{formatWholeMoney(view.earned)}</Fact>
-      </dl>
-      <ul className="mt-3 divide-y divide-line border-t border-line text-xs tabular-nums">
-        {view.results.map((result) => (
-          <li key={result.key} className="flex flex-wrap items-baseline gap-x-4 py-1.5">
-            <span className="grow">
-              {result.staffName} for {result.name}
-              <span className="text-muted">, {formatAgo(result.daysAgo)}</span>
-            </span>
-            <Signed value={result.gain} />
-            <span className="w-28 text-right">
-              {result.pay > 0 ? `paid ${formatWholeMoney(result.pay)}` : result.isThanked ? 'said thanks' : 'paid nothing'}
-            </span>
-          </li>
-        ))}
-      </ul>
-    </div>
   )
 }

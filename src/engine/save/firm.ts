@@ -4,11 +4,13 @@ import {
   DEAL_RESULTS,
   DEFAULT_BUDGET_SHARE,
   FUND_REPORTS_KEPT,
+  KNOWN_HISTORY,
   MAX_SKILL,
   MIN_SKILL,
   STAKE_HISTORY_LENGTH,
 } from '../../data/config'
 import { FIRM_MILESTONES, FIRM_STAGES } from '../../data/firmStages'
+import { PROMISES_BY_ID, USUAL_PROMISE } from '../../data/regulars'
 import type {
   AccountId,
   Accounts,
@@ -20,6 +22,7 @@ import type {
   Find,
   FirmPathState,
   FundReport,
+  KnownClient,
   FundState,
   GameState,
   ScoutingState,
@@ -249,8 +252,52 @@ export function hydrateFirmPath(raw: unknown): FirmPathState {
 
 /** Jobs without their money or their trader are dropped. */
 /** A number that not every offer or job has. */
-const readShare = <Key extends 'ask' | 'deal' | 'patience'>(entry: RawRecord, key: Key): Partial<Record<Key, number>> =>
+const readShare = <Key extends 'ask' | 'deal' | 'patience' | 'rate'>(entry: RawRecord, key: Key): Partial<Record<Key, number>> =>
   entry[key] === undefined ? {} : ({ [key]: toNumber(entry[key], key === 'patience' ? 0 : 1, 0) } as Record<Key, number>)
+
+/** What an offer and a job know about somebody who was here before. */
+const readBond = ({ knownId, friendOf }: RawRecord): Pick<ClientOffer, 'knownId' | 'friendOf'> => ({
+  ...(Number.isInteger(knownId) && { knownId: Number(knownId) }),
+  ...(typeof friendOf === 'string' && { friendOf }),
+})
+
+function readKnown(entry: RawRecord, tick: number, sector: string | null, staff: readonly StaffMember[]): KnownClient | null {
+  if (!Number.isInteger(entry.id) || !CLIENT_TYPES_BY_ID.has(String(entry.typeId))) return null
+  const plan = toRecord(entry.plan)
+  return {
+    id: Number(entry.id),
+    typeId: String(entry.typeId),
+    name: String(entry.name ?? ''),
+    sector,
+    trust: toShare(entry.trust, 0),
+    wealth: toNumber(entry.wealth, 0, 0),
+    ask: toNumber(entry.ask, 1, 0),
+    memory: toNumber(entry.memory, 0),
+    marketPrice: toNumber(entry.marketPrice, 0, 0),
+    sinceTick: Math.min(tick, toNumber(entry.sinceTick, tick, 0)),
+    nextTick: toNumber(entry.nextTick, tick, 0),
+    away: toNumber(entry.away, 0, 0),
+    ...(typeof entry.elsewhere === 'string' && { elsewhere: entry.elsewhere }),
+    jobs: toNumber(entry.jobs, 0, 0),
+    earned: toNumber(entry.earned, 0, 0),
+    ...(typeof entry.friendOf === 'string' && { friendOf: entry.friendOf }),
+    plan: {
+      staffId: staff.find(({ id }) => id === plan.staffId)?.id ?? null,
+      promise: PROMISES_BY_ID.has(String(plan.promise)) ? String(plan.promise) : USUAL_PROMISE,
+      isOn: plan.isOn === true,
+    },
+    history: (Array.isArray(entry.history) ? entry.history : []).slice(0, KNOWN_HISTORY).map((line) => {
+      const { tick: at, staffName, gain, pay, isThanked } = toRecord(line)
+      return {
+        tick: Math.min(tick, toNumber(at, tick, 0)),
+        staffName: String(staffName ?? ''),
+        gain: toNumber(gain, 0, -1),
+        pay: toNumber(pay, 0, 0),
+        ...(isThanked === true && { isThanked: true as const }),
+      }
+    }),
+  }
+}
 
 export function hydrateClients(
   raw: unknown,
@@ -278,6 +325,8 @@ export function hydrateClients(
           sector: toSector(entry.sector),
           leavesTick: toNumber(entry.leavesTick, tick, 0),
           ...readShare(entry, 'ask'),
+          ...readShare(entry, 'rate'),
+          ...readBond(entry),
         }
       : null,
   )
@@ -303,19 +352,24 @@ export function hydrateClients(
         mandate: hydrateMandate(before.mandate, DEFAULT_BUDGET_SHARE),
       },
       ...readShare(entry, 'ask'),
+      ...readShare(entry, 'rate'),
+      ...readBond(entry),
+      ...(PROMISES_BY_ID.has(String(entry.promise)) && { promise: String(entry.promise) }),
       ...readShare(entry, 'deal'),
       ...readShare(entry, 'patience'),
       ...(typeof entry.managerId === 'string' && { managerId: entry.managerId }),
       ...(entry.isTheirPick === true && { isTheirPick: true as const }),
     }
   })
-  const usedIds = [...offers, ...jobs].map(({ id }) => id)
+  const known = readAll(saved.known, (entry) => readKnown(entry, tick, toSector(entry.sector), staff))
+  const usedIds = [...offers, ...jobs, ...known].map(({ id }) => id)
   return {
     rngState: toNumber(saved.rngState, fresh.rngState) >>> 0,
     nextId: Math.max(Math.floor(toNumber(saved.nextId, 1, 1)), ...usedIds.map((id) => id + 1)),
     nextArrivalTick: toNumber(saved.nextArrivalTick, tick, 0),
     offers,
     jobs,
+    known,
     served: toNumber(saved.served, 0, 0),
     disappointed: toNumber(saved.disappointed, 0, 0),
     earned: toNumber(saved.earned, 0, 0),

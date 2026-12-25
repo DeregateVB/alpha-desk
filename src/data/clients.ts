@@ -70,7 +70,7 @@ export const CLIENT_TYPES: readonly ClientType[] = [
     size: 2.5,
     days: lasts('medium', 1.5),
     minReputation: 10,
-    terms: { minGain: 0.3, maxLoss: 0.12 },
+    terms: { minGain: 0.2, maxLoss: 0.12 },
     fee: 0.04,
     gainShare: 0.15,
   },

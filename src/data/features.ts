@@ -45,6 +45,7 @@ export const FEATURES = {
   rivals: { name: 'Rival firm', whenOff: 'The firm next door stands still, and people who leave are gone.' },
   lifeGoals: { name: 'Goals in life', whenOff: 'Nobody wants anything from life. Traders and chiefs only follow their nature.' },
   clients: { name: 'Clients', whenOff: 'No new clients ask for a trader, and running jobs pause.' },
+  regulars: { name: 'Clients who come back', whenOff: 'No client remembers your firm. Whoever is known already stays away.' },
   ownCompany: { name: 'My company', whenOff: 'No company can be founded, and an own one stands still.' },
   courses: { name: 'Courses', whenOff: 'Nobody can take a course, and running ones stand still.' },
   reportCards: { name: 'Report cards', whenOff: 'Nobody counts what each person of the firm brings, and their reports only show wages and trades.' },

@@ -147,6 +147,8 @@ const HIGHLIGHT_KINDS: readonly {
   { kind: 'stageReached', world: 'firm', read: ({ label }) => ({ text: `Your firm is now a ${label.toLowerCase()}`, tone: 'up' }) },
   { kind: 'clientLeft', world: 'firm', read: ({ label }) => ({ text: `A client was not happy: ${label}`, tone: 'down' }) },
   { kind: 'clientThanked', world: 'firm', read: ({ label }) => ({ text: `A client said thank you, because others lost more: ${label}`, tone: 'up' }) },
+  { kind: 'clientFriend', world: 'firm', read: ({ label }) => ({ text: `${label} is now a friend of the house`, tone: 'up' }) },
+  { kind: 'clientGone', world: 'firm', read: ({ label }) => ({ text: `${label} has found somebody else for their money`, tone: 'down' }) },
   { kind: 'teamOffer', world: 'firm', read: ({ label }) => ({ text: label, tone: 'down' }) },
   { kind: 'teamStar', world: 'firm', read: ({ label }) => ({ text: label, tone: 'up' }) },
   { kind: 'teamChief', world: 'firm', read: ({ label }) => ({ text: label, tone: 'mixed' }) },

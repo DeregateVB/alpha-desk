@@ -4,6 +4,7 @@ import type { GameState } from '../types/game'
 import { getMainStaff, isTeamAccount } from './accounts'
 import { getEarners } from './briefingView'
 import { canServe } from './clients'
+import { countWaiting } from './regulars'
 import { getQuestionView } from './eventChoiceView'
 import { countLines, getMainCompany } from './factory'
 import { getKeyPeople } from './keyPeople'
@@ -80,7 +81,7 @@ const NEEDS: readonly {
     id: 'clients',
     place: { tab: 'firm', page: 'clients' },
     read: ({ clients, staff }) => {
-      const count = clients.offers.length
+      const count = countWaiting({ clients, staff })
       if (count === 0 || !staff.some(canServe)) return null
       return count === 1 ? 'A client waits for an answer.' : `${count} clients wait for an answer.`
     },

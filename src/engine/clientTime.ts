@@ -6,6 +6,7 @@ import {
   CLIENT_PATIENCE,
   CLIENT_RARITY,
   CLIENT_SIZE_PULL,
+  CLIENT_SMALL_PAY,
   GUEST_GROWTH,
   GUEST_MOST,
   TICKS_PER_DAY,
@@ -14,7 +15,7 @@ import { CLIENT_TYPES_BY_ID } from '../data/clients'
 import { CLIENT_ATTENTION } from '../data/skillCurves'
 import type { ClientJob, ClientOffer, GameState, StaffMember } from '../types/game'
 import { hasAbility } from './abilities'
-import { getTrustedMoney, leavesAt, type ClientSearch } from './clients'
+import { getStrangers, getTrustedMoney, leavesAt, type ClientSearch } from './clients'
 import { readCurve } from './curve'
 import type { Parts } from './helping'
 import { OFFICE_ACCOUNTS } from './office'
@@ -55,7 +56,7 @@ export function getClientSearch(state: GameState): ClientSearch {
   if (!manager) return { arrivalDays: CLIENT_ARRIVAL_DAYS, size: 1 }
   const size = getClientSize(manager)
   const units = getClientParts(state, manager)?.[MEETING]?.units ?? 0
-  return { arrivalDays: (CLIENT_ARRIVAL_DAYS * size ** CLIENT_RARITY) / getMeetSpeed(manager, units), size }
+  return { arrivalDays: (CLIENT_ARRIVAL_DAYS * size ** CLIENT_RARITY) / getMeetSpeed(manager, units), size, rate: Math.min(1, size) ** -CLIENT_SMALL_PAY }
 }
 
 /** By how much a client asks for less with so many parts of their time. 0.2 = 20% less. */
@@ -74,7 +75,8 @@ export function thankManager(state: GameState, job: ClientJob): GameState {
   // The friend is here before the ink is dry.
   if (hasAbility(manager, 'businessCards')) clients = { ...clients, nextArrivalTick: state.tick + TICKS_PER_DAY }
   const type = CLIENT_TYPES_BY_ID.get(job.typeId)
-  if (type && hasAbility(manager, 'guestBook') && clients.offers.length < CLIENT_OFFERS) {
+  // Whoever remembers the firm gets the same from `regulars.ts`.
+  if (type && !isFeatureOn('regulars') && hasAbility(manager, 'guestBook') && getStrangers(clients).length < CLIENT_OFFERS) {
     // Trusts the firm with more each time, up to what it can make something of.
     const most = Math.max(job.money, getTrustedMoney(state) * type.size * GUEST_MOST)
     const offer: ClientOffer = {

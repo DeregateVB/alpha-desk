@@ -1,8 +1,8 @@
-import { CLIENT_OFFERS, TICKS_PER_DAY } from '../data/config'
+import { CLIENT_OFFERS, CLIENT_PAUSE_DAYS, TICKS_PER_DAY } from '../data/config'
 import type { GameState } from '../types/game'
 import { endClientJob } from './actions'
 import { getClientSearch } from './clientTime'
-import { addOffer, hasClients, isOver } from './clients'
+import { addOffer, getStrangers, hasClients, isOver } from './clients'
 
 /** Once per market day: jobs that are over end, and clients come and go. */
 export function runClients(state: GameState): GameState {
@@ -15,9 +15,13 @@ export function runClients(state: GameState): GameState {
   }
   const offers = next.clients.offers.filter(({ leavesTick }) => leavesTick > next.tick)
   if (offers.length < next.clients.offers.length) {
-    next = { ...next, clients: { ...next.clients, offers } }
+    // Whoever was here before and got no answer thinks about it again, and is not angry.
+    const gone = new Set(next.clients.offers.filter((offer) => !offers.includes(offer)).map(({ knownId }) => knownId))
+    const nextTick = next.tick + CLIENT_PAUSE_DAYS * TICKS_PER_DAY
+    const known = next.clients.known.map((client) => (gone.has(client.id) ? { ...client, nextTick } : client))
+    next = { ...next, clients: { ...next.clients, offers, known } }
   }
-  if (offers.length < CLIENT_OFFERS && next.tick >= next.clients.nextArrivalTick) {
+  if (getStrangers(next.clients).length < CLIENT_OFFERS && next.tick >= next.clients.nextArrivalTick) {
     next = { ...next, clients: addOffer(next, getClientSearch(next)) }
   }
   return next

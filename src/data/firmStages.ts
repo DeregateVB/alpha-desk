@@ -69,6 +69,11 @@ export const FIRM_MILESTONES: readonly FirmMilestone[] = [
   { id: 'gain-25', name: 'They tell their friends', goal: { id: 'clientGain', amount: 0.25 }, reputation: 3 },
   { id: 'gain-50', name: 'A legendary run', goal: { id: 'clientGain', amount: 0.5 }, reputation: 5 },
 
+  { id: 'friends-1', name: 'A friend of the house', goal: { id: 'clientFriends', amount: 1 }, reputation: 2 },
+  { id: 'friends-3', name: 'Coffee is always ready', goal: { id: 'clientFriends', amount: 3 }, reputation: 3 },
+  { id: 'friends-6', name: 'Invited to every wedding', goal: { id: 'clientFriends', amount: 6 }, reputation: 5 },
+  { id: 'friends-10', name: 'They brought their children', goal: { id: 'clientFriends', amount: 10 }, reputation: 7 },
+
   { id: 'fund-100k', name: 'Trusted by investors', goal: { id: 'fundSize', amount: 100_000 }, reputation: 2 },
   { id: 'fund-1m', name: 'A million on trust', goal: { id: 'fundSize', amount: 1_000_000 }, reputation: 4 },
   { id: 'fund-10m', name: 'A fund with a name', goal: { id: 'fundSize', amount: 10_000_000 }, reputation: 6 },
