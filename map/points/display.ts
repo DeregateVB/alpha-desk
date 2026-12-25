@@ -20,6 +20,7 @@ export const DISPLAY_POINTS: readonly MapPoint[] = [
   { no: '5.1.12', name: 'Long explanations fold away', is: 'game', wish: true, text: 'Open at first, and closed for good once you close them.' },
   { no: '5.1.13', name: 'Overview of your company', is: 'game', wish: true, tab: 'group', text: 'Its first tab once it has a factory: orders, plants, staff, stock, brand and everything else that counts.' },
   { no: '5.1.14', topic: 'needsYou', is: 'game', wish: true, tab: 'overview' },
+  { no: '5.1.15', topic: 'find', is: 'game', wish: true },
 
   { no: '5.2', name: 'Understanding the game', is: 'game', wish: true, topic: 'start' },
   { no: '5.2.1', name: 'Hints', is: 'game', wish: true, text: 'Point at a word, or tap it, and it is explained.' },

@@ -36,7 +36,7 @@ export function NewsTab({ snapshot, navigation }: NewsTabProps) {
 }
 
 /** Next to each other where there is room. */
-const CARDS = 'grid items-start gap-3 lg:grid-cols-2 min-[1600px]:grid-cols-3'
+const CARDS = 'grid items-start gap-3 lg:grid-cols-2 wide:grid-cols-3'
 
 function CurrentNews({ active }: { active: readonly ActiveNews[] }) {
   return (
@@ -60,7 +60,7 @@ function CurrentNews({ active }: { active: readonly ActiveNews[] }) {
 function PastNewsPage({ past }: { past: readonly PastNews[] }) {
   if (past.length === 0) return <p className="text-sm text-muted">No earlier news yet.</p>
   return (
-    <div className="gap-x-10 lg:columns-2 min-[1600px]:columns-3">
+    <div className="gap-x-10 lg:columns-2 wide:columns-3">
       <PastNewsList past={past} />
     </div>
   )

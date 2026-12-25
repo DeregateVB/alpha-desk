@@ -35,12 +35,12 @@ export function Menu({ label, isAlarmed = false, children }: MenuProps) {
         type="button"
         aria-expanded={isOpen}
         onClick={() => setOpen(!isOpen)}
-        className={`rounded border px-2 py-1.5 text-xs hover:bg-raised sm:px-3 sm:text-sm min-[1600px]:hidden ${isAlarmed ? 'border-down text-down' : 'border-line'}`}
+        className={`rounded border px-2 py-1.5 text-xs hover:bg-raised sm:px-3 sm:text-sm wide:hidden ${isAlarmed ? 'border-down text-down' : 'border-line'}`}
       >
         {label}
       </button>
       <div
-        className={`flex ${isOpen ? '' : 'max-[1600px]:hidden'} gap-2 max-[1600px]:absolute max-[1600px]:right-0 max-[1600px]:z-20 max-[1600px]:mt-2 max-[1600px]:w-52 max-[1600px]:flex-col max-[1600px]:rounded max-[1600px]:border max-[1600px]:border-line max-[1600px]:bg-panel max-[1600px]:p-3 max-[1600px]:shadow-lg max-[1600px]:shadow-black/50`}
+        className={`flex ${isOpen ? '' : 'max-wide:hidden'} gap-2 max-wide:absolute max-wide:right-0 max-wide:z-20 max-wide:mt-2 max-wide:w-52 max-wide:flex-col max-wide:rounded max-wide:border max-wide:border-line max-wide:bg-panel max-wide:p-3 max-wide:shadow-lg max-wide:shadow-black/50`}
       >
         {children}
       </div>

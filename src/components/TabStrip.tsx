@@ -20,7 +20,8 @@ const LOOKS = {
   },
   /** The subtabs of a tab. */
   page: {
-    list: 'gap-2',
+    // All of them stay in view, because on a phone nobody looks for what is out of sight.
+    list: 'flex-wrap gap-2',
     tab: 'rounded border px-3 py-1.5 text-xs',
     on: 'border-amber text-amber',
     off: 'border-line hover:bg-raised',

@@ -86,7 +86,11 @@ function Assets({ state, pickedId, onPick, onOpenCompany, onOpenDepot }: AssetsP
   const shows = VIEWS.find(({ id }) => id === viewId)?.shows ?? (() => true)
   const compare = MARKET_SORTS.find(({ id }) => id === sortId)?.compare
   const all = getMarketRows(state).map((row) => ({ ...row, id: row.def.id }))
-  const rows = all.filter((row) => shows(row) && matchesSearch(row, search)).sort(compare)
+  const fits = (row: MarketRow) => shows(row) && matchesSearch(row, search)
+  const picked = all.find(({ id }) => id === pickedId)
+  const found = all.filter(fits).sort(compare)
+  // Whoever sent the player to a stock does not know what the list is narrowed to.
+  const rows = picked && !fits(picked) ? [picked, ...found] : found
   const getFigure = SORT_FIGURES[sortId]
   return (
     <>
@@ -118,7 +122,7 @@ function Assets({ state, pickedId, onPick, onOpenCompany, onOpenDepot }: AssetsP
             className={FIELD}
           />
         </label>
-        <span className="tabular-nums"><Term id="stocks">{rows.length} listed</Term></span>
+        <span className="tabular-nums"><Term id="stocks">{found.length} listed</Term></span>
       </div>
       {rows.length === 0 ? (
         <p className="text-sm text-muted">
