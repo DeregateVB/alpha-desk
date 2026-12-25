@@ -1,4 +1,5 @@
 import {
+  ADVICE_BOND,
   COMEBACK_LOSS,
   DESK_HYPE_SCALE,
   DESK_JUDGMENT_SCALE,
@@ -10,11 +11,13 @@ import {
   MAX_SKILL,
   RESEARCH_MAX_BOOST,
   RISK_JUDGMENT_SCALE,
+  SCOUT_INTERVAL_DAYS,
 } from '../data/config'
 import { PERKS_BY_ID } from '../data/perks'
 import { CLUE_DEPTH, JUDGMENT_ERROR, NOTICE_CHANCE, SELF_KNOWLEDGE, TEMPTATION } from '../data/skillCurves'
 import { SKILL_LABELS } from '../data/staff'
 import type { GameModifiers, GameState, Perk, StaffMember, StaffSkill, StaffTaskId } from '../types/game'
+import { getAdviceLesson, getAdviceReviewDays, getDigging } from './advice'
 import { readCurve } from './decision'
 import {
   getInsightReader,
@@ -266,7 +269,35 @@ const STATS: readonly Stat[] = [
     read: ({ state, person }) =>
       RESEARCH_MAX_BOOST *
       getResearchStrength(state, person, person.assignment.scope === 'sector' ? person.assignment.sector : ''),
-    says: (value) => `Traders who cover the same assets get ${percent(value)} closer to top skill there.`,
+    says: (value) => `With two parts of their time, a trader who covers the same assets gets ${percent(value)} closer to top skill there.`,
+  },
+  {
+    id: 'bond',
+    label: 'More help for old partners',
+    group: 'work',
+    unit: 'share',
+    has: does('advise'),
+    read: ({ person }) => ADVICE_BOND * getPersonModifiers(person).bondMult,
+    says: () => 'How much more their help brings a trader once the two know each other well.',
+  },
+  {
+    id: 'adviceLesson',
+    label: 'Lesson from one part of their time',
+    group: 'work',
+    unit: 'share',
+    has: does('advise'),
+    read: ({ person }) => getAdviceLesson(person, 1),
+    says: () => 'How much faster a trader learns with it. More parts add less and less.',
+  },
+  {
+    id: 'adviceReview',
+    label: 'Thinks about their time every',
+    group: 'work',
+    unit: 'days',
+    isLessBetter: true,
+    has: does('advise'),
+    read: ({ person }) => getAdviceReviewDays(person),
+    says: () => 'Then they look again at who needs help. Help that is fresh is worth more.',
   },
   {
     id: 'news',
@@ -274,8 +305,18 @@ const STATS: readonly Stat[] = [
     group: 'work',
     unit: 'share',
     has: does('advise'),
-    read: ({ person }) => 1 - (1 - getEarlyNewsChance(person)) ** EVENT_LEAD_DAYS,
+    read: ({ state, person }) => 1 - (1 - getEarlyNewsChance(state, person)) ** EVENT_LEAD_DAYS,
     says: (value) => `Of 100 stories in their field, they hear ${Math.round(value * 100)} before everyone else does.`,
+  },
+  {
+    id: 'finds',
+    label: 'Looks at small companies every',
+    group: 'work',
+    unit: 'days',
+    isLessBetter: true,
+    has: does('scout'),
+    read: ({ state, person }) => SCOUT_INTERVAL_DAYS / getDigging(state, person),
+    says: () => 'With the time that they keep for it now. Whoever works on a single stock has none.',
   },
   {
     id: 'gems',

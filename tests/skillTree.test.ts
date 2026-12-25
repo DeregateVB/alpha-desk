@@ -84,8 +84,10 @@ const ONLY_FOR: Readonly<Partial<Record<keyof PersonModifiers, readonly string[]
   cleaningMult: ['officeManager'],
   insightMult: ['hrManager', 'hiring'],
   backingMult: ['deskLeader'],
-  coachingMult: ['deskLeader'],
-  reviewMult: ['deskLeader'],
+  coachingMult: ['deskLeader', 'analyst'],
+  reviewMult: ['deskLeader', 'analyst'],
+  bondMult: ['analyst'],
+  digMult: ['analyst'],
 }
 /** What still counts for someone in a company. */
 const EVERYWHERE: readonly string[] = ['xpMult', 'salaryMult', 'insightMult']

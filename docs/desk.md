@@ -70,8 +70,25 @@ Splits the money between the traders of one account and teaches them. The first 
 - Three branches, five perks, a blessing and three items make a leader a star maker, a team captain or a firefighter. The texts say what each does alone and hint at no combination.
 - `fromTeam` in `ROLES` keeps the first leaders away until there is a team.
 - The `desk-leader` scenario compares all of this with an empty seat and with one more trader. Use "Money at work × skill" there: the gain needs hundreds of games. Measured on 2026-12-25 against an empty seat, at skill 60 and level 20: a usual leader brings 7 to 19% more, about as much as one more trader in a rich firm and more than one in a small firm. A full star maker brings about 40%, a full firefighter 18 to 30% and also 15 to 20% more XP, and a full team captain about 30 to 40% more XP and only 8 to 11% more money.
-- To remove it, delete the three `backing` files, `LeaderDesk.tsx`, the slice, the stage, the calls, the role with its people, tree, perks and items, the topics, the scenario and what the compiler then finds. Saved people of a role that is gone are dropped.
+- To remove it, delete the three `backing` files, `BackedBy` in `Attention.tsx`, the slice, the stage, the calls, the role with its people, tree, perks and items, the topics, the scenario and what the compiler then finds. Saved people of a role that is gone are dropped.
 - Not built yet: several desks in one firm, and holding money back in a crash. That was measured with house rules and cost more than it saved.
+
+## Time of analysts
+
+An analyst used to help every trader fully, so one was enough for any firm. Now they have a few parts of time (`ADVICE_ATTENTION`), and give each to a trader or to digging.
+
+- `advice.ts` says what a part does, and `adviceStage.ts` who gets it, through `chooseWhom`. The slice is `attention`: by analyst, with their parts and how long they have worked with each trader (`together`).
+- Two parts help as much as an analyst always did before (`getPartsWorth` is 1). So a beginner with one trader is as good as earlier, and a large team needs more analysts or better ones. More parts add less and less.
+- `createGain` works out what a part brings: the trader's money, their gap to top skill, what both cover, and only what no colleague already gives. That is why two analysts split up by themselves.
+- `DIGGING` stands among the parts for news and hidden gems. `getDigging` multiplies the chance of early news and shortens the search. 1 is the usual third of the time. Its worth is a guess (`DIG_WORTH`), because nobody can know what they will find. The setting pulls it up to `DIG_PULL_END` of the time.
+- `together` only ever grows, by the share of their time. So a bond lasts through breaks, and somebody with one partner has it sooner.
+- An analyst who has not looked around yet helps everyone alike. So does one in an old save, for a day.
+- An analyst's focus counts the best split of their time (`getBestSplit`), so a field with one trader who needs them can be enough.
+- With the switch off everything is as before.
+- The next helper that picks people, such as the risk officer, can use the same slice and `reviewParts`.
+- To remove it, delete the three files, the slice, the stage, `getAdviceFactor`, `getDigging` and `getAdviceLessons` where they are called, `bondMult` and `digMult`, the topic and the scenario.
+- The `analysts` scenario measures it. Use "What help adds to money × skill", because the gain needs hundreds of games. On 2026-12-25, at skill 60 and level 20: help adds about 50% for a single trader (35% before) and 13% for eight (33% before), and 21% with a second analyst. A full right hand adds 57% for one trader and 15% for eight. Whoever digs hears four times as many early stories, or ten times with a full branch, and helps eight traders by only 3%. What digging is worth in money is not measured yet: luck was larger than the difference. A second analyst brings a single trader nothing, because only the best one counts for each stock.
+- Not built yet: digging into the books, staff and CEO of a company that is on the market. It waits for the deep company world.
 
 ## Posts in the office
 

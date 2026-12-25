@@ -7,7 +7,7 @@ Staff, levels, who can be hired and what people want.
 - Skills run from 1 to 99. A role in `ROLES` lists its skills and which count on each scope.
 - `getPersonModifiers` combines the perks of one person. Skill tree steps, items in use and born traits are all perks. Read a wage with `getSalary`, never from `salaryPerMinute`.
 - A person who is not in the candidate list is valid as long as the archetype exists, so generated people can be saved.
-- An analyst raises the skill of traders on the assets both cover. Each asset uses only its best analyst. They get that part of the result when the trade is closed.
+- An analyst raises the skill of traders on the assets both cover. Each asset uses only its best analyst, and how much they help depends on their time (`docs/desk.md`, "Time of analysts"). They get that part of the result when the trade is closed.
 - `mandate` holds the limits that the player sets for a person. New limits go there.
 - A small team burns out slowly (`closeTeamModifiers`), from `ALONE_BURNOUT` for one person to the normal speed at `CLOSE_TEAM_SIZE`.
 - People go for a break by themselves at `mandate.breakAt` and return alone (`onBreak`). So resting people is no chore, and when to do it is something to tune. The `breaks` scenario compares the times. At full burnout they rest by force, for longer. `resting` is the player's own switch. To remove breaks, delete both fields, `getBreakAt`, `setBreakAt`, the feature, the topic, the field on the card and the scenario.
@@ -26,7 +26,7 @@ Staff, levels, who can be hired and what people want.
 
 ## Settings of a job
 
-One slider per job between two ways to work, such as backing the stars or sharing evenly. The desk leader has the first one.
+One slider per job between two ways to work, such as backing the stars or sharing evenly. The desk leader and the analyst have one.
 
 - A setting is one entry in `JOB_SETTINGS` (`src/data/jobSettings.ts`): the role, a name, and for each end a name, a sentence and `leanings`. The view, the slider (`JobSetting`), the action `setJobSetting` and the save serve all jobs.
 - The value runs from -1 to 1 and is kept in `mandate.setting`. Missing means 0. So a job that gets a setting later works as before until the player moves it.
@@ -37,7 +37,7 @@ One slider per job between two ways to work, such as backing the stars or sharin
 
 ## Whom to help
 
-`chooseWhom` in `helping.ts` is for every job that helps others. The job says what help is worth with each person, how good they are and how much they get already. The leaning `stars` pulls toward the best and those who get a lot, and below 0 toward everyone else. The desk leader uses it. The analyst is next, and brings its own idea of what help is worth.
+`chooseWhom` in `helping.ts` is for every job that helps others. The job says what help is worth with each person, how good they are and how much they get already. The leaning `stars` pulls toward the best and those who get a lot, and below 0 toward everyone else. The desk leader and the analyst use it, both through `reviewParts`, which thinks again about one part at a time. Work that is no person, such as digging, is one more candidate with its own `leans`.
 
 ## Levels
 

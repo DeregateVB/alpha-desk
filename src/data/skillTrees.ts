@@ -169,7 +169,7 @@ const SPECIALIST: SkillBranch = {
 const DEEP_RESEARCH: SkillBranch = {
   id: 'analyst-deep-research',
   name: 'Deep research',
-  description: 'Helps the traders who cover the same assets. Worth nothing without them.',
+  description: 'Better help for traders who cover the same assets.',
   steps: [
     step(1, {
       id: 'analyst-field-visits',
@@ -208,11 +208,56 @@ const DEEP_RESEARCH: SkillBranch = {
   ],
 }
 
+/** Pays off with one or two traders who stay for a long time. */
+const RIGHT_HAND: SkillBranch = {
+  id: 'analyst-right-hand',
+  name: 'Right hand',
+  description: 'Gets more out of knowing a trader, and teaches while helping.',
+  steps: [
+    step(1, {
+      id: 'analyst-second-chair',
+      name: 'Second chair',
+      description: 'Sits where the orders are made, and listens.',
+      modifiers: { bondMult: 1.5, coachingMult: 1.2 },
+    }),
+    step(2, {
+      id: 'analyst-half-sentences',
+      name: 'Half sentences',
+      description: 'The other one finishes them.',
+      modifiers: { bondMult: 1.6, researchMult: 1.05 },
+    }),
+    ...fork(
+      3,
+      'analyst-hand-way',
+      {
+        id: 'analyst-one-partner',
+        name: 'One partner',
+        description: 'Picks somebody good, and stays with them.',
+        modifiers: { bondMult: 1.8, digMult: 0.8 },
+        leanings: { stars: 0.6, digging: -0.2 },
+      },
+      {
+        id: 'analyst-rounds',
+        name: 'Morning rounds',
+        description: 'Stops at every desk with coffee and a question.',
+        modifiers: { reviewMult: 1.4, coachingMult: 1.5, burnoutRateMult: 1.1 },
+        leanings: { stars: -0.4 },
+      },
+    ),
+    mastery({
+      id: 'analyst-old-friends',
+      name: 'Old friends',
+      description: 'They have seen every kind of market from the same two chairs.',
+      modifiers: { bondMult: 2, coachingMult: 1.4, salaryMult: 1.1 },
+    }),
+  ],
+}
+
 /** Pays off in a large or young team. */
 const MENTOR: SkillBranch = {
   id: 'analyst-mentor',
   name: 'Mentor',
-  description: 'Makes the whole team learn faster and tire less. Best in a large, young team.',
+  description: 'Makes the whole team learn faster and tire less.',
   steps: [
     step(1, {
       id: 'analyst-open-door',
@@ -260,7 +305,7 @@ const MENTOR: SkillBranch = {
 const SYSTEMS: SkillBranch = {
   id: 'analyst-systems',
   name: 'Systems',
-  description: 'Cheaper orders, faster rules and earlier warnings. Best if you trade a lot or use automation.',
+  description: 'Cheaper orders, faster rules and earlier warnings.',
   steps: [
     step(1, {
       id: 'analyst-order-routing',
@@ -1762,19 +1807,19 @@ const LONG_HAUL: SkillBranch = {
 const GOOD_NOSE: SkillBranch = {
   id: 'analyst-good-nose',
   name: 'Good nose',
-  description: 'Hears news early and finds unknown companies. Best on the whole market, and little help on a single stock.',
+  description: 'Hears news early and finds unknown companies.',
   steps: [
     step(1, {
       id: 'analyst-phone-book',
       name: 'Thick phone book',
       description: 'Always knows someone who knows more.',
-      modifiers: { newsMult: 1.12 },
+      modifiers: { newsMult: 1.12, digMult: 1.1 },
     }),
     step(2, {
       id: 'analyst-small-towns',
       name: 'Small towns',
       description: 'Visits companies that nobody has heard of.',
-      modifiers: { scoutMult: 1.2 },
+      modifiers: { scoutMult: 1.2, digMult: 1.15 },
     }),
     ...fork(
       3,
@@ -1789,14 +1834,15 @@ const GOOD_NOSE: SkillBranch = {
         id: 'analyst-gem-hunter',
         name: 'Gem hunter',
         description: 'Would rather find one great company than hear ten stories.',
-        modifiers: { scoutMult: 1.4, newsMult: 0.95 },
+        modifiers: { scoutMult: 1.4, digMult: 1.2, newsMult: 0.95 },
+        leanings: { digging: 0.3 },
       },
     ),
     mastery({
       id: 'analyst-legendary-nose',
       name: 'Never wrong',
       description: 'When this phone rings, the whole floor goes quiet.',
-      modifiers: { newsMult: 1.3, scoutMult: 1.3, salaryMult: 1.2 },
+      modifiers: { newsMult: 1.3, scoutMult: 1.3, digMult: 1.3, salaryMult: 1.2 },
     }),
   ],
 }
@@ -1903,7 +1949,7 @@ const LEARNING_HOUSE: SkillBranch = {
  */
 export const SKILL_TREES: Readonly<Record<string, SkillTree> & Record<StaffRole, SkillTree>> = {
   trader: { branches: [CLEAN_HANDS, DISCIPLINE, BIG_BOOK, SPECIALIST, LONG_HAUL] },
-  analyst: { branches: [DEEP_RESEARCH, MENTOR, SYSTEMS, GOOD_NOSE] },
+  analyst: { branches: [DEEP_RESEARCH, RIGHT_HAND, MENTOR, SYSTEMS, GOOD_NOSE] },
   riskOfficer: { branches: [SAFETY_NET, SHARP_EYE, COACH] },
   officeManager: { branches: [GOOD_HOST, LEARNING_HOUSE, CLEAN_HOUSE] },
   hrManager: { branches: [SHARP_QUESTIONS, OPEN_DOOR] },

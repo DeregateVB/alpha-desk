@@ -1,6 +1,9 @@
 import { COURSES } from '../data/courses'
 import { formatBonus, formatDays, formatPercent, formatWholeMoney } from '../components/format'
 import {
+  ADVICE_BOND,
+  ADVICE_REVIEW_DAYS,
+  ADVICE_XP,
   BREAK_RETURN_LEVEL,
   BURNOUT_OUTPUT_LOSS,
   DEFAULT_BREAK_AT,
@@ -54,7 +57,7 @@ import { POTENTIAL_RANKS } from '../data/potentialRanks'
 import { RARITIES } from '../data/rarities'
 import { ROLES } from '../data/roles'
 import { TRADER_ARCHETYPES } from '../data/traders'
-import { JUDGMENT_ERROR, LEADER_ATTENTION, NOTICE_CHANCE, POTENTIAL_ERROR, RISK_LIMIT, TALENT_SPEED, TEMPTATION } from '../data/skillCurves'
+import { ADVICE_ATTENTION, JUDGMENT_ERROR, LEADER_ATTENTION, NOTICE_CHANCE, POTENTIAL_ERROR, RISK_LIMIT, TALENT_SPEED, TEMPTATION } from '../data/skillCurves'
 import { LINE_LEVELS } from '../data/skillLines'
 import { SKILL_LABELS, SKILL_NOTES } from '../data/staff'
 import { SKILL_RANKS } from '../data/skillRanks'
@@ -202,13 +205,31 @@ export const PEOPLE = {
     needs: 'role:analyst',
     short: 'Never trades, but makes traders better. Also hears news early and finds unknown companies.',
     sums: [
-      `On stocks that both cover, a trader comes up to ${percent(RESEARCH_MAX_BOOST)} closer to top skill. Only the best analyst counts for each stock.`,
-      `Someone who covers a sector or everything looks at ${SCOUT_SAMPLE} small companies in ${formatDays(SCOUT_INTERVAL_DAYS)}, and brings you the best one if it is good enough.`,
+      `On stocks that both cover, a trader comes about ${percent(RESEARCH_MAX_BOOST)} closer to top skill with a perfect analyst who has enough time for them. Only the best analyst counts for each stock.`,
+      `Someone who covers a sector or everything looks at ${SCOUT_SAMPLE} small companies in about ${formatDays(SCOUT_INTERVAL_DAYS)}, and brings you the best one if it is good enough.`,
       ...getSpecials('analyst'),
     ],
     list: getSkills('analyst'),
     tab: 'staff',
-    related: ['news', 'assignment'],
+    related: ['advice', 'news', 'assignment'],
+  },
+  advice: {
+    title: 'Time of an analyst',
+    needs: 'feature:analystTime',
+    short: 'Nobody can help everyone. Analysts split their time between your traders and work of their own.',
+    sums: [
+      `They have ${ADVICE_ATTENTION[0]?.[1]} parts of it at level 1, and up to ${ADVICE_ATTENTION.at(-1)?.[1]} with experience. The first parts help a trader the most.`,
+      `Traders judge better what both follow, and learn up to ${percent(ADVICE_XP)} faster.`,
+      `Two who have worked together for a long time get ${percent(ADVICE_BOND)} more out of it. Nobody forgets a partner.`,
+      'The rest of the time goes to news and unknown companies. More of it means more of both.',
+      `They think again about one part every ${formatDays(ADVICE_REVIEW_DAYS)}. They see who works on what, and who already gets help from a colleague.`,
+    ],
+    more: [
+      'You can move them toward either side: help traders, or dig into companies. They lean that way and still decide alone.',
+      'With a large team, one analyst has no time for everybody.',
+    ],
+    tab: 'staff',
+    related: ['analyst', 'gems', 'news'],
   },
   riskOfficer: {
     title: 'Risk officer',

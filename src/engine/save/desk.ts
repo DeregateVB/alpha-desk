@@ -21,6 +21,8 @@ import type {
   ProofState,
   RiskState,
   StaffMember,
+  AttentionPlan,
+  AttentionState,
   Backing,
   BackingState,
   StaffReportsState,
@@ -30,6 +32,7 @@ import type {
   WorkCall,
   WorkReport,
 } from '../../types/game'
+import { DIGGING } from '../advice'
 import { getMarket, isKnownAsset } from '../listings'
 import type { Market } from '../listings'
 import { getFreeHolding, SHARE_ROUNDING } from '../positions'
@@ -105,23 +108,47 @@ export function hydrateProof(raw: unknown, tick: number, staff: readonly StaffMe
 }
 
 /** Drops desks and traders that are gone. */
+/** Who has how much of somebody's attention. Whoever is gone loses it. */
+const readAttention = (raw: unknown, tick: number, isKnown: (id: string) => boolean): Record<string, Backing> =>
+  Object.fromEntries(
+    Object.entries(toRecord(raw)).flatMap(([id, entry]) => {
+      const { units, sinceTick, reason } = toRecord(entry)
+      const parts = Math.round(toNumber(units, 0, 0))
+      if (parts === 0 || !isKnown(id)) return []
+      return [[id, complete<Backing>({ units: parts, sinceTick: Math.min(tick, toNumber(sinceTick, tick, 0)), reason: String(reason) })]]
+    }),
+  )
+
 export function hydrateBacking(raw: unknown, tick: number, defaults: BackingState, accounts: Accounts, staff: readonly StaffMember[]): BackingState {
   const saved = toRecord(raw)
-  const readTraders = (value: unknown, accountId: string): Record<string, Backing> =>
-    Object.fromEntries(
-      Object.entries(toRecord(value)).flatMap(([id, entry]) => {
-        const { units, sinceTick, reason } = toRecord(entry)
-        const parts = Math.round(toNumber(units, 0, 0))
-        if (parts === 0 || !staff.some((member) => member.id === id && member.accountId === accountId)) return []
-        return [[id, complete<Backing>({ units: parts, sinceTick: Math.min(tick, toNumber(sinceTick, tick, 0)), reason: String(reason) })]]
-      }),
-    )
   return {
     rngState: toNumber(saved.rngState, defaults.rngState) >>> 0,
     desks: Object.fromEntries(
       Object.entries(toRecord(saved.desks)).flatMap(([accountId, desk]) => {
         const { nextTick, traders } = toRecord(desk)
-        return accounts[accountId] ? [[accountId, { nextTick: toNumber(nextTick, 0, 0), traders: readTraders(traders, accountId) }]] : []
+        const isHere = (id: string) => staff.some((member) => member.id === id && member.accountId === accountId)
+        return accounts[accountId] ? [[accountId, { nextTick: toNumber(nextTick, 0, 0), traders: readAttention(traders, tick, isHere) }]] : []
+      }),
+    ),
+  }
+}
+
+export function hydrateAttention(raw: unknown, tick: number, defaults: AttentionState, staff: readonly StaffMember[]): AttentionState {
+  const saved = toRecord(raw)
+  const people = toRecord(saved.people)
+  const isHere = (id: string) => staff.some((member) => member.id === id)
+  return {
+    rngState: toNumber(saved.rngState, defaults.rngState) >>> 0,
+    people: Object.fromEntries(
+      staff.flatMap(({ id }) => {
+        if (!Object.hasOwn(people, id)) return []
+        const plan = toRecord(people[id])
+        const together = Object.entries(toRecord(plan.together)).filter(([other]) => isHere(other))
+        return [[id, complete<AttentionPlan>({
+          nextTick: toNumber(plan.nextTick, 0, 0),
+          parts: readAttention(plan.parts, tick, (other) => other === DIGGING || isHere(other)),
+          together: Object.fromEntries(together.map(([other, days]) => [other, toNumber(days, 0, 0)])),
+        })]]
       }),
     ),
   }

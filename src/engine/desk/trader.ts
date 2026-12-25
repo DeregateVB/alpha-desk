@@ -1,4 +1,4 @@
-import { DESK_HYPE_SCALE, MAX_SKILL, MIN_SKILL, RESEARCH_MAX_BOOST } from '../../data/config'
+import { ADVICE_LIMIT, DESK_HYPE_SCALE, MAX_SKILL, MIN_SKILL, RESEARCH_MAX_BOOST } from '../../data/config'
 import { ORDER_SLIP, POSITION_SHARE } from '../../data/skillCurves'
 import type { TraderStyle } from '../../data/traderStyles'
 import { TRADER_STYLES } from '../../data/traderStyles'
@@ -12,6 +12,7 @@ import type {
   StaffMember,
 } from '../../types/game'
 import { getAccount } from '../accounts'
+import { getAdviceFactor } from '../advice'
 import { getBackingEffects, weigh } from '../backing'
 import { readCurve } from '../curve'
 import type { Option } from '../decision'
@@ -199,10 +200,13 @@ export function getInsightReader(state: GameState, trader: StaffMember): TraderV
       .map((member) => ({
         member,
         // After the limit, or a great analyst would be no better beside someone.
-        strength: getResearchStrength(state, member, def.sector) * getSeatResearch(state, member.id, trader.id),
+        strength:
+          getResearchStrength(state, member, def.sector) *
+          getSeatResearch(state, member.id, trader.id) *
+          getAdviceFactor(state, member, trader.id),
       }))
       .sort((a, b) => b.strength - a.strength)
-    const help = best ? Math.max(0, 1 - own) * RESEARCH_MAX_BOOST * best.strength : 0
+    const help = best ? Math.max(0, 1 - own) * Math.min(ADVICE_LIMIT, RESEARCH_MAX_BOOST * best.strength) : 0
     const total = own + help
     return {
       skill: toSkill(total),

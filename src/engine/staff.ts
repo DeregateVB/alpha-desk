@@ -18,6 +18,7 @@ import { ROLES } from '../data/roles'
 import { ARCHETYPES_BY_ID } from '../data/staff'
 import type { GameModifiers, GameState, StaffMember } from '../types/game'
 import { getAccount, getEmployer } from './accounts'
+import { getAdviceLessons } from './advice'
 import { getCoachingOf } from './backing'
 import { getStudyTiring } from './courses'
 import { runDesk } from './desk'
@@ -45,7 +46,7 @@ export function processStaff(state: GameState, dt: number, mods: GameModifiers):
 
 /**
  * What the XP of each student is multiplied by. Both have to be at work. Whoever sits beside
- * them helps on top, and so does the desk leader.
+ * them helps on top, and so do the desk leader and an analyst.
  */
 export function getLessons(state: GameState): Map<string, number> {
   const { staff } = state
@@ -56,11 +57,11 @@ export function getLessons(state: GameState): Map<string, number> {
       return [[student.id, getTeaching(teacher)]]
     }),
   )
-  if (state.office.seats.length === 0 && Object.keys(state.backing.desks).length === 0) return lessons
+  if (state.office.seats.length === 0 && Object.keys(state.backing.desks).length === 0 && Object.keys(state.attention.people).length === 0) return lessons
   return new Map(
     staff.map((member) => [
       member.id,
-      (lessons.get(member.id) ?? 1) + getSeatXp(state, member) - 1 + getCoachingOf(state, member) - 1,
+      (lessons.get(member.id) ?? 1) + getSeatXp(state, member) - 1 + getCoachingOf(state, member) - 1 + getAdviceLessons(state, member) - 1,
     ]),
   )
 }

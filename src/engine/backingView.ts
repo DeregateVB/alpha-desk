@@ -9,11 +9,14 @@ import { isFeatureOn } from './switches'
 
 /** Whom a desk leader backs, in words and numbers. Everything here only reads. */
 
-export interface LeaderView {
+/** Whom somebody gives their attention. For desk leaders and analysts. */
+export interface AttentionView {
+  /** The topic of the wiki about it. */
+  termId: 'backing' | 'advice'
   /** Parts of their attention: how many there are, and how many are free. */
   attention: number
   free: number
-  /** Nobody leads while they are away, so all of it does nothing now. */
+  /** All of it does nothing while they are away. */
   isAway: boolean
   /** Whoever gets most, first. */
   traders: BackedView[]
@@ -25,13 +28,15 @@ export interface BackedView {
   units: number
   /** Null for somebody who gets nothing. */
   reason: string | null
-  /** Most they may invest now. */
-  limit: number
+  /** Most they may invest now. Null where it is about something else. */
+  limit: number | null
+  /** Share of the gap to top skill that the help closes. */
+  help: number | null
   isAway: boolean
 }
 
 /** For the card of a leader. Null for everybody else, and while a better colleague leads. */
-export function getLeaderView(state: GameState, member: StaffMember): LeaderView | null {
+export function getLeaderView(state: GameState, member: StaffMember): AttentionView | null {
   if (!canDo(member, 'backTraders') || !isFeatureOn('deskLeaders')) return null
   const leader = getDeskLeader(state, member.accountId)
   if (leader && leader.id !== member.id) return null
@@ -44,13 +49,14 @@ export function getLeaderView(state: GameState, member: StaffMember): LeaderView
         units: backing?.units ?? 0,
         reason: backing ? (BACKING_REASONS[backing.reason] ?? null) : null,
         limit: getTraderBudget(state, trader).limit,
+        help: null,
         isAway: !isWorking(trader),
       }
     })
-    .sort((a, b) => b.units - a.units || b.limit - a.limit)
+    .sort((a, b) => b.units - a.units || (b.limit ?? 0) - (a.limit ?? 0))
   const attention = getAttention(member)
   const given = traders.reduce((sum, { units }) => sum + units, 0)
-  return { attention, free: Math.max(0, attention - given), isAway: !leader, traders }
+  return { termId: 'backing', attention, free: Math.max(0, attention - given), isAway: !leader, traders }
 }
 
 export interface BackedByView {

@@ -225,13 +225,31 @@ export interface StaffReportsState {
 /** How often someone learned from each kind of mistake. By person id and `MISTAKES` id. */
 export type MistakesState = Record<string, Record<string, number>>
 
-/** The attention that one trader gets from the desk leader. */
+/** The attention that somebody gets from a helper, such as a desk leader or an analyst. */
 export interface Backing {
-  /** Parts of the leader's attention. */
+  /** Parts of the helper's attention. */
   units: number
   sinceTick: number
-  /** Why they got the last part. See `BACKING_REASONS`. */
+  /** Why they got the last part. See `BACKING_REASONS` and `ADVICE_REASONS`. */
   reason: string
+}
+
+/** What one analyst does with their time. */
+export interface AttentionPlan {
+  /** When they think about it again. */
+  nextTick: number
+  /** By trader, and `DIGGING` for work of their own. */
+  parts: Record<string, Backing>
+  /** Days of full attention that each trader has had from them so far. */
+  together: Record<string, number>
+}
+
+/** Belongs to `advice.ts`. */
+export interface AttentionState {
+  /** Own random numbers, apart from those of the market. */
+  rngState: number
+  /** By analyst. */
+  people: Record<string, AttentionPlan>
 }
 
 /** Belongs to `backing.ts`. */
