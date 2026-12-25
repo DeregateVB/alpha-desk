@@ -1,5 +1,9 @@
 import { TICKS_PER_SECOND } from '../../data/config'
+import { MISTAKES } from '../../data/mistakes'
+import { SITUATIONS } from '../../data/situations'
+import { LEANING_WORDS } from '../../data/wishes'
 import type { CompanyModifiers, FactoryModifiers, GameModifiers, Perk, PersonModifiers } from '../../types/game'
+import type { LeaningId } from '../decision'
 
 /** Bonuses in words, for every pipeline. */
 
@@ -10,6 +14,12 @@ export interface BonusView {
   seconds: number | null
   /** The system it feeds is not in the game yet. */
   dormant: boolean
+  /** Skill points instead of a change. */
+  points?: number
+  /** Something without a number. The label says it all. */
+  isPlain?: boolean
+  /** It only counts at certain moments, such as "the market falls". */
+  when?: string
 }
 
 /** Every bonus the UI shows, in order. Dormant ones feed systems not in the game yet. */
@@ -38,6 +48,7 @@ export const BONUS_INFO: readonly {
 /** Bonuses for one person, in the order the UI shows them. */
 const PERSON_BONUS_LABELS: Readonly<Record<keyof PersonModifiers, string>> = {
   outputMult: 'Output',
+  studyMult: 'Care when studying',
   bookLimitMult: 'Money handled well',
   positionShareMult: 'Size per idea',
   temptationMult: 'Falls for hype',
@@ -118,6 +129,22 @@ export const getFactoryBonuses = (modifiers: Partial<FactoryModifiers>): BonusVi
     return { label: FACTORY_BONUS_LABELS[key], change: value - 1, seconds: null, dormant: false }
   })
 
+const getOwnBonuses = (modifiers: Partial<PersonModifiers>): BonusView[] =>
+  (Object.keys(PERSON_BONUS_LABELS) as (keyof PersonModifiers)[]).flatMap((key) => {
+    const value = modifiers[key]
+    if (value === undefined) return []
+    return { label: PERSON_BONUS_LABELS[key], change: value - 1, seconds: null, dormant: false }
+  })
+
+/** What a perk makes somebody see better or worse, and what it draws them to. */
+function getPartBonuses({ sees = {}, leanings = {} }: Pick<Perk, 'sees' | 'leanings'>): BonusView[] {
+  const eyes = Object.entries(sees).map(([id, points]) => ({ label: MISTAKES[id]?.name ?? id, change: null, seconds: null, dormant: false, points }))
+  const tastes = (Object.entries(leanings) as [LeaningId, number][]).map(([id, amount]) => ({
+    label: LEANING_WORDS[id][amount > 0 ? 'more' : 'less'].trait, change: null, seconds: null, dormant: false, isPlain: true,
+  }))
+  return [...eyes, ...tastes]
+}
+
 /** Everything a perk does: for the person, the firm, the factory and the subsidiary. */
 export function getPerkBonuses(perk: Perk): BonusView[] {
   const { modifiers, firmModifiers = {}, factoryModifiers = {}, companyModifiers = {} } = perk
@@ -127,13 +154,13 @@ export function getPerkBonuses(perk: Perk): BonusView[] {
     return { label: COMPANY_BONUS_LABELS[key], change: value - 1, seconds: null, dormant: false }
   })
   const factory = getFactoryBonuses(factoryModifiers)
-  const own = (Object.keys(PERSON_BONUS_LABELS) as (keyof PersonModifiers)[]).flatMap((key) => {
-    const value = modifiers[key]
-    if (value === undefined) return []
-    return { label: PERSON_BONUS_LABELS[key], change: value - 1, seconds: null, dormant: false }
-  })
+  const own = getOwnBonuses(modifiers)
   const firm = getBonusViews(firmModifiers).map((bonus) => ({ ...bonus, label: `Firm: ${bonus.label}` }))
-  return [...company, ...factory, ...own, ...firm]
+  const always = [...company, ...factory, ...own, ...firm, ...getPartBonuses(perk)]
+  const later = (perk.parts ?? []).flatMap((part) =>
+    [...getOwnBonuses(part.modifiers ?? {}), ...getPartBonuses(part)].map((bonus) => ({ ...bonus, when: SITUATIONS[part.when] })),
+  )
+  return [...always, ...later]
 }
 
 /** Skips the bonuses that `mods` does not name. */

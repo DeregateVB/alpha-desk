@@ -102,7 +102,9 @@ export function formatUnit(value: number, unit: RuleUnit): string {
   }
 }
 
-export function formatBonus({ change, seconds }: BonusView): string {
+export function formatBonus({ change, seconds, points, isPlain }: BonusView): string {
+  if (isPlain) return ''
+  if (points) return `${points < 0 ? '−' : '+'}${Math.abs(points)} skill`
   if (!change && !seconds) return '–'
   if (change === null) return `+${(seconds ?? 0).toFixed(1)} s`
   // From here on nobody thinks in percent any more.

@@ -83,6 +83,30 @@ export const LEANING_WORDS: Readonly<
     more: { trait: 'Waits for the right moment', reason: 'I was in no hurry' },
     less: { trait: 'Never holds anything for long', reason: 'Took what was there and moved on' },
   },
+  run: {
+    more: { trait: 'Lets a gain run', reason: 'It was still rising' },
+    less: { trait: 'Takes gains early', reason: 'Took the gain while it was there' },
+  },
+  rising: {
+    more: { trait: 'Likes what rises', reason: 'It was on the way up' },
+    less: { trait: 'Avoids what rises', reason: 'It had gone up too far' },
+  },
+  fallen: {
+    more: { trait: 'Likes what everyone sells', reason: 'Nobody else wanted it' },
+    less: { trait: 'Avoids what falls', reason: 'It was falling' },
+  },
+  small: {
+    more: { trait: 'Likes small companies', reason: 'I like small companies' },
+    less: { trait: 'Avoids small companies', reason: 'It is too small for me' },
+  },
+  middle: {
+    more: { trait: 'Likes middling companies', reason: 'Not too small, not too big' },
+    less: { trait: 'Avoids middling companies', reason: 'It is neither small nor big' },
+  },
+  big: {
+    more: { trait: 'Likes big companies', reason: 'Everyone knows this name' },
+    less: { trait: 'Avoids big companies', reason: 'It is too big for me' },
+  },
   comeback: {
     more: { trait: 'Holds on to what has fallen', reason: 'It has to come back' },
     less: { trait: 'Sells as soon as something falls', reason: 'Could not watch it fall any longer' },

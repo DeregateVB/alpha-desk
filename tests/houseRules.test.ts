@@ -128,7 +128,7 @@ test('the log keeps the name of the trader in a save', () => {
 
 test('a rule for everything also sells what nobody looks after', () => {
   const start = createFallenFirm()
-  const free = unwrap(buyAsset({ ...start, staff: [], desk: { looks: {}, positions: [], sold: {}, trades: [] } }, 'adx', 1))
+  const free = unwrap(buyAsset({ ...start, staff: [], desk: { looks: {}, runs: {}, positions: [], sold: {}, trades: [] } }, 'adx', 1))
   const state = check(addRule(free, 'stop-loss', { threshold: 1 }))
   expect(state.automation.log.every(({ traderName }) => traderName === undefined)).toBe(true)
   expect(state.automation.log.length).toBeGreaterThan(0)

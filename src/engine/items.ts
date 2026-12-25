@@ -4,8 +4,10 @@ import {
   CLEAN_PLANT,
   FULL_DELIVERY,
   MAX_STAFF_LEVEL,
+  SMALL_WIN,
   TICKS_PER_DAY,
   USUAL_CLEANLINESS,
+  WAITED_DAYS,
 } from '../data/config'
 import { ITEMS_BY_ID, PERSONAL_ITEMS } from '../data/items'
 import { REGIMES_BY_ID } from '../data/regimes'
@@ -136,6 +138,27 @@ export const FEATS: Readonly<Record<FeatId, Feat>> = {
   closedOutages: {
     label: 'Machines that broke down and run again',
     count: (state, _member, before) => Math.max(before, state.engineering.outages - (isDown(state) ? 1 : 0)),
+  },
+  longWaits: {
+    label: 'Bought after a long wait',
+    count: ({ desk, tick }, { id }, before) => {
+      const run = desk.runs[id]
+      const hasBought = run !== undefined && run.waited >= WAITED_DAYS && desk.trades.some((trade) => trade.traderId === id && trade.actionType === 'buy' && trade.tick === run.tick)
+      return before + (hasBought && run.tick > tick - TICKS_PER_DAY ? 1 : 0)
+    },
+  },
+  bestStreak: {
+    label: 'Most good trades in a row',
+    count: ({ desk }, { id }, before) => Math.max(before, desk.runs[id]?.streak ?? 0),
+  },
+  downturnWins: {
+    label: 'Good trades closed in a falling market',
+    count: (state, member, before) =>
+      before + (REGIMES_BY_ID.get(state.macro.regimeId)?.tone === 'down' ? getReturnsToday(state, member).filter((share) => share > 0).length : 0),
+  },
+  smallWins: {
+    label: `Trades closed with a gain of up to ${Math.round(SMALL_WIN * 100)}%`,
+    count: (state, member, before) => before + getReturnsToday(state, member).filter((share) => share > 0 && share <= SMALL_WIN).length,
   },
   paidClients: {
     label: 'Clients who paid',

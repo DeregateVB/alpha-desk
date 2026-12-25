@@ -1,4 +1,4 @@
-import { ADVICE_LIMIT, DESK_HYPE_SCALE, MAX_SKILL, MIN_SKILL, RESEARCH_MAX_BOOST, SPEED_GAIN } from '../../data/config'
+import { ADVICE_LIMIT, SMALL_ORDER, DESK_HYPE_SCALE, MAX_SKILL, MIN_SKILL, RESEARCH_MAX_BOOST, SPEED_GAIN } from '../../data/config'
 import { ORDER_SLIP, POSITION_SHARE } from '../../data/skillCurves'
 import type { TraderStyle } from '../../data/traderStyles'
 import { TRADER_STYLES } from '../../data/traderStyles'
@@ -11,6 +11,7 @@ import type {
   GameState,
   StaffMember,
 } from '../../types/game'
+import { hasAbility } from '../abilities'
 import { getAccount } from '../accounts'
 import { getAdviceFactor } from '../advice'
 import { getBackingEffects, weigh } from '../backing'
@@ -307,10 +308,18 @@ export function getTraderStyle(trader: StaffMember): TraderStyle {
   return TRADER_STYLES.findLast(({ minSkill }) => skill >= minSkill) ?? TRADER_STYLES[0]
 }
 
+/** Whoever is good with small orders loses nothing on them, and as much as others on large ones. */
+function getSmallOrderMult(trader: StaffMember, amount: number): number {
+  if (!hasAbility(trader, 'smallOrders')) return 1
+  const size = amount / getHandledMoney(trader)
+  return Math.min(1, Math.max(0, (size - SMALL_ORDER.free) / (SMALL_ORDER.usual - SMALL_ORDER.free)))
+}
+
 /** What a clumsy order of this size costs. */
 /** Without `mods`, what they would lose alone. */
 export const getSlip = (trader: StaffMember, amount: number, mods?: Pick<GameModifiers, 'clumsyMult'>): number =>
   amount *
   (mods?.clumsyMult ?? 1) *
   readCurve(ORDER_SLIP, (trader.skills.execution ?? trader.skills.negotiation ?? MIN_SKILL) * getOutput(trader)) *
-  getPersonModifiers(trader).slipMult
+  getPersonModifiers(trader).slipMult *
+  getSmallOrderMult(trader, amount)

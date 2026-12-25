@@ -3,6 +3,7 @@ import { PROOFS } from '../data/proof'
 import type { GameState, Perk, ProofCount, ProofId, StaffMember } from '../types/game'
 import { asKnown } from './insight'
 import { getAssetLabel } from './listings'
+import type { LeaningId } from './decision'
 import { getPerks } from './person'
 
 /**
@@ -31,13 +32,18 @@ export const withoutPerk = <T extends Pick<StaffMember, 'traits' | 'perks'>>(per
   perks: person.perks.filter((id) => id !== perkId),
 })
 
+/** Whether the perk is about when to sell, or about what to buy. */
+const HOLDING: readonly LeaningId[] = ['hold', 'comeback', 'run']
+const isAboutSelling = ({ leanings = {} }: Perk): boolean => HOLDING.some((id) => leanings[id])
+const isTaste = ({ leanings = {} }: Perk): boolean => (Object.keys(leanings) as LeaningId[]).some((id) => !HOLDING.includes(id))
+
 /** What the perk kept them from, or null. `without` is what they would have done. */
 export function findAvoided(perk: Perk, real: Outcome | null, without: Outcome | null): ProofId | null {
   if (!without || isSame(real, without)) return null
   if (without.trap === 'rumour') return 'rumourAvoided'
   if (without.trap === 'hype') return without.action === 'buy' ? 'hypeAvoided' : 'panicAvoided'
   // Selling something else instead is not holding on.
-  return perk.leanings && without.action === 'sell' && real?.action !== 'sell' ? 'saleAvoided' : null
+  return isAboutSelling(perk) && without.action === 'sell' && real?.action !== 'sell' ? 'saleAvoided' : null
 }
 
 /** What the perk made them do, or null. */
@@ -45,7 +51,8 @@ export function findCaused(perk: Perk, real: Outcome, without: Outcome | null): 
   if (isSame(real, without)) return null
   if (real.trap === 'rumour') return 'rumourBelieved'
   if (real.trap === 'hype') return real.action === 'buy' ? 'hypeFollowed' : 'panicked'
-  return perk.leanings && real.action === 'sell' && without?.action !== 'sell' ? 'soldEarly' : null
+  if (real.action === 'buy') return isTaste(perk) ? 'tasteFollowed' : null
+  return isAboutSelling(perk) && without?.action !== 'sell' ? 'soldEarly' : null
 }
 
 const isSame = (a: Outcome | null, b: Outcome | null): boolean =>

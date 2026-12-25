@@ -58,6 +58,7 @@ import { runTeams } from './teamStage'
 import { runRivals } from './rivalStage'
 import { runCourses } from './courses'
 import { processStaff } from './staff'
+import { updateSituations } from './situations'
 import { updateStakes } from './stakes'
 import { processBankruptcies } from './stockMarket'
 import { whenOn } from './switches'
@@ -124,6 +125,8 @@ const STAGES: readonly TickStage[] = [
   supportPeople,
   // For the same reason.
   runRooms,
+  // Also on without the feature, so that nobody keeps an old moment.
+  updateSituations,
   processStaff,
   partOf('eyes', noteEyes),
   partOf('courses', runCourses),

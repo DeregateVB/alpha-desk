@@ -48,10 +48,10 @@ const withRecord = (state: GameState, record: Partial<StaffMember['record']>): G
 const reload = (state: GameState) => migrateSave(JSON.parse(JSON.stringify(state)))
 
 test('every item has a goal and a downside', () => {
-  for (const { id, goal, modifiers, firmModifiers, factoryModifiers, ability } of PERSONAL_ITEMS) {
+  for (const { id, goal, modifiers, firmModifiers, factoryModifiers, ability, parts = [] } of PERSONAL_ITEMS) {
     expect(goal, id).toBeGreaterThan(0)
     const effects = Object.keys({ ...modifiers, ...firmModifiers, ...factoryModifiers })
-    expect(effects.length + (ability ? 1 : 0), id).toBeGreaterThan(1)
+    expect(effects.length + (ability ? 1 : 0) + parts.length, id).toBeGreaterThan(1)
   }
 })
 
@@ -116,10 +116,10 @@ test('people earn items while they work', { tags: 'slow' }, () => {
 
 test('no item changes a number by more than its rarity allows, and its owners exist', () => {
   const jobs = [...Object.keys(ROLES), ...Object.keys(SKILL_TREES)]
-  for (const { id, rarity, roles = [], modifiers, firmModifiers, factoryModifiers } of PERSONAL_ITEMS) {
+  for (const { id, rarity, roles = [], modifiers, firmModifiers, factoryModifiers, parts = [] } of PERSONAL_ITEMS) {
     const { mostChange } = RARITIES[rarity]
-    for (const change of Object.values({ ...modifiers, ...firmModifiers, ...factoryModifiers })) {
-      expect(Math.abs(change - 1), id).toBeLessThanOrEqual(mostChange + 1e-9)
+    for (const effects of [{ ...modifiers, ...firmModifiers, ...factoryModifiers }, ...parts.map((part) => part.modifiers ?? {})]) {
+      for (const change of Object.values(effects)) expect(Math.abs(change - 1), id).toBeLessThanOrEqual(mostChange + 1e-9)
     }
     for (const role of roles) expect(jobs, id).toContain(role)
   }

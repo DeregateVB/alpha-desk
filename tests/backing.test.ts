@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, test } from 'vitest'
 import { TICKS_PER_DAY } from '../src/data/config'
-import { JOB_SETTINGS } from '../src/data/jobSettings'
+import { getSettingLeanings, JOB_SETTINGS } from '../src/data/jobSettings'
 import { ROLES } from '../src/data/roles'
 import { STAFF_CANDIDATES } from '../src/data/staff'
 import { fireStaff, setJobSetting } from '../src/engine/actions'
@@ -149,7 +149,8 @@ describe('the setting of a job', () => {
     const set = setJobSetting(state, 'deskLeader', -0.5)
     expect(set.ok && getNature(find(set.state, 'deskLeader')).stars).toBeCloseTo((getNature(find(state, 'deskLeader')).stars ?? 0) - 0.5)
     expect(setJobSetting(state, 'deskLeader', 2).ok).toBe(false)
-    expect(setJobSetting(state, 'best', 1).ok).toBe(false)
+    expect(getSettingLeanings('trader', -1).run).toBeLessThan(0)
+    expect(getSettingLeanings('nobody', 1)).toEqual({})
     for (const { role } of JOB_SETTINGS) expect(ROLES).toHaveProperty(role)
   })
 
