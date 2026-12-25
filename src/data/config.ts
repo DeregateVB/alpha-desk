@@ -1502,3 +1502,46 @@ export const TEAM_TAKE_TRUST = 0.12
 /** How strong the character is that a chief was born with. */
 export const CHIEF_CHARACTER = 0.7
 export const TEAM_LOG_LENGTH = 40
+
+// Goals in life ---------------------------------------------------------------
+
+/** How strongly a goal pulls if the player stands behind it, where 1 is without the player. */
+export const GOAL_BACKED = 1.6
+/** How many people the player can stand behind at once. */
+export const GOAL_BACKS = 2
+/** What it adds to the morale somebody settles at: support, a goal that has to wait, and how the last one ended. */
+export const GOAL_MOOD = { back: 0.05, aside: -0.08, reached: 0.1, failed: -0.05 } as const
+/** How long somebody is proud, or gets over it, before they want something new. */
+export const GOAL_PAUSE_DAYS = lasts('medium', 0.5)
+/** After that, a goal that the player asked them to leave is forgotten. */
+export const GOAL_FORGET_DAYS = lasts('medium', 1)
+/** Each goal that somebody has reached makes the next one so much larger. */
+export const GOAL_GROWTH = 0.3
+/** Usual time that a goal about money takes. */
+export const GOAL_MONEY_DAYS = lasts('long', 0.5)
+/** How much more than at their usual pace they want to earn until then. */
+export const GOAL_MONEY_STRETCH = 1.15
+/** How likely the good trades in a row are that somebody hopes for. */
+export const GOAL_STREAK_LUCK = 0.2
+export const GOAL_STREAK = { min: 4, max: 40 } as const
+/** Gain of one trade that people talk about at first. */
+export const GOAL_BIG_WIN = 0.4
+/** A colleague who brings so much more is out of reach. */
+export const GOAL_RIVAL_REACH = 3
+/** Levels that a student should gain. */
+export const GOAL_STUDENT_LEVELS = 5
+/** Part of the wage that people put aside for a course. */
+export const STUDY_SAVINGS = 0.5
+/** How long the first chief keeps everybody, and what a team wants to earn, as a part of its money. */
+export const GOAL_TOGETHER_DAYS = lasts('long', 0.5)
+export const GOAL_TEAM_GAIN = 0.05
+/** What people like by nature, next to what suits them now. */
+export const GOAL_TASTE = 0.6
+/** Nobody wants the same again at once. */
+export const GOAL_AGAIN = 0.6
+/** How much an industry of their dreams pulls at the choice of a focus. Compare `FOCUS_WISH`. */
+export const FOCUS_DREAM = 5
+/** Time to get into the industry of their dreams, and what they need there next to somebody who never leaves it. */
+export const GOAL_FIELD_START_DAYS = lasts('long', 0.5)
+export const GOAL_FIELD_SLOWER = 1.5
+export const GOALS_REMEMBERED = 8

@@ -173,8 +173,11 @@ const HIGHLIGHT_KINDS: readonly {
         ? { text: withTarget(state, entry), tone: getReportTone(entry.subjectId) }
         : null,
   },
+  { kind: 'goalReached', world: 'firm', read: ({ label }) => ({ text: `A goal in life reached. ${label}`, tone: 'up' }) },
+  { kind: 'goalMissed', world: 'firm', read: ({ label }) => ({ text: `Gave up a goal. ${label}`, tone: 'down' }) },
   { kind: 'courseDone', world: 'firm', read: ({ label }) => ({ text: `Course finished. ${label}`, tone: 'up' }) },
   { kind: 'lineFound', world: 'firm', read: ({ label }) => ({ text: `New skill line. ${label}`, tone: 'up' }) },
+  { kind: 'goalSet', world: 'firm', read: ({ label }) => ({ text: `A new goal in life. ${label}`, tone: 'mixed' }) },
   {
     kind: 'levelUp',
     world: 'firm',

@@ -41,7 +41,8 @@ import { getLookDays } from './looks'
 import { getLearnedView, type LearnedView } from './mistakes'
 import { getProofView, type ProofView } from './proof'
 import { getEffectsOf } from './programs'
-import { getNature, getPersonModifiers, getSalary } from './person'
+import { getDrive } from './lifeGoals'
+import { getPersonModifiers, getSalary } from './person'
 import { getSelfKnowledge } from './opinions'
 import { getAssetLimit, getStopDays } from './riskOffice'
 import { getFindChance, getHaggling } from './deals'
@@ -259,7 +260,7 @@ const STATS: readonly Stat[] = [
     unit: 'change',
     isLessBetter: null,
     has: does('trade'),
-    read: ({ worker }) => (getNature(worker).hold ?? 0) * SALE_LEANING,
+    read: ({ state, worker }) => (getDrive(state, worker).hold ?? 0) * SALE_LEANING,
     says: (value) => tellHolding(value, 'any trade'),
   },
   {
@@ -269,7 +270,7 @@ const STATS: readonly Stat[] = [
     unit: 'change',
     isLessBetter: null,
     has: does('trade'),
-    read: ({ worker }) => (getNature(worker).comeback ?? 0) * SALE_LEANING,
+    read: ({ state, worker }) => (getDrive(state, worker).comeback ?? 0) * SALE_LEANING,
     says: (value) => tellHolding(value, `a trade that has lost ${percent(COMEBACK_LOSS)} or more`),
   },
   {
@@ -783,6 +784,7 @@ function getLayers(state: GameState, member: StaffMember): Layer[] {
       kind: 'Experience',
       add: (scene) => ({ ...scene, state: { ...scene.state, knowledge: state.knowledge } }),
     },
+    ...(state.lifeGoals.people[member.id]?.goal ? [{ label: 'What they want from life', kind: 'Now', add: (scene: Scene) => ({ ...scene, state: { ...scene.state, lifeGoals: state.lifeGoals } }) }] : []),
     ...(studentId ? [{ label: 'Teaches a colleague', kind: 'Now', add: (scene: Scene) => withPerson(scene, { studentId }) }] : []),
     ...(study ? [{ label: 'Takes a course', kind: 'Now', add: (scene: Scene) => withPerson(scene, { study }) }] : []),
     { label: `Morale ${percent(morale)}`, kind: 'Now', add: (scene) => withPerson(scene, { morale }) },
@@ -909,7 +911,7 @@ export function getStatsView(before: GameState, staffId: string, more: readonly 
   const { [member.id]: _known, ...knowledge } = state.knowledge
   const bare = getBare(member)
   const layers = getLayers(state, member)
-  let scene: Scene = { state: { ...state, knowledge, staff: [bare] }, person: bare, worker: bare, mods: BASE_MODIFIERS }
+  let scene: Scene = { state: { ...state, knowledge, lifeGoals: { ...state.lifeGoals, people: {} }, staff: [bare] }, person: bare, worker: bare, mods: BASE_MODIFIERS }
   const scenes = [scene]
   for (const { add } of layers) {
     scene = add(scene)

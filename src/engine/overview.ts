@@ -10,10 +10,12 @@ import { getAssetLabel } from './listings'
 import { getMaterialsView } from './materialsView'
 import { countSeatedStaff, getOfficeTier, getStaffSlots } from './office'
 import { getScoutingView } from './scoutingView'
+import { getLifeGoalView } from './lifeGoalView'
 import { getDepotSummary, getHudView, getRegimeView, getTradeView } from './selectors'
 import { getSalary } from './person'
 import { getMainStaff } from './accounts'
 import { isWorking } from './staffMember'
+import { isManaged } from './teams'
 import { getGroupView } from './subsidiaryView'
 import { isPlaceThere } from './worlds'
 
@@ -116,6 +118,25 @@ const FIRM_CARDS: readonly CardDefinition<GameState>[] = [
           figure('percent', 'Morale', staff.reduce((sum, { morale }) => sum + morale, 0) / staff.length),
           figure('percent', `Burnout, worst: ${tired.name}`, tired.burnout),
         ],
+      }
+    },
+  },
+  {
+    id: 'lifeGoals',
+    title: 'What people want',
+    place: { tab: 'staff', page: 'team' },
+    read: (state) => {
+      const people = state.staff.filter((member) => !isManaged(state, member)).flatMap((member) => {
+        const view = getLifeGoalView(state, member)
+        return view ? [{ name: member.name, view }] : []
+      })
+      const closest = people
+        .flatMap(({ name, view: { now } }) => (now ? [{ label: `${name.split(' ')[0]}: ${now.short}`, share: now.share }] : []))
+        .sort((a, b) => b.share - a.share)
+      if (closest.length === 0) return null
+      return {
+        main: figure('count', 'Goals reached so far', people.reduce((sum, { view }) => sum + view.reached, 0)),
+        bars: closest.slice(0, BARS_SHOWN),
       }
     },
   },

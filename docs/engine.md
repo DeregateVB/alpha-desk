@@ -46,6 +46,7 @@ The tick, the bonuses that everything shares, switches and speed.
 1. `updateRecruits`: recruits leave and arrive, once per market day
 1. `updateInsight`: people at work show more of themselves, and HR talks to someone, once per market day
 1. `runTeams`: money goes to and from the extra teams, people get offers from elsewhere, and chiefs look at their team, once per market day
+1. `runLifeGoals`: traders and chiefs pick what they want from life, get closer to it, reach it or give up, once per market day
 1. `runAutomation`: checks the rules by priority and places their orders
 1. `processUpkeep`: each account pays its salaries, rent, cleaners and gear upkeep from built-up dividends, then cash, then `upkeep.unpaid`
 1. `runFund`: the hedge fund pays fees and investors who leave, once per market day, and reports each quarter

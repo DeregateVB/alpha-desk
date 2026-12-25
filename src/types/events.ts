@@ -167,6 +167,9 @@ export type JournalKind =
   | 'teamOpened'
   | 'teamStar'
   | 'teamOffer'
+  | 'goalSet'
+  | 'goalReached'
+  | 'goalMissed'
 
 /** What one analyst believes about a story, before or while it happens. */
 export interface NewsTip {

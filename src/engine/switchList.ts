@@ -9,6 +9,7 @@ import { FREIGHT_OFFERS } from '../data/freight'
 import { INDUSTRIES } from '../data/industries'
 import { PERSONAL_ITEMS } from '../data/items'
 import { KEY_POSTS } from '../data/keyPeople'
+import { LIFE_GOALS } from '../data/lifeGoals'
 import { MANAGEMENT_POSTS } from '../data/management'
 import { MINES } from '../data/mines'
 import { ROLES } from '../data/roles'
@@ -60,6 +61,7 @@ export const SWITCH_GROUPS: readonly SwitchGroup[] = [
   },
   { kind: 'client', label: 'Clients', entries: CLIENT_TYPES },
   { kind: 'course', label: 'Courses', entries: COURSES },
+  { kind: 'lifeGoal', label: 'Goals in life', entries: LIFE_GOALS },
   { kind: 'industry', label: 'Industries', entries: INDUSTRIES },
   { kind: 'siteUpgrade', label: 'Site upgrades', entries: SITE_UPGRADES },
   { kind: 'mine', label: 'Mines', entries: MINES },

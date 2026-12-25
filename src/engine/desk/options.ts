@@ -79,6 +79,7 @@ const findPurchases: OrderSource = (view) => {
         tempted: amount * opinion.tempted,
         alone: toWorth(alone.believed),
       },
+      leans: { bold: 1 },
       scale: amount * DESK_JUDGMENT_SCALE,
       skill: insight.skill,
       alone: insight.alone,

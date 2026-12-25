@@ -1,3 +1,5 @@
+import { LIFE_GOALS_BY_ID } from '../../data/lifeGoals'
+import type { LifeGoalId } from '../../types/game'
 import { DESK_LOG_LENGTH, LOOK_DAYS, TICKS_PER_DAY } from '../../data/config'
 import { CONTRIBUTIONS } from '../../data/contributions'
 import { MISTAKES } from '../../data/mistakes'
@@ -233,7 +235,7 @@ function hydrateMistake(raw: unknown): Mistake | null {
 
 /** Null if it is not complete, because half a thought would tell something wrong. */
 function hydrateThought(raw: unknown): TradeThought | null {
-  const { price, signals, expected, believed, tempted, trap, nature, read, knows, sure, chain } = toRecord(raw)
+  const { price, signals, expected, believed, tempted, trap, nature, goalId, read, knows, sure, chain } = toRecord(raw)
   const numbers = [price, expected, believed, tempted].map((value) => toNumber(value, NaN))
   const [at, truth, guess, fooled] = numbers
   if (at === undefined || truth === undefined || guess === undefined || fooled === undefined) return null
@@ -260,6 +262,7 @@ function hydrateThought(raw: unknown): TradeThought | null {
       sure: Math.min(1, toNumber(sure, 0, 0)),
     }),
     ...(typeof nature === 'string' && nature in LEANING_WORDS && { nature: nature as keyof typeof LEANING_WORDS }),
+    ...(typeof goalId === 'string' && LIFE_GOALS_BY_ID.has(goalId) && { goalId: goalId as LifeGoalId }),
     ...(goods.length > 0 && { chain: { links: goods, isSold: isSold === true } }),
   }
 }

@@ -26,6 +26,8 @@ One paragraph per kind of thing. Search it instead of reading it: `grep -i "^\*\
 
 **Wish.** For a chief of an extra team append to `TEAM_WISHES`. For regional leaders append to `WISHES` in `src/data/wishes.ts`. One can be deleted at any time.
 
+**Goal in life.** Append to `LIFE_GOALS` in `src/data/lifeGoals.ts` and `LIFE_GOAL_KINDS` in `src/engine/lifeGoalKinds.ts`, with its id in `LifeGoalId`. It should pull at decisions in a way that has a good and a bad side, which the `life-goals` scenario checks. One can be deleted at any time.
+
 **Mine, farm or other source of a raw material.** Append to `MINES` in `src/data/mines.ts`. The good must be `raw`. One can be deleted at any time.
 
 **CEO or job in a subsidiary.** Append to `CEO_GRADES` or `MANAGEMENT_POSTS` in `src/data/management.ts`. A job needs a tree in `SKILL_TREES`, and a new duty is read with `getDutySkill`. Both can be deleted at any time. For a new kind of skill effect, add a key to `CompanyModifiers`, `BASE_COMPANY_MODIFIERS` and `COMPANY_BONUS_LABELS`.
