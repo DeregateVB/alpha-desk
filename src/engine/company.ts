@@ -1,4 +1,4 @@
-import { GOOD_PRICE_PERSISTENCE } from '../data/config'
+import { BANKRUPTCY_LOSS_DAYS, GOOD_PRICE_PERSISTENCE } from '../data/config'
 import type {
   CompanyId,
   CompanyProfile,
@@ -106,6 +106,10 @@ export const getLastingProfit = ({ goods }: Pick<GameState, 'goods'>, company: C
 /** Per year, with every good at its normal price. How wanted its quality is counts. */
 export const getPlainProfit = ({ goods }: Pick<GameState, 'goods'>, company: CompanyState): number =>
   remember(plainProfits, goods, company, () => getResults({ goods }, company, 0).profitAnnual)
+
+/** What is left of the money that a company can lose before it closes. 1 = all of it. */
+export const getReserves = ({ lossDays }: CompanyState): number =>
+  Math.max(0, 1 - lossDays / BANKRUPTCY_LOSS_DAYS)
 
 export const getStockCompany = (state: GameState, def: StockDefinition): CompanyState =>
   state.companies[def.id] ?? createCompany(def.name, def.company)

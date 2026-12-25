@@ -2,10 +2,12 @@ import {
   DAYS_PER_YEAR,
   GROWTH_HOPE_LIMIT,
   GROWTH_HOPE_YEARS,
+  LAST_RESERVES,
   REPORT_INTERVAL_DAYS,
   REPORT_NEWS_SIZE,
   TICKS_PER_DAY,
   TROUBLE_STAYS,
+  TURNAROUND_VALUE,
 } from '../data/config'
 import type {
   CompanyReport,
@@ -14,11 +16,12 @@ import type {
   GameState,
   StockDefinition,
 } from '../types/game'
-import { getLastingProfit, getPlainProfit, getStockCompany, getValueOfProfit } from './company'
+import { getLastingProfit, getPlainProfit, getReserves, getStockCompany, getValueOfProfit } from './company'
 import { getTroubleCost } from './companyEffects'
 import { record } from './journal'
 import { getMarket } from './listings'
 import { getScarcity } from './supply'
+import { isFeatureOn } from './switches'
 
 /**
  * What investors know and hope for. They learn how a company does from its reports,
@@ -36,6 +39,7 @@ const createReport = (
   profitAnnual: getPlainProfit(state, company),
   troubleAnnual: getTroubleCost(company),
   growthAnnual,
+  reserves: getReserves(company),
 })
 
 /** The last report. A company that has none yet is seen as it is, without growth. */
@@ -64,13 +68,17 @@ export const getPassingCosts = (troubleAnnual: number): number => troubleAnnual 
 export function getExpectedValue(
   state: GameState,
   def: StockDefinition,
-  { profitAnnual, troubleAnnual, growthAnnual }: CompanyReport = getReport(state, def),
+  { revenueAnnual, profitAnnual, troubleAnnual, growthAnnual, reserves = 1 }: CompanyReport = getReport(state, def),
 ): number {
   const company = getStockCompany(state, def)
   const goodsShift = getLastingProfit(state, company) - getPlainProfit(state, company)
   const growth = Math.min(GROWTH_HOPE_LIMIT, Math.max(-GROWTH_HOPE_LIMIT, growthAnnual))
   const hope = Math.exp(growth * GROWTH_HOPE_YEARS)
-  return getValueOfProfit(def, profitAnnual + getPassingCosts(troubleAnnual) + goodsShift) * hope * getScarcity(state, def)
+  // Losses eat up the reserves, so a price sinks step by step towards a bankruptcy.
+  const hopeLeft = isFeatureOn('reserves') ? TURNAROUND_VALUE * reserves : 0
+  const turnaround = hopeLeft * def.company.netMargin * revenueAnnual
+  const lasting = profitAnnual + getPassingCosts(troubleAnnual) + goodsShift
+  return getValueOfProfit(def, Math.max(lasting, turnaround)) * hope * getScarcity(state, def)
 }
 
 /** What investors pay for a dollar of yearly profit in a sector. */
@@ -111,6 +119,18 @@ interface Headline {
 }
 
 const HEADLINES: readonly Headline[] = [
+  {
+    id: 'last-reserves',
+    label: 'Runs out of money',
+    tone: 'down',
+    fits: (surprise, _company, _before, { reserves = 1 }) => surprise < 0 && reserves < LAST_RESERVES,
+  },
+  {
+    id: 'losses',
+    label: 'Loses money and lives on its reserves',
+    tone: 'down',
+    fits: (surprise, _company, _before, { profitAnnual }) => surprise < 0 && profitAnnual < 0,
+  },
   {
     id: 'strain',
     label: 'Grew too fast, and it shows',

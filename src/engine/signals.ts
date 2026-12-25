@@ -1,4 +1,5 @@
 import {
+  BANKRUPTCY_LOSS_DAYS,
   DAYS_PER_YEAR,
   DESK_HORIZON_DAYS,
   MEAN_REVERSION_PER_YEAR,
@@ -8,7 +9,7 @@ import {
 import type { AccountId, AssetDefinition, AssetId, GameModifiers, GameState, StaffSkill, StockDefinition } from '../types/game'
 import { FIRM_ID } from './accounts'
 import { getNetYield } from './dividends'
-import { getValueOfProfit } from './company'
+import { getReserves, getResults, getStockCompany, getValueOfProfit } from './company'
 import { getChainMove } from './chains'
 import { getPendingEventMove, getWholeEventMove } from './events'
 import { getDaysToReport, getExpectedValue, getNextReport, getReport } from './investors'
@@ -60,6 +61,8 @@ export const CHAINS = 'chains'
 
 /** Nobody expects more than this from one glance at a company. */
 const GLANCE_LIMIT = 0.5
+
+const SURE_LOSS = 0.7
 
 const HORIZON_YEARS = DESK_HORIZON_DAYS / DAYS_PER_YEAR
 /** Part of a gap to the fair value that closes within `years`. */
@@ -164,6 +167,19 @@ const readTips: Signal['read'] = (state, _mods, accountId) =>
 
 const readChains: Signal['read'] = (state) => throughStocks(state, getChainMove(state))
 
+/**
+ * A price never sinks all the way, so a dying company still looks as if it could be a bargain.
+ * Only this tells that the last cent goes too. `SURE_LOSS` is what most of those lose that
+ * could close within the horizon, because a few get back on their feet.
+ */
+const readBankruptcy: Signal['read'] = (state) =>
+  throughStocks(state, (def) => {
+    const company = getStockCompany(state, def)
+    const daysLeft = getReserves(company) * BANKRUPTCY_LOSS_DAYS
+    if (daysLeft > DESK_HORIZON_DAYS || getResults(state, company).profitAnnual >= 0) return 0
+    return -(1 - (1 - SURE_LOSS) * (daysLeft / DESK_HORIZON_DAYS))
+  })
+
 const readIncome: Signal['read'] = (_state, mods) => (def) => getNetYield(def, mods) * HORIZON_YEARS
 
 export const SIGNALS: readonly Signal[] = [
@@ -173,6 +189,7 @@ export const SIGNALS: readonly Signal[] = [
   { id: 'news', buyReason: 'Good news', sellReason: 'Bad news', isSudden: true, skill: 'execution', hardness: 0.2, glance: glanceAtNews, read: readNews },
   { id: 'tips', buyReason: 'Tip from an analyst', sellReason: 'Warning from an analyst', hardness: 0.2, read: readTips },
   { id: CHAINS, buyReason: 'Its costs or prices will get better', sellReason: 'Its costs or prices will get worse', isSecret: true, skill: 'macroSense', hardness: 2.5, glance: () => () => 0, read: readChains },
+  { id: 'bankruptcy', buyReason: 'Will survive', sellReason: 'Could go bankrupt', skill: 'riskControl', hardness: 0.7, glance: () => () => 0, read: readBankruptcy },
   { id: 'income', buyReason: 'Pays well', sellReason: 'Pays little', hardness: 0.4, read: readIncome },
 ]
 
