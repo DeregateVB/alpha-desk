@@ -23,11 +23,13 @@ const WORLD_KINDS: ReadonlySet<JournalKind> = new Set([
   'contractWon',
 ])
 
+export const isWorldNews = (kind: JournalKind): boolean => WORLD_KINDS.has(kind)
+
 /** Newest first. The oldest of each half drop out. */
 export function trimJournal(entries: readonly JournalEntry[]): JournalEntry[] {
   let world = 0
   let own = 0
-  return entries.filter(({ kind }) => (WORLD_KINDS.has(kind) ? ++world : ++own) <= JOURNAL_LENGTH)
+  return entries.filter(({ kind }) => (isWorldNews(kind) ? ++world : ++own) <= JOURNAL_LENGTH)
 }
 
 /** Writes down a notable moment. */

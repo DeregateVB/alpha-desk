@@ -1,9 +1,11 @@
-import { playFirmJourney } from './firmJourney'
+import { playFirmJourney, playPlayersJourney } from './firmJourney'
 import { playGearJourney } from './gearJourney'
 import { COMPANY_JOURNEYS, playCompanyJourney } from './journey'
 
 /** What `run.js` needs. It runs this file once it is bundled. */
-export { formatReport } from './report'
+export { formatReport, getOpenVariants } from './report'
+export { checkHealth, formatHealth, planHealth } from './health'
+export { makeStation, STATION_HOURS, STATION_IDS } from './stations'
 export { SCENARIOS } from './scenarios'
 export { findScenario, SCRATCH } from './findScenario'
 export { formatTogether, getTogetherId, MOST_TOGETHER } from './together'
@@ -14,9 +16,11 @@ export { CHAPTERS } from './journey'
 /** The trading firm, next to the industries of the company. */
 const FIRM_JOURNEY = 'firm'
 const GEAR_JOURNEY = 'gear'
-export const JOURNEY_IDS = [FIRM_JOURNEY, GEAR_JOURNEY, ...COMPANY_JOURNEYS]
+const PLAYERS_JOURNEY = 'players'
+export const JOURNEY_IDS = [FIRM_JOURNEY, PLAYERS_JOURNEY, GEAR_JOURNEY, ...COMPANY_JOURNEYS]
 export const playJourney = (job: { id: string; hours: number; off?: readonly string[] }): string => {
   if (job.id === FIRM_JOURNEY) return playFirmJourney(job.hours, job.off)
+  if (job.id === PLAYERS_JOURNEY) return playPlayersJourney(job.hours, job.off)
   if (job.id === GEAR_JOURNEY) return playGearJourney(job.hours, job.off)
   return playCompanyJourney(job)
 }

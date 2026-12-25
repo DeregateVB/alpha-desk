@@ -7,13 +7,11 @@ import { getModifiers } from '../../src/engine/modifiers'
 import type { GameState, StaffMember } from '../../src/types/game'
 import { beats } from '../checks'
 import { engineerSaved, gainPerYear, goodHolds, heldOrders, numbersTried, outages } from '../measures'
-import { BRANCH_LEVEL, createGame, createTestPerson, unwrap, withStaff } from '../setups'
+import { BRANCH_LEVEL, createGame, createTestPerson, LARGE_OFFICE, unwrap, withStaff } from '../setups'
 import type { Scenario, Variant } from '../types'
 
 const ENGINEER_SKILL = 60
 const MONEY = 400_000
-/** Not the largest ones, because their rent would ruin firms of this size. */
-const LARGE_OFFICE = 'institutional-trading-floor'
 const SMALL_OFFICE = 'boutique-city-office'
 const RULES = ['stop-loss', 'take-profit']
 
@@ -63,7 +61,7 @@ const createVariant = (id: string, label: string, create: () => StaffMember | nu
     const team = skills.map((skill, i): StaffMember => ({
       ...createTestPerson('trader', skill), level: 30, id: `t${i}`, name: `t${i}`, potential: { limit: skill, guessAt: 0 },
     }))
-    const tierId = LARGE_OFFICE
+    const tierId = LARGE_OFFICE.id
     const state = catchUp(withStaff({ ...game, office: { ...game.office, tierId } }, ...team, ...(engineer ? [engineer] : [])))
     return engineer ? settle(withRules(state)) : withRules(state)
   },

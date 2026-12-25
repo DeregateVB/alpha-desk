@@ -108,6 +108,9 @@ Everything can be switched off without deleting it, to test the balance or becau
 
 Measured on 2026-12-24 with 312 companies and 180 stocks: a second of play takes 20 ms with 12 people and about 60 ms with 72, and the screens less than a tenth of one core. So there is a lot of room, and depth is worth more than speed for now. In a finished build in Chromium, no tab took more than 13% of a core.
 
+
+On 2026-12-25 a second of play took about 150 ms for a firm after 200 hours (20 people, two thirds of it traders thinking), and 35 to 60 ms after 5 to 15 hours. That is still room enough for one game, but no longer 2 to 3% of a core. A third of it is thinking the same decision again without a perk, for the notes on what perks did (`decideWithout`). `npm run fingerprint` prints the time of each firm in `balance/stations/`.
+
 - Look at a profile before making anything faster: `node --cpu-prof balance/run.js ...`. The guess is usually wrong.
 - Whatever many people or stocks ask for in the same tick is worked out once and kept in a `WeakMap` by the object that it follows from, such as `getPersonModifiers` by the list of perks, `getCompanyEffects` by the company and `getLastingProfit` by the prices of goods. If it depends on a switch, compare `getSwitches()` as well.
 - Such a change is right only if `npm run fingerprint` stays the same.

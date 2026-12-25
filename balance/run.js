@@ -5,15 +5,16 @@
  */
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { appendFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync } from 'node:fs'
+import { appendFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { availableParallelism, tmpdir } from 'node:os'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { parseArgs } from 'node:util'
+import { gzipSync } from 'node:zlib'
 import { isMainThread, parentPort, Worker, workerData } from 'node:worker_threads'
 
 const HELP = `Usage: npm run balance -- [scenario ...] [options]
 
-  --games <n>   Games per variant. More games give more certain results.
+  --games <n>   Exactly so many games per variant. Without it, a variant stops once its answers are certain.
   --years <n>   Market years per game.
   --journey     Plays only the company or the firm, for many hours, with someone who looks in now and
                 then. Name industries instead of scenarios.
@@ -23,6 +24,11 @@ const HELP = `Usage: npm run balance -- [scenario ...] [options]
   --together <keys>
                 Tests up to 15 switches in the same games, such as clients,dealmakers,perk:old-umbrella.
                 Much cheaper than testing them one after the other.
+  --at <hours>  With --together: starts from the trading firm after 5, 15, 50, 100 or 200 hours.
+  --health      Plays those firms with three kinds of players and prints only what is strange.
+  --minutes <n> Minutes of play per game of --health. 5 if it is missing.
+  --stations    Makes those firms again, after a change of how fast a firm grows. Takes a quarter of an
+                hour, so run it in the background. Name some, such as firm-050h-1, to make only those.
   --against <commit>
                 Plays the same games on another version too, such as origin/main, and prints both.
   --off <keys>  Switches things off in all games, such as feature:clients,job:floor.
@@ -31,6 +37,9 @@ const HELP = `Usage: npm run balance -- [scenario ...] [options]
 Without a scenario, all of them run.`
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url))
+const STATIONS = `${ROOT}balance/stations`
+/** After so many games per variant it looks whether the answers are certain. */
+const GAMES_AT_ONCE = 4
 const CACHE = `${ROOT}node_modules/.cache/balance`
 
 if (isMainThread) await main()
@@ -38,9 +47,13 @@ else await work()
 
 /** Plays one game after the other, for as long as the main thread sends some. */
 async function work() {
-  const { playJourney, runJob, takeFingerprint } = await import(workerData.bundle)
-  const play = (job) =>
-    job.journey ? playJourney(job.journey) : job.fingerprint ? takeFingerprint(job.fingerprint) : runJob(job)
+  const { checkHealth, makeStation, playJourney, runJob, takeFingerprint } = await import(workerData.bundle)
+  const play = (job) => {
+    if (job.journey) return playJourney(job.journey)
+    if (job.fingerprint) return takeFingerprint(job.fingerprint)
+    if (job.station) return makeStation(job.station)
+    return job.health ? checkHealth(job.health) : runJob(job)
+  }
   parentPort.on('message', (job) => parentPort.postMessage(play(job)))
 }
 
@@ -50,15 +63,15 @@ async function main() {
   const now = await buildBundle(ROOT)
   const { bundle } = now
   const {
-    CHAPTERS, FINGERPRINT_IDS, JOURNEY_IDS, MOST_TOGETHER, SCENARIOS, SCRATCH, SWITCH_KEYS,
-    findScenario, formatTogether, getTogetherId, planJobs, formatReport,
+    CHAPTERS, FINGERPRINT_IDS, JOURNEY_IDS, MOST_TOGETHER, SCENARIOS, SCRATCH, STATION_HOURS, STATION_IDS,
+    SWITCH_KEYS, findScenario, formatHealth, formatTogether, getOpenVariants, getTogetherId, planHealth, planJobs, formatReport,
   } = await import(bundle)
   if (values.list) {
     for (const { id, question } of [...SCENARIOS, ...SCRATCH]) console.log(`${id.padEnd(10)} ${question}`)
     return
   }
   const all = [...SCENARIOS, ...SCRATCH]
-  const known = values.journey ? JOURNEY_IDS : all.map(({ id }) => id)
+  const known = values.stations ? STATION_IDS : values.journey ? JOURNEY_IDS : all.map(({ id }) => id)
   const unknown = positionals.filter((id) => !known.includes(id))
   if (unknown.length > 0) stop(`Unknown name: ${unknown.join(', ')}. Known: ${known.join(', ')}`)
   const readKeys = (text) => {
@@ -70,8 +83,10 @@ async function main() {
   const off = readKeys(values.off)
   const together = readKeys(values.together)
   if (together && together.length > MOST_TOGETHER) stop(`--together takes at most ${MOST_TOGETHER}.`)
+  const at = readNumber('at', values.at)
+  if (at && (!together || !STATION_HOURS.includes(at))) stop(`--at needs --together, and one of ${STATION_HOURS.join(', ')}.`)
   const chosen = together
-    ? [findScenario(getTogetherId(together))]
+    ? [findScenario(getTogetherId(together, at))]
     : positionals.length > 0
       ? all.filter(({ id }) => positionals.includes(id))
       : SCENARIOS
@@ -81,6 +96,19 @@ async function main() {
   if (values.fingerprint) {
     const lines = await pool.run(FINGERPRINT_IDS.map((fingerprint) => ({ fingerprint })))
     console.log(lines.map(({ line }) => line).sort((a, b) => a.slice(10).localeCompare(b.slice(10))).join('\n'))
+    return pool.close()
+  }
+  if (values.stations) {
+    mkdirSync(STATIONS, { recursive: true })
+    const save = ({ id, text }) => writeFileSync(`${STATIONS}/${id}.gz`, gzipSync(text, { level: 9 }))
+    const wanted = positionals.length > 0 ? positionals : STATION_IDS
+    const made = await pool.run(wanted.map((station) => ({ station })), save)
+    console.log(`Made ${made.length} firms in balance/stations/.`)
+    return pool.close()
+  }
+  if (values.health) {
+    const jobs = planHealth(readNumber('minutes', values.minutes) ?? 5, off).map((health) => ({ health }))
+    console.log(formatHealth(await pool.run(jobs)))
     return pool.close()
   }
   if (values.journey) {
@@ -93,10 +121,26 @@ async function main() {
   const version = values.against && (await buildOther(values.against))
   const otherPool = version && createPool(version.bundle)
   for (const scenario of chosen) {
-    const games = readNumber('games', values.games) ?? scenario.games
+    const most = readNumber('games', values.games) ?? scenario.games
     const years = readNumber('years', values.years) ?? scenario.years
     const format = together ? formatTogether : formatReport
-    const jobs = planJobs(scenario, games, years, off)
+    const started = Date.now()
+    let games = values.games || together ? most : Math.min(GAMES_AT_ONCE, most)
+    let jobs = planJobs(scenario, games, years, off)
+    let results = await playOnce(pool, now, jobs)
+    // Only where the answer is still open, more games are played.
+    for (let open; games < most && (open = getOpenVariants(scenario, results)).length > 0; ) {
+      const before = games
+      games = Math.min(games + GAMES_AT_ONCE, most)
+      const seeds = new Set(planJobs(scenario, before, years, off).map(({ seed }) => seed))
+      const more = planJobs(scenario, games, years, off).filter(({ variantId, seed }) => open.includes(variantId) && !seeds.has(seed))
+      jobs = [...jobs, ...more]
+      results = [...results, ...(await playOnce(pool, now, more))]
+    }
+    const all = most * scenario.variants.length
+    const seconds = ((Date.now() - started) / 1000).toFixed(0)
+    const saved = !together && jobs.length < all ? ` The other ${all - jobs.length} could not have changed an answer.` : ''
+    console.error(`${scenario.id}: ${jobs.length} games in ${seconds} s.${saved}`)
     if (version) {
       const old = await import(version.bundle)
       // Versions before December 25 only know the list.
@@ -106,9 +150,6 @@ async function main() {
         console.log(`# ${values.against}\n\n${format(other, await playOnce(otherPool, version, known), games, years)}\n# Now\n`)
       } else console.log(`${values.against} does not know ${scenario.id}.\n`)
     }
-    const started = Date.now()
-    const results = await playOnce(pool, now, jobs)
-    console.error(`${scenario.id}: ${results.length} games in ${((Date.now() - started) / 1000).toFixed(0)} s`)
     console.log(format(scenario, results, games, years))
   }
   otherPool?.close()
@@ -128,6 +169,10 @@ function readArguments() {
         off: { type: 'string' },
         together: { type: 'string' },
         against: { type: 'string' },
+        at: { type: 'string' },
+        health: { type: 'boolean' },
+        minutes: { type: 'string' },
+        stations: { type: 'boolean' },
         list: { type: 'boolean' },
         help: { type: 'boolean', short: 'h' },
       },
@@ -160,6 +205,8 @@ async function buildBundle(repository) {
     root: `${repository}/balance`,
     publicDir: false,
     logLevel: 'warn',
+    // The firms in `stations/`.
+    assetsInclude: ['**/*.gz'],
     build: { ssr: 'index.ts', outDir, emptyOutDir: true, rollupOptions: { output: { entryFileNames: 'balance.mjs' } } },
   })
   const file = `${outDir}/balance.mjs`

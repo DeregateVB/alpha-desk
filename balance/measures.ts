@@ -1,4 +1,4 @@
-import { DAYS_PER_YEAR, LOGISTICS_FIRM_FEE, TICKS_PER_YEAR, TRUCK_PRICE } from '../src/data/config'
+import { DAYS_PER_YEAR, LOGISTICS_FIRM_FEE, TICKS_PER_DAY, TICKS_PER_YEAR, TRUCK_PRICE } from '../src/data/config'
 import { ROLES } from '../src/data/roles'
 import type { GameState, JournalKind, OfficeTier, StaffMember } from '../src/types/game'
 import { getPlainProfit } from '../src/engine/company'
@@ -17,6 +17,7 @@ import type { Measure } from './types'
 import { getAccount } from '../src/engine/accounts'
 import { getVisitSaving } from '../src/engine/groupVisits'
 import { getPair, getSeatResearch, getSeatXp } from '../src/engine/seating'
+import { isWorldNews } from '../src/engine/journal'
 import { canDo } from '../src/engine/staffTasks'
 import { getPersonModifiers } from '../src/engine/person'
 import { getSkillLimit } from '../src/engine/potential'
@@ -217,6 +218,42 @@ const countMoments = (id: string, label: string, kind: JournalKind): Measure => 
     }
   },
 })
+
+/** The notes about the own firm, not the news of the world. Whether the player has something to look at. */
+export const newsPerMinute: Measure = {
+  id: 'newsPerMinute',
+  label: 'New things per minute',
+  format: (value) => value.toFixed(1),
+  start: (start) => {
+    let lastTick = start.tick
+    let total = 0
+    return {
+      watch: (state) => {
+        total += state.journal.filter(({ tick, kind }) => tick > lastTick && !isWorldNews(kind)).length
+        lastTick = state.tick
+      },
+      read: (state) => total / ((state.tick - start.tick) / TICKS_PER_DAY / 60),
+    }
+  },
+}
+
+/** The longest time in which the firm had nothing new. */
+export const quietMinutes: Measure = {
+  id: 'quietMinutes',
+  label: 'Longest time without',
+  format: (value) => `${value.toFixed(1)} min`,
+  start: (start) => {
+    let [seen, last, longest] = [start.tick, start.tick, 0]
+    return {
+      watch: (state) => {
+        if (state.journal.some(({ tick, kind }) => tick > seen && !isWorldNews(kind))) last = state.tick
+        seen = state.tick
+        longest = Math.max(longest, state.tick - last)
+      },
+      read: () => longest / TICKS_PER_DAY / 60,
+    }
+  },
+}
 
 export const eventsPerYear = countMoments('eventsPerYear', 'Events per year', 'eventStarted')
 export const talentsFound = countMoments('talentsFound', 'Talents found per year', 'talentFound')

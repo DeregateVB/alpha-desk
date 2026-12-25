@@ -1,10 +1,9 @@
-import { OFFICE_TIERS } from '../../src/data/offices'
 import { SKILL_TREES } from '../../src/data/skillTrees'
 import { catchUp } from '../../src/engine/firmPath'
 import type { StaffMember } from '../../src/types/game'
 import { beats } from '../checks'
 import { dealsDone, dealsEarned, earlyDeals, earlyGain, gainPerYear, perDeal } from '../measures'
-import { BRANCH_LEVEL, createGame, createTestPerson, withStaff } from '../setups'
+import { BRANCH_LEVEL, createGame, createTestPerson, LARGE_OFFICE, withStaff } from '../setups'
 import type { Scenario, Variant } from '../types'
 
 const DEALMAKER_SKILL = 60
@@ -38,7 +37,7 @@ const createVariant = (id: string, label: string, create: () => StaffMember | nu
     const team = [45, 50, 55, 60].map((skill, i): StaffMember => ({
       ...createTestPerson('trader', skill), level: 30, id: `t${i}`, name: `t${i}`, potential: { limit: skill, guessAt: 0 },
     }))
-    const tierId = OFFICE_TIERS.at(-1)?.id ?? game.office.tierId
+    const tierId = LARGE_OFFICE.id
     return catchUp(withStaff({ ...game, office: { ...game.office, tierId } }, ...team, ...(dealmaker ? [dealmaker] : [])))
   },
 })
