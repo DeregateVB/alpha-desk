@@ -37,6 +37,7 @@ import { supportPeople } from './officeTimeStage'
 import { planHrTime } from './hrTimeStage'
 import { updateInsight } from './insight'
 import { updateStaffReports } from './staffReports'
+import { judgeOrders } from './ruleResults'
 import { runRegions } from './regionStage'
 import { repayRescue } from './rescue'
 import { planResearch } from './research'
@@ -106,6 +107,7 @@ const STAGES: readonly TickStage[] = [
   partOf('recruits', updateRecruits),
   partOf('hiddenSides', updateInsight),
   partOf('automation', runAutomation),
+  partOf('ruleResults', judgeOrders),
   processUpkeep,
   partOf('hedgeFund', runFund),
   partOf('clients', runClients),

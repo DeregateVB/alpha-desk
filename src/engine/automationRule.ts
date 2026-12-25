@@ -8,7 +8,7 @@ import { covers, isValidAssignment } from './staffMember'
 /** Facts about one rule, shared by the actions, saves and the UI. */
 
 export function createAutomationState(): AutomationState {
-  return { rules: [], log: [], checkProgress: 0 }
+  return { rules: [], log: [], checkProgress: 0, results: { tries: [], open: [] } }
 }
 
 /** Whether an active rule of this account invests its dividend cash. */

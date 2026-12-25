@@ -8,8 +8,11 @@ import type {
   AutomationState,
   ListingsState,
   OfficeState,
+  OpenRuleOrder,
   OwnedEquipment,
+  RuleResults,
   RuleSettings,
+  RuleTry,
   SeatPair,
 } from '../../types/game'
 import { getSettingsError, isTriggerType, pickSettings, renumber } from '../automationRule'
@@ -126,6 +129,7 @@ export function hydrateAutomation(
         costs: toNumber(rest.costs, 0, 0),
         early: rest.early === true,
         ...(typeof rest.traderName === 'string' && { traderName: rest.traderName }),
+        ...(typeof rest.result === 'number' && { result: rest.result }),
       },
     ]
   })
@@ -134,5 +138,54 @@ export function hydrateAutomation(
     rules: renumber([...rules.values()].sort((a, b) => a.priority - b.priority)),
     log: log.slice(0, AUTOMATION_LOG_LENGTH),
     checkProgress: toNumber(saved.checkProgress, 0, 0),
+    results: hydrateResults(saved.results, tick, rules, listings),
   }
+}
+
+/** Results of rules that are gone, or for settings that no longer make sense, are dropped. */
+function hydrateResults(
+  raw: unknown,
+  tick: number,
+  rules: ReadonlyMap<string, AutomationRule>,
+  listings: ListingsState,
+): RuleResults {
+  const saved = toRecord(raw)
+  const tries = new Map<number, RuleTry>()
+  for (const entry of Array.isArray(saved.tries) ? saved.tries : []) {
+    const { id, ruleId, settings, ...rest } = toRecord(entry)
+    const known = pickSettings(toRecord(settings) as unknown as RuleSettings)
+    if (typeof id !== 'number' || tries.has(id) || typeof ruleId !== 'string' || !rules.has(ruleId)) continue
+    if (getSettingsError(known, getMarket({ listings }))) continue
+    const orders = toNumber(rest.orders, 0, 0)
+    tries.set(id, {
+      id,
+      ruleId,
+      settings: known,
+      orders,
+      good: Math.min(orders, toNumber(rest.good, 0, 0)),
+      money: toNumber(rest.money, 0, 0),
+      result: toNumber(rest.result, 0),
+      sumShares: toNumber(rest.sumShares, 0),
+      sumSquares: toNumber(rest.sumSquares, 0, 0),
+      lastTick: Math.min(tick, toNumber(rest.lastTick, 0, 0)),
+    })
+  }
+  const open = (Array.isArray(saved.open) ? saved.open : []).flatMap((entry): OpenRuleOrder[] => {
+    const { tryId, tick: at, assetId, actionType, ...rest } = toRecord(entry)
+    if (typeof tryId !== 'number' || !tries.has(tryId)) return []
+    if (typeof assetId !== 'string' || !getMarket({ listings }).byId.has(assetId)) return []
+    if (actionType !== 'buy' && actionType !== 'sell') return []
+    return [
+      {
+        tryId,
+        tick: Math.min(tick, toNumber(at, tick, 0)),
+        assetId,
+        actionType,
+        shares: toNumber(rest.shares, 0, 0),
+        total: toNumber(rest.total, 0, 0),
+        ...(typeof rest.traderName === 'string' && { traderName: rest.traderName }),
+      },
+    ]
+  })
+  return { tries: [...tries.values()], open }
 }

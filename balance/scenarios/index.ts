@@ -28,6 +28,7 @@ import { funds } from './funds'
 import { hedgeFund } from './hedgeFund'
 import { hiddenGems } from './hiddenGems'
 import { houseRules } from './houseRules'
+import { ruleTuning } from './ruleTuning'
 import { analysts } from './analysts'
 import { deskLeader } from './deskLeader'
 import { hrManager } from './hrManager'
@@ -87,6 +88,7 @@ export const SCENARIOS: readonly Scenario[] = [
   riskOfficer,
   riskAttention,
   houseRules,
+  ruleTuning,
   officeManager,
   hrManager,
   hrTime,
