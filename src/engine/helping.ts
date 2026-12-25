@@ -1,5 +1,5 @@
 import { HELP_PULL, HELP_RANK } from '../data/config'
-import type { Backing } from '../types/game'
+import type { Backing, GameState } from '../types/game'
 import { decide, type Leanings } from './decision'
 import { nextUniform } from './rng'
 
@@ -118,4 +118,21 @@ export function reviewParts(
     parts = { ...parts, [id]: { units: (parts[id]?.units ?? 0) + 1, sinceTick, reason } }
   }
   return { rngState, parts }
+}
+
+const without = <T>(people: Record<string, T>, personId: string): Record<string, T> =>
+  Object.fromEntries(Object.entries(people).filter(([id]) => id !== personId))
+
+/** For people who leave: nobody helps them any more, and they help nobody. */
+export function forgetHelp(state: GameState, personId: string): GameState {
+  const desks = Object.fromEntries(
+    Object.entries(state.backing.desks).map(([id, desk]) => [id, { ...desk, traders: without(desk.traders, personId) }]),
+  )
+  const people = Object.fromEntries(
+    Object.entries(without(state.attention.people, personId)).map(([id, plan]) => [
+      id,
+      { ...plan, parts: without(plan.parts, personId), together: without(plan.together, personId) },
+    ]),
+  )
+  return { ...state, backing: { ...state.backing, desks }, attention: { ...state.attention, people } }
 }

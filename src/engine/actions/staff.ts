@@ -8,6 +8,7 @@ import { getCourseProblem, startCourse } from '../courses'
 import { canTeach, cleanLessons, getTeaching } from '../experience'
 import { getMainCompany } from '../factory'
 import { hasFocus, holdFocus, withWish } from '../focus'
+import { forgetHelp } from '../helping'
 import { forgetInfluence } from '../influence'
 import type { ItemOwner } from '../items'
 import { hasFreeItemSlot, isInUse, putAway, putToUse } from '../items'
@@ -65,10 +66,8 @@ export function fireStaff(state: GameState, staffId: string): ActionResult {
   if (!member) return fail('Nobody by that name works here.')
   const job = findJobOf(state, staffId)
   const free = job ? finishJob(state, job, 0) : state
-  const next = releasePositions(
-    { ...free, staff: cleanLessons(free.staff.filter(({ id }) => id !== staffId)) },
-    staffId,
-  )
+  const team = cleanLessons(free.staff.filter(({ id }) => id !== staffId))
+  const next = releasePositions(forgetHelp({ ...free, staff: team }, staffId), staffId)
   return ok(record(forgetMistakes(forgetProof(forgetInfluence(next, staffId), staffId), staffId), { kind: 'left', subjectId: member.id, label: member.name }))
 }
 

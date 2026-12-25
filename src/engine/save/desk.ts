@@ -127,7 +127,8 @@ export function hydrateBacking(raw: unknown, tick: number, defaults: BackingStat
     desks: Object.fromEntries(
       Object.entries(toRecord(saved.desks)).flatMap(([accountId, desk]) => {
         const { nextTick, traders } = toRecord(desk)
-        const isHere = (id: string) => staff.some((member) => member.id === id && member.accountId === accountId)
+        // Someone may be with a client or on another desk. The leader takes that in at the next look, not at a load.
+        const isHere = (id: string) => staff.some((member) => member.id === id)
         return accounts[accountId] ? [[accountId, { nextTick: toNumber(nextTick, 0, 0), traders: readAttention(traders, tick, isHere) }]] : []
       }),
     ),
