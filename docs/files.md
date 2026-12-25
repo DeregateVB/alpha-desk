@@ -55,7 +55,7 @@ What each file is for. Search it instead of reading it: `grep -i "scout" docs/fi
 | `src/engine/engineering.ts`, `programs.ts`, `ruleCare.ts`, `engineerStage.ts`, `engineerView.ts` | The systems engineer: machines and programs, what a program does for a trader, whether an order of a rule goes out, what happens each day, and derived values |
 | `src/engine/deals.ts`, `sellers.ts`, `dealStage.ts`, `dealOrders.ts`, `dealView.ts` | The dealmaker: their time and money, who sells below the price and why, what happens each day, buying and selling, and derived values |
 | `src/engine/clients.ts`, `clientStage.ts`, `clientsView.ts` | Clients who give one trader money for a while: who comes, what they want and pay, what happens each day, and derived values |
-| `src/engine/regulars.ts`, `regularStage.ts`, `regularsView.ts`, `src/data/regulars.ts` | Clients who come back: what they remember, whether they return, who goes by themselves, natures and promises |
+| `src/engine/regulars.ts`, `regularStage.ts`, `regularsView.ts` | Clients who come back: what they remember, whether they return, and who goes by themselves |
 | `src/engine/clientForecast.ts` | What a trader should make of a client's money, and how likely the client is happy |
 | `src/components/ClientsPage.tsx`, `KnownClientCard.tsx`, `PromisePicker.tsx` | The page with clients |
 | `src/engine/jobProgress.ts` | How a trader does with the money of a client, and why. A new reason is one entry in `NOTES` |
@@ -74,6 +74,7 @@ What each file is for. Search it instead of reading it: `grep -i "scout" docs/fi
 | `src/data/lifeGoals.ts` | Every goal in life, with its words, leanings and patience |
 | `src/engine/teamRanking.ts` | Which team does best: rounds, places, news and derived values |
 | `src/engine/veterans.ts` | Traders and analysts who become chiefs: how well they would lead, and changing the job to and fro |
+| `src/data/regulars.ts` | What clients are like, what the firm can promise them, and words for their trust |
 | `src/data/teams.ts` | Places for extra teams, the jobs in one, and the words of their story |
 | `src/engine/hiring.ts` | How anybody in charge fills a job. For any kind of boss |
 | `src/engine/mergers.ts` | Listed companies that buy each other: reasons (`src/data/mergers.ts`), offers, and how two become one |

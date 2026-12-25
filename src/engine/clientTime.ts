@@ -6,7 +6,7 @@ import {
   CLIENT_PATIENCE,
   CLIENT_RARITY,
   CLIENT_SIZE_PULL,
-  CLIENT_SMALL_RATE,
+  CLIENT_SMALL_PAY,
   GUEST_GROWTH,
   GUEST_MOST,
   TICKS_PER_DAY,
@@ -56,7 +56,7 @@ export function getClientSearch(state: GameState): ClientSearch {
   if (!manager) return { arrivalDays: CLIENT_ARRIVAL_DAYS, size: 1 }
   const size = getClientSize(manager)
   const units = getClientParts(state, manager)?.[MEETING]?.units ?? 0
-  return { arrivalDays: (CLIENT_ARRIVAL_DAYS * size ** CLIENT_RARITY) / getMeetSpeed(manager, units), size, rate: Math.min(1, size) ** -CLIENT_SMALL_RATE }
+  return { arrivalDays: (CLIENT_ARRIVAL_DAYS * size ** CLIENT_RARITY) / getMeetSpeed(manager, units), size, rate: Math.min(1, size) ** -CLIENT_SMALL_PAY }
 }
 
 /** By how much a client asks for less with so many parts of their time. 0.2 = 20% less. */

@@ -1365,7 +1365,7 @@ export const CLIENT_RARITY = 0.3
 /** How much less gain they ask for on so much more money (1 = just as much less). */
 export const CLIENT_BIG_ASK = 1.5
 /** How much larger a share small money pays (1 = twice as much for half the money). */
-export const CLIENT_SMALL_RATE = 0.7
+export const CLIENT_SMALL_PAY = 0.7
 /** How far the gain of a trader is usually off in one year, as a share of what they invest. */
 export const CLIENT_GAIN_SPREAD = 0.07
 /** What it costs to disappoint a client, next to what they would have paid. */
