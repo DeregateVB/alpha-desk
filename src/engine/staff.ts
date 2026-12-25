@@ -26,7 +26,7 @@ import { getWatchLessons } from './watching'
 import { getCoachingOf } from './backing'
 import { getStudyTiring } from './courses'
 import { runDesk } from './desk'
-import { canTeach, endLessons, getRaise, getSkillGain, getTeaching, getXpToNextLevel } from './experience'
+import { getXpHelp, canTeach, endLessons, getRaise, getSkillGain, getTeaching, getXpToNextLevel } from './experience'
 import { record } from './journal'
 import { getExtraWork, getGoalMood } from './lifeGoals'
 import { haveGoodDay } from './moments'
@@ -119,7 +119,7 @@ export function grantLevels(state: GameState, levels: number): GameState {
 /** XP per second at work. `lesson` is what teachers and neighbours do for it. */
 export function getXpRate(member: StaffMember, mods: GameModifiers, lesson = 1): number {
   const { xpModifier } = ROLES[member.role]
-  return STAFF_XP_PER_SECOND * (xpModifier ? mods[xpModifier] : 1) * getPersonModifiers(member).xpMult * (member.room?.xp ?? 1) * lesson
+  return STAFF_XP_PER_SECOND * (xpModifier ? getXpHelp(member.level, mods[xpModifier]) : 1) * getPersonModifiers(member).xpMult * (member.room?.xp ?? 1) * lesson
 }
 
 function stepXp(member: StaffMember, dt: number, mods: GameModifiers, lesson: number): StaffMember {

@@ -160,6 +160,19 @@ export const BOOK_BY_SKILL: SkillCurve = [
 ]
 
 /**
+ * How much of the usual lesson somebody still takes from gear, the office and what happens
+ * at work, by LEVEL. A beginner learns from everything. A veteran has seen most of it, so
+ * from there on it is their own time that counts, and good gear gets newcomers there quickly.
+ */
+export const LESSON_BY_LEVEL: SkillCurve = [
+  [15, 1],
+  [25, 0.4],
+  [40, 0.13],
+  [60, 0.06],
+  [99, 0.03],
+]
+
+/**
  * How much more a trader handles than at level 1, by LEVEL. This sets the pace of the whole
  * trading firm: money that nobody handles earns nothing, and a market year is over in
  * minutes, so whatever grows with the money itself would run away within an hour. The first
@@ -168,9 +181,10 @@ export const BOOK_BY_SKILL: SkillCurve = [
 export const BOOK_BY_LEVEL: SkillCurve = [
   [1, 1],
   [10, 1.3],
-  [20, 1.7],
-  [35, 2.4],
-  [50, 3.8],
+  [20, 1.8],
+  [35, 3.4],
+  [50, 5.5],
+  [70, 7.4],
   [99, 9],
 ]
 

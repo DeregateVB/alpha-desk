@@ -5,6 +5,7 @@ import { INTERNS } from '../src/data/traders'
 import { FIRM_ID } from '../src/engine/accounts'
 import { runCourses } from '../src/engine/courses'
 import { readCurve } from '../src/engine/curve'
+import { getLessonShare } from '../src/engine/experience'
 import { getHandledMoney } from '../src/engine/handledMoney'
 import { getModifiers } from '../src/engine/modifiers'
 import { getOfficeTier } from '../src/engine/office'
@@ -40,6 +41,8 @@ const AT_WORK = 0.85
 const INVESTED = 0.85
 /** An analyst for every few traders helps by about this much. Rough. */
 const ANALYST_HELP = 0.1
+/** XP a second from what happens at work, before `getLessonShare`. Seen in the stations on 2026-12-25. Rough. */
+const WORK_LESSONS: SkillCurve = [[1, 0.3], [10, 0.4], [20, 1.2], [50, 5], [99, 9]]
 /** Market days in one go. People learn slowly enough. */
 const STEP_DAYS = 10
 
@@ -76,6 +79,15 @@ function getIncome(state: GameState): number {
   return income * AT_WORK * INVESTED * (1 + ANALYST_HELP * Math.min(1, analysts / 2))
 }
 
+/** The fast way leaves out the trades that teach people, so it adds about what they bring. */
+const learnFromTrades = (state: GameState, seconds: number): GameState => ({
+  ...state,
+  staff: state.staff.map((member) =>
+    canDo(member, 'trade') || canDo(member, 'advise')
+      ? { ...member, xp: member.xp + seconds * readCurve(WORK_LESSONS, member.level) * getLessonShare(member.level) }
+      : member),
+})
+
 const describeTeam = ({ staff }: GameState): string => {
   const levels = staff.map(({ level }) => level).sort((a, b) => b - a)
   return `${levels.length} (${levels[0] ?? 0} to ${levels.at(-1) ?? 0})`
@@ -96,7 +108,7 @@ export function growFirm(
     const invested = getInvested(state)
     state = addCash(player(addCash({ ...state, tick: state.tick + STEP_DAYS * TICKS_PER_DAY }, -invested)), invested)
     const mods = getModifiers(state)
-    state = learnAtWork(state, STEP_DAYS * AT_WORK, 0, mods)
+    state = learnAtWork(learnFromTrades(state, STEP_DAYS * AT_WORK), STEP_DAYS * AT_WORK, 0, mods)
     state = updateRecruits(runCourses(state))
     const income = getIncome(state)
     const costs = getUpkeepBreakdown(state, FIRM_ID).total

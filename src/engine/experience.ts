@@ -9,7 +9,9 @@ import {
   XP_LEVEL_EXPONENT,
 } from '../data/config'
 import { FEAT_XP, LEVEL_REWARDS, type LevelReward, type MomentId } from '../data/experience'
+import { LESSON_BY_LEVEL } from '../data/skillCurves'
 import type { FeatId, GameState, StaffMember, StaffRole } from '../types/game'
+import { readCurve } from './decision'
 import { getPersonModifiers } from './person'
 
 /**
@@ -71,6 +73,12 @@ export const getMomentFactor = (member: StaffMember, id: MomentId): number =>
 
 export const getXpFeats = (role: StaffRole): FeatId[] =>
   FEAT_XP.flatMap(({ feat, roles }) => (!roles || roles.includes(role) ? feat : []))
+
+/** What is left of help from outside at this level: 1 = all of it. */
+export const getLessonShare = (level: number): number => readCurve(LESSON_BY_LEVEL, level)
+
+/** What gear and the office multiply the XP of somebody at this level by. */
+export const getXpHelp = (level: number, mult: number): number => 1 + (mult - 1) * getLessonShare(level)
 
 /** What the day taught, from the counts before and after. A count that is new only starts. */
 export function getFeatXp(
