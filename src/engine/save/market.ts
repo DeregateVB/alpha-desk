@@ -152,7 +152,7 @@ export function hydrateReports(raw: unknown, now: number, { stocks }: Market): G
   const saved = toRecord(raw)
   const reports: GameState['reports'] = {}
   for (const { id } of stocks) {
-    const { tick, revenueAnnual, profitAnnual, troubleAnnual, growthAnnual } = toRecord(saved[id])
+    const { tick, revenueAnnual, profitAnnual, troubleAnnual, growthAnnual, reserves } = toRecord(saved[id])
     const numbers = [tick, revenueAnnual, profitAnnual, growthAnnual]
     if (!numbers.every((n) => Number.isFinite(n)) || Number(tick) > now) continue
     reports[id] = {
@@ -161,6 +161,7 @@ export function hydrateReports(raw: unknown, now: number, { stocks }: Market): G
       profitAnnual: Number(profitAnnual),
       troubleAnnual: toNumber(troubleAnnual, 0, 0),
       growthAnnual: Number(growthAnnual),
+      reserves: Math.min(1, Math.max(0, toNumber(reserves, 1))),
     }
   }
   return reports

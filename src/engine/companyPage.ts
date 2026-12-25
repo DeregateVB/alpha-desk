@@ -12,10 +12,11 @@ import { getBrand } from './brand'
 import { createCompany } from './company'
 import { getNetYield } from './dividends'
 import { getGoodName, getGoodPrice, getRecipe } from './goods'
-import { getCompanyFigures, type CompanyFigures } from './investors'
+import { getCompanyFigures, getReport, type CompanyFigures } from './investors'
 import { getMarket } from './listings'
 import { getModifiers } from './modifiers'
 import { getActiveNews, getPastNews, type ActiveNews, type PastNews } from './news'
+import { isFeatureOn } from './switches'
 import { getStory, type CompanyStory } from './origins'
 import { getControl } from './ownership'
 import { RATE_PERIOD } from './realTime'
@@ -166,6 +167,14 @@ const FACTS: readonly FactSource[] = [
     compare: true,
     read: ({ profitAnnual, revenueAnnual }) =>
       revenueAnnual > 0 ? profitAnnual / revenueAnnual : null,
+  },
+  {
+    id: 'reserves',
+    label: 'Reserves',
+    hint: 'What is left of the money it can lose. Losses eat it up, and without any it goes bankrupt. Profits bring it back',
+    format: 'percent',
+    read: (_figures, def, state) =>
+      isFeatureOn('reserves') ? (getReport(state, def).reserves ?? 1) : null,
   },
   {
     id: 'brand',

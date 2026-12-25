@@ -917,8 +917,15 @@ export const IPO_SHARE_PRICE = 20
 /** Young stocks swing more than most. */
 export const IPO_VOLATILITY = 0.5
 export const IPO_BETA = 1.2
-/** Market days with a loss after which a company closes. */
-export const BANKRUPTCY_LOSS_DAYS = 252
+/** Market days with a loss after which a company closes. Its reserves are gone by then. */
+export const BANKRUPTCY_LOSS_DAYS = lasts('medium')
+/**
+ * What a company that earns little or loses money is still worth, as a share of a usual one
+ * with the same sales, while its reserves are full. A buyer could turn it around.
+ */
+export const TURNAROUND_VALUE = 0.25
+/** Below this share of its reserves, a report says that a company runs out of money. */
+export const LAST_RESERVES = 0.4
 
 // Hidden gems and stakes in companies without a stock.
 /** Such a stake is hard to sell, so people pay less for the same profit than on the market. */
