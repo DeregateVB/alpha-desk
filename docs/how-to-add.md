@@ -48,7 +48,7 @@ One paragraph per kind of thing. Search it instead of reading it: `grep -i "^\*\
 
 **Staff.** Append models of people, with their `potential`, to `INTERNS`, `TRADER_CANDIDATES`, `ANALYST_CANDIDATES` or `OFFICER_CANDIDATES` and job types to the archetype arrays beside them. Skill bonuses are in `SKILL_BUFFS` and scope weights beside it, in `src/data/staff.ts`. An intern also needs `INTERN_STORIES`. Never rename or delete a shipped id. For a new role, add its id to `StaffRole`, its skills to `StaffSkill`, an entry to `ROLES`, and labels and buffs in `src/data/staff.ts`. Every role and job also needs an entry in `STAFF_TYPES`. Then write what it does in a stage, which asks `canDo` for its task.
 
-**Something traders react to.** Append to `SIGNALS` in `src/engine/signals.ts`, with its lesson in `MISTAKES`. For something new they can do, such as selling short, add an `OrderSource` to `ORDER_SOURCES` in `src/engine/desk.ts` and carry it out in `placeOrder`. Both can be deleted again without touching anything else.
+**Something traders react to.** Append to `SIGNALS` in `src/engine/signals.ts`, with its lesson in `MISTAKES`. For something new they can do, such as selling short, add an `OrderSource` to `ORDER_SOURCES` in `src/engine/desk/options.ts` and carry it out in `placeOrder`. Both can be deleted again without touching anything else.
 
 **Skill step or branch.** Append to a tree in `src/data/skillTrees.ts`. Both can be deleted at any time. For a new kind of effect, add a key to `PersonModifiers`, `BASE_PERSON_MODIFIERS` and `PERSON_BONUS_LABELS`, then use it where it counts. For a factory, that is `FactoryModifiers`, `BASE_FACTORY_MODIFIERS` and `FACTORY_BONUS_LABELS`. A new role or job gets its tree in `SKILL_TREES`, and a job also its situations in the `factory-trees` scenario.
 
@@ -76,9 +76,9 @@ One paragraph per kind of thing. Search it instead of reading it: `grep -i "^\*\
 
 **Sprite.** Append to `SPRITES` in `src/data/sprites.ts`, put the file in `public/sprites/`, and render `<Sprite id="..." state="active" size={48} />`. A missing file shows a badge. Sizes are in `public/sprites/README.md`.
 
-**State slice.** Add it to `GameState` and give it a default in `createInitialState` or keep it optional. Old saves then need no version bump. Validate it in `hydrate` in `save.ts`.
+**State slice.** Add it to `GameState` and give it a default in `createInitialState` or keep it optional. Old saves then need no version bump. Validate it in the file of its part in `src/engine/save/`, and call that in `hydrate` in `save.ts`.
 
-**Field on something that is saved.** Add it to the type and to its function in `save.ts`. `complete<T>` makes a forgotten field a type error, also an optional one, so use it for every type with optional fields or defaults.
+**Field on something that is saved.** Add it to the type and to its function in `src/engine/save/`. `complete<T>` makes a forgotten field a type error, also an optional one, so use it for every type with optional fields or defaults.
 
 **Old saves for the tests.** `tests/saves/` holds saves of real games from earlier versions, and `saves.test.ts` loads each of them. Never change one. After a new system, add a save of a game that uses it. A new registry whose ids are in a save goes in `REGISTRIES` there, which checks that its entries can be deleted.
 

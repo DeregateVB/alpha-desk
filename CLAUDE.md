@@ -42,6 +42,7 @@ grep -i "^\*\*.*item" docs/how-to-add.md         # how to add a stock, item, per
 grep -rn "wordOfMouth\|WORD_OF_MOUTH" docs src   # why a number or rule is as it is
 ```
 
+- One file per part of the game, also inside `src/types/`, `src/engine/actions/`, `save/`, `views/` and `desk/`. `game.ts`, `actions.ts`, `selectors.ts` and `desk.ts` pass everything on, so import from those. A file that grows past about 500 lines gets split the same way. Lists of data may be longer.
 - Look for a function or type with `grep -n`, then read only those lines. Files above about 500 lines are never read whole.
 - After a change, bring the file in `docs/` up to date: how to use it, why it is so, how to remove it, and what is not built yet. Leave out what the code says itself. Something new gets a line in `docs/files.md`.
 - This file stays below 12,000 characters, and a test checks it. Only what every session needs goes here.
@@ -72,7 +73,7 @@ Peter's rule: this is a long-term idle game, like NGU Idle, Trimps or Evolve Idl
 2. **Content is data.** Assets, staff, offices, equipment and sprites are typed arrays in `src/data/`. Tuning numbers live in `src/data/config.ts`. New content is appended, not coded.
 3. **One modifier pipeline.** Every global bonus goes through `getModifiers(state)`. Never check for an owned upgrade inside a tick stage.
 4. **One tick pipeline.** Anything that happens over time is a stage in `src/engine/tick.ts`. No other timers may change the game.
-5. **Changes by the player are actions.** They live in `src/engine/actions.ts`, validate their input, and return `{ ok, state }` or `{ ok, error }`.
+5. **Changes by the player are actions.** They live in `src/engine/actions/`, validate their input, and return `{ ok, state }` or `{ ok, error }`.
 6. **Saves are versioned.** Old saves must always load.
 7. **Money stays in its account.** A stage or action names the account it works on. The only cash that goes from one to another is the hedge fund's fees, by `payFees`, and what clients pay, by `finishJob`. In AFK mode the fund stands still, so `fromFund` brings the firm its usual fees instead.
 8. **Staff decide through `decision.ts`.** A person's choice is made by `decide`, then carried out with a normal action.

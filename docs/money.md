@@ -18,7 +18,7 @@ Accounts, savings and loans.
 - `state.savings` holds one list per account, so the frame in `savings.ts` knows no world. `getInvestable` keeps back the cushion (`account.reserve`) and everything on the list. Whoever spends without asking reads `getSpendable` or `getInvestable`, never `account.cash`. Then they take their share of that, one after the other.
 - Traders earn the money for the list with the money that is there. So for an account with traders, a thing only counts once its cash and shares can pay for it (`getHeldGoals`). Before this, saving for the first office stopped all trades of a new firm for good.
 - Workers, wages and other running costs may use the savings, and so may the player. Otherwise a long list would stop the factory.
-- A goal is a kind with a few arguments, such as a site and a number of lines. Its price is never saved. `GOAL_KINDS` says what it is and costs today, and null once it is done, so it leaves the list by itself. `GOAL_ACTIONS` in `actions.ts` buys it with the normal action.
+- A goal is a kind with a few arguments, such as a site and a number of lines. Its price is never saved. `GOAL_KINDS` says what it is and costs today, and null once it is done, so it leaves the list by itself. `GOAL_ACTIONS` in `actions/savings.ts` buys it with the normal action.
 - `<SaveFor>` next to a button that buys puts it on the list. `runSavings` buys what the player ticked, in the order of the list.
 - To add something to save for, append an entry to both registries and a `<SaveFor>`. For another world, spread its goals into `GOAL_KINDS` and add it to `SAVINGS_WORLDS` in `savingsView.ts`.
 - `companySpenders.ts` and `firmSpenders.ts` list who may spend money of each world. Anyone new who does goes there too.

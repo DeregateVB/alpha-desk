@@ -1,0 +1,128 @@
+import type { AccountId, Accounts, RescueState, SavingsPlan } from './account'
+import type { AutomationState } from './automation'
+import type { CompanyId, CompanyState, GoodsState } from './company'
+import type { DeskState, InfluenceLink, MistakesState, ProofState, RiskState } from './desk'
+import type { EventChoicesState, EventsState, JournalEntry, MomentsState, TipsState } from './events'
+import type { ClientsState, FirmPathState, FundState } from './firm'
+import type { AssetId, AssetState, CompanyReport, ListingsState, MacroState } from './market'
+import type { OfficeState } from './office'
+import type { SkillPlan } from './perks'
+import type { ScoutingState, Stake } from './scouting'
+import type { FocusState, InsightState, KnowledgeState, RecruitsState, StaffMember, StaffRole } from './staff'
+import type { StartupState } from './startup'
+
+/** The whole game, as it is saved, and what belongs to no part of it alone. */
+
+export type GameSpeed = 0 | 1 | 2 | 5
+
+/**
+ * The entire serialisable game. Must stay plain JSON.
+ * New top-level slices start optional, or get a default in `createInitialState`.
+ */
+export interface GameState {
+  saveVersion: number
+  tick: number
+  rngState: number
+  /** Never changes. Whoever is made up from a number gets a different one in every game. */
+  seed: number
+  speed: GameSpeed
+  listings: ListingsState
+  assets: Record<AssetId, AssetState>
+  goods: GoodsState
+  companies: Record<CompanyId, CompanyState>
+  /** By stock. One without a report yet is seen as it is. */
+  reports: Record<AssetId, CompanyReport>
+  accounts: Accounts
+  /** What the player saves for, by account. */
+  savings: Record<AccountId, SavingsPlan>
+  staff: StaffMember[]
+  recruits: RecruitsState
+  /** The plan that new people of a role start with. */
+  skillPlans: Partial<Record<StaffRole, SkillPlan>>
+  /** Whoever the player hires from now on spends skill points on their own. */
+  newLearnAlone: boolean
+  /** Burnout at which everyone takes a break, unless their mandate says something else. Missing: the usual one. */
+  breakAt?: number
+  /** Null until the firm takes the loan. Stays at 0 owed once it is paid back. */
+  rescue: RescueState | null
+  /** The player's hedge fund. Its money is in the account `FUND_ID`. */
+  fund: FundState | null
+  desk: DeskState
+  /** Who helped whom so far. */
+  influence: InfluenceLink[]
+  /** What the perks of people did in real decisions. */
+  proof: ProofState
+  /** What traders learned from trades that were a mistake. */
+  mistakes: MistakesState
+  /** How far the trading firm has come. */
+  firmPath: FirmPathState
+  /** People who give the firm money to invest for a while. */
+  clients: ClientsState
+  /** The player's company before it has a factory. Null before the start and after the first hall. */
+  startup: StartupState | null
+  /** What analysts found among companies that nobody knows. */
+  focus: FocusState
+  knowledge: KnowledgeState
+  scouting: ScoutingState
+  insight: InsightState
+  /** Parts of companies without a stock. */
+  stakes: Stake[]
+  risk: RiskState
+  office: OfficeState
+  macro: MacroState
+  events: EventsState
+  eventChoices: EventChoicesState
+  tips: TipsState
+  moments: MomentsState
+  journal: JournalEntry[]
+  automation: AutomationState
+  /** The report for a player who comes back. */
+  briefing: BriefingState
+  /** Worlds whose road the player does not want to see. See `road.ts`. */
+  hiddenRoads: readonly string[]
+  /** What goes on while the player is away. */
+  afk: AfkState
+}
+
+export interface AfkState {
+  /** Null while the player is here. */
+  run: AfkRun | null
+  /** What each person earns lately, by id. */
+  pace: Record<string, { accountId: AccountId; total: number; perDay: number }>
+}
+
+export interface AfkRun {
+  /** The clock of AFK mode, because `tick` stands still. */
+  ticks: number
+  /** Real time. */
+  seconds: number
+  earned: Record<AccountId, number>
+}
+
+export interface BriefingState {
+  isOpen: boolean
+  /** How things stood when the player closed the last briefing. */
+  look: BriefingLook
+}
+
+export interface BriefingLook {
+  tick: number
+  /** By id of a figure in `briefing.ts`. */
+  figures: Record<string, number>
+  /** What each person had earned by then, by id. */
+  people: Record<string, number>
+}
+
+/** Global multipliers and offsets, produced only by `getModifiers(state)`. */
+export interface GameModifiers {
+  slippageMult: number
+  feeMult: number
+  dividendYieldMult: number
+  traderXpMult: number
+  analystXpMult: number
+  burnoutRateMult: number
+  /** Added to the morale that people at work settle at. */
+  moraleOffset: number
+  macroLeadTimeTicks: number
+  automationTickSpeedMult: number
+}

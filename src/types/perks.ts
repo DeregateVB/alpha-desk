@@ -1,0 +1,165 @@
+import type { Leanings } from '../engine/decision'
+import type { FactoryModifiers } from './factory'
+import type { GameModifiers } from './state'
+import type { CompanyModifiers } from './subsidiaries'
+
+/** Everything that changes how a person works: skill steps, born traits, items and abilities. */
+
+/** Bonuses for one person only, produced by `getPersonModifiers(member)`. */
+export interface PersonModifiers {
+  outputMult: number
+  xpMult: number
+  burnoutRateMult: number
+  salaryMult: number
+  bookLimitMult: number
+  /** Most of the budget that a trader puts into one asset. */
+  positionShareMult: number
+  /** How far a trader falls for hype. */
+  temptationMult: number
+  /** How much an analyst helps the traders who cover the same assets. */
+  researchMult: number
+  /** How much a risk officer worries about large and wild positions. */
+  cautionMult: number
+  /** How long nobody may buy again what a risk officer closed. */
+  stopDaysMult: number
+  /** What each cleaner gets done under an office manager. */
+  cleaningMult: number
+  /** What a trader loses by clumsy orders. */
+  slipMult: number
+  /** How long a trader studies something before the order. */
+  lookMult: number
+  /** How well an analyst hears and judges news. */
+  newsMult: number
+  /** How well an analyst judges unknown companies. */
+  scoutMult: number
+  /** How often special moments happen, once the level has opened them. */
+  momentMult: number
+  /** How much faster a student learns, once the level allows to teach. */
+  teachingMult: number
+  /** How much comes out when they talk to people. */
+  insightMult: number
+  /** Results on each scope. */
+  macroFocusMult: number
+  sectorFocusMult: number
+  tickerFocusMult: number
+}
+
+export interface Perk {
+  id: string
+  /** `type` is what everyone of an archetype has. */
+  kind: 'skill' | 'line' | 'item' | 'trait' | 'type'
+  name: string
+  description: string
+  modifiers: Partial<PersonModifiers>
+  /** What it does for the whole firm while the person is at work. */
+  firmModifiers?: Partial<GameModifiers>
+  /** What it does for the factory that the person works in. */
+  factoryModifiers?: Partial<FactoryModifiers>
+  /** What it does for the subsidiary that the person helps to run. */
+  companyModifiers?: Partial<CompanyModifiers>
+  /** Something that others cannot do at all. See `src/data/abilities.ts`. */
+  ability?: AbilityId
+  /** What it draws the person to, whatever it is worth. */
+  leanings?: Leanings
+}
+
+export type AbilityId = 'secondOrder' | 'onTheWire' | 'helpingHands' | 'overreaches'
+
+/** From the usual to the rarest. `src/data/rarities.ts` says what each means. */
+export type Rarity = 'common' | 'uncommon' | 'rare' | 'epic' | 'legendary' | 'mythical'
+
+/** From worst to best. `TRAIT_RARITIES` says what each means. */
+export type TraitRarity = 'flaw' | Extract<Rarity, 'common' | 'rare' | 'legendary' | 'mythical'>
+
+/** Static registry entry: something a person is born with. */
+export interface Trait extends Perk {
+  kind: 'trait'
+  rarity: TraitRarity
+  /** A person has at most one trait of each theme. */
+  theme: string
+  /** Who can have it. Everyone if it is missing. */
+  roles?: readonly string[]
+  /** Always hidden at first. Others only sometimes, by `hideChance`. */
+  isSecret?: true
+}
+
+/** Something at work that is counted for each person. `FEATS` in `items.ts` says how. */
+export type FeatId =
+  | 'downturnDays'
+  | 'burnouts'
+  | 'level'
+  | 'profit'
+  | 'closedTrades'
+  | 'bigWins'
+  | 'bigLosses'
+  | 'rightStories'
+  | 'rightStops'
+  | 'cleanDays'
+  | 'deliveryDays'
+  | 'cleanPlantDays'
+  | 'moments'
+
+/** Static registry entry: something a person gets for what they went through. */
+export interface PersonalItem extends Perk {
+  kind: 'item'
+  rarity: Rarity
+  /** There is only one in the world. Nobody else can earn it while its owner works for the player. */
+  isUnique?: boolean
+  /** Who can earn it: roles of the staff, or jobs in the factory. All staff if it is missing. */
+  roles?: readonly string[]
+  /** It is earned once this feat has been counted `goal` times. */
+  feat: FeatId
+  goal: number
+}
+
+/** One step of a skill tree. */
+export interface SkillStep extends Perk {
+  kind: 'skill'
+  /** In skill points. */
+  cost: number
+  /** The last step of a branch. Plans leave it until all their ordinary steps are done. */
+  isMastery?: boolean
+  /** A person can learn only one of the steps in a row that have the same choice. */
+  choice?: string
+}
+
+/** A direction in which a person can grow. */
+export interface SkillBranch {
+  id: string
+  name: string
+  /** What it is good for, and when. */
+  description: string
+  /** Learned in this order. */
+  steps: readonly SkillStep[]
+}
+
+/** Static registry entry: a branch that some people find in themselves at work. */
+export interface SkillLine extends SkillBranch {
+  /** How seldom it is drawn, as for traits. */
+  rarity: Exclude<TraitRarity, 'flaw'>
+  /** Trees of the people who can have it. */
+  roles: readonly string[]
+}
+
+/** Static registry entry: everything that people of one role can learn. */
+export interface SkillTree {
+  branches: readonly SkillBranch[]
+}
+
+/** Ids of branches, in the order they are learned. Empty: the player decides. */
+export type SkillPlan = string[]
+
+/** Anyone who can learn from a skill tree. */
+export interface Learner {
+  id: string
+  /** Names the tree in `SKILL_TREES`: a staff role, or a job in a factory. */
+  role: string
+  level: number
+  /** Ids of what they were born with. Never changes. */
+  traits?: readonly string[]
+  /** Ids of what they learned, and of whatever else they have. */
+  perks: string[]
+  skillPlan: SkillPlan
+  /** Id of the skill line they have found in themselves. Null or missing until then. */
+  line?: string | null
+}

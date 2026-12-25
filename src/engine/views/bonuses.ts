@@ -1,0 +1,129 @@
+import { TICKS_PER_SECOND } from '../../data/config'
+import type { CompanyModifiers, FactoryModifiers, GameModifiers, Perk, PersonModifiers } from '../../types/game'
+
+/** Bonuses in words, for every pipeline. */
+
+export interface BonusView {
+  label: string
+  /** Change from normal: -0.1 = 10% less. Null for `seconds`. */
+  change: number | null
+  seconds: number | null
+  /** The system it feeds is not in the game yet. */
+  dormant: boolean
+}
+
+/** Every bonus the UI shows, in order. Dormant ones feed systems not in the game yet. */
+export const BONUS_INFO: readonly {
+  key: keyof GameModifiers
+  label: string
+  inSeconds?: boolean
+  /** A plain sum instead of a factor. */
+  isOffset?: boolean
+  isLessBetter?: boolean
+  dormant?: boolean
+}[] = [
+  { key: 'slippageMult', label: 'Slippage', isLessBetter: true },
+  { key: 'feeMult', label: 'Fees', isLessBetter: true },
+  { key: 'dividendYieldMult', label: 'Dividends' },
+  { key: 'traderXpMult', label: 'Trader XP' },
+  { key: 'analystXpMult', label: 'Analyst XP' },
+  { key: 'burnoutRateMult', label: 'Burnout speed', isLessBetter: true },
+  { key: 'moraleOffset', label: 'Morale', isOffset: true },
+  { key: 'automationTickSpeedMult', label: 'Automation speed' },
+  { key: 'macroLeadTimeTicks', label: 'Macro warning', inSeconds: true },
+]
+
+/** Bonuses for one person, in the order the UI shows them. */
+const PERSON_BONUS_LABELS: Readonly<Record<keyof PersonModifiers, string>> = {
+  outputMult: 'Output',
+  bookLimitMult: 'Money handled well',
+  positionShareMult: 'Size per idea',
+  temptationMult: 'Falls for hype',
+  researchMult: 'Help for traders',
+  cautionMult: 'Worry about large trades',
+  stopDaysMult: 'Length of a stop',
+  cleaningMult: 'Work per cleaner',
+  slipMult: 'Lost by clumsy orders',
+  lookMult: 'Time to study a trade',
+  newsMult: 'Sense for news',
+  scoutMult: 'Eye for hidden gems',
+  momentMult: 'Special moments',
+  teachingMult: 'Help for a student',
+  insightMult: 'Found out per talk',
+  macroFocusMult: 'On the whole portfolio',
+  sectorFocusMult: 'On a sector',
+  tickerFocusMult: 'On one ticker',
+  xpMult: 'Own XP',
+  burnoutRateMult: 'Own burnout speed',
+  salaryMult: 'Salary',
+}
+
+/** Bonuses for a factory, in the order the UI shows them. */
+export const FACTORY_BONUS_LABELS: Readonly<Record<keyof FactoryModifiers, string>> = {
+  growthMult: 'Growth it can take',
+  wordOfMouthMult: 'New customers',
+  buildTimeMult: 'Time to build',
+  sideJobMult: 'Skill in vacant jobs',
+  workMult: 'Work per person',
+  lineOutputMult: 'Output per line',
+  lineUpkeepMult: 'Upkeep of lines',
+  siteUpkeepMult: 'Upkeep of sites',
+  keySalaryMult: 'Wages of key people',
+  trainedHiresMult: 'Trained new people',
+  hireCostMult: 'Cost of hiring and firing',
+  workerWageMult: 'Wages of workers',
+  coursePriceMult: 'Price of courses',
+  trainedOutputMult: 'Work per trained person',
+  freightNeedMult: 'Trucks needed',
+  researchPriceMult: 'Cost of research',
+  catchUpPriceMult: 'Cost of catching up',
+}
+
+/** Bonuses for a subsidiary, in the order the UI shows them. */
+export const COMPANY_BONUS_LABELS: Readonly<Record<keyof CompanyModifiers, string>> = {
+  costMult: 'Costs',
+  growthMult: 'Growth it can take',
+  researchPriceMult: 'Cost of research',
+  supplyMult: 'What you save on its goods',
+  teamSkillMult: 'Skill of people found',
+  teamWageMult: 'Wages of the team',
+}
+
+export const getFactoryBonuses = (modifiers: Partial<FactoryModifiers>): BonusView[] =>
+  (Object.keys(FACTORY_BONUS_LABELS) as (keyof FactoryModifiers)[]).flatMap((key) => {
+    const value = modifiers[key]
+    if (value === undefined) return []
+    return { label: FACTORY_BONUS_LABELS[key], change: value - 1, seconds: null, dormant: false }
+  })
+
+/** Everything a perk does: for the person, the firm, the factory and the subsidiary. */
+export function getPerkBonuses(perk: Perk): BonusView[] {
+  const { modifiers, firmModifiers = {}, factoryModifiers = {}, companyModifiers = {} } = perk
+  const company = (Object.keys(COMPANY_BONUS_LABELS) as (keyof CompanyModifiers)[]).flatMap((key) => {
+    const value = companyModifiers[key]
+    if (value === undefined) return []
+    return { label: COMPANY_BONUS_LABELS[key], change: value - 1, seconds: null, dormant: false }
+  })
+  const factory = getFactoryBonuses(factoryModifiers)
+  const own = (Object.keys(PERSON_BONUS_LABELS) as (keyof PersonModifiers)[]).flatMap((key) => {
+    const value = modifiers[key]
+    if (value === undefined) return []
+    return { label: PERSON_BONUS_LABELS[key], change: value - 1, seconds: null, dormant: false }
+  })
+  const firm = getBonusViews(firmModifiers).map((bonus) => ({ ...bonus, label: `Firm: ${bonus.label}` }))
+  return [...company, ...factory, ...own, ...firm]
+}
+
+/** Skips the bonuses that `mods` does not name. */
+export function getBonusViews(mods: Partial<GameModifiers>): BonusView[] {
+  return BONUS_INFO.flatMap(({ key, label, inSeconds = false, isOffset = false, dormant = false }) => {
+    const value = mods[key]
+    if (value === undefined) return []
+    return {
+      label,
+      change: inSeconds ? null : isOffset ? value : value - 1,
+      seconds: inSeconds ? value / TICKS_PER_SECOND : null,
+      dormant,
+    }
+  })
+}

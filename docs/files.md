@@ -4,13 +4,14 @@ What each file is for. Search it instead of reading it: `grep -i "scout" docs/fi
 
 | Path | Purpose |
 |---|---|
-| `src/types/` | Types only |
+| `src/types/` | Types only, one file per part of the game. `game.ts` passes all of them on, so import from there |
 | `src/data/` | Registries and tuning constants |
 | `src/data/pace.ts` | How long things take in the whole game. See "Pace" |
 | `src/data/money.ts` | What goals cost in the whole game. See "Prices of goals" |
 | `src/engine/tick.ts` | Runs the stages in order |
 | `src/engine/market.ts`, `dividends.ts`, `staff.ts`, `upkeep.ts` | Working stages |
 | `src/engine/realTime.ts` | Turns market time into the real time that the player sees |
+| `src/engine/desk/` | What a trader knows (`trader.ts`), could do (`options.ts`), and how it is carried out (`orders.ts`) |
 | `src/engine/desk.ts` | Trades that traders make on their own, called by `processStaff` |
 | `src/engine/looks.ts` | How long a trader studies something before they decide |
 | `src/engine/tradeStory.ts` | Why a trade was made, told from what was noted at that moment |
@@ -123,13 +124,16 @@ What each file is for. Search it instead of reading it: `grep -i "scout" docs/fi
 | `src/engine/automationRule.ts` | Checks and facts of one rule, shared by actions, saves and UI |
 | `src/engine/modifiers.ts` | Combines all bonuses |
 | `src/engine/stacking.ts` | How bonuses of one kind stack, for every pipeline |
-| `src/engine/actions.ts`, `trading.ts` | Player actions, trade pricing |
-| `src/engine/state.ts`, `save.ts` | New game, persistence |
+| `src/engine/actions/` | What the player can do, one file per part. `shared.ts` holds what several need |
+| `src/engine/actions.ts`, `trading.ts` | Passes all actions on, so import from there, and trade pricing |
+| `src/engine/state.ts`, `save.ts` | New game, and loading and storing one |
+| `src/engine/save/` | How each part of a save is read and checked, one file per part. `migrations.ts` holds the steps from older versions |
 | `src/engine/saveStorage.ts` | Where saves are kept: in the browser, or as files of the desktop app |
 | `src/engine/saveText.ts` | A save as packed text to copy or download. `PACKED` names the format, so that another one can follow |
 | `src/engine/store.ts` | Live state, game loop, autosave, snapshots |
 | `src/engine/clock.ts`, `clock.worker.ts` | Keeps the loop going in a hidden page |
-| `src/engine/selectors.ts` | Derived values for the UI |
+| `src/engine/views/` | Derived values for the UI, one file per part |
+| `src/engine/selectors.ts` | Passes all of them on, so import from there |
 | `tests/` | Vitest. `content.test.ts` checks every registry |
 | `balance/` | Balance tool for developers. Never part of the game |
 | `map/` | Everything in the game and every wish, with fixed numbers. Never part of the game. See "Map of the game" |
