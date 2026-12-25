@@ -54,9 +54,6 @@ export * from './desk/options'
 export * from './desk/orders'
 export * from './desk/trader'
 
-/** All that somebody has to know to hear big news, without the work of a whole outlook. */
-const SUDDEN_SIGNALS = SIGNALS.filter(({ isSudden }) => isSudden)
-
 /** Trades once per market day. Other ticks change nothing. */
 export function runDesk(state: GameState): GameState {
   if (state.tick % TICKS_PER_DAY !== 0) return state
@@ -69,11 +66,13 @@ export function runDesk(state: GameState): GameState {
   if (traders.length === 0) return state
   // The actions price orders with fresh modifiers, so the plans do too.
   const mods = getModifiers(state)
+  // All that somebody has to know to hear big news, without the work of a whole outlook.
+  const sudden = SIGNALS.filter(({ isSudden }) => isSudden)
   // Colleagues in the same account know the same.
   const outlooks = new Map(
     [...new Set(traders.map(({ accountId }) => accountId))].map((accountId) => [
       accountId,
-      { getOutlook: getOutlooks(state, mods, SIGNALS, accountId), getNews: getOutlooks(state, mods, SUDDEN_SIGNALS, accountId) },
+      { getOutlook: getOutlooks(state, mods, SIGNALS, accountId), getNews: getOutlooks(state, mods, sudden, accountId) },
     ]),
   )
   // Risk officers go first, so that a trader cannot sell and buy around them.

@@ -20,7 +20,8 @@ export function rememberEach<Subject, Answer>(read: (subject: Subject) => Answer
  * them when they change and never edits them. A switch may change any answer, so all are asked anew.
  */
 export function rememberWhile<Subject extends object, Answer>(read: (subject: Subject) => Answer): (subject: Subject) => Answer {
-  let switches = getSwitches()
+  // Filled at the first question, because files that need each other are still loading now.
+  let switches: ReturnType<typeof getSwitches> | undefined
   let known = new WeakMap<Subject, Answer>()
   return (subject) => {
     if (switches !== getSwitches()) {
