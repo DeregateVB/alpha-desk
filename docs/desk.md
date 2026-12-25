@@ -88,7 +88,7 @@ An analyst used to help every trader fully, so one was enough for any firm. Now 
 - The slice also holds the plans of risk officers. The next helper that picks people can use it and `reviewParts` too.
 - To remove it, delete the three files, the slice, the stage, `getAdviceFactor`, `getDigging` and `getAdviceLessons` where they are called, `bondMult` and `digMult`, the topic and the scenario.
 - The `analysts` scenario measures it. Use "What help adds to money × skill", because the gain needs hundreds of games. On 2026-12-25, at skill 60 and level 20: help adds about 50% for a single trader (35% before) and 13% for eight (33% before), and 21% with a second analyst. A full right hand adds 57% for one trader and 15% for eight. Whoever digs hears four times as many early stories, or ten times with a full branch, and helps eight traders by only 3%. What digging is worth in money is not measured yet: luck was larger than the difference. A second analyst brings a single trader nothing, because only the best one counts for each stock.
-- Not built yet: digging into the books, staff and CEO of a company that is on the market. It waits for the deep company world.
+- Digging also finds out who runs a listed company well: `companies.md`, "What analysts find out about bosses". Not built yet: digging into its books.
 
 ## Whom the risk officer watches
 

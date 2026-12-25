@@ -82,7 +82,7 @@ type StrengthSource = (
 const AVERAGE_SKILL = (MIN_SKILL + MAX_SKILL) / 2
 
 /** The leader, and the head of sales where somebody has that job. */
-const leaderStrength: StrengthSource = (company) => {
+export const getLeaderStrength = (company: CompanyState): number => {
   const skill = getCustomerSkill(company)
   return skill === null ? 0 : LEADER_STRENGTH * (skill / AVERAGE_SKILL - 1)
 }
@@ -108,7 +108,7 @@ const qualityStrength: StrengthSource = (_company, _id, { goods }, line) =>
 
 const STRENGTH_SOURCES: Readonly<Record<StrengthId, StrengthSource>> = {
   quality: qualityStrength,
-  leader: leaderStrength,
+  leader: getLeaderStrength,
   sales: salesStrength,
   trust: trustStrength,
   brand: whenOn('brands', getBrandStrength, () => 0),

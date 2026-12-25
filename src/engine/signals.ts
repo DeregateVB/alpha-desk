@@ -6,6 +6,8 @@ import {
   PICTURE_HARDNESS,
   PRICE_NOISE,
   TICKS_PER_DAY,
+  VERDICT_HARDNESS,
+  VERDICT_TRADE_HARDNESS,
 } from '../data/config'
 import type { AccountId, AssetDefinition, AssetId, GameModifiers, GameState, StaffSkill, StockDefinition } from '../types/game'
 import { FIRM_ID } from './accounts'
@@ -13,10 +15,11 @@ import { getNetYield } from './dividends'
 import { getReserves, getResults, getStockCompany, getValueOfProfit } from './company'
 import { getChainMove } from './chains'
 import { EYE_SOURCES } from '../data/eyes'
-import { glanceAtPictures, readPictures } from './eyes'
+import { getPicturedReports, glanceAtPictures, readPictures } from './eyes'
 import { getPendingEventMove, getWholeEventMove } from './events'
 import { getDaysToReport, getExpectedValue, getNextReport, getReport } from './investors'
 import { getMarket } from './listings'
+import { getVerdicts } from './inquiries'
 import { getRegime, getRegimeForecast } from './macro'
 import { clampPrice } from './market'
 import { getImaginedMove, getTippedMove } from './tips'
@@ -45,6 +48,10 @@ export interface Signal {
   hardness?: number
   /** What it seems to mean at first. The same as `read` if it is missing. */
   glance?: SignalReader
+  /** What the people of the account say it is, where that can be wrong. The same as `read` if it is missing. */
+  told?: SignalReader
+  /** What is left of the hardness, such as for a company that somebody of the account knows well. All of it if it is missing. */
+  eased?: SignalReader
   /** Nobody can look it up yet, so before the end of a trade the player only hears of it as what a trader believes. */
   isSecret?: boolean
   /**
@@ -196,6 +203,22 @@ const readContracts: Signal['read'] = (state) => {
   )
 }
 
+/** What the people who run a company will do to it, as far as an analyst knows them. Pictures may show a part of it already. */
+const readPeople =
+  (kind: 'truth' | 'told'): Signal['read'] =>
+  (state, _mods, accountId) => {
+    const getVerdict = getVerdicts(state, accountId)
+    if (!getVerdict) return () => 0
+    const getSeen = getPicturedReports(state)
+    return throughStocks(state, (def) => getVerdict(def.id)?.moves[kind].slice(getSeen(def)).reduce((sum, move) => sum + move, 0) ?? 0)
+  }
+
+/** Whoever knows a company knows whom it depends on. */
+const easeContracts: Signal['read'] = (state, _mods, accountId) => {
+  const getVerdict = getVerdicts(state, accountId)
+  return ({ id }) => (getVerdict?.(id) ? VERDICT_TRADE_HARDNESS : 1)
+}
+
 /** What a trader sees in pictures from above, one signal for each source. Without pictures it is nothing. */
 const PICTURES = EYE_SOURCES.map(({ id, buyReason, sellReason, skill }): Signal => ({
   id,
@@ -218,7 +241,8 @@ export const SIGNALS: readonly Signal[] = [
   { id: 'tips', buyReason: 'Tip from an analyst', sellReason: 'Warning from an analyst', hardness: 0.2, read: readTips },
   { id: CHAINS, buyReason: 'Its costs or prices will get better', sellReason: 'Its costs or prices will get worse', isSecret: true, skill: 'macroSense', hardness: 2.5, glance: () => () => 0, read: readChains },
   { id: 'bankruptcy', buyReason: 'Will survive', sellReason: 'Could go bankrupt', skill: 'riskControl', hardness: 0.7, glance: () => () => 0, read: readBankruptcy },
-  { id: 'contracts', buyReason: 'Its customers are happy', sellReason: 'Could lose a large customer', isSecret: true, skill: 'riskControl', hardness: 2, glance: () => () => 0, read: readContracts },
+  { id: 'contracts', buyReason: 'Its customers are happy', sellReason: 'Could lose a large customer', isSecret: true, skill: 'riskControl', hardness: 2, glance: () => () => 0, eased: easeContracts, read: readContracts },
+  { id: 'people', buyReason: 'Well run, says an analyst', sellReason: 'Badly run, says an analyst', isSecret: true, hardness: VERDICT_HARDNESS, told: readPeople('told'), read: readPeople('truth') },
   { id: 'income', buyReason: 'Pays well', sellReason: 'Pays little', hardness: 0.4, read: readIncome },
   ...PICTURES,
 ]
@@ -235,6 +259,9 @@ export interface Outlook {
   parts: Readonly<Record<string, number>>
   /** What each seems to say at first. */
   glances: Readonly<Record<string, number>>
+  /** What the account's own people say instead of the truth, and what they make easier to see. Only where there is something. */
+  told: Readonly<Record<string, number>>
+  eased: Readonly<Record<string, number>>
 }
 
 /** The only place where signals are combined. Reads the state once, then answers per asset. */
@@ -244,24 +271,30 @@ export function getOutlooks(
   signals: readonly Signal[] = SIGNALS,
   accountId: AccountId = FIRM_ID,
 ): (def: AssetDefinition) => Outlook {
-  const readers = onlyOn('signal', signals).map(({ id, isSudden, read, glance }) => ({
+  const readers = onlyOn('signal', signals).map(({ id, isSudden, read, glance, told, eased }) => ({
     id,
     isSudden,
     read: read(state, mods, accountId),
     glance: glance?.(state, mods, accountId),
+    tell: told?.(state, mods, accountId),
+    ease: eased?.(state, mods, accountId),
   }))
   return (def) => {
     const parts: Record<string, number> = {}
     const glances: Record<string, number> = {}
-    const outlook: Outlook = { expected: 0, best: null, worst: null, sudden: 0, parts, glances }
+    const told: Record<string, number> = {}
+    const eased: Record<string, number> = {}
+    const outlook: Outlook = { expected: 0, best: null, worst: null, sudden: 0, parts, glances, told, eased }
     let highest = 0
     let lowest = 0
-    for (const { id, isSudden, read, glance } of readers) {
+    for (const { id, isSudden, read, glance, tell, ease } of readers) {
       const value = read(def)
       if (!Number.isFinite(value)) continue
       outlook.expected += value
       parts[id] = value
-      const first = glance?.(def) ?? value
+      if (tell) told[id] = tell(def)
+      if (ease) eased[id] = ease(def)
+      const first = glance?.(def) ?? told[id] ?? value
       glances[id] = Number.isFinite(first) ? first : value
       if (isSudden) outlook.sudden += value
       if (value > highest) [highest, outlook.best] = [value, id]

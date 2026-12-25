@@ -1,13 +1,12 @@
-import { DAYS_PER_YEAR, DESK_HORIZON_DAYS, EYE_GLANCE_LIMIT, EYE_SETTLE_DAYS, EYE_TRUTH, GROWTH_HOPE_YEARS, MEAN_REVERSION_PER_YEAR, REPORT_INTERVAL_DAYS, TICKS_PER_DAY } from '../data/config'
+import { DAYS_PER_YEAR, EYE_GLANCE_LIMIT, EYE_SETTLE_DAYS, EYE_TRUTH, GROWTH_HOPE_YEARS, REPORT_INTERVAL_DAYS, TICKS_PER_DAY } from '../data/config'
 import { EYE_LEVELS, EYE_SOURCES, EYE_SOURCES_BY_ID } from '../data/eyes'
 import { GOODS_BY_ID } from '../data/goods'
 import type { AssetDefinition, CompanyState, EyeField, EyeLevel, EyeSource, GameState, OwnedEye, StockDefinition } from '../types/game'
 import { getStockCompany } from './company'
+import { foresee, getArrived, readDemand } from './foresight'
 import { getMainGood } from './goods'
-import { getDemand, growCompany } from './growth'
-import { getExpectedValue, getNextReport, getReport } from './investors'
+import { getReport } from './investors'
 import { getMarket } from './listings'
-import { clampPrice } from './market'
 import { isFeatureOn } from './switches'
 
 /**
@@ -50,18 +49,6 @@ export const getAllEyeCosts = (state: GameState): number =>
 
 // What a picture shows ---------------------------------------------------------------------
 
-/** How much of a change after so many days is in the price once a usual trade is over. */
-const getArrived = (days: number): number =>
-  1 - Math.exp((-MEAN_REVERSION_PER_YEAR * Math.max(0, DESK_HORIZON_DAYS - days)) / DAYS_PER_YEAR)
-
-/** All who ask at the same moment share the look at the whole market. */
-const demands = new WeakMap<GameState, ReturnType<typeof getDemand>>()
-function readDemand(state: GameState): ReturnType<typeof getDemand> {
-  let read = demands.get(state)
-  if (!read) demands.set(state, (read = getDemand(state)))
-  return read
-}
-
 /** Customers next to what the company sells, as a log. 0.1 = about 10% more want something than get it. */
 export function getCrowd(state: GameState, def: StockDefinition): number {
   const company = getStockCompany(state, def)
@@ -69,32 +56,9 @@ export function getCrowd(state: GameState, def: StockDefinition): number {
   return Number.isFinite(crowd) ? crowd : 0
 }
 
-/**
- * What the customers of today do to a stock later than the next report. It runs the company
- * ahead with the normal growth rules, so a team that cannot keep up counts as well.
- */
-function getPictureMove(state: GameState, def: StockDefinition, reports: number): number {
-  let company = getStockCompany(state, def)
-  const demand = readDemand(state)(company, def.id)
-  let last = getNextReport(state, def)
-  let before = Math.log(clampPrice(def, getExpectedValue(state, def, last)))
-  let move = 0
-  for (let i = 1; i <= reports; i++) {
-    for (let day = 0; day < REPORT_INTERVAL_DAYS; day++) company = growCompany(company, demand)
-    const days = i * REPORT_INTERVAL_DAYS
-    const then: GameState = {
-      ...state,
-      tick: state.tick + days * TICKS_PER_DAY,
-      companies: { ...state.companies, [def.id]: company },
-      reports: { ...state.reports, [def.id]: { ...last, tick: state.tick + (days - REPORT_INTERVAL_DAYS) * TICKS_PER_DAY } },
-    }
-    last = getNextReport(then, def)
-    const value = Math.log(clampPrice(def, getExpectedValue(then, def, last)))
-    move += (value - before) * getArrived(days - REPORT_INTERVAL_DAYS / 2)
-    before = value
-  }
-  return EYE_TRUTH * move
-}
+/** What the customers of today do to a stock later than the next report. A team that cannot keep up counts as well. */
+const getPictureMove = (state: GameState, def: StockDefinition, reports: number): number =>
+  EYE_TRUTH * foresee(state, def, reports).reduce((sum, move) => sum + move, 0)
 
 type ReadStock = (def: StockDefinition) => number
 const NOTHING: ReadStock = () => 0
@@ -113,6 +77,12 @@ function whereItLooks(state: GameState, sourceId: string, read: (def: StockDefin
 export function getPictured(state: GameState): (def: AssetDefinition) => boolean {
   const seen = EYE_SOURCES.map(({ id }) => whereItLooks(state, id, () => 1)).filter((read) => read !== NOTHING)
   return (def) => def.kind === 'stock' && seen.some((read) => read(def) > 0)
+}
+
+/** How many reports after the next one the pictures of anybody at the desks show already. */
+export function getPicturedReports(state: GameState): ReadStock {
+  const seen = EYE_SOURCES.map(({ id }) => whereItLooks(state, id, (_def, { reports }) => reports)).filter((read) => read !== NOTHING)
+  return seen.length === 0 ? NOTHING : (def) => Math.max(...seen.map((read) => read(def)))
 }
 
 /** What the pictures of a source really mean for a stock. */

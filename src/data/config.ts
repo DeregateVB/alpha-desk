@@ -688,6 +688,45 @@ export const BOSS_FREE_TICKS = lastsTicks('medium')
 export const BOSS_FREE_MOST = 60
 export const BOSS_LOG_LENGTH = 6
 
+// What analysts find out about these people. See `inquiries.ts`.
+/** Days that an analyst needs for one company if they dig as much as usual. */
+export const INQUIRY_DAYS = lasts('short', 1.5)
+/** Days between two looks for something to do, while there is nothing. */
+export const INQUIRY_IDLE_DAYS = lasts('moment')
+/** How many companies they weigh against each other. */
+export const INQUIRY_CHOICES = 12
+/** Somebody who began so many days ago is hardly a surprise any more, because investors have seen the results. */
+export const BOSS_NEW_DAYS = lasts('medium', 0.5)
+/** What an unknown boss who has been there for ages is worth looking into, next to a new one, and a company that none of the traders follow, next to one that they do. */
+export const INQUIRY_OLD_BOSS = 0.15
+export const INQUIRY_UNFOLLOWED = 0.2
+/** How much of what there is to know about the people is about the CEO. */
+export const INQUIRY_CEO = 0.6
+/** Points of skill that a mistake of 1 in `JUDGMENT_ERROR` means. */
+export const BOSS_GUESS_SCALE = 60
+/** Skill of a usual person who runs a listed company, and how far most are away from it. */
+export const BOSS_USUAL_SKILL = 59
+export const BOSS_USUAL_SPREAD = 14
+/** How much more an analyst believes in a guess than it deserves, if they do not know themselves at all, and how much character adds. */
+export const VERDICT_BOAST = 0.4
+export const VERDICT_BOLD = 0.2
+/** Verdicts that each analyst keeps up to date. */
+export const VERDICTS_MOST = 24
+/** Reports after the next one that somebody who knows the people sees coming. */
+export const VERDICT_REPORTS = 3
+/** How much more happens to the price than what these rules see. Measured, see `docs/companies.md`. */
+export const VERDICT_TRUTH = 1.35
+/** Verdicts are worked out again after so many days, and only so many on one day, which keeps the game fast. */
+export const VERDICT_FRESH_DAYS = lasts('short', 0.3)
+export const VERDICTS_PER_DAY = 2
+/** How rarely traders think of a verdict, see `Clue`. The analyst tells them. */
+export const VERDICT_HARDNESS = 0.3
+/** From this move on, an analyst tells the traders to look at a stock, and they follow it so much more likely. */
+export const VERDICT_WORTH_TELLING = 0.015
+export const VERDICT_WATCH = 5
+/** What is left of the hardness to see that a customer will leave once an analyst knows the company. */
+export const VERDICT_TRADE_HARDNESS = 0.4
+
 // Reports and investors.
 export const REPORT_INTERVAL_DAYS = lasts('short')
 /** Investors expect growth to go on for this many years. That is often too hopeful. */

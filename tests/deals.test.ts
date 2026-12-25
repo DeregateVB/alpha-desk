@@ -89,7 +89,7 @@ test('sellers have a real reason, and danger makes them go further down', () => 
   const losing = getBlockOffer({ ...state, companies: { ...state.companies, [def.id]: { ...state.companies[def.id]!, lossDays: 400 } } }, def)
   expect(losing).toMatchObject({ sellerId: 'losing' })
   expect(losing.discount).toBeGreaterThan(LARGE_DISCOUNT)
-  const outlook = { expected: -0.5, best: null, worst: null, sudden: 0, parts: {}, glances: {} }
+  const outlook = { expected: -0.5, best: null, worst: null, sudden: 0, parts: {}, glances: {}, told: {}, eased: {} }
   const trap = weighBlock(true, losing, 0, outlook, 0)
   expect(trap.value).toBeLessThan(0)
   expect(trap.temptation).toBeGreaterThan(0)

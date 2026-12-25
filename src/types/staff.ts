@@ -116,6 +116,7 @@ export type StaffTaskId =
   | 'advise'
   | 'earlyNews'
   | 'scout'
+  | 'inquire'
   | 'limitRisk'
   | 'stopTrades'
   | 'checkOrders'

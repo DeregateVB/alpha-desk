@@ -248,7 +248,7 @@ export const PEOPLE = {
   analyst: {
     title: 'Analyst',
     needs: 'role:analyst',
-    short: 'Never trades, but makes traders better. Also hears news early and finds unknown companies.',
+    short: 'Never trades, but makes traders better. Also hears news early, finds unknown companies and judges bosses.',
     sums: [
       `On stocks that both cover, a trader comes about ${percent(RESEARCH_MAX_BOOST)} closer to top skill with a perfect analyst who has enough time for them. Only the best analyst counts for each stock.`,
       `Someone who covers a sector or everything looks at ${SCOUT_SAMPLE} small companies in about ${formatDays(SCOUT_INTERVAL_DAYS)}, and brings you the best one if it is good enough.`,
@@ -266,7 +266,7 @@ export const PEOPLE = {
       `They have ${ADVICE_ATTENTION[0]?.[1]} parts of it at level 1, and up to ${ADVICE_ATTENTION.at(-1)?.[1]} with experience. The first parts help a trader the most.`,
       `Traders judge better what both follow, and learn up to ${percent(ADVICE_XP)} faster.`,
       `Two who have worked together for a long time get ${percent(ADVICE_BOND)} more out of it. Nobody forgets a partner.`,
-      'The rest of the time goes to news and unknown companies. More of it means more of both.',
+      'The rest of the time goes to news, unknown companies and the people who run the known ones. More of it means more of all three.',
       `They think again about one part every ${formatDays(ADVICE_REVIEW_DAYS)}. They see who works on what, and who already gets help from a colleague.`,
     ],
     more: [
@@ -274,7 +274,7 @@ export const PEOPLE = {
       'With a large team, one analyst has no time for everybody.',
     ],
     tab: 'staff',
-    related: ['analyst', 'gems', 'news'],
+    related: ['analyst', 'gems', 'news', 'verdicts'],
   },
   riskOfficer: {
     title: 'Risk officer',

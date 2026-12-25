@@ -134,7 +134,7 @@ function Figures({ page }: SectionProps) {
 }
 
 function People({ page }: SectionProps) {
-  const { bosses } = page
+  const { bosses, verdict } = page
   if (!bosses) return <p className="text-sm text-muted">Its owners run it themselves and look for a CEO.</p>
   const { ceo, salesChange, team, changes } = bosses
   const sales = formatSigned(salesChange, (value) => formatPercent(value, 0))
@@ -142,16 +142,24 @@ function People({ page }: SectionProps) {
     <div className="grid gap-x-10 gap-y-8 lg:grid-cols-2">
       <Section title="Its people">
         <ul className="text-sm">
-          <Person person={ceo}>
+          <Person person={ceo} grade={verdict && (verdict.grades[ceo.postId] ?? '')}>
             Sales since then <span className={`tabular-nums ${sales.className}`}>{sales.text}</span>
           </Person>
           {team.map((person) => (
-            <Person key={person.postId} person={person} />
+            <Person key={person.postId} person={person} grade={verdict && (verdict.grades[person.postId] ?? '')} />
           ))}
         </ul>
-        <p className="mt-3 text-xs text-muted">
-          Nobody can see how good <Term id="bosses">they</Term> are. It shows in the results, and those move the price.
-        </p>
+        {verdict ? (
+          <p className="mt-3 text-xs">
+            <Term id="verdicts">{verdict.analyst}</Term> looked into them {formatAgo(verdict.daysAgo)} and is {verdict.sure}.{' '}
+            <span className="text-muted">{verdict.outlook}</span>
+          </p>
+        ) : (
+          <p className="mt-3 text-xs text-muted">
+            Nobody can see how good <Term id="bosses">they</Term> are. It shows in the results, and those move the
+            price. An <Term id="verdicts">analyst</Term> can find out sooner.
+          </p>
+        )}
       </Section>
       <Section title="What happened">
         {changes.length === 0 ? (
@@ -173,7 +181,7 @@ function People({ page }: SectionProps) {
   )
 }
 
-function Person({ person, children }: { person: BossView; children?: ReactNode }) {
+function Person({ person, grade, children }: { person: BossView; /** Null: no analyst looked into the company. Empty: not into this person. */ grade: string | null; children?: ReactNode }) {
   const { post, name, daysAgo, from, description } = person
   return (
     <li className="border-b border-line py-2">
@@ -182,6 +190,7 @@ function Person({ person, children }: { person: BossView; children?: ReactNode }
         <span className="text-xs text-muted" {...hint(description)}>
           {post}
         </span>
+        {grade !== null && <span className="w-24 shrink-0 text-right text-amber">{grade}</span>}
       </div>
       {daysAgo !== null && (
         <div className="mt-1 text-xs text-muted">

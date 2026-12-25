@@ -26,6 +26,7 @@ import { createRiskState } from './riskOffice'
 import { createFocus } from './focus'
 import { createKnowledge } from './knowledge'
 import { createInsight } from './insight'
+import { createInquiries } from './inquiries'
 import { createScouting } from './scouting'
 import { createDeals } from './deals'
 import { createEngineering } from './engineering'
@@ -87,6 +88,7 @@ export function createInitialState(seed: number = Date.now()): GameState {
     office: { tierId: OFFICE_TIERS[0].id, owned: [], installedIds: [], housekeeping: createHousekeeping(seed), seats: [] },
     rooms: createRooms(seed),
     eyes: {},
+    inquiries: createInquiries(seed),
     risk: createRiskState(),
     macro: createMacroState(0),
     events: createEventsState(),
