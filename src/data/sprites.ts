@@ -190,6 +190,18 @@ export const SPRITES: readonly SpriteDefinition[] = [
     pixelated: true,
   },
   {
+    id: 'staff-client-manager',
+    category: 'staff',
+    alt: 'Client manager who shakes hands',
+    states: {
+      idle: { src: 'sprites/staff/client-manager-idle.png' },
+      active: { src: 'sprites/staff/client-manager-active.png' },
+      stressed: { src: 'sprites/staff/client-manager-stressed.png' },
+    },
+    fallback: { text: 'CM', color: '#c39bff' },
+    pixelated: true,
+  },
+  {
     id: 'staff-hr-manager',
     category: 'staff',
     alt: 'HR manager with a notebook',

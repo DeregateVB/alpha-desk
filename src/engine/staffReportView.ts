@@ -10,6 +10,7 @@ import type { GameState, StaffMember, WorkCall, WorkReport } from '../types/game
 import { FUND_ID, getAccount } from './accounts'
 import { getBacking, getCoachingOf, getDeskLeader, getDeskTraders } from './backing'
 import { findJobOf } from './clients'
+import { getClientManager, getClientSize, getDeal } from './clientTime'
 import { getTraderBudget } from './desk'
 import { getCleaningCosts, getCleaningGain, getOfficeManager } from './housekeeping'
 import { getHrManager } from './insight'
@@ -63,6 +64,7 @@ const HIT_LABELS = [
   { task: 'advise', label: 'Trades they helped with that made money', result: 'Part in closed trades' },
   { task: 'backTraders', label: 'Trades where their split paid off', result: 'Result of the split' },
   { task: 'limitRisk', label: 'Trades they stopped that would have lost money', result: 'Result of stopping trades' },
+  { task: 'findClients', label: 'Clients who paid', result: 'Pay of clients, less the wages of your traders meanwhile' },
 ] as const
 
 const findHitLabel = (member: StaffMember) => HIT_LABELS.find(({ task }) => canDo(member, task))
@@ -85,7 +87,8 @@ function judgeMoney(state: GameState, member: StaffMember, report: WorkReport): 
   const isFund = member.accountId === FUND_ID
   const reason = isFund
     ? 'This money belongs to the investors of your fund.'
-    : canDo(member, 'backTraders') ? 'Your traders made this money. It is the part they owe to the split, and lessons come on top.' : null
+    : canDo(member, 'backTraders') ? 'Your traders made this money. It is the part they owe to the split, and lessons come on top.'
+    : canDo(member, 'findClients') ? 'Clients they picked traders for count in full, and yours only with what they got on top.' : null
   if (brought < 0) return say('Loses money lately', 'down', reason)
   if (brought >= paid * REPORT_GREAT) return say('Worth far more than their wage', 'up', reason)
   if (brought >= paid) return say('Worth their wage', 'up', reason)
@@ -123,6 +126,15 @@ function getLeaderFacts(state: GameState, { accountId }: StaffMember): ReportVie
   ]
 }
 
+function getClientFacts(state: GameState, manager: StaffMember): ReportView['facts'] {
+  const allowed = state.staff.filter(({ mandate }) => mandate.serves).length
+  return [
+    { label: 'Clients pay more', value: `+${percent(getDeal(manager) - 1)}` },
+    { label: 'Money that new clients bring', value: `${percent(getClientSize(manager))} of the usual` },
+    { label: 'Traders they may send', value: allowed > 0 ? String(allowed) : 'Nobody yet. Pick them on the Clients page' },
+  ]
+}
+
 /** Dollars per minute, from a sum over these days. */
 const perMinute = (sum: number, days: number): number => (days > 0 ? (sum / days) * (60 / (TICKS_PER_DAY * TICK_DT)) : 0)
 
@@ -140,6 +152,7 @@ function getMoneyReport(state: GameState, member: StaffMember, report: WorkRepor
     worst: toCall(state, report.worst),
     facts: [
       ...(canDo(member, 'limitRisk') ? getRiskFacts(state, member) : []),
+      ...(canDo(member, 'findClients') ? getClientFacts(state, member) : []),
       ...(canDo(member, 'coachTraders') ? getLeaderFacts(state, member) : []),
     ],
   }
@@ -202,6 +215,7 @@ const POSTS = [
   { task: 'limitRisk', find: getRiskOfficer },
   { task: 'backTraders', find: getDeskLeader },
   { task: 'runOffice', find: getOfficeManager },
+  { task: 'findClients', find: getClientManager },
   { task: 'meetPeople', find: getHrManager },
 ] as const
 

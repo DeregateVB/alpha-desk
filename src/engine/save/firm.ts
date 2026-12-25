@@ -163,6 +163,10 @@ export function hydrateFirmPath(raw: unknown): FirmPathState {
 }
 
 /** Jobs without their money or their trader are dropped. */
+/** A number that not every offer or job has. */
+const readShare = <Key extends 'ask' | 'deal' | 'patience'>(entry: RawRecord, key: Key): Partial<Record<Key, number>> =>
+  entry[key] === undefined ? {} : ({ [key]: toNumber(entry[key], key === 'patience' ? 0 : 1, 0) } as Record<Key, number>)
+
 export function hydrateClients(
   raw: unknown,
   tick: number,
@@ -188,6 +192,7 @@ export function hydrateClients(
           money: Number(entry.money),
           sector: toSector(entry.sector),
           leavesTick: toNumber(entry.leavesTick, tick, 0),
+          ...readShare(entry, 'ask'),
         }
       : null,
   )
@@ -212,6 +217,11 @@ export function hydrateClients(
         assignment: isValidAssignment(before.assignment, market) ? before.assignment : { scope: 'macro' },
         mandate: hydrateMandate(before.mandate, DEFAULT_BUDGET_SHARE),
       },
+      ...readShare(entry, 'ask'),
+      ...readShare(entry, 'deal'),
+      ...readShare(entry, 'patience'),
+      ...(typeof entry.managerId === 'string' && { managerId: entry.managerId }),
+      ...(entry.isTheirPick === true && { isTheirPick: true as const }),
     }
   })
   const usedIds = [...offers, ...jobs].map(({ id }) => id)

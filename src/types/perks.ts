@@ -34,6 +34,12 @@ export interface PersonModifiers {
   breakMult: number
   /** What the office costs while this office manager runs it. */
   rentMult: number
+  /** How much sooner new clients come while this client manager looks for them. */
+  meetMult: number
+  /** What this client manager gets on top when they bargain. */
+  dealMult: number
+  /** How much less clients ask for when this client manager looks after them. */
+  patienceMult: number
   /** What a trader loses by clumsy orders. */
   slipMult: number
   /** How long a trader studies something before the order. */
@@ -85,7 +91,7 @@ export interface Perk {
   leanings?: Leanings
 }
 
-export type AbilityId = 'secondOrder' | 'onTheWire' | 'helpingHands' | 'overreaches' | 'redStamp' | 'fireAxe' | 'addressBook' | 'armchair' | 'schoolReport' | 'wallPlanner' | 'bunchOfKeys'
+export type AbilityId = 'secondOrder' | 'onTheWire' | 'helpingHands' | 'overreaches' | 'redStamp' | 'fireAxe' | 'addressBook' | 'armchair' | 'schoolReport' | 'wallPlanner' | 'bunchOfKeys' | 'businessCards' | 'guestBook'
 
 /** From the usual to the rarest. `src/data/rarities.ts` says what each means. */
 export type Rarity = 'common' | 'uncommon' | 'rare' | 'epic' | 'legendary' | 'mythical'
@@ -121,6 +127,7 @@ export type FeatId =
   | 'deliveryDays'
   | 'cleanPlantDays'
   | 'moments'
+  | 'paidClients'
 
 /** Static registry entry: something a person gets for what they went through. */
 export interface PersonalItem extends Perk {

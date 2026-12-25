@@ -8,10 +8,13 @@ import {
   getPay,
   getStanding,
   hasClients,
+  getTerms,
   readTerms,
   type JobStanding,
   type TermView,
 } from './clients'
+import { getClientManager, getDeal } from './clientTime'
+import { getServersView, type ServersView } from './clientTimeView'
 import { getTraderBudget, getTraderStyle } from './desk'
 import { getPositions } from './positions'
 import { isWorking } from './staffMember'
@@ -38,6 +41,8 @@ interface ClientWish {
   /** Null: anything may be bought. */
   sector: string | null
   terms: TermView[]
+  /** What a client manager gets on top. 1 without one. */
+  deal: number
   fee: number
   gainShare: number
 }
@@ -66,16 +71,18 @@ export interface ClientsView {
   earned: number
   nextInDays: number
   hasTrader: boolean
+  /** Who may be sent without the player. Null without a client manager. */
+  servers: ServersView | null
 }
 
 const START: JobStanding = { worth: 0, gain: 0, marketGain: 0 }
 
-function getWish(source: ClientOffer | ClientJob, standing: JobStanding): ClientWish | null {
+function getWish(source: ClientOffer | ClientJob, standing: JobStanding, deal = 1): ClientWish | null {
   const type = CLIENT_TYPES_BY_ID.get(source.typeId)
   if (!type) return null
   const { id, name, money, sector } = source
-  const { name: kind, terms, fee, gainShare } = type
-  return { id, name, kind, money, sector, terms: readTerms(terms, standing), fee, gainShare }
+  const { name: kind, fee, gainShare } = type
+  return { id, name, kind, money, sector, terms: readTerms(getTerms(source), standing), deal, fee, gainShare }
 }
 
 function getTraderView(state: GameState, member: StaffMember, offer: ClientOffer): ClientTraderView {
@@ -100,10 +107,11 @@ export function getClientsView(state: GameState): ClientsView | null {
   const { clients, tick } = state
   const daysUntil = (at: number) => Math.max(0, Math.ceil((at - tick) / TICKS_PER_DAY))
   const traders = state.staff.filter(canServe)
+  const manager = getClientManager(state)
   return {
     offers: clients.offers.flatMap((offer): ClientOfferView[] => {
       const type = CLIENT_TYPES_BY_ID.get(offer.typeId)
-      const wish = getWish(offer, START)
+      const wish = getWish(offer, START, manager && getDeal(manager))
       if (!type || !wish) return []
       return [
         {
@@ -117,7 +125,7 @@ export function getClientsView(state: GameState): ClientsView | null {
     }),
     jobs: clients.jobs.flatMap((job): ClientJobView[] => {
       const standing = getStanding(state, job)
-      const wish = getWish(job, standing)
+      const wish = getWish(job, standing, job.deal)
       if (!wish) return []
       return [
         {
@@ -139,5 +147,6 @@ export function getClientsView(state: GameState): ClientsView | null {
     earned: clients.earned,
     nextInDays: daysUntil(clients.nextArrivalTick),
     hasTrader: state.staff.some(canServe),
+    servers: getServersView(state),
   }
 }

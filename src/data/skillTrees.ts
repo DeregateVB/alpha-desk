@@ -2113,6 +2113,140 @@ const LEARNING_HOUSE: SkillBranch = {
   ],
 }
 
+/** Many clients who are easy to please. */
+const NETWORKER: SkillBranch = {
+  id: 'clients-networker',
+  name: 'Networker',
+  description: 'There is always somebody at the door. Few of them are rich.',
+  steps: [
+    step(1, {
+      id: 'clients-every-party',
+      name: 'At every party',
+      description: 'Stays for the first drink, and leaves with three phone numbers.',
+      modifiers: { meetMult: 1.3 },
+    }),
+    step(2, {
+      id: 'clients-small-is-fine',
+      name: 'No client too small',
+      description: 'Has time for a neighbour with a piggy bank.',
+      modifiers: { meetMult: 1.3, patienceMult: 1.15 },
+      leanings: { bigClients: -0.3 },
+    }),
+    ...fork(
+      3,
+      'clients-network-way',
+      {
+        id: 'clients-open-evening',
+        name: 'Open evening',
+        description: 'Free cheese, and everyone may ask everything.',
+        modifiers: { meetMult: 1.6, dealMult: 0.85, burnoutRateMult: 1.1 },
+        leanings: { bigClients: -0.2 },
+      },
+      {
+        id: 'clients-coffee-round',
+        name: 'Coffee round',
+        description: 'Visits everyone once more, for no reason at all.',
+        modifiers: { patienceMult: 1.5, meetMult: 1.1 },
+      },
+    ),
+    mastery({
+      id: 'clients-whole-town',
+      name: 'The whole town',
+      description: 'People give their number to newborn children.',
+      modifiers: { meetMult: 1.8, patienceMult: 1.2 },
+    }),
+  ],
+}
+
+/** Few clients, and all that can be got out of them. */
+const WHALE_HUNTER: SkillBranch = {
+  id: 'clients-whale-hunter',
+  name: 'Whale hunter',
+  description: 'Clients pay more. Fewer of them come.',
+  steps: [
+    step(1, {
+      id: 'clients-good-suit',
+      name: 'A good suit',
+      description: 'It cost more than the desk. Nobody says so.',
+      modifiers: { dealMult: 1.3 },
+    }),
+    step(2, {
+      id: 'clients-round-numbers',
+      name: 'Round numbers',
+      description: 'Says a price, and then says nothing.',
+      modifiers: { dealMult: 1.35, meetMult: 0.95 },
+      leanings: { bigClients: 0.3 },
+    }),
+    ...fork(
+      3,
+      'clients-whale-way',
+      {
+        id: 'clients-only-the-big',
+        name: 'Only the big ones',
+        description: 'Does not pick up the phone for less.',
+        modifiers: { dealMult: 1.4, meetMult: 0.85, salaryMult: 1.1 },
+        leanings: { bigClients: 0.4 },
+      },
+      {
+        id: 'clients-long-lunch',
+        name: 'Long lunch',
+        description: 'By the time the coffee comes, a bad month is forgiven.',
+        modifiers: { dealMult: 1.15, patienceMult: 1.5, meetMult: 0.9 },
+      },
+    ),
+    mastery({
+      id: 'clients-private-island',
+      name: 'Invited to the island',
+      description: 'There is only one boat, and they are on it.',
+      modifiers: { dealMult: 1.8, salaryMult: 1.3 },
+      leanings: { bigClients: 0.2 },
+    }),
+  ],
+}
+
+/** The right trader for the right client. */
+const MATCHMAKER: SkillBranch = {
+  id: 'clients-matchmaker',
+  name: 'Matchmaker',
+  description: 'Knows better who suits whom, and keeps clients calm. New ones hardly hear of the firm.',
+  steps: [
+    step(1, {
+      id: 'clients-listens-twice',
+      name: 'Listens twice',
+      description: 'Once to what they say, and once to what they mean.',
+      modifiers: { outputMult: 1.05, patienceMult: 1.15 },
+    }),
+    step(2, {
+      id: 'clients-kind-letter',
+      name: 'Letters by hand',
+      description: 'Bad news sounds better in good handwriting.',
+      modifiers: { patienceMult: 1.4, meetMult: 0.9 },
+    }),
+    ...fork(
+      3,
+      'clients-match-way',
+      {
+        id: 'clients-perfect-pair',
+        name: 'Perfect pairs',
+        description: 'Looks at both for a long time, and nods.',
+        modifiers: { outputMult: 1.15, meetMult: 0.9 },
+      },
+      {
+        id: 'clients-calms-storms',
+        name: 'Calms storms',
+        description: 'Picks up the phone before the client has read the paper.',
+        modifiers: { patienceMult: 1.6, burnoutRateMult: 1.1 },
+      },
+    ),
+    mastery({
+      id: 'clients-family-friend',
+      name: 'Part of the family',
+      description: 'Is invited to weddings, and asked for advice there.',
+      modifiers: { patienceMult: 1.7, outputMult: 1.1 },
+    }),
+  ],
+}
+
 /**
  * The order counts: whoever has no plan from the player starts with the first branch, so it is the one that
  * suits most people at the start.
@@ -2124,6 +2258,7 @@ export const SKILL_TREES: Readonly<Record<string, SkillTree> & Record<StaffRole,
   officeManager: { branches: [GOOD_HOST, LEARNING_HOUSE, CLEAN_HOUSE, CONDUCTOR, PENNY_PINCHER] },
   hrManager: { branches: [SHARP_QUESTIONS, OPEN_DOOR, HEADHUNTER] },
   deskLeader: { branches: [BACKS_WINNERS, ONE_TEAM, ALWAYS_THERE] },
+  clientManager: { branches: [NETWORKER, WHALE_HUNTER, MATCHMAKER] },
   manager: { branches: [EXPANSION, ALL_ROUNDER, LEAN_OFFICE] },
   leader: { branches: [NEW_FRONTIER, ONE_OF_US, TIGHT_BOOKS] },
   floor: { branches: [STRONG_TEAM, MACHINES] },

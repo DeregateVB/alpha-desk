@@ -25,6 +25,14 @@ import {
   POTENTIAL_TALK_DAYS,
   POTENTIAL_TALK_SKILL_DAYS,
   CARE_XP,
+  CLIENT_BIG_ASK,
+  CLIENT_DEAL,
+  CLIENT_MEET_SPEED,
+  CLIENT_PATIENCE,
+  CLIENT_REVIEW_DAYS,
+  CLIENT_RARITY,
+  CLIENT_SIZE_PULL,
+  CLIENT_TRUST_DAYS,
   OFFICE_OUTPUT,
   OFFICE_PUSH,
   OFFICE_REST,
@@ -66,7 +74,7 @@ import { POTENTIAL_RANKS } from '../data/potentialRanks'
 import { RARITIES } from '../data/rarities'
 import { ROLES } from '../data/roles'
 import { TRADER_ARCHETYPES } from '../data/traders'
-import { ADVICE_ATTENTION, JUDGMENT_ERROR, LEADER_ATTENTION, NOTICE_CHANCE, POTENTIAL_ERROR, RISK_LIMIT, TALENT_SPEED, TEMPTATION, WATCH_ATTENTION, HR_ATTENTION, OFFICE_ATTENTION } from '../data/skillCurves'
+import { ADVICE_ATTENTION, JUDGMENT_ERROR, LEADER_ATTENTION, NOTICE_CHANCE, POTENTIAL_ERROR, RISK_LIMIT, TALENT_SPEED, TEMPTATION, WATCH_ATTENTION, HR_ATTENTION, OFFICE_ATTENTION, CLIENT_ATTENTION } from '../data/skillCurves'
 import { LINE_LEVELS } from '../data/skillLines'
 import { SKILL_LABELS, SKILL_NOTES } from '../data/staff'
 import { SKILL_RANKS } from '../data/skillRanks'
@@ -324,6 +332,34 @@ export const PEOPLE = {
     ],
     tab: 'staff',
     related: ['hrManager', 'recruits', 'potential'],
+  },
+  clientManager: {
+    title: 'Client manager',
+    needs: 'role:clientManager',
+    short: 'Brings clients to your firm, gets better pay and sends traders to them. One is enough.',
+    sums: [
+      'They only send traders whom you have ticked on the Clients page. Without a tick, every client waits for you.',
+      'They compare what a client should pay with what the trader would make at their own desk. A weak one is often wrong about it.',
+      `A perfect one gets ${percent(CLIENT_DEAL)} more out of every client, also when you pick the trader.`,
+      ...getSpecials('clientManager'),
+    ],
+    more: ['The first ones apply once a few people work for you.'],
+    list: getSkills('clientManager'),
+    tab: 'staff',
+    related: ['clientTime', 'clients', 'reputation'],
+  },
+  clientTime: {
+    title: 'Time of a client manager',
+    needs: 'feature:clientManagers',
+    short: 'A client manager meets new people or looks after the clients you have. You say whether you want many small ones or few big ones.',
+    sums: [
+      `Has ${CLIENT_ATTENTION[0]?.[1]} parts of time at level 1, and up to ${CLIENT_ATTENTION.at(-1)?.[1]} with experience. They think again about one part every ${formatDays(CLIENT_REVIEW_DAYS)}.`,
+      `With a perfect one, clients come ${percent(CLIENT_MEET_SPEED)} sooner for each part that goes to new people.`,
+      `A client who gets their time asks for up to ${percent(CLIENT_PATIENCE)} less gain and bears a larger loss. It takes about ${formatDays(CLIENT_TRUST_DAYS)} until they trust you that much. Who wants to beat the index fund still wants that.`,
+      `All the way to big ones, clients bring ${CLIENT_SIZE_PULL} times the money, ask for ${percent(1 - CLIENT_SIZE_PULL ** -CLIENT_BIG_ASK)} less gain on it and take ${percent(CLIENT_SIZE_PULL ** CLIENT_RARITY - 1)} longer to come. All the way to small ones, they bring less and come sooner, but want the usual gain.`,
+    ],
+    tab: 'staff',
+    related: ['clientManager', 'clients', 'handles'],
   },
   deskLeader: {
     title: 'Desk leader',

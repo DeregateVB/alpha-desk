@@ -48,6 +48,14 @@ export const ABILITIES: Readonly<Record<AbilityId, { name: string; description: 
     name: 'Bunch of keys',
     description: 'Lets strangers use the empty desks. What they pay makes the rent smaller.',
   },
+  businessCards: {
+    name: 'Business cards',
+    description: 'A client who has paid tells a friend, who is here the next moment.',
+  },
+  guestBook: {
+    name: 'Guest book',
+    description: 'A client who has paid asks again at once, and brings more money.',
+  },
   helpingHands: {
     name: 'Helping hands',
     description: 'When a job in the plant is empty, the best person of the team steps in.',

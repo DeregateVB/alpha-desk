@@ -5,7 +5,7 @@ import type { FeatId, Perk, SkillPlan } from './perks'
 
 /** The people in the office, and what is known about them. */
 
-export type StaffRole = 'trader' | 'analyst' | 'riskOfficer' | 'officeManager' | 'hrManager' | 'deskLeader'
+export type StaffRole = 'trader' | 'analyst' | 'riskOfficer' | 'officeManager' | 'hrManager' | 'deskLeader' | 'clientManager'
 
 export type StaffSkill =
   | 'execution'
@@ -22,6 +22,7 @@ export type StaffSkill =
   | 'empathy'
   | 'judgment'
   | 'leadership'
+  | 'charm'
 
 /** Exactly the skills that the role lists, from `MIN_SKILL` to `MAX_SKILL`. */
 export type StaffSkills = Partial<Record<StaffSkill, number>>
@@ -121,6 +122,8 @@ export type StaffTaskId =
   | 'inviteRecruits'
   | 'backTraders'
   | 'coachTraders'
+  | 'findClients'
+  | 'sendTraders'
   | 'meetWorkers'
   | 'bookTrucks'
   | 'nextLevel'
@@ -156,6 +159,8 @@ export interface StaffMandate {
   breakAt?: number
   /** Between the two ends of the setting of their job, -1 to 1. Missing: in the middle. See `jobSettings.ts`. */
   setting?: number
+  /** Traders only: the client manager may send them to clients. */
+  serves?: boolean
 }
 
 /** A course that somebody takes. */

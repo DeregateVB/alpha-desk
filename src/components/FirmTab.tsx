@@ -11,6 +11,7 @@ import { getJobProgress, type JobProgress } from '../engine/jobProgress'
 import type { TradeView } from '../engine/selectors'
 import { gameStore, type GameSnapshot } from '../engine/store'
 import type { GameState } from '../types/game'
+import { ClientSenders } from './ClientSenders'
 import { ConfirmButton } from './ConfirmButton'
 import { DeskTrades } from './DeskTrades'
 import { Explain } from './Explain'
@@ -183,6 +184,8 @@ function Clients({ view, state, pickedId, onPick }: ClientsProps) {
     ...view.jobs.map((job) => ({ id: `client-${job.id}`, job })),
     ...view.offers.map((offer) => ({ id: `client-${offer.id}`, offer })),
   ]
+  // With a tick, the client manager looks for somebody to send.
+  const isHandled = view.servers?.traders.some(({ serves }) => serves) === true
   return (
     <>
       <Explain id="clients">
@@ -190,6 +193,7 @@ function Clients({ view, state, pickedId, onPick }: ClientsProps) {
         analysts, and leaves their own trades waiting. If the client gets what they asked for, they
         pay. If not, you get nothing and the next client takes longer to come.
       </Explain>
+      {view.servers && <ClientSenders servers={view.servers} />}
       {entries.length > 0 ? (
         <ListDetail
           label="Clients"
@@ -197,7 +201,7 @@ function Clients({ view, state, pickedId, onPick }: ClientsProps) {
           items={entries}
           openId={pickedId}
           onOpen={onPick}
-          row={(entry) => ('job' in entry ? <JobRow job={entry.job} /> : <OfferRow offer={entry.offer} />)}
+          row={(entry) => ('job' in entry ? <JobRow job={entry.job} /> : <OfferRow offer={entry.offer} isHandled={isHandled} />)}
           detail={(entry) =>
             'job' in entry ? (
               <Job job={entry.job} state={state} />
@@ -225,19 +229,19 @@ const JobRow = ({ job }: { job: ClientJobView }) => (
   />
 )
 
-const OfferRow = ({ offer }: { offer: ClientOfferView }) => (
+const OfferRow = ({ offer, isHandled }: { offer: ClientOfferView; isHandled: boolean }) => (
   <Row
     title={offer.name}
     value={formatWholeMoney(offer.money)}
     note={offer.kind}
-    end={<span className="text-amber">Waits for you</span>}
+    end={isHandled ? 'Waits for a trader' : <span className="text-amber">Waits for you</span>}
   />
 )
 
-function getPayText({ fee, gainShare }: Pick<ClientOfferView, 'fee' | 'gainShare'>): string {
+function getPayText({ fee, gainShare, deal }: Pick<ClientOfferView, 'fee' | 'gainShare' | 'deal'>): string {
   const parts = [
-    ...(fee > 0 ? [`${formatPercent(fee, 1)} of the money`] : []),
-    ...(gainShare > 0 ? [`${formatPercent(gainShare, 0)} of the gain`] : []),
+    ...(fee > 0 ? [`${formatPercent(fee * deal, 1)} of the money`] : []),
+    ...(gainShare > 0 ? [`${formatPercent(gainShare * deal, 0)} of the gain`] : []),
   ]
   return parts.join(' and ')
 }

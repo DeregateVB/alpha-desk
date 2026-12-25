@@ -44,6 +44,7 @@ What each file is for. Search it instead of reading it: `grep -i "scout" docs/fi
 | `src/engine/fund.ts`, `fundStage.ts` | The player's hedge fund: units, fees and what investors think, and what happens each day |
 | `src/engine/fundView.ts` | Derived values for the hedge fund |
 | `src/engine/firmPath.ts` | The stages of the trading firm, its goals, milestones and reputation |
+| `src/engine/clientTime.ts`, `clientTimeStage.ts`, `clientTimeView.ts` | The client manager: how clients find the firm, what they pay and ask for, whom to send, and who may be sent |
 | `src/engine/clients.ts`, `clientStage.ts`, `clientsView.ts` | Clients who give one trader money for a while: who comes, what they want and pay, what happens each day, and derived values |
 | `src/engine/jobProgress.ts` | How a trader does with the money of a client, and why. A new reason is one entry in `NOTES` |
 | `src/engine/rescue.ts` | The one-time loan for a broke firm |

@@ -26,7 +26,7 @@ Staff, levels, who can be hired and what people want.
 
 ## Settings of a job
 
-One slider per job between two ways to work, such as backing the stars or sharing evenly. The desk leader, the analyst, the risk officer, the HR manager and the office manager have one.
+One slider per job between two ways to work, such as backing the stars or sharing evenly. The desk leader, the analyst, the risk officer, the HR manager, the office manager and the client manager have one.
 
 - A setting is one entry in `JOB_SETTINGS` (`src/data/jobSettings.ts`): the role, a name, and for each end a name, a sentence and `leanings`. The view, the slider (`JobSetting`), the action `setJobSetting` and the save serve all jobs.
 - The value runs from -1 to 1 and is kept in `mandate.setting`. Missing means 0. So a job that gets a setting later works as before until the player moves it.
@@ -37,7 +37,7 @@ One slider per job between two ways to work, such as backing the stars or sharin
 
 ## Whom to help
 
-`chooseWhom` in `helping.ts` is for every job that helps others. The job says what help is worth with each person, how good they are and how much they get already. The leaning `stars` pulls toward the best and those who get a lot, and below 0 toward everyone else. The desk leader, the analyst, the risk officer, the HR manager and the office manager use it, all through `reviewParts`, which thinks again about one part at a time. Work that is no person, such as digging, is one more candidate with its own `leans`.
+`chooseWhom` in `helping.ts` is for every job that helps others. The job says what help is worth with each person, how good they are and how much they get already. The leaning `stars` pulls toward the best and those who get a lot, and below 0 toward everyone else. The desk leader, the analyst, the risk officer, the HR manager, the office manager and the client manager use it, all through `reviewParts`, which thinks again about one part at a time. Work that is no person, such as digging, is one more candidate with its own `leans`.
 
 ## Levels
 

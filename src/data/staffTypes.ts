@@ -62,6 +62,13 @@ export const STAFF_TYPES: Readonly<Record<string, StaffType> & Record<StaffRole,
     worse: 'Small teams, where there is nobody to choose from.',
     tasks: ['backTraders', 'coachTraders'],
   },
+  clientManager: {
+    name: 'Client manager',
+    place: 'office',
+    better: 'Getting people to trust you with their money, and sending them the right trader.',
+    worse: 'Firms that need every trader at their own desk.',
+    tasks: ['findClients', 'sendTraders'],
+  },
   manager: {
     name: 'Plant manager',
     place: 'factory',
@@ -202,6 +209,18 @@ export const STAFF_TASKS: Readonly<Record<StaffTaskId, StaffTask>> = {
     name: 'Coach traders',
     description: 'Whoever gets their attention learns faster.',
     feeds: 'levels',
+    isSpecial: true,
+  },
+  findClients: {
+    name: 'Find clients',
+    description: 'Meets people with money, so that clients come sooner, pay more and are more patient.',
+    feeds: 'pay from clients',
+    isSpecial: true,
+  },
+  sendTraders: {
+    name: 'Send traders to clients',
+    description: 'Picks the trader who suits a client, among those you allow.',
+    feeds: 'jobs for clients',
     isSpecial: true,
   },
   meetWorkers: {

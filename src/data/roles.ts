@@ -64,4 +64,13 @@ export const ROLES: Readonly<Record<StaffRole, RoleDefinition>> = {
     isPost: true,
     fromTeam: 3,
   },
+  clientManager: {
+    id: 'clientManager',
+    plural: 'Client managers',
+    skills: ['charm', 'judgment'],
+    scopeWeights: everywhere({ charm: 0.6, judgment: 0.4 }),
+    xpModifier: null,
+    isPost: true,
+    fromTeam: 3,
+  },
 }
