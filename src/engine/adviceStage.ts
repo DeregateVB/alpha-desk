@@ -1,4 +1,4 @@
-import { DIG_PULL_END, DIG_WORTH, HELP_PULL, MAX_SKILL, TICKS_PER_DAY } from '../data/config'
+import { DIG_PULL, DIG_PULL_END, DIG_WORTH, MAX_SKILL, TICKS_PER_DAY } from '../data/config'
 import type { AttentionPlan, GameState, StaffMember } from '../types/game'
 import {
   DIGGING,
@@ -87,9 +87,10 @@ function review(state: GameState, analyst: StaffMember, before: AttentionPlan | 
         value: digGain(dug + 1) - digGain(dug),
         quality: 0,
         helped: dug,
-        isKnown: known === DIGGING,
+        // Nobody overlooks their own work.
+        isKnown: true,
         // Even who loves to dig keeps a little time for the others.
-        leans: { digging: HELP_PULL * Math.max(0, DIG_PULL_END - dug / attention) },
+        leans: { digging: dug / attention < DIG_PULL_END ? DIG_PULL : 0 },
       },
     ]
   }

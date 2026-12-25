@@ -295,8 +295,10 @@ export const USUAL_DIGGING = 1 / 3
 export const DIG_FLOOR = 0.2
 /** What all their time for it seems worth, as a share of the traders' money. */
 export const DIG_WORTH = 0.2
+/** How strongly a taste for digging, or against it, counts. */
+export const DIG_PULL = 3
 /** Who loves to dig stops to want more at this share of their time. */
-export const DIG_PULL_END = 0.85
+export const DIG_PULL_END = 0.7
 /** Someone who brings this many times their wage is worth far more than it. */
 export const REPORT_GREAT = 3
 /** Below this share of what they handle well, a trader has too little money to work with. */

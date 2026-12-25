@@ -80,14 +80,14 @@ An analyst used to help every trader fully, so one was enough for any firm. Now 
 - `advice.ts` says what a part does, and `adviceStage.ts` who gets it, through `chooseWhom`. The slice is `attention`: by analyst, with their parts and how long they have worked with each trader (`together`).
 - Two parts help as much as an analyst always did before (`getPartsWorth` is 1). So a beginner with one trader is as good as earlier, and a large team needs more analysts or better ones. More parts add less and less.
 - `createGain` works out what a part brings: the trader's money, their gap to top skill, what both cover, and only what no colleague already gives. That is why two analysts split up by themselves.
-- `DIGGING` stands among the parts for news and hidden gems. `getDigging` multiplies the chance of early news and shortens the search. 1 is the usual third of the time. Its worth is a guess (`DIG_WORTH`), because nobody can know what they will find.
+- `DIGGING` stands among the parts for news and hidden gems. `getDigging` multiplies the chance of early news and shortens the search. 1 is the usual third of the time. Its worth is a guess (`DIG_WORTH`), because nobody can know what they will find. The setting pulls it up to `DIG_PULL_END` of the time.
 - `together` only ever grows, by the share of their time. So a bond lasts through breaks, and somebody with one partner has it sooner.
 - An analyst who has not looked around yet helps everyone alike. So does one in an old save, for a day.
 - An analyst's focus counts the best split of their time (`getBestSplit`), so a field with one trader who needs them can be enough.
 - With the switch off everything is as before.
 - The next helper that picks people, such as the risk officer, can use the same slice and `reviewParts`.
 - To remove it, delete the three files, the slice, the stage, `getAdviceFactor`, `getDigging` and `getAdviceLessons` where they are called, `bondMult` and `digMult`, the topic and the scenario.
-- The `analysts` scenario measures it. Use "What help adds to money × skill", because the gain needs hundreds of games. On 2026-12-25, at skill 60 and level 20: help adds about 45% for a single trader (35% before) and 13% for eight (33% before), and 22% with a second analyst. A full right hand adds 56% for one trader and 15% for eight. Whoever digs hears three times as many early stories, or seven times with a full branch, and helps eight traders by 8%. A second analyst brings a single trader nothing, because only the best one counts for each stock.
+- The `analysts` scenario measures it. Use "What help adds to money × skill", because the gain needs hundreds of games. On 2026-12-25, at skill 60 and level 20: help adds about 50% for a single trader (35% before) and 13% for eight (33% before), and 21% with a second analyst. A full right hand adds 57% for one trader and 15% for eight. Whoever digs hears four times as many early stories, or ten times with a full branch, and helps eight traders by only 3%. What digging is worth in money is not measured yet: luck was larger than the difference. A second analyst brings a single trader nothing, because only the best one counts for each stock.
 - Not built yet: digging into the books, staff and CEO of a company that is on the market. It waits for the deep company world.
 
 ## Posts in the office
