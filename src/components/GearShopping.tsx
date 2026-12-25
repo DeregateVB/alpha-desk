@@ -36,8 +36,8 @@ export function GearShopping({ view }: { view: GearShoppingView }) {
       </div>
       {share > 0 && (
         <p className="mt-2 text-muted tabular-nums">
-          {buyer ? `${buyer} picks` : 'Nobody in charge picks, so an office manager would choose better'}, for at most{' '}
-          {formatWholeMoney(atMost)} at once now. You still pick every direction.
+          At most {formatWholeMoney(atMost)} for one purchase now. You still pick every direction.{' '}
+          {buyer ? `${buyer} chooses.` : 'An office manager would choose better.'}
           {last && ` Last bought: ${last.name}, level ${last.level}, ${formatAgo(last.daysAgo)}.`}
         </p>
       )}
