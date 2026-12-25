@@ -26,7 +26,7 @@ Staff, levels, who can be hired and what people want.
 
 ## Settings of a job
 
-One slider per job between two ways to work, such as backing the stars or sharing evenly. The desk leader, the analyst and the risk officer have one.
+One slider per job between two ways to work, such as backing the stars or sharing evenly. The desk leader, the analyst, the risk officer and the HR manager have one.
 
 - A setting is one entry in `JOB_SETTINGS` (`src/data/jobSettings.ts`): the role, a name, and for each end a name, a sentence and `leanings`. The view, the slider (`JobSetting`), the action `setJobSetting` and the save serve all jobs.
 - The value runs from -1 to 1 and is kept in `mandate.setting`. Missing means 0. So a job that gets a setting later works as before until the player moves it.
@@ -37,7 +37,7 @@ One slider per job between two ways to work, such as backing the stars or sharin
 
 ## Whom to help
 
-`chooseWhom` in `helping.ts` is for every job that helps others. The job says what help is worth with each person, how good they are and how much they get already. The leaning `stars` pulls toward the best and those who get a lot, and below 0 toward everyone else. The desk leader, the analyst and the risk officer use it, all through `reviewParts`, which thinks again about one part at a time. Work that is no person, such as digging, is one more candidate with its own `leans`.
+`chooseWhom` in `helping.ts` is for every job that helps others. The job says what help is worth with each person, how good they are and how much they get already. The leaning `stars` pulls toward the best and those who get a lot, and below 0 toward everyone else. The desk leader, the analyst, the risk officer and the HR manager use it, all through `reviewParts`, which thinks again about one part at a time. Work that is no person, such as digging, is one more candidate with its own `leans`.
 
 ## Levels
 
@@ -92,12 +92,25 @@ Something to decide from the first minutes on: money and tiredness now, for a sk
 - `hideChance` of a rarity says how often a trait is hidden. `isSecret` ones always are, so they may be stronger. A trait that changes the wage never is, because the wage is seen by everyone.
 - The price only follows what a person tells. So whoever finds out more than others gets great people cheaply, and that is what HR is for.
 - `JUDGES` lists who finds out about people: the HR manager for the trading firm, and the best hiring manager for the factory. Each picks someone with `decide`. A talk is worth many days, by skill, and brings an opinion of what is still hidden, which can be wrong.
-- The HR manager also invites one of `INVITE_PICKS` people who ask for a job (`findRecruit` in `recruits.ts`), by skill, potential and all perks. Talks alone were not worth a seat, because few recruits come by. Whoever comes without an HR manager comes by chance.
+- The HR manager also invites one of several people who ask for a job (`findRecruit` in `recruits.ts`), by skill, potential and all perks. Talks alone were not worth a seat, because few recruits come by. Whoever comes without an HR manager comes by chance.
 - How far somebody can grow has a number of its own that takes hours (`watched`). See "Potential and recruits".
 - The UI must never show that something is hidden, only how well the player knows a person.
 - `hiddenSides` switches all of it off, and then nobody has secrets. To remove it, delete `insight.ts`, its slice, stage and AFK step, the role with its people, tree and traits, `hideChance`, `isSecret`, and the days in `getKnownTraits`.
 - Not built yet: the player asking HR to look at one person (a leaning in `talk`), a cheap trial period, HR that warns before someone leaves, and leaders of regions as candidates.
 - The `hr-manager` scenario checks that the team gets better people, which pays off only in a long game. `improveTeam` is the player who swaps people for recruits.
+
+## Time of the HR manager
+
+The HR manager divides their time (`HR_ATTENTION`) between the search for new people and the people of the firm. The plan is in the `attention` slice, where `SEARCHING` stands for the search.
+
+- `getSearch` in `hrTime.ts` is the only place that says how the firm looks for people: how many the manager meets (`INVITE_PER_PART`), how soon the next one comes and how many can wait. `recruits.ts` reads it. Two parts are about what every HR manager did before.
+- A part for somebody of the team makes them learn faster (`getCareLesson`), and talks go to them more often (`getTalkWeight`), so their potential shows sooner.
+- `hrTimeStage.ts` decides. A person is worth the more, the more they can still grow (`getRoom`). The search is worth less with each part (`SEARCH_WORTH`, `SEARCH_FADE`). The leaning is `talents`.
+- Abilities: `addressBook` lets one more person wait for a job, `armchair` makes a talk a break, and `schoolReport` makes lessons stronger for whoever can still grow a lot.
+- With `hrTime` off, they meet `INVITE_PICKS` people as before, and nobody learns from them.
+- To remove it, delete the three files, the stage, the ability checks, `inviteMult`, the topic and the scenario, and let `recruits.ts` use `INVITE_PICKS` and its own constants again.
+- Measured (`npm run balance -- hr-time --games 12`, 2 years, skill 60, level 20, six traders). XP per trader: 629 without anybody, 685 as usual, 700 for "own people", 893 for a talent coach, 595 for a headhunter. How far applicants can grow: 61 without anybody, 66 as usual, 59 for "own people", 77 for "new talents", 83 for a headhunter. The slider alone does more for the search than for the team.
+- Not built yet: a search that is worth less while every seat is taken, and the player asking for one kind of person.
 
 ## Minds and wishes
 

@@ -31,6 +31,7 @@ import { houseRules } from './houseRules'
 import { analysts } from './analysts'
 import { deskLeader } from './deskLeader'
 import { hrManager } from './hrManager'
+import { hrTime } from './hrTime'
 import { industries } from './industries'
 import { interns } from './interns'
 import { keyPeople } from './keyPeople'
@@ -86,6 +87,7 @@ export const SCENARIOS: readonly Scenario[] = [
   houseRules,
   officeManager,
   hrManager,
+  hrTime,
   deskLeader,
   analysts,
   riskSeat,

@@ -1,6 +1,7 @@
 import { setJobSetting } from '../engine/actions'
 import type { AdvisedByView } from '../engine/adviceView'
 import type { AttentionView, BackedByView, SettingView } from '../engine/backingView'
+import type { CaredByView } from '../engine/hrTimeView'
 import type { WatchedByView } from '../engine/watchingView'
 import { gameStore } from '../engine/store'
 import { formatPercent, formatWholeMoney } from './format'
@@ -41,6 +42,7 @@ export function JobSetting({ staffId, setting }: { staffId: string; setting: Set
 const WORDS = {
   backing: { title: 'Backs these traders', away: 'Until they are back, all traders share the money alike.' },
   advice: { title: 'Their time goes to', away: 'Until they are back, nobody gets their help.' },
+  hrTime: { title: 'Their time goes to', away: 'Until they are back, nobody gets their help and new people come by chance.' },
   watching: { title: 'Checks the orders of', away: 'Until they are back, nobody checks any orders.' },
 } as const
 
@@ -72,6 +74,16 @@ export function AttentionList({ view: { termId, attention, free, isAway: isGone,
         ))}
       </ul>
     </div>
+  )
+}
+
+/** One line for anybody whom the HR manager has time for. */
+export function CaredBy({ cared: { manager, lesson } }: { cared: CaredByView }) {
+  return (
+    <p className="text-xs">
+      <Term id="hrTime">Looked after by</Term> {manager}
+      <span className="text-muted">: learns {formatPercent(lesson, 0)} faster.</span>
+    </p>
   )
 }
 

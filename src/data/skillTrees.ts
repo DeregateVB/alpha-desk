@@ -533,11 +533,55 @@ const GOOD_HOST: SkillBranch = {
   ],
 }
 
+/** For whoever wants the best people in town, and more of them. */
+const HEADHUNTER: SkillBranch = {
+  id: 'hr-headhunter',
+  name: 'Headhunter',
+  description: 'Meets more people before inviting one. The own team notices it.',
+  steps: [
+    step(1, {
+      id: 'hr-coffee-chats',
+      name: 'Coffee with strangers',
+      description: 'Everybody is a candidate. They just do not know it yet.',
+      modifiers: { inviteMult: 1.2 },
+    }),
+    step(2, {
+      id: 'hr-every-party',
+      name: 'At every party',
+      description: 'Leaves with ten new numbers, and comes in late the next morning.',
+      modifiers: { inviteMult: 1.25, burnoutRateMult: 1.08 },
+    }),
+    ...fork(
+      3,
+      'hr-hunter-way',
+      {
+        id: 'hr-poacher',
+        name: 'Poacher',
+        description: 'Knows who is unhappy elsewhere. The own team wonders who is next.',
+        modifiers: { inviteMult: 1.45 },
+        firmModifiers: { moraleOffset: -0.01 },
+      },
+      {
+        id: 'hr-campus',
+        name: 'Friend of the professors',
+        description: 'Hears first who was the best of the class, and who only says so.',
+        modifiers: { inviteMult: 1.15, insightMult: 1.25 },
+      },
+    ),
+    mastery({
+      id: 'hr-everyones-number',
+      name: 'Has everyone\'s number',
+      description: 'One evening of calls, and the whole city knows that you are hiring.',
+      modifiers: { inviteMult: 1.6, coachingMult: 0.8 },
+    }),
+  ],
+}
+
 /** Pays off while the player looks for new people. */
 const SHARP_QUESTIONS: SkillBranch = {
   id: 'hr-sharp-questions',
   name: 'Sharp questions',
-  description: 'More comes out of each talk. Best while you look for new people.',
+  description: 'More comes out of each talk.',
   steps: [
     step(1, {
       id: 'hr-second-question',
@@ -571,13 +615,13 @@ const SHARP_QUESTIONS: SkillBranch = {
 const OPEN_DOOR: SkillBranch = {
   id: 'hr-open-door',
   name: 'Open door',
-  description: 'Looks after the people who are here already. Best once your team is complete.',
+  description: 'Looks after the people who are here already.',
   steps: [
     step(1, {
       id: 'hr-birthday-list',
       name: 'Birthday list',
       description: 'Nobody is forgotten.',
-      modifiers: {},
+      modifiers: { coachingMult: 1.1 },
       firmModifiers: { moraleOffset: 0.01 },
     }),
     step(2, {
@@ -591,14 +635,14 @@ const OPEN_DOOR: SkillBranch = {
       id: 'hr-good-place',
       name: 'A good place to work',
       description: 'People learn from each other, and stay longer in the evening than anyone asked for.',
-      modifiers: { salaryMult: 1.2, insightMult: 0.9 },
+      modifiers: { salaryMult: 1.2, insightMult: 0.9, coachingMult: 1.15 },
       firmModifiers: { traderXpMult: 1.08, analystXpMult: 1.08, moraleOffset: 0.02 },
     }),
     mastery({
       id: 'hr-one-big-family',
       name: 'One big family',
       description: 'The team looks after itself. Nobody likes to ask family the hard questions.',
-      modifiers: { insightMult: 0.8, salaryMult: 1.15 },
+      modifiers: { insightMult: 0.8, salaryMult: 1.15, coachingMult: 1.2 },
       firmModifiers: { moraleOffset: 0.03, burnoutRateMult: 0.92 },
     }),
   ],
@@ -1998,7 +2042,7 @@ export const SKILL_TREES: Readonly<Record<string, SkillTree> & Record<StaffRole,
   analyst: { branches: [DEEP_RESEARCH, RIGHT_HAND, MENTOR, SYSTEMS, GOOD_NOSE] },
   riskOfficer: { branches: [SAFETY_NET, SHARP_EYE, COACH, FIRE_BRIGADE] },
   officeManager: { branches: [GOOD_HOST, LEARNING_HOUSE, CLEAN_HOUSE] },
-  hrManager: { branches: [SHARP_QUESTIONS, OPEN_DOOR] },
+  hrManager: { branches: [SHARP_QUESTIONS, OPEN_DOOR, HEADHUNTER] },
   deskLeader: { branches: [BACKS_WINNERS, ONE_TEAM, ALWAYS_THERE] },
   manager: { branches: [EXPANSION, ALL_ROUNDER, LEAN_OFFICE] },
   leader: { branches: [NEW_FRONTIER, ONE_OF_US, TIGHT_BOOKS] },
