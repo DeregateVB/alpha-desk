@@ -18,6 +18,7 @@ import { Fact } from './Fact'
 import { formatBonus, formatMinuteRate, formatMoney, formatPercent, PER } from './format'
 import { hint } from './hints'
 import { Meter } from './Meter'
+import { EyesPage } from './EyesPage'
 import { RoomsPage } from './RoomsPage'
 import { SaveFor } from './SaveFor'
 import type { Navigation } from './screens'
@@ -56,6 +57,7 @@ export function OfficeTab({ snapshot, navigation }: OfficeTabProps) {
         ),
         rooms: () => <RoomsPage snapshot={snapshot} />,
         gear: () => <Gear view={view} />,
+        eyes: () => <EyesPage snapshot={snapshot} />,
         seats: () => (
           <Section title="Who sits together" help="seating">
             <Seating view={view} />
@@ -285,6 +287,7 @@ function CostTable({ view }: { view: OfficeTabView }) {
           <CostRow label="Rent" value={formatMoney(upkeep.rent)} />
           <CostRow label="Gear upkeep" value={formatMoney(upkeep.equipment)} />
           <CostRow label="Cleaners" value={formatMoney(upkeep.cleaning)} />
+          <CostRow label="Pictures from above" value={formatMoney(upkeep.pictures)} />
           <CostRow label="Total" value={formatMoney(upkeep.total)} strong />
           <CostRow label="Dividends" value={formatMinuteRate(view.dividendsPerMinute)} />
           <CostRow

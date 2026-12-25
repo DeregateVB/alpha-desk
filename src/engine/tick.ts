@@ -43,6 +43,7 @@ import { judgeOrders } from './ruleResults'
 import { runRegions } from './regionStage'
 import { repayRescue } from './rescue'
 import { runRooms } from './roomStage'
+import { noteEyes } from './eyeStage'
 import { planResearch } from './research'
 import { runSeating } from './seatingStage'
 import { runStartup } from './startupStage'
@@ -112,6 +113,7 @@ const STAGES: readonly TickStage[] = [
   // For the same reason.
   runRooms,
   processStaff,
+  partOf('eyes', noteEyes),
   partOf('courses', runCourses),
   partOf('items', awardItems),
   partOf('recruits', updateRecruits),

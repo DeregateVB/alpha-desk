@@ -1,7 +1,8 @@
-import { MAX_SKILL, TICKS_PER_DAY, WATCHLIST_DAYS } from '../data/config'
+import { MAX_SKILL, PICTURE_WATCH, TICKS_PER_DAY, WATCHLIST_DAYS } from '../data/config'
 import { WATCHLIST_SIZE } from '../data/skillCurves'
 import type { AssetDefinition, GameState, StaffMember } from '../types/game'
 import { readCurve } from './curve'
+import { getPictured } from './eyes'
 import { getMarket } from './listings'
 import { hashText, nextUniform } from './rng'
 import { covers, getEffectiveness } from './staffMember'
@@ -15,6 +16,7 @@ export const getWatchlistSize = (trader: StaffMember): number =>
  * Which assets a trader follows closely enough to buy. Nobody can follow a whole large
  * market, so more stocks mean more variety and never more profit for the same skill. Better traders
  * keep an eye on more of them.
+ * Whoever has pictures of a company on the desk follows it more likely.
  * It follows from the person, the asset and the time, so nothing about it is saved.
  */
 export function getWatchlist(state: GameState, trader: StaffMember): AssetDefinition[] {
@@ -25,11 +27,12 @@ export function getWatchlist(state: GameState, trader: StaffMember): AssetDefini
   )
   if (covered.length <= size) return covered
   const chance = size / covered.length
+  const isPictured = getPictured(state)
   const day = Math.floor(state.tick / TICKS_PER_DAY)
   return covered.filter((def) => {
     const key = hashText(`watch:${id}:${def.id}`)
     // Each asset is looked at anew on a day of its own, so the list changes bit by bit.
     const look = Math.floor((day + (key % WATCHLIST_DAYS)) / WATCHLIST_DAYS)
-    return nextUniform((key + Math.imul(look, 0x9e3779b9)) >>> 0).value < chance
+    return nextUniform((key + Math.imul(look, 0x9e3779b9)) >>> 0).value < chance * (isPictured(def) ? PICTURE_WATCH : 1)
   })
 }

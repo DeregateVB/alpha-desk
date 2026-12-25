@@ -28,7 +28,7 @@ import { think, type Clue, type Opinion, type Trap } from './thinking'
 const toSkill = (value: number): number => Math.min(MAX_SKILL, Math.max(MIN_SKILL, value))
 
 /** Their skill for one kind of clue: what they are at work, and better or worse where they are. */
-function getClueSkill(trader: StaffMember, usual: number, id: StaffSkill | undefined): number {
+export function getClueSkill(trader: StaffMember, usual: number, id: StaffSkill | undefined): number {
   if (!id) return usual
   const weights = Object.entries(ROLES[trader.role].scopeWeights[trader.assignment.scope]) as [StaffSkill, number][]
   const average = weights.reduce((sum, [skill, weight]) => sum + weight * (trader.skills[skill] ?? MIN_SKILL), 0)

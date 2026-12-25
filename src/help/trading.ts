@@ -1,3 +1,5 @@
+import { EYE_SOURCES } from '../data/eyes'
+import { SKILL_LABELS } from '../data/staff'
 import { HISTORY_SPAN, PER_LONG, formatDays, formatPercent } from '../components/format'
 import {
   FUND_REVIEW_DAYS,
@@ -6,6 +8,7 @@ import {
   DESK_HORIZON_DAYS,
   CHOICE_PAUSE_DAYS,
   DESK_HURDLE,
+  EYE_SETTLE_DAYS,
   EVENT_LEAD_DAYS,
   FIRST_LOOK_SHARE,
   LOOK_DAYS,
@@ -233,6 +236,28 @@ export const TRADING = {
     ],
     tab: 'market',
     related: ['opinions', 'thoughts', 'desk'],
+  },
+  eyes: {
+    title: 'Pictures from above',
+    needs: 'feature:eyes',
+    short: 'Satellites count customers and lorries. So your traders can see how a company does before its reports say it.',
+    more: [
+      'You choose what gets counted and which industry it looks at. Your traders read the pictures by themselves, so it helps only where they work. They keep a closer eye on companies that they have pictures of.',
+      'A beginner sees a full car park and buys. A master asks whether the team can keep up, and whether everybody expects it already.',
+      'Nothing about it is luck: the pictures show the customers that a company really has now. What becomes of them can still change.',
+      'The story of a trade says when pictures spoke for it, and the page adds up whether they were worth their money.',
+    ],
+    sums: [
+      `After you point it at another industry, it needs ${formatDays(EYE_SETTLE_DAYS)} until there is something to compare.`,
+      'You pay for each industry that it looks at. If it looks nowhere, it costs nothing.',
+      'Its part of a trade is as large as its part in what spoke for buying.',
+    ],
+    list: {
+      title: 'What can be counted',
+      entries: () => EYE_SOURCES.map(({ name, description, skill }) => ({ name, text: `${description} Read with ${SKILL_LABELS[skill].toLowerCase()}.` })),
+    },
+    tab: 'office',
+    related: ['opinions', 'thoughts', 'mistakes', 'runningCosts'],
   },
   thoughts: {
     title: 'Why they made a trade',

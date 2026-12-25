@@ -56,6 +56,7 @@ import { pace } from './pace'
 import { traderTypes } from './traderTypes'
 import { traderNature } from './traderNature'
 import { ownStock } from './ownStock'
+import { pictures } from './pictures'
 import { personalItems } from './personalItems'
 import { leaderWishes } from './leaderWishes'
 import { plantGrowth } from './plantGrowth'
@@ -155,5 +156,6 @@ export const SCENARIOS: readonly Scenario[] = [
   unattended,
   longGame,
   marketShare,
+  pictures,
   without,
 ]
