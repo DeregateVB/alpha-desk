@@ -83,6 +83,8 @@ export interface ClientOffer {
   /** Null: anything may be bought. */
   sector: string | null
   leavesTick: number
+  /** The gain that they ask for, next to what is usual for the kind. Missing: 1. */
+  ask?: number
 }
 
 /** One trader who works with the money of one client. It lies in an account of its own. */
@@ -100,6 +102,16 @@ export interface ClientJob {
   marketPrice: number
   /** What the trader does again afterwards. */
   before: { assignment: StaffAssignment; mandate: StaffMandate }
+  /** As in the offer. */
+  ask?: number
+  /** What the pay is multiplied by, because somebody bargained. Missing: 1. */
+  deal?: number
+  /** By how much the client asks for less, because somebody looks after them. 0.2 = 20% less. Missing: 0. */
+  patience?: number
+  /** The client manager who bargained. */
+  managerId?: string
+  /** They also picked the trader, and not the player. */
+  isTheirPick?: true
 }
 
 export interface ClientResult {

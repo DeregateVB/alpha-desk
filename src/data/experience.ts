@@ -8,7 +8,7 @@ import type { SkillCurve } from './skillCurves'
  */
 
 /** Something extra that can happen at work. `moments.ts` says how likely it is. */
-export type MomentId = 'criticalTrade' | 'firstHand' | 'secondThought' | 'goodDay' | 'heartToHeart' | 'rightWords'
+export type MomentId = 'criticalTrade' | 'firstHand' | 'secondThought' | 'goodDay' | 'heartToHeart' | 'rightWords' | 'rightTone'
 
 export interface LevelReward {
   level: number
@@ -84,6 +84,13 @@ export const LEVEL_REWARDS: readonly LevelReward[] = [
     moment: { id: 'rightWords', chance: 1 },
   },
   {
+    level: 10,
+    name: 'The right tone',
+    description: 'Now and then a client likes them so much that they agree to pay far more.',
+    roles: ['clientManager'],
+    moment: { id: 'rightTone', chance: 1 },
+  },
+  {
     level: 15,
     name: 'Teacher',
     description: 'Can teach a colleague with a lower level, who then learns much faster.',
@@ -138,6 +145,13 @@ export const LEVEL_REWARDS: readonly LevelReward[] = [
     moment: { id: 'rightWords', chance: 1.5 },
   },
   {
+    level: 30,
+    name: 'Welcome everywhere',
+    description: 'Finds the right tone more often.',
+    roles: ['clientManager'],
+    moment: { id: 'rightTone', chance: 1.5 },
+  },
+  {
     level: 45,
     name: 'Great teacher',
     description: 'Colleagues learn twice as fast as on their own.',
@@ -184,6 +198,13 @@ export const LEVEL_REWARDS: readonly LevelReward[] = [
     description: 'Finds the right words twice as often as at the start.',
     roles: ['deskLeader'],
     moment: { id: 'rightWords', chance: 2 },
+  },
+  {
+    level: 60,
+    name: 'Friend of the family',
+    description: 'Finds the right tone twice as often as at the start.',
+    roles: ['clientManager'],
+    moment: { id: 'rightTone', chance: 2 },
   },
   {
     level: 75,

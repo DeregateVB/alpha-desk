@@ -70,6 +70,15 @@ export function noteCall(state: GameState, personId: string, assetId: AssetId, m
 export const notePart = (state: GameState, personId: string, assetId: AssetId, money: number): GameState =>
   change(noteCall(state, personId, assetId, money), personId, (report) => ({ ...report, saved: report.saved + money }))
 
+/** Money that somebody brought with work that is no trade, such as a client who paid. */
+export const noteResult = (state: GameState, personId: string, isRight: boolean, money: number): GameState =>
+  change(state, personId, (report) => ({
+    ...report,
+    saved: report.saved + money,
+    right: report.right + (isRight ? 1 : 0),
+    wrong: report.wrong + (isRight ? 0 : 1),
+  }))
+
 /** Somebody kept the firm out of a trade. What the price does next shows whether they were right. */
 export function watchCall(state: GameState, call: Omit<WaitingCall, 'price' | 'endsTick'>): GameState {
   const price = state.assets[call.assetId]?.price ?? 0

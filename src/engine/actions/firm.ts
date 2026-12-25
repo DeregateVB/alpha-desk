@@ -4,14 +4,20 @@ import {
   CLIENT_RESULTS_KEPT,
   MAX_COMPANY_NAME_LENGTH,
   MIN_STAKE,
+  RIGHT_TONE_PAY,
+  TICK_DT,
   TICKS_PER_DAY,
 } from '../../data/config'
-import type { AccountId, ClientJob, ClientResult, CompanyId, GameState, StaffAssignment, Stake } from '../../types/game'
+import type { AccountId, ClientJob, ClientResult, CompanyId, GameState, StaffAssignment, StaffMember, Stake } from '../../types/game'
 import { hasAbility } from '../abilities'
 import { createAccount, FIRM_ID, FUND_ID, getAccount, getClientAccountId, setAccount } from '../accounts'
-import { canServe, getClientAssignment, getPay, getStanding, isOver, isThankful } from '../clients'
+import { getClientManager, getDeal, thankManager } from '../clientTime'
+import { canServe, findJobOf, getClientAssignment, getPay, getStanding, isOver, isThankful } from '../clients'
 import { createFund, getBenchmarkPrice, getFundOffer, payFees } from '../fund'
 import { record } from '../journal'
+import { rollMoment } from '../moments'
+import { getSalary } from '../person'
+import { noteResult } from '../staffReports'
 import { getMarket } from '../listings'
 import { releasePositions } from '../positions'
 import { getMaxStake } from '../scouting'
@@ -140,7 +146,8 @@ export const ON_LOAN = 'This trader works for a client until the job is done.'
  * Lends a trader of the firm to a client. The client's money gets an account of its own,
  * and the trader works with all of it. Their trades for the firm wait until they are back.
  */
-export function acceptClient(state: GameState, offerId: number, staffId: string): ActionResult {
+/** `pickedBy` is the client manager, if it was not the player who chose. */
+export function acceptClient(state: GameState, offerId: number, staffId: string, pickedBy?: string): ActionResult {
   if (!isFeatureOn('clients')) return fail(OFF)
   const { clients } = state
   const offer = clients.offers.find(({ id }) => id === offerId)
@@ -148,9 +155,12 @@ export function acceptClient(state: GameState, offerId: number, staffId: string)
   if (!offer || !type) return fail('This client no longer waits for an answer.')
   const member = state.staff.find(({ id }) => id === staffId)
   if (!member || !canServe(member)) return fail('Send one of the traders of your firm.')
-  const { id, name, money, sector, typeId } = offer
+  const { id, name, money, sector, typeId, ask } = offer
   const accountId = getClientAccountId(id)
   const account = createAccount(accountId, `Client ${name}`, money)
+  const manager = getClientManager(state)
+  const moment = manager ? rollMoment(state, manager.id, 'rightTone') : { state, happens: false }
+  const deal = (manager ? getDeal(manager) : 1) + (moment.happens ? RIGHT_TONE_PAY : 0)
   const job: ClientJob = {
     id,
     accountId,
@@ -158,14 +168,18 @@ export function acceptClient(state: GameState, offerId: number, staffId: string)
     name,
     money,
     sector,
+    ...(ask !== undefined && { ask }),
     staffId,
     startTick: state.tick,
     endsTick: state.tick + type.days * TICKS_PER_DAY,
     marketPrice: getBenchmarkPrice(state),
     before: { assignment: member.assignment, mandate: member.mandate },
+    deal,
+    ...(manager && { managerId: manager.id }),
+    ...(pickedBy !== undefined && { isTheirPick: true as const }),
   }
   const next: GameState = {
-    ...setAccount(state, account),
+    ...setAccount(moment.state, account),
     clients: {
       ...clients,
       offers: clients.offers.filter((o) => o !== offer),
@@ -177,7 +191,7 @@ export function acceptClient(state: GameState, offerId: number, staffId: string)
     accountId,
     assignment: getClientAssignment(offer),
     // The rest of the money stays safe, unless the trader thinks that nothing is too much.
-    mandate: { breakAt: m.mandate.breakAt, budgetShare: 1, ...(hasAbility(m, 'overreaches') && { stretch: true }) },
+    mandate: { breakAt: m.mandate.breakAt, serves: m.mandate.serves, budgetShare: 1, ...(hasAbility(m, 'overreaches') && { stretch: true }) },
   }))
 }
 
@@ -189,6 +203,26 @@ export function endClientJob(state: GameState, jobId: number): ActionResult {
   const job = state.clients.jobs.find(({ id }) => id === jobId)
   if (!job) return fail('This job is over already.')
   return ok(finishJob(state, job, isOver(state, job) ? 1 : 0))
+}
+
+/** What the job brought goes on the report card of the client manager. */
+function noteClient(state: GameState, job: ClientJob, trader: StaffMember | undefined, pay: number): GameState {
+  if (job.managerId === undefined) return state
+  // Whoever only bargained brought what was added. Whoever also picked the trader pays for their time.
+  const minutes = ((state.tick - job.startTick) * TICK_DT) / 60
+  const money = job.isTheirPick ? pay - (trader ? getSalary(trader) * minutes : 0) : pay * (1 - 1 / (job.deal ?? 1))
+  return noteResult(state, job.managerId, pay > 0, money)
+}
+
+/** Whether the client manager may send this trader to clients. It also counts for the time after a job. */
+export function setServes(state: GameState, staffId: string, serves: boolean): ActionResult {
+  if (!isFeatureOn('clientManagers')) return fail(OFF)
+  const member = state.staff.find(({ id }) => id === staffId)
+  if (!member || (!canServe(member) && !findJobOf(state, staffId))) return fail('Only traders of your firm work for clients.')
+  const jobs = state.clients.jobs.map((job) =>
+    job.staffId === staffId ? { ...job, before: { ...job.before, mandate: { ...job.before.mandate, serves } } } : job,
+  )
+  return updateStaff({ ...state, clients: { ...state.clients, jobs } }, staffId, (m) => ({ ...m, mandate: { ...m.mandate, serves } }))
 }
 
 /** `payShare` 0 = the client pays nothing, whatever the result. */
@@ -238,5 +272,6 @@ export function finishJob(state: GameState, job: ClientJob, payShare: 0 | 1): Ga
     },
   }
   const label = `${result.staffName} for ${job.name}`
-  return record(next, { kind: isHappy ? 'clientPaid' : isThanked ? 'clientThanked' : 'clientLeft', subjectId: String(job.id), label })
+  const noted = noteClient(next, job, member, pay)
+  return record(isHappy ? thankManager(noted, job) : noted, { kind: isHappy ? 'clientPaid' : isThanked ? 'clientThanked' : 'clientLeft', subjectId: String(job.id), label })
 }

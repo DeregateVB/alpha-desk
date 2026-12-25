@@ -94,15 +94,16 @@ export const FIRM_POINTS: readonly MapPoint[] = [
     no: '1.5', topic: 'clients', is: 'game', wish: true, feature: 'clients', group: 'Clients',
     review: {
       kind: 'click', phase: 'middle',
-      why: 'Each client brings one job. You accept it, pick a trader and wait, again and again.',
-      fix: 'Say once which clients the firm takes and who may work for them. Only unusual ones ask you.',
+      why: 'Without a client manager you accept each client, pick a trader and wait, again and again.',
+      fix: 'A client manager does it with the traders you allow. Early on, a small firm could get the same help in a simpler form.',
     },
   },
   { no: '1.5.1', name: 'What clients ask for', is: 'game', text: 'A gain to reach, and often a loss that must not happen.' },
-  { no: '1.5.2', name: 'Clients who come back', is: 'idea', text: 'Someone who was happy brings more money the next time.' },
+  { no: '1.5.2', name: 'Clients who come back', is: 'game', wish: true, text: 'With the right item, a client manager brings back whoever was happy, with more money.' },
   { no: '1.5.3', name: 'Clients for a whole desk', is: 'idea', text: 'Large clients who want a team instead of one trader.' },
-  { no: '1.5.4', name: 'A leader who picks clients', is: 'idea', text: 'Takes the small ones off your hands.' },
+  { no: '1.5.4', topic: 'clientManager', is: 'game', wish: true, feature: 'clientManagers' },
   { no: '1.5.5', name: 'Clients that fit the firm', is: 'game', wish: true, text: 'The first clients bring little money. More comes once your best trader can handle more of it.' },
+  { no: '1.5.7', topic: 'clientTime', is: 'game', wish: true, feature: 'clientManagers' },
   { no: '1.5.6', name: 'Thanked for losing less', is: 'game', wish: true, text: 'Losing less than a falling market earns thanks and a good name, but no pay.' },
 
   {

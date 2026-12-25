@@ -1,6 +1,7 @@
 import { CLIENT_OFFERS, TICKS_PER_DAY } from '../data/config'
 import type { GameState } from '../types/game'
 import { endClientJob } from './actions'
+import { getClientSearch } from './clientTime'
 import { addOffer, hasClients, isOver } from './clients'
 
 /** Once per market day: jobs that are over end, and clients come and go. */
@@ -17,7 +18,7 @@ export function runClients(state: GameState): GameState {
     next = { ...next, clients: { ...next.clients, offers } }
   }
   if (offers.length < CLIENT_OFFERS && next.tick >= next.clients.nextArrivalTick) {
-    next = { ...next, clients: addOffer(next) }
+    next = { ...next, clients: addOffer(next, getClientSearch(next)) }
   }
   return next
 }

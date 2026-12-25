@@ -78,7 +78,7 @@ export const FIRM = {
     },
     tab: 'firm',
     page: 'clients',
-    related: ['reputation', 'trader'],
+    related: ['reputation', 'trader', 'clientManager'],
   },
   office: {
     title: 'Office',

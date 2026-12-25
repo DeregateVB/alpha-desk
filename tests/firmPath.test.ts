@@ -165,13 +165,15 @@ test('a client says thank you when the market fell more, but only a real gain is
   expect(unwrap(endClientJob({ ...crashed, tick: 0 }, 7)).clients.disappointed).toBe(1)
 })
 
+const USUAL = { arrivalDays: 1, size: 1 }
+
 test('clients bring about what the best trader handles, and beginners get little', () => {
   const biggest = (level: number) => {
     const firm = createSmallFirm()
     let state = { ...firm, staff: firm.staff.map((member) => ({ ...member, level })) }
     const sizes = Array.from({ length: 12 }, () => {
-      state = { ...state, clients: { ...addOffer(state), offers: [] } }
-      const { offers } = addOffer(state)
+      state = { ...state, clients: { ...addOffer(state, USUAL), offers: [] } }
+      const { offers } = addOffer(state, USUAL)
       return offers[0]?.money ?? 0
     })
     return Math.max(...sizes)
