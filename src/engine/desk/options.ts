@@ -53,6 +53,7 @@ const findPurchases: OrderSource = (view) => {
   const getRoom = getRoomReader(state, account.id)
 
   return covered.flatMap((def) => {
+    if (view.isAsked && !view.isAsked(def, 'buy')) return []
     if (positions.some((position) => position.assetId === def.id)) return []
     if (isStopped(state, account.id, def.id)) return []
     const price = priceOf(state, def.id)
@@ -114,11 +115,18 @@ const getLoss = ({ costBasis }: DeskPosition, amount: number): number =>
 
 /** Closes a position that is no longer worth its money. */
 const findSales: OrderSource = (view) => {
-  const { state, mods, positions } = view
+  const { state, mods, isAsked } = view
+  const { byId } = getMarket(state)
+  const positions = isAsked
+    ? view.positions.filter(({ assetId }) => {
+        const def = byId.get(assetId)
+        return def && isAsked(def, 'sell')
+      })
+    : view.positions
   if (positions.length === 0) return []
   const bar = getBar(view)
   return positions.flatMap((position) => {
-    const def = getMarket(state).byId.get(position.assetId)
+    const def = byId.get(position.assetId)
     if (!def) return []
     const amount = position.shares * priceOf(state, def.id)
     const { insight, outlook, opinion, alone } = formOpinion(view, def)
@@ -156,8 +164,9 @@ const findLeftovers: OrderSource = (view) => {
   if (account.id !== FIRM_ID) return []
   const leftovers = Object.keys(account.holdings).flatMap((assetId): DeskPosition[] => {
     const def = getMarket(state).byId.get(assetId)
+    if (!def || (view.isAsked && !view.isAsked(def, 'sell'))) return []
     const free = getFreeHolding(state, account, assetId)
-    if (!def || !free) return []
+    if (!free) return []
     if (free.shares * priceOf(state, assetId) < MIN_DESK_ORDER) return []
     if (state.automation.rules.some((rule) => isTradedBy(rule, account.id, def))) return []
     const { shares, costBasis } = free
@@ -215,9 +224,5 @@ export const findOrders: OrderSource = (view) => ORDER_SOURCES.flatMap((source) 
 export const findOnly =
   (wanted: ReturnType<typeof getSubject>): OrderSource =>
   (view) =>
-    findOrders({ ...view, isStudied: true })
-      .filter(({ choice }) => {
-        const { assetId, action } = getSubject(choice)
-        return assetId === wanted.assetId && action === wanted.action
-      })
+    findOrders({ ...view, isStudied: true, isAsked: ({ id }, action) => id === wanted.assetId && action === wanted.action })
       .map((option) => ({ ...option, isKnown: true }))

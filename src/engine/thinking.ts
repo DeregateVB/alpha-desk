@@ -62,18 +62,40 @@ export interface Opinion {
   sure: number
 }
 
-const roll = (key: string): number => nextUniform(hashText(key)).value
-
 /** Chance that a clue comes to somebody's mind. A closer look is like looking more than once. */
 export const getNoticeChance = (skill: number, hardness: number, isStudied: boolean): number =>
   1 - (1 - readCurve(CLUE_NOTICE, skill) ** hardness) ** (isStudied ? STUDY_LOOKS : 1)
 
-export function think(
+/** What somebody makes of the clues before anything fools them. */
+export interface Thought extends Pick<Opinion, 'read' | 'knows' | 'sure'> {
+  sum: number
+  assumed: number
+  slip: number
+  usual: number
+}
+
+export const think = (key: string, thinker: Thinker, clues: readonly Clue[], traps: readonly Trap[] = []): Opinion =>
+  addTraps(thinkClues(key, thinker, clues), traps)
+
+/** The last step, on its own because the same thought with other traps is a common question. */
+export function addTraps({ sum, assumed, slip, usual, read, knows, sure }: Thought, traps: readonly Trap[]): Opinion {
+  const trapped = traps.reduce((total, { value }) => total + value, 0)
+  return {
+    // Whoever knows that they know little does not trust a number that looks great.
+    believed: usual + (sum + assumed + trapped + slip - usual) * sure,
+    tempted: trapped * sure,
+    read,
+    knows,
+    sure,
+  }
+}
+
+export function thinkClues(
   key: string,
   { skill, selfKnowledge, scale, usual, isStudied }: Thinker,
   clues: readonly Clue[],
-  traps: readonly Trap[] = [],
-): Opinion {
+): Thought {
+  const luck = hashText(`${key}:`)
   const read: Record<string, number> = {}
   let sum = 0
   let understood = 0
@@ -82,7 +104,7 @@ export function think(
   for (const { id, value, glance, skill: clueSkill, hardness } of clues) {
     if (value === 0 && glance === 0) continue
     all += hardness
-    if (roll(`${key}:${id}`) >= getNoticeChance(clueSkill, hardness, isStudied)) {
+    if (nextUniform(hashText(id, luck)).value >= getNoticeChance(clueSkill, hardness, isStudied)) {
       missed += hardness
       continue
     }
@@ -94,16 +116,8 @@ export function think(
   const error = readCurve(JUDGMENT_ERROR, skill)
   // What they did not look at is as usual, as far as they know.
   const assumed = all > 0 ? (usual * missed) / all : 0
-  const trapped = traps.reduce((total, { value }) => total + value, 0)
-  const slip = scale * error * (isStudied ? STUDY_ERROR : 1) * nextGaussian(hashText(`${key}:sum`)).value
+  const slip = scale * error * (isStudied ? STUDY_ERROR : 1) * nextGaussian(hashText('sum', luck)).value
   const knows = (all > 0 ? understood / all : 1) * (1 - error)
   const sure = knows + Math.max(0, TOO_SURE - knows) * (1 - readCurve(SELF_KNOWLEDGE, selfKnowledge))
-  return {
-    // Whoever knows that they know little does not trust a number that looks great.
-    believed: usual + (sum + assumed + trapped + slip - usual) * sure,
-    tempted: trapped * sure,
-    read,
-    knows,
-    sure,
-  }
+  return { sum, assumed, slip, usual, read, knows, sure }
 }

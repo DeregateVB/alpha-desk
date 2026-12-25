@@ -6,6 +6,7 @@ import { getFirmChoice } from './eventChoices'
 import { getCleanlinessModifiers } from './housekeeping'
 import { getInstalledLevels, getOfficeTier } from './office'
 import { getFirmContributions } from './person'
+import { rememberWhile } from './remember'
 import { stackModifiers } from './stacking'
 import { getOutput, getSkillEntries, isWorking } from './staffMember'
 import { isFeatureOn } from './switches'
@@ -86,10 +87,8 @@ const MODIFIER_SOURCES = {
 
 export type ModifierSourceId = keyof typeof MODIFIER_SOURCES
 
-/** All global bonuses. The tick, the actions and the UI use these. */
-export function getModifiers(state: GameState): GameModifiers {
-  return combine(state, Object.values(MODIFIER_SOURCES))
-}
+/** All global bonuses. The tick, the actions and the UI use these. They look at the whole staff, so each state is asked once. */
+export const getModifiers = rememberWhile((state: GameState): GameModifiers => combine(state, Object.values(MODIFIER_SOURCES)))
 
 /** What some of the sources add on their own. Only for showing where bonuses come from. */
 export function getSourceModifiers(state: GameState, ...ids: ModifierSourceId[]): GameModifiers {

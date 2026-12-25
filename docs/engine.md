@@ -110,8 +110,24 @@ Everything can be switched off without deleting it, to test the balance or becau
 Measured on 2026-12-24 with 312 companies and 180 stocks: a second of play takes 20 ms with 12 people and about 60 ms with 72, and the screens less than a tenth of one core. So there is a lot of room, and depth is worth more than speed for now. In a finished build in Chromium, no tab took more than 13% of a core.
 
 
-On 2026-12-25 a second of play took about 150 ms for a firm after 200 hours (20 people, two thirds of it traders thinking), and 35 to 60 ms after 5 to 15 hours. That is still room enough for one game, but no longer 2 to 3% of a core. A third of it is thinking the same decision again without a perk, for the notes on what perks did (`decideWithout`). `npm run fingerprint` prints the time of each firm in `balance/stations/`.
+On 2026-12-25 people started to think only what matters for the question at hand. In ms for a second of play, played without the screen:
 
+| Firm | People | Before | After |
+|---|---|---|---|
+| 5 hours | 4 | 53 | 32 |
+| 50 hours | 12 | 75 | 52 |
+| 200 hours | 20 | 135 to 173 | 67 to 82 |
+| 200 hours, everyone four times | 80 | 679 | 186 |
+| 200 hours, everyone ten times | 200 | stood still | 351 |
+
+So a person costs 1 to 2 ms, however many there are. Nearly all of that falls into the one tick per day in which the desk works: 130 ms with 80 people, 250 ms with 200. With several teams that is a jerk every second, long before the computer has too much to do. **Before there are more than about 30 traders, let the desk take a part of them in each of the 20 ticks.** Everybody still decides once per day, but at other prices, so games go another way from then on and the balance has to be checked.
+
+`npm run fingerprint` prints the time of each firm in `balance/stations/`. It plays several at once, so compare it only with itself.
+
+- Ask only what matters. `TraderView.isAsked` says which orders count now, and every source in `desk/options.ts` looks at it before it forms an opinion. A new source has to do the same.
+- `src/engine/remember.ts` keeps answers. `rememberEach` is for a reader that looks at one state, and `rememberWhile` for what follows from a person, the staff or the whole state. Neither may keep an answer that depends on anything else.
+- A thought is kept without the traps (`getThought` in `opinions.ts`), because most perks only change those, and each decision is thought through once more without each perk (`proof.ts`). Whatever a thought should also depend on goes into `ThoughtKey`.
+- Not done: accounts share no outlooks, so a second desk with its own account reads all signals again. That is worth it once teams have accounts of their own.
 - Look at a profile before making anything faster: `node --cpu-prof balance/run.js ...`. The guess is usually wrong.
 - Whatever many people or stocks ask for in the same tick is worked out once and kept in a `WeakMap` by the object that it follows from, such as `getPersonModifiers` by the list of perks, `getCompanyEffects` by the company and `getLastingProfit` by the prices of goods. If it depends on a switch, compare `getSwitches()` as well.
 - Such a change is right only if `npm run fingerprint` stays the same.

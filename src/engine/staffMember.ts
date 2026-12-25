@@ -23,6 +23,7 @@ import type {
 import { FIRM_ID } from './accounts'
 import type { Market } from './listings'
 import { getPersonModifiers } from './person'
+import { rememberWhile } from './remember'
 import { isFeatureOn, isOn } from './switches'
 import { canDo } from './staffTasks'
 
@@ -92,14 +93,14 @@ export function getSkillEntries(member: StaffMember): [StaffSkill, number][] {
 }
 
 /** How well someone does on their current assignment. About 0 to 1.2, without perks. */
-export function getEffectiveness(member: StaffMember): number {
+export const getEffectiveness = rememberWhile((member: StaffMember): number => {
   const { scope } = member.assignment
   const weights = ROLES[member.role].scopeWeights[scope]
   let skill = 0
   for (const [key, value] of getSkillEntries(member)) skill += value * (weights[key] ?? 0)
   const focus = SCOPE_FOCUS[scope] * getPersonModifiers(member)[`${scope}FocusMult`]
   return skill * focus * getOutput(member)
-}
+})
 
 export function covers(assignment: StaffAssignment, def: AssetDefinition): boolean {
   switch (assignment.scope) {
@@ -127,7 +128,18 @@ export function findPostHolder(
   task: StaffTaskId,
   accountIds: readonly AccountId[],
 ): StaffMember | undefined {
-  return staff
-    .filter((m) => canDo(m, task) && accountIds.includes(m.accountId) && isWorking(m))
-    .sort((a, b) => getEffectiveness(b) - getEffectiveness(a))[0]
+  const holders = getHolders(staff)
+  const key = `${task}:${accountIds.join()}`
+  let holder = holders.get(key)
+  if (holder === undefined) {
+    holder =
+      staff
+        .filter((m) => canDo(m, task) && accountIds.includes(m.accountId) && isWorking(m))
+        .sort((a, b) => getEffectiveness(b) - getEffectiveness(a))[0] ?? null
+    holders.set(key, holder)
+  }
+  return holder ?? undefined
 }
+
+/** Everybody asks who leads them, in every tick, so a large firm would search its whole staff for each person. */
+const getHolders = rememberWhile((_staff: readonly StaffMember[]) => new Map<string, StaffMember | null>())
