@@ -3,6 +3,8 @@ import { TICKS_PER_DAY } from '../../data/config'
 import type { AccountId, AccountState, CashReserve, DeskTrade, GameState, StaffMember } from '../../types/game'
 import type { AdvisedByView } from '../adviceView'
 import { getAdvisedByView } from '../adviceView'
+import type { WatchedByView } from '../watchingView'
+import { getWatchedByView } from '../watchingView'
 import type { BackedByView } from '../backingView'
 import { getBackedByView } from '../backingView'
 import { getReasonLabel, getTraderBudget, getTraderStyle } from '../desk'
@@ -35,6 +37,8 @@ export interface TraderDeskView {
   backed: BackedByView | null
   /** What analysts do for them. */
   advised: AdvisedByView | null
+  /** Who checks their orders. */
+  watched: WatchedByView | null
   /** The budget is more than that, so the player decides what happens with the rest. */
   choosesLimit: boolean
   stretch: boolean
@@ -159,6 +163,7 @@ export function getTraderDeskView(state: GameState, trader: StaffMember): Trader
     handles,
     backed: getBackedByView(state, trader),
     advised: getAdvisedByView(state, trader),
+    watched: getWatchedByView(state, trader),
     choosesLimit: allowed > handles,
     stretch: trader.mandate.stretch === true,
     focus,

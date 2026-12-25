@@ -21,6 +21,8 @@ export const BASE_PERSON_MODIFIERS: Readonly<PersonModifiers> = {
   researchMult: 1,
   cautionMult: 1,
   stopDaysMult: 1,
+  watchMult: 1,
+  crisisMult: 1,
   cleaningMult: 1,
   slipMult: 1,
   lookMult: 1,

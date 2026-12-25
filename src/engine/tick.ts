@@ -48,6 +48,7 @@ import { processBankruptcies } from './stockMarket'
 import { whenOn } from './switches'
 import { findTalents } from './talents'
 import { followNews } from './tips'
+import { watchTraders } from './watchingStage'
 import { processUpkeep } from './upkeep'
 
 export type TickStage = (state: GameState, dt: number, mods: GameModifiers) => GameState
@@ -91,6 +92,7 @@ const STAGES: readonly TickStage[] = [
   partOf('fieldKnowledge', updateKnowledge),
   partOf('deskLeaders', backTraders),
   partOf('analystTime', giveAdvice),
+  partOf('riskAttention', watchTraders),
   processStaff,
   partOf('courses', runCourses),
   partOf('items', awardItems),

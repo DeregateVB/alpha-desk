@@ -55,6 +55,7 @@ import { plantGrowth } from './plantGrowth'
 import { plantTeams } from './plantTeams'
 import { regionLeaders } from './regionLeaders'
 import { recovery } from './recovery'
+import { riskAttention } from './riskAttention'
 import { riskOfficer } from './riskOfficer'
 import { skill } from './skill'
 import { skillTrees } from './skillTrees'
@@ -81,6 +82,7 @@ export const SCENARIOS: readonly Scenario[] = [
   officeTiers,
   officeTrees,
   riskOfficer,
+  riskAttention,
   houseRules,
   officeManager,
   hrManager,
