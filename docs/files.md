@@ -47,6 +47,7 @@ What each file is for. Search it instead of reading it: `grep -i "scout" docs/fi
 | `src/engine/companySpenders.ts`, `firmSpenders.ts` | Who may spend the money of each world without asking |
 | `src/engine/worth.ts` | What an account has, stakes included |
 | `src/engine/scouting.ts`, `scoutingView.ts` | Hidden gems: how analysts find unknown companies, and derived values |
+| `src/engine/gemStage.ts` | Which trader hears about a hidden gem, buys a part, and sells it again |
 | `src/engine/stakes.ts` | Parts of companies without a stock |
 | `src/engine/fund.ts`, `fundStage.ts` | The player's hedge fund: units, fees and what investors think, and what happens each day |
 | `src/engine/fundView.ts` | Derived values for the hedge fund |

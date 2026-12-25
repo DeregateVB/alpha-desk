@@ -7,11 +7,11 @@ import {
   TICKS_PER_DAY,
 } from '../src/data/config'
 import { ANALYST_CANDIDATES } from '../src/data/analysts'
-import { declineFind, investInFind, sellStake } from '../src/engine/actions'
+import { investInFind, sellStake } from '../src/engine/actions'
 import { getDemand } from '../src/engine/growth'
 import { getMarket } from '../src/engine/listings'
 import { migrateSave } from '../src/engine/save'
-import { getStakeOptions, lookAhead, runScouting } from '../src/engine/scouting'
+import { getMaxStake, lookAhead, runScouting } from '../src/engine/scouting'
 import { getScoutingView } from '../src/engine/scoutingView'
 import { createStaffMember } from '../src/engine/staffMember'
 import { getAskedPrice, getPrivateWorth, getStakeWorth, updateStakes } from '../src/engine/stakes'
@@ -53,7 +53,7 @@ function createOffer(): { state: GameState; find: Find } {
 
 function invest(): { state: GameState; companyId: string; paid: number } {
   const { state, find } = createOffer()
-  const amount = getStakeOptions(state, find).at(-1)?.amount ?? 0
+  const amount = Math.floor(getMaxStake(state, find) / 10) * 10
   return { state: unwrap(investInFind(state, find.id, amount)), companyId: find.companyId, paid: amount }
 }
 
@@ -111,16 +111,6 @@ describe('looking around', () => {
     expect(runScouting({ ...state, tick: find.endTick }).scouting.finds).toHaveLength(0)
   })
 
-  test('a company that was turned down does not come back', () => {
-    const { state, find } = createOffer()
-    const declined = unwrap(declineFind(state, find.id))
-    expect(declined.scouting.finds).toHaveLength(0)
-    for (let seed = 1; seed <= 20; seed++) {
-      const scouting = { ...declined.scouting, rngState: seed * 7919 }
-      const next = search({ ...declined, scouting }, createAnalyst(99))
-      expect(next?.companyId).not.toBe(find.companyId)
-    }
-  })
 })
 
 describe('stakes', () => {
@@ -142,7 +132,6 @@ describe('stakes', () => {
       expect(investInFind(state, find.id, amount).ok).toBe(false)
     }
     expect(investInFind(state, 99, 500).ok).toBe(false)
-    expect(declineFind(state, 99).ok).toBe(false)
     expect(sellStake(state, find.companyId).ok).toBe(false)
   })
 
@@ -198,18 +187,18 @@ test('a save keeps finds and stakes, and drops broken ones', () => {
 
   const broken = {
     ...full,
-    scouting: { ...full.scouting, finds: [{ ...find, companyId: 'gone' }, 7], declined: [3, 'gone'] },
+    scouting: { ...full.scouting, finds: [{ ...find, companyId: 'gone' }, 7] },
     stakes: [{ companyId: find.companyId, share: 'half' }, null],
   }
   const cleaned = migrateSave(JSON.parse(JSON.stringify(broken)))
-  expect(cleaned?.scouting).toMatchObject({ finds: [], declined: [] })
+  expect(cleaned?.scouting).toMatchObject({ finds: [] })
   expect(cleaned?.stakes).toEqual([])
 })
 
 test('the page never tells how good a company really is', () => {
   const { state } = createOffer()
   const [view] = getScoutingView(state).finds
-  expect(view?.options.length).toBeGreaterThan(0)
+  expect(view).toBeDefined()
   expect(Object.keys(view ?? {})).not.toContain('outcome')
   expect(getScoutingView(world).finds).toEqual([])
 })

@@ -6,13 +6,11 @@ import {
   MAX_STAKE_OF_WORTH,
   MAX_STAKE_SHARE,
   MIN_SKILL,
-  MIN_STAKE,
   SCOUT_HORIZON_YEARS,
   SCOUT_HURDLE,
   SCOUT_HYPE_SCALE,
   SCOUT_INTERVAL_DAYS,
   SCOUT_SAMPLE,
-  STAKE_OPTIONS,
   TICKS_PER_DAY,
 } from '../data/config'
 import { TEMPTATION } from '../data/skillCurves'
@@ -43,7 +41,7 @@ import { canDo } from './staffTasks'
 
 /**
  * Hidden gems. While they work, analysts look around among the companies that nobody
- * knows, and tell the player about the best one they saw. How good a company really is
+ * knows, and tell the traders about the best one they saw. How good a company really is
  * follows from the engine alone. Skill only decides how clearly an analyst sees it.
  */
 
@@ -53,7 +51,6 @@ export function createScouting(seed: number): ScoutingState {
     rngState: (seed ^ 0x2545f491) >>> 0,
     nextId: 1,
     finds: [],
-    declined: [],
     searches: {},
   }
 }
@@ -79,7 +76,6 @@ export const canScout = (member: StaffMember): boolean =>
 function getCandidates(state: GameState, { assignment }: StaffMember): CompanyId[] {
   const { byId } = getMarket(state)
   const known = new Set([
-    ...state.scouting.declined,
     ...state.scouting.finds.map(({ companyId }) => companyId),
     ...state.stakes.map(({ companyId }) => companyId),
   ])
@@ -146,7 +142,13 @@ function createDossier(state: GameState, id: CompanyId, readDemand: ReadDemand):
 }
 
 /** Sales that shoot up look great, but often the team cannot keep up. */
-const getHype = ({ growth }: Dossier): number => SCOUT_HYPE_SCALE * Math.max(0, growth)
+const getGrowthHype = (growth: number): number => SCOUT_HYPE_SCALE * Math.max(0, growth)
+
+/** How much better than it is a company looks to everyone who falls for its sales. */
+export function getHype(state: GameState, id: CompanyId, readDemand: ReadDemand): number {
+  const company = state.companies[id]
+  return company ? getGrowthHype(getPace(company, readDemand(company, id)).pace) : 0
+}
 
 /**
  * What an analyst says about a company. The strongest one is picked. To let them
@@ -163,7 +165,7 @@ export const ARGUMENTS: readonly Argument[] = [
   {
     id: 'hype',
     text: 'Its sales are shooting up. I would not wait.',
-    read: (dossier, skill) => getHype(dossier) * readCurve(TEMPTATION, skill),
+    read: (dossier, skill) => getGrowthHype(dossier.growth) * readCurve(TEMPTATION, skill),
   },
   {
     id: 'room',
@@ -205,7 +207,7 @@ function search(state: GameState, analyst: StaffMember, readDemand: ReadDemand):
       choice: dossier,
       value: dossier.outcome - 1 - SCOUT_HURDLE,
       scale: 1,
-      temptation: getHype(dossier),
+      temptation: getGrowthHype(dossier.growth),
     })
   }
   const skill = getScoutSkill(analyst)
@@ -225,6 +227,7 @@ function search(state: GameState, analyst: StaffMember, readDemand: ReadDemand):
     argumentId: getArgumentId(choice, skill),
     foundTick: state.tick,
     endTick: state.tick + FIND_OPEN_DAYS * TICKS_PER_DAY,
+    refused: [],
   }
   return record(
     {
@@ -244,16 +247,7 @@ export function getMaxStake(state: GameState, { asked }: Find): number {
   )
 }
 
-/** Amounts to pick from, the smallest first. Empty if the firm has too little money. */
-export function getStakeOptions(state: GameState, find: Find): { amount: number; share: number }[] {
-  const most = getMaxStake(state, find)
-  const amounts = STAKE_OPTIONS.map((part) => Math.floor((most * part) / 10) * 10)
-  return [...new Set(amounts)]
-    .filter((amount) => amount >= MIN_STAKE)
-    .map((amount) => ({ amount, share: amount / find.asked }))
-}
-
-/** Finds that the player can still act on. */
+/** Finds that traders can still act on. */
 const isOpen = (state: GameState, { companyId, endTick }: Find): boolean =>
   endTick > state.tick &&
   Object.hasOwn(state.companies, companyId) &&
@@ -284,10 +278,9 @@ export function runScouting(state: GameState): GameState {
     const days = Math.max(1, Math.round((SCOUT_INTERVAL_DAYS * (0.75 + 0.5 * roll.value)) / getDigging(state, scout)))
     searches[scout.id] = state.tick + days * TICKS_PER_DAY
   }
-  const declined = scouting.declined.filter((id) => Object.hasOwn(state.companies, id))
   const next: GameState = {
     ...state,
-    scouting: { ...scouting, rngState, finds, declined, searches },
+    scouting: { ...scouting, rngState, finds, searches },
   }
   if (due.length === 0) return next
   const readDemand = getDemand(state)

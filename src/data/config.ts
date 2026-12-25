@@ -1227,8 +1227,6 @@ export const STAKE_SALE_COST = 0.05
 export const MAX_STAKE_SHARE = 0.1
 /** No more than this part of the firm's worth goes into one unknown company. */
 export const MAX_STAKE_OF_WORTH = 0.1
-/** Amounts that the player can pick, as shares of the most that is possible. */
-export const STAKE_OPTIONS: readonly number[] = [0.25, 0.5, 1]
 export const MIN_STAKE = 250
 export const STAKE_HISTORY_DAYS = 21
 export const STAKE_HISTORY_LENGTH = 60
@@ -1238,6 +1236,17 @@ export const SCOUT_INTERVAL_DAYS = 189
 export const SCOUT_SAMPLE = 15
 /** How long the owners wait for an answer. */
 export const FIND_OPEN_DAYS = lasts('medium')
+/** So many traders at most hear of a find while the owners wait, one after the other. */
+export const GEM_LISTENERS = 6
+export const GEM_TALK_DAYS = Math.floor(FIND_OPEN_DAYS / (GEM_LISTENERS + 1))
+/** How often a trader asks themselves whether to keep a stake, and how far ahead they look then. */
+export const GEM_REVIEW_DAYS = lasts('medium', 0.5)
+export const GEM_KEEP_YEARS = 1
+/** Stakes are hard to sell. So no more than this part of a trader's budget is stuck in them, and of the firm's worth. */
+export const GEM_TRADER_SHARE = 0.2
+export const GEM_FIRM_SHARE = 0.2
+/** Whoever is hardly convinced still takes this part of what they could. */
+export const GEM_SMALLEST_PART = 0.25
 /** How far ahead an analyst thinks. */
 export const SCOUT_HORIZON_YEARS = 3
 /** A find must promise this much in that time, or the analyst says nothing. 0.2 = 20%. */

@@ -11,7 +11,6 @@ import {
   growFactory,
   hireFactoryManager,
   hirePeople,
-  investInFinds,
   listCompany,
   openHedgeFund,
   ownLogistics,
@@ -27,7 +26,6 @@ import {
 import { createGame, unwrap } from '../setups'
 import type { Player, Scenario, Variant } from '../types'
 
-const HOLD_YEARS = 4
 
 const runTeam = withHabits(hirePeople(0.25), saveForOffice(0.1), buyGear(0.1))
 const runFund = withHabits(openHedgeFund, staffFund(1 / 3))
@@ -48,7 +46,6 @@ export const runEverything = withHabits(
   runFund,
   buyPictures(0.2),
   serveClients(1),
-  investInFinds(HOLD_YEARS),
   runCompany,
   growGroup,
 )
@@ -78,11 +75,6 @@ function createScenario(id: string, name: string, cash: number, years: number): 
     'Team and clients',
     withHabits(runTeam, serveClients(1)),
   )
-  const gems = createVariant(
-    'gems',
-    'Team and hidden gems',
-    withHabits(runTeam, investInFinds(HOLD_YEARS)),
-  )
   const own = withCompany(
     createVariant('own', 'Own company, all cash in its stock', withHabits(runCompany, buyOwnStock)),
   )
@@ -107,14 +99,14 @@ function createScenario(id: string, name: string, cash: number, years: number): 
     setup: `A firm with $${cash.toLocaleString('en-US')} and nobody in it, played by simple stand-ins for a player.`,
     years,
     games: 8,
-    variants: [index, team, fund, clients, gems, own, group, all],
+    variants: [index, team, fund, clients, own, group, all],
     measures: [worth, worstFall, daysInDebt, teamSize, fundFees, stakesBought, factoryProfit],
     checks: [
       beats(team, index, worth, 0, 'A team beats the index fund'),
       beats(group, own, worth, 0, 'Buying other companies pays off'),
       beats(fund, team, worth, 0, 'Opening a hedge fund pays off'),
       beats(clients, team, worth, 0, 'Working for clients pays off'),
-      ...[index, team, fund, clients, gems, own, group].map((single) =>
+      ...[index, team, fund, clients, own, group].map((single) =>
         beats(all, single, worth, 0, `Using everything beats "${single.label}"`),
       ),
     ],

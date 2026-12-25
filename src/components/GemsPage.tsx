@@ -1,4 +1,4 @@
-import { declineFind, investInFind, sellStake } from '../engine/actions'
+import { sellStake } from '../engine/actions'
 import {
   getScoutingView,
   type CompanyBooks,
@@ -28,7 +28,6 @@ import { Story } from './Story'
 
 const PANEL = 'rounded border border-line bg-panel p-4 text-sm'
 const BUTTON = 'rounded border border-line px-3 py-1.5 text-xs hover:bg-raised'
-const MAIN_BUTTON = 'rounded border border-amber px-3 py-1.5 text-xs text-amber hover:bg-raised'
 
 type Gem = { id: string } & ({ find: FindView } | { stake: StakeView })
 
@@ -49,10 +48,10 @@ export function GemsPage({ state, pickedId, onPick }: GemsPageProps) {
     <>
       <Explain id="gems">
         Hundreds of small companies work where nobody looks. An analyst who covers a sector or the
-        whole portfolio looks around among them, and tells you about the best one roughly every{' '}
+        whole portfolio looks around among them, and tells your traders about the best one roughly every{' '}
         {formatDays(view.intervalDays)}. Good analysts see what a company is worth. Weak ones fall for sales that
-        shoot up and then collapse. A part you buy cannot be traded on the market. You can sell it to other
-        investors, or wait: if the company goes public, it turns into normal shares.
+        shoot up and then collapse. Each trader decides alone whether to buy a part, looks after it, and sells it
+        again. If the company goes public, it turns into normal shares.
       </Explain>
       <Scouts scouts={view.scouts} />
       {gems.length > 0 ? (
@@ -93,7 +92,7 @@ function StakeRow({ stake }: { stake: StakeView }) {
     <Row
       title={stake.name}
       value={formatWholeMoney(stake.worth)}
-      note={`You own ${formatShare(stake.share)}`}
+      note={`${stake.keeper?.name ?? 'Your firm'} has ${formatShare(stake.share)}`}
       end={<span className={gain.className}>{gain.text}</span>}
     />
   )
@@ -131,7 +130,7 @@ function Books({ books }: { books: CompanyBooks }) {
 }
 
 function FindCard({ find, horizonYears }: { find: FindView; horizonYears: number }) {
-  const { books, expected, options } = find
+  const { books, expected, refused } = find
   return (
     <article className={PANEL}>
       <div className="flex items-baseline gap-3">
@@ -159,28 +158,13 @@ function FindCard({ find, horizonYears }: { find: FindView; horizonYears: number
         <Books books={books} />
         <Fact label="Price of the whole company">{formatWholeMoney(find.asked)}</Fact>
       </dl>
-      <div className="mt-4 flex flex-wrap items-center gap-2 tabular-nums">
-        {options.map(({ amount, share }) => (
-          <button
-            key={amount}
-            type="button"
-            onClick={() => gameStore.dispatch((s) => investInFind(s, find.id, amount))}
-            className={MAIN_BUTTON}
-          >
-            Invest {formatWholeMoney(amount)} for {formatShare(share)}
-          </button>
-        ))}
-        {options.length === 0 && (
-          <span className="text-xs text-muted">Your firm has too little cash to invest.</span>
-        )}
-        <button
-          type="button"
-          onClick={() => gameStore.dispatch((s) => declineFind(s, find.id))}
-          className={BUTTON}
-        >
-          No thanks
-        </button>
-      </div>
+      <p className="mt-4 max-w-prose text-xs text-muted">
+        {!find.hasTraders
+          ? 'Nobody can buy a part of it. Hire a trader for your firm.'
+          : refused.length > 0
+            ? `Said no: ${refused.join(', ')}. The analyst asks others while the owners wait.`
+            : 'No trader has decided yet. The analyst asks one after the other, if they have money free for it.'}
+      </p>
     </article>
   )
 }
@@ -194,7 +178,7 @@ function StakeCard({ stake }: { stake: StakeView }) {
         <div className="grow">
           <h3 className="font-semibold">{stake.name}</h3>
           <p className="text-xs text-muted tabular-nums">
-            {books?.product} · you own {formatShare(stake.share)} for {formatYears(stake.yearsHeld)}
+            {books?.product} · your firm owns {formatShare(stake.share)} for {formatYears(stake.yearsHeld)}
             {stake.foundBy && ` · found by ${stake.foundBy}`}
           </p>
         </div>
@@ -202,14 +186,22 @@ function StakeCard({ stake }: { stake: StakeView }) {
           <Sparkline points={[...stake.history, worth]} label={`Worth of your part of ${stake.name}`} />
         )}
       </div>
+      {stake.keeper && (
+        <blockquote className="mt-3 max-w-prose border-l-2 border-amber pl-3">
+          <p>{stake.keeper.text}</p>
+          <footer className="mt-1 text-xs text-muted">{stake.keeper.name} looks after it and decides when to sell</footer>
+        </blockquote>
+      )}
       <dl className="mt-4 flex flex-wrap gap-x-8 gap-y-3 tabular-nums">
         <Fact label="Your part is worth">{formatMoney(worth)}</Fact>
-        <Fact label="You paid">{formatMoney(paid)}</Fact>
+        <Fact label="Paid">{formatMoney(paid)}</Fact>
         <Fact label="Gain"><span className={gain.className}>{gain.text}</span></Fact>
         {books && <Books books={books} />}
       </dl>
       <div className="mt-4 text-xs">
-        {saleValue > 0 ? (
+        {saleValue <= 0 ? (
+          <p className="text-muted">It loses money, so nobody would buy your part now.</p>
+        ) : stake.canSell ? (
           <ConfirmButton
             label={`Sell your part of ${stake.name}`}
             onConfirm={() => gameStore.dispatch((s) => sellStake(s, stake.companyId))}
@@ -218,7 +210,7 @@ function StakeCard({ stake }: { stake: StakeView }) {
             Sell for {formatMoney(saleValue)}
           </ConfirmButton>
         ) : (
-          <p className="text-muted">It loses money, so nobody would buy your part now.</p>
+          <p className="text-muted">Selling it now would bring {formatMoney(saleValue)}.</p>
         )}
       </div>
     </article>

@@ -53,6 +53,7 @@ import { runInquiries } from './inquiryStage'
 import { planResearch } from './research'
 import { runSeating } from './seatingStage'
 import { runStartup } from './startupStage'
+import { runGems } from './gemStage'
 import { runScouting } from './scouting'
 import { runSubsidiaries } from './subsidiaries'
 import { runLifeGoals } from './lifeGoalStage'
@@ -108,6 +109,8 @@ const STAGES: readonly TickStage[] = [
   // Also on without the feature, so that nothing is left with somebody who may not sell it.
   runDeals,
   partOf('hiddenGems', runScouting),
+  // Also on without the feature, so that traders can still sell what they have.
+  runGems,
   publishReports,
   reviewFunds,
   updateMarket,

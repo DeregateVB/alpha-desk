@@ -20,11 +20,6 @@ const NOTES: readonly {
   words: readonly [string, string]
 }[] = [
   {
-    place: { tab: 'market', page: 'gems' },
-    count: ({ scouting }) => (isFeatureOn('hiddenGems') ? scouting.finds.length : 0),
-    words: ['small company was found', 'small companies were found'],
-  },
-  {
     place: { tab: 'firm', page: 'clients' },
     count: ({ clients, staff }) =>
       isFeatureOn('clients') && staff.some(canServe) ? countWaiting({ clients, staff }) : 0,
