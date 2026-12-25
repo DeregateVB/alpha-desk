@@ -109,6 +109,28 @@ export interface RecruitsState {
   pool: Recruit[]
 }
 
+/** Somebody who works here for a while before the player decides. */
+export interface Trial {
+  /** As they were when they came. They are in `state.staff` as well. */
+  person: StaffCandidate
+  /** When they would have taken another job. Null for people who wait forever. */
+  leavesTick: number | null
+  startTick: number
+  endsTick: number
+  /** What the player has paid already. */
+  paid: number
+}
+
+export interface TrialsState {
+  /** Their own random numbers, apart from those of the market. */
+  rngState: number
+  current: Trial | null
+  /** Whoever had their trial already. Nobody gets a second one. */
+  triedIds: string[]
+  /** Whom the firm invites by itself. Null: nobody. */
+  invites: StaffRole | 'anyone' | null
+}
+
 /** `src/data/abilities.ts` says what each one is. */
 /** Work that belongs to a type of employee. See `src/data/staffTypes.ts`. */
 export type StaffTaskId =

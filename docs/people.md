@@ -83,6 +83,20 @@ Something to decide from the first minutes on: money and tiredness now, for a sk
 - Names, skills, prices and the length of a stay are in `src/data/recruits.ts`. Change them at any time.
 - Not built yet: a talent for another role (another field next to `limit`), and big moments such as a crash that show more of somebody (a call of `watch`).
 
+## Trial
+
+One person at a time works here before the player decides, so that hiring is a choice with something to see. It fills hours 5 to 15, when four seats are taken for a long time.
+
+- Whoever is on trial is a normal member of `state.staff`, so every system works for them without knowing about it. The slice `trials` only says who it is and until when. `countSeatedStaff` leaves them out, and that is the whole extra chair.
+- `trial.ts` has the facts, `trialStage.ts` ends trials and invites people, and `actions/trial.ts` has the ways out: keep, swap and let go. No answer lets them go after half an hour, which costs only the fee.
+- `TRIAL_FEE` is part of the price, so keeping somebody costs no more than hiring them. It is what makes a wrong pick cost something, and nobody gets a second trial (`triedIds`), or the chair would be a free seat for the same person.
+- `insight.ts` asks `isOnTrial` for the pace of getting to know somebody. `TRIAL_INSIGHT` times `TRIAL_DAYS` is `INSIGHT_FULL_DAYS`, so nothing is hidden at the end. A test checks it.
+- Shares that they bought stay with the firm, and the other traders sell them (`findLeftovers`).
+- While a client has them, the trial waits.
+- The firm invites by itself with `invites`, through `decide`, so that a good HR manager picks better. `TRIAL_INVITE_CASH` keeps it from hurting a small firm that nobody looks after.
+- To remove it, delete the slice, `trial.ts`, `trialStage.ts`, both other files called `trial.ts`, `TrialPanel.tsx`, the topic, the need, the note, the news in the briefing, the habit and the scenario. Somebody on trial then simply works here.
+- Not built yet: the person on trial deciding whether they want to stay (their morale is there already), a price that follows from how they did, a second chair in a larger office, and trials in the company.
+
 ## Hidden sides
 
 `insight.ts` keeps one number per person: how many days the player knows them. Everything hidden about people only asks for it, so a new secret needs no code there.
@@ -96,7 +110,7 @@ Something to decide from the first minutes on: money and tiredness now, for a sk
 - How far somebody can grow has a number of its own that takes hours (`watched`). See "Potential and recruits".
 - The UI must never show that something is hidden, only how well the player knows a person.
 - `hiddenSides` switches all of it off, and then nobody has secrets. To remove it, delete `insight.ts`, its slice, stage and AFK step, the role with its people, tree and traits, `hideChance`, `isSecret`, and the days in `getKnownTraits`.
-- Not built yet: the player asking HR to look at one person (a leaning in `talk`), a cheap trial period, HR that warns before someone leaves, and leaders of regions as candidates.
+- Not built yet: the player asking HR to look at one person (a leaning in `talk`), HR that warns before someone leaves, and leaders of regions as candidates.
 - The `hr-manager` scenario checks that the team gets better people, which pays off only in a long game. `improveTeam` is the player who swaps people for recruits.
 
 ## Time of the HR manager

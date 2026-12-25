@@ -2,6 +2,7 @@ import {
   BRIEFING_HIGHLIGHTS,
   TICKS_PER_DAY,
 } from '../data/config'
+import { isOnTrial } from './trial'
 import type { WorldId } from '../data/tabs'
 import { REGIMES_BY_ID } from '../data/regimes'
 import type { GameState, JournalEntry, JournalKind, StaffMember } from '../types/game'
@@ -137,6 +138,11 @@ const HIGHLIGHT_KINDS: readonly {
     world: 'firm',
     read: ({ subjectId, label }, { recruits }) =>
       recruits.pool.some(({ person }) => person.id === subjectId) ? { text: label, tone: 'up' } : null,
+  },
+  {
+    kind: 'trialOver',
+    world: 'firm',
+    read: ({ subjectId, label }, state) => (isOnTrial(state, subjectId) ? { text: label, tone: 'up' } : null),
   },
   { kind: 'gemShown', read: tellFoundOut('up') },
   { kind: 'talentShown', read: tellFoundOut('up') },

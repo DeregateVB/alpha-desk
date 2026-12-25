@@ -39,7 +39,9 @@ import { getReportView } from '../staffReportView'
 import { getBrought } from '../staffReports'
 import { canDo } from '../staffTasks'
 import { isFeatureOn } from '../switches'
+import { getTrialFee, getTrialProblem, hasTrialChair, isOnTrial } from '../trial'
 import { getAccountWorth } from '../worth'
+import { getTrialView, type TrialView } from './trial'
 import type { RuleField } from './automation'
 import type { BonusView } from './bonuses'
 import { getBonusViews } from './bonuses'
@@ -70,6 +72,8 @@ export interface CandidateView {
   canHire: boolean
   /** Why hiring is not possible now. */
   blockedReason: string | null
+  /** What a trial costs, and why it is not possible now. Null while there is no chair for one. */
+  trial: { fee: number; problem: string | null } | null
 }
 
 export type StaffStatus = 'working' | 'resting' | 'onBreak' | 'burnedOut'
@@ -81,6 +85,7 @@ export interface StaffView {
   title: string
   /** Null for people of the trading firm itself. */
   employer: string | null
+  isOnTrial: boolean
   spriteId: string
   spriteState: SpriteStateKey
   status: StaffStatus
@@ -162,6 +167,10 @@ export interface StudentView {
 
 export interface StaffTabView {
   members: StaffView[]
+  /** Null while there is no chair for a trial. */
+  trial: TrialView | null
+  /** Seats that are taken. */
+  seated: number
   assignmentOptions: readonly AssetOptionGroup[]
   candidates: CandidateView[]
   slots: number
@@ -215,6 +224,8 @@ export function getStaffTabView(state: GameState): StaffTabView {
 
   return {
     members,
+    trial: getTrialView(state, members),
+    seated: countSeatedStaff(state),
     assignmentOptions: getAssignmentOptions(state),
     candidates: getJobSeekers(state)
       .map(({ person, leavesTick }) => ({
@@ -277,6 +288,7 @@ function getCandidateView(
     salaryPerMinute: getSalary({ ...candidate, perks: [] }),
     canHire: blockedReason === null,
     blockedReason,
+    trial: hasTrialChair(state) ? { fee: getTrialFee(candidate), problem: getTrialProblem(state, candidate) } : null,
   }
 }
 
@@ -333,6 +345,7 @@ function getStaffView(state: GameState, member: StaffMember): StaffView {
     title: archetype?.name ?? '',
     employer:
       member.accountId === FIRM_ID ? null : (getAccount(state, member.accountId)?.name ?? null),
+    isOnTrial: isOnTrial(state, member.id),
     spriteId: archetype?.spriteId ?? '',
     spriteState,
     status,

@@ -138,6 +138,7 @@ What each file is for. Search it instead of reading it: `grep -i "scout" docs/fi
 | `src/engine/potential.ts` | How far a person can grow, and what others may guess of it |
 | `src/engine/applicants.ts` | Who looks for a job in the office from the start, made up anew in each game |
 | `src/engine/recruits.ts` | Who can be hired now, and the recruits who come and go |
+| `src/engine/trial.ts`, `trialStage.ts` | People who work here on trial: who it is, until when, and whom the firm invites by itself |
 | `src/engine/candidateFilter.ts` | Which people who look for a job the player wants to see, and in which order |
 | `src/engine/abilities.ts` | What a perk lets a person do that others cannot |
 | `src/engine/items.ts` | Personal items: what is counted for each person, and which items they have and use |

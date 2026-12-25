@@ -109,7 +109,7 @@ const isNeeded = ({ role }: StaffCandidate, staff: GameState['staff']): boolean 
   staff.length >= (ROLES[role].fromTeam ?? 0)
 
 /** What someone has in them, hidden sides included. Nobody needs a second one for a post. */
-function getPromise(person: StaffCandidate, staff: GameState['staff']): number {
+export function getPromise(person: StaffCandidate, staff: GameState['staff']): number {
   if (ROLES[person.role].isPost && staff.some(({ role }) => role === person.role)) return 0
   if (!isNeeded(person, staff)) return 0
   const skill = Math.max(...Object.values(person.skills))

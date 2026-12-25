@@ -49,7 +49,7 @@ export const PEOPLE_POINTS: readonly MapPoint[] = [
   { no: '3.2.5', name: 'Better people cost more', is: 'game', wish: true, text: 'The price follows from what everyone can see. A wage has an end, so great people are cheap for a large firm.' },
   { no: '3.2.6', name: 'A roster of great people', is: 'game', wish: true, text: 'People with rare perks are a goal for months.' },
   { no: '3.2.7', name: 'Ask HR to look at someone', is: 'idea', text: 'Today the HR manager picks alone.' },
-  { no: '3.2.8', name: 'Trial period', is: 'idea', text: 'For a short time, letting someone go costs almost nothing.' },
+  { no: '3.2.8', topic: 'trial', is: 'game', feature: 'trials', tab: 'staff' },
   {
     no: '3.2.9', name: 'Looking through applicants', is: 'game', text: 'New people come and go, and you compare them by hand.',
     review: {

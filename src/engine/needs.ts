@@ -11,6 +11,7 @@ import { getFirstHireView, getRescueView } from './selectors'
 import { canLearn } from './skillTree'
 import { canDo } from './staffTasks'
 import { getSubsidiaries } from './subsidiaries'
+import { getTrial, isTrialOver } from './trial'
 import { getHome, isOverview, isPlaceThere } from './worlds'
 import { getAccountWorth } from './worth'
 
@@ -81,6 +82,11 @@ const NEEDS: readonly {
       if (count === 0 || !staff.some(canServe)) return null
       return count === 1 ? 'A client waits for an answer.' : `${count} clients wait for an answer.`
     },
+  },
+  {
+    id: 'trial',
+    place: { tab: 'staff', page: 'hire' },
+    read: (state) => (isTrialOver(state) ? `The trial of ${getTrial(state)?.person.name} is over. Keep them or let them go.` : null),
   },
   {
     id: 'site',

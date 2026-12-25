@@ -21,6 +21,7 @@ import { createListings, getMarket } from './listings'
 import { createMacroState } from './macro'
 import { clampPrice, computeEtfPrice } from './market'
 import { createRecruits } from './recruits'
+import { createTrials } from './trial'
 import { createStaffReports } from './staffReports'
 import { createRiskState } from './riskOffice'
 import { createFocus } from './focus'
@@ -59,6 +60,7 @@ export function createInitialState(seed: number = Date.now()): GameState {
     accounts: { firm: createFirmAccount() },
     staff: [],
     recruits: createRecruits(seed, 0),
+    trials: createTrials(seed),
     skillPlans: {},
     newLearnAlone: false,
     rescue: null,

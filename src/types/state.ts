@@ -15,7 +15,7 @@ import type { OfficeState } from './office'
 import type { SkillPlan } from './perks'
 import type { RoomsState } from './rooms'
 import type { ScoutingState, Stake } from './scouting'
-import type { FocusState, InsightState, KnowledgeState, RecruitsState, StaffMember, StaffRole } from './staff'
+import type { FocusState, InsightState, KnowledgeState, RecruitsState, StaffMember, StaffRole, TrialsState } from './staff'
 import type { StartupState } from './startup'
 
 /** The whole game, as it is saved, and what belongs to no part of it alone. */
@@ -44,6 +44,8 @@ export interface GameState {
   savings: Record<AccountId, SavingsPlan>
   staff: StaffMember[]
   recruits: RecruitsState
+  /** Who works here on trial. See `trial.ts`. */
+  trials: TrialsState
   /** The plan that new people of a role start with. */
   skillPlans: Partial<Record<StaffRole, SkillPlan>>
   /** Whoever the player hires from now on spends skill points on their own. */

@@ -953,6 +953,26 @@ export const VISITS_KEPT = 4
 export const VISITS_SHOWN = 8
 /** Days of working together until nothing about someone is hidden any more. */
 export const INSIGHT_FULL_DAYS = 900
+/** How long somebody is on trial. */
+export const TRIAL_DAYS = lasts('medium')
+/** How long they wait for an answer afterwards. Without one they go home. */
+export const TRIAL_WAIT_DAYS = lasts('medium', 3)
+/** Part of the price that is paid at the start of a trial. Whoever stays costs only the rest. */
+export const TRIAL_FEE = 0.2
+/** People in the team before there is a chair for a trial. */
+export const TRIAL_FROM_TEAM = 3
+/** Days of getting to know somebody per day on trial, so that nothing is hidden at the end. */
+export const TRIAL_INSIGHT = 1.5
+/** The same for how far they can grow, which stays a guess for hours. */
+export const TRIAL_WATCH = 6
+/** How much more a talk with somebody on trial matters to whoever knows people. */
+export const TRIAL_TALK_WEIGHT = 3
+/** A firm only invites by itself if the trial costs at most this share of its cash. */
+export const TRIAL_INVITE_CASH = 0.02
+/** How well people for a trial are picked without an HR manager, as a skill. */
+export const TRIAL_INVITE_SKILL = 10
+/** Colleagues to compare somebody on trial with. */
+export const TRIAL_RIVALS_SHOWN = 5
 /** The first day on which a hidden perk can show. */
 export const HIDDEN_TRAIT_MIN_DAYS = 60
 /** How often someone who knows people talks to one of them. */
