@@ -5,6 +5,8 @@ import { COMPANY_JOURNEYS, playCompanyJourney } from './journey'
 /** What `run.js` needs. It runs this file once it is bundled. */
 export { formatReport } from './report'
 export { SCENARIOS } from './scenarios'
+export { findScenario, SCRATCH } from './findScenario'
+export { formatTogether, getTogetherId, MOST_TOGETHER } from './together'
 export { SWITCH_KEYS } from '../src/engine/switchList'
 export { planJobs, runJob } from './simulate'
 export { CHAPTERS } from './journey'

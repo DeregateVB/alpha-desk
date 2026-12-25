@@ -10,8 +10,8 @@ export default defineConfig({
   // The map of the game is a page of its own, so every merge puts the newest one online.
   build: { rolldownOptions: { input: ['index.html', 'map.html'] } },
   test: {
-    // Some tests play thousands of ticks, which takes a slow computer more than 5 s.
-    testTimeout: 30_000,
+    // Some tests play thousands of ticks. Next to others on a busy computer they take several times as long.
+    testTimeout: 120_000,
     // One core stays idle otherwise.
     maxWorkers: '100%',
     sequence: { sequencer: LongestFirst },

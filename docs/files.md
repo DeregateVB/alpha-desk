@@ -159,6 +159,10 @@ What each file is for. Search it instead of reading it: `grep -i "scout" docs/fi
 | `src/changelog/` | What changed for the player, one file per change. See "Changelog" |
 | `src/help/` | What the hints and the wiki say. One file per group, and `index.ts` is the list |
 | `src/components/` | UI. `Sprite.tsx` is the only way to show a game image |
+| `balance/together.ts` | Tests many switches in the same games, for `--together` |
+| `balance/findScenario.ts` | Finds a scenario by id, those in `balance/scratch/` included |
+| `scripts/ready.js`, `scripts/land.js` | `npm run ready` checks a branch before the merge, `npm run land` puts it online. `shared.js` has what both need |
+| `tests/slowTests.test.ts` | Checks what slow tests can see, because `ready.js` leaves them out if none of it changed |
 | `balance/fingerprint.ts` | The fixed games behind `npm run fingerprint` |
 | `tests/scenarios.ts`, `sequencer.ts` | Runs each balance scenario once, and which test files start first |
 | `src/engine/houseMoney.ts` | How much rules may invest without a trader |
