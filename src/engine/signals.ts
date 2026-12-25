@@ -22,6 +22,7 @@ import { getMarket } from './listings'
 import { getVerdicts } from './inquiries'
 import { getRegime, getRegimeForecast } from './macro'
 import { clampPrice } from './market'
+import { rememberEach } from './remember'
 import { getImaginedMove, getTippedMove } from './tips'
 import { isFeatureOn, onlyOn } from './switches'
 import { getComingLosses } from './tradeContracts'
@@ -264,14 +265,8 @@ export interface Outlook {
   eased: Readonly<Record<string, number>>
 }
 
-/** The only place where signals are combined. Reads the state once, then answers per asset. */
-export function getOutlooks(
-  state: GameState,
-  mods: GameModifiers,
-  signals: readonly Signal[] = SIGNALS,
-  accountId: AccountId = FIRM_ID,
-): (def: AssetDefinition) => Outlook {
-  const readers = onlyOn('signal', signals).map(({ id, isSudden, read, glance, told, eased }) => ({
+const readSignals = (state: GameState, mods: GameModifiers, signals: readonly Signal[], accountId: AccountId) =>
+  onlyOn('signal', signals).map(({ id, isSudden, read, glance, told, eased }) => ({
     id,
     isSudden,
     read: read(state, mods, accountId),
@@ -279,7 +274,18 @@ export function getOutlooks(
     tell: told?.(state, mods, accountId),
     ease: eased?.(state, mods, accountId),
   }))
-  return (def) => {
+
+/** The only place where signals are combined. Reads the state once, then answers per asset. */
+export function getOutlooks(
+  state: GameState,
+  mods: GameModifiers,
+  signals: readonly Signal[] = SIGNALS,
+  accountId: AccountId = FIRM_ID,
+): (def: AssetDefinition) => Outlook {
+  // Most of the time nobody at the desk needs one, so nothing is read before somebody asks.
+  let readers: ReturnType<typeof readSignals> | undefined
+  return rememberEach((def: AssetDefinition) => {
+    readers ??= readSignals(state, mods, signals, accountId)
     const parts: Record<string, number> = {}
     const glances: Record<string, number> = {}
     const told: Record<string, number> = {}
@@ -301,7 +307,7 @@ export function getOutlooks(
       if (value < lowest) [lowest, outlook.worst] = [value, id]
     }
     return outlook
-  }
+  })
 }
 
 /**

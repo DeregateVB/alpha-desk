@@ -3,7 +3,7 @@ import type { AccountId, AssetDefinition, GameModifiers, GameState, StaffMember,
 import { hasAbility } from './abilities'
 import { getAccount } from './accounts'
 import { getChain } from './chains'
-import type { Decision, Option, Reason } from './decision'
+import type { Decision, Reason } from './decision'
 import { decide } from './decision'
 import { findOnly, findOrders, findPayoutSales, findReassigned } from './desk/options'
 import { closePosition, getOrderAmount, placeOrder } from './desk/orders'
@@ -31,6 +31,7 @@ import type { Outcome } from './proof'
 import { findAvoided, findCaused, getDecidingPerks, noteProof, withoutPerk } from './proof'
 import { checkOrder, findStop, getRiskOfficer, reviewStops } from './riskOffice'
 import { CHAINS, getOutlooks, SIGNALS } from './signals'
+import type { Outlook } from './signals'
 import { isWorking } from './staffMember'
 import { canDo } from './staffTasks'
 import { getRoundTripCosts } from './trading'
@@ -65,19 +66,20 @@ export function runDesk(state: GameState): GameState {
   if (traders.length === 0) return state
   // The actions price orders with fresh modifiers, so the plans do too.
   const mods = getModifiers(state)
+  // All that somebody has to know to hear big news, without the work of a whole outlook.
+  const sudden = SIGNALS.filter(({ isSudden }) => isSudden)
   // Colleagues in the same account know the same.
   const outlooks = new Map(
     [...new Set(traders.map(({ accountId }) => accountId))].map((accountId) => [
       accountId,
-      getOutlooks(state, mods, SIGNALS, accountId),
+      { getOutlook: getOutlooks(state, mods, SIGNALS, accountId), getNews: getOutlooks(state, mods, sudden, accountId) },
     ]),
   )
   // Risk officers go first, so that a trader cannot sell and buy around them.
-  for (const [accountId, getOutlook] of outlooks) state = runRiskOfficer(state, accountId, mods, getOutlook)
+  for (const [accountId, { getOutlook }] of outlooks) state = runRiskOfficer(state, accountId, mods, getOutlook)
   return traders.reduce((next, trader) => {
-    const getOutlook = outlooks.get(trader.accountId)
-    if (!getOutlook) return next
-    return runTrader(next, trader, mods, getOutlook)
+    const known = outlooks.get(trader.accountId)
+    return known ? runTrader(next, trader, mods, known) : next
   }, state)
 }
 
@@ -152,7 +154,7 @@ function runTrader(
   state: GameState,
   trader: StaffMember,
   mods: GameModifiers,
-  getOutlook: TraderView['getOutlook'],
+  { getOutlook, getNews }: { getOutlook: TraderView['getOutlook']; getNews: TraderView['getOutlook'] },
 ): GameState {
   const account = getAccount(state, trader.accountId)
   if (!account) return state
@@ -167,7 +169,7 @@ function runTrader(
   const view = createView(state, trader, account, mods, getOutlook)
   if (mustSell) return choose(state, view, findPayoutSales, { isChecked: false }).state
   if (hearsNews) {
-    const find: OrderSource = (seen) => findOrders(seen).filter((option) => isSudden(option, seen))
+    const find: OrderSource = (seen) => findOrders({ ...seen, isAsked: (def, action) => isSudden(getNews(def), action, seen.trader) })
     const { state: next, isPlaced } = choose(state, view, find)
     if (isPlaced) return endLook(next, trader.id)
     if (isStudying) return next
@@ -254,10 +256,7 @@ function noteDecision(
 }
 
 /** News is so big, and speaks so much for this order, that it cannot wait. */
-function isSudden({ choice }: Option<OrderPlan>, { state, trader, getOutlook }: TraderView): boolean {
-  const { assetId, action } = getSubject(choice)
-  const def = getMarket(state).byId.get(assetId)
-  const move = def ? getOutlook(def).sudden : 0
+function isSudden({ sudden: move }: Outlook, action: 'buy' | 'sell', trader: StaffMember): boolean {
   return (action === 'buy' ? move : -move) > getSuddenMove(trader)
 }
 

@@ -31,9 +31,17 @@ export function forkRng(rngState: number): { own: number; rngState: number } {
   return { own: Math.floor(next.value * 4294967296) >>> 0, rngState: next.rngState }
 }
 
-/** FNV-1a: the same number for the same text, always. */
-export const hashText = (text: string): number =>
-  [...text].reduce((hash, char) => Math.imul(hash ^ char.charCodeAt(0), 0x01000193) >>> 0, 0x811c9dc5)
+/** FNV-1a: the same number for the same text, always. `before` is the hash of what comes in front of the text. */
+export function hashText(text: string, before = 0x811c9dc5): number {
+  let hash = before
+  for (let i = 0; i < text.length; i++) {
+    const code = text.charCodeAt(i)
+    hash = Math.imul(hash ^ code, 0x01000193)
+    // A sign of two parts, such as an emoji, counts with its first. Old games depend on it.
+    if ((code & 0xfc00) === 0xd800 && (text.charCodeAt(i + 1) & 0xfc00) === 0xdc00) i++
+  }
+  return hash >>> 0
+}
 
 /** Rolls that follow from a text alone, so they are the same whenever somebody asks. */
 export function createRolls(text: string): () => number {

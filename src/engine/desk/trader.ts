@@ -24,6 +24,7 @@ import { getModifiers } from '../modifiers'
 import { getPersonModifiers } from '../person'
 import { getPositions } from '../positions'
 import { getProgramEffects, getStudyTime } from '../programs'
+import { rememberEach } from '../remember'
 import { getInvestable } from '../reserve'
 import { getRoomTips } from '../rooms'
 import { getSeatResearch } from '../seating'
@@ -60,6 +61,8 @@ export interface TraderView {
   getInsight: (def: AssetDefinition) => Insight
   /** They have taken their time for it, and do not only look around. */
   isStudied: boolean
+  /** The only orders that matter now. Without it, all do. Thinking costs the most time in the game, so sources skip the rest first. */
+  isAsked?: (def: AssetDefinition, action: 'buy' | 'sell') => boolean
 }
 
 interface Insight {
@@ -101,8 +104,21 @@ export const DEAL_OVER = 'dealOver'
 
 export const ESCAPED = 'escaped'
 
+type FormedOpinion = ReturnType<typeof thinkAbout>
+
+/** Buying, selling and swapping all ask for the same opinions. A view never changes, so neither do they. */
+const formed = new WeakMap<TraderView, Map<AssetDefinition, FormedOpinion>>()
+
 /** What they think of an asset, with help and without. */
-export function formOpinion(view: TraderView, def: AssetDefinition) {
+export function formOpinion(view: TraderView, def: AssetDefinition): FormedOpinion {
+  let known = formed.get(view)
+  if (!known) formed.set(view, (known = new Map()))
+  let opinion = known.get(def)
+  if (!opinion) known.set(def, (opinion = thinkAbout(view, def)))
+  return opinion
+}
+
+function thinkAbout(view: TraderView, def: AssetDefinition) {
   const { state, trader, isStudied } = view
   const insight = view.getInsight(def)
   const traps = view.getTraps(def)
@@ -215,7 +231,7 @@ export function getInsightReader(state: GameState, trader: StaffMember): TraderV
   const analysts = state.staff.filter(
     (m) => canDo(m, 'advise') && m.accountId === trader.accountId && isWorking(m),
   )
-  return (def) => {
+  return rememberEach((def) => {
     const own = usual + getFieldBonus(state, trader, def.sector).skill
     const [best] = analysts
       .filter(({ assignment }) => covers(assignment, def))
@@ -236,16 +252,16 @@ export function getInsightReader(state: GameState, trader: StaffMember): TraderV
       alone: toSkill(own),
       research: best && help > 0 ? { analystId: best.member.id, share: help / total } : null,
     }
-  }
+  })
 }
 
 /** Whatever wrongly seems to move a price. Another trap is one more entry here. */
 function getTrapReader(state: GameState, accountId: AccountId): TraderView['getTraps'] {
   const readRumour = getRumour(state, accountId)
-  return (def) => [
+  return rememberEach((def) => [
     { id: HYPE, value: DESK_HYPE_SCALE * getHype(state, def) },
     { id: RUMOUR, value: readRumour(def) },
-  ]
+  ])
 }
 
 /** The largest one gives the reason. */

@@ -31,8 +31,9 @@ export function getWatchlist(state: GameState, trader: StaffMember): AssetDefini
   const isPictured = getPictured(state)
   const isTipped = getTipped(state, trader.accountId)
   const day = Math.floor(state.tick / TICKS_PER_DAY)
+  const own = hashText(`watch:${id}:`)
   return covered.filter((def) => {
-    const key = hashText(`watch:${id}:${def.id}`)
+    const key = hashText(def.id, own)
     // Each asset is looked at anew on a day of its own, so the list changes bit by bit.
     const look = Math.floor((day + (key % WATCHLIST_DAYS)) / WATCHLIST_DAYS)
     return nextUniform((key + Math.imul(look, 0x9e3779b9)) >>> 0).value < chance * (isPictured(def) ? PICTURE_WATCH : 1) * (isTipped(def.id) ? VERDICT_WATCH : 1)

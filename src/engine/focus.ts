@@ -43,6 +43,7 @@ import { getMarket } from './listings'
 import { getModifiers } from './modifiers'
 import { getPersonModifiers } from './person'
 import { getPositions } from './positions'
+import { rememberEach } from './remember'
 import { nextUniform } from './rng'
 import { canScout } from './scouting'
 import { getHype, getOutlooks, SIGNALS, type Outlook } from './signals'
@@ -89,6 +90,34 @@ interface Desk {
   state: GameState
   mods: GameModifiers
   getOutlook: (def: AssetDefinition) => Outlook
+  /** For analysts: how each trader does without the one who thinks about it. */
+  getClient: (trader: StaffMember) => Client
+}
+
+/** The same for every idea of an analyst, so it is worked out once and not for each. */
+interface Client {
+  limit: number
+  covered: { def: AssetDefinition; /** The best help that others give them there. */ known: number }[]
+}
+
+function createClientReader(state: GameState, member: StaffMember): Desk['getClient'] {
+  const others = state.staff
+    .filter((m) => canDo(m, 'advise') && m.accountId === member.accountId && m.id !== member.id)
+    .map((other) => ({ other, getStrength: rememberEach((sector: string) => getResearchStrength(state, other, sector)) }))
+  return rememberEach((trader) => {
+    const helpers = others.map((helper) => ({ ...helper, factor: getAdviceFactor(state, helper.other, trader.id) }))
+    return {
+      limit: getTraderBudget(state, trader).limit,
+      covered: getCovered(state, trader.assignment).map((def) => ({
+        def,
+        known: helpers.reduce(
+          (most, { other, getStrength, factor }) =>
+            covers(other.assignment, def) ? Math.max(most, getStrength(def.sector) * factor) : most,
+          0,
+        ),
+      })),
+    }
+  })
 }
 
 /** How a role judges assignments, and how much money it is about. */
@@ -144,32 +173,23 @@ const trader: FocusJudge = {
  * yet. Whoever looks at a single stock finds no hidden gems.
  */
 const analyst: FocusJudge = {
-  getStake: ({ state }, { accountId }) =>
+  getStake: ({ state, getClient }, { accountId }) =>
     state.staff
       .filter((m) => canDo(m, 'trade') && m.accountId === accountId)
-      .reduce((sum, m) => sum + getTraderBudget(state, m).limit, 0),
-  getAppeal: ({ state }, member, stake) => {
-    const others = state.staff.filter(
-      (m) => canDo(m, 'advise') && m.accountId === member.accountId && m.id !== member.id,
-    )
+      .reduce((sum, m) => sum + getClient(m).limit, 0),
+  getAppeal: ({ state, getClient }, member, stake) => {
+    const getStrength = rememberEach((sector: string) => getResearchStrength(state, member, sector, FOCUS_FORESIGHT_DAYS))
     // What help at full strength would bring with each trader.
     const worths: number[] = []
     for (const m of state.staff) {
       if (!canDo(m, 'trade') || m.accountId !== member.accountId) continue
-      const covered = getCovered(state, m.assignment)
+      const { covered, limit } = getClient(m)
+      const quality = getAdviceQuality(state, member, m.id)
       let help = 0
-      for (const def of covered) {
-        if (!covers(member.assignment, def)) continue
-        const known = Math.max(
-          0,
-          ...others
-            .filter(({ assignment }) => covers(assignment, def))
-            .map((other) => getResearchStrength(state, other, def.sector) * getAdviceFactor(state, other, m.id)),
-        )
-        const mine = getResearchStrength(state, member, def.sector, FOCUS_FORESIGHT_DAYS) * getAdviceQuality(state, member, m.id)
-        help += Math.max(0, mine - known)
+      for (const { def, known } of covered) {
+        if (covers(member.assignment, def)) help += Math.max(0, getStrength(def.sector) * quality - known)
       }
-      worths.push((getTraderBudget(state, m).limit * help) / Math.max(1, covered.length))
+      worths.push((limit * help) / Math.max(1, covered.length))
     }
     // Their time is limited, so a field with one trader who needs them can be enough.
     const helping = isFeatureOn('analystTime')
@@ -300,7 +320,7 @@ export function chooseFocus(state: GameState): GameState {
     if (!member || !judge) continue
     const old = plans[id]
     const wish = old?.wish ?? null
-    const desk = { state: now, mods, getOutlook: getOutlooks(now, mods, SIGNALS, member.accountId) }
+    const desk = { state: now, mods, getOutlook: getOutlooks(now, mods, SIGNALS, member.accountId), getClient: createClientReader(now, member) }
     const { rngState: afterChoice, picked } = decide(
       rngState,
       getOptions(desk, member, judge, wish),

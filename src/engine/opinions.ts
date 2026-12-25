@@ -15,10 +15,12 @@ import type { AssetDefinition, GameState, StaffMember, StaffSkill } from '../typ
 import { readCurve } from './curve'
 import { getTaughtSkill, getTrapLeft } from './mistakes'
 import { getPersonModifiers } from './person'
+import { rememberWhile } from './remember'
 import { hashText } from './rng'
 import { SIGNALS, type Outlook } from './signals'
 import { getOutput } from './staffMember'
-import { think, type Clue, type Opinion, type Trap } from './thinking'
+import { getSwitches } from './switches'
+import { addTraps, thinkClues, type Clue, type Opinion, type Thought, type Trap } from './thinking'
 
 /**
  * What a trader thinks of an asset. This file turns the signals of the market into clues
@@ -30,10 +32,14 @@ const toSkill = (value: number): number => Math.min(MAX_SKILL, Math.max(MIN_SKIL
 /** Their skill for one kind of clue: what they are at work, and better or worse where they are. */
 export function getClueSkill(trader: StaffMember, usual: number, id: StaffSkill | undefined): number {
   if (!id) return usual
-  const weights = Object.entries(ROLES[trader.role].scopeWeights[trader.assignment.scope]) as [StaffSkill, number][]
-  const average = weights.reduce((sum, [skill, weight]) => sum + weight * (trader.skills[skill] ?? MIN_SKILL), 0)
-  return toSkill(usual + ((trader.skills[id] ?? MIN_SKILL) - average) * getOutput(trader))
+  return toSkill(usual + ((trader.skills[id] ?? MIN_SKILL) - getAverageSkill(trader)) * getOutput(trader))
 }
+
+/** Every clue about every asset asks for it. */
+const getAverageSkill = rememberWhile((trader: StaffMember): number => {
+  const weights = Object.entries(ROLES[trader.role].scopeWeights[trader.assignment.scope]) as [StaffSkill, number][]
+  return weights.reduce((sum, [skill, weight]) => sum + weight * (trader.skills[skill] ?? MIN_SKILL), 0)
+})
 
 /** Stays the same for some time, and then changes on a day of its own for each asset. */
 function getOpinionKey({ tick }: GameState, trader: StaffMember, def: AssetDefinition, isStudied: boolean): string {
@@ -53,24 +59,67 @@ export function getOpinion(
   skill: number,
   isStudied: boolean,
 ): Opinion {
+  const fallsFor = readCurve(TEMPTATION, skill) * getPersonModifiers(trader).temptationMult
+  return addTraps(
+    getThought(state, trader, def, outlook, skill, isStudied),
+    traps.map(({ id, value }) => ({ id, value: value * fallsFor * getTrapLeft(state, trader.id, id) })),
+  )
+}
+
+/** Everything that a thought follows from, next to the outlook. */
+interface ThoughtKey {
+  tick: number
+  switches: ReturnType<typeof getSwitches>
+  mistakes: GameState['mistakes'][string] | undefined
+  skills: StaffMember['skills']
+  assignment: StaffMember['assignment']
+  output: number
+  skill: number
+  isStudied: boolean
+}
+
+/** What each trader made of an outlook. */
+const thoughts = new WeakMap<Outlook, Map<string, { key: ThoughtKey; thought: Thought }[]>>()
+
+const isSameKey = (a: ThoughtKey, b: ThoughtKey): boolean =>
+  a.skill === b.skill && a.isStudied === b.isStudied && a.output === b.output && a.skills === b.skills &&
+  a.assignment === b.assignment && a.tick === b.tick && a.mistakes === b.mistakes && a.switches === b.switches
+
+/**
+ * The same person thinks about the same asset several times a day: when they search, when they
+ * decide, and once more for each perk that may have changed the decision (`proof.ts`). Most
+ * perks only change what fools them, so the thought itself is kept.
+ */
+function getThought(
+  state: GameState,
+  trader: StaffMember,
+  def: AssetDefinition,
+  outlook: Outlook,
+  skill: number,
+  isStudied: boolean,
+): Thought {
+  let byTrader = thoughts.get(outlook)
+  if (!byTrader) thoughts.set(outlook, (byTrader = new Map()))
+  let mine = byTrader.get(trader.id)
+  if (!mine) byTrader.set(trader.id, (mine = []))
+  const { skills, assignment } = trader
+  const key: ThoughtKey = {
+    tick: state.tick, switches: getSwitches(), mistakes: state.mistakes[trader.id], skills, assignment, output: getOutput(trader), skill, isStudied,
+  }
+  const before = mine.find((entry) => isSameKey(entry.key, key))
+  if (before) return before.thought
   const clues = SIGNALS.flatMap(({ id, skill: kind, hardness = 1 }): Clue[] => {
     const value = outlook.told[id] ?? outlook.parts[id]
     if (value === undefined) return []
     return [{ id, value, glance: outlook.glances[id] ?? value, skill: getTaughtSkill(state, trader.id, id, getClueSkill(trader, skill, kind)), hardness: hardness * (outlook.eased[id] ?? 1) }]
   })
-  const fallsFor = readCurve(TEMPTATION, skill) * getPersonModifiers(trader).temptationMult
-  return think(
+  const thought = thinkClues(
     getOpinionKey(state, trader, def, isStudied),
-    {
-      skill,
-      selfKnowledge: getSelfKnowledge(trader),
-      scale: OPINION_ERROR,
-      usual: DESK_HURDLE,
-      isStudied,
-    },
+    { skill, selfKnowledge: getSelfKnowledge(trader), scale: OPINION_ERROR, usual: DESK_HURDLE, isStudied },
     clues,
-    traps.map(({ id, value }) => ({ id, value: value * fallsFor * getTrapLeft(state, trader.id, id) })),
   )
+  mine.push({ key, thought })
+  return thought
 }
 
 /** Whoever controls risk well knows how much they do not know. */

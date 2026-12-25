@@ -122,6 +122,7 @@ What each file is for. Search it instead of reading it: `grep -i "scout" docs/fi
 | `src/engine/mistakes.ts` | What traders got wrong in a trade, whether they see it, and what that teaches them |
 | `src/engine/chains.ts` | What follows for a stock from prices of goods that are still on their way |
 | `src/engine/curve.ts` | Reads a skill curve |
+| `src/engine/remember.ts` | Keeps answers that many people ask for, so that the work is done once |
 | `src/engine/minds.ts` | People with minds of their own: what the player asks them for, and how far they trust the player |
 | `src/engine/person.ts` | Bonuses of one person |
 | `src/engine/stats.ts` | What a person can really do, and where each part of a number comes from |

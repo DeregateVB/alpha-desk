@@ -14,6 +14,7 @@ import type { AttentionState, GameState, StaffMember } from '../types/game'
 import { readCurve } from './curve'
 import type { Parts } from './helping'
 import { getPersonModifiers } from './person'
+import { rememberWhile } from './remember'
 import { getEffectiveness, isWorking } from './staffMember'
 import { canDo } from './staffTasks'
 import { isFeatureOn } from './switches'
@@ -45,8 +46,14 @@ export const getAdviceAttention = ({ level }: Pick<StaffMember, 'level'>): numbe
 export const getAdviceReviewDays = (analyst: StaffMember): number =>
   Math.max(1, Math.round(ADVICE_REVIEW_DAYS / getPersonModifiers(analyst).reviewMult))
 
-const countTraders = (state: GameState, accountId: string): number =>
-  state.staff.filter((member) => canDo(member, 'trade') && member.accountId === accountId).length
+const countTraders = (state: GameState, accountId: string): number => countAllTraders(state.staff).get(accountId) ?? 0
+
+/** By their account. */
+const countAllTraders = rememberWhile((staff: readonly StaffMember[]) => {
+  const counts = new Map<string, number>()
+  for (const member of staff) if (canDo(member, 'trade')) counts.set(member.accountId, (counts.get(member.accountId) ?? 0) + 1)
+  return counts
+})
 
 /** Parts of the attention that somebody gets. A new analyst helps everyone alike until they have looked around. */
 function getUnits(state: GameState, analyst: StaffMember, id: string): number {
@@ -98,8 +105,20 @@ export function getAdviceLessons(state: GameState, trader: StaffMember): number 
 }
 
 /** Analysts at work who can help a trader. */
-export const getAdvisers = (state: GameState, { accountId }: Pick<StaffMember, 'accountId'>): StaffMember[] =>
-  state.staff.filter((member) => canDo(member, 'advise') && member.accountId === accountId && isWorking(member))
+export const getAdvisers = (state: GameState, { accountId }: Pick<StaffMember, 'accountId'>): readonly StaffMember[] =>
+  getAllAdvisers(state.staff).get(accountId) ?? []
+
+/** By their account. Every trader asks in every tick. */
+const getAllAdvisers = rememberWhile((staff: readonly StaffMember[]) => {
+  const byAccount = new Map<string, StaffMember[]>()
+  for (const member of staff) {
+    if (!canDo(member, 'advise') || !isWorking(member)) continue
+    const others = byAccount.get(member.accountId)
+    if (others) others.push(member)
+    else byAccount.set(member.accountId, [member])
+  }
+  return byAccount
+})
 
 export const getParts = (state: GameState, analyst: StaffMember): Parts => state.attention.people[analyst.id]?.parts ?? {}
 
