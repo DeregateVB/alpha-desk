@@ -1,5 +1,6 @@
 import { EQUIPMENT_BY_ID } from '../../data/equipment'
-import type { GameState, OfficeState } from '../../types/game'
+import { GEAR_BUDGETS, GEAR_WISHES } from '../../data/gearShopping'
+import type { GameState, GearShopping, OfficeState } from '../../types/game'
 import { setAccount } from '../accounts'
 import { record } from '../journal'
 import {
@@ -98,6 +99,17 @@ export function buyEquipment(state: GameState, itemId: string, kindId?: string):
           installedIds: used + item.slots <= total ? [...installedIds, itemId] : installedIds,
         }
   return ok({ ...paid.state, office })
+}
+
+/** Lets the firm buy gear by itself. Null: only the player does. */
+export function setGearShopping(state: GameState, wanted: Pick<GearShopping, 'share' | 'wishId'> | null): ActionResult {
+  if (!isFeatureOn('gearShopping')) return fail(OFF)
+  const { shopping, ...office } = state.office
+  if (!wanted) return ok({ ...state, office })
+  const { share, wishId } = wanted
+  if (!GEAR_BUDGETS.includes(share)) return fail('Unknown budget.')
+  if (!GEAR_WISHES.some(({ id }) => id === wishId)) return fail('Unknown wish.')
+  return ok({ ...state, office: { ...office, shopping: { ...shopping, share, wishId } } })
 }
 
 /** Gives up the direction of an item for part of its price, so that another one can be picked. */

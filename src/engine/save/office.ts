@@ -1,5 +1,6 @@
 import { AUTOMATION_LOG_LENGTH, MAX_AUTOMATION_RULES } from '../../data/config'
 import { EQUIPMENT_BY_ID } from '../../data/equipment'
+import { GEAR_BUDGETS, GEAR_WISHES } from '../../data/gearShopping'
 import { OFFICE_TIERS } from '../../data/offices'
 import type {
   Accounts,
@@ -64,6 +65,21 @@ export function hydrateOffice(raw: unknown, defaults: OfficeState): OfficeState 
       rngState: toNumber(housekeeping.rngState, usual.rngState) >>> 0,
     },
     seats: hydrateSeats(saved.seats),
+    ...hydrateShopping(saved.shopping),
+  }
+}
+
+/** A budget that is gone from the game means that only the player buys. */
+function hydrateShopping(raw: unknown): Pick<OfficeState, 'shopping'> {
+  const { share, wishId, last } = toRecord(raw)
+  if (typeof share !== 'number' || !GEAR_BUDGETS.includes(share)) return {}
+  const { itemId, level, tick } = toRecord(last)
+  return {
+    shopping: {
+      share,
+      wishId: GEAR_WISHES.find(({ id }) => id === wishId)?.id ?? GEAR_WISHES[0]?.id ?? '',
+      ...(typeof itemId === 'string' && { last: { itemId, level: toNumber(level, 1, 1), tick: toNumber(tick, 0, 0) } }),
+    },
   }
 }
 

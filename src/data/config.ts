@@ -369,6 +369,12 @@ export const CLEANLINESS_MORALE = 0.15
 /** What a spotless office is worth per person, in dollars per minute. Only guides the office manager. */
 export const CLEAN_OFFICE_VALUE = 10
 export const HOUSEKEEPING_REVIEW_DAYS = 10
+/** How often the firm looks for gear to buy by itself. */
+export const GEAR_REVIEW_DAYS = lasts('short', 0.5)
+/** How well a firm without an office manager picks gear, as a skill. */
+export const GEAR_SHOP_SKILL = 15
+/** How much more counts what the player wants first. */
+export const GEAR_WISH_WEIGHT = 4
 
 // Who sits together, which the office manager decides.
 export const SEAT_REVIEW_DAYS = 10

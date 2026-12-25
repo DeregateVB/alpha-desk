@@ -1,6 +1,10 @@
-import { EQUIPMENT } from '../../data/equipment'
+import { TICKS_PER_DAY } from '../../data/config'
+import { EQUIPMENT, EQUIPMENT_BY_ID } from '../../data/equipment'
+import { GEAR_BUDGETS, GEAR_WISHES, type GearWish } from '../../data/gearShopping'
 import { OFFICE_TIERS } from '../../data/offices'
 import type { EquipmentItem, EquipmentLevel, FloorPlan, GameState, OfficeTier, SlotUsage } from '../../types/game'
+import { FIRM_ID } from '../accounts'
+import { getSpendable } from '../reserve'
 import { getOfficeManager } from '../housekeeping'
 import { getModifiers, getSourceModifiers } from '../modifiers'
 import {
@@ -136,6 +140,41 @@ export interface OfficeTabView {
   dividendsPerMinute: number
   overheadCoverage: number
   bonusRows: BonusRow[]
+  /** Null while it is switched off. */
+  shopping: GearShoppingView | null
+}
+
+export interface GearShoppingView {
+  /** 0: only the player buys. */
+  share: number
+  wishId: string
+  /** For one purchase now. */
+  atMost: number
+  /** The office manager. Null for a firm without one. */
+  buyer: string | null
+  last: { name: string; level: number; daysAgo: number } | null
+  budgets: readonly number[]
+  wishes: readonly GearWish[]
+}
+
+function getGearShoppingView(state: GameState): GearShoppingView | null {
+  if (!isFeatureOn('gearShopping') || !isFeatureOn('equipment')) return null
+  const { share = 0, wishId = GEAR_WISHES[0]?.id ?? '', last } = state.office.shopping ?? {}
+  return {
+    share,
+    wishId,
+    atMost: getSpendable(state, FIRM_ID) * share,
+    buyer: getOfficeManager(state)?.name ?? null,
+    last: last
+      ? {
+          name: EQUIPMENT_BY_ID.get(last.itemId)?.name ?? last.itemId,
+          level: last.level,
+          daysAgo: (state.tick - last.tick) / TICKS_PER_DAY,
+        }
+      : null,
+    budgets: GEAR_BUDGETS,
+    wishes: GEAR_WISHES,
+  }
 }
 
 export function getOfficeTabView(state: GameState): OfficeTabView {
@@ -154,6 +193,7 @@ export function getOfficeTabView(state: GameState): OfficeTabView {
     cleanliness: state.office.housekeeping.cleanliness,
     cleaners: state.office.housekeeping.cleaners,
     hasOfficeManager: getOfficeManager(state) !== undefined,
+    shopping: getGearShoppingView(state),
     seating: getSeating(state),
     installed: equipment.filter((item) => item.installed),
     equipment,
