@@ -8,6 +8,7 @@ import {
   TICK_DT,
   TICKS_PER_DAY,
 } from '../../data/config'
+import { PROMISES_BY_ID, USUAL_PROMISE } from '../../data/regulars'
 import type { AccountId, ClientJob, ClientResult, CompanyId, GameState, StaffAssignment, StaffMember, Stake } from '../../types/game'
 import { hasAbility } from '../abilities'
 import { createAccount, FIRM_ID, FUND_ID, getAccount, getClientAccountId, setAccount } from '../accounts'
@@ -19,6 +20,7 @@ import { createFund, getBenchmarkPrice, getFundOffer, payFees } from '../fund'
 import { record } from '../journal'
 import { rollMoment } from '../moments'
 import { getSalary } from '../person'
+import { getTalk, remember } from '../regulars'
 import { noteResult } from '../staffReports'
 import { getMarket } from '../listings'
 import { releasePositions } from '../positions'
@@ -151,8 +153,8 @@ export const ON_LOAN = 'This trader works for a client until the job is done.'
  * Lends a trader of the firm to a client. The client's money gets an account of its own,
  * and the trader works with all of it. Their trades for the firm wait until they are back.
  */
-/** `pickedBy` is the client manager, if it was not the player who chose. */
-export function acceptClient(state: GameState, offerId: number, staffId: string, pickedBy?: string): ActionResult {
+/** `promise` is what the client may expect. `pickedBy` is the client manager, if it was not the player who chose. */
+export function acceptClient(state: GameState, offerId: number, staffId: string, promise = USUAL_PROMISE, pickedBy?: string): ActionResult {
   if (!isFeatureOn('clients')) return fail(OFF)
   const { clients } = state
   const offer = clients.offers.find(({ id }) => id === offerId)
@@ -160,7 +162,8 @@ export function acceptClient(state: GameState, offerId: number, staffId: string,
   if (!offer || !type) return fail('This client no longer waits for an answer.')
   const member = state.staff.find(({ id }) => id === staffId)
   if (!member || !canServe(member)) return fail('Send one of the traders of your firm.')
-  const { id, name, money, sector, typeId, ask } = offer
+  if (!PROMISES_BY_ID.has(promise)) return fail('Nobody can promise that.')
+  const { id, name, money, sector, typeId, ask, rate, knownId, friendOf } = offer
   const accountId = getClientAccountId(id)
   const account = createAccount(accountId, `Client ${name}`, money)
   const manager = getClientManager(state)
@@ -174,6 +177,10 @@ export function acceptClient(state: GameState, offerId: number, staffId: string,
     money,
     sector,
     ...(ask !== undefined && { ask }),
+    ...(rate !== undefined && { rate }),
+    ...(knownId !== undefined && { knownId }),
+    ...(friendOf !== undefined && { friendOf }),
+    ...(promise !== USUAL_PROMISE && { promise }),
     staffId,
     startTick: state.tick,
     endsTick: state.tick + type.days * TICKS_PER_DAY,
@@ -258,7 +265,7 @@ export function finishJob(state: GameState, job: ClientJob, payShare: 0 | 1): Ga
   const isThanked = !isHappy && payShare > 0 && isThankful(job, standing)
   const isFriend = isHappy || isThanked
   const { clients } = sold
-  const wait = isFriend ? 0 : CLIENT_DISAPPOINTED_DAYS * TICKS_PER_DAY
+  const wait = isFriend ? 0 : CLIENT_DISAPPOINTED_DAYS * getTalk(state, job) * TICKS_PER_DAY
   const result: ClientResult = {
     tick: state.tick,
     name: job.name,
@@ -287,5 +294,6 @@ export function finishJob(state: GameState, job: ClientJob, payShare: 0 | 1): Ga
   }
   const label = `${result.staffName} for ${job.name}`
   const noted = noteClient(next, job, member, pay)
-  return record(isHappy ? thankManager(noted, job) : noted, { kind: isHappy ? 'clientPaid' : isThanked ? 'clientThanked' : 'clientLeft', subjectId: String(job.id), label })
+  const thanked = isHappy ? thankManager(noted, job) : noted
+  return record(remember(thanked, job, standing, { pay, isThanked }), { kind: isHappy ? 'clientPaid' : isThanked ? 'clientThanked' : 'clientLeft', subjectId: String(job.id), label })
 }

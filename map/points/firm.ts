@@ -96,14 +96,11 @@ export const FIRM_POINTS: readonly MapPoint[] = [
 
   {
     no: '1.5', topic: 'clients', is: 'game', wish: true, feature: 'clients', group: 'Clients',
-    review: {
-      kind: 'click', phase: 'middle',
-      why: 'Without a client manager you accept each client, pick a trader and wait, again and again.',
-      fix: 'A client manager does it with the traders you allow. Early on, a small firm could get the same help in a simpler form.',
-    },
   },
   { no: '1.5.1', name: 'What clients ask for', is: 'game', text: 'A gain to reach, and often a loss that must not happen.' },
-  { no: '1.5.2', name: 'Clients who come back', is: 'game', wish: true, text: 'With the right item, a client manager brings back whoever was happy, with more money.' },
+  { no: '1.5.2', topic: 'regulars', is: 'game', wish: true, feature: 'regulars' },
+  { no: '1.5.8', topic: 'promise', is: 'game', wish: true, feature: 'regulars' },
+  { no: '1.5.9', name: 'Clients as first investors', is: 'idea', text: 'Friends of the house put money into your hedge fund when it opens.' },
   { no: '1.5.3', name: 'Clients for a whole desk', is: 'idea', text: 'Large clients who want a team instead of one trader.' },
   { no: '1.5.4', topic: 'clientManager', is: 'game', wish: true, feature: 'clientManagers' },
   { no: '1.5.5', name: 'Clients that fit the firm', is: 'game', wish: true, text: 'The first clients bring little money. More comes once your best trader can handle more of it.' },

@@ -18,7 +18,7 @@ They come from the second stage on. A `ClientJob` lends one trader to a client, 
 
 - The trader works alone and with all of the money. Their trades for the firm wait, and `getPositions` only gives those of the account they work with now. The firm goes on paying them (`getEmployer`), and they keep their seat.
 - The player chooses whom to send, and nothing else until the end. Otherwise a budget of 0 would be a safe way to get paid. For the same reason every client wants some gain.
-- `TERMS` says what clients can ask for, and `CLIENT_TYPES` what each kind wants and pays. How much money a client brings follows from what the firm's best trader handles for others (`size` of the kind), then from reputation. So nobody hands a fortune to a firm of beginners, and clients still matter to a large firm.
+- `TERMS` says what clients can ask for, and `CLIENT_TYPES` what each kind wants and pays. How much money a client brings follows from what the firm's best trader handles for others (`size` of the kind), then from reputation, up to `CLIENT_REPUTATION_MOST` times as much. Fame also lowers what they ask for, because a trader can only invest a part of it. Without both, clients of a firm after 100 hours brought twelve times what anybody handles and were hardly ever happy. So nobody hands a fortune to a firm of beginners, and clients still matter to a large firm.
 - Peter's rule: losing less than the index fund is no win. Every kind wants a real gain. Whoever loses less than a falling market is thanked (`isThankful`): it counts for reputation and nobody waits longer, but nobody pays.
 - On a job a trader also invests only what they handle, and the rest stays cash. Whoever has the ability `overreaches` invests all of it, with the strain that this brings.
 - A disappointed client costs time: the next one takes `CLIENT_DISAPPOINTED_DAYS` longer.
@@ -26,7 +26,24 @@ They come from the second stage on. A `ClientJob` lends one trader to a client, 
 - While a job runs, the Clients page explains the result with `getJobProgress`. It only reads.
 - The `clients` scenario checks that clients are worth it with good traders and not with weak ones.
 - To remove them, delete the three files, `src/data/clients.ts`, the slice, the stage, the two actions and `finishJob`, their part of the tab, and the client functions in `accounts.ts`.
+- What a trader should make of the money is in `clientForecast.ts`, for the client manager and for the page.
 - Not built yet: clients for a whole desk.
+
+## Clients who come back
+
+A client who was happy or thankful is kept in `clients.known`. Facts and what they learn after a job are in `regulars.ts`, coming back and going by themselves in `regularStage.ts`, words and numbers (natures, promises, ranks) in `src/data/regulars.ts`.
+
+- **They have a mind.** After `CLIENT_PAUSE_DAYS` they compare what the firm made of their money (`memory`) with the index fund and a bank, by `decide`. Trust counts on top, so a friend forgives a bad result. A new place for money is one entry in `getPlacesForMoney`. After `CLIENT_AWAY_MOST` times elsewhere they are gone.
+- **They grow.** `wealth` changes by what the firm really earned for them, and their family joins after good results. They bring a larger part of it the more they trust. It ends at what their trader handles, so no money grows without people. The page says how much more they would bring, which is the next goal.
+- **Good results become normal** (`ask`), so they want more next time, and pay more for it. A bad result brings that down again. So nobody becomes impossible to please.
+- **The choice** is the promise (`CLIENT_PROMISES`) for each pair of client and trader, whom to keep in a circle that has few places (`getCircleRoom`), and which traders go at all. The page shows a range for each trader, so the player can weigh it. The routine runs alone: `plan` sends the same trader with the same promise. It is on from the start.
+- No answer is safe: a client who waited in vain asks again later and trusts the firm as before. Chairs for new clients are never taken by those who come back (`getStrangers`).
+- What a client is like follows from the seed and their number, and is never saved.
+- With a client manager there is more room, most of all with small clients, who also pay a larger share (`CLIENT_SMALL_RATE`). That is what "many small ones" was missing. The guest book brings a happy client back at once. The manager picks a promise too, and leaves clients with a plan to their trader.
+- To remove it, delete the four files, `actions/regulars.ts`, `KnownClientCard.tsx`, the stage, the feature, both topics, the goal `clientFriends` with its milestones, two journal kinds, and what the compiler then finds. `thankManager` still has the guest book for that case.
+- Measured in two ways on 2026-12-25. **Only the clients**, with results drawn from the forecast, 4 firms for 4 hours each. Paid per hour after 15, 50 and 100 hours: $29,000, $570,000 and $2.1 million before clients came back, $48,000, $1.0 and $4.2 million for a player who always sends the best trader, and $62,000, $1.8 and $5.7 million for one who picks trader and promise well. Afterwards the extra pay of regulars was cut (`REGULAR_PAY`, `HARD_WISH_PAY`), so real numbers are somewhat lower. A firm has about five who come back and one or two friends, and loses one or two clients per hour. A manager who wants many small ones earned $70,000, $1.1 and $4.4 million, one with no taste $82,000, $1.3 and $4.8 million, which is within chance.
+- **On the real market** (`npm run balance -- regulars --games 3 --years 4`), too few games to be sure: after 15 hours, 24% of clients are happy with the best trader each time and 60% with well-picked ones, and the firm gains $10,600 a year instead of $6,100. After 50 hours the firm gains $840,000 a year without clients and $1.2 to $1.3 million with them. Open: many hours of friendship on the real market.
+- Not built yet: clients who tell each other about the firm, a client who follows a trader who leaves, one who wants more than one trader, clients as the first investors of the hedge fund (`getFundOffer` could read `known`), and rivals who court them (one more entry in `getPlacesForMoney`).
 
 ## Client manager
 
@@ -42,7 +59,7 @@ A post (`clientManager`) for firms with a few people. They find clients, bargain
 - Abilities: `businessCards` (the next client comes at once) and `guestBook` (the same one comes back with more money), both in `thankManager`. The moment `rightTone` adds to the pay.
 - Report card: `noteResult` counts the pay less the trader's wage if they picked the trader, and only what bargaining added if the player did.
 - To remove it, delete the three files and `ClientSenders.tsx`, the stage, `serves`, the four fields on `ClientJob`, `setServes` and `noteClient`, the three modifiers, the job in the lists of `docs/how-to-add.md`, the topics and the scenario.
-- Measured (`npm run balance -- client-manager`, 10 games, 4 years, skill 60, level 20, four traders of level 30 with a tick, $100,000). Paid by clients: $14,300 as usual, $5,900 with a weak manager, $15,200 for many small, $28,400 for few big, $26,700 for a networker, $26,700 for a whale hunter, $27,900 for a matchmaker, and $18,600 when a simple player sends somebody at once. There are only one or two clients in that time, so each number may be off by half. Open: longer runs, and many small clients in a larger team.
+- Measured (`npm run balance -- client-manager`, 10 games, 4 years, skill 60, level 20, four traders of level 30 with a tick, $100,000). Paid by clients: $14,300 as usual, $5,900 with a weak manager, $15,200 for many small, $28,400 for few big, $26,700 for a networker, $26,700 for a whale hunter, $27,900 for a matchmaker, and $18,600 when a simple player sends somebody at once. There are only one or two clients in that time, so each number may be off by half. These numbers are from before clients came back, see above.
 - Not built yet: investors for the hedge fund, limits by kind of client, and one client for a whole desk.
 
 ## Dealmaker

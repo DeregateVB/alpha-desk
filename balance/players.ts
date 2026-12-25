@@ -1,5 +1,7 @@
 import { DEFAULT_BUDGET_SHARE, TICKS_PER_DAY, TICKS_PER_YEAR } from '../src/data/config'
+import { CLIENT_TYPES_BY_ID } from '../src/data/clients'
 import { COURSES } from '../src/data/courses'
+import { CLIENT_PROMISES } from '../src/data/regulars'
 import { ARCHETYPES_BY_ID } from '../src/data/staff'
 import { EQUIPMENT } from '../src/data/equipment'
 import { ROLES } from '../src/data/roles'
@@ -35,6 +37,7 @@ import {
   sellAsset,
   sellEquipment,
   sellStake,
+  setClientPlan,
   takeCourse,
   takeOverCompany,
   takeRescueLoan,
@@ -46,7 +49,9 @@ import { getEyesView } from '../src/engine/selectors'
 import { hireKeyPerson, hireManager } from './grades'
 import { FIRM_ID, FUND_ID, getAccount, getMainStaff } from '../src/engine/accounts'
 import { getGroupView } from '../src/engine/subsidiaryView'
-import { canServe } from '../src/engine/clients'
+import { getChance, getForecast, getYearlyGain } from '../src/engine/clientForecast'
+import { canServe, getPayRate, getTerms } from '../src/engine/clients'
+import { getTraderBudget } from '../src/engine/desk'
 import { getClientsView } from '../src/engine/clientsView'
 import { getMainCompany } from '../src/engine/factory'
 import { getFactoryView as createFactoryView, type FactoryView } from '../src/engine/factoryView'
@@ -56,7 +61,7 @@ import { getMaterialsView } from '../src/engine/materialsView'
 import { getGearLevels, getNextOfficeTier, getOwned, getOwnedLevel, getSlotUsage } from '../src/engine/office'
 import { mean } from './statistics'
 import { canDo } from '../src/engine/staffTasks'
-import type { EquipmentItem, EquipmentKind, GameState, GoodId, StaffCandidate, StaffMember } from '../src/types/game'
+import type { ClientOffer, EquipmentItem, EquipmentKind, GameState, GoodId, StaffCandidate, StaffMember } from '../src/types/game'
 import { getInsight } from '../src/engine/insight'
 import { getPotentialGuess, getPotentialShare } from '../src/engine/potential'
 import { getKnownTraits, getTraitsWorth } from '../src/engine/traits'
@@ -323,6 +328,32 @@ export const serveClients =
       ? attempt(state, acceptClient(state, offer.id, best.id))
       : state
   }
+
+/**
+ * Looks at every client, every free trader and every promise, and takes what should bring most, less what
+ * the trader would make at home. Nobody goes by themselves. `keep` traders always stay with the firm.
+ */
+export const serveWell =
+  (keep: number): Player =>
+  (state) => {
+    for (const { id, plan } of state.clients.known) if (plan.isOn) state = attempt(state, setClientPlan(state, id, { isOn: false }))
+    const free = getMainStaff(state.staff).filter((member) => canServe(member) && isWorking(member))
+    if (free.length <= keep) return state
+    const [best] = state.clients.offers
+      .flatMap((offer) => free.flatMap((trader) => CLIENT_PROMISES.map(({ id: promise }) => ({ offer, trader, promise, value: getClientValue(state, offer, trader, promise) }))))
+      .sort((a, b) => b.value - a.value)
+    return best && best.value > 0 ? attempt(state, acceptClient(state, best.offer.id, best.trader.id, best.promise)) : state
+  }
+
+/** What a client should pay in a year, less what the trader would make at home meanwhile. */
+export function getClientValue(state: GameState, offer: ClientOffer, trader: StaffMember, promise: string): number {
+  const type = CLIENT_TYPES_BY_ID.get(offer.typeId)
+  if (!type) return 0
+  const { expected, invested, years } = getForecast(offer, trader, type.days)
+  const terms = getTerms({ ...offer, promise })
+  const pay = getPayRate({ ...offer, promise }) * offer.money * (type.fee + type.gainShare * Math.max(expected, terms.minGain ?? 0))
+  return (pay * getChance(terms, expected, years, invested)) / years - getYearlyGain(trader) * getTraderBudget(state, trader).limit
+}
 
 /** Takes the rescue loan as soon as the bank offers it. */
 export const askForLoan: Player = (state) => attempt(state, takeRescueLoan(state))

@@ -12,6 +12,7 @@ export type GoalId =
   | 'reputation'
   | 'clientsServed'
   | 'clientGain'
+  | 'clientFriends'
   | 'fundSize'
 
 export interface FirmGoal {
@@ -85,6 +86,82 @@ export interface ClientOffer {
   leavesTick: number
   /** The gain that they ask for, next to what is usual for the kind. Missing: 1. */
   ask?: number
+  /** What they pay, next to what is usual for the kind. Missing: 1. */
+  rate?: number
+  /** Somebody from `known` who is back. */
+  knownId?: number
+  /** Name of the client who sent them. */
+  friendOf?: string
+}
+
+/** Static registry entry: what a client is like. Each number multiplies what is usual. */
+export interface ClientNature {
+  id: string
+  name: string
+  description: string
+  /** How fast trust grows and breaks. */
+  gain?: number
+  loss?: number
+  /** How fast they get used to good results. */
+  creep?: number
+  pay?: number
+  /** How often they bring a friend, and how long an angry one keeps others away. */
+  friends?: number
+  talk?: number
+  /** How much money of others they bring along. */
+  family?: number
+  /** How long they stay away between two jobs. */
+  pause?: number
+}
+
+/** Static registry entry: what the firm says a client may expect. Each number multiplies what is usual. */
+export interface ClientPromise {
+  id: string
+  name: string
+  description: string
+  ask: number
+  pay: number
+  /** How much a good or bad result changes their trust. */
+  trust: number
+}
+
+/** What happens by itself when a client is back. */
+export interface ClientPlan {
+  /** Who goes. Null: nobody any more, so the client waits for the player. */
+  staffId: string | null
+  promise: string
+  isOn: boolean
+}
+
+/** A client who was happy once, and remembers the firm. */
+export interface KnownClient {
+  id: number
+  typeId: string
+  name: string
+  sector: string | null
+  /** 0 to 1. */
+  trust: number
+  /** All they have. They only bring a part of it, which grows with their trust. */
+  wealth: number
+  /** What they got used to, next to what is usual for the kind. */
+  ask: number
+  /** What the firm made of their money in a year. Newer jobs count more. */
+  memory: number
+  /** Price of the index fund when their last job began, and when that was. They compare. */
+  marketPrice: number
+  sinceTick: number
+  /** When they think again about where their money goes. */
+  nextTick: number
+  /** How many times in a row they chose something else. */
+  away: number
+  /** What that was. */
+  elsewhere?: string
+  jobs: number
+  earned: number
+  friendOf?: string
+  plan: ClientPlan
+  /** Newest first. */
+  history: { tick: number; staffName: string; gain: number; pay: number; isThanked?: true }[]
 }
 
 /** One trader who works with the money of one client. It lies in an account of its own. */
@@ -104,6 +181,11 @@ export interface ClientJob {
   before: { assignment: StaffAssignment; mandate: StaffMandate }
   /** As in the offer. */
   ask?: number
+  rate?: number
+  knownId?: number
+  friendOf?: string
+  /** What the firm promised. Missing: the usual. */
+  promise?: string
   /** What the pay is multiplied by, because somebody bargained. Missing: 1. */
   deal?: number
   /** By how much the client asks for less, because somebody looks after them. 0.2 = 20% less. Missing: 0. */
@@ -133,6 +215,8 @@ export interface ClientsState {
   nextArrivalTick: number
   offers: ClientOffer[]
   jobs: ClientJob[]
+  /** Clients who may come back. */
+  known: KnownClient[]
   /** Lifetime totals. */
   served: number
   disappointed: number

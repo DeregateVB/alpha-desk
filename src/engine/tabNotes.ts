@@ -1,6 +1,7 @@
 import type { Destination, TabId } from '../data/tabs'
 import type { GameState } from '../types/game'
 import { canServe } from './clients'
+import { countWaiting } from './regulars'
 import { getMainCompany } from './factory'
 import { getKeyPeople } from './keyPeople'
 import { canLearn } from './skillTree'
@@ -26,7 +27,7 @@ const NOTES: readonly {
   {
     place: { tab: 'firm', page: 'clients' },
     count: ({ clients, staff }) =>
-      isFeatureOn('clients') && staff.some(canServe) ? clients.offers.length : 0,
+      isFeatureOn('clients') && staff.some(canServe) ? countWaiting({ clients, staff }) : 0,
     words: ['client waits for an answer', 'clients wait for an answer'],
   },
   {

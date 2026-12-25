@@ -1,6 +1,5 @@
 import {
   ANGRY_CLIENT,
-  CLIENT_GAIN_SPREAD,
   CLIENT_OFFERS,
   CLIENT_REVIEW_DAYS,
   CLIENT_TRUST_DAYS,
@@ -11,18 +10,21 @@ import {
   TICKS_PER_YEAR,
 } from '../data/config'
 import { CLIENT_TYPES_BY_ID } from '../data/clients'
-import { CLIENT_GAIN } from '../data/skillCurves'
-import type { AttentionPlan, ClientJob, ClientOffer, ClientTerms, GameState, StaffMember } from '../types/game'
-import { FIRM_ID, getClientAccountId, getEmployer } from './accounts'
+import { CLIENT_PROMISES, USUAL_PROMISE } from '../data/regulars'
+import type { AttentionPlan, ClientJob, ClientOffer, GameState, StaffMember } from '../types/game'
+import { FIRM_ID, getEmployer } from './accounts'
 import { acceptClient } from './actions/firm'
-import { canServe, getClientAssignment, getStanding, getTerms, hasClients } from './clients'
+import { getChance, getForecast, getYearlyGain } from './clientForecast'
+import { canServe, getPayRate, getStanding, getStrangers, getTerms, hasClients } from './clients'
 import { getClientAttention, getClientManager, getClientParts, getDeal, getMeetSpeed, getPatience, MEETING } from './clientTime'
-import { decide, readCurve } from './decision'
+import { decide } from './decision'
 import { getTraderBudget } from './desk'
 import { getHandledMoney } from './handledMoney'
 import { reviewParts, type Candidate, type Parts } from './helping'
 import { getNature } from './person'
+import { isPlanned } from './regulars'
 import { getEffectiveness, isWorking } from './staffMember'
+import { isFeatureOn } from './switches'
 
 /**
  * How a client manager decides. Whom to send where: what the client should pay, less what
@@ -41,26 +43,16 @@ export const MEET_REASONS: Readonly<Record<string, string>> = {
   bigClients: 'The more people, the better',
 }
 
-/** What a year of this trader's work should bring, as a share of the money that they invest. */
-const getYearlyGain = (trader: StaffMember): number => readCurve(CLIENT_GAIN, getEffectiveness(trader) * MAX_SKILL)
-
-/** How likely a client is happy at the end, if the money gains `expected` in `years`, give or take. */
-export function getChance(terms: ClientTerms, expected: number, years: number, invested: number): number {
-  const spread = CLIENT_GAIN_SPREAD * Math.sqrt(Math.max(years, 0.01)) * Math.max(invested, 0.05)
-  return 1 / (1 + Math.exp(((terms.minGain ?? 0) - expected) / (spread * 0.55)))
-}
-
 /** What a client should bring, less what the trader would make at their own desk meanwhile. Per year. */
-export function getMatch(state: GameState, manager: StaffMember, offer: ClientOffer, trader: StaffMember): { value: number; pay: number; chance: number } {
+export function getMatch(
+  state: GameState, manager: StaffMember, offer: ClientOffer, trader: StaffMember, promise = USUAL_PROMISE,
+): { value: number; pay: number; chance: number } {
   const type = CLIENT_TYPES_BY_ID.get(offer.typeId)
   if (!type) return { value: 0, pay: 0, chance: 0 }
-  const accountId = getClientAccountId(offer.id)
-  const onJob: StaffMember = { ...trader, accountId, assignment: getClientAssignment(offer) }
-  const years = (type.days * TICKS_PER_DAY) / TICKS_PER_YEAR
-  const invested = Math.min(1, getHandledMoney(onJob, accountId) / offer.money)
-  const expected = getYearlyGain(onJob) * years * invested
-  const terms = getTerms({ ...offer, patience: getPatience(manager, 1) })
-  const pay = getDeal(manager) * offer.money * (type.fee + type.gainShare * Math.max(expected, terms.minGain ?? 0))
+  const { expected, years, invested } = getForecast(offer, trader, type.days)
+  const terms = getTerms({ ...offer, promise, patience: getPatience(manager, 1) })
+  const rate = getPayRate({ ...offer, promise, deal: getDeal(manager) })
+  const pay = rate * offer.money * (type.fee + type.gainShare * Math.max(expected, terms.minGain ?? 0))
   const atHome = getYearlyGain(trader) * getTraderBudget(state, trader).limit
   const chance = getChance(terms, expected, years, invested)
   // A client who leaves angry keeps the next ones away.
@@ -74,18 +66,22 @@ const getOpinionSeed = ({ seed }: Pick<GameState, 'seed'>, { id }: ClientOffer):
 /** Sends traders whom the player has ticked to clients who wait, the best paid first. */
 function sendTraders(state: GameState, manager: StaffMember): GameState {
   let next = state
-  const offers = [...state.clients.offers].sort((a, b) => b.money - a.money)
+  const promises = isFeatureOn('regulars') ? CLIENT_PROMISES.map(({ id }) => id) : [USUAL_PROMISE]
+  // Whoever has a trader of their own waits for that one.
+  const offers = state.clients.offers.filter((offer) => !isPlanned(state, offer)).sort((a, b) => b.money - a.money)
   for (const offer of offers) {
     const traders = next.staff.filter((member) => member.mandate.serves && canServe(member) && isWorking(member))
     if (traders.length === 0) break
-    const matches = traders.map((trader) => ({ trader, ...getMatch(next, manager, offer, trader) }))
+    const matches = traders.flatMap((trader) =>
+      promises.map((promise) => ({ trader, promise, ...getMatch(next, manager, offer, trader, promise) })),
+    )
     const scale = Math.max(...matches.map(({ pay }) => pay))
     const { picked } = decide(
       getOpinionSeed(next, offer),
-      matches.map(({ trader, value }) => ({ choice: trader.id, value, scale })),
+      matches.map(({ trader, promise, value }) => ({ choice: { staffId: trader.id, promise }, value, scale })),
       getEffectiveness(manager) * MAX_SKILL,
     )
-    const sent = picked && acceptClient(next, offer.id, picked.choice, manager.id)
+    const sent = picked && acceptClient(next, offer.id, picked.choice.staffId, picked.choice.promise, manager.id)
     if (sent?.ok) next = sent.state
   }
   return next
@@ -97,7 +93,7 @@ function sendTraders(state: GameState, manager: StaffMember): GameState {
  * and nobody at all while the player has not ticked anyone.
  */
 function makeRoom(state: GameState, manager: StaffMember): GameState {
-  const { offers } = state.clients
+  const offers = getStrangers(state.clients)
   const traders = state.staff.filter((member) => member.mandate.serves && getEmployer(member.accountId) === FIRM_ID)
   if (offers.length < CLIENT_OFFERS || traders.length === 0) return state
   const worth = offers.map((offer) =>
@@ -105,7 +101,7 @@ function makeRoom(state: GameState, manager: StaffMember): GameState {
   )
   const least = Math.min(...worth)
   if (least > 0) return state
-  return { ...state, clients: { ...state.clients, offers: offers.filter((_, i) => i !== worth.indexOf(least)) } }
+  return { ...state, clients: { ...state.clients, offers: state.clients.offers.filter((offer) => offer !== offers[worth.indexOf(least)]) } }
 }
 
 /** What a job pays more with a little more patience, for one more part of time. */
@@ -117,13 +113,14 @@ function getCareValue(state: GameState, manager: StaffMember, job: ClientJob, un
   const years = Math.max(0, job.endsTick - state.tick) / TICKS_PER_YEAR
   const invested = Math.min(1, getHandledMoney(trader, job.accountId) / job.money)
   const expected = gain + getYearlyGain(trader) * years * invested
-  const pay = (job.deal ?? 1) * job.money * (type.fee + type.gainShare * Math.max(0, expected))
+  const pay = getPayRate(job) * job.money * (type.fee + type.gainShare * Math.max(0, expected))
   const chance = (parts: number) => getChance(getTerms({ ...job, patience: getPatience(manager, parts) }), expected, years, invested)
   return pay * (chance(units + 1) - chance(units))
 }
 
 function review(state: GameState, manager: StaffMember, before: AttentionPlan | undefined): GameState {
-  const { jobs, offers } = state.clients
+  const { jobs } = state.clients
+  const offers = getStrangers(state.clients)
   const usualPay = jobs.reduce((sum, { money }) => sum + money, 0) / Math.max(1, jobs.length)
   const getCandidates = (parts: Parts, known: string | null): Candidate[] => {
     const units = (id: string) => parts[id]?.units ?? 0

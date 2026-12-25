@@ -79,7 +79,7 @@ const SOURCES: readonly Source[] = [
   {
     id: 'clients',
     label: 'Clients',
-    read: ({ clients: { jobs, offers }, staff }) => [
+    read: ({ clients: { jobs, offers, known }, staff }) => [
       ...jobs.map(({ id, name, staffId }): Entry => ({
         title: name,
         note: `${staff.find((member) => member.id === staffId)?.name ?? 'Somebody'} works for them`,
@@ -92,6 +92,14 @@ const SOURCES: readonly Source[] = [
         place: { tab: 'firm', page: 'clients' },
         picked: `client-${id}`,
       })),
+      ...known
+        .filter(({ id }) => ![...jobs, ...offers].some(({ knownId }) => knownId === id))
+        .map(({ id, name }): Entry => ({
+          title: name,
+          note: 'Has been your client before',
+          place: { tab: 'firm', page: 'clients' },
+          picked: `known-${id}`,
+        })),
     ],
   },
   {

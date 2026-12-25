@@ -1319,8 +1319,9 @@ export const CLIENT_ARRIVAL_DAYS = lasts('medium', 0.3)
 export const CLIENT_STAY_DAYS = lasts('medium', 3)
 /** A disappointed client talks, so the next one takes this much longer. */
 export const CLIENT_DISAPPOINTED_DAYS = lasts('medium', 0.5)
-/** Each point of reputation brings clients with this much more money. 0.02 = 2%. */
+/** Each point of reputation brings clients with this much more money, up to so many times as much. 0.02 = 2%. */
 export const CLIENT_MONEY_PER_REPUTATION = 0.02
+export const CLIENT_REPUTATION_MOST = 2
 /** What clients think a firm can handle that has nobody to show yet, in dollars. */
 export const CLIENT_MIN_TRUST = 5_000
 /** How far the money of one client is above or below what is usual for the kind. */
@@ -1340,6 +1341,8 @@ export const CLIENT_SIZE_PULL = 1.8
 export const CLIENT_RARITY = 0.3
 /** How much less gain they ask for on so much more money (1 = just as much less). */
 export const CLIENT_BIG_ASK = 1.5
+/** How much larger a share small money pays (1 = twice as much for half the money). */
+export const CLIENT_SMALL_RATE = 0.7
 /** How far the gain of a trader is usually off in one year, as a share of what they invest. */
 export const CLIENT_GAIN_SPREAD = 0.07
 /** What it costs to disappoint a client, next to what they would have paid. */
@@ -1352,6 +1355,43 @@ export const RIGHT_TONE_PAY = 0.5
 /** How much more money a client brings the next time, up to so many times what is usual for the kind. */
 export const GUEST_GROWTH = 1.25
 export const GUEST_MOST = 2
+
+/** How many clients who come back a firm can look after, and for how much reputation it is one more. */
+export const CIRCLE_ROOM = 3
+export const CIRCLE_REPUTATION = 15
+/** How many more with a perfect client manager. It is more with small clients, and fewer with big ones. */
+export const CIRCLE_BY_MANAGER = 3
+/** How long a client keeps their money at home between two jobs. */
+export const CLIENT_PAUSE_DAYS = lasts('medium', 0.5)
+/** How much of the missing trust a good result brings, or a mere thank-you, and how much of the trust a bad one costs. */
+export const TRUST_GAIN = 0.25
+export const TRUST_THANKS = 0.08
+export const TRUST_LOSS = 0.3
+/** What a friend of a client trusts the firm with from the start. */
+export const TRUST_OF_FRIENDS = 0.15
+/** Which part of all they have clients bring at first, and with full trust. */
+export const WEALTH_FIRST = 0.25
+export const WEALTH_MOST = 0.75
+/** How much more than a stranger somebody with full trust brings, next to what the trader handles. */
+export const REGULAR_MONEY = 0.6
+/** Money of the family that joins after a good result, with full trust. */
+export const FAMILY_MONEY = 0.15
+/** How fast clients get used to good results, and the least and most they ask for next to what is usual. */
+export const CLIENT_CREEP = 0.25
+export const CLIENT_ASK_RANGE = { min: 0.8, max: 2.5 } as const
+/** How much more somebody pays with full trust, and for each time the usual wish on top. */
+export const REGULAR_PAY = 0.15
+export const HARD_WISH_PAY = 0.15
+/** How often a happy client with full trust brings a friend. */
+export const FRIEND_CHANCE = 0.3
+/** What trust is worth when clients compare the firm with others, and what a safe bank pays, both as a gain per year. */
+export const TRUST_WORTH = 0.1
+export const BANK_GAIN = 0.02
+/** Nobody believes that an index fund does more than this in a year. */
+export const INDEX_BELIEF = 0.1
+/** After so many times elsewhere, a client is gone. What they remember fades by half each time. */
+export const CLIENT_AWAY_MOST = 3
+export const KNOWN_HISTORY = 6
 
 // Dealmakers. Who sells to them, and why, is in `sellers.ts`.
 /** The part of the firm's money that they get if the player says nothing. */

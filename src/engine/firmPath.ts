@@ -1,5 +1,6 @@
 import { TICKS_PER_DAY } from '../data/config'
 import { FIRM_MILESTONES, FIRM_STAGES } from '../data/firmStages'
+import { FRIEND_TRUST } from '../data/regulars'
 import { OFFICE_TIERS } from '../data/offices'
 import type { FirmGoal, FirmPathState, FirmStage, GameState, GoalId } from '../types/game'
 import { getFundWorth } from './fund'
@@ -43,6 +44,11 @@ export const GOALS: Readonly<Record<GoalId, GoalDefinition>> = {
   reputation: { label: 'Reputation', kind: 'count', read: getReputation },
   clientsServed: { label: 'Happy clients', kind: 'count', read: ({ clients }) => clients.served },
   clientGain: { label: 'Best gain for a client', kind: 'share', read: ({ clients }) => clients.bestGain },
+  clientFriends: {
+    label: 'Clients who are friends of the house',
+    kind: 'count',
+    read: ({ clients }) => clients.known.filter(({ trust }) => trust >= FRIEND_TRUST).length,
+  },
   fundSize: { label: 'Money in your fund', kind: 'money', read: getFundWorth },
 }
 

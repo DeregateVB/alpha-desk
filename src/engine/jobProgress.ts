@@ -1,6 +1,5 @@
-import { CLIENT_TYPES_BY_ID } from '../data/clients'
 import type { ClientJob, GameState } from '../types/game'
-import { getStanding } from './clients'
+import { getStanding, getTerms } from './clients'
 import { getTradeView, getTraderDeskView, type PositionView, type TradeView } from './selectors'
 import { isWorking } from './staffMember'
 
@@ -108,7 +107,7 @@ export function getJobProgress(state: GameState, job: ClientJob): JobProgress | 
     .map((trade) => getTradeView(state, trade))
   const closed = trades.filter(({ profit }) => profit !== null).sort((a, b) => (b.profit ?? 0) - (a.profit ?? 0))
   const time = Math.min(1, (state.tick - job.startTick) / Math.max(1, job.endsTick - job.startTick))
-  const terms = CLIENT_TYPES_BY_ID.get(job.typeId)?.terms
+  const terms = getTerms(job)
   const result = worth - job.money
   const facts: Facts = {
     isWorking: isWorking(trader),
@@ -125,8 +124,8 @@ export function getJobProgress(state: GameState, job: ClientJob): JobProgress | 
     closedResult: result - desk.openResult,
     indexResult: job.money * marketGain,
     paceGain: time >= TELLS_FROM ? gain / time : null,
-    missing: terms?.minGain === undefined ? null : Math.max(0, job.money * terms.minGain - result),
-    lossLeft: terms?.maxLoss === undefined ? null : Math.max(0, job.money * terms.maxLoss + result),
+    missing: terms.minGain === undefined ? null : Math.max(0, job.money * terms.minGain - result),
+    lossLeft: terms.maxLoss === undefined ? null : Math.max(0, job.money * terms.maxLoss + result),
     style: desk.style,
     notes: NOTES.flatMap(({ id, read }) => {
       const note = read(facts)

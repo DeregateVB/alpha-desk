@@ -105,6 +105,8 @@ test('the items do what they say', () => {
   }
   expect(thank(manager()).nextArrivalTick).toBe(1e6)
   expect(thank(holding('business-cards')).nextArrivalTick).toBeLessThan(1e6)
+  // With a memory of their own, clients come back in `regulars.ts`.
+  setSwitchedOff(['feature:regulars'])
   const [back] = thank(holding('guest-book')).offers
   expect(back).toMatchObject({ name: job.name, typeId: job.typeId, id: 100 })
   expect(back!.money).toBeGreaterThanOrEqual(job.money)

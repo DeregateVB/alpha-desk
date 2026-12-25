@@ -6,6 +6,7 @@ import { runAutomation } from './automation'
 import { giveAdvice } from './adviceStage'
 import { backTraders } from './backingStage'
 import { runClients } from './clientStage'
+import { runRegulars } from './regularStage'
 import { runDepartments } from './departmentStage'
 import { processDividends } from './dividends'
 import { processEvents } from './events'
@@ -143,6 +144,7 @@ const STAGES: readonly TickStage[] = [
   processUpkeep,
   partOf('hedgeFund', runFund),
   partOf('clients', runClients),
+  partOf('regulars', runRegulars),
   followPath,
   partOf('rescueLoan', repayRescue),
   trackPace,

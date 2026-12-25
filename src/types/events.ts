@@ -164,6 +164,8 @@ export type JournalKind =
   | 'machinesDown'
   | 'clientLeft'
   | 'clientThanked'
+  | 'clientFriend'
+  | 'clientGone'
   | 'startupMoved'
   | 'teamOpened'
   | 'teamStar'

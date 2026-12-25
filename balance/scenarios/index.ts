@@ -1,3 +1,4 @@
+import { regulars } from './regulars'
 import type { Scenario } from '../types'
 import { branches, materialBranches, partBranches } from './branches'
 import { bornTraits } from './bornTraits'
@@ -107,6 +108,7 @@ export const SCENARIOS: readonly Scenario[] = [
   trials,
   hrTime,
   deskLeader,
+  regulars,
   extraTeam,
   rivalFirm,
   lifeGoals,

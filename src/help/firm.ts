@@ -2,8 +2,16 @@ import { formatDays, formatWholeMoney, formatShareRate, PER_LONG } from '../comp
 import {
   CHIEF_GAIN_SHARE,
   CHIEF_REVIEW_DAYS,
+  CIRCLE_REPUTATION,
+  CIRCLE_ROOM,
+  CLIENT_AWAY_MOST,
   CLIENT_DISAPPOINTED_DAYS,
   CLIENT_MONEY_PER_REPUTATION,
+  CLIENT_REPUTATION_MOST,
+  TRUST_GAIN,
+  TRUST_LOSS,
+  WEALTH_FIRST,
+  WEALTH_MOST,
   EQUIPMENT_RESALE_SHARE,
   FIND_OPEN_DAYS,
   FUND_MANAGEMENT_FEE,
@@ -27,6 +35,8 @@ import {
   TEAM_TAKE_TRUST,
 } from '../data/config'
 import { CLIENT_TYPES } from '../data/clients'
+import { CLIENT_NATURES, CLIENT_PROMISES } from '../data/regulars'
+import { getCircleRoom } from '../engine/regulars'
 import { EQUIPMENT } from '../data/equipment'
 import { FIRM_MILESTONES, FIRM_STAGES } from '../data/firmStages'
 import { OFFICE_TIERS } from '../data/offices'
@@ -58,7 +68,7 @@ export const FIRM = {
     short: 'How well known your firm is. It comes from milestones, and brings clients with more money.',
     sums: [
       'The points of all milestones that you have reached. Each counts once.',
-      `Every point brings clients with ${percent(CLIENT_MONEY_PER_REPUTATION)} more money.`,
+      `Every point brings clients with ${percent(CLIENT_MONEY_PER_REPUTATION)} more money, up to ${CLIENT_REPUTATION_MOST} times as much. Because nobody can invest all of it at once, they ask for less gain on it.`,
     ],
     now: (state) => [{ label: 'Reputation', value: String(getReputation(state)) }],
     list: {
@@ -92,7 +102,49 @@ export const FIRM = {
     },
     tab: 'firm',
     page: 'clients',
-    related: ['reputation', 'trader', 'clientManager'],
+    related: ['regulars', 'promise', 'reputation', 'trader', 'clientManager'],
+  },
+  regulars: {
+    title: 'Clients who come back',
+    needs: 'feature:regulars',
+    short: 'A happy client remembers you and returns with more money and higher hopes. The same trader goes by themselves.',
+    more: [
+      'You say for each of them who goes and what you promise, or that they wait for you. Whatever you change counts from the next time.',
+      'Before they come back, they compare what you made of their money with the index fund and with a bank. The more they trust you, the more you have to get wrong before they leave.',
+      `Whoever went elsewhere ${CLIENT_AWAY_MOST} times in a row is gone for good.`,
+      'A client who gets no answer is not angry, and asks again later.',
+      'Everyone is different. Who suits you depends on your traders.',
+    ],
+    sums: [
+      `A good result brings ${percent(TRUST_GAIN)} of the trust that is missing, and a bad one costs ${percent(TRUST_LOSS)} of what is there.`,
+      `They bring ${percent(WEALTH_FIRST)} of all they have at first, and up to ${percent(WEALTH_MOST)} with full trust. It is never much more than their trader handles well, so a better trader brings more of it.`,
+      'Good results become normal for them. Next time they want more, and pay more for it. A bad result brings them back to earth.',
+      `You can look after ${CIRCLE_ROOM} of them, one more for every ${CIRCLE_REPUTATION} points of reputation, and a few more with a client manager. Small clients need less care, so there is room for more of them.`,
+    ],
+    now: (state) => [{ label: 'Clients who come back', value: `${state.clients.known.length} of ${getCircleRoom(state)}` }],
+    list: {
+      title: 'What they are like',
+      entries: () => CLIENT_NATURES.map(({ name, description }) => ({ name, text: description })),
+    },
+    tab: 'firm',
+    page: 'clients',
+    related: ['clients', 'promise', 'clientManager'],
+  },
+  promise: {
+    title: 'Promise',
+    needs: 'feature:regulars',
+    short: 'What you tell a client to expect. A larger promise pays more and is harder to keep.',
+    more: [
+      'Compare what the client wants with what the trader should make of the money. If the trader is well above it, a large promise pays. If it is close, a small one is safer.',
+      'What a trader should make is a range, because luck counts too. About two of three results are within it.',
+    ],
+    list: {
+      title: 'What you can say',
+      entries: () => CLIENT_PROMISES.map(({ name, ask, pay, trust }) => ({ name, text: `${percent(ask)} of the usual wish, ${percent(pay)} of the pay, ${percent(trust)} of the change in trust` })),
+    },
+    tab: 'firm',
+    page: 'clients',
+    related: ['clients', 'regulars'],
   },
   office: {
     title: 'Office',
