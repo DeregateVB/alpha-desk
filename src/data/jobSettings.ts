@@ -23,6 +23,20 @@ interface SettingEnd {
 
 export const JOB_SETTINGS: readonly JobSetting[] = [
   {
+    role: 'trader',
+    name: 'Gains',
+    more: {
+      name: 'Let gains run',
+      description: 'Holds on to what is winning, and hopes for more. Some of it is lost again.',
+      leanings: { run: 0.6 },
+    },
+    less: {
+      name: 'Take gains early',
+      description: 'Sells as soon as there is something to win. Safer, but the great ones get away.',
+      leanings: { run: -0.6 },
+    },
+  },
+  {
     role: 'deskLeader',
     name: 'Attention',
     more: {

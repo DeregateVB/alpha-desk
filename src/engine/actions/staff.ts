@@ -20,6 +20,7 @@ import { countSeatedStaff, getStaffSlots, OFFICE_ACCOUNTS } from '../office'
 import { releasePositions } from '../positions'
 import { forgetProof } from '../proof'
 import { addHunter } from '../rivals'
+import { forgetRun } from '../situations'
 import { getJobSeekers, startWork } from '../recruits'
 import {
   cleanPlan,
@@ -65,7 +66,7 @@ export function fireStaff(state: GameState, staffId: string): ActionResult {
   const free = job ? finishJob(state, job, 0) : state
   const team = cleanLessons(free.staff.filter(({ id }) => id !== staffId))
   const next = addHunter(releasePositions(forgetHelp({ ...free, staff: team }, staffId), staffId), free.staff.find(({ id }) => id === staffId) ?? member, 'worked')
-  return ok(record(forgetMistakes(forgetProof(forgetInfluence(next, staffId), staffId), staffId), { kind: 'left', subjectId: member.id, label: member.name }))
+  return ok(record(forgetRun(forgetMistakes(forgetProof(forgetInfluence(next, staffId), staffId), staffId), staffId), { kind: 'left', subjectId: member.id, label: member.name }))
 }
 
 /**

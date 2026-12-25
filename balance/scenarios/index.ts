@@ -60,6 +60,7 @@ import { officeTrees } from './officeTrees'
 import { officeManager, riskSeat } from './officeSeats'
 import { pace } from './pace'
 import { traderTypes } from './traderTypes'
+import { traderBuilds } from './traderBuilds'
 import { traderNature } from './traderNature'
 import { ownStock } from './ownStock'
 import { pictures } from './pictures'
@@ -150,6 +151,7 @@ export const SCENARIOS: readonly Scenario[] = [
   coursesTeam,
   richFirm,
   traderTypes,
+  traderBuilds,
   traderNature,
   ownStock,
   industries,

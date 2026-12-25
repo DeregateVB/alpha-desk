@@ -143,6 +143,9 @@ What each file is for. Search it instead of reading it: `grep -i "scout" docs/fi
 | `src/engine/proof.ts` | What the skills, items and perks of a trader changed in real decisions |
 | `src/engine/backing.ts`, `backingStage.ts`, `backingView.ts` | The desk leader: what their attention does, who gets it, and how the card shows it |
 | `src/engine/helping.ts` | Whom a helper picks, for every job that helps others |
+| `src/engine/situations.ts` | Who is in which moment that a part of their perks waits for |
+| `src/data/situations.ts` | The words for these moments |
+| `src/engine/tastes.ts` | What a stock is like, for people who like small, middle or big companies, or what rises or falls |
 | `src/data/jobSettings.ts` | The slider that the player sets for a job |
 | `src/engine/staffReports.ts`, `staffReportView.ts` | What each person of the firm brought and cost, and whether they are worth it |
 | `src/engine/companyStats.ts` | The same for the people of the player's company |

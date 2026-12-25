@@ -1886,6 +1886,64 @@ const CLEAN_HANDS: SkillBranch = {
   ],
 }
 
+/** For whoever wants to trade in a way of their own. Each way is a build: it goes with some perks, items and a setting, and not with others. */
+const OWN_STYLE: SkillBranch = {
+  id: 'trader-own-style',
+  name: 'A style of their own',
+  description: 'Four ways to trade, and a trader takes one. Best for someone whose perks and items go with it.',
+  steps: [
+    step(1, {
+      id: 'trader-know-yourself',
+      name: 'Knows themselves',
+      description: 'Has found out what suits them, and what never will.',
+      modifiers: { studyMult: 1.08 },
+    }),
+    ...fork(
+      3,
+      'trader-style-way',
+      {
+        id: 'trader-sniper',
+        name: 'Sniper',
+        description: 'Studies longer and closer, and then puts more into it.',
+        modifiers: { lookMult: 1.25, studyMult: 1.35, positionShareMult: 1.2, bookLimitMult: 1.08 },
+        leanings: { bold: -0.05 },
+      },
+      {
+        id: 'trader-surfer',
+        name: 'Surfer',
+        description: 'Rides what rises, and reads news and the mood of the market better.',
+        modifiers: {},
+        leanings: { rising: 0.15, run: 0.1 },
+        sees: { news: 12, market: 12 },
+        parts: [{ when: 'marketUp', modifiers: { bookLimitMult: 1.12 } }],
+      },
+      {
+        id: 'trader-contrarian',
+        name: 'Contrarian',
+        description: 'Buys what others throw away, and knows better what it is worth.',
+        modifiers: { temptationMult: 0.85 },
+        leanings: { fallen: 0.2 },
+        sees: { value: 10, reports: 8, market: -6 },
+        parts: [{ when: 'marketDown', modifiers: { bookLimitMult: 1.08 } }],
+      },
+      {
+        id: 'trader-collector',
+        name: 'Collector',
+        description: 'Quick, small and often. Hardly loses anything on the way, and never makes a fortune in one go.',
+        modifiers: { lookMult: 0.8, slipMult: 0.7, positionShareMult: 0.9 },
+        leanings: { run: -0.2 },
+      },
+    ),
+    mastery({
+      id: 'trader-signature',
+      name: 'Signature move',
+      description: 'People recognise their trades. It works best when it has just worked.',
+      modifiers: { studyMult: 1.15 },
+      parts: [{ when: 'winning', modifiers: { outputMult: 1.06 } }],
+    }),
+  ],
+}
+
 /** Pays off where nobody rests: in a small office, or over a very long time. */
 const LONG_HAUL: SkillBranch = {
   id: 'trader-long-haul',
@@ -2518,7 +2576,7 @@ const MATCHMAKER: SkillBranch = {
  * suits most people at the start.
  */
 export const SKILL_TREES: Readonly<Record<string, SkillTree> & Record<StaffRole, SkillTree>> = {
-  trader: { branches: [CLEAN_HANDS, DISCIPLINE, BIG_BOOK, SPECIALIST, LONG_HAUL] },
+  trader: { branches: [CLEAN_HANDS, DISCIPLINE, BIG_BOOK, SPECIALIST, LONG_HAUL, OWN_STYLE] },
   analyst: { branches: [DEEP_RESEARCH, RIGHT_HAND, MENTOR, SYSTEMS, GOOD_NOSE] },
   riskOfficer: { branches: [SAFETY_NET, SHARP_EYE, COACH, FIRE_BRIGADE] },
   officeManager: { branches: [GOOD_HOST, LEARNING_HOUSE, CLEAN_HOUSE, CONDUCTOR, PENNY_PINCHER] },

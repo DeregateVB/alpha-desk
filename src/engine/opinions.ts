@@ -14,7 +14,7 @@ import { TEMPTATION } from '../data/skillCurves'
 import type { AssetDefinition, GameState, StaffMember, StaffSkill } from '../types/game'
 import { readCurve } from './curve'
 import { getTaughtSkill, getTrapLeft } from './mistakes'
-import { getPersonModifiers } from './person'
+import { getPersonModifiers, getSees } from './person'
 import { rememberWhile } from './remember'
 import { hashText } from './rng'
 import { SIGNALS, type Outlook } from './signals'
@@ -74,6 +74,8 @@ interface ThoughtKey {
   skills: StaffMember['skills']
   assignment: StaffMember['assignment']
   output: number
+  sees: ReturnType<typeof getSees>
+  care: number
   skill: number
   isStudied: boolean
 }
@@ -82,7 +84,7 @@ interface ThoughtKey {
 const thoughts = new WeakMap<Outlook, Map<string, { key: ThoughtKey; thought: Thought }[]>>()
 
 const isSameKey = (a: ThoughtKey, b: ThoughtKey): boolean =>
-  a.skill === b.skill && a.isStudied === b.isStudied && a.output === b.output && a.skills === b.skills &&
+  a.skill === b.skill && a.isStudied === b.isStudied && a.output === b.output && a.sees === b.sees && a.care === b.care && a.skills === b.skills &&
   a.assignment === b.assignment && a.tick === b.tick && a.mistakes === b.mistakes && a.switches === b.switches
 
 /**
@@ -103,19 +105,21 @@ function getThought(
   let mine = byTrader.get(trader.id)
   if (!mine) byTrader.set(trader.id, (mine = []))
   const { skills, assignment } = trader
+  const sees = getSees(trader)
+  const care = getPersonModifiers(trader).studyMult
   const key: ThoughtKey = {
-    tick: state.tick, switches: getSwitches(), mistakes: state.mistakes[trader.id], skills, assignment, output: getOutput(trader), skill, isStudied,
+    tick: state.tick, switches: getSwitches(), mistakes: state.mistakes[trader.id], skills, assignment, output: getOutput(trader), sees, care, skill, isStudied,
   }
   const before = mine.find((entry) => isSameKey(entry.key, key))
   if (before) return before.thought
   const clues = SIGNALS.flatMap(({ id, skill: kind, hardness = 1 }): Clue[] => {
     const value = outlook.told[id] ?? outlook.parts[id]
     if (value === undefined) return []
-    return [{ id, value, glance: outlook.glances[id] ?? value, skill: getTaughtSkill(state, trader.id, id, getClueSkill(trader, skill, kind)), hardness: hardness * (outlook.eased[id] ?? 1) }]
+    return [{ id, value, glance: outlook.glances[id] ?? value, skill: toSkill(getTaughtSkill(state, trader.id, id, getClueSkill(trader, skill, kind)) + (sees[id] ?? 0)), hardness: hardness * (outlook.eased[id] ?? 1) }]
   })
   const thought = thinkClues(
     getOpinionKey(state, trader, def, isStudied),
-    { skill, selfKnowledge: getSelfKnowledge(trader), scale: OPINION_ERROR, usual: DESK_HURDLE, isStudied },
+    { skill, selfKnowledge: getSelfKnowledge(trader), scale: OPINION_ERROR, usual: DESK_HURDLE, isStudied, care },
     clues,
   )
   mine.push({ key, thought })

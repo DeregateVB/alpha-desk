@@ -48,6 +48,27 @@ The player calls them perks. In the code, a perk is anything that changes how a 
 - People from before traits existed draw them from their id, so nobody is left without.
 - To remove them, delete `src/data/traits.ts`, `traits.ts`, `Traits.tsx`, the three scenarios, the `traits` fields and the `starRecruit` journal kind.
 
+## Building blocks
+
+What a perk of any kind (trait, skill step, item) can be made of. A new perk is one entry in a list, and a new block is one entry in the list of that block.
+
+| Block | What it does | Where the list is |
+|---|---|---|
+| `modifiers` | A number that is always better or worse. `studyMult` is how closely somebody studies | `PersonModifiers` |
+| `leanings` | What they are drawn to, never a ban. `rising` and `fallen` for prices, `run` for letting gains run, `small`, `middle` and `big` for companies | `LeaningId`, words in `LEANING_WORDS` |
+| `sees` | Points of skill for one signal only, also below 0 | `SIGNALS` |
+| `ability` | Something that nobody else can do. `addsToWinners`, `smallOrders` | `abilities.ts` |
+| `parts` | Any of `modifiers`, `leanings` and `sees`, but only `when` a moment is there | `SITUATIONS` for the words, `READERS` in `situations.ts` |
+
+- `updateSituations` notes once a day in `now` which moments of their own perks are there. Everything else follows in `person.ts`, so no stage asks when a perk counts. The feature `situations` switches all parts off.
+- A taste for a size of company (`tastes.ts`) changes which companies are on the watchlist and makes such a purchase look a little better. The list never gets longer by it. Analysts look at companies in the same way.
+- A build is a perk, an item, a way in the skill tree and a setting that belong together: Sniper, Surfer, Contrarian and Collector, listed in `BUILDS` of the `trader-builds` scenario. The game itself does not know the word. Another one is one more entry in each of these lists.
+- Measured with `trader-builds` (6 games of 4 market years, 8 traders for each build in the same world, skill 20, 50 and 80, a rising and a falling market). More earned a year than a trader without anything, as a share of the money they handle, where the build belongs and elsewhere: Surfer 3.7% (rising) and 0.8%, Contrarian 3.7% (falling) and 1.6%, Collector 2.4% (weak traders, who pay most for clumsy orders) and 1.7%, Sniper 1.6% (great traders) and 0.8%. Each within about 1.5%. The Sniper handles 6% more money since then, which is not measured again.
+- A good mix may beat a complete build, and that is fine: a Collector by nature who learns to surf earned 2.0% more than a complete Collector. The scenario only complains above 3%.
+- What makes a build felt is `bookLimitMult`, best inside `parts`, because it counts in full. Single points of `sees`, `studyMult` or a leaning alone disappear in the luck of the market.
+- Not built yet: moments of a single trade (such as "with a company that they know"), perks that come from what somebody lived through, and blocks for the jobs outside the trading desk.
+- To remove a perk, delete its entry. To remove the parts, delete `situations.ts` in `data` and `engine`, `parts` and `now`.
+
 ## Personal items
 
 - People earn items by what happens to them at work, never by chance and never for money. `PERSONAL_ITEMS` in `src/data/items.ts` names a feat and a goal, and `FEATS` in `items.ts` counts the feats once per market day.

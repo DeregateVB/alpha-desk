@@ -1,3 +1,4 @@
+import { SITUATIONS } from '../../data/situations'
 import { ASSET_SECTORS } from '../../data/assets'
 import { DEAL_SHARE, INSIGHT_FULL_DAYS, MAX_SKILL, MAX_STAFF_LEVEL, MIN_SKILL, POTENTIAL_FULL_DAYS } from '../../data/config'
 import { COURSES_BY_ID } from '../../data/courses'
@@ -11,6 +12,7 @@ import type {
   KnowledgeState,
   Recruit,
   RecruitsState,
+  SituationId,
   StaffCandidate,
   StaffMandate,
   StaffMember,
@@ -60,6 +62,12 @@ function getCandidate(saved: RawRecord): StaffCandidate | null {
   if (!archetype || typeof name !== 'string') return null
   const { role } = archetype
   return { id, name, role, archetypeId: archetype.id, skills: {}, hireCost: 0, salaryPerMinute: 0 }
+}
+
+/** Undefined for nothing, because most people have no perk that waits for a moment. */
+function readNow(raw: unknown): StaffMember['now'] {
+  const now = (Array.isArray(raw) ? raw : []).filter((id): id is SituationId => typeof id === 'string' && Object.hasOwn(SITUATIONS, id))
+  return now.length > 0 ? now : undefined
 }
 
 /** Undefined for somebody without support, and for anything that is no number. */
@@ -199,6 +207,7 @@ export function hydrateStaff(raw: unknown, accounts: Accounts, market: Market): 
       burnedOut: saved.burnedOut === true,
       onBreak: saved.onBreak === true || undefined,
       support: readSupport(saved.support),
+      now: readNow(saved.now),
       room: readRoomEffect(saved.room),
       assignment: isValidAssignment(saved.assignment, market) ? saved.assignment : fresh.assignment,
       mandate: hydrateMandate(saved.mandate, fresh.mandate.budgetShare),

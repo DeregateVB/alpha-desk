@@ -29,6 +29,7 @@ import type {
   BackingState,
   StaffReportsState,
   TradeStop,
+  TradeRun,
   TradeThought,
   WaitingCall,
   WorkCall,
@@ -343,6 +344,12 @@ export function hydrateDesk(
     const latest = tick + 2 * LOOK_DAYS * TICKS_PER_DAY
     looks[id] = { subject: isKnown ? { assetId, action } : null, untilTick: Math.min(latest, toNumber(untilTick, tick, 0)) }
   }
+  const runs: Record<string, TradeRun> = {}
+  for (const { id } of staff) {
+    const run = toRecord(toRecord(saved.runs)[id])
+    if (typeof run.tick !== 'number') continue
+    runs[id] = { tick: toPastTick(run.tick), waited: toNumber(run.waited, 0, 0), streak: toNumber(run.streak, 0) }
+  }
   const sold: Record<string, Record<string, { tick: number; price: number }>> = {}
   for (const { id } of staff) {
     const own = Object.entries(toRecord(toRecord(saved.sold)[id])).flatMap(([assetId, entry]) => {
@@ -351,7 +358,7 @@ export function hydrateDesk(
     })
     if (own.length > 0) sold[id] = Object.fromEntries(own)
   }
-  return { looks, positions, sold, trades: trades.slice(0, DESK_LOG_LENGTH) }
+  return { looks, runs, positions, sold, trades: trades.slice(0, DESK_LOG_LENGTH) }
 }
 
 /** Stops of unknown accounts or assets are dropped. */

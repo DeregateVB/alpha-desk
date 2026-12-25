@@ -56,6 +56,8 @@ export interface PersonModifiers {
   slipMult: number
   /** How long a trader studies something before the order. */
   lookMult: number
+  /** How closely a trader studies it: more clues come to mind, and they add them up better. */
+  studyMult: number
   /** How well an analyst hears and judges news. */
   newsMult: number
   /** How well an analyst judges unknown companies. */
@@ -101,9 +103,26 @@ export interface Perk {
   ability?: AbilityId
   /** What it draws the person to, whatever it is worth. */
   leanings?: Leanings
+  sees?: Sees
+  /** What it does on top at certain moments. */
+  parts?: readonly PerkPart[]
 }
 
-export type AbilityId = 'secondOrder' | 'onTheWire' | 'helpingHands' | 'overreaches' | 'redStamp' | 'fireAxe' | 'addressBook' | 'armchair' | 'schoolReport' | 'wallPlanner' | 'bunchOfKeys' | 'businessCards' | 'guestBook' | 'chessClock' | 'invitation' | 'luckyCoin' | 'secondScreen' | 'blueprint' | 'redSwitch'
+/** Skill points on top for single signals that a trader reads, by the id in `SIGNALS`. May be less than 0. */
+export type Sees = Readonly<Record<string, number>>
+
+/** Moments in which a part of a perk counts. See `src/data/situations.ts`. */
+export type SituationId = 'marketUp' | 'marketDown' | 'waited' | 'winning' | 'losing' | 'fresh' | 'tired' | 'quiet' | 'crowded'
+
+/** A building block of a perk: what it does, and when. */
+export interface PerkPart {
+  when: SituationId
+  modifiers?: Partial<PersonModifiers>
+  leanings?: Leanings
+  sees?: Sees
+}
+
+export type AbilityId = 'secondOrder' | 'onTheWire' | 'helpingHands' | 'overreaches' | 'redStamp' | 'fireAxe' | 'addressBook' | 'armchair' | 'schoolReport' | 'wallPlanner' | 'bunchOfKeys' | 'businessCards' | 'guestBook' | 'chessClock' | 'invitation' | 'luckyCoin' | 'secondScreen' | 'blueprint' | 'redSwitch' | 'addsToWinners' | 'smallOrders'
 
 /** From the usual to the rarest. `src/data/rarities.ts` says what each means. */
 export type Rarity = 'common' | 'uncommon' | 'rare' | 'epic' | 'legendary' | 'mythical'
@@ -143,6 +162,10 @@ export type FeatId =
   | 'goodDeals'
   | 'goodHolds'
   | 'closedOutages'
+  | 'longWaits'
+  | 'bestStreak'
+  | 'downturnWins'
+  | 'smallWins'
 
 /** Static registry entry: something a person gets for what they went through. */
 export interface PersonalItem extends Perk {

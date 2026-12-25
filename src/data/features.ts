@@ -19,6 +19,7 @@ export const FEATURES = {
   items: { name: 'Personal items', whenOff: 'Nobody earns items, and those in use do nothing.' },
   traits: { name: 'Born perks', whenOff: 'What people were born with does nothing.' },
   staffNatures: { name: 'Nature of a type', whenOff: 'A day trader is only a trader with less money to handle.' },
+  situations: { name: 'Perks that wait for a moment', whenOff: 'Parts of perks that only count at certain moments never do.' },
   hiddenSides: { name: 'Hidden perks and HR', whenOff: 'Nobody has secrets, and HR managers have nothing to do.' },
   wishes: { name: 'Wishes', whenOff: 'Nobody follows what the player asks for.' },
   skillTrees: { name: 'Skill trees', whenOff: 'Learned steps do nothing.' },

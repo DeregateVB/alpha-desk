@@ -24,6 +24,7 @@ import { getSurprise } from '../moves'
 import { getSelfKnowledge } from '../opinions'
 import { noteSale } from '../secondThoughts'
 import { SIGNALS } from '../signals'
+import { noteRun } from '../situations'
 import { noteCall, noteMoney, notePart } from '../staffReports'
 import {
   DEAL,
@@ -143,6 +144,14 @@ function payBack(state: GameState, accountId: AccountId, assetId: string, amount
   })
 }
 
+/** More of the same trade. Why and when it was opened stays. */
+const addTo = (own: DeskPosition, more: DeskPosition): DeskPosition => ({
+  ...own,
+  shares: own.shares + more.shares,
+  costBasis: own.costBasis + more.costBasis,
+  costs: own.costs + more.costs,
+})
+
 function openPosition(
   state: GameState,
   trader: StaffMember,
@@ -171,10 +180,9 @@ function openPosition(
     research,
     ...(thought && { thought }),
   }
-  const next = {
-    ...bought,
-    desk: { ...bought.desk, positions: [...bought.desk.positions, position] },
-  }
+  const own = bought.desk.positions.find((p) => p.traderId === trader.id && p.accountId === accountId && p.assetId === def.id)
+  const positions = own ? bought.desk.positions.map((p) => (p === own ? addTo(own, position) : p)) : [...bought.desk.positions, position]
+  const next = { ...bought, desk: { ...bought.desk, positions } }
   return logTrade(next, trader, { assetId: def.id, actionType: 'buy', shares, total, reason, profit: null, parts: getParts(state, 'pick', research, null), ...(contact > 0 && { contact }), ...(thought && { thought }) })
 }
 
@@ -383,6 +391,6 @@ export function logTrade(
   const entry = { tick: state.tick, traderId: trader.id, traderName: trader.name, ...trade }
   return {
     ...state,
-    desk: { ...state.desk, trades: [entry, ...state.desk.trades].slice(0, DESK_LOG_LENGTH) },
+    desk: { ...noteRun(state.desk, trader.id, state.tick, trade.profit), trades: [entry, ...state.desk.trades].slice(0, DESK_LOG_LENGTH) },
   }
 }

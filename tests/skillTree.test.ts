@@ -59,10 +59,10 @@ test('every role has a sound tree', () => {
     expect(new Set(branches.map(({ id }) => id)).size).toBe(branches.length)
     for (const { steps } of branches) expect(steps.length).toBeGreaterThan(0)
   }
-  for (const { id, cost, modifiers, ...others } of SKILL_STEPS) {
+  for (const { id, cost, modifiers, leanings, sees, ...others } of SKILL_STEPS) {
     expect(cost).toBeGreaterThan(0)
     const { firmModifiers, factoryModifiers, companyModifiers } = others
-    const effects = { ...modifiers, ...firmModifiers, ...factoryModifiers, ...companyModifiers }
+    const effects = { ...modifiers, ...firmModifiers, ...factoryModifiers, ...companyModifiers, ...leanings, ...sees }
     expect(Object.keys(effects).length, id).toBeGreaterThan(0)
   }
 })

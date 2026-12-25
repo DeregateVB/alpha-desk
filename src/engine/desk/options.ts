@@ -1,24 +1,31 @@
 import {
+  ADD_MIN_GAIN,
+  ADD_MOST,
   COMEBACK_LOSS,
   DESK_HURDLE,
+  DESK_HYPE_SCALE,
   DESK_JUDGMENT_SCALE,
   MIN_DESK_ORDER,
+  RUN_GAIN,
   SWAP_FREE_SHARE,
   SWAP_TRUST,
 } from '../../data/config'
 import type { AssetDefinition, DeskPosition, StaffMember } from '../../types/game'
 import { FIRM_ID } from '../accounts'
+import { hasAbility } from '../abilities'
 import { isTradedBy } from '../automationRule'
 import type { Option } from '../decision'
 import { getOwed } from '../fund'
 import { getMarket } from '../listings'
 import type { Market } from '../listings'
 import { getFreeHolding } from '../positions'
+import { getNature } from '../person'
 import { getInvestable } from '../reserve'
 import { getRoomReader, isStopped } from '../riskOffice'
 import { getDoubtToBuy, getDoubtToSell } from '../secondThoughts'
 import { covers } from '../staffMember'
 import { getFloat, getSharesWithinReach } from '../supply'
+import { getTasteLeans } from '../tastes'
 import { getRoundTripCosts, getSharesFor, quoteSell } from '../trading'
 import { getWatchlist } from '../watchlist'
 import type { OrderPlan, OrderSource, TraderView } from './trader'
@@ -30,6 +37,7 @@ import {
   getSubject,
   getWantedMoney,
   HUNCH,
+  HYPE,
   LEFTOVER,
   LET_GO,
   PAYOUT,
@@ -41,7 +49,11 @@ import {
 
 /** What a trader could do now. A new thing, such as selling short, is one more entry in `ORDER_SOURCES`. */
 
-/** Opens a position in anything the trader follows and does not hold yet. */
+/** How far a price has run away from its usual level. The trap of the same name knows it already. */
+const getMove = (view: TraderView, def: AssetDefinition): number =>
+  (view.getTraps(def).find(({ id }) => id === HYPE)?.value ?? 0) / DESK_HYPE_SCALE
+
+/** Opens a position in anything the trader follows and does not hold yet. A few people also add to one that is winning. */
 const findPurchases: OrderSource = (view) => {
   const { state, mods, trader, account, positions, budget } = view
   // Wages and investors who leave come before new shares.
@@ -53,15 +65,20 @@ const findPurchases: OrderSource = (view) => {
   const free = Math.min(budget.limit - budget.invested, cash)
   if (free < MIN_DESK_ORDER) return []
   const getRoom = getRoomReader(state, account.id)
+  const nature = getNature(trader)
+  const canAdd = hasAbility(trader, 'addsToWinners')
 
   return covered.flatMap((def) => {
     if (view.isAsked && !view.isAsked(def, 'buy')) return []
-    if (positions.some((position) => position.assetId === def.id)) return []
+    const own = positions.find((position) => position.assetId === def.id)
+    if (own && !(canAdd && getGain(own, own.shares * priceOf(state, def.id)) >= ADD_MIN_GAIN)) return []
     if (isStopped(state, account.id, def.id)) return []
     const price = priceOf(state, def.id)
     const { insight, outlook, opinion, alone } = formOpinion(view, def)
     const wanted = getWantedMoney(view, opinion, positionShare)
-    const allowed = Math.min(wanted, free, getRoom(def))
+    // What is in it already counts, so nobody adds without end.
+    const left = own ? wanted * ADD_MOST - own.shares * price : wanted
+    const allowed = Math.min(left, free, getRoom(def))
     if (allowed < MIN_DESK_ORDER) return []
     const shares = Math.floor(
       Math.min(getSharesWithinReach(state, def), getSharesFor(price, allowed, mods, getFloat(def))),
@@ -82,7 +99,7 @@ const findPurchases: OrderSource = (view) => {
         tempted: amount * opinion.tempted,
         alone: toWorth(alone.believed - doubt),
       },
-      leans: { bold: 1 },
+      leans: { bold: 1, ...getTasteLeans(state, nature, def, getMove(view, def)) },
       scale: amount * DESK_JUDGMENT_SCALE,
       skill: insight.skill,
       alone: insight.alone,
@@ -112,6 +129,12 @@ function getBar(view: TraderView): Bar {
   const raise = (move: number) => DESK_HURDLE + SWAP_TRUST * (move - DESK_HURDLE)
   return { believed: raise(best.believed), expected: raise(best.expected) }
 }
+
+/** What a trade has won so far, as a share of what it cost. */
+const getGain = ({ costBasis }: DeskPosition, amount: number): number => (costBasis > 0 ? amount / costBasis - 1 : 0)
+
+/** From 0 to 1: how much a trade has won, for people who take gains early or let them run. */
+const getWin = (position: DeskPosition, amount: number): number => Math.min(1, Math.max(0, getGain(position, amount)) / RUN_GAIN)
 
 /** From 0 to 1: how much a trade has fallen, for people who take that to heart. */
 const getLoss = ({ costBasis }: DeskPosition, amount: number): number =>
@@ -153,7 +176,7 @@ function getSales(view: TraderView, getDoubt: (def: AssetDefinition, position: D
         tempted: -amount * opinion.tempted,
         alone: amount * (bar.believed - alone.believed - doubt) - costs,
       },
-      leans: { hold: -1, comeback: -getLoss(position, amount) },
+      leans: { hold: -1, comeback: -getLoss(position, amount), run: -getWin(position, amount) },
       scale: amount * DESK_JUDGMENT_SCALE,
       skill: insight.skill,
       alone: insight.alone,

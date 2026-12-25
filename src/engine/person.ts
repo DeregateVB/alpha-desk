@@ -3,7 +3,7 @@ import { PERKS_BY_ID } from '../data/perks'
 import { getSettingLeanings } from '../data/jobSettings'
 import { getNatureId } from '../data/staff'
 import type { FeatureId } from '../data/features'
-import type { GameModifiers, Learner, Perk, PersonModifiers, StaffMember } from '../types/game'
+import type { GameModifiers, Learner, Perk, PerkPart, PersonModifiers, Sees, StaffMember } from '../types/game'
 import { addLeanings, type Leanings } from './decision'
 import { stackModifiers } from './stacking'
 import { getSwitches, isFeatureOn, isOn } from './switches'
@@ -38,6 +38,7 @@ export const BASE_PERSON_MODIFIERS: Readonly<PersonModifiers> = {
   patienceMult: 1,
   slipMult: 1,
   lookMult: 1,
+  studyMult: 1,
   newsMult: 1,
   scoutMult: 1,
   momentMult: 1,
@@ -63,14 +64,17 @@ const PERK_FEATURES: Readonly<Record<Perk['kind'], FeatureId>> = {
   type: 'staffNatures',
 }
 
-type PerkOwner = Pick<Learner, 'traits' | 'perks'> & Partial<Pick<Learner, 'role'>> & Partial<Pick<StaffMember, 'archetypeId'>>
+type PerkOwner = Pick<Learner, 'traits' | 'perks'> & Partial<Pick<Learner, 'role'>> & Partial<Pick<StaffMember, 'archetypeId' | 'now'>>
 
 type ModifiedPerson = PerkOwner & Partial<Pick<StaffMember, 'studentId'>>
 
 /** Together with `perks` and the switches, all that the bonuses of a person follow from. */
-interface Known extends Pick<ModifiedPerson, 'traits' | 'archetypeId'> {
+interface Known extends Pick<ModifiedPerson, 'traits' | 'archetypeId' | 'now'> {
   switches: ReturnType<typeof getSwitches>
   list: Perk[]
+  /** All that counts now: the perks, and those of their parts whose moment has come. */
+  active: Omit<PerkPart, 'when'>[]
+  sees: Sees
   /** By whether they teach somebody. */
   modifiers: Map<boolean, Readonly<PersonModifiers>>
 }
@@ -82,15 +86,29 @@ interface Known extends Pick<ModifiedPerson, 'traits' | 'archetypeId'> {
  */
 const known = new WeakMap<readonly string[], Known>()
 
-function recall({ traits, perks, archetypeId }: PerkOwner): Known {
+const SEES_NOTHING: Sees = {}
+
+function addSees(parts: readonly Pick<PerkPart, 'sees'>[]): Sees {
+  let sum: Record<string, number> | undefined
+  for (const { sees } of parts) {
+    for (const [id, points] of Object.entries(sees ?? {})) {
+      sum ??= {}
+      sum[id] = (sum[id] ?? 0) + points
+    }
+  }
+  return sum ?? SEES_NOTHING
+}
+
+function recall({ traits, perks, archetypeId, now: moments }: PerkOwner): Known {
   const last = known.get(perks)
   const switches = getSwitches()
-  if (last && last.switches === switches && last.traits === traits && last.archetypeId === archetypeId) return last
+  if (last && last.switches === switches && last.traits === traits && last.archetypeId === archetypeId && last.now === moments) return last
   const list = [...(archetypeId === undefined ? [] : [getNatureId(archetypeId)]), ...(traits ?? []), ...perks].flatMap((id) => {
     const perk = PERKS_BY_ID.get(id)
     return perk && isOn('perk', id) && isFeatureOn(PERK_FEATURES[perk.kind]) ? perk : []
   })
-  const now = { traits, archetypeId, switches, list, modifiers: new Map() }
+  const active = list.flatMap((perk) => [perk, ...(perk.parts?.filter(({ when }) => moments?.includes(when)) ?? [])])
+  const now = { traits, archetypeId, now: moments, switches, list, active, sees: addSees(active), modifiers: new Map() }
   known.set(perks, now)
   return now
 }
@@ -104,11 +122,11 @@ export const getPerks = (member: PerkOwner): readonly Perk[] => recall(member).l
 
 /** The only place where personal bonuses are combined. */
 export function getPersonModifiers(member: ModifiedPerson): Readonly<PersonModifiers> {
-  const { list, modifiers } = recall(member)
+  const { active, modifiers } = recall(member)
   const isTeaching = !!member.studentId
   let result = modifiers.get(isTeaching)
   if (!result) {
-    const parts = list.map((perk) => perk.modifiers)
+    const parts = active.map((part) => part.modifiers ?? {})
     if (isTeaching) parts.push({ outputMult: 1 - TEACHING_EFFORT })
     result = parts.length === 0 ? BASE_PERSON_MODIFIERS : stackModifiers(BASE_PERSON_MODIFIERS, parts)
     modifiers.set(isTeaching, result)
@@ -116,10 +134,13 @@ export function getPersonModifiers(member: ModifiedPerson): Readonly<PersonModif
   return result
 }
 
+/** Skill points on top for single signals. */
+export const getSees = (member: PerkOwner): Sees => recall(member).sees
+
 /** What one person is drawn to, by nature and by the setting of their job. */
 export const getNature = (member: PerkOwner & Partial<Pick<StaffMember, 'mandate'>>): Leanings =>
   addLeanings(
-    ...getPerks(member).flatMap(({ leanings }) => leanings ?? []),
+    ...recall(member).active.flatMap(({ leanings }) => leanings ?? []),
     ...(member.mandate?.setting ? [getSettingLeanings(member.role, member.mandate.setting)] : []),
   )
 

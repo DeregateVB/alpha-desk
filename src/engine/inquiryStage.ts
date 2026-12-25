@@ -21,10 +21,12 @@ import { getStockCompany } from './company'
 import { decide, judge } from './decision'
 import { getBosses, getKnown, getSureness, weighVerdict } from './inquiries'
 import { getMarket } from './listings'
+import { getNature } from './person'
 import { getScoutSkill } from './scouting'
 import { covers, getOutput, isWorking } from './staffMember'
 import { canDo } from './staffTasks'
 import { isFeatureOn } from './switches'
+import { getInterest, getSizeLeans, likesSizes } from './tastes'
 import { getWatchlist } from './watchlist'
 
 /**
@@ -69,11 +71,14 @@ function getLeads(state: GameState, analyst: StaffMember): Lead[] {
 
 /** Null if there is nothing to find out. */
 function chooseInquiry(state: GameState, rngState: number, analyst: StaffMember): { rngState: number; work: Inquiry | null } {
+  const nature = getNature(analyst)
+  const hasTaste = likesSizes(nature)
   const leads = getLeads(state, analyst)
-    .sort((a, b) => b.value - a.value)
+    .map((lead) => ({ ...lead, interest: hasTaste ? lead.value * getInterest(state, nature, lead.def) : lead.value }))
+    .sort((a, b) => b.interest - a.interest)
     .slice(0, INQUIRY_CHOICES)
-  const options = leads.map((lead) => ({ choice: lead, value: lead.value, scale: leads[0]?.value ?? 1 }))
-  const choice = decide(rngState, options, getScoutSkill(analyst))
+  const options = leads.map((lead) => ({ choice: lead, value: lead.value, scale: leads[0]?.value ?? 1, ...(hasTaste && { leans: getSizeLeans(state, lead.def) }) }))
+  const choice = decide(rngState, options, getScoutSkill(analyst), nature)
   const lead = choice.picked?.choice
   return { rngState: choice.rngState, work: lead ? { assetId: lead.def.id, reason: lead.reason, done: 0 } : null }
 }
