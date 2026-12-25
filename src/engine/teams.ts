@@ -4,9 +4,10 @@ import { ROLES } from '../data/roles'
 import { TEAM_PLACES_BY_ID } from '../data/teams'
 import type { AccountId, GameState, StaffCandidate, StaffMember, StaffSkill, Team, TeamEvent, TeamPlace, TeamsState } from '../types/game'
 import { getAccount } from './accounts'
-import type { Leanings } from './decision'
+import { addLeanings, type Leanings } from './decision'
 import { getLeanings } from './minds'
 import { getOfficeTier } from './office'
+import { getGoalLeanings } from './lifeGoals'
 import { getNature } from './person'
 import { createRolls } from './rng'
 import { canDo } from './staffTasks'
@@ -77,9 +78,9 @@ export function getChiefCharacter({ id }: Pick<StaffMember, 'id'>): Leanings {
   return { bold: draw(), loyal: draw(), young: draw(), generous: draw() }
 }
 
-/** Everything that pulls at a chief: character, what they learned, and what the player asks for. */
-export const getChiefLeanings = (chief: StaffMember, { mind }: Pick<Team, 'mind'>): Leanings =>
-  getLeanings({ ...getNature(chief), ...getChiefCharacter(chief) }, mind)
+/** Everything that pulls at a chief: character, what they learned, what the player asks for, and what they want from life. */
+export const getChiefLeanings = (state: Pick<GameState, 'lifeGoals'>, chief: StaffMember, { mind }: Pick<Team, 'mind'>): Leanings =>
+  addLeanings(getLeanings({ ...getNature(chief), ...getChiefCharacter(chief) }, mind), getGoalLeanings(state, chief.id))
 
 // People --------------------------------------------------------------------------------
 

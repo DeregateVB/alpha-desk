@@ -5,6 +5,7 @@ import {
   DESK_HYPE_SCALE,
   DAYS_PER_YEAR,
   FOCUS_DAYS,
+  FOCUS_DREAM,
   FOCUS_FORESIGHT_DAYS,
   FOCUS_FRESH_CHANCES,
   FOCUS_INSIDE_WISH,
@@ -39,6 +40,7 @@ import { decide, type Option } from './decision'
 import { getPositionShare, getResearchStrength, getTraderBudget } from './desk'
 import { getPictured } from './eyes'
 import { getFieldBonus, type FieldBonus } from './knowledge'
+import { getDreamMatch, getGoalLeanings } from './lifeGoals'
 import { getMarket } from './listings'
 import { getModifiers } from './modifiers'
 import { getPersonModifiers } from './person'
@@ -70,6 +72,7 @@ export function createFocus(seed: number): FocusState {
 /** Why someone picked their focus. */
 const REASONS: Readonly<Record<string, string>> = {
   asked: 'Because you asked for it',
+  dream: 'It is what they want from life',
   temptation: 'Everybody talks about it',
   skill: 'It fits their skills best',
   chances: 'They see more to gain there',
@@ -281,13 +284,14 @@ function getOptions(
         value: next.total - now.total - (moved > 0 ? fee + slippage : 0),
         temptation: next.temptation - now.temptation,
         scale: stake * FOCUS_JUDGMENT_SCALE,
-        leans: wish
-          ? {
-              asked:
-                FOCUS_WISH *
-                (getWishMatch(state, wish, assignment) - getWishMatch(state, wish, member.assignment)),
-            }
-          : {},
+        leans: {
+          ...(wish && {
+            asked:
+              FOCUS_WISH *
+              (getWishMatch(state, wish, assignment) - getWishMatch(state, wish, member.assignment)),
+          }),
+          dream: FOCUS_DREAM * (getDreamMatch(state, member.id, assignment) - getDreamMatch(state, member.id, member.assignment)),
+        },
       }
     })
 }
@@ -325,7 +329,7 @@ export function chooseFocus(state: GameState): GameState {
       rngState,
       getOptions(desk, member, judge, wish),
       getEffectiveness(member) * MAX_SKILL,
-      wish ? { asked: 1 } : {},
+      { ...getGoalLeanings(now, id), ...(wish && { asked: 1 }) },
     )
     // Not the same day for everyone, or the whole firm would move at once.
     const roll = nextUniform(afterChoice)

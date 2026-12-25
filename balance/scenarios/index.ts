@@ -38,6 +38,7 @@ import { analysts } from './analysts'
 import { deskLeader } from './deskLeader'
 import { trials } from './trials'
 import { extraTeam } from './extraTeam'
+import { lifeGoals } from './lifeGoals'
 import { hrManager } from './hrManager'
 import { hrTime } from './hrTime'
 import { industries } from './industries'
@@ -106,6 +107,7 @@ export const SCENARIOS: readonly Scenario[] = [
   hrTime,
   deskLeader,
   extraTeam,
+  lifeGoals,
   analysts,
   riskSeat,
   interns,

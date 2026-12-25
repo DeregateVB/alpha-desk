@@ -22,11 +22,11 @@ import {
   STOPPED,
 } from './desk/trader'
 import type { OrderPlan, OrderSource, TraderView } from './desk/trader'
+import { findDecidingGoal, getDrive } from './lifeGoals'
 import { getMarket } from './listings'
 import { endLook, getLook, getSuddenMove, isWatchingNews, startLook } from './looks'
 import { getModifiers } from './modifiers'
 import { getProgramEffects, getStudyTime } from './programs'
-import { getNature } from './person'
 import type { Outcome } from './proof'
 import { findAvoided, findCaused, getDecidingPerks, noteProof, withoutPerk } from './proof'
 import { checkOrder, findStop, getRiskOfficer, reviewStops } from './riskOffice'
@@ -106,8 +106,9 @@ function getThought(view: TraderView, plan: OrderPlan, reason: Reason): TradeTho
   const { assetId, action } = getSubject(plan)
   const def = getMarket(view.state).byId.get(assetId)
   if (!def) return undefined
-  const nature = reason !== 'worth' && reason !== 'temptation' && { nature: reason }
-  return { ...writeDown(view, def, action), ...nature }
+  if (reason === 'worth' || reason === 'temptation') return writeDown(view, def, action)
+  const goalId = findDecidingGoal(view.state, view.trader, reason)
+  return { ...writeDown(view, def, action), nature: reason, ...(goalId && { goalId }) }
 }
 
 function writeDown(view: TraderView, def: AssetDefinition, action: 'buy' | 'sell'): TradeThought {
@@ -185,7 +186,7 @@ function runTrader(
   const reassigned = findReassigned(trader, view.positions, getMarket(state))
   const { rngState, picked } = reassigned
     ? { rngState: state.rngState, picked: null }
-    : decide(state.rngState, findOrders(view), getOwnSkill(view.trader), getNature(trader))
+    : decide(state.rngState, findOrders(view), getOwnSkill(view.trader), getDrive(state, trader))
   const next = reassigned
     ? placeOrder(state, trader, reassigned)
     : noteSearch({ ...state, rngState }, state.rngState, view, picked)
@@ -211,7 +212,7 @@ function getOutcome({ state, getTraps }: TraderView, picked: Decision<OrderPlan>
 /** The same choice with the same luck, but without what one perk makes them fall for or like. */
 function decideWithout(rngState: number, view: TraderView, perkId: string, find: OrderSource) {
   const other = { ...view, trader: withoutPerk(view.trader, perkId) }
-  return { ...decide(rngState, find(other), getOwnSkill(view.trader), getNature(other.trader)), other }
+  return { ...decide(rngState, find(other), getOwnSkill(view.trader), getDrive(view.state, other.trader)), other }
 }
 
 /** Notes what perks kept a trader from looking at. It only counts if they would have done it after a closer look. */
@@ -270,7 +271,7 @@ function choose(
   const options = find(view)
   if (options.length === 0) return { state, isPlaced: false }
   const { trader, account } = view
-  const { rngState, picked } = decide(state.rngState, options, getOwnSkill(trader), getNature(trader))
+  const { rngState, picked } = decide(state.rngState, options, getOwnSkill(trader), getDrive(state, trader))
   const next = { ...state, rngState }
   const note = (after: GameState, isPlaced: boolean) => ({
     state: noteDecision(after, state.rngState, view, picked, find, isPlaced),

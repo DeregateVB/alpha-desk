@@ -25,6 +25,7 @@ export type SwitchKind =
   | 'signal'
   | 'client'
   | 'course'
+  | 'lifeGoal'
   | 'equipment'
   | 'room'
   | 'industry'

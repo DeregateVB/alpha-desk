@@ -10,6 +10,12 @@ import {
   BURNOUT_OUTPUT_LOSS,
   DEFAULT_BREAK_AT,
   FOCUS_DAYS,
+  GOAL_BACKED,
+  GOAL_BACKS,
+  GOAL_FORGET_DAYS,
+  GOAL_GROWTH,
+  GOAL_MOOD,
+  GOAL_PAUSE_DAYS,
   FOCUS_WISH_DAYS,
   FIRST_PEOPLE_LIMIT,
   HIDDEN_TRAIT_MIN_DAYS,
@@ -105,6 +111,7 @@ import { LEVEL_REWARDS, MOMENT_CHANCE } from '../data/experience'
 import { ABILITIES } from '../data/abilities'
 import { PERSONAL_ITEMS } from '../data/items'
 import { KNOWLEDGE_RANKS } from '../data/knowledge'
+import { LIFE_GOALS } from '../data/lifeGoals'
 import { POTENTIAL_RANKS } from '../data/potentialRanks'
 import { RARITIES } from '../data/rarities'
 import { ROLES } from '../data/roles'
@@ -591,6 +598,30 @@ export const PEOPLE = {
     ],
     tab: 'staff',
     related: ['skill', 'desk', 'decisions', 'knowledge'],
+  },
+  lifeGoals: {
+    title: 'Goals in life',
+    needs: 'feature:lifeGoals',
+    short: 'Every trader wants something from life and works towards it. They pick it themselves, and it changes what they do.',
+    more: [
+      'Nobody can be given a goal, but you can stand behind one or ask somebody to leave it. Some goals suit your firm better than others: a trader who hates to lose holds on to losses, and one who dreams of an industry gets to know it.',
+      'Chiefs of extra teams have goals as well. The people in their teams tell only their chief about theirs.',
+      'If somebody saves up for a course and you pay for it, they have what they wanted.',
+    ],
+    sums: [
+      'What they pick depends on their nature, on what they can do and on what happened, such as a colleague who did better lately. It is never twice the same in a row.',
+      `Somebody who reached a goal is proud for ${formatDays(GOAL_PAUSE_DAYS)}: ${percent(GOAL_MOOD.reached)} more morale. Whoever gave up has ${percent(-GOAL_MOOD.failed)} less for as long.`,
+      'The 1st, 3rd, 6th and 10th goal, and so on, each bring a skill point.',
+      `Goals get larger: each one that they reached adds ${percent(GOAL_GROWTH)}, and some of them grow more slowly.`,
+      `You can stand behind ${GOAL_BACKS} people at a time. Their goal pulls ${GOAL_BACKED} times as much, and they have ${percent(GOAL_MOOD.back)} more morale.`,
+      `A goal that you ask them to leave costs ${percent(-GOAL_MOOD.aside)} morale, and is forgotten after ${formatDays(GOAL_FORGET_DAYS)}.`,
+    ],
+    list: {
+      title: 'What people want',
+      entries: () => onlyOn('lifeGoal', LIFE_GOALS).map(({ name, effect, who }) => ({ name: who === 'chief' ? `${name} (chiefs)` : name, text: effect })),
+    },
+    tab: 'staff',
+    related: ['decisions', 'morale', 'assignment', 'teams'],
   },
   knowledge: {
     title: 'Knowledge of an industry',

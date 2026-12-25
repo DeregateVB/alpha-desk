@@ -215,7 +215,7 @@ function fillSeat(state: GameState, team: Team, chief: StaffMember, people: read
   if (!role) return state
   const { state: met, applicants } = meetApplicants(state, team, role)
   const vacancy = { skill: TEAM_LEAST_WORTH, hurdle: 0, isTaken: false }
-  const { rngState, picked, reason } = chooseForJob(met.teams.rngState, vacancy, applicants, getEffectiveness(chief) * MAX_SKILL, getChiefLeanings(chief, team))
+  const { rngState, picked, reason } = chooseForJob(met.teams.rngState, vacancy, applicants, getEffectiveness(chief) * MAX_SKILL, getChiefLeanings(state, chief, team))
   const next = setLuck(met, rngState)
   return picked ? tell(join(next, team, picked), team.id, { kind: 'joined', name: picked.name, reason: say(reason, chief, team) }) : next
 }
@@ -224,7 +224,7 @@ function fillSeat(state: GameState, team: Team, chief: StaffMember, people: read
 function reviewPerson(state: GameState, team: Team, chief: StaffMember, member: StaffMember): GameState {
   const { state: met, applicants } = meetApplicants(state, team, member.role)
   const vacancy = { skill: getPersonWorth(member, member.level), hurdle: TEAM_REPLACE_HURDLE, isTaken: true }
-  const { rngState, picked, reason } = chooseForJob(met.teams.rngState, vacancy, applicants, getEffectiveness(chief) * MAX_SKILL, getChiefLeanings(chief, team))
+  const { rngState, picked, reason } = chooseForJob(met.teams.rngState, vacancy, applicants, getEffectiveness(chief) * MAX_SKILL, getChiefLeanings(state, chief, team))
   const next = setLuck(met, rngState)
   if (!picked) return next
   const event = { kind: 'replaced', name: picked.name, other: member.name, reason: say(reason, chief, team) } as const
@@ -251,7 +251,7 @@ function teach(state: GameState, team: Team, chief: StaffMember, people: readonl
       }),
     ),
   )
-  const { rngState, picked } = decide(state.teams.rngState, options, getEffectiveness(chief) * MAX_SKILL, getChiefLeanings(chief, team))
+  const { rngState, picked } = decide(state.teams.rngState, options, getEffectiveness(chief) * MAX_SKILL, getChiefLeanings(state, chief, team))
   const next = setLuck(state, rngState)
   if (!picked) return next
   const { member, courseId, skill, name } = picked.choice

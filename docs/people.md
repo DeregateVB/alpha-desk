@@ -135,7 +135,24 @@ The HR manager divides their time (`HR_ATTENTION`) between the search for new pe
 - `explain` turns the reason of a decision into words, and says so when it was the idea of the player.
 - To give wishes to someone else, such as a trader or a CEO: put `mind` on the person, pass `getLeanings(character, mind)` to `decide`, let the options say what they lean to, call `followTrust` once per market day, and use `askFor` in an action.
 - To remove wishes, delete `minds.ts`, `src/data/wishes.ts`, `mind` on `KeyPerson`, the action, `MindView` and the scenario, and pass the character alone.
-- Not built yet: goals in life, friends and rivals (more parts of `getLeanings`), rewards and talks (more `TRUST_SOURCES`), and overruling a decision for trust.
+- Not built yet: friends and rivals (more parts of `getLeanings`), rewards and talks (more `TRUST_SOURCES`), and overruling a decision for trust.
+
+## Goals in life
+
+Peter's rule: people have minds of their own. Every trader and every chief of an extra team wants something, works towards it by their own decisions, and the player can watch it happen.
+
+- A goal is one entry in `LIFE_GOALS` (`src/data/lifeGoals.ts`: words, `leanings`, patience) and one in `LIFE_GOAL_KINDS` (`lifeGoalKinds.ts`: who would want it, how it is counted, what they do at once). `lifeGoalStage.ts` picks one with `decide`, follows it once per market day and ends it. It names no single goal, except that a race with a colleague is decided at its end.
+- A goal works only through what is there already: `getDrive` adds its leanings to someone's nature in the desk, `chooseFocus` reads `dream`, chiefs read them in `getChiefLeanings`, `getExtraWork` moves the break, a mentor starts to teach, and somebody who saves pays for a course out of the wage. Nothing gives a bonus for having one.
+- The story of a trade names the goal if it decided the trade (`goalId` on `TradeThought`). It never says so if their nature was stronger.
+- The player can stand behind `GOAL_BACKS` people, or ask somebody to leave a goal, which costs morale (`supportGoal`). Nobody can be given a goal. That is on purpose: the player nudges.
+- Reaching one brings pride for a while, and a skill point at the 1st, 3rd, 6th, 10th and so on (`bringsPoint`). One point each would have doubled the points of a person after 100 hours. Goals grow with each one reached (`GOAL_GROWTH`), so there is always a next one.
+- Only the main team and the chiefs tell theirs in the news (`isManaged`). People of extra teams have goals too, or they would work in another way than the rest.
+- Goals have their own random numbers. In AFK mode the day stands still, so goals wait.
+- The `life-goals` scenario compares people with and without a goal within one world. Goals should make people different, not better. Measured on 2026-12-25 with 5 average traders per goal and 8 games, all are within about 0.6% a year of people without one. A firm after 50 hours is worth the same with and without goals (-$140,000 ± $370,000 of $14.1M). Whoever wants one big trade buys and sells about a third less often, and whoever wants many good ones in a row trades about 15% more and sells sooner. Both were counted with stronger leanings (`hold` 0.6, `bold` 0.8), and only the returns also with weaker ones.
+- A trader reaches about one goal an hour. In 4 firms played for an hour each, 14 were reached and 4 races were lost, which made 7 to 15 pieces of news an hour.
+- With `hold` at 0.6, people whom the player stood behind hardly sold anything any more, so it is 0.45. With `FOCUS_DREAM` at 2, great traders of a rich firm never went to the industry of their dreams. At 5 most do, and the player can ask for the industry or stand behind them for the rest.
+- To remove it, delete `lifeGoals.ts` in `types`, `data`, `engine`, `actions` and `save`, the files `lifeGoalKinds.ts`, `lifeGoalStage.ts`, `lifeGoalView.ts` and `LifeGoal.tsx`, the slice, the scenario and what the compiler then finds.
+- Not built yet: goals for analysts and other jobs (one more word in `who` and one line in `getWho`), goals from what happened to somebody, such as a stock that burned them, a trader who wants to lead a team, friends, and trust in the player as a price for asking too much.
 
 ## Who helped whom
 

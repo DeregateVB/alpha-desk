@@ -32,6 +32,7 @@ import { createScouting } from './scouting'
 import { createDeals } from './deals'
 import { createEngineering } from './engineering'
 import { createMoments } from './moments'
+import { createLifeGoals } from './lifeGoals'
 import { createTeams } from './teams'
 import { createTips } from './tips'
 
@@ -89,6 +90,7 @@ export function createInitialState(seed: number = Date.now()): GameState {
     trade: [],
     bosses: createBosses(),
     teams: createTeams(seed),
+    lifeGoals: createLifeGoals(seed),
     office: { tierId: OFFICE_TIERS[0].id, owned: [], installedIds: [], housekeeping: createHousekeeping(seed), seats: [] },
     rooms: createRooms(seed),
     eyes: {},
