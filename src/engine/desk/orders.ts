@@ -22,6 +22,7 @@ import { getModifiers } from '../modifiers'
 import { getCriticalGain, rollMoment } from '../moments'
 import { getSurprise } from '../moves'
 import { getSelfKnowledge } from '../opinions'
+import { noteSale } from '../secondThoughts'
 import { SIGNALS } from '../signals'
 import { noteCall, noteMoney, notePart } from '../staffReports'
 import {
@@ -211,7 +212,7 @@ export function closePosition(
   const closed = { ...next, desk: { ...next.desk, positions: next.desk.positions.filter((p) => p !== position) } }
   const { state: reviewed, mistake } = reviewTrade(closed, position, total - costBasis, getSelfKnowledge(trader))
   return logTrade(
-    reviewed,
+    noteSale(reviewed, trader.id, assetId),
     trader,
     { assetId, actionType: 'sell', shares, total, reason, profit: total - costBasis, parts, ...(critical > 0 && { critical }), ...(thought && { thought }), ...(mistake && { mistake }), ...getEnding(state, position, gross, costs) },
   )

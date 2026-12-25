@@ -352,6 +352,10 @@ export const eventForces: ForceSource = (state) => {
 export const getPendingEventMove = (state: GameState): ((def: StockDefinition) => number) =>
   readEventMoves(state, (event) => getMoveLeft(event, state.tick))
 
+/** The same for news that has come out since `tick` only. */
+export const getEventMoveSince = (state: GameState, tick: number): ((def: StockDefinition) => number) =>
+  getPendingEventMove({ ...state, events: { ...state.events, active: state.events.active.filter(({ startedTick }) => startedTick > tick) } })
+
 /** All that running events do to a price, also what is over. It is what a headline sounds like. */
 export const getWholeEventMove = (state: GameState): ((def: StockDefinition) => number) => readEventMoves(state, () => 1)
 

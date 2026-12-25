@@ -161,6 +161,8 @@ export interface DeskState {
   /** By trader. Whoever has none starts one on the next day. */
   looks: Readonly<Record<string, DeskLook>>
   positions: DeskPosition[]
+  /** What each trader sold lately, by trader and asset. See `secondThoughts.ts`. */
+  sold: Readonly<Record<string, Readonly<Record<AssetId, { tick: number; price: number }>>>>
   /** Newest first, up to `DESK_LOG_LENGTH`. */
   trades: DeskTrade[]
 }

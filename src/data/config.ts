@@ -237,6 +237,14 @@ export const LOOK_DAYS = lasts('short', 0.6)
 export const FIRST_LOOK_SHARE = 0.3
 /** A look takes up to this much longer or shorter, by chance. */
 export const LOOK_SPREAD = 0.4
+/** For how long after a trade somebody has second thoughts about the opposite one. */
+export const SECOND_THOUGHT_DAYS = lasts('short', 2)
+/** How much more a sale has to promise right after the purchase, as a share of the price. */
+export const DOUBT_TO_SELL = 0.08
+/** The same for buying back what they have just sold, which looks more like a mistake. */
+export const DOUBT_TO_BUY = 0.3
+/** A move of this size since then is news, and nobody doubts any more. */
+export const NEWS_MOVE = 0.05
 /** Who finds nothing worth the money searches again after this. */
 export const LOOK_AGAIN_DAYS = lasts('short', 0.3)
 /** How often traders check for news that cannot wait, and how large the move has to be. */
