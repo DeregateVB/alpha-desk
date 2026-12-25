@@ -42,6 +42,7 @@ import { updateStaffReports } from './staffReports'
 import { judgeOrders } from './ruleResults'
 import { runRegions } from './regionStage'
 import { repayRescue } from './rescue'
+import { runRooms } from './roomStage'
 import { planResearch } from './research'
 import { runSeating } from './seatingStage'
 import { runStartup } from './startupStage'
@@ -108,6 +109,8 @@ const STAGES: readonly TickStage[] = [
   partOf('clientManagers', planClientTime),
   // Also on without the feature, so that nobody keeps old support.
   supportPeople,
+  // For the same reason.
+  runRooms,
   processStaff,
   partOf('courses', runCourses),
   partOf('items', awardItems),

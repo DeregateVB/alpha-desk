@@ -43,6 +43,7 @@ import { logistics } from './logistics'
 import { skillLines } from './skillLines'
 import { knowledge } from './knowledge'
 import { levels } from './levels'
+import { marketShare } from './marketShare'
 import { longGame } from './longGame'
 import { minesScenario } from './mines'
 import { moneyHandled } from './moneyHandled'
@@ -153,5 +154,6 @@ export const SCENARIOS: readonly Scenario[] = [
   afk,
   unattended,
   longGame,
+  marketShare,
   without,
 ]

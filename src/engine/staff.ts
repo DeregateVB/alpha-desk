@@ -108,7 +108,7 @@ function recordProgress(state: GameState, before: readonly StaffMember[]): GameS
 /** XP per second at work. `lesson` is what teachers and neighbours do for it. */
 export function getXpRate(member: StaffMember, mods: GameModifiers, lesson = 1): number {
   const { xpModifier } = ROLES[member.role]
-  return STAFF_XP_PER_SECOND * (xpModifier ? mods[xpModifier] : 1) * getPersonModifiers(member).xpMult * lesson
+  return STAFF_XP_PER_SECOND * (xpModifier ? mods[xpModifier] : 1) * getPersonModifiers(member).xpMult * (member.room?.xp ?? 1) * lesson
 }
 
 function stepXp(member: StaffMember, dt: number, mods: GameModifiers, lesson: number): StaffMember {
@@ -143,6 +143,7 @@ export const getBurnoutRate = (member: StaffMember, mods: GameModifiers): number
   mods.burnoutRateMult *
   getPersonModifiers(member).burnoutRateMult *
   (member.support?.tiring ?? 1) *
+  (member.room?.tiring ?? 1) *
   getStudyTiring(member.study)
 
 function stepBurnout(state: GameState, member: StaffMember, dt: number, mods: GameModifiers, rules: BreakRules): StaffMember {

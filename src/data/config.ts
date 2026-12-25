@@ -384,6 +384,32 @@ export const SEAT_LEVELS = 15
 export const SEAT_LESSON_VALUE = 0.1
 export const SEAT_SCALE = 0.2
 
+/**
+ * The most that a trader invests who may take more than they handle well, as a multiple of it. It only
+ * matters to rich firms: without it, one with $1T held every share of some companies.
+ */
+export const STRETCH_MOST = 5
+
+/** Traders and rules buy no more of a company once the accounts of the game hold this part of its tradable shares. */
+export const MOST_OF_FLOAT = 0.25
+
+// Rooms of large buildings. See `rooms.ts`.
+/** One person thinks about their desk every so many days. */
+export const ROOM_REVIEW_DAYS = lasts('moment')
+/** After this many days in a room, half of what it brings is there. */
+export const ROOM_SETTLE_DAYS = lasts('short', 1.5)
+/** How much worse somebody who needs quiet gets per point of noise. */
+export const ROOM_NOISE_LOSS = 0.06
+/** How much more an analyst helps traders in the same room or next door. Some rooms add to it. */
+export const ROOM_TIPS = 0.2
+/** What rest and learning are worth next to better work today, when people pick a room. */
+export const ROOM_REST_WORTH = 0.35
+export const ROOM_XP_WORTH = 0.5
+/** What somebody would lose by leaving a room that they are used to. */
+export const ROOM_MOVE_WORTH = 0.04
+/** How hard it is to judge a room. */
+export const ROOM_SCALE = 0.1
+
 // Automation.
 /** Ticks between two checks of the rules at normal automation speed. */
 export const AUTOMATION_CHECK_INTERVAL_TICKS = 2 * TICKS_PER_DAY

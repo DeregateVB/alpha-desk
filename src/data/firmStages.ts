@@ -44,6 +44,8 @@ export const FIRM_MILESTONES: readonly FirmMilestone[] = [
   { id: 'worth-30m', name: 'One of the large ones', goal: { id: 'worth', amount: 30_000_000 }, reputation: 9 },
   { id: 'worth-100m', name: 'A house name', goal: { id: 'worth', amount: 100_000_000 }, reputation: 10 },
   { id: 'worth-1b', name: 'First billion', goal: { id: 'worth', amount: 1_000_000_000 }, reputation: 12 },
+  { id: 'worth-10b', name: 'Rich enough for a tower or two', goal: { id: 'worth', amount: 10_000_000_000 }, reputation: 8 },
+  { id: 'worth-100b', name: 'Richer than some countries', goal: { id: 'worth', amount: 100_000_000_000 }, reputation: 8 },
 
   { id: 'team-1', name: 'Not alone any more', goal: { id: 'team', amount: 1 }, reputation: 1 },
   { id: 'team-4', name: 'A full table at lunch', goal: { id: 'team', amount: 4 }, reputation: 2 },
@@ -53,6 +55,8 @@ export const FIRM_MILESTONES: readonly FirmMilestone[] = [
   { id: 'office-2', name: 'Out of the spare room', goal: { id: 'office', amount: 2 }, reputation: 1 },
   { id: 'office-3', name: 'A good address', goal: { id: 'office', amount: 3 }, reputation: 2 },
   { id: 'office-4', name: 'A trading floor', goal: { id: 'office', amount: 4 }, reputation: 3 },
+  { id: 'office-5', name: 'Your name in the skyline', goal: { id: 'office', amount: 5 }, reputation: 5 },
+  { id: 'office-6', name: 'The centre of the world', goal: { id: 'office', amount: 6 }, reputation: 7 },
 
   { id: 'clients-1', name: 'First happy client', goal: { id: 'clientsServed', amount: 1 }, reputation: 1 },
   { id: 'clients-5', name: 'Word gets around', goal: { id: 'clientsServed', amount: 5 }, reputation: 2 },

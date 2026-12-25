@@ -29,6 +29,7 @@ import { toAccountId } from './accounts'
 import { fitsTree, hydratePerks, hydratePotential, readPlan } from './people'
 import { complete, isRecord, toNumber, toRecord, toShare } from './raw'
 import type { RawRecord } from './raw'
+import { readRoomEffect } from './rooms'
 
 /** The people in the office, and what is known about them. */
 
@@ -153,6 +154,7 @@ export function hydrateStaff(raw: unknown, accounts: Accounts, market: Market): 
       burnedOut: saved.burnedOut === true,
       onBreak: saved.onBreak === true || undefined,
       support: readSupport(saved.support),
+      room: readRoomEffect(saved.room),
       assignment: isValidAssignment(saved.assignment, market) ? saved.assignment : fresh.assignment,
       mandate: hydrateMandate(saved.mandate, fresh.mandate.budgetShare),
       record: {

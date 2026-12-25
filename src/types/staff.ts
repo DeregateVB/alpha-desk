@@ -2,6 +2,7 @@ import type { AccountId } from './account'
 import type { VisitTaskId } from './factory'
 import type { AssetId } from './market'
 import type { FeatId, Perk, SkillPlan } from './perks'
+import type { RoomEffect } from './rooms'
 
 /** The people in the office, and what is known about them. */
 
@@ -244,6 +245,8 @@ export interface StaffMember {
   onBreak?: boolean
   /** What the office manager does for them now. */
   support?: StaffSupport
+  /** What the room does in which they sit. Only in a building with rooms. */
+  room?: RoomEffect
   assignment: StaffAssignment
   mandate: StaffMandate
   record: StaffRecord

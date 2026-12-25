@@ -291,6 +291,7 @@ export const TRADING = {
       'Your share × (free cash + what they have invested already).',
       'They stop at the money they handle well, unless you let them invest more anyway.',
       'Free cash is your cash without the reserve.',
+      'Nobody buys more of a company once 25% of its tradable shares are yours.',
     ],
     tab: 'staff',
     related: ['handles', 'reserve', 'desk'],

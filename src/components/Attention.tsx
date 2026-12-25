@@ -91,6 +91,16 @@ export function SupportedBy({ supported: { manager, effect } }: { supported: Sup
   )
 }
 
+/** One line for anybody with a desk in a room of a large building. */
+export function SitsIn({ room, changes }: { room: string; changes: readonly string[] }) {
+  return (
+    <p className="text-xs">
+      <Term id="rooms">Sits in</Term> {room}
+      {changes.length > 0 && <span className="text-muted">: {changes.join(', ')}.</span>}
+    </p>
+  )
+}
+
 /** One line for anybody whom the HR manager has time for. */
 export function CaredBy({ cared: { manager, lesson } }: { cared: CaredByView }) {
   return (

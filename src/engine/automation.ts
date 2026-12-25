@@ -29,7 +29,7 @@ import { getFreeHolding } from './positions'
 import { getInvestable } from './reserve'
 import { forbid } from './riskOffice'
 import { watchOrder } from './ruleResults'
-import { getAvailableShares, getFloat } from './supply'
+import { getFloat, getSharesWithinReach } from './supply'
 import { getSharesFor, quoteBuy, quoteSell } from './trading'
 
 /**
@@ -231,7 +231,7 @@ function sizeBuy(
   mods: GameModifiers,
 ): number | string {
   const float = getFloat(def)
-  const available = getAvailableShares(state, def)
+  const available = getSharesWithinReach(state, def)
   const room = getHouseRoom(state, account)
   if (room < MIN_RULE_ORDER) {
     const limit = Math.round(getHouseLimit(state, account.id)).toLocaleString('en-US')
@@ -243,7 +243,7 @@ function sizeBuy(
       ? `Not enough cash outside the reserve for ${def.ticker}`
       : `Not enough cash for ${def.ticker}`
   if (rule.sizingMode === 'shares') {
-    if (rule.size > available) return `Too few ${def.ticker} left to buy`
+    if (rule.size > available) return `Too few ${def.ticker} left to buy. Rules stop at 25% of a company`
     const { total } = quoteBuy(price, rule.size, mods, float)
     if (total > room) return `Rules may only buy for $${Math.floor(room).toLocaleString('en-US')} more`
     return total <= cash ? rule.size : tooLittle(total)

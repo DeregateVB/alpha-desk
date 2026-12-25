@@ -17,7 +17,7 @@ import { getFreeHolding } from '../positions'
 import { getInvestable } from '../reserve'
 import { getRoomReader, isStopped } from '../riskOffice'
 import { covers } from '../staffMember'
-import { getAvailableShares, getFloat } from '../supply'
+import { getFloat, getSharesWithinReach } from '../supply'
 import { getRoundTripCosts, getSharesFor, quoteSell } from '../trading'
 import { getWatchlist } from '../watchlist'
 import type { OrderPlan, OrderSource, TraderView } from './trader'
@@ -61,7 +61,7 @@ const findPurchases: OrderSource = (view) => {
     const allowed = Math.min(wanted, free, getRoom(def))
     if (allowed < MIN_DESK_ORDER) return []
     const shares = Math.floor(
-      Math.min(getAvailableShares(state, def), getSharesFor(price, allowed, mods, getFloat(def))),
+      Math.min(getSharesWithinReach(state, def), getSharesFor(price, allowed, mods, getFloat(def))),
     )
     if (!Number.isFinite(shares) || shares < 1) return []
     const amount = shares * price

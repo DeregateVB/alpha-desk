@@ -26,7 +26,7 @@ export type WorldId = (typeof WORLDS)[number]['id']
  * What makes a tab or subtab appear, so that a new player only sees what they can use.
  * `REVEALS` in `engine/worlds.ts` says when.
  */
-export type RevealId = 'factory' | 'firstTrade' | 'scout' | 'clients' | 'deals' | 'firstOffice' | 'seating'
+export type RevealId = 'factory' | 'firstTrade' | 'scout' | 'clients' | 'deals' | 'firstOffice' | 'seating' | 'rooms'
 
 export interface TabDefinition {
   id: string
@@ -110,6 +110,7 @@ export const TABS = [
     worlds: FIRM,
     pages: [
       { id: 'office', label: 'Office' },
+      { id: 'rooms', label: 'Rooms', feature: 'rooms', from: 'rooms' },
       { id: 'gear', label: 'Gear' },
       { id: 'seats', label: 'Who sits together', feature: 'seating', from: 'seating' },
       { id: 'costs', label: 'Costs & bonuses' },

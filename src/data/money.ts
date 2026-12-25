@@ -13,20 +13,25 @@ import { lasts, PACE_RANGE, PACE, type PaceStep } from './pace'
 /** What a player earns per minute at the very start. Every goal in the game follows this number. */
 export const FIRST_INCOME = 250
 
-export type MoneyStage = 'first' | 'small' | 'large' | 'giant'
+export type MoneyStage = 'first' | 'small' | 'large' | 'giant' | 'colossal'
 
 interface Stage {
-  /** Income per minute, compared with the start. Each stage is ten times the one before. */
+  /** Income per minute, compared with the start. */
   times: number
   /** What belongs here. */
   for: string
 }
 
+/**
+ * Up to `giant` each stage is ten times the one before. After that the numbers may jump: Peter's
+ * rule is that it is an idle game, and nobody is done at a billion.
+ */
 export const MONEY_STAGES: Readonly<Record<MoneyStage, Stage>> = {
   first: { times: 1, for: 'The first hours: every purchase is a decision.' },
   small: { times: 10, for: 'A few people who work for you, and a good address.' },
   large: { times: 100, for: 'A house that everyone in town knows.' },
   giant: { times: 1_000, for: 'One of the largest there are.' },
+  colossal: { times: 100_000, for: 'Larger than any real one.' },
 }
 
 /** Prices start with one of these, so that they are easy to remember and to compare. */
