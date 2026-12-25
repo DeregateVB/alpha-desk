@@ -34,6 +34,7 @@ import { hydrateFocus, hydrateInsight, hydrateKnowledge, hydrateRecruits, hydrat
 import { hydrateStartup } from './save/startup'
 import { hydrateLifeGoals } from './save/lifeGoals'
 import { hydrateTeams, returnFromTeams } from './save/teams'
+import { hydrateRivals } from './save/rivals'
 import { saveStorage } from './saveStorage'
 import { getBreakError } from './staffMember'
 import { createInitialState, SAVE_VERSION } from './state'
@@ -96,6 +97,7 @@ function hydrate(save: RawRecord): GameState {
     trade: hydrateTrade(save.trade, companies),
     bosses: hydrateBosses(save.bosses),
     teams: hydrateTeams(save.teams, tick, defaults.teams, accounts),
+    rivals: hydrateRivals(save, tick, toNumber(save.seed, toNumber(save.rngState, defaults.seed)) >>> 0, hydrate, (raw) => hydrateStaff(raw, accounts, market)),
     lifeGoals: hydrateLifeGoals(save.lifeGoals, tick, defaults.lifeGoals, staff),
     risk: hydrateRisk(save.risk, accounts, staff, market),
     office: hydrateOffice(save.office, defaults.office),

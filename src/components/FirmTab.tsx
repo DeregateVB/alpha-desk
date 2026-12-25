@@ -28,6 +28,7 @@ import { FundPage } from './FundPage'
 import { ListDetail } from './ListDetail'
 import { Meter } from './Meter'
 import { OpenTrades } from './OpenTrades'
+import { RivalsPage } from './RivalsPage'
 import { Row } from './Row'
 import type { Navigation } from './screens'
 import { Section } from './Section'
@@ -65,6 +66,7 @@ export function FirmTab({ snapshot, navigation }: FirmTabProps) {
         },
         deals: () => <DealsPage state={state} />,
         fund: () => <FundPage state={state} />,
+        rivals: () => <RivalsPage state={state} />,
       }}
     />
   )

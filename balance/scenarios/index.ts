@@ -37,6 +37,7 @@ import { ruleTuning } from './ruleTuning'
 import { analysts } from './analysts'
 import { deskLeader } from './deskLeader'
 import { extraTeam } from './extraTeam'
+import { rivalFirm } from './rivalFirm'
 import { lifeGoals } from './lifeGoals'
 import { hrManager } from './hrManager'
 import { hrTime } from './hrTime'
@@ -105,6 +106,7 @@ export const SCENARIOS: readonly Scenario[] = [
   hrTime,
   deskLeader,
   extraTeam,
+  rivalFirm,
   lifeGoals,
   analysts,
   riskSeat,

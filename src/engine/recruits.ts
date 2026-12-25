@@ -20,14 +20,16 @@ import {
 } from '../data/recruits'
 import { ROLES } from '../data/roles'
 import { ARCHETYPES_BY_ID } from '../data/staff'
-import type { GameState, Recruit, RecruitsState, StaffCandidate, StaffRole, StaffSkills } from '../types/game'
-import { getMainStaff } from './accounts'
+import type { AccountId, GameState, Recruit, RecruitsState, StaffCandidate, StaffRole, StaffSkills } from '../types/game'
+import { FIRM_ID, getMainStaff } from './accounts'
 import { getApplicants } from './applicants'
 import { decide, type Option } from './decision'
 import { record } from './journal'
 import { nextUniform } from './rng'
+import { getHunterAsCandidate, getHunters, removeHunter } from './rivals'
 import { noteInvited } from './staffReports'
-import { getEffectiveness } from './staffMember'
+import { getFirstPlan } from './skillTree'
+import { createStaffMember, getEffectiveness } from './staffMember'
 import { isFeatureOn, isOn } from './switches'
 import { getSearch, type Search } from './hrTime'
 import { drawTraits, findStarTrait, getKnownTraits, getTraitPriceMult, getTraitStayMult, getTraitsWorth } from './traits'
@@ -198,9 +200,14 @@ export interface JobSeeker {
 
 /** Everyone who can be hired now. The only list the actions and the UI read. */
 export function getJobSeekers(state: GameState): JobSeeker[] {
+  const hunters = getHunters(state)
+  // Somebody with a past keeps what they have learned, so their entry replaces the usual one.
+  const elsewhere = [...hunters.map(({ member }) => member), ...state.rivals.list.flatMap(({ firm }) => firm.staff)]
+  const gone = new Set((isFeatureOn('rivals') ? elsewhere : []).map(({ id }) => id))
   const hired = new Set(state.staff.map(({ id }) => id))
   return [
-    ...getApplicants(state).map((person) => ({ person, leavesTick: null })),
+    ...hunters.map((hunter) => ({ person: getHunterAsCandidate(hunter), leavesTick: hunter.untilTick })),
+    ...getApplicants(state).filter(({ id }) => !gone.has(id)).map((person) => ({ person, leavesTick: null })),
     ...(isFeatureOn('recruits') ? state.recruits.pool : []),
   ].filter(({ person }) => !hired.has(person.id) && isOn('role', person.role) && isNeeded(person, state.staff))
 }
@@ -214,4 +221,14 @@ export function removeRecruit(state: GameState, id: string): GameState {
     state.tick + Math.round(getSearch(state).arrivalDays * TICKS_PER_DAY),
   )
   return { ...state, recruits: { ...state.recruits, pool, nextArrivalTick } }
+}
+
+/** Somebody who looks for a job starts to work. Whoever had one before keeps what they have learned. The caller pays. */
+export function startWork(state: GameState, candidate: StaffCandidate, accountId: AccountId = FIRM_ID): GameState {
+  const former = getHunters(state).find(({ member }) => member.id === candidate.id)?.member
+  const member = {
+    ...(former ? { ...former, accountId } : createStaffMember(candidate, accountId)),
+    skillPlan: getFirstPlan(state, candidate.role),
+  }
+  return removeHunter(removeRecruit({ ...state, staff: [...state.staff, member] }, candidate.id), candidate.id)
 }

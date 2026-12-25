@@ -19,6 +19,7 @@ import type { FocusState, InsightState, KnowledgeState, RecruitsState, StaffMemb
 import type { StartupState } from './startup'
 import type { LifeGoalsState } from './lifeGoals'
 import type { TeamsState } from './teams'
+import type { RivalsState } from './rivals'
 
 /** The whole game, as it is saved, and what belongs to no part of it alone. */
 
@@ -48,6 +49,8 @@ export interface GameState {
   recruits: RecruitsState
   /** Extra teams that their chiefs run alone. Their people are in `staff`, with the account of the team. */
   teams: TeamsState
+  /** Other trading firms, and people who look for a new job. */
+  rivals: RivalsState
   /** What traders and chiefs want from life. */
   lifeGoals: LifeGoalsState
   /** The plan that new people of a role start with. */

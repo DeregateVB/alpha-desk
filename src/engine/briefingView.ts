@@ -173,6 +173,10 @@ const HIGHLIGHT_KINDS: readonly {
         ? { text: withTarget(state, entry), tone: getReportTone(entry.subjectId) }
         : null,
   },
+  { kind: 'rivalHired', world: 'firm', read: ({ label }) => ({ text: label, tone: 'mixed' }) },
+  { kind: 'rivalStar', world: 'firm', read: ({ label }) => ({ text: label, tone: 'mixed' }) },
+  { kind: 'rivalClosed', world: 'firm', read: ({ label }) => ({ text: label, tone: 'mixed' }) },
+  { kind: 'rivalOpened', world: 'firm', read: ({ label }) => ({ text: label, tone: 'mixed' }) },
   { kind: 'goalReached', world: 'firm', read: ({ label }) => ({ text: `A goal in life reached. ${label}`, tone: 'up' }) },
   { kind: 'goalMissed', world: 'firm', read: ({ label }) => ({ text: `Gave up a goal. ${label}`, tone: 'down' }) },
   { kind: 'courseDone', world: 'firm', read: ({ label }) => ({ text: `Course finished. ${label}`, tone: 'up' }) },

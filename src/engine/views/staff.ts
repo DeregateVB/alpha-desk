@@ -33,6 +33,7 @@ import { getMomentChance, MOMENT_IDS } from '../moments'
 import { countSeatedStaff, getStaffSlots } from '../office'
 import { getSalary } from '../person'
 import { getJobSeekers } from '../recruits'
+import { getHunters } from '../rivals'
 import { canLearn, getResetCost } from '../skillTree'
 import { getBreakAt, getEffectiveness, isWorking } from '../staffMember'
 import type { ReportView } from '../staffReportView'
@@ -65,6 +66,8 @@ export interface CandidateView {
   traits: TraitsView
   /** Null for someone without a limit of their own. */
   potential: PotentialView | null
+  /** What the player should know about somebody who had a job before. Null for everyone else. */
+  past: string | null
   /** Market days until they take another job. Null if they never do. */
   leavesInDays: number | null
   hireCost: number
@@ -262,6 +265,12 @@ export function getFirstHireView(state: GameState): FirstHireView | null {
   }
 }
 
+function getPast(state: GameState, id: string): string | null {
+  const hunter = getHunters(state).find(({ member }) => member.id === id)
+  if (!hunter) return null
+  return `Level ${hunter.member.level}, ${hunter.tie === 'worked' ? 'worked for you' : 'worked next door'}`
+}
+
 function getCandidateView(
   state: GameState,
   candidate: StaffCandidate,
@@ -282,6 +291,7 @@ function getCandidateView(
     skills: getSkillViews(candidate),
     traits: getTraitsView(state, candidate),
     potential: getPotentialView(state, candidate.id, candidate),
+    past: getPast(state, candidate.id),
     hireCost: candidate.hireCost,
     salaryPerMinute: getSalary({ ...candidate, perks: [] }),
     canHire: blockedReason === null,
