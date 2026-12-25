@@ -39,6 +39,7 @@ import { getProofView, type ProofView } from './proof'
 import { getNature, getPersonModifiers, getSalary } from './person'
 import { getSelfKnowledge } from './opinions'
 import { getAssetLimit, getStopDays } from './riskOffice'
+import { getSupport } from './officeTime'
 import { getCareLesson, getPicks } from './hrTime'
 import { getCheckedShare, getWatchLesson, getWatchReviewDays } from './watching'
 import { getScoutSkill } from './scouting'
@@ -424,6 +425,43 @@ const STATS: readonly Stat[] = [
     has: does('meetPeople'),
     read: (scene) => getTalkDays(getSkillAtWork(scene), getPersonModifiers(scene.person).insightMult),
     says: () => 'One talk tells as much about a person as working with them for this long.',
+  },
+  {
+    id: 'supportOutput',
+    label: 'Better work from one part of their time',
+    group: 'work',
+    unit: 'share',
+    has: does('runOffice'),
+    read: ({ person }) => getSupport(person, 1).output - 1,
+    says: () => 'How much better somebody works with it. The setting decides how much of it is rest.',
+  },
+  {
+    id: 'supportRest',
+    label: 'Less tired from one part of their time',
+    group: 'work',
+    unit: 'change',
+    has: does('runOffice'),
+    read: ({ person }) => 1 - getSupport(person, 1).tiring,
+    says: (value) => (value < 0 ? 'Below zero, because people who are pushed tire faster.' : 'How much more slowly somebody tires with it.'),
+  },
+  {
+    id: 'breaks',
+    label: 'Recovery on breaks',
+    group: 'firm',
+    unit: 'times',
+    has: does('runOffice'),
+    read: ({ person }) => getPersonModifiers(person).breakMult,
+    says: () => 'Faster means that everyone in the office is back sooner.',
+  },
+  {
+    id: 'rent',
+    label: 'Rent of the office',
+    group: 'firm',
+    unit: 'times',
+    isLessBetter: true,
+    has: does('runOffice'),
+    read: ({ person }) => getPersonModifiers(person).rentMult,
+    says: () => 'Next to what is in the contract.',
   },
   {
     id: 'met',

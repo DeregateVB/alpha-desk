@@ -128,6 +128,18 @@ What only an office manager can do (`seatPeople`). Everything is in `seating.ts`
 - To remove it, delete both files, the slice, the stage, the task, the feature, the topic, the scenario, the section in the Office tab, and the two factors in `desk.ts` and `staff.ts`.
 - Not built yet: the player asking for a pair (a leaning in `decide`), neighbours who like or dislike each other, and pairs of other jobs (`getMatch`).
 
+## Time of the office manager
+
+Before, they only saw to the cleaners and the seats, which hardly paid for their seat. Now they also divide their time (`OFFICE_ATTENTION`) between people.
+
+- Whoever gets some works better (`OFFICE_OUTPUT`) or tires more slowly (`OFFICE_REST`), by the leaning `output` of the manager. All the way to output also makes people tired (`OFFICE_PUSH`). `getSupport` is the only place for it.
+- The result is written on the person as `support`, once per market day, because `getOutput` only gets the person. Then everything sees it, from trades to stats. The stage also runs with the feature off, so that old support goes away.
+- `getBreakRules` says how breaks work for everybody: `breakMult` for the recovery, and `wallPlanner`, with which nobody leaves while a colleague of the same job is away, up to `PLANNED_BREAK_END`.
+- `getRent` changes the rent: `rentMult`, and `bunchOfKeys` for each empty seat (`KEYS_RENT`). It never goes below 0, so the office earns no money.
+- To remove it, delete the three files, the stage, `support` on `StaffMember`, `rules` in `staff.ts`, `getRent` in `upkeep.ts`, the three modifiers, the topic and the scenario.
+- Measured (`npm run balance -- office-time`, 1 year, skill 60, level 20, six traders in the largest office). Work done by the traders, next to what fresh and happy ones would do: 86.2% without anybody, 90.4% as usual, 88.8% for "rest", 91.4% for "output", 95.1% for a conductor and 92.9% for a host, whose people are also the happiest (morale 89% instead of 80%). A penny-pincher halves the costs of a half-empty office ($207 instead of $435 a minute). In money, luck is larger than the differences in work. "Rest" alone is the weaker end of the slider for trading.
+- Not built yet: the player asking for one person, and a manager who sees who will be tired next.
+
 ## Office and equipment
 
 - `upgradeOffice` moves up one tier at a time. `downgradeOffice` moves down one and returns `OFFICE_REFUND_SHARE` of the price of the office left. Too many people block the move, or a full team could work without rent. Gear without a slot goes to storage.

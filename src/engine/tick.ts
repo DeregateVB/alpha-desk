@@ -33,6 +33,7 @@ import { getModifiers } from './modifiers'
 import { updateProductMarkets } from './productMarkets'
 import { updateQuality } from './qualityMarket'
 import { updateRecruits } from './recruits'
+import { supportPeople } from './officeTimeStage'
 import { planHrTime } from './hrTimeStage'
 import { updateInsight } from './insight'
 import { updateStaffReports } from './staffReports'
@@ -98,6 +99,8 @@ const STAGES: readonly TickStage[] = [
   partOf('analystTime', giveAdvice),
   partOf('riskAttention', watchTraders),
   partOf('hrTime', planHrTime),
+  // Also on without the feature, so that nobody keeps old support.
+  supportPeople,
   processStaff,
   partOf('courses', runCourses),
   partOf('items', awardItems),

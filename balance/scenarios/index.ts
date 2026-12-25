@@ -46,6 +46,7 @@ import { minesScenario } from './mines'
 import { moneyHandled } from './moneyHandled'
 import { newsTips } from './newsTips'
 import { officeTiers } from './offices'
+import { officeTime } from './officeTime'
 import { officeTrees } from './officeTrees'
 import { officeManager, riskSeat } from './officeSeats'
 import { pace } from './pace'
@@ -84,6 +85,7 @@ export const SCENARIOS: readonly Scenario[] = [
   companyEventChoices,
   officeTiers,
   officeTrees,
+  officeTime,
   riskOfficer,
   riskAttention,
   gearKinds,

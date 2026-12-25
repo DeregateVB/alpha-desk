@@ -1,6 +1,7 @@
 import { setJobSetting } from '../engine/actions'
 import type { AdvisedByView } from '../engine/adviceView'
 import type { AttentionView, BackedByView, SettingView } from '../engine/backingView'
+import type { SupportedByView } from '../engine/officeTimeView'
 import type { CaredByView } from '../engine/hrTimeView'
 import type { WatchedByView } from '../engine/watchingView'
 import { gameStore } from '../engine/store'
@@ -42,13 +43,14 @@ export function JobSetting({ staffId, setting }: { staffId: string; setting: Set
 const WORDS = {
   backing: { title: 'Backs these traders', away: 'Until they are back, all traders share the money alike.' },
   advice: { title: 'Their time goes to', away: 'Until they are back, nobody gets their help.' },
+  officeTime: { title: 'Looks after', away: 'Until they are back, nobody gets their help.' },
   hrTime: { title: 'Their time goes to', away: 'Until they are back, nobody gets their help and new people come by chance.' },
   watching: { title: 'Checks the orders of', away: 'Until they are back, nobody checks any orders.' },
 } as const
 
 /** Who gets how much of somebody's attention. */
 export function AttentionList({ view: { termId, attention, free, isAway: isGone, traders } }: { view: AttentionView }) {
-  if (traders.length === 0) return <p className="text-xs text-muted">Has no traders to look after yet.</p>
+  if (traders.length === 0) return <p className="text-xs text-muted">Has nobody to look after yet.</p>
   const { title, away } = WORDS[termId]
   return (
     <div className="text-xs">
@@ -74,6 +76,16 @@ export function AttentionList({ view: { termId, attention, free, isAway: isGone,
         ))}
       </ul>
     </div>
+  )
+}
+
+/** One line for anybody whom the office manager looks after. */
+export function SupportedBy({ supported: { manager, effect } }: { supported: SupportedByView }) {
+  return (
+    <p className="text-xs">
+      <Term id="officeTime">Kept going by</Term> {manager}
+      <span className="text-muted">: {effect}.</span>
+    </p>
   )
 }
 

@@ -320,6 +320,17 @@ export const RISK_STOP_DAYS = lasts('medium', 0.5)
 /** Days between two looks at the open trades. Closing trades all the time costs more than it saves. */
 export const RISK_REVIEW_DAYS = lasts('short')
 // Whom the risk officer watches. See `watching.ts`.
+/** How long until an office manager thinks again about whom they look after. */
+export const OFFICE_REVIEW_DAYS = lasts('short', 0.6)
+/** What all the time of a perfect office manager does for one person: better work, slower to tire, or faster if pushed. */
+export const OFFICE_OUTPUT = 0.12
+export const OFFICE_REST = 0.8
+export const OFFICE_PUSH = 0.3
+/** From this burnout on nobody waits any longer for a colleague to come back. */
+export const PLANNED_BREAK_END = 0.7
+/** What somebody pays a minute for an empty desk. */
+export const KEYS_RENT = 8
+
 /** How long until they think again about whom they watch. */
 export const WATCH_REVIEW_DAYS = lasts('short', 0.6)
 /** Parts of the attention with which half of somebody's orders are checked. */
