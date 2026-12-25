@@ -21,6 +21,7 @@ import { updateGoods } from './goodsMarket'
 import { chooseFocus } from './focus'
 import { updateKnowledge } from './knowledge'
 import { runGroupVisits } from './groupVisitStage'
+import { shopForGear } from './gearShopping'
 import { runHousekeeping } from './housekeeping'
 import { updateBrands } from './brandStage'
 import { publishReports } from './investors'
@@ -108,6 +109,7 @@ const STAGES: readonly TickStage[] = [
   updateMarket,
   processDividends,
   partOf('cleanliness', runHousekeeping),
+  partOf('gearShopping', shopForGear),
   partOf('seating', runSeating),
   partOf('ownFocus', chooseFocus),
   partOf('fieldKnowledge', updateKnowledge),

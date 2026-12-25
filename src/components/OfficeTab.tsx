@@ -16,6 +16,7 @@ import { EquipmentCard } from './EquipmentCard'
 import { Explain } from './Explain'
 import { Fact } from './Fact'
 import { formatBonus, formatMinuteRate, formatMoney, formatPercent, PER } from './format'
+import { GearShopping } from './GearShopping'
 import { hint } from './hints'
 import { Meter } from './Meter'
 import { EyesPage } from './EyesPage'
@@ -104,6 +105,7 @@ function Gear({ view }: { view: OfficeTabView }) {
       <Explain id="gear">
         Only installed <Term id="gear">gear</Term> gives bonuses and costs upkeep. Gear in storage is free to keep.
       </Explain>
+      {view.shopping && <GearShopping view={view.shopping} />}
       <TabStrip
         label="Gear"
         look="part"
