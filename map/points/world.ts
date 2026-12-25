@@ -18,7 +18,7 @@ export const WORLD_POINTS: readonly MapPoint[] = [
   { no: '4.1.10', name: 'ETFs for every industry', is: 'game', wish: true, text: 'One for each industry, and for the whole market, large companies, small ones and dividends. They hold what is there, also your own company once it has a stock.' },
   { no: '4.1.11', name: 'Funds that move prices', is: 'idea', text: 'Today nobody notices when a fund buys a stock. Getting into a large fund could lift its price for a while.' },
   { no: '4.1.12', name: 'The number of stocks stays about the same', is: 'game', wish: true, text: 'When a company goes under, a young one from the same industry takes its place some minutes later, and can become just as large.' },
-  { no: '4.1.13', name: 'Backstories of new companies', is: 'building', wish: true, text: 'Where a new company comes from, out of what really happened in the world.' },
+  { no: '4.1.13', topic: 'origins', is: 'game', wish: true, feature: 'origins' },
   { no: '4.1.14', name: 'Warning signs before a company fails', is: 'planned', wish: true, text: 'Losses and shrinking sales show early, so that a good trader gets out in time.' },
 
   {

@@ -19,6 +19,7 @@ import { Section } from './Section'
 import { Sparkline } from './Sparkline'
 import { Sprite } from './Sprite'
 import { TabStrip } from './TabStrip'
+import { Story } from './Story'
 import { Term } from './Term'
 
 interface SectionProps {
@@ -68,6 +69,11 @@ export function CompanyPageView({ page, onOpen }: SectionProps) {
           </div>
         )}
       </header>
+      {page.story && (
+        <div className="mb-4 max-w-2xl text-sm">
+          <Story story={page.story} />
+        </div>
+      )}
       <TabStrip label={entry.name} look="part" tabs={SECTIONS} open={open} onOpen={setSectionId} />
       <div className="pt-4">
         <Content page={page} onOpen={onOpen} />

@@ -8,6 +8,7 @@ import {
 import { JUDGMENT_ERROR } from '../data/skillCurves'
 import type { CompanyState, GameState } from '../types/game'
 import { getResults } from './company'
+import { viewStory, type CompanyPage } from './companyPage'
 import { readCurve } from './decision'
 import { getGoodName, getMainGood } from './goods'
 import { getDemand, getPace } from './growth'
@@ -20,6 +21,8 @@ import { isWorking } from './staffMember'
 /** What the owners tell anyone who asks. */
 export interface CompanyBooks {
   name: string
+  /** Where it comes from. Null if nobody knows. */
+  story: CompanyPage['story']
   product: string
   revenueAnnual: number
   profitAnnual: number
@@ -92,6 +95,7 @@ function readCompanies(state: GameState): Pick<ScoutingView, 'finds' | 'stakes'>
     const { revenueAnnual, profitAnnual } = getResults(state, company)
     return {
       name: company.name,
+      story: viewStory(state, company),
       product: getProductName(company),
       revenueAnnual,
       profitAnnual,

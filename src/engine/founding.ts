@@ -9,6 +9,8 @@ import {
   IDEAS_IN_GAP,
   LARGEST_IDEA,
   LISTING_GAP_PATIENCE,
+  MAX_SKILL,
+  MIN_SKILL,
   LISTING_MIN_REVENUE,
   LISTING_MIN_TRUST,
   LISTING_RATE,
@@ -24,17 +26,20 @@ import { GOODS } from '../data/goods'
 import { STOCKS } from '../data/assets'
 import type {
   CompanyId,
+  CompanyLeader,
   CompanyState,
   GameModifiers,
   GameState,
   GoodDefinition,
   GoodId,
+  OriginDefinition,
 } from '../types/game'
 import { createCompany } from './company'
 import { createBrand } from './brand'
 import { getGoodPrice, getSector } from './goods'
 import { findLeader } from './growth'
 import { getMarket } from './listings'
+import { chooseBeginning, splitOff } from './origins'
 import { getControl } from './ownership'
 import { getEntryLevel } from './research'
 import { forkRng, nextUniform } from './rng'
@@ -45,7 +50,7 @@ import { goPublic } from './stockMarket'
  * on the same model as all others. Most stay small or fail. The best go public.
  */
 
-type World = Pick<GameState, 'companies' | 'goods' | 'listings'>
+type World = Pick<GameState, 'companies' | 'goods' | 'listings' | 'tick'>
 
 /** Whatever has a sector can be made by a company. */
 const FOUNDABLE_GOODS = GOODS.filter(({ sector }) => sector !== undefined)
@@ -110,6 +115,17 @@ export function findCompanyName(state: World, sector: string, rolls: readonly nu
   return null
 }
 
+function shapeLeader(
+  { skill, boldness }: CompanyLeader,
+  starts: OriginDefinition['starts'] = {},
+): CompanyLeader {
+  const limit = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value))
+  return {
+    skill: limit(skill + (starts.skill ?? 0), MIN_SKILL, MAX_SKILL),
+    boldness: limit(boldness + (starts.boldness ?? 0), 0, 1),
+  }
+}
+
 /**
  * Founds one company. How far its idea can carry it is decided now, but nobody knows:
  * most ideas serve a small market, and a few a very large one. `growth` is how many
@@ -130,25 +146,38 @@ export function foundCompany<T extends World>(
   const name = good?.sector && findCompanyName(state, good.sector, [roll(), roll(), roll()])
   if (!good || !name) return { state, rngState }
 
+  const beginning = chooseBeginning(state, good, roll)
+  const { sales = 1, fixedCosts = 1, rarity = 1, talent = 0, brand = 0 } = beginning?.starts ?? {}
+  const parentId = beginning?.parentId
+  const parent = parentId === undefined ? undefined : state.companies[parentId]
+  const split = parent && splitOff(parent)
+
   const [low, high] = FOUNDING_REVENUE
-  const revenueAnnual = growth * (low + roll() * (high - low))
-  const rarity = RARE_IDEAS - IDEAS_IN_GAP * getLost(getStockGaps(state), good.sector)
-  const idea = Math.exp(Math.log(LARGEST_IDEA / low) * roll() ** rarity)
+  const usualRevenue = low + roll() * (high - low)
+  const revenueAnnual = split?.salesAnnual ?? growth * sales * usualRevenue
+  const usualRarity = RARE_IDEAS - IDEAS_IN_GAP * getLost(getStockGaps(state), good.sector)
+  const idea = Math.exp(Math.log(LARGEST_IDEA / low) * roll() ** (usualRarity * rarity))
   const netMargin = (USUAL_MARGINS.get(good.id) ?? 0.1) * (0.8 + 0.4 * roll())
   const [cheap, dear] = FOUNDING_FIXED_COSTS
   const found = findLeader(rngState)
   rngState = found.rngState
   const plain = createCompany(name, { productId: good.id, revenueAnnual, netMargin })
-  const level = getEntryLevel(state.goods, good.id, roll())
+  const entryLevel = getEntryLevel(state.goods, good.id, roll() + talent)
+  const level = parent?.lines[0]?.technology ?? entryLevel
+  // Of a part that was split off, all costs grew with its sales.
+  const burden = fixedCosts * (split ? revenueAnnual : usualRevenue)
   const company: CompanyState = {
     ...plain,
     lines: plain.lines.map((line) => ({ ...line, quality: level, technology: level })),
     demandAnnual: Math.max(revenueAnnual, low * idea),
-    fixedCostsAnnual: (revenueAnnual / growth) * netMargin * (cheap + roll() * (dear - cheap)),
-    leader: found.leader,
-    brand: createBrand(NEW_BRAND),
+    fixedCostsAnnual: burden * netMargin * (cheap + roll() * (dear - cheap)),
+    leader: shapeLeader(found.leader, beginning?.starts),
+    brand: createBrand(NEW_BRAND + brand),
+    ...(beginning && { origin: beginning.origin }),
   }
-  return { state: { ...state, companies: { ...state.companies, [id]: company } }, rngState }
+  const companies = { ...state.companies, [id]: company }
+  if (split && parentId !== undefined) companies[parentId] = split.parent
+  return { state: { ...state, companies }, rngState }
 }
 
 /** A new game does not start in an empty world. Has its own random numbers. */

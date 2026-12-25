@@ -24,6 +24,7 @@ import {
 import { ListDetail } from './ListDetail'
 import { Row } from './Row'
 import { Sparkline } from './Sparkline'
+import { Story } from './Story'
 
 const PANEL = 'rounded border border-line bg-panel p-4 text-sm'
 const BUTTON = 'rounded border border-line px-3 py-1.5 text-xs hover:bg-raised'
@@ -140,6 +141,11 @@ function FindCard({ find, horizonYears }: { find: FindView; horizonYears: number
         </span>
       </div>
       <p className="text-xs text-muted">{books.product}</p>
+      {books.story && (
+        <div className="mt-3 max-w-prose text-sm">
+          <Story story={books.story} />
+        </div>
+      )}
       <blockquote className="mt-3 max-w-prose border-l-2 border-amber pl-3">
         <p>
           {find.text} In {formatYears(horizonYears)}, I expect $1,000 to become{' '}

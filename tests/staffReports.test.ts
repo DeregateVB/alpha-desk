@@ -113,7 +113,10 @@ test('a second person for the same post is not needed', () => {
 
 test('it only watches a real game, adds up, and survives a save', () => {
   const start = withPeople(createPerson('trader', 20), createPerson('analyst'), createPerson('riskOfficer'))
-  const state = runDays(start, 1_200)
+  let days = 1_200
+  let state = runDays(start, days)
+  // Most calls are judged after a while, so on some days nothing waits.
+  for (; state.staffReports.waiting.length === 0 && days < 1_500; days += 10) state = runDays(state, 10)
   const { people, waiting } = state.staffReports
   const { record } = state.staff[0]!
   expect(people.trader!.right + people.trader!.wrong).toBe(record.closedTrades)
@@ -122,7 +125,7 @@ test('it only watches a real game, adds up, and survives a save', () => {
   expect(migrateSave(JSON.parse(JSON.stringify(state)))?.staffReports).toEqual(state.staffReports)
 
   setSwitchedOff(['feature:reportCards'])
-  const { staffReports: _off, ...without } = runDays(start, 1_200)
+  const { staffReports: _off, ...without } = runDays(start, days)
   const { staffReports: _on, ...withReports } = state
   expect(without).toEqual(withReports)
   setSwitchedOff()

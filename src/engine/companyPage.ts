@@ -7,6 +7,7 @@ import type {
   ProductLine,
   StockDefinition,
 } from '../types/game'
+import { TICKS_PER_DAY } from '../data/config'
 import { getBrand } from './brand'
 import { createCompany } from './company'
 import { getNetYield } from './dividends'
@@ -15,6 +16,7 @@ import { getCompanyFigures, type CompanyFigures } from './investors'
 import { getMarket } from './listings'
 import { getModifiers } from './modifiers'
 import { getActiveNews, getPastNews, type ActiveNews, type PastNews } from './news'
+import { getStory, type CompanyStory } from './origins'
 import { getControl } from './ownership'
 import { RATE_PERIOD } from './realTime'
 import { getBestLevel, getNeededLevel, getPressure, getUsualLevel } from './quality'
@@ -85,6 +87,8 @@ export interface CompanyPage {
   sector: CompanyEntry[]
   /** 1 = the largest of its sector. */
   sectorRank: number
+  /** Where it comes from. Null if nobody knows. */
+  story: (CompanyStory & { daysAgo: number | null }) | null
   activeNews: ActiveNews[]
   pastNews: PastNews[]
   /** What the firm holds. Null for nothing. */
@@ -260,6 +264,7 @@ export function getCompanyPage(state: GameState, id: AssetId): CompanyPage | nul
     customers: bySize([...customers.values()]),
     sector,
     sectorRank: sector.findIndex((entry) => entry.id === id) + 1,
+    story: viewStory(state, company),
     activeNews: getActiveNews(state, def),
     pastNews: getPastNews(state, def),
     position:
@@ -267,6 +272,13 @@ export function getCompanyPage(state: GameState, id: AssetId): CompanyPage | nul
         ? { shares: holding.shares, value, unrealizedPnl: value - holding.costBasis }
         : null,
   }
+}
+
+/** Also for companies without a page, such as hidden gems. */
+export function viewStory({ tick }: GameState, company: CompanyState): CompanyPage['story'] {
+  const story = getStory(company)
+  if (!story) return null
+  return { ...story, daysAgo: story.tick === null ? null : Math.floor((tick - story.tick) / TICKS_PER_DAY) }
 }
 
 const getCompany = (state: GameState, def: StockDefinition): CompanyState =>
