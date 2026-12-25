@@ -6,6 +6,7 @@ import type {
   GoodId,
   ProductLine,
   StockDefinition,
+  TradeContract,
 } from '../types/game'
 import { TICKS_PER_DAY } from '../data/config'
 import { getBrand } from './brand'
@@ -13,7 +14,7 @@ import { createCompany } from './company'
 import { getNetYield } from './dividends'
 import { getGoodName, getGoodPrice, getRecipe } from './goods'
 import { getCompanyFigures, getReport, type CompanyFigures } from './investors'
-import { getMarket } from './listings'
+import { getAssetLabel, getMarket } from './listings'
 import { getModifiers } from './modifiers'
 import { getActiveNews, getPastNews, type ActiveNews, type PastNews } from './news'
 import { isFeatureOn } from './switches'
@@ -93,6 +94,8 @@ export interface CompanyPage {
   story: (CompanyStory & { daysAgo: number | null }) | null
   /** A deal that this company is part of, on either side. */
   merger: MergerView | null
+  /** What it gets from others, and what it promised to deliver, the largest first. */
+  contracts: { buys: ContractView[]; sells: ContractView[] }
   activeNews: ActiveNews[]
   pastNews: PastNews[]
   /** What the firm holds. Null for nothing. */
@@ -109,6 +112,20 @@ export interface MergerView {
   /** Shares of the buyer for each share. Null: it pays cash. */
   shares: number | null
   daysLeft: number
+}
+
+/** A contract as everyone can read it. How well it goes shows only when it breaks. */
+export interface ContractView {
+  key: string
+  /** The company on the other side. No link once it has left the market. */
+  partner: { id: CompanyId; name: string; isListed: boolean }
+  good: string
+  /** Of the sales of the supplier, or of the costs of the customer. */
+  share: number
+  /** The fixed price compared with the price of today. 0.05 = 5% above. */
+  priceChange: number
+  daysLeft: number
+  isBroken: boolean
 }
 
 interface FactSource {
@@ -290,6 +307,7 @@ export function getCompanyPage(state: GameState, id: AssetId): CompanyPage | nul
     sectorRank: sector.findIndex((entry) => entry.id === id) + 1,
     story: viewStory(state, company),
     merger: viewMerger(state, id),
+    contracts: viewContracts(state, id, company),
     activeNews: getActiveNews(state, def),
     pastNews: getPastNews(state, def),
     position:
@@ -311,6 +329,31 @@ function viewMerger(state: GameState, id: AssetId): MergerView | null {
     worth: getOffer(state, merger),
     shares: merger.pay === 'shares' ? merger.amount : null,
     daysLeft: Math.max(0, Math.ceil((merger.closesTick - state.tick) / TICKS_PER_DAY)),
+  }
+}
+
+function viewContracts(state: GameState, id: CompanyId, company: CompanyState): CompanyPage['contracts'] {
+  if (!isFeatureOn('trade')) return { buys: [], sells: [] }
+  const { byId } = getMarket(state)
+  const costs = company.revenueAnnual * (1 - company.netMargin)
+  const view = (contract: TradeContract, partnerId: CompanyId, whole: number): ContractView => ({
+    key: `${contract.supplierId}-${contract.customerId}-${contract.goodId}-${contract.endTick}`,
+    partner: { id: partnerId, name: getAssetLabel(state, partnerId).name, isListed: byId.has(partnerId) },
+    good: getGoodName(contract.goodId),
+    share: whole > 0 ? contract.volumeAnnual / whole : 0,
+    priceChange: contract.price / getGoodPrice(state, contract.goodId) - 1,
+    daysLeft: Math.max(0, Math.ceil((contract.endTick - state.tick) / TICKS_PER_DAY)),
+    isBroken: contract.isBroken === true,
+  })
+  const byShare = (views: ContractView[]) => views.sort((a, b) => b.share - a.share)
+  return {
+    buys: byShare(state.trade.filter(({ customerId }) => customerId === id).map((c) => view(c, c.supplierId, costs))),
+    // A customer who has left is no customer any more.
+    sells: byShare(
+      state.trade
+        .filter(({ supplierId, isBroken }) => supplierId === id && !isBroken)
+        .map((c) => view(c, c.customerId, company.revenueAnnual)),
+    ),
   }
 }
 

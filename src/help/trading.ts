@@ -22,6 +22,10 @@ import {
   MERGER_MIN_BUYER,
   MERGER_TICKS,
   TICKS_PER_DAY,
+  TRADE_COVER,
+  TRADE_LARGEST_CUSTOMER,
+  TRADE_LATE_COST,
+  TRADE_RUSH_COST,
   BANKRUPTCY_LOSS_DAYS,
   TURNAROUND_VALUE,
   SCARCITY,
@@ -53,6 +57,7 @@ import { TRADER_STYLES } from '../data/traderStyles'
 import { getFactList } from '../engine/companyPage'
 import { getMarket } from '../engine/listings'
 import { SIGNALS } from '../engine/signals'
+import { TRADE_TROUBLES } from '../engine/tradeContracts'
 import { onlyOn } from '../engine/switches'
 import { atLevels, atSkills, percent } from './text'
 import type { MergerNeed } from '../types/game'
@@ -377,6 +382,23 @@ export const TRADING = {
     ],
     needs: 'feature:mergers',
     related: ['reserves', 'newCompanies', 'news'],
+  },
+  companyContracts: {
+    title: 'Contracts between companies',
+    short: 'Companies agree on who supplies whom, for how long and at which price.',
+    more: [
+      'Stocks depend on each other. When a supplier or a transport company has trouble, goods come late, and its customers pay more to replace them.',
+      'If too much is missing, the customer leaves. The supplier loses those sales, its stock falls, and somebody else gets the orders. The news says why.',
+      'Nobody tells you that a contract goes badly before it breaks. But you can look up who is on the other side, and how that company does.',
+    ],
+    sums: [
+      `A contract covers up to ${formatPercent(TRADE_COVER, 0)} of what a company needs of a good. One customer never gets more than ${formatPercent(TRADE_LARGEST_CUSTOMER, 0)} of what a supplier sells of it.`,
+      `Late goods cost the customer ${formatPercent(TRADE_RUSH_COST, 0)} of their price on top, and the supplier ${formatPercent(TRADE_LATE_COST, 0)}.`,
+      `What holds a supplier back: ${TRADE_TROUBLES.map(({ because }) => because).join(', ')}.`,
+      'The price is fixed. If the good gets more expensive, the customer gains and the supplier loses, until the contract ends.',
+    ],
+    needs: 'feature:trade',
+    related: ['prices', 'reserves', 'news'],
   },
   newCompanies: {
     title: 'New companies',

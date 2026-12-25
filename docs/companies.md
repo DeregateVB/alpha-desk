@@ -50,6 +50,22 @@ Once a day `growCompanies` compares what a company could sell with its revenue, 
 - Measured over 120 market years, 8 hours of play, in two worlds without a player: a deal about every 25 to 30 minutes, about half of them paid in shares, and still 179 to 181 stocks. The largest company did not grow beyond what it does without mergers. Few companies lose money at a time, so `rescue` has a large `weight`.
 - Companies with a factory or an owner stay out, because sites, contracts and people would have to move too. That would be the next step, together with offers for the player's own company, and analysts who expect a deal.
 
+## Contracts between companies
+
+`runTrade` signs, follows and ends contracts between listed companies. The state is one list, `state.trade`. Transport is a good like any other, so a supplier, a customer and a carrier need no code of their own.
+
+- A contract writes down who buys from whom. Signing the first one creates no sales, and changing the supplier only moves them. So contracts never lift the whole market.
+- `TRADE_TROUBLES` says why a company cannot deliver: strain, losses, a weak boss, or its own suppliers. A new cause, such as staff or a strike, is one entry with its words. All of it is true of the company before the contract fails, so somebody who looks closely can see it coming.
+- `delivered` follows with a delay (`TRADE_BUFFER_DAYS`). So trouble goes along the chain one step after the other, and each step passes on only a part (`TRADE_DEPENDENCE`).
+- Late goods cost both sides money that passes (`lateAnnual`), and investors count only a part of it, as with lost trust. When too much is missing (`owed`), the customer leaves. The supplier then loses those sales for good and at once, also in its last report, so that investors do not take it for the start of a long decline.
+- Who gets the contract is a choice of the customer's boss, with `decide`. Whoever has trouble offers a discount, which tempts weak bosses. More about bosses and staff of listed companies would go into the skill there, and into `TRADE_TROUBLES`.
+- The fixed price is a swing like that of raw materials: what one side gains, the other loses, and investors count little of it because it ends.
+- `delivered` and `owed` are hidden. The company page shows partners, size, price and length, and the news gives the two largest reasons once a contract breaks.
+- Only listed companies without a factory sign. Everyone else trades on the open market, which costs nothing. The next step for the player's own company is a `TradeContract` with it on one side, instead of `SupplyContract`.
+- Measured in a world that was 3 hours old, for one hour: about 430 contracts, and about 80 of them break. The middle company pays 3% of its profit for late goods, one in twenty 13%, and the worst 26%. The number of stocks and the spread of values stay as they are without contracts. All companies together sell about 1% less, because a broken contract takes a while to be replaced. Traders earned about one point per year less (`skill`, 224 games, error about 1.5): nobody can foresee a broken contract yet, which is the next step (a signal). With `TRADE_DEPENDENCE` at 0.5 for transport and key inputs, every broken contract broke the next ones, and the market shrank.
+- To remove it, delete `trade.ts`, `tradeContracts.ts`, the slice, `trade` on `CompanyState`, the stage, the source, the feature, the topic, both journal kinds, the tab of the page and what the compiler then finds.
+- Not built yet: contracts of background companies, penalties agreed by hand, and several suppliers for one good.
+
 ## Goods
 
 The inputs of a good are its recipe. Once a day its price follows its costs (`passOn`, `delayDays`) and the pushes in `goodsMarket.ts`. A stock only counts `GOOD_PRICE_PERSISTENCE` of an unusual price, because most of it passes. Events push goods with `goodPrices`.

@@ -137,6 +137,8 @@ export type JournalKind =
   | 'mergerPlanned'
   | 'mergerFailed'
   | 'merged'
+  | 'contractLost'
+  | 'contractWon'
   | 'founded'
   | 'permitGranted'
   | 'siteBuilt'

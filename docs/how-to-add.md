@@ -42,6 +42,8 @@ One paragraph per kind of thing. Search it instead of reading it: `grep -i "^\*\
 
 **Reason for a merger.** Append to `MERGERS` in `src/data/mergers.ts`. For a new condition, add a word to `MergerNeed` and say in `IS_TRUE` when it holds. The first that is true counts. One can be deleted at any time.
 
+**Reason why a company fails a contract.** Add a word to `TradeTroubleId` and an entry to `TRADE_TROUBLES` in `src/engine/tradeContracts.ts`, with words that follow "because". One can be deleted at any time.
+
 **Site upgrade.** Append to `SITE_UPGRADES` in `src/data/siteUpgrades.ts`, with a downside. One can be deleted at any time.
 
 **Department.** Add its id to `DepartmentId` and an entry to `DEPARTMENTS` in `src/engine/departments.ts`. To remove one, delete both.

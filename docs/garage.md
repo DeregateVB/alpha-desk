@@ -15,6 +15,7 @@ Peter's rule: a real rags to riches story. The company starts in a garage with a
 - Amounts are per minute, because no yearly amount makes sense for a garage.
 - Tabs `from` the `factory` on stay away until the first hall.
 - The `garage` scenario checks that it takes about an hour, less with a plan, and that the factory after it earns money. `foundCompany` still starts a factory at once, for the balance tool, the tests, and while the feature is off.
+- Whoever founds a company late meets the world as it has grown, and starts at about 0.7 of the usual level (`getEntryLevel`). Measured with `playLateStart` in one world: after 1.5 hours the company has 4 to 13 lines in a world that is 0, 3, 10 or 30 hours old. It earns up to about half less in an old world, and catches up in technology. Clothing starts slowly in all of them.
 - To remove it, delete the four files, `src/data/startup.ts`, `Startup.tsx`, its part of `Founding.tsx`, the slice, the stage, the actions, the scenario with `startupPlayers.ts`, the feature, the four topics, the journal kind and what the compiler then finds.
 - Not built yet: letting a helper go, regular customers, things of the workshop on the savings list (`GOAL_KINDS`), and born perks that count in the workshop.
 

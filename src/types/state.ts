@@ -1,6 +1,6 @@
 import type { AccountId, Accounts, RescueState, SavingsPlan } from './account'
 import type { AutomationState } from './automation'
-import type { CompanyId, CompanyState, GoodsState } from './company'
+import type { CompanyId, CompanyState, GoodsState, TradeContract } from './company'
 import type { AttentionState, BackingState, DeskState, InfluenceLink, MistakesState, ProofState, RiskState, StaffReportsState } from './desk'
 import type { EventChoicesState, EventsState, JournalEntry, MomentsState, TipsState } from './events'
 import type { ClientsState, FirmPathState, FundState } from './firm'
@@ -75,6 +75,8 @@ export interface GameState {
   stakes: Stake[]
   /** Deals between listed companies that are not done yet. */
   mergers: Merger[]
+  /** Contracts between companies. */
+  trade: TradeContract[]
   risk: RiskState
   office: OfficeState
   macro: MacroState

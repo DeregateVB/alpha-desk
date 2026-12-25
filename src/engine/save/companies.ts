@@ -94,7 +94,7 @@ export function hydrateCompanies(raw: unknown, { stocks }: Market): Record<Compa
   for (const [id, entry] of Object.entries(saved)) {
     const { name, ownerId, revenueAnnual, netMargin, demandAnnual, leader, strain, trust } = toRecord(entry)
     const { lines, workers, departments, lossDays, fixedCostsAnnual, factory } = toRecord(entry)
-    const { management, groupIncome, mine, claims, contracts, contractLimit, contractsSaved, brand, visits, origin } = toRecord(entry)
+    const { management, groupIncome, mine, claims, contracts, contractLimit, contractsSaved, brand, visits, origin, trade } = toRecord(entry)
     const listed = Object.hasOwn(companies, id) ? companies[id] : undefined
     if (!listed && typeof name !== 'string') continue
     const revenue = toNumber(revenueAnnual, listed?.revenueAnnual ?? 0, 0)
@@ -126,6 +126,7 @@ export function hydrateCompanies(raw: unknown, { stocks }: Market): Record<Compa
         isRecord(mine) && typeof mine.typeId === 'string'
           ? { typeId: mine.typeId, left: mine.left === null ? null : toNumber(mine.left, 0, 0) }
           : undefined,
+      trade: isRecord(trade) ? { lateAnnual: toNumber(trade.lateAnnual, 0, 0), swing: toNumber(trade.swing, 0) } : undefined,
       brand: isRecord(brand) ? hydrateBrand(brand) : undefined,
       origin: hydrateOrigin(origin),
       claims: Array.isArray(claims) ? hydrateClaims(claims) : undefined,

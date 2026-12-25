@@ -26,7 +26,7 @@ import type { ActionResult } from './actions'
 import { getLastingProfit, getResults } from './company'
 import { settlePositions, swapPositions } from './desk'
 import { getMainGood, getSector } from './goods'
-import { getTroubleCost } from './companyEffects'
+import { getPassingTrouble } from './companyEffects'
 import { getPassingCosts, getUsualPriceEarnings } from './investors'
 import { refillFund } from './fundMembers'
 import { record } from './journal'
@@ -35,6 +35,7 @@ import { computeEtfPrice } from './market'
 import { getStory } from './origins'
 import { getControl } from './ownership'
 import { judgeLeaving } from './ruleResults'
+import { inheritContracts } from './tradeContracts'
 
 /**
  * Companies that join and leave the stock market. Everything that can hold or
@@ -71,7 +72,7 @@ export function goPublic(
   const priceEarnings = getUsualPriceEarnings(state, sector)
   // The base price belongs to the plain business, which may do better or worse now.
   const price = IPO_SHARE_PRICE
-  const expectedProfit = profit + getPassingCosts(getTroubleCost(company))
+  const expectedProfit = profit + getPassingCosts(getPassingTrouble(company))
   const basePrice = (price * revenueAnnual * netMargin) / expectedProfit
   const listing: StockListing = {
     id: companyId,
@@ -389,7 +390,7 @@ export function absorbStock(
   for (const [id, other] of Object.entries(next.companies)) {
     if (id !== goneId) companies[id] = forgetCompany(other, goneId, buyerId)
   }
-  return { ...next, companies }
+  return { ...next, companies, trade: inheritContracts(next.trade, goneId, buyerId) }
 }
 
 /** The end of a company. Its shares are worth nothing, and what it owned is on its own. */
