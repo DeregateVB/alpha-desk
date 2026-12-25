@@ -1,6 +1,8 @@
 import type { NumberRange } from '../../data/automation'
 import { TICKS_PER_DAY } from '../../data/config'
 import type { AccountId, AccountState, CashReserve, DeskTrade, GameState, StaffMember } from '../../types/game'
+import type { BackedByView } from '../backingView'
+import { getBackedByView } from '../backingView'
 import { getReasonLabel, getTraderBudget, getTraderStyle } from '../desk'
 import type { ContributionView } from '../influence'
 import { viewContributions } from '../influence'
@@ -27,6 +29,8 @@ export interface TraderDeskView {
   limit: number
   /** Most that they handle well. */
   handles: number
+  /** What the desk leader does for them. */
+  backed: BackedByView | null
   /** The budget is more than that, so the player decides what happens with the rest. */
   choosesLimit: boolean
   stretch: boolean
@@ -149,6 +153,7 @@ export function getTraderDeskView(state: GameState, trader: StaffMember): Trader
     invested,
     limit,
     handles,
+    backed: getBackedByView(state, trader),
     choosesLimit: allowed > handles,
     stretch: trader.mandate.stretch === true,
     focus,

@@ -6,6 +6,7 @@ import { createAutomationState } from './automationRule'
 import { createBriefing } from './briefing'
 import { createCompanies } from './company'
 import { createClients } from './clients'
+import { createBacking } from './backing'
 import { createFirmPath } from './firmPath'
 import { createDeskState } from './positions'
 import { createEventChoices } from './eventChoiceStage'
@@ -61,6 +62,7 @@ export function createInitialState(seed: number = Date.now()): GameState {
     influence: [],
     proof: {},
     staffReports: createStaffReports(),
+    backing: createBacking(seed),
     mistakes: {},
     firmPath: createFirmPath(),
     clients: createClients(seed),

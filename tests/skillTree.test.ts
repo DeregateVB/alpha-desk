@@ -71,7 +71,7 @@ test('every role has a sound tree', () => {
 const ONLY_FOR: Readonly<Partial<Record<keyof PersonModifiers, readonly string[]>>> = {
   bookLimitMult: ['trader'],
   positionShareMult: ['trader'],
-  temptationMult: ['trader'],
+  temptationMult: ['trader', 'deskLeader'],
   slipMult: ['trader'],
   researchMult: ['analyst'],
   newsMult: ['analyst'],
@@ -83,6 +83,9 @@ const ONLY_FOR: Readonly<Partial<Record<keyof PersonModifiers, readonly string[]
   stopDaysMult: ['riskOfficer'],
   cleaningMult: ['officeManager'],
   insightMult: ['hrManager', 'hiring'],
+  backingMult: ['deskLeader'],
+  coachingMult: ['deskLeader'],
+  reviewMult: ['deskLeader'],
 }
 /** What still counts for someone in a company. */
 const EVERYWHERE: readonly string[] = ['xpMult', 'salaryMult', 'insightMult']

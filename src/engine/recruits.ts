@@ -105,9 +105,14 @@ function findRecruit(recruits: RecruitsState, tick: number, staff: GameState['st
   return { rngState: after, recruit: picked?.choice ?? first.recruit }
 }
 
+/** Nobody applies for a job that has nothing to do yet. */
+const isNeeded = ({ role }: StaffCandidate, staff: GameState['staff']): boolean =>
+  staff.length >= (ROLES[role].fromTeam ?? 0)
+
 /** What someone has in them, hidden sides included. Nobody needs a second one for a post. */
 function getPromise(person: StaffCandidate, staff: GameState['staff']): number {
   if (ROLES[person.role].isPost && staff.some(({ role }) => role === person.role)) return 0
+  if (!isNeeded(person, staff)) return 0
   const skill = Math.max(...Object.values(person.skills))
   const traits = getKnownTraits(person, INSIGHT_FULL_DAYS)
   return (skill + (person.potential?.limit ?? skill)) / 2 + getTraitsWorth(traits) * INVITE_TRAIT_VALUE
@@ -184,7 +189,7 @@ export function getJobSeekers(state: GameState): JobSeeker[] {
   return [
     ...getApplicants(state).map((person) => ({ person, leavesTick: null })),
     ...(isFeatureOn('recruits') ? state.recruits.pool : []),
-  ].filter(({ person }) => !hired.has(person.id) && isOn('role', person.role))
+  ].filter(({ person }) => !hired.has(person.id) && isOn('role', person.role) && isNeeded(person, state.staff))
 }
 
 /** Takes someone who was hired out of the pool. Their place is filled later. */

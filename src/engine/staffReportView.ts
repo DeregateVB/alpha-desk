@@ -8,6 +8,7 @@ import {
 } from '../data/config'
 import type { GameState, StaffMember, WorkCall, WorkReport } from '../types/game'
 import { FUND_ID, getAccount } from './accounts'
+import { getBacking, getCoachingOf, getDeskLeader, getDeskTraders } from './backing'
 import { findJobOf } from './clients'
 import { getTraderBudget } from './desk'
 import { getCleaningCosts, getCleaningGain, getOfficeManager } from './housekeeping'
@@ -31,7 +32,7 @@ export interface ReportView {
   /** Dollars per minute of the last while. Null for work that no money can measure. */
   lately: { brought: number; paid: number } | null
   /** Everything since they were hired. */
-  total: { brought: number; paid: number } | null
+  total: { label: string; brought: number; paid: number } | null
   /** How often they were right. */
   hits: { label: string; right: number; total: number } | null
   best: CallView | null
@@ -58,9 +59,10 @@ const percent = (share: number): string => `${Math.round(share * 100)}%`
 
 /** What their right and wrong calls are about. The first job that fits counts. */
 const HIT_LABELS = [
-  { task: 'trade', label: 'Trades that made money' },
-  { task: 'advise', label: 'Trades they helped with that made money' },
-  { task: 'limitRisk', label: 'Trades they stopped that would have lost money' },
+  { task: 'trade', label: 'Trades that made money', result: 'Closed and open trades' },
+  { task: 'advise', label: 'Trades they helped with that made money', result: 'Part in closed trades' },
+  { task: 'backTraders', label: 'Trades where their split paid off', result: 'Result of the split' },
+  { task: 'limitRisk', label: 'Trades they stopped that would have lost money', result: 'Result of stopping trades' },
 ] as const
 
 const findHitLabel = (member: StaffMember) => HIT_LABELS.find(({ task }) => canDo(member, task))
@@ -81,7 +83,9 @@ function judgeMoney(state: GameState, member: StaffMember, report: WorkReport): 
     return say('Too early to say', 'muted', 'A few results more, and it will show.')
   }
   const isFund = member.accountId === FUND_ID
-  const reason = isFund ? 'This money belongs to the investors of your fund.' : null
+  const reason = isFund
+    ? 'This money belongs to the investors of your fund.'
+    : canDo(member, 'backTraders') ? 'Your traders made this money. It is the part they owe to the split, and lessons come on top.' : null
   if (brought < 0) return say('Loses money lately', 'down', reason)
   if (brought >= paid * REPORT_GREAT) return say('Worth far more than their wage', 'up', reason)
   if (brought >= paid) return say('Worth their wage', 'up', reason)
@@ -109,10 +113,20 @@ function getRiskFacts(state: GameState, { id, accountId }: StaffMember): ReportV
   ]
 }
 
+function getLeaderFacts(state: GameState, { accountId }: StaffMember): ReportView['facts'] {
+  const traders = getDeskTraders(state, accountId)
+  const backed = traders.filter((trader) => getBacking(state, trader))
+  const lessons = traders.reduce((sum, trader) => sum + getCoachingOf(state, trader) - 1, 0) / Math.max(1, traders.length)
+  return [
+    { label: 'Traders they back now', value: `${backed.length} of ${traders.length}` },
+    { label: 'Your traders learn faster', value: `+${percent(lessons)}` },
+  ]
+}
+
 /** Dollars per minute, from a sum over these days. */
 const perMinute = (sum: number, days: number): number => (days > 0 ? (sum / days) * (60 / (TICKS_PER_DAY * TICK_DT)) : 0)
 
-function getMoneyReport(state: GameState, member: StaffMember, report: WorkReport, label: string): ReportView {
+function getMoneyReport(state: GameState, member: StaffMember, report: WorkReport, { label, result }: (typeof HIT_LABELS)[number]): ReportView {
   const { recent, right, wrong } = report
   return {
     ...judgeMoney(state, member, report),
@@ -120,11 +134,14 @@ function getMoneyReport(state: GameState, member: StaffMember, report: WorkRepor
       recent.days >= REPORT_MIN_DAYS
         ? { brought: perMinute(recent.brought, recent.days), paid: perMinute(recent.paid, recent.days) }
         : null,
-    total: { brought: getBrought(state, member), paid: member.record.salary },
+    total: { label: result, brought: getBrought(state, member), paid: member.record.salary },
     hits: right + wrong > 0 ? { label, right, total: right + wrong } : null,
     best: toCall(state, report.best),
     worst: toCall(state, report.worst),
-    facts: canDo(member, 'limitRisk') ? getRiskFacts(state, member) : [],
+    facts: [
+      ...(canDo(member, 'limitRisk') ? getRiskFacts(state, member) : []),
+      ...(canDo(member, 'coachTraders') ? getLeaderFacts(state, member) : []),
+    ],
   }
 }
 
@@ -183,6 +200,7 @@ function reportOnPeople(state: GameState, member: StaffMember, { found }: WorkRe
 /** Posts where only the best person at work counts. */
 const POSTS = [
   { task: 'limitRisk', find: getRiskOfficer },
+  { task: 'backTraders', find: getDeskLeader },
   { task: 'runOffice', find: getOfficeManager },
   { task: 'meetPeople', find: getHrManager },
 ] as const
@@ -199,7 +217,7 @@ export function getReportView(state: GameState, member: StaffMember): ReportView
   if (!report || !isFeatureOn('reportCards') || !getAccount(state, member.accountId)) return null
   const hits = findHitLabel(member)
   let view: ReportView | null = null
-  if (hits) view = getMoneyReport(state, member, report, hits.label)
+  if (hits) view = getMoneyReport(state, member, report, hits)
   else if (canDo(member, 'runOffice')) view = reportOnOffice(state)
   else if (canDo(member, 'meetPeople')) view = reportOnPeople(state, member, report)
   if (!view) return null

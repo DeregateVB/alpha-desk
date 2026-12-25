@@ -36,6 +36,7 @@ import { DeskTrades } from './DeskTrades'
 import { formatAbout, formatDays, formatMoney, formatPercent, formatSigned, formatWholeMoney } from './format'
 import { hint } from './hints'
 import { Growth } from './Growth'
+import { BackedBy, JobSetting, LeaderDesk } from './LeaderDesk'
 import { WIDE_SCREEN } from './layout'
 import { Meter } from './Meter'
 import { NumberField } from './NumberField'
@@ -230,6 +231,8 @@ function Work({ member, options }: StaffCardProps) {
           {member.desk?.look && <Look look={member.desk.look} />}
           {member.focus && <Focus member={member} focus={member.focus} options={options} />}
           {member.desk && <TraderDesk member={member} desk={member.desk} />}
+          {member.setting && <JobSetting staffId={member.id} setting={member.setting} />}
+          {member.leads && <LeaderDesk desk={member.leads} />}
         </div>
         <div className="flex flex-col gap-4">
           <div className="flex flex-col gap-1.5">
@@ -457,6 +460,7 @@ function TraderDesk({ member, desk }: { member: StaffView; desk: TraderDeskView 
           </label>
         )}
       </div>
+      {desk.backed && <BackedBy backed={desk.backed} />}
     </div>
   )
 }

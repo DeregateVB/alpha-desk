@@ -16,6 +16,9 @@ import {
   REPORT_MEMORY_DAYS,
   REPORT_MIN_DAYS,
   POTENTIAL_FULL_DAYS,
+  DESK_LEADER_REVIEW_DAYS,
+  LEADER_BOOK,
+  LEADER_XP,
   POTENTIAL_TALK_DAYS,
   POTENTIAL_TALK_SKILL_DAYS,
   INVITE_PICKS,
@@ -51,7 +54,7 @@ import { POTENTIAL_RANKS } from '../data/potentialRanks'
 import { RARITIES } from '../data/rarities'
 import { ROLES } from '../data/roles'
 import { TRADER_ARCHETYPES } from '../data/traders'
-import { JUDGMENT_ERROR, NOTICE_CHANCE, POTENTIAL_ERROR, RISK_LIMIT, TALENT_SPEED, TEMPTATION } from '../data/skillCurves'
+import { JUDGMENT_ERROR, LEADER_ATTENTION, NOTICE_CHANCE, POTENTIAL_ERROR, RISK_LIMIT, TALENT_SPEED, TEMPTATION } from '../data/skillCurves'
 import { LINE_LEVELS } from '../data/skillLines'
 import { SKILL_LABELS, SKILL_NOTES } from '../data/staff'
 import { SKILL_RANKS } from '../data/skillRanks'
@@ -250,6 +253,37 @@ export const PEOPLE = {
     list: getSkills('hrManager'),
     tab: 'staff',
     related: ['hiddenSides', 'potential'],
+  },
+  deskLeader: {
+    title: 'Desk leader',
+    needs: 'role:deskLeader',
+    short: 'Decides which of your traders get more of the money, and teaches them. One is enough for all traders of the firm.',
+    sums: [
+      `Has ${LEADER_ATTENTION[0]?.[1]} parts of attention at level 1, and up to ${LEADER_ATTENTION.at(-1)?.[1]} with experience. Each part goes to one trader, and nobody gets more than half of them.`,
+      `Thinks about one part again every ${formatDays(DESK_LEADER_REVIEW_DAYS)}. Traders who are away lose what they had, and attention goes cold in between.`,
+      'A weak leader often backs the wrong person, or someone who was only lucky.',
+      ...getSpecials('deskLeader'),
+    ],
+    more: ['The first ones apply once a few people work for you. With a single trader there is nothing to split.'],
+    list: getSkills('deskLeader'),
+    tab: 'staff',
+    related: ['backing', 'budget', 'handles'],
+  },
+  backing: {
+    title: 'Attention of the desk leader',
+    needs: 'feature:deskLeaders',
+    short: 'Whoever gets it may invest more of the money, handles more of it well, and learns faster.',
+    sums: [
+      `Each part makes a trader handle up to ${percent(LEADER_BOOK)} more, with a perfect leader.`,
+      'Each part also counts when the money is split. What one trader gets is missing for the others.',
+      `Lessons bring up to ${percent(LEADER_XP)} more XP. The first part teaches the most, so many traders with one part each learn more than one trader with all of them.`,
+    ],
+    more: [
+      'You can move the leader toward either side: back the stars, or share evenly. They lean that way and still decide alone.',
+      'What you let a trader invest still counts. A trader with 0% gets nothing.',
+    ],
+    tab: 'staff',
+    related: ['deskLeader', 'budget', 'level'],
   },
   recruits: {
     title: 'People who look for a job',

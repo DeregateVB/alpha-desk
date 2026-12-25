@@ -58,7 +58,6 @@ export const NEXT_STEPS: readonly NextStep[] = [
     title: 'The middle of the game',
     goal: 'You lead through people, and pick directions instead of single steps.',
     points: [
-      { no: '3.1.8', todo: 'Desks with leaders who make a difference.' },
       { no: '2.8.3', todo: 'Leaders of regions who build whole plants.' },
       { no: '2.2.4', todo: 'More products to choose from in every industry.' },
       { no: '3.1.19', todo: 'More types of traders.' },

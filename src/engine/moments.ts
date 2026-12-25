@@ -23,6 +23,7 @@ import { getEffectiveness, isWorking } from './staffMember'
  *   firstHand       tips.ts, when an analyst hears a story early
  *   secondThought   riskOffice.ts, when a trade is about to be closed for no good reason
  *   heartToHeart    insight.ts, when an HR manager talks to somebody
+ *   rightWords      backingStage.ts, when a desk leader looks at the desk
  *   goodDay         here, once per market day
  *
  * A new one needs an id, an entry in `LEVEL_REWARDS` and a call of `rollMoment`.

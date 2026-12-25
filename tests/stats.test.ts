@@ -6,7 +6,7 @@ import { ROLES } from '../src/data/roles'
 import { SKILL_LINES } from '../src/data/skillLines'
 import { TRAITS } from '../src/data/traits'
 import { getPersonModifiers } from '../src/engine/person'
-import { getJobSeekers } from '../src/engine/recruits'
+import { STAFF_CANDIDATES } from '../src/data/staff'
 import { getSkillTree } from '../src/engine/skillTree'
 import { createStaffMember } from '../src/engine/staffMember'
 import { createInitialState } from '../src/engine/state'
@@ -17,9 +17,9 @@ const start = createInitialState(3)
 
 /** One person of a role in an empty office. */
 function withOne(role: StaffRole, change: Partial<StaffMember> = {}): GameState {
-  const found = getJobSeekers(start).find(({ person }) => person.role === role)
+  const found = STAFF_CANDIDATES.find((person) => person.role === role)
   if (!found) throw new Error(`Nobody works as ${role}`)
-  const member = { ...createStaffMember(found.person), level: MAX_STAFF_LEVEL, traits: [], ...change }
+  const member = { ...createStaffMember(found), level: MAX_STAFF_LEVEL, traits: [], ...change }
   return { ...start, staff: [member], insight: { ...start.insight, days: { [member.id]: INSIGHT_FULL_DAYS } } }
 }
 

@@ -22,7 +22,7 @@ import { cleanItems, FEAT_IDS } from '../items'
 import type { Market } from '../listings'
 import { createRecruits } from '../recruits'
 import { readLine } from '../skillLines'
-import { createStaffMember, getBreakError, isValidAssignment } from '../staffMember'
+import { createStaffMember, getBreakError, getSettingError, isValidAssignment } from '../staffMember'
 import { readTraits } from '../traits'
 import { toAccountId } from './accounts'
 import { fitsTree, hydratePerks, hydratePotential, readPlan } from './people'
@@ -58,11 +58,12 @@ function getCandidate(saved: RawRecord): StaffCandidate | null {
 }
 
 export function hydrateMandate(raw: unknown, usualShare: number): StaffMandate {
-  const { budgetShare, stretch, breakAt } = toRecord(raw)
+  const { budgetShare, stretch, breakAt, setting } = toRecord(raw)
   return {
     budgetShare: toShare(budgetShare, usualShare),
     ...(typeof stretch === 'boolean' && { stretch }),
     ...(typeof breakAt === 'number' && !getBreakError(breakAt) && { breakAt }),
+    ...(typeof setting === 'number' && !getSettingError(setting) && { setting }),
   }
 }
 

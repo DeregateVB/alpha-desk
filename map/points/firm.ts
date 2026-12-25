@@ -8,7 +8,7 @@ export const FIRM_POINTS: readonly MapPoint[] = [
   { no: '1', name: 'Trading firm', is: 'game', wish: true, text: 'The first world: people who trade stocks for you, with their own money, office and fund.' },
 
   { no: '1.1', topic: 'stages', is: 'game', wish: true, tab: 'firm', entries: listNamed(FIRM_STAGES) },
-  { no: '1.1.1', name: 'Trading house', is: 'building', wish: true, text: 'The third stage: desks for industries, each with a leader you pick. A first desk leader is built, but not worth it yet, so this is paused.' },
+  { no: '1.1.1', name: 'Trading house', is: 'building', wish: true, text: 'The third stage: desks for industries, each with a leader you pick. The desk leader is in the game. Several desks are not built yet.' },
   { no: '1.1.2', name: 'Fund company', is: 'planned', wish: true, text: 'The fourth stage: several funds of different kinds, with investors who trust you.' },
   { no: '1.1.3', name: 'International house', is: 'idea', text: 'Branches in other regions of the world, each with its own market and people.' },
   { no: '1.1.4', name: 'Legend', is: 'idea', text: 'The last stage: a name that moves markets, big projects and a dream team.' },
@@ -45,6 +45,7 @@ export const FIRM_POINTS: readonly MapPoint[] = [
   { no: '1.3.1', name: 'You never trade by hand', is: 'game', wish: true, text: 'People and rules buy and sell. The buttons for it exist only in dev mode.' },
   { no: '1.3.2', topic: 'style', is: 'game' },
   { no: '1.3.3', topic: 'budget', is: 'game', wish: true },
+  { no: '1.3.3.1', topic: 'backing', is: 'game', wish: true, feature: 'deskLeaders' },
   { no: '1.3.4', topic: 'handles', is: 'game', wish: true },
   { no: '1.3.5', name: 'Stretch', is: 'game', text: 'Lets a trader invest more than they handle well. It lowers all their skills, so it is never free money.' },
   { no: '1.3.6', topic: 'tradingCosts', is: 'game' },

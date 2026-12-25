@@ -22,8 +22,8 @@ export const PEOPLE_POINTS: readonly MapPoint[] = [
   { no: '3.1.5', topic: 'hrManager', is: 'game', wish: true },
   { no: '3.1.6', name: 'Jobs in a plant and in a subsidiary', is: 'game', wish: true, text: 'Everyone who is not in the office. The plant manager and the leaders of regions come on top.', group: 'Jobs in a company' },
   { no: '3.1.7', name: 'What only one type can do', is: 'game', wish: true, text: 'Every type has at least one task that nobody else has.', group: 'What staff types do' },
-  { no: '3.1.8', name: 'Desk leader', is: 'building', wish: true, text: 'Leads a desk of traders. Built, but paused, because the leader is not worth it yet.' },
-  { no: '3.1.9', name: 'Head of trading', is: 'idea', text: 'Gives money to the traders who deserve it.' },
+  { no: '3.1.8', topic: 'deskLeader', is: 'game', wish: true, feature: 'deskLeaders' },
+  { no: '3.1.9', name: 'Setting of a job', is: 'game', wish: true, text: 'One slider between two ways to work. The desk leader has the first one: back the stars, or share evenly. The other jobs follow.' },
   { no: '3.1.10', name: 'Economist', is: 'idea', text: 'Sees a change in the mood of the market earlier.' },
   { no: '3.1.11', name: 'Execution specialist', is: 'idea', text: 'Large orders move the price less.' },
   { no: '3.1.12', name: 'Systems engineer', is: 'idea', text: 'Makes rules react faster. Today that is a branch of analysts.' },
@@ -111,6 +111,7 @@ export const PEOPLE_POINTS: readonly MapPoint[] = [
   { no: '3.4.21', name: 'Trees as large as in Path of Exile', is: 'planned', wish: true, text: 'Far more to choose from. Forks and skill lines were the first step.' },
   { no: '3.4.22', name: 'One big tree for each world', is: 'idea', text: 'Each job starts in another corner of it. Some key steps change the rules.' },
   { no: '3.4.23', name: 'Trees or branches for new jobs', is: 'idea', text: 'Such as a branch for news.' },
+  { no: '3.4.24', name: 'Tree: desk leader', is: 'game', wish: true, text: 'Every branch with its steps.', entries: listBranches('deskLeader') },
 
   { no: '3.5', topic: 'items', is: 'game', wish: true, feature: 'items', group: 'Personal items' },
   { no: '3.5.1', name: 'Tiers', is: 'game', wish: true, text: 'From common to mythical. A rare one can do more unusual things.', entries: listRarities },
