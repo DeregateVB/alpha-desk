@@ -123,7 +123,7 @@ test('a save keeps deals, and drops those about stocks that are gone', () => {
   expect(load(older)?.mergers).toEqual([])
 })
 
-test('a real game with an open deal goes on from its save', () => {
+test('a real game with an open deal goes on from its save', { tags: 'slow' }, () => {
   const state = migrateSave(openDeal)
   if (!state) throw new Error('No save')
   const [merger] = state.mergers

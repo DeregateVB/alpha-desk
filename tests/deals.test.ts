@@ -129,7 +129,7 @@ test('items change how they work', () => {
   expect(getHaggling(dealmaker(), 3)).toBeGreaterThan(getHaggling(dealmaker(), 1))
 })
 
-test('a game with a dealmaker makes deals, keeps them in a save, and the switch gives everything back', () => {
+test('a game with a dealmaker makes deals, keeps them in a save, and the switch gives everything back', { tags: 'slow' }, () => {
   const state = runDays(firm(200_000, { ...dealmaker(), level: 30 }, createTestPerson('trader', 60)), 250)
   expect(state.deals.talks.length + state.deals.held.length + state.deals.done).toBeGreaterThan(0)
   expect(findBrokenNumbers(state)).toEqual([])

@@ -4,13 +4,24 @@ A stock market and fund management idle game. Vite, React, TypeScript (strict), 
 
 ```
 npm run dev        # play locally. Add ?dev to the address for 2x and 5x speed and the switches
-npx tsc --noEmit   # type check, 1 s
-npm run test:quick # 2 minutes, while you work
-npm test           # all tests, about 8 minutes, once before a merge
+npm run check      # types and quick tests, 3 minutes, while you work
+npm run ready      # before a merge: newest main, build, all tests that matter, up to 13 minutes
+npm run land -- --title "feat: ..." --body <file>   # pull request, check, merge, online
 npm run fingerprint # 15 s. Same letters before and after = the game plays exactly the same
-npm run build      # type check + production build
 npm run balance    # play many games without the screen and report on the balance
 ```
+
+## Work with few steps
+
+Peter has a small plan. Every command sends the whole conversation again, which is about 90,000 tokens before any work and more with each step. So the number of steps costs most, then what gets read, then what gets written.
+
+- Put everything that belongs together into one command: all reads of a part, or edits, `npm run check` and the commit.
+- Wait inside one command that ends by itself. Never look at a running command again and again.
+- Print only what you need (`grep -n`, `sed -n`, `tail`). Do not read again what you just wrote.
+- Balance: test finished features together with `--together`, not one by one. Ask everything about a change in one run. See `docs/tools.md`.
+- Take one picture per changed screen, and look at it once.
+- One feature per thread. The next one starts in a new thread, because an old one costs several times as much per step.
+- This file says how work goes here. Load skills for brainstorming, planning, test-driven work or reviews only if Peter asks for one.
 
 ## Work without reading everything
 
@@ -98,12 +109,12 @@ Engine functions are pure: they return a new state and never mutate the one they
 
 - Work on a short-lived branch: `feat/...`, `fix/...` or `chore/...`. Keep `main` playable.
 - Use Conventional Commits, such as `feat: add trader hiring`. One logical change per commit, and explain why in the body when it is not obvious.
-- Before a commit, run the type check and the quick tests, and review `git diff --staged`. All tests run once, before the merge.
+- Before a commit, run `npm run check` and review what is staged.
 - For a change that must not change the game, `npm run fingerprint` comes first.
 - Add a file to the changelog if the player will notice the change.
 - Bring `map/points/` up to date: what is new, what is finished and what is gone.
-- Right before a merge, merge the latest `origin/main` into the branch, then run `npm run build` and `npm test` on that with a clean `git status`, and wait for the `build` check on GitHub. Check the balance of whatever changes numbers. If `main` moves meanwhile, start again: two branches that each pass alone can break the build together.
-- After a merge, check that the production deployment of `alpha-desk` on Vercel is ready. If it failed, fix that before anything else, because players only get the newest version from there.
+- To merge, commit everything, run `npm run ready`, then `npm run land`. They print what to do if something is in the way, such as a `main` that moved or a deployment that failed. If production is broken, fix that before anything else.
+- Check the balance of whatever changes numbers.
 - Keep balance changes apart from engine changes.
 - Never commit `node_modules`, `dist`, `.env` or secrets. Commit `package-lock.json`.
 - Never force-push `main`.
