@@ -133,6 +133,12 @@ What only an office manager can do (`seatPeople`). Everything is in `seating.ts`
 - `upgradeOffice` moves up one tier at a time. `downgradeOffice` moves down one and returns `OFFICE_REFUND_SHARE` of the price of the office left. Too many people block the move, or a full team could work without rent. Gear without a slot goes to storage.
 - `state.office` holds the tier, the owned items with their levels, and the installed ids. Slot usage is derived by `getSlotUsage` and never saved.
 - `buyEquipment` buys an item, or the next level of an owned one. Each level in the data states its full effect, not the change from the level before.
+- After its common levels an item goes one of several ways (`kinds`), and only one at a time. A direction goes on with the levels, so `getGearLevels` lists all of them and nothing else has to know about directions. `leaveEquipmentKind` gives it up for `EQUIPMENT_RESALE_SHARE` of its price, so changing your mind costs something but is never wrong for good.
+- Each direction gives something up, so the best one depends on the people: learning for a young team, more money (`bookLimitMult`) for a grown one, and rest for whoever carries much. Money is by far the strongest bonus, so it comes in small steps and always with stress or less to learn. Never give it to something without a price.
+- `npm run balance -- --journey gear --hours 4` plays every setup with three teams, without a market, in about half a minute. Measured on 2026-12-25 against the last common levels: the best setup brings 50% more for a team of level 7, 28% for level 26 and 29% for level 70, and it is another one each time. The worst brings 2%, 13% and 9%.
+- A first level costs $12,500 to $30,000, and all directions together almost $2M, so they compete with the largest office. That fills the hours 15 to 45.
+- To remove directions, delete `kinds` in the data, `leaveEquipmentKind`, `Directions` in the card, the feature, the topic and `gearJourney.ts`. Saves then fall back to the common levels by themselves. `bookLimitMult` can stay.
+- Not built yet: a second fork for the prices of `large` and `giant` (more entries behind the levels of a kind), directions that need each other (sets, map 1.8.8), and effects for clients.
 - Gear in storage gives no bonus, costs no upkeep and takes no slot.
 - `getUpkeepBreakdown` is the only place that adds up running costs. The HUD's overhead coverage uses it too.
 

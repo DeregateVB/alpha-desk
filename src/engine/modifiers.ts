@@ -13,6 +13,7 @@ export const BASE_MODIFIERS: Readonly<GameModifiers> = {
   slippageMult: 1,
   feeMult: 1,
   dividendYieldMult: 1,
+  bookLimitMult: 1,
   traderXpMult: 1,
   analystXpMult: 1,
   burnoutRateMult: 1,

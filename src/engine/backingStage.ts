@@ -11,6 +11,7 @@ import { isClientAccount } from './accounts'
 import { getAttention, getBackingStrength, getDeskLeader, getDeskTraders, getPool, getReviewDays, splitMoney } from './backing'
 import { reviewParts, type Candidate, type Parts } from './helping'
 import { rollMoment } from './moments'
+import { getModifiers } from './modifiers'
 import { getNature, getPersonModifiers } from './person'
 import { getEffectiveness, isWorking } from './staffMember'
 import { getOpenResult } from './staffReports'
@@ -34,9 +35,10 @@ export const BACKING_REASONS: Readonly<Record<string, string>> = {
 function getCandidates(state: GameState, leader: StaffMember, traders: readonly StaffMember[], parts: Parts, known: string | null): Candidate[] {
   const pool = getPool(state, leader.accountId, traders)
   const strength = getBackingStrength(leader)
+  const { bookLimitMult } = getModifiers(state)
   const qualities = traders.map((trader) => (isWorking(trader) ? getEffectiveness(trader) : 0))
   const getWorth = (extraId: string | null) =>
-    splitMoney(pool, traders, (id) => (parts[id]?.units ?? 0) + (id === extraId ? 1 : 0), strength).reduce(
+    splitMoney(pool, traders, (id) => (parts[id]?.units ?? 0) + (id === extraId ? 1 : 0), strength, bookLimitMult).reduce(
       (sum, money, i) => sum + money * (qualities[i] ?? 0),
       0,
     )

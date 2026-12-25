@@ -1,16 +1,17 @@
 import { EQUIPMENT } from '../../data/equipment'
 import { OFFICE_TIERS } from '../../data/offices'
-import type { EquipmentItem, GameState, OfficeTier, SlotUsage } from '../../types/game'
+import type { EquipmentItem, EquipmentLevel, GameState, OfficeTier, SlotUsage } from '../../types/game'
 import { getOfficeManager } from '../housekeeping'
 import { getModifiers, getSourceModifiers } from '../modifiers'
 import {
   countSeatedStaff,
   countTooMany,
   getFittingGear,
+  getGearLevels,
   getNextOfficeTier,
   getOfficeRefund,
   getOfficeTier,
-  getOwnedLevel,
+  getOwned,
   getPreviousOfficeTier,
   getResaleValue,
   getSlotUsage,
@@ -78,14 +79,20 @@ export interface EquipmentView {
   bonuses: BonusView[]
   upkeepPerMinute: number
   resaleValue: number
-  /** Null at the top level. */
-  next: {
-    level: number
-    cost: number
-    upkeepPerMinute: number
-    bonuses: BonusView[]
-    canBuy: boolean
-  } | null
+  /** Null at the top level, and while a direction has to be picked. */
+  next: GearLevelView | null
+  /** The way it went. */
+  kind: { id: string; name: string; description: string; refund: number } | null
+  /** Ways it could go now. Empty before the last common level, and once one is picked. */
+  directions: { id: string; name: string; description: string; next: GearLevelView; top: { level: number; bonuses: BonusView[] } }[]
+}
+
+export interface GearLevelView {
+  level: number
+  cost: number
+  upkeepPerMinute: number
+  bonuses: BonusView[]
+  canBuy: boolean
 }
 
 export interface BonusRow {
@@ -216,23 +223,13 @@ function getDowngradeView(state: GameState): OfficeDowngradeView | null {
 }
 
 function getEquipmentView(state: GameState, item: EquipmentItem, slots: SlotUsage): EquipmentView {
-  const level = getOwnedLevel(state, item.id)
-  const current = item.levels[level - 1]
-  const next = item.levels[level]
-  return {
-    id: item.id,
-    name: item.name,
-    description: item.description,
-    spriteId: item.spriteId,
-    slots: item.slots,
-    level,
-    maxLevel: item.levels.length,
-    installed: isInstalled(state, item.id),
-    fits: slots.used + item.slots <= slots.total,
-    bonuses: getBonusViews(current?.modifiers ?? {}),
-    upkeepPerMinute: current?.upkeepPerMinute ?? 0,
-    resaleValue: getResaleValue(item, level),
-    next: next
+  const owned = getOwned(state, item.id)
+  const kinds = isFeatureOn('gearKinds') ? (item.kinds ?? []) : []
+  const levels = getGearLevels(item, owned?.kindId)
+  const level = Math.min(owned?.level ?? 0, levels.length)
+  const current = levels[level - 1]
+  const getNext = (next: EquipmentLevel | undefined): GearLevelView | null =>
+    next
       ? {
           level: level + 1,
           cost: next.cost,
@@ -240,7 +237,32 @@ function getEquipmentView(state: GameState, item: EquipmentItem, slots: SlotUsag
           bonuses: getBonusViews(next.modifiers),
           canBuy: state.accounts.firm.cash >= next.cost,
         }
-      : null,
+      : null
+  const kind = kinds.find(({ id }) => id === owned?.kindId)
+  const isAtFork = level === item.levels.length && !kind
+  return {
+    id: item.id,
+    name: item.name,
+    description: item.description,
+    spriteId: item.spriteId,
+    slots: item.slots,
+    level,
+    maxLevel: item.levels.length + (kinds[0]?.levels.length ?? 0),
+    installed: isInstalled(state, item.id),
+    fits: slots.used + item.slots <= slots.total,
+    bonuses: getBonusViews(current?.modifiers ?? {}),
+    upkeepPerMinute: current?.upkeepPerMinute ?? 0,
+    resaleValue: owned ? getResaleValue(item, owned) : 0,
+    next: getNext(levels[level]),
+    kind:
+      kind && owned
+        ? { id: kind.id, name: kind.name, description: kind.description, refund: getResaleValue(item, owned, item.levels.length) }
+        : null,
+    directions: (isAtFork ? kinds : []).flatMap(({ id, name, description, levels: ways }) => {
+      const next = getNext(ways[0])
+      const top = { level: level + ways.length, bonuses: getBonusViews(ways.at(-1)?.modifiers ?? {}) }
+      return next ? [{ id, name, description, next, top }] : []
+    }),
   }
 }
 

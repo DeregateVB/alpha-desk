@@ -30,7 +30,7 @@ export function setReserve(state: GameState, accountId: AccountId, reserve: Cash
 /** How each kind of `GOAL_KINDS` is bought. */
 const GOAL_ACTIONS: Record<GoalKindId, (state: GameState, args: readonly GoalArg[]) => ActionResult> = {
   office: upgradeOffice,
-  gear: (state, [itemId]) => buyEquipment(state, String(itemId)),
+  gear: (state, [itemId, , kindId]) => buyEquipment(state, String(itemId), typeof kindId === 'string' ? kindId : undefined),
   colleague: (state, [personId]) => hireStaff(state, String(personId)),
   fund: (state) => openFund(state, USUAL_FUND_NAME),
   permit: (state, [tierId, regionId]) => applyForPermit(state, String(tierId), String(regionId)),

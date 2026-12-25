@@ -78,7 +78,8 @@ test('every factor in the data can be stacked', () => {
       [modifiers, firmModifiers, factoryModifiers, companyModifiers].map((entry) => ({ id, entry })),
     ),
     ...OFFICE_TIERS.map(({ id, modifiers }) => ({ id, entry: modifiers })),
-    ...EQUIPMENT.flatMap(({ id, levels }) => levels.map(({ modifiers }) => ({ id, entry: modifiers }))),
+    ...EQUIPMENT.flatMap(({ id, levels, kinds = [] }) =>
+      [...levels, ...kinds.flatMap((kind) => kind.levels)].map(({ modifiers }) => ({ id, entry: modifiers }))),
     ...SITE_UPGRADES.map(({ id, effects }) => ({ id, entry: effects })),
   ]
   for (const { id, entry } of all) {

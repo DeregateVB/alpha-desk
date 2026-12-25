@@ -23,6 +23,7 @@ export const FEATURES = {
   skillTrees: { name: 'Skill trees', whenOff: 'Learned steps do nothing.' },
   skillLines: { name: 'Skill lines', whenOff: 'Nobody finds a new side at work, and what was learned in one does nothing.' },
   equipment: { name: 'Office gear', whenOff: 'Gear gives no bonus and costs nothing.' },
+  gearKinds: { name: 'Directions of gear', whenOff: 'Gear stops at its last common level. What is above it does nothing.' },
   cleanliness: { name: 'Clean office', whenOff: 'The office stays as clean as usual, without cleaners.' },
   seating: { name: 'Seating', whenOff: 'It does not matter who sits together.' },
   automation: { name: 'Automation', whenOff: 'Rules place no orders.' },

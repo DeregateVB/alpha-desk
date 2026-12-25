@@ -31,7 +31,7 @@ import { startGame, unwrap } from './setups'
  * What a trader earns per year on the money they invest, by skill. Measured on 2026-12-25 with
  * 112 traders in 4 games, 21 minutes each. Measure again when the desk changes.
  */
-const RETURNS: SkillCurve = [[1, 0], [20, 0.09], [35, 0.15], [50, 0.18], [62, 0.19], [85, 0.3], [99, 0.34]]
+export const FIRM_RETURNS: SkillCurve = [[1, 0], [20, 0.09], [35, 0.15], [50, 0.18], [62, 0.19], [85, 0.3], [99, 0.34]]
 /** Part of the time at work, and part of the money they handle that is in shares. Rough. */
 const AT_WORK = 0.85
 const INVESTED = 0.85
@@ -47,14 +47,16 @@ const player = looksIn(
 )
 
 /** What all traders together bring per market day. Each takes what they handle, as long as there is money. */
-function getIncome({ staff, accounts }: GameState): number {
+function getIncome(state: GameState): number {
+  const { staff, accounts } = state
   const analysts = staff.filter((member) => canDo(member, 'advise')).length
   let free = accounts.firm.cash
   let income = 0
+  const { bookLimitMult } = getModifiers(state)
   for (const trader of staff.filter((member) => canDo(member, 'trade'))) {
-    const money = Math.min(free, getHandledMoney(trader))
+    const money = Math.min(free, getHandledMoney(trader) * bookLimitMult)
     free -= money
-    income += (money * readCurve(RETURNS, getEffectiveness(trader) * MAX_SKILL)) / DAYS_PER_YEAR
+    income += (money * readCurve(FIRM_RETURNS, getEffectiveness(trader) * MAX_SKILL)) / DAYS_PER_YEAR
   }
   return income * AT_WORK * INVESTED * (1 + ANALYST_HELP * Math.min(1, analysts / 2))
 }

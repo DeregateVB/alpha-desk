@@ -1,4 +1,5 @@
 import { playFirmJourney } from './firmJourney'
+import { playGearJourney } from './gearJourney'
 import { COMPANY_JOURNEYS, playCompanyJourney } from './journey'
 
 /** What `run.js` needs. It runs this file once it is bundled. */
@@ -10,7 +11,11 @@ export { CHAPTERS } from './journey'
 
 /** The trading firm, next to the industries of the company. */
 const FIRM_JOURNEY = 'firm'
-export const JOURNEY_IDS = [FIRM_JOURNEY, ...COMPANY_JOURNEYS]
-export const playJourney = (job: { id: string; hours: number; off?: readonly string[] }): string =>
-  job.id === FIRM_JOURNEY ? playFirmJourney(job.hours, job.off) : playCompanyJourney(job)
+const GEAR_JOURNEY = 'gear'
+export const JOURNEY_IDS = [FIRM_JOURNEY, GEAR_JOURNEY, ...COMPANY_JOURNEYS]
+export const playJourney = (job: { id: string; hours: number; off?: readonly string[] }): string => {
+  if (job.id === FIRM_JOURNEY) return playFirmJourney(job.hours, job.off)
+  if (job.id === GEAR_JOURNEY) return playGearJourney(job.hours, job.off)
+  return playCompanyJourney(job)
+}
 export { FINGERPRINT_IDS, takeFingerprint } from './fingerprint'

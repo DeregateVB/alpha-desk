@@ -20,6 +20,7 @@ import { getOwed } from '../fund'
 import { getHandledMoney } from '../handledMoney'
 import { getFieldBonus } from '../knowledge'
 import { getMainClue, getOpinion, getSize } from '../opinions'
+import { getModifiers } from '../modifiers'
 import { getPersonModifiers } from '../person'
 import { getPositions } from '../positions'
 import { getInvestable } from '../reserve'
@@ -127,7 +128,7 @@ export interface TraderBudget {
 
 export function getTraderBudget(state: GameState, trader: StaffMember): TraderBudget {
   const { weight, book } = getBackingEffects(state, trader)
-  const handles = getHandledMoney(trader) * book
+  const handles = getHandledMoney(trader) * book * getModifiers(state).bookLimitMult
   const invested = getPositions(state, trader).reduce(
     (sum, { assetId, shares }) => sum + shares * priceOf(state, assetId),
     0,
@@ -155,6 +156,7 @@ export function strain(trader: StaffMember, { focus }: TraderBudget): StaffMembe
 
 /** How much money of an account its traders can handle well. */
 export const getDeskCapacity = (state: GameState, accountId: AccountId): number =>
+  getModifiers(state).bookLimitMult *
   state.staff
     .filter((member) => canDo(member, 'trade') && member.accountId === accountId)
     .reduce((sum, trader) => sum + getHandledMoney(trader) * getBackingEffects(state, trader).book, 0)

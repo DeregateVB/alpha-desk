@@ -31,12 +31,17 @@ export function hydrateOffice(raw: unknown, defaults: OfficeState): OfficeState 
 
   const owned = new Map<string, OwnedEquipment>()
   for (const entry of Array.isArray(saved.owned) ? saved.owned : []) {
-    const { itemId, level } = toRecord(entry)
+    const { itemId, level, kindId } = toRecord(entry)
     const item = EQUIPMENT_BY_ID.get(String(itemId))
     if (!item || owned.has(item.id)) continue
+    // Not by `getGearLevels`, or a save would lose what is switched off.
+    const common = item.levels.length
+    const saved = Math.floor(toNumber(level, 1, 1))
+    const kind = saved > common ? item.kinds?.find(({ id }) => id === kindId) : undefined
     owned.set(item.id, {
       itemId: item.id,
-      level: Math.min(item.levels.length, Math.floor(toNumber(level, 1, 1))),
+      level: Math.min(common + (kind?.levels.length ?? 0), saved),
+      ...(kind && { kindId: kind.id }),
     })
   }
 

@@ -127,6 +127,7 @@ const REGISTRIES: Record<string, readonly string[]> = {
   'skill branches': [...Object.values(SKILL_TREES).flatMap(({ branches }) => getIds(branches)), ...getIds(SKILL_LINES)],
   'office tiers': getIds(OFFICE_TIERS),
   equipment: getIds(EQUIPMENT),
+  'gear directions': EQUIPMENT.flatMap(({ kinds = [] }) => getIds(kinds)),
   'rule triggers': Object.keys(TRIGGERS),
   'rule sizes': Object.keys(SIZING_MODES),
   industries: getIds(INDUSTRIES),
