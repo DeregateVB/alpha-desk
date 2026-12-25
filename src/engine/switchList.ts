@@ -12,6 +12,7 @@ import { KEY_POSTS } from '../data/keyPeople'
 import { MANAGEMENT_POSTS } from '../data/management'
 import { MINES } from '../data/mines'
 import { ROLES } from '../data/roles'
+import { ROOMS } from '../data/rooms'
 import { SITE_UPGRADES } from '../data/siteUpgrades'
 import { SKILL_STEPS } from '../data/skillTrees'
 import { STAFF_TASKS } from '../data/staffTypes'
@@ -51,6 +52,7 @@ export const SWITCH_GROUPS: readonly SwitchGroup[] = [
   },
   { kind: 'department', label: 'Departments', entries: DEPARTMENTS },
   { kind: 'equipment', label: 'Office gear', entries: EQUIPMENT },
+  { kind: 'room', label: 'Rooms', entries: ROOMS },
   {
     kind: 'signal',
     label: 'What traders look at',

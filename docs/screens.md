@@ -44,6 +44,10 @@ Tabs, layout, the overview, the briefing, hints and the wiki.
 - To remove it, delete the two files, `Briefing.tsx`, the slice, `hydrateBriefing`, `closeBriefing`, `offerBriefing` in `store.ts` and the `BRIEFING_...` constants.
 - Peter decided that no time passes while the game is closed. AFK mode takes that place, and its end opens the briefing.
 
+## Large numbers
+
+`formatMoney` and `formatWholeMoney` shorten everything from ten million on with `numberStyle.ts`: letters ($4.2B), words or powers of ten ($4.2e9). The player picks one in the menu, and it stays on the device. A new style is one entry in `NUMBER_STYLES`. Texts that the engine writes itself still show all digits.
+
 ## Hints and wiki
 
 Peter's rule: everything gets a hint on hover and a page in the wiki that also tells the idea behind its calculation. Both read the same `Topic` in `src/help/`, so a new feature adds its topic in the same pull request.

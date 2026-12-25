@@ -9,16 +9,11 @@ import {
   yearsToDays,
 } from '../engine/realTime'
 import type { BonusView } from '../engine/selectors'
+import { writeLarge } from './numberStyle'
 
 /** Display formatting only. */
 
 const usd = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' })
-const usdCompact = new Intl.NumberFormat('en-US', {
-  style: 'currency',
-  currency: 'USD',
-  notation: 'compact',
-  maximumFractionDigits: 2,
-})
 const usdWhole = new Intl.NumberFormat('en-US', {
   style: 'currency',
   currency: 'USD',
@@ -26,12 +21,15 @@ const usdWhole = new Intl.NumberFormat('en-US', {
 })
 const shares = new Intl.NumberFormat('en-US', { maximumFractionDigits: 3 })
 
-export const formatMoney = (value: number) =>
-  Math.abs(value) >= 10_000_000 ? usdCompact.format(value) : usd.format(value)
+/** From here on only the first digits count. */
+const LARGE = 10_000_000
+const formatLarge = (value: number) => `${value < 0 ? '-' : ''}$${writeLarge(value)}`
+
+export const formatMoney = (value: number) => (Math.abs(value) >= LARGE ? formatLarge(value) : usd.format(value))
 
 /** For large businesses, where cents only get in the way. */
 export const formatWholeMoney = (value: number) =>
-  Math.abs(value) >= 10_000_000 ? usdCompact.format(value) : usdWhole.format(value)
+  Math.abs(value) >= LARGE ? formatLarge(value) : usdWhole.format(value)
 
 /** Two digits that count, for what is only an estimate: 14,873.21 is "about $15,000". */
 export const formatAbout = (value: number) =>
@@ -107,6 +105,8 @@ export function formatUnit(value: number, unit: RuleUnit): string {
 export function formatBonus({ change, seconds }: BonusView): string {
   if (!change && !seconds) return '–'
   if (change === null) return `+${(seconds ?? 0).toFixed(1)} s`
+  // From here on nobody thinks in percent any more.
+  if (change >= 2) return `${Number((1 + change).toFixed(1))}×`
   return `${change < 0 ? '−' : '+'}${formatPercent(Math.abs(change), 1)}`
 }
 

@@ -3,6 +3,7 @@ import { OFFICE_TIERS } from '../data/offices'
 import type { GameState } from '../types/game'
 import { hasClients } from './clients'
 import { getMainCompany } from './factory'
+import { getFloorPlan } from './rooms'
 import { canScout } from './scouting'
 import { canDo } from './staffTasks'
 import { isFeatureOn } from './switches'
@@ -24,6 +25,7 @@ const REVEALS: Readonly<Record<RevealId, (state: GameState) => boolean>> = {
   clients: hasClients,
   deals: ({ staff, deals }) => isFeatureOn('dealmakers') && (deals.held.length + deals.done > 0 || staff.some((person) => canDo(person, 'makeDeals'))),
   firstOffice: (state) => state.fund !== null || state.office.tierId !== OFFICE_TIERS[0].id,
+  rooms: (state) => getFloorPlan(state) !== null,
   seating: ({ staff, office }) => office.seats.length > 0 || staff.some((person) => canDo(person, 'seatPeople')),
 }
 

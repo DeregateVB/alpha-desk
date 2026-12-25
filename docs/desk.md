@@ -25,7 +25,7 @@ Traders and those who help them, the office and the rules of the house.
 - `state.desk.positions` only says who looks after which shares. The shares are normal holdings, so dividends and net worth need not know. When a trader leaves, they become the player's.
 - A budget is any share of the free cash plus the trader's own positions. So traders share what is there, and none of them can use up the last dollar.
 - Within it, a trader stops at the money they handle well (`getHandledMoney`): `bookLimit` of the job, `BOOK_BY_SKILL`, `BOOK_BY_LEVEL` and `bookLimitMult`. This keeps one good trader from making a new firm rich, and a weak one from ruining it. Levels count little on purpose, because the first ones come within minutes.
-- With `mandate.stretch` they invest the whole budget, and `strain` lowers all their skills by how much it is too much. It is never free money. The `money-handled` scenario checks all of this, and `rich-firm` what a million needs: experience, because six new traders leave about nine tenths of it idle.
+- With `mandate.stretch` they invest up to `STRETCH_MOST` times that (`getMostMoney`, with no end for a client's money, which is never much more than the best trader handles), and `strain` lowers all their skills by how much it is too much. It is never free money. The `money-handled` scenario checks all of this, and `rich-firm` what a million needs: experience, because six new traders leave about nine tenths of it idle.
 - A clumsy order costs extra, by `execution` (`ORDER_SLIP`, paid in `paySlip`). Luck cannot hide it, so it is what makes low levels felt. To remove it, delete both.
 - `TRADER_STYLES` puts the skill curves into words for the trader card. Keep them true when a curve changes.
 - The skill curves and `DESK_...` constants were tuned together. `tests/desk.test.ts` checks that more skill makes clearly more money.
@@ -151,7 +151,7 @@ One post for the trading firm. Their time (`ENGINEER_ATTENTION`) goes to traders
 - **Machines** lower fees, slippage and `clumsyMult` for everyone. **Rules**: a program that knows its rule holds back an order that looks like a mistake (`ruleCare.ts`), and the engineer tries out other numbers for real, by `compareTries`. The player's number is the middle, and a rule can be locked (`isFixed`).
 - Only bold ones have breakdowns (`getOutageChance`). Then nothing works for a while, and programs forget part of it.
 - The report counts the extra money by `getProgramShare`. What speed brought is an estimate (`SPEED_GAIN`), and the wiki says so.
-- Measured on 2026-12-25 (`systems-engineer`, 16 games of 4 market years, four traders of skill 45 to 60, an engineer of skill 60 at level 20 whose programs already know the traders). Gain per year with $400,000: $13,500 without, $16,400 with one (+22%), $17,700 with an architect, $16,500 with a daredevil. With $60,000: $5,900 without, $6,500 with one or with an architect, $8,300 with a daredevil (+41%). So each of the two is best in another firm. Whether an architect beats an engineer without perks is not certain yet.
+- Measured on 2026-12-25, before the huge buildings (`systems-engineer`, 16 games of 4 market years, four traders of skill 45 to 60, an engineer of skill 60 at level 20 whose programs already know the traders). Gain per year with $400,000: $13,500 without, $16,400 with one (+22%), $17,700 with an architect, $16,500 with a daredevil. With $60,000: $5,900 without, $6,500 with one or with an architect, $8,300 with a daredevil (+41%). So each of the two is best in another firm. Whether an architect beats an engineer without perks is not certain yet.
 - What a part of their time seems worth (`PROGRAM_WORTH`, `RULE_WORTH`) matters more than any other number here: with 0.02 for rules, engineers left the traders alone as soon as these had trades.
 - The tinkerer is the weak build: about as good as no perks at all (9 games, before the change to `RULE_WORTH`). Those games are too short to see how much sooner their programs learn after a new mood.
 - To remove it, delete the files (`engineering.ts`, `programs.ts`, `ruleCare.ts`, `engineerStage.ts`, `engineerView.ts`, `RuleCare.tsx`), the slice, the stage, the role with its data, the calls above, `clumsyMult`, `isFixed`, the topics and the scenario. To remove only programs for traders, delete `programs.ts`, `engineering.programs` and its calls.
@@ -171,6 +171,22 @@ One post for the trading firm. Their time (`ENGINEER_ATTENTION`) goes to traders
 - Not built yet: a second fork for the prices of `large` and `giant` (more entries behind the levels of a kind), directions that need each other (sets, map 1.8.8), and effects for clients.
 - Gear in storage gives no bonus, costs no upkeep and takes no slot.
 - `getUpkeepBreakdown` is the only place that adds up running costs. The HUD's overhead coverage uses it too.
+
+## Large buildings and rooms
+
+The Finance Tower ($125M) and the Global Headquarters ($12.5B) follow the trading floor. Peter's rule: prices may jump a hundred times, because it is an idle game. Trading stays the core, so no building or room earns money by itself.
+
+- `plan` in `OFFICE_TIERS` gives a building rooms: places in rows, what stands there at first, and the price of another room. The default is decent and never the best.
+- The player sets the plan (`buildRoom`, `swapRooms`), and people pick a desk by themselves. Every `ROOM_REVIEW_DAYS` one of them compares the free desks with `decide`. Skill only makes the right one more likely. The player never seats anybody.
+- What counts is the own room, the rooms that share a wall, and noise. `getPlaceEffect` is the only place for it. The result is written on the person as `room` once a day, like `support`, so trades, burnout, XP and stats all see it. What an analyst brings a trader next door depends on both, so `getRoomTips` works that out live.
+- `getNeedForQuiet` makes the plans differ: a day trader does not mind noise, and a quant or an analyst does.
+- There are fewer desks in some plans than seats. Whoever has none works as usual, without a bonus.
+- Plans are kept per building, so moving down and up again loses nothing. Swapping is free but people settle in again (`ROOM_SETTLE_DAYS`), so trying things out is cheap and doing it all the time is not.
+- Measured on 2026-12-25 without a market, by the pattern of `gearJourney.ts`, in the tower against no rooms: as built 12 to 29% more, a random plan about 14 to 24%, the worst about 0%, the best 35 to 51%. Each of four teams (fast masters, quants, a mixed team, beginners) had another best plan, and every room was in one of them. The best plans came from a search and may not be the very best.
+- `npm run balance -- market-share` asks whether masters in these buildings could buy the whole market. It found that `mandate.stretch` had no limit: with $1T they held all shares of some companies and 12% of the market. That is why `STRETCH_MOST` exists. One game of 40 market years (2.8 hours of play) then showed that a $1T firm with a fund still bought up all of one company, without stretching, because the smallest ones cost less than what its people handle. So traders and rules stop at `MOST_OF_FLOAT` of a company (`getSharesWithinReach`). The most of the whole market in that game was 0.04%. The same game played again stayed at 25% of one company.
+- From the rough journey without a market, with somebody who buys larger offices only from half of their cash: the tower after 100 to 200 hours, and less than half of the headquarters' price after 500. Rooms, clients and the fund are not in it.
+- To remove rooms, delete `rooms.ts`, `roomStage.ts`, their action, save and view files, `RoomsPage.tsx`, `room` on `StaffMember` (5 readers), the slice, the feature, the switch kind, the tab page, the topic and `plan` in the data. The buildings stay.
+- Not built yet: levels of a room, rooms that only the headquarters can have, trading floors with a style, what office managers do for a plan, pairs of `seating.ts` that care about rooms, and people who like or avoid each other (`getPlaceWorth`).
 
 ## Automation
 

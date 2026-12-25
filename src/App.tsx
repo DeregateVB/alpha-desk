@@ -14,6 +14,7 @@ import { ShortLines } from './components/ShortLines'
 import { PAGE_WIDTH } from './components/layout'
 import { SCREENS, type Place } from './components/screens'
 import { TabStrip } from './components/TabStrip'
+import { useNumberStyle } from './components/numberStyle'
 import { TopHud } from './components/TopHud'
 import { WORLDS, type TabId, type WorldId } from './data/tabs'
 import { getAfkView } from './engine/afk'
@@ -25,6 +26,7 @@ import { useGame } from './hooks/useGame'
 
 export function App() {
   const snapshot = useGame()
+  useNumberStyle()
   const [wantedWorld, setWorld] = useState<WorldId>(WORLDS[0].id)
   /** The tab that was open last in each world. */
   const [lastTabs, setLastTabs] = useState<Partial<Record<WorldId, TabId>>>({})

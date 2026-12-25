@@ -17,7 +17,7 @@ import { getBackingEffects, weigh } from '../backing'
 import { readCurve } from '../curve'
 import type { Option } from '../decision'
 import { getOwed } from '../fund'
-import { getHandledMoney } from '../handledMoney'
+import { getHandledMoney, getMostMoney } from '../handledMoney'
 import { getFieldBonus } from '../knowledge'
 import { getMainClue, getOpinion, getSize } from '../opinions'
 import { getModifiers } from '../modifiers'
@@ -25,6 +25,7 @@ import { getPersonModifiers } from '../person'
 import { getPositions } from '../positions'
 import { getProgramEffects } from '../programs'
 import { getInvestable } from '../reserve'
+import { getRoomTips } from '../rooms'
 import { getSeatResearch } from '../seating'
 import type { Outlook } from '../signals'
 import { getHype, getRumour } from '../signals'
@@ -144,10 +145,12 @@ export function getTraderBudget(state: GameState, trader: StaffMember): TraderBu
   // and none of them can use up the last dollar.
   const account = getAccount(state, trader.accountId)
   const cash = account ? getInvestable(state, account).cash : 0
-  const allowed = weigh(trader.mandate.budgetShare, weight) * (cash + invested)
+  const share = weigh(trader.mandate.budgetShare, weight) * (cash + invested)
+  // Whoever may stretch does so within limits, or one trader could buy a whole company for a very rich firm.
+  const allowed = trader.mandate.stretch ? Math.min(share, getMostMoney(trader, handles)) : share
   return {
     invested,
-    limit: trader.mandate.stretch ? allowed : Math.min(handles, allowed),
+    limit: Math.min(allowed, getMostMoney(trader, handles)),
     handles,
     allowed,
     focus: allowed > handles ? handles / allowed : 1,
@@ -220,6 +223,7 @@ export function getInsightReader(state: GameState, trader: StaffMember): TraderV
         strength:
           getResearchStrength(state, member, def.sector) *
           getSeatResearch(state, member.id, trader.id) *
+          getRoomTips(state, member.id, trader.id) *
           getAdviceFactor(state, member, trader.id),
       }))
       .sort((a, b) => b.strength - a.strength)

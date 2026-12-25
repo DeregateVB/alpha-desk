@@ -9,6 +9,7 @@ import type { ClientsState, FirmPathState, FundState } from './firm'
 import type { AssetId, AssetState, CompanyReport, ListingsState, MacroState, Merger } from './market'
 import type { OfficeState } from './office'
 import type { SkillPlan } from './perks'
+import type { RoomsState } from './rooms'
 import type { ScoutingState, Stake } from './scouting'
 import type { FocusState, InsightState, KnowledgeState, RecruitsState, StaffMember, StaffRole } from './staff'
 import type { StartupState } from './startup'
@@ -85,6 +86,7 @@ export interface GameState {
   trade: TradeContract[]
   risk: RiskState
   office: OfficeState
+  rooms: RoomsState
   macro: MacroState
   events: EventsState
   eventChoices: EventChoicesState

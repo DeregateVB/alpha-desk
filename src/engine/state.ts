@@ -1,4 +1,5 @@
 import { OFFICE_TIERS } from '../data/offices'
+import { createRooms } from './rooms'
 import type { AssetId, AssetState, GameState } from '../types/game'
 import { createFirmAccount } from './accounts'
 import { createAfk } from './afk'
@@ -82,6 +83,7 @@ export function createInitialState(seed: number = Date.now()): GameState {
     mergers: [],
     trade: [],
     office: { tierId: OFFICE_TIERS[0].id, owned: [], installedIds: [], housekeeping: createHousekeeping(seed), seats: [] },
+    rooms: createRooms(seed),
     risk: createRiskState(),
     macro: createMacroState(0),
     events: createEventsState(),

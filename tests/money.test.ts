@@ -21,9 +21,9 @@ test('a price goes up to the next nice number', () => {
   }
 })
 
-test('the same goal costs about ten times as much one stage later', () => {
+test('the same goal costs about ten times as much one stage later, until numbers may jump', () => {
   const times = Object.values(MONEY_STAGES).map((stage) => stage.times)
-  expect(times).toEqual([1, 10, 100, 1_000])
+  expect(times).toEqual([1, 10, 100, 1_000, 100_000])
   expect(goalPrice('small', 'medium')).toBe(goalPrice('first', 'medium') * 10)
   expect(() => goalPrice('first', 'medium', 10)).toThrow('another step')
 })

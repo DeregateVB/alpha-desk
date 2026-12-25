@@ -1,6 +1,6 @@
 import { EQUIPMENT } from '../../data/equipment'
 import { OFFICE_TIERS } from '../../data/offices'
-import type { EquipmentItem, EquipmentLevel, GameState, OfficeTier, SlotUsage } from '../../types/game'
+import type { EquipmentItem, EquipmentLevel, FloorPlan, GameState, OfficeTier, SlotUsage } from '../../types/game'
 import { getOfficeManager } from '../housekeeping'
 import { getModifiers, getSourceModifiers } from '../modifiers'
 import {
@@ -39,6 +39,8 @@ export interface OfficeTierView {
   rentPerMinute: number
   staffSlots: number
   equipmentSlots: number
+  /** Null without rooms to plan. */
+  plan: FloorPlan | null
   bonuses: BonusView[]
   status: 'past' | 'current' | 'next' | 'later'
 }
@@ -182,11 +184,11 @@ function getSeating(state: GameState): SeatView[] {
 }
 
 function getTierView(tier: OfficeTier, offset: number): OfficeTierView {
-  const { modifiers, ...rest } = tier
+  const { modifiers, plan = null, ...rest } = tier
   let status: OfficeTierView['status'] = offset < 0 ? 'past' : 'later'
   if (offset === 0) status = 'current'
   if (offset === 1) status = 'next'
-  return { ...rest, bonuses: getBonusViews(modifiers ?? {}), status }
+  return { ...rest, plan: isFeatureOn('rooms') ? plan : null, bonuses: getBonusViews(modifiers ?? {}), status }
 }
 
 function getUpgradeView(state: GameState): OfficeUpgradeView | null {

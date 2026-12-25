@@ -1,4 +1,6 @@
 import { COURSES } from '../data/courses'
+import { ROOMS } from '../data/rooms'
+import { describeRoom } from '../engine/views/rooms'
 import { formatBonus, formatDays, formatPercent, formatWholeMoney } from '../components/format'
 import {
   ADVICE_BOND,
@@ -72,6 +74,9 @@ import {
   PEOPLE_PER_CLEANER,
   RESEARCH_MAX_BOOST,
   RISK_REVIEW_DAYS,
+  ROOM_NOISE_LOSS,
+  ROOM_SETTLE_DAYS,
+  ROOM_TIPS,
   RISK_STOP_DAYS,
   RISK_STRICT_BAR,
   SCOUT_INTERVAL_DAYS,
@@ -796,6 +801,28 @@ export const PEOPLE = {
     ],
     tab: 'office',
     related: ['officeManager', 'teamwork', 'level'],
+  },
+  rooms: {
+    title: 'Rooms',
+    needs: 'feature:rooms',
+    short: 'Large buildings have a floor plan. You decide which room is where, and your people choose where they sit.',
+    more: [
+      'Everybody looks around now and then for a better desk. Skilled people find the right one more often, and nobody likes to move all the time.',
+      'Which plan is best depends on your team. Fast traders love a loud floor, and people who think long need quiet. Beginners want to learn, and masters have no use for a training room.',
+      'Swapping two rooms is free, but everybody in them has to settle in again.',
+    ],
+    sums: [
+      `After ${formatDays(ROOM_SETTLE_DAYS)} in a room, half of what it brings is there.`,
+      `Half of the noise next door comes through the wall. One point of noise makes somebody who needs quiet about ${percent(ROOM_NOISE_LOSS)} worse. A trading floor has two.`,
+      `An analyst helps traders in the same room or next door up to ${percent(ROOM_TIPS)} more, and even more from a research room.`,
+      'Rooms only touch if they share a wall, not a corner.',
+    ],
+    list: {
+      title: 'All rooms',
+      entries: () => onlyOn('room', ROOMS).map((room) => ({ name: room.name, text: `${room.description} ${describeRoom(room).join('. ')}.` })),
+    },
+    tab: 'office',
+    related: ['office', 'seating', 'burnout', 'level'],
   },
   bonuses: {
     title: 'Bonuses of the firm',

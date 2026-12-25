@@ -26,6 +26,7 @@ export const FEATURES = {
   gearKinds: { name: 'Directions of gear', whenOff: 'Gear stops at its last common level. What is above it does nothing.' },
   cleanliness: { name: 'Clean office', whenOff: 'The office stays as clean as usual, without cleaners.' },
   seating: { name: 'Seating', whenOff: 'It does not matter who sits together.' },
+  rooms: { name: 'Rooms of large buildings', whenOff: 'Large buildings have no rooms, and it does not matter where people sit.' },
   automation: { name: 'Automation', whenOff: 'Rules place no orders.' },
   ruleResults: { name: 'Results of rules', whenOff: 'Nobody checks whether a rule helps.' },
   rescueLoan: { name: 'Rescue loan', whenOff: 'A broke firm gets no loan.' },

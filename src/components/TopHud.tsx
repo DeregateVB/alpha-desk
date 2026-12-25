@@ -13,6 +13,7 @@ import { BuildLabel } from './BuildLabel'
 import { formatMinuteRate, formatMoney, formatPercent, formatRate, PER } from './format'
 import { hint, topicHint } from './hints'
 import { Menu } from './Menu'
+import { NumberStyleButton } from './NumberStyleButton'
 import { PAGE_WIDTH } from './layout'
 import { SaveWindow } from './SaveWindow'
 import { Term } from './Term'
@@ -105,6 +106,7 @@ export function TopHud({ snapshot, worlds, world, onOpenWorld, onOpenWiki }: Top
                 AFK mode
               </button>
             )}
+            <NumberStyleButton className={BUTTON} />
             <ResetButton />
           </Menu>
         </div>

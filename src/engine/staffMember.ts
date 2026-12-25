@@ -78,7 +78,8 @@ export function getOutput(member: StaffMember): number {
     morale *
     (1 - BURNOUT_OUTPUT_LOSS * member.burnout) *
     getPersonModifiers(member).outputMult *
-    (member.support?.output ?? 1)
+    (member.support?.output ?? 1) *
+    (member.room?.output ?? 1)
   )
 }
 
