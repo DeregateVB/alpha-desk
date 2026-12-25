@@ -9,6 +9,9 @@ import {
   POTENTIAL_TALK_DAYS,
   POTENTIAL_TALK_SKILL_DAYS,
   TICKS_PER_DAY,
+  TRIAL_INSIGHT,
+  TRIAL_TALK_WEIGHT,
+  TRIAL_WATCH,
 } from '../data/config'
 import { KEY_POSTS } from '../data/keyPeople'
 import { TRAIT_RARITIES } from '../data/traits'
@@ -32,6 +35,7 @@ import { findPostHolder, getEffectiveness, isWorking } from './staffMember'
 import { isFeatureOn } from './switches'
 import { getBornTraits, getKnownTraits, getTraitsWorth, type Born } from './traits'
 import { canDo } from './staffTasks'
+import { isOnTrial } from './trial'
 
 /**
  * How well the player knows each person. It is one number, counted in days of working
@@ -82,7 +86,11 @@ const WAITING = { weight: 1, isEmployed: false }
 const LEAVING = { weight: 1.5, isEmployed: false }
 
 const getFirmPeople = (state: GameState): Subject[] =>
-  state.staff.map((member) => ({ ...member, ...AT_WORK }))
+  state.staff.map((member) => ({
+    ...member,
+    ...AT_WORK,
+    ...(isOnTrial(state, member.id) && { weight: AT_WORK.weight * TRIAL_TALK_WEIGHT }),
+  }))
 
 const getCompanyPeople = (state: GameState): Subject[] => {
   const factory = getMainCompany(state)?.factory
@@ -282,7 +290,11 @@ export function workTogether(state: GameState): GameState {
   const resting = new Set(state.staff.filter((member) => !isWorking(member)).map(({ id }) => id))
   const next = [...getFirmPeople(state), ...getCompanyPeople(state)]
     .filter(({ id }) => !resting.has(id))
-    .reduce((s, subject) => watch(getToKnow(s, subject, 1), subject, 1), state)
+    .reduce((s, subject) => {
+      // Everyone keeps an eye on somebody new.
+      const isNew = isOnTrial(state, subject.id)
+      return watch(getToKnow(s, subject, isNew ? TRIAL_INSIGHT : 1), subject, isNew ? TRIAL_WATCH : 1)
+    }, state)
   return getStartupPeople(state).reduce((s, person) => watch(s, person, 1), next)
 }
 

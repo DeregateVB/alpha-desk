@@ -40,9 +40,11 @@ export const countTooMany = (state: GameState, tier: OfficeTier): number =>
 /** Whose people work in the office. Other accounts, such as a factory, seat their own. */
 export const OFFICE_ACCOUNTS: readonly AccountId[] = [FIRM_ID, FUND_ID]
 
-/** People who need a seat. */
+/** People who need a seat. Whoever is on trial has a chair of their own. */
 export const countSeatedStaff = (state: GameState): number =>
-  state.staff.filter(({ accountId }) => OFFICE_ACCOUNTS.includes(getEmployer(accountId))).length
+  state.staff.filter(
+    ({ id, accountId }) => id !== state.trials.current?.person.id && OFFICE_ACCOUNTS.includes(getEmployer(accountId)),
+  ).length
 
 /** How many people the office seats. */
 export const getStaffSlots = (state: GameState): number => getOfficeTier(state).staffSlots

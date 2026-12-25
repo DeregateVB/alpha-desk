@@ -15,7 +15,7 @@ import type { OfficeState } from './office'
 import type { SkillPlan } from './perks'
 import type { RoomsState } from './rooms'
 import type { ScoutingState, Stake } from './scouting'
-import type { FocusState, InsightState, KnowledgeState, RecruitsState, StaffMember, StaffRole } from './staff'
+import type { FocusState, InsightState, KnowledgeState, RecruitsState, StaffMember, StaffRole, TrialsState } from './staff'
 import type { StartupState } from './startup'
 import type { LifeGoalsState } from './lifeGoals'
 import type { TeamsState } from './teams'
@@ -47,6 +47,8 @@ export interface GameState {
   savings: Record<AccountId, SavingsPlan>
   staff: StaffMember[]
   recruits: RecruitsState
+  /** Who works here on trial. See `trial.ts`. */
+  trials: TrialsState
   /** Extra teams that their chiefs run alone. Their people are in `staff`, with the account of the team. */
   teams: TeamsState
   /** Other trading firms, and people who look for a new job. */

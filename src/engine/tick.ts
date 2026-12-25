@@ -64,6 +64,7 @@ import { findTalents } from './talents'
 import { followNews } from './tips'
 import { runBosses } from './bossStage'
 import { runTrade } from './trade'
+import { runTrials } from './trialStage'
 import { watchTraders } from './watchingStage'
 import { processUpkeep } from './upkeep'
 
@@ -128,6 +129,7 @@ const STAGES: readonly TickStage[] = [
   // Before recruits leave, because some of them go to a rival.
   partOf('rivals', runRivals),
   partOf('recruits', updateRecruits),
+  partOf('trials', runTrials),
   partOf('hiddenSides', updateInsight),
   partOf('teams', runTeams),
   partOf('lifeGoals', runLifeGoals),
