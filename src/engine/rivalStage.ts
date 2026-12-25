@@ -34,6 +34,7 @@ import { chooseFocus } from './focus'
 import { chooseForJob, type Applicant } from './hiring'
 import { awardItems } from './items'
 import { record } from './journal'
+import { updateStaffReports } from './staffReports'
 import { updateKnowledge } from './knowledge'
 import { runLifeGoals } from './lifeGoalStage'
 import { createMind, explain } from './minds'
@@ -326,6 +327,8 @@ function tellPlayer(state: GameState, before: Rival, after: Rival): GameState {
   }, told)
 }
 
+const keepReports = whenOn('reportCards', updateStaffReports, (state) => state)
+
 /** One day of a founder. */
 function runFounder(state: GameState, rival: Rival): GameState {
   const isDue = rival.nextTick <= state.tick
@@ -338,7 +341,8 @@ function runFounder(state: GameState, rival: Rival): GameState {
   }
   const paid = payFounder(start)
   const done = noteHistory(noteStars(isDue ? lookAround(paid) : paid), state)
-  const { state: world, firm } = leave(state, done.view)
+  // The reports come after everything else of the day, as for the player.
+  const { state: world, firm } = leave(state, keepReports(done.view))
   const after = { ...done.rival, firm }
   const { rngState, nextId } = done.luck
   const list = world.rivals.list.map((other) => (other.id === rival.id ? after : other))
