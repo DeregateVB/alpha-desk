@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { SCARCITY } from '../src/data/config'
+import { MOST_OF_FLOAT, SCARCITY } from '../src/data/config'
 import { setAccount } from '../src/engine/accounts'
 import {
   buyAsset,
@@ -14,7 +14,7 @@ import { getExpectedValue } from '../src/engine/investors'
 import { getMarket } from '../src/engine/listings'
 import { migrateSave } from '../src/engine/save'
 import { createInitialState } from '../src/engine/state'
-import { getAvailableShares, getFloat, getHeldShare } from '../src/engine/supply'
+import { getAvailableShares, getFloat, getHeldShare, getSharesWithinReach } from '../src/engine/supply'
 import type { GameState, StockDefinition } from '../src/types/game'
 import { runDays, withCompany } from './helpers'
 
@@ -59,6 +59,16 @@ test('nobody can buy more shares than there are', () => {
   const all = unwrap(buyAsset(state, ID, 'max'))
   expect(getAvailableShares(all, get(all))).toBeLessThan(1)
   expect(buyAsset(all, ID, 1).ok).toBe(false)
+})
+
+test('traders and rules stop at a part of a company, however rich the firm is', () => {
+  const state = listed()
+  const most = getFloat(get(state)) * MOST_OF_FLOAT
+  expect(getSharesWithinReach(state, get(state))).toBeCloseTo(most, 0)
+  const near = unwrap(buyAsset(state, ID, most * 0.9))
+  expect(getSharesWithinReach(near, get(near))).toBeCloseTo(most * 0.1, 0)
+  const over = unwrap(buyAsset(near, ID, most * 0.2))
+  expect(getSharesWithinReach(over, get(over))).toBe(0)
 })
 
 test('buying lifts the price, and selling again takes it back without a gain', () => {

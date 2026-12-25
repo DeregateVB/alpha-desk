@@ -390,6 +390,9 @@ export const SEAT_SCALE = 0.2
  */
 export const STRETCH_MOST = 5
 
+/** Traders and rules buy no more of a company once the accounts of the game hold this part of its tradable shares. */
+export const MOST_OF_FLOAT = 0.25
+
 // Rooms of large buildings. See `rooms.ts`.
 /** One person thinks about their desk every so many days. */
 export const ROOM_REVIEW_DAYS = lasts('moment')

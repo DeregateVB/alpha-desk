@@ -1,4 +1,4 @@
-import { SCARCITY } from '../data/config'
+import { MOST_OF_FLOAT, SCARCITY } from '../data/config'
 import type { AssetDefinition, AssetId, GameState } from '../types/game'
 
 /**
@@ -37,6 +37,13 @@ export const getHeldShares = ({ accounts }: HasAccounts, id: AssetId): number =>
 /** What is left to buy from other investors. */
 export const getAvailableShares = (state: HasAccounts, def: AssetDefinition): number =>
   Math.max(0, getFloat(def) - getHeldShares(state, def.id))
+
+/**
+ * What traders and rules may still buy. They stop long before a company is sold out, or a very rich
+ * firm would own the smallest ones by accident.
+ */
+export const getSharesWithinReach = (state: HasAccounts, def: AssetDefinition): number =>
+  Math.max(0, getFloat(def) * MOST_OF_FLOAT - getHeldShares(state, def.id))
 
 /** 0 = nobody in the game holds any, 1 = other investors have none left. */
 export const getHeldShare = (state: HasAccounts, def: AssetDefinition): number =>
