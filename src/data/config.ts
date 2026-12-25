@@ -638,6 +638,56 @@ export const FIRST_LEADER_RATE = 1
 export const LEADER_SKILL_MEAN = 50
 export const LEADER_SKILL_SPREAD = 20
 
+// The people who run listed companies. See `bosses.ts` and `bossStage.ts`.
+/** Skill of somebody nobody has heard of. Companies pick the better ones, so those with a job are about average in the end. */
+export const BOSS_SKILL_MEAN = 38
+export const BOSS_SKILL_SPREAD = 18
+/** How much of somebody's skill still counts when they become a CEO. The rest is a talent for leading that nobody knew of. */
+export const LEAD_FROM_SKILL = 0.5
+/** How much of winning customers is up to the head of sales. The rest is up to the CEO. */
+export const SALES_PART = 0.4
+/** Part of the usual profit that the best head of finance saves on top, next to the worst. */
+export const BOSS_COSTS = 0.5
+/** Smaller changes of it wait. */
+export const BOSS_SAVES_STEP = 0.005
+/** Days until a board or a CEO looks at people again, and until a new CEO begins with that. */
+export const BOARD_REVIEW_TICKS = lastsTicks('medium')
+export const BOSS_REVIEW_TICKS = lastsTicks('medium', 1.5)
+export const BOSS_SETTLE_TICKS = lastsTicks('short', 0.5)
+/** Days between two looks for somebody for an open job. */
+export const BOSS_GAP_DAYS = lasts('short', 0.5)
+/** Nobody is judged, and nobody leaves again, before they had this long. */
+export const BOARD_TRIAL_TICKS = lastsTicks('medium', 0.4)
+/** With this much trouble a board does not wait. From 0 to 1. */
+export const BOARD_TROUBLE = 0.4
+export const BOARD_TROUBLE_TICKS = lastsTicks('short')
+/** How well a board judges people. */
+export const BOARD_SKILL = 60
+/** Points of skill that somebody else must be better by, and what full trouble takes off. */
+export const BOARD_HURDLE = 32
+export const BOARD_PATIENCE = 60
+export const TEAM_HURDLE = 15
+/** What a guess about somebody's skill is off by a share of, in points. */
+export const HIRING_SCALE = 90
+/** From this many times the size on, people have heard of a company, and what that seems to be worth in points. */
+export const KNOWN_NAME = 3
+export const FAME_TEMPTATION = 40
+/** Pay grows with the size of the company to this power, and a CEO gets this many times as much. */
+export const BOSS_PAY_SIZE = 0.35
+export const CEO_PAY = 3
+/** How much more the new job must pay, as a log. */
+export const MOVE_HURDLE = 0.4
+/**
+ * How often somebody average gets a better offer from outside the stock market, and how much more
+ * often good people do, as a power of their skill. So great people stay rare, and nobody has one for good.
+ */
+export const OUTSIDE_OFFERS_PER_YEAR = timesPerYear('long', 2)
+export const OUTSIDE_OFFERS_SKILL = 3
+/** How long people look for a job, and how many do at most. */
+export const BOSS_FREE_TICKS = lastsTicks('medium')
+export const BOSS_FREE_MOST = 60
+export const BOSS_LOG_LENGTH = 6
+
 // Reports and investors.
 export const REPORT_INTERVAL_DAYS = lasts('short')
 /** Investors expect growth to go on for this many years. That is often too hopeful. */

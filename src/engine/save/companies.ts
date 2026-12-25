@@ -31,6 +31,7 @@ import { hasManager } from '../plants'
 import { createWorkers } from '../workforce'
 import { hydrateFactory, hydrateKeyPeople, hydrateKeyPerson } from './factory'
 import { complete, isRecord, toNumber, toRecord } from './raw'
+import { hydrateBossTeam } from './bosses'
 import type { RawRecord } from './raw'
 
 /** Companies of all kinds. */
@@ -94,7 +95,7 @@ export function hydrateCompanies(raw: unknown, { stocks }: Market): Record<Compa
   for (const [id, entry] of Object.entries(saved)) {
     const { name, ownerId, revenueAnnual, netMargin, demandAnnual, leader, strain, trust } = toRecord(entry)
     const { lines, workers, departments, lossDays, fixedCostsAnnual, factory } = toRecord(entry)
-    const { management, groupIncome, mine, claims, contracts, contractLimit, contractsSaved, brand, visits, origin, trade } = toRecord(entry)
+    const { management, groupIncome, mine, claims, contracts, contractLimit, contractsSaved, brand, visits, origin, trade, bosses } = toRecord(entry)
     const listed = Object.hasOwn(companies, id) ? companies[id] : undefined
     if (!listed && typeof name !== 'string') continue
     const revenue = toNumber(revenueAnnual, listed?.revenueAnnual ?? 0, 0)
@@ -113,6 +114,7 @@ export function hydrateCompanies(raw: unknown, { stocks }: Market): Record<Compa
       lossDays: Math.floor(toNumber(lossDays, 0, 0)),
       fixedCostsAnnual: toNumber(fixedCostsAnnual, 0, 0) || undefined,
       factory: isRecord(factory) ? hydrateFactory(factory) : undefined,
+      bosses: hydrateBossTeam(bosses),
       management: hydrateManagement(management),
       groupIncome: isRecord(groupIncome)
         ? {
@@ -226,9 +228,10 @@ function hydrateExtraMoney({ share, fund, knowHow, lastUse }: RawRecord): ExtraM
   }
 }
 
-const hydrateLeader = ({ skill, boldness }: RawRecord): CompanyLeader => ({
+const hydrateLeader = ({ skill, boldness, isLater }: RawRecord): CompanyLeader => ({
   skill: Math.min(MAX_SKILL, toNumber(skill, MIN_SKILL, MIN_SKILL)),
   boldness: Math.min(1, toNumber(boldness, 0, 0)),
+  ...(isLater === true && { isLater: true as const }),
 })
 
 /** People of a tier that no longer exists count as newly hired. */

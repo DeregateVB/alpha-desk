@@ -4,6 +4,7 @@ import { catchUp } from './firmPath'
 import { knowEveryone } from './insight'
 import { getMarket } from './listings'
 import { hydrateAccounts, hydrateSavings } from './save/accounts'
+import { hydrateBosses } from './save/bosses'
 import { hydrateCompanies } from './save/companies'
 import { hydrateAttention, hydrateBacking, hydrateDesk, hydrateInfluence, hydrateMistakes, hydrateProof, hydrateRisk, hydrateStaffReports } from './save/desk'
 import { hydrateEventChoices, hydrateEvents, hydrateJournal, hydrateTips } from './save/events'
@@ -84,6 +85,7 @@ function hydrate(save: RawRecord): GameState {
     stakes,
     mergers: hydrateMergers(save.mergers, market),
     trade: hydrateTrade(save.trade, companies),
+    bosses: hydrateBosses(save.bosses),
     risk: hydrateRisk(save.risk, accounts, staff, market),
     office: hydrateOffice(save.office, defaults.office),
     rooms: hydrateRooms(save.rooms, tick, defaults.rooms, staff),

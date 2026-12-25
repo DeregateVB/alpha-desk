@@ -1,5 +1,6 @@
 import { TROUBLE_PROFIT_COST, TROUBLE_REVENUE_COST } from '../data/config'
 import type { CompanyState, DepartmentState, GoodId } from '../types/game'
+import { getBossSavings } from './bosses'
 import { getBrandPremium, getExtraMarketing } from './brand'
 import { getChoiceEffects } from './eventChoices'
 import { getExtraMoneyCosts } from './extraMoney'
@@ -68,6 +69,9 @@ const managementEffects: CompanyEffectSource = (company) => ({
   overheadAnnual: getManagementCosts(company),
 })
 
+/** What the head of finance of a listed company saves or wastes. */
+const bossEffects: CompanyEffectSource = (company) => ({ overheadAnnual: -getBossSavings(company) })
+
 const extraMoneyEffects: CompanyEffectSource = (company) => ({
   overheadAnnual: getExtraMoneyCosts(company),
 })
@@ -99,6 +103,7 @@ const EFFECT_SOURCES = {
   fixedCosts: fixedCostEffects,
   factory: getFactoryEffects,
   management: managementEffects,
+  bosses: whenOn('bosses', bossEffects, () => ({})),
   extraMoney: extraMoneyEffects,
   group: groupEffects,
   visits: visitEffects,

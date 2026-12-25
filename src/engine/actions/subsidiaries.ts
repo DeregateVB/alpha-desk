@@ -69,7 +69,7 @@ export function takeOverCompany(state: GameState, id: CompanyId): ActionResult {
   const seed = forkRng((state.rngState ^ state.tick) >>> 0).own
   const profit = getLastingProfit(state, offer.company)
   const management = {
-    ...createManagement(id, offer.company.leader, state.tick, seed),
+    ...createManagement(id, offer.company.leader, state.tick, seed, offer.company.bosses?.ceo.name),
     ...(profit > 0 && { paidMultiple: offer.price / profit }),
   }
   const companies = { ...owned, [id]: { ...offer.company, ownerId: main.id, management } }
