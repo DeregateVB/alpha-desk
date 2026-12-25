@@ -847,7 +847,7 @@ export const TRAITS: readonly Trait[] = [
     roles: ['deskLeader'],
     name: 'Smells smoke',
     description: 'Is at the right desk before anyone calls. Sometimes there was no fire.',
-    modifiers: { reviewMult: 1.8, temptationMult: 1.2 },
+    modifiers: { reviewMult: 1.5, temptationMult: 1.15 },
   },
   {
     id: 'never-seen-leaving',

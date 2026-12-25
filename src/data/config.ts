@@ -267,7 +267,7 @@ export const LEADER_MOST = 0.5
 export const LEADER_MONEY = 1
 export const LEADER_BOOK = 0.25
 /** Attention goes cold until the leader comes by again. With twice as many looks it does 2 to the power of this more. */
-export const LEADER_FRESH = 0.3
+export const LEADER_FRESH = 0.5
 /** How much faster somebody learns with all of the attention of a perfect leader. The first part does the most. */
 export const LEADER_XP = 0.8
 /** How much a leader falls for someone who is lucky or unlucky at the moment. */

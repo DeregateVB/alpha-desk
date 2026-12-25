@@ -663,8 +663,8 @@ const ALWAYS_THERE: SkillBranch = {
     step(2, {
       id: 'desk-second-wind',
       name: 'Second wind',
-      description: 'Knows what to say to someone tired. It comes up more often than it should.',
-      modifiers: { reviewMult: 1.25, momentMult: 1.4, burnoutRateMult: 1.1 },
+      description: 'Knows what to say to someone tired. It never takes more than a minute.',
+      modifiers: { reviewMult: 1.25, momentMult: 1.4 },
     }),
     ...fork(
       3,
