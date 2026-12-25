@@ -108,6 +108,7 @@ What each file is for. Search it instead of reading it: `grep -i "scout" docs/fi
 | `src/engine/briefing.ts`, `briefingView.ts` | The report for a player who comes back: when it opens and what it compares with, and what it says |
 | `src/engine/afk.ts` | AFK mode: what goes on while the player is away, and what it brings |
 | `src/engine/devMode.ts` | Dev mode, and the speeds that the player can pick |
+| `src/components/DevConsole.tsx`, `dev.ts` in `actions/` | The dev console: ready-made firms and gifts in a test game, only with `?dev` |
 | `src/engine/tabNotes.ts` | The number next to the name of a tab or subtab: what waits there for the player |
 | `src/engine/worlds.ts` | Which worlds and tabs there are, and which tab belongs where |
 | `src/engine/switches.ts`, `switchList.ts` | Turns features and single entries off, and the names of all that can be |

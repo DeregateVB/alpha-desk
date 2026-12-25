@@ -46,6 +46,7 @@ export const DISPLAY_POINTS: readonly MapPoint[] = [
   { no: '5.4.3', name: 'This map', is: 'game', wish: true, text: 'Everything in the game and every wish, with fixed numbers.' },
   { no: '5.4.4', name: 'Dev board', is: 'planned', wish: true, text: 'All switches in one place, with the last balance result of each feature and the numbers of this map.' },
   { no: '5.4.5', name: 'Dev mode', is: 'game', wish: true, text: 'Faster speeds, trade buttons and the switches, only for testing.' },
+  { no: '5.4.10', name: 'Dev console', is: 'game', wish: true, text: 'Loads a ready-made firm and gives money, levels and skill points, in a test game that leaves the real one alone.' },
   { no: '5.4.6', name: 'Balance check of the whole game', is: 'planned', wish: true, text: 'Also with a rich firm that uses everything at once.' },
   { no: '5.4.7', name: 'Known weak spots of the balance', is: 'planned', wish: true, text: 'What the balance tool found and nobody has fixed yet.', entries: () => [
     { name: 'Average traders', text: 'Earn about 3% a year less with their own focus than on the whole market.' },

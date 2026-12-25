@@ -105,6 +105,16 @@ function recordProgress(state: GameState, before: readonly StaffMember[]): GameS
   return next
 }
 
+/** Levels at once, with all that a level brings. For the dev console. */
+export function grantLevels(state: GameState, levels: number): GameState {
+  const staff = state.staff.map((member) => {
+    let next = member
+    for (let i = 0; i < levels && next.level < MAX_STAFF_LEVEL; i++) next = levelUp(next)
+    return followPlan(findOutLine(next.level >= MAX_STAFF_LEVEL ? { ...next, xp: 0 } : next))
+  })
+  return recordProgress({ ...state, staff }, state.staff)
+}
+
 /** XP per second at work. `lesson` is what teachers and neighbours do for it. */
 export function getXpRate(member: StaffMember, mods: GameModifiers, lesson = 1): number {
   const { xpModifier } = ROLES[member.role]

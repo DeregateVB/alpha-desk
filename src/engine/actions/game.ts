@@ -4,7 +4,7 @@ import type { GameSpeed, GameState } from '../../types/game'
 import { getAccount, setAccount } from '../accounts'
 import { beginAfk, finishAfk } from '../afk'
 import { createBriefing } from '../briefing'
-import { withOfferedSpeed } from '../devMode'
+import { isDevMode, withOfferedSpeed } from '../devMode'
 import { carryOut, getChoiceCost, getOpenQuestion, getPayer } from '../eventChoiceStage'
 import { parseSave } from '../save'
 import { createInitialState } from '../state'
@@ -38,14 +38,17 @@ export function setGameSpeed(state: GameState, speed: GameSpeed): ActionResult {
   return ok({ ...state, speed })
 }
 
-export function resetGame(_state: GameState): ActionResult {
-  return ok(createInitialState())
+export function resetGame(state: GameState): ActionResult {
+  // A new game inside a test game is a test too, or it would overwrite the real one.
+  return ok({ ...createInitialState(), testGame: state.testGame })
 }
 
 /** Goes on with the game from a save file, such as one from the browser or the desktop app. */
-export function importSave(_state: GameState, text: string): ActionResult {
+export function importSave(current: GameState, text: string): ActionResult {
   const state = parseSave(text)
-  return state ? ok(withOfferedSpeed(state)) : fail('This is not a save of Alpha Desk, or it is from a newer version.')
+  if (!state) return fail('This is not a save of Alpha Desk, or it is from a newer version.')
+  if (state.testGame && !isDevMode()) return fail('This is a test game from dev mode. Add ?dev to the address to load it.')
+  return ok(withOfferedSpeed({ ...state, testGame: current.testGame || state.testGame }))
 }
 
 /** The game goes on without the player, who earns less but loses nothing. */

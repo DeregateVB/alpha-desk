@@ -230,6 +230,8 @@ export interface StaffMember {
   line: string | null
   level: number
   xp: number
+  /** See `Learner`. */
+  giftedPoints?: number
   /** The course they take now. */
   study?: StudyState
   /** Ids of the courses they are done with. */

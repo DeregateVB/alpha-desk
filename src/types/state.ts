@@ -106,6 +106,8 @@ export interface GameState {
   briefing: BriefingState
   /** Worlds whose road the player does not want to see. See `road.ts`. */
   hiddenRoads: readonly string[]
+  /** The dev console has changed this game. It has a slot of its own, see `save.ts`. */
+  testGame?: boolean
   /** What goes on while the player is away. */
   afk: AfkState
 }
