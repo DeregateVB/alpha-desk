@@ -255,6 +255,26 @@ export const REPORT_MEMORY_DAYS = lasts('medium', 3)
 export const REPORT_MIN_DAYS = lasts('medium', 0.5)
 /** And this many results have to be in. */
 export const MIN_REPORT_CALLS = 3
+/** How strongly helpers lean when they pick whom to help, and how much of it is about how good somebody is. The rest is about how much they get already. */
+export const HELP_PULL = 3
+export const HELP_RANK = 0.35
+// The desk leader. See `backing.ts`.
+/** How long until they look at the desk again. */
+export const DESK_LEADER_REVIEW_DAYS = lasts('short', 0.6)
+/** Nobody can use more than this share of their attention. */
+export const LEADER_MOST = 0.5
+/** What one part of their attention does at top skill: weight when the money is split, and money handled well. */
+export const LEADER_MONEY = 1
+export const LEADER_BOOK = 0.25
+/** Attention goes cold until the leader comes by again. With twice as many looks it does 2 to the power of this more. */
+export const LEADER_FRESH = 0.5
+/** How much faster somebody learns with all of the attention of a perfect leader. The first part does the most. */
+export const LEADER_XP = 0.8
+/** How much a leader falls for someone who is lucky or unlucky at the moment. */
+export const LEADER_LUCK = 3
+/** Chance of a special moment at each look, compared with other occasions, and how much rest it is worth. */
+export const LEADER_WORDS_SHARE = 0.5
+export const LEADER_WORDS_RELIEF = 0.15
 /** Someone who brings this many times their wage is worth far more than it. */
 export const REPORT_GREAT = 3
 /** Below this share of what they handle well, a trader has too little money to work with. */

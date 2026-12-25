@@ -317,6 +317,14 @@ export const TALENT_CHANCE: SkillCurve = [
   [99, 0.0042],
 ]
 
+/** Into how many parts a desk leader divides their attention, by level. */
+export const LEADER_ATTENTION: SkillCurve = [
+  [1, 4],
+  [30, 6],
+  [60, 8],
+  [99, 10],
+]
+
 /** Chance per market day that a manager without a big order finds customers for one. */
 export const BIG_ORDER_CHANCE: SkillCurve = [
   [1, 0.002],

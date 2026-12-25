@@ -41,7 +41,7 @@ Traders and those who help them, the office and the rules of the house.
 - `assignStaff` holds someone on one thing for good. Only tests and the balance tool use it.
 - The `focus` scenario compares the choice with staying on one thing. Over 12 years, good traders and specialists choose about as well as the whole market. Weak and average ones stay about 3% a year behind it, because they notice fewer fields, fall for hype and leave an industry before they know it well.
 - To remove it, delete `focus.ts`, its slice, stage, action and scenario, `asked`, and the box on the card.
-- Not built yet: character that pulls at the choice, and a desk leader who divides the market between people.
+- Not built yet: character that pulls at the choice, and somebody who divides the market between people.
 
 ## Knowledge of industries
 
@@ -54,6 +54,24 @@ Traders and those who help them, the office and the rules of the house.
 - The `knowledge` scenario checks that an expert keeps up with the whole market, but does not run away from it.
 - To remove it, delete `knowledge.ts`, `src/data/knowledge.ts`, the slice, the stage, the AFK step, the scenario, the topic, `contact` on `DeskTrade` and what the compiler then finds.
 - Not built yet: recruits who bring knowledge along, teaching it to a student, hidden gems and early news that count it (`getScoutSkill`, `getNewsSkill`), news about a new rank (`KNOWLEDGE_RANKS`), and clients who ask for an expert.
+
+## Desk leader
+
+Splits the money between the traders of one account and teaches them. The first version only gave advice on focus and never paid for itself, so this one moves money.
+
+- A leader has a few parts of attention (`LEADER_ATTENTION`, more with their level), and nobody gets more than `LEADER_MOST` of them. `backing.ts` says what a part does, and `backingStage.ts` who gets it. Only the best leader at work counts.
+- Each part is weight in the split (`weigh`), a larger book (`LEADER_BOOK`) and lessons (`LEADER_XP`). In a small firm the split counts, because cash is short. In a rich one the book does, because money lies idle.
+- Money grows with every part and lessons grow less with each. So backing a few earns more now, and sharing teaches more. No rule says this anywhere else.
+- `weigh` works on what the player allows, so a trader with 0% gets nothing and one with 100% everything.
+- `splitMoney` works out who ends up with how much. The worth of a part is the change of money × skill for the whole desk, so taking money away counts too. `getCandidates` offers that to `chooseWhom`.
+- Every `DESK_LEADER_REVIEW_DAYS` a leader takes back what people have who are away, and thinks again about one part. `reviewMult` makes that faster, and attention that is refreshed more often is worth more (`LEADER_FRESH`). Without that, a firefighter was measured to bring nothing. A leader falls for traders whose open trades look good at the moment (`getLuck`), less with skill.
+- The type leans a little toward sharing by nature. Without that, everything went to the best two at any setting.
+- The report counts `getLeadersShare` of each closed trade, compared with the same desk without a leader. It is below 0 for traders who have less because of the leader. The trader keeps the whole result, so the two overlap.
+- Three branches, five perks, a blessing and three items make a leader a star maker, a team captain or a firefighter. The texts say what each does alone and hint at no combination.
+- `fromTeam` in `ROLES` keeps the first leaders away until there is a team.
+- The `desk-leader` scenario compares all of this with an empty seat and with one more trader. Use "Money at work × skill" there: the gain needs hundreds of games. Measured on 2026-12-25 against an empty seat, at skill 60 and level 20: a usual leader brings 7 to 19% more, about as much as one more trader in a rich firm and more than one in a small firm. A full star maker brings about 40%, a full firefighter 18 to 30% and also 15 to 20% more XP, and a full team captain about 30 to 40% more XP and only 8 to 11% more money.
+- To remove it, delete the three `backing` files, `LeaderDesk.tsx`, the slice, the stage, the calls, the role with its people, tree, perks and items, the topics, the scenario and what the compiler then finds. Saved people of a role that is gone are dropped.
+- Not built yet: several desks in one firm, and holding money back in a crash. That was measured with house rules and cost more than it saved.
 
 ## Posts in the office
 

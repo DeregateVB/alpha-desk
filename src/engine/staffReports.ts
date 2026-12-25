@@ -66,6 +66,10 @@ export function noteCall(state: GameState, personId: string, assetId: AssetId, m
   }))
 }
 
+/** Money that somebody brought through the work of another one, whose own result stays as it is. */
+export const notePart = (state: GameState, personId: string, assetId: AssetId, money: number): GameState =>
+  change(noteCall(state, personId, assetId, money), personId, (report) => ({ ...report, saved: report.saved + money }))
+
 /** Somebody kept the firm out of a trade. What the price does next shows whether they were right. */
 export function watchCall(state: GameState, call: Omit<WaitingCall, 'price' | 'endsTick'>): GameState {
   const price = state.assets[call.assetId]?.price ?? 0
@@ -103,8 +107,7 @@ function settleCalls(state: GameState): GameState {
   const waiting = state.staffReports.waiting.filter((call) => !over.includes(call))
   return over.reduce((next, call) => {
     const money = getSaved(call, next)
-    const noted = noteCall(next, call.personId, call.assetId, money)
-    return change(noted, call.personId, (report) => ({ ...report, saved: report.saved + money }))
+    return notePart(next, call.personId, call.assetId, money)
   }, { ...state, staffReports: { ...state.staffReports, waiting } })
 }
 

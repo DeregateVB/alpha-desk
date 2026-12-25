@@ -67,6 +67,10 @@ export const getBreakAt = (house: Pick<GameState, 'breakAt'>, { mandate }: Pick<
 export const getBreakError = (breakAt: number): string | null =>
   breakAt >= MIN_BREAK_AT && breakAt <= 1 ? null : `Pick between ${MIN_BREAK_AT * 100}% and 100%.`
 
+/** Shared by the action and saves. */
+export const getSettingError = (setting: number): string | null =>
+  setting >= -1 && setting <= 1 ? null : 'Pick something between the two ends.'
+
 /** Output compared with a fresh, delighted person without perks. */
 export function getOutput(member: StaffMember): number {
   const morale = MIN_MORALE_OUTPUT + (1 - MIN_MORALE_OUTPUT) * member.morale

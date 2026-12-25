@@ -1,0 +1,51 @@
+import type { Leanings } from '../engine/decision'
+
+/**
+ * What the player can set for each job: one slider between two ways to work. Neither end is
+ * the better one everywhere. A person leans that way and still decides alone, as with a wish.
+ *
+ * To add one, append it. One can be deleted at any time: what is saved then does nothing.
+ */
+export interface JobSetting {
+  role: string
+  name: string
+  /** For a value of 1. */
+  more: SettingEnd
+  /** For a value of -1. */
+  less: SettingEnd
+}
+
+interface SettingEnd {
+  name: string
+  description: string
+  leanings: Leanings
+}
+
+export const JOB_SETTINGS: readonly JobSetting[] = [
+  {
+    role: 'deskLeader',
+    name: 'Attention',
+    more: {
+      name: 'Back the stars',
+      description: 'The best traders get most of the money. The others learn little.',
+      leanings: { stars: 1 },
+    },
+    less: {
+      name: 'Share evenly',
+      description: 'Everyone gets a part, so the whole desk learns. Less money is where it does most.',
+      leanings: { stars: -1 },
+    },
+  },
+]
+
+const BY_ROLE: ReadonlyMap<string, JobSetting> = new Map(JOB_SETTINGS.map((setting) => [setting.role, setting]))
+
+export const getJobSetting = (role: string): JobSetting | undefined => BY_ROLE.get(role)
+
+/** What a value from -1 to 1 draws somebody of this job to. */
+export function getSettingLeanings(role: string | undefined, value: number): Leanings {
+  const setting = role === undefined ? undefined : BY_ROLE.get(role)
+  if (!setting) return {}
+  const { leanings } = value > 0 ? setting.more : setting.less
+  return Object.fromEntries(Object.entries(leanings).map(([id, amount]) => [id, amount * Math.abs(value)]))
+}

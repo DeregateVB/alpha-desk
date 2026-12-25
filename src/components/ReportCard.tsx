@@ -84,7 +84,7 @@ function Call({ call: { ticker, money, daysAgo } }: { call: CallView }) {
 function Results({ member }: { member: StaffView }) {
   const { desk, report } = member
   const isPost = !member.focus
-  const saved = report?.total ? report.total.brought : null
+  const total = report?.total ?? null
   return (
     <table className="w-full tabular-nums">
       <thead className="text-muted">
@@ -99,8 +99,8 @@ function Results({ member }: { member: StaffView }) {
             <Signed value={member.netAlpha} format={formatWholeMoney} />
           </Line>
         )}
-        {isPost && saved !== null && (
-          <Line label="Result of stopping trades"><Signed value={saved} format={formatWholeMoney} /></Line>
+        {isPost && total && (
+          <Line label={total.label}><Signed value={total.brought} format={formatWholeMoney} /></Line>
         )}
         {desk && <Line label="Open trades"><Signed value={desk.openResult} format={formatWholeMoney} /></Line>}
         {desk && (
@@ -109,7 +109,7 @@ function Results({ member }: { member: StaffView }) {
           </Line>
         )}
         <Line label={`Salary, now ${formatMinuteRate(member.salaryPerMinute)} ${PER}`}>{formatWholeMoney(member.salaryTotal)}</Line>
-        {(!isPost || saved !== null) && (
+        {(!isPost || total) && (
           <Line label="After salary" isTotal><Signed value={member.contribution} format={formatWholeMoney} /></Line>
         )}
       </tbody>

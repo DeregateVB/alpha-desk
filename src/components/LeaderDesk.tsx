@@ -1,0 +1,83 @@
+import { setJobSetting } from '../engine/actions'
+import type { BackedByView, LeaderView, SettingView } from '../engine/backingView'
+import { gameStore } from '../engine/store'
+import { formatPercent, formatWholeMoney } from './format'
+import { Term } from './Term'
+
+/** How fine the slider is, from -1 to 1. */
+const STEP = 0.25
+
+/** The one thing that the player sets for a job: a slider between two ways to work. */
+export function JobSetting({ staffId, setting }: { staffId: string; setting: SettingView }) {
+  const { name, value, less, more, description } = setting
+  return (
+    <div className="flex max-w-md flex-col gap-1 text-xs">
+      <div className="flex justify-between gap-3">
+        <span className={value < 0 ? 'text-amber' : 'text-muted'}>{less}</span>
+        <span className={value > 0 ? 'text-amber' : 'text-muted'}>{more}</span>
+      </div>
+      <input
+        type="range"
+        aria-label={name}
+        aria-valuetext={value === 0 ? 'In the middle' : `${formatPercent(Math.abs(value), 0)} toward ${value > 0 ? more : less}`}
+        min={-1}
+        max={1}
+        step={STEP}
+        value={value}
+        onChange={(event) => {
+          const next = Number(event.target.value)
+          gameStore.dispatch((s) => setJobSetting(s, staffId, next))
+        }}
+        className="h-6 w-full accent-amber"
+      />
+      <p className="text-muted">{description}</p>
+    </div>
+  )
+}
+
+/** Who gets how much of a leader's attention. */
+export function LeaderDesk({ desk: { attention, free, isAway: isGone, traders } }: { desk: LeaderView }) {
+  if (traders.length === 0) return <p className="text-xs text-muted">Has no traders to lead yet.</p>
+  return (
+    <div className="text-xs">
+      <h4 className="mb-2 text-muted">
+        <Term id="backing">Backs these traders</Term>{free > 0 && `, ${free} of ${attention} parts free`}
+      </h4>
+      {isGone && <p className="mb-2 text-amber">Away now. Until they are back, all traders share the money alike.</p>}
+      <ul className={`flex flex-col gap-2 ${isGone ? 'opacity-60' : ''}`}>
+        {traders.map(({ id, name, units, reason, limit, isAway }) => (
+          <li key={id}>
+            <span className="flex items-center gap-2">
+              <span className="min-w-0 grow truncate">{name}</span>
+              <Parts units={units} total={attention} />
+              <span className="w-16 shrink-0 text-right tabular-nums">{formatWholeMoney(limit)}</span>
+            </span>
+            {(isAway || reason) && <span className="text-muted">{isAway ? 'Away' : reason}</span>}
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
+}
+
+function Parts({ units, total }: { units: number; total: number }) {
+  return (
+    <span className="flex shrink-0 gap-0.5" role="img" aria-label={`${units} of ${total} parts`}>
+      {Array.from({ length: total }, (_, i) => (
+        <span key={i} className={`h-2.5 w-1.5 rounded-sm ${i < units ? 'bg-amber' : 'bg-line'}`} />
+      ))}
+    </span>
+  )
+}
+
+/** One line for a trader who is backed. */
+export function BackedBy({ backed: { leader, book, lessons, reason } }: { backed: BackedByView }) {
+  return (
+    <p>
+      <Term id="backing">Backed by</Term> {leader}
+      <span className="text-muted">
+        : handles {formatPercent(book, 0)} more and learns {formatPercent(lessons, 0)} faster.{reason && ` ${reason}.`}
+      </span>
+    </p>
+  )
+}

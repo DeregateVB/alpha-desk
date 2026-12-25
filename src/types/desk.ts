@@ -224,3 +224,20 @@ export interface StaffReportsState {
 
 /** How often someone learned from each kind of mistake. By person id and `MISTAKES` id. */
 export type MistakesState = Record<string, Record<string, number>>
+
+/** The attention that one trader gets from the desk leader. */
+export interface Backing {
+  /** Parts of the leader's attention. */
+  units: number
+  sinceTick: number
+  /** Why they got the last part. See `BACKING_REASONS`. */
+  reason: string
+}
+
+/** Belongs to `backing.ts`. */
+export interface BackingState {
+  /** Own random numbers, apart from those of the market. */
+  rngState: number
+  /** By account, because every desk has its own leader. */
+  desks: Record<AccountId, { nextTick: number; traders: Record<string, Backing> }>
+}

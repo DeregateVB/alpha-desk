@@ -3,6 +3,7 @@ import type { GameModifiers, GameState } from '../types/game'
 import { runBigOrders } from './bigOrders'
 import { runAfkTick, trackPace } from './afk'
 import { runAutomation } from './automation'
+import { backTraders } from './backingStage'
 import { runClients } from './clientStage'
 import { runDepartments } from './departmentStage'
 import { processDividends } from './dividends'
@@ -87,6 +88,7 @@ const STAGES: readonly TickStage[] = [
   partOf('seating', runSeating),
   partOf('ownFocus', chooseFocus),
   partOf('fieldKnowledge', updateKnowledge),
+  partOf('deskLeaders', backTraders),
   processStaff,
   partOf('courses', runCourses),
   partOf('items', awardItems),

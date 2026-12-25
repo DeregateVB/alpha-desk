@@ -7,6 +7,8 @@ import type { SpriteStateKey } from '../../types/sprites'
 import { FIRM_ID, getAccount } from '../accounts'
 import { getInterns, getStory } from '../applicants'
 import { findJobOf } from '../clients'
+import type { LeaderView, SettingView } from '../backingView'
+import { getLeaderView, getSettingView } from '../backingView'
 import type { CoursesView } from '../courses'
 import { getCoursesView } from '../courses'
 import { getTraderStyle } from '../desk'
@@ -101,6 +103,10 @@ export interface StaffView {
   salaryPerMinute: number
   /** Traders only. */
   desk: TraderDeskView | null
+  /** What the player sets for their job. Null for a job without a setting. */
+  setting: SettingView | null
+  /** Whom they back. Only for whoever leads a desk now. */
+  leads: LeaderView | null
   /** Whom they helped, and who helped them. */
   teamwork: TeamworkView[]
   /** Lifetime result of closed trades after trading costs. */
@@ -340,6 +346,8 @@ function getStaffView(state: GameState, member: StaffMember): StaffView {
     roleName: ROLES[member.role].plural.toLowerCase(),
     salaryPerMinute: getSalary(member),
     desk,
+    setting: getSettingView(member),
+    leads: getLeaderView(state, member),
     teamwork: getTeamwork(state, member.id),
     netAlpha,
     tradingCosts: record.tradingCosts,

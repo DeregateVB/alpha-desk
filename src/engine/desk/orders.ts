@@ -11,6 +11,7 @@ import type {
   TradeThought,
 } from '../../types/game'
 import { getAccount, isClientAccount, setAccount } from '../accounts'
+import { getDeskLeader, getLeadersShare } from '../backing'
 import { buyAsset, sellLot } from '../actions'
 import { noteContribution } from '../influence'
 import { getContactGain } from '../knowledge'
@@ -19,7 +20,7 @@ import { getCriticalGain, rollMoment } from '../moments'
 import { getSurprise } from '../moves'
 import { getSelfKnowledge } from '../opinions'
 import { SIGNALS } from '../signals'
-import { noteCall } from '../staffReports'
+import { noteCall, notePart } from '../staffReports'
 import {
   DELISTED,
   getSlip,
@@ -195,7 +196,7 @@ export function closePosition(
     ...(reason === LEFTOVER ? [] : getResultParts(state, position, gross)),
     ...getParts(state, 'timing', timing, null),
   ]
-  const credited = reason === LEFTOVER ? sold : creditResult(sold, position, gross, costs)
+  const credited = reason === LEFTOVER ? sold : creditResult(creditLeader(state, sold, trader, position, gross - costs), position, gross, costs)
   const next = noteParts(credited, position.traderId, parts)
   const closed = { ...next, desk: { ...next.desk, positions: next.desk.positions.filter((p) => p !== position) } }
   const { state: reviewed, mistake } = reviewTrade(closed, position, total - costBasis, getSelfKnowledge(trader))
@@ -274,6 +275,13 @@ const getResultParts = (state: GameState, { research }: DeskPosition, gross: num
 
 const noteParts = (state: GameState, traderId: string, parts: readonly Contribution[]): GameState =>
   parts.reduce((next, part) => noteContribution(next, traderId, part), state)
+
+/** What the desk leader had to do with it: the part of the money that the trader has because of them. */
+function creditLeader(before: GameState, state: GameState, trader: StaffMember, { accountId, assetId }: DeskPosition, net: number): GameState {
+  const leader = isClientAccount(accountId) ? undefined : getDeskLeader(before, accountId)
+  const share = leader ? getLeadersShare(before, trader) : 0
+  return leader && share !== 0 ? notePart(state, leader.id, assetId, net * share) : state
+}
 
 /**
  * Splits a closed trade between the trader and the analyst who helped. With a client's

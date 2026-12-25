@@ -8,7 +8,7 @@ import type { SkillCurve } from './skillCurves'
  */
 
 /** Something extra that can happen at work. `moments.ts` says how likely it is. */
-export type MomentId = 'criticalTrade' | 'firstHand' | 'secondThought' | 'goodDay' | 'heartToHeart'
+export type MomentId = 'criticalTrade' | 'firstHand' | 'secondThought' | 'goodDay' | 'heartToHeart' | 'rightWords'
 
 export interface LevelReward {
   level: number
@@ -77,6 +77,13 @@ export const LEVEL_REWARDS: readonly LevelReward[] = [
     moment: { id: 'heartToHeart', chance: 1 },
   },
   {
+    level: 10,
+    name: 'The right words',
+    description: 'Now and then one talk gives a trader new strength.',
+    roles: ['deskLeader'],
+    moment: { id: 'rightWords', chance: 1 },
+  },
+  {
     level: 15,
     name: 'Teacher',
     description: 'Can teach a colleague with a lower level, who then learns much faster.',
@@ -124,6 +131,13 @@ export const LEVEL_REWARDS: readonly LevelReward[] = [
     moment: { id: 'heartToHeart', chance: 1.5 },
   },
   {
+    level: 30,
+    name: 'Speaks from the heart',
+    description: 'Finds the right words more often.',
+    roles: ['deskLeader'],
+    moment: { id: 'rightWords', chance: 1.5 },
+  },
+  {
     level: 45,
     name: 'Great teacher',
     description: 'Colleagues learn twice as fast as on their own.',
@@ -163,6 +177,13 @@ export const LEVEL_REWARDS: readonly LevelReward[] = [
     description: 'Heart to heart talks happen twice as often as at the start.',
     roles: ['hrManager'],
     moment: { id: 'heartToHeart', chance: 2 },
+  },
+  {
+    level: 60,
+    name: 'They would follow anywhere',
+    description: 'Finds the right words twice as often as at the start.',
+    roles: ['deskLeader'],
+    moment: { id: 'rightWords', chance: 2 },
   },
   {
     level: 75,

@@ -2,6 +2,7 @@ import {
   COMEBACK_LOSS,
   DESK_HYPE_SCALE,
   DESK_JUDGMENT_SCALE,
+  LEADER_BOOK,
   LEANING_STRENGTH,
   OPINION_ERROR,
   STUDY_ERROR,
@@ -23,6 +24,7 @@ import {
   getTraderBudget,
   strain,
 } from './desk'
+import { getBackingStrength, getCoaching, getReviewDays } from './backing'
 import { getTeaching } from './experience'
 import { getPeoplePerCleaner } from './housekeeping'
 import { asKnown, getInsightShare, getTalkDays } from './insight'
@@ -342,6 +344,44 @@ const STATS: readonly Stat[] = [
     has: does('meetPeople'),
     read: (scene) => getTalkDays(getSkillAtWork(scene), getPersonModifiers(scene.person).insightMult),
     says: () => 'One talk tells as much about a person as working with them for this long.',
+  },
+  {
+    id: 'backing',
+    label: 'More money handled per part',
+    group: 'work',
+    unit: 'share',
+    has: does('backTraders'),
+    read: ({ person }) => LEADER_BOOK * getBackingStrength(person),
+    says: () => 'How much more a trader handles with each part of their attention.',
+  },
+  {
+    id: 'coaching',
+    label: 'Lesson from one part',
+    group: 'work',
+    unit: 'share',
+    has: does('coachTraders'),
+    read: ({ person }) => getCoaching(person, 1) - 1,
+    says: () => 'How much faster a trader learns with one part of their attention. More parts add less and less.',
+  },
+  {
+    id: 'review',
+    label: 'Looks at the desk every',
+    group: 'work',
+    unit: 'days',
+    isLessBetter: true,
+    has: does('backTraders'),
+    read: ({ person }) => getReviewDays(person),
+    says: () => 'Then they think again about whom they back. Attention goes cold in between, so more looks make it worth more.',
+  },
+  {
+    id: 'luck',
+    label: 'Falls for a lucky streak',
+    group: 'work',
+    unit: 'share',
+    isLessBetter: true,
+    has: does('backTraders'),
+    read: (scene) => readCurve(TEMPTATION, getSkillAtWork(scene)) * getPersonModifiers(scene.person).temptationMult,
+    says: () => 'How much of the luck or bad luck of a trader they take for skill.',
   },
   {
     id: 'moment',

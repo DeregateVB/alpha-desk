@@ -26,15 +26,18 @@ Staff, levels, who can be hired and what people want.
 
 ## Settings of a job
 
-Decided on 2026-12-25 and not built yet. It comes with the first job that uses it, the desk leader, because a frame without content cannot be tested.
+One slider per job between two ways to work, such as backing the stars or sharing evenly. The desk leader has the first one.
 
-- A setting has two ends, such as strict and loose. It is one entry in `JOB_SETTINGS` (`src/data/jobSettings.ts`): the role, a name, and for each end a name, a sentence, and `modifiers` or `leanings`.
-- The value runs from -1 to 1 and is kept in `mandate.setting`. Missing means 0, which is how the job works today. So old saves and the balance stay as they are until the player moves it.
-- It works like one more perk of the person: `getPersonModifiers` and `getNature` add the end that is chosen, scaled by the value. Both keep their results, so the value has to become part of what they are kept by. No stage asks for a setting by name.
-- Perks, items and skill steps change a job through the same `modifiers` and `leanings`. So they already work together with every setting, and none of them needs to know which settings exist.
-- One action, one line in `hydrateMandate` and one control on the card serve all jobs.
-- Whom a helper helps is a choice like any other: `decide` over the people, with a pull for need and one against people who already get help. One function for all helpers, which each job calls with its own idea of need.
-- A way to trade, such as Sniper or Surfer, is a type in `TRADER_ARCHETYPES` with its `nature`. It needs no frame of its own.
+- A setting is one entry in `JOB_SETTINGS` (`src/data/jobSettings.ts`): the role, a name, and for each end a name, a sentence and `leanings`. The view, the slider (`JobSetting`), the action `setJobSetting` and the save serve all jobs.
+- The value runs from -1 to 1 and is kept in `mandate.setting`. Missing means 0. So a job that gets a setting later works as before until the player moves it.
+- `getNature` adds it to what the person is drawn to by perks. So no stage asks for a setting by name, and perks, items and steps work together with every setting.
+- To remove it, delete the data file, the action, `mandate.setting`, `JobSetting` and `getSettingView`.
+- Not built yet: `modifiers` on an end, for a job where it is about numbers and not about a choice (a strict or loose risk officer). `getPersonModifiers` keeps its results by the list of perks, so the value then has to become part of that key.
+- A way to trade, such as Sniper or Surfer, is a type in `TRADER_ARCHETYPES` with its `nature`. It needs no setting.
+
+## Whom to help
+
+`chooseWhom` in `helping.ts` is for every job that helps others. The job says what help is worth with each person, how good they are and how much they get already. The leaning `stars` pulls toward the best and those who get a lot, and below 0 toward everyone else. The desk leader uses it. The analyst is next, and brings its own idea of what help is worth.
 
 ## Levels
 

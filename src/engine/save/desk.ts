@@ -21,6 +21,8 @@ import type {
   ProofState,
   RiskState,
   StaffMember,
+  Backing,
+  BackingState,
   StaffReportsState,
   TradeStop,
   TradeThought,
@@ -100,6 +102,29 @@ export function hydrateProof(raw: unknown, tick: number, staff: readonly StaffMe
       return perks.length > 0 ? [[id, Object.fromEntries(perks)]] : []
     }),
   )
+}
+
+/** Drops desks and traders that are gone. */
+export function hydrateBacking(raw: unknown, tick: number, defaults: BackingState, accounts: Accounts, staff: readonly StaffMember[]): BackingState {
+  const saved = toRecord(raw)
+  const readTraders = (value: unknown, accountId: string): Record<string, Backing> =>
+    Object.fromEntries(
+      Object.entries(toRecord(value)).flatMap(([id, entry]) => {
+        const { units, sinceTick, reason } = toRecord(entry)
+        const parts = Math.round(toNumber(units, 0, 0))
+        if (parts === 0 || !staff.some((member) => member.id === id && member.accountId === accountId)) return []
+        return [[id, complete<Backing>({ units: parts, sinceTick: Math.min(tick, toNumber(sinceTick, tick, 0)), reason: String(reason) })]]
+      }),
+    )
+  return {
+    rngState: toNumber(saved.rngState, defaults.rngState) >>> 0,
+    desks: Object.fromEntries(
+      Object.entries(toRecord(saved.desks)).flatMap(([accountId, desk]) => {
+        const { nextTick, traders } = toRecord(desk)
+        return accounts[accountId] ? [[accountId, { nextTick: toNumber(nextTick, 0, 0), traders: readTraders(traders, accountId) }]] : []
+      }),
+    ),
+  }
 }
 
 export function hydrateStaffReports(raw: unknown, accounts: Accounts, staff: readonly StaffMember[], { byId }: Market): StaffReportsState {

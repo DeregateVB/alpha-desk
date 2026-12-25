@@ -55,4 +55,13 @@ export const ROLES: Readonly<Record<StaffRole, RoleDefinition>> = {
     xpModifier: null,
     isPost: true,
   },
+  deskLeader: {
+    id: 'deskLeader',
+    plural: 'Desk leaders',
+    skills: ['leadership', 'judgment'],
+    scopeWeights: everywhere({ leadership: 0.7, judgment: 0.3 }),
+    xpModifier: null,
+    isPost: true,
+    fromTeam: 3,
+  },
 }
