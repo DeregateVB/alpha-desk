@@ -341,6 +341,14 @@ export const WATCH_ATTENTION: SkillCurve = [
   [99, 10],
 ]
 
+/** Into how many parts an office manager divides their time for people, by level. */
+export const OFFICE_ATTENTION: SkillCurve = [
+  [1, 4],
+  [30, 6],
+  [60, 8],
+  [99, 10],
+]
+
 /** Into how many parts an HR manager divides their time, by level. */
 export const HR_ATTENTION: SkillCurve = [
   [1, 4],

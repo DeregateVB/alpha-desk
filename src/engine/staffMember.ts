@@ -75,7 +75,10 @@ export const getSettingError = (setting: number): string | null =>
 export function getOutput(member: StaffMember): number {
   const morale = MIN_MORALE_OUTPUT + (1 - MIN_MORALE_OUTPUT) * member.morale
   return (
-    morale * (1 - BURNOUT_OUTPUT_LOSS * member.burnout) * getPersonModifiers(member).outputMult
+    morale *
+    (1 - BURNOUT_OUTPUT_LOSS * member.burnout) *
+    getPersonModifiers(member).outputMult *
+    (member.support?.output ?? 1)
   )
 }
 

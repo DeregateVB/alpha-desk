@@ -443,7 +443,7 @@ const SHARP_EYE: SkillBranch = {
 const CLEAN_HOUSE: SkillBranch = {
   id: 'office-clean-house',
   name: 'Clean house',
-  description: 'Cleaners get more done, so fewer are needed. Best in a large office with many people.',
+  description: 'Cleaners get more done, so fewer are needed.',
   steps: [
     step(1, {
       id: 'office-good-tools',
@@ -489,13 +489,13 @@ const CLEAN_HOUSE: SkillBranch = {
 const GOOD_HOST: SkillBranch = {
   id: 'office-good-host',
   name: 'Good host',
-  description: 'Looks after the people instead of the rooms. Best in a team that is small or often burned out.',
+  description: 'Looks after the people instead of the rooms.',
   steps: [
     step(1, {
       id: 'office-real-coffee',
       name: 'Real coffee',
       description: 'A small thing that everyone notices.',
-      modifiers: {},
+      modifiers: { hostMult: 1.15 },
       firmModifiers: { moraleOffset: 0.02 },
     }),
     step(2, {
@@ -512,7 +512,7 @@ const GOOD_HOST: SkillBranch = {
         id: 'office-heart',
         name: 'Heart of the firm',
         description: 'Everyone comes here with their worries, which takes its toll.',
-        modifiers: { salaryMult: 1.2, burnoutRateMult: 1.2 },
+        modifiers: { salaryMult: 1.2, burnoutRateMult: 1.2, hostMult: 1.4 },
         firmModifiers: { moraleOffset: 0.04, burnoutRateMult: 0.92 },
       },
       {
@@ -529,6 +529,86 @@ const GOOD_HOST: SkillBranch = {
       description: 'People come here to feel better, whatever the floor looks like.',
       modifiers: { cleaningMult: 0.8, salaryMult: 1.15 },
       firmModifiers: { moraleOffset: 0.04, burnoutRateMult: 0.88 },
+    }),
+  ],
+}
+
+/** The desk is never empty. */
+const CONDUCTOR: SkillBranch = {
+  id: 'office-conductor',
+  name: 'Conductor',
+  description: 'Everyone comes and goes at the right moment. It feels a bit like a railway station.',
+  steps: [
+    step(1, {
+      id: 'office-stopwatch',
+      name: 'Stopwatch',
+      description: 'Knows how long a coffee takes.',
+      modifiers: { breakMult: 1.2 },
+    }),
+    step(2, {
+      id: 'office-short-ways',
+      name: 'Short ways',
+      description: 'The kitchen is next to the desks now. So is the noise.',
+      modifiers: { breakMult: 1.25, hostMult: 1.1 },
+      firmModifiers: { moraleOffset: -0.005 },
+    }),
+    ...fork(
+      3,
+      'office-conductor-way',
+      {
+        id: 'office-drummer',
+        name: 'Drummer',
+        description: 'Sets the beat, and the room follows. Nobody can do it forever.',
+        modifiers: { hostMult: 1.5, burnoutRateMult: 1.15 },
+        leanings: { output: 0.3 },
+      },
+      {
+        id: 'office-power-nap',
+        name: 'Power naps',
+        description: 'Ten minutes on the sofa, and back to work.',
+        modifiers: { breakMult: 1.5, cleaningMult: 0.9 },
+      },
+    ),
+    mastery({
+      id: 'office-orchestra',
+      name: 'One orchestra',
+      description: 'Everyone knows when it is their turn. Nobody has seen the notes.',
+      modifiers: { hostMult: 1.4, breakMult: 1.4, salaryMult: 1.15 },
+    }),
+  ],
+}
+
+/** Money first, and the people notice it. */
+const PENNY_PINCHER: SkillBranch = {
+  id: 'office-penny-pincher',
+  name: 'Penny-pincher',
+  description: 'The office costs less. It also feels like it.',
+  steps: [
+    step(1, {
+      id: 'office-both-sides',
+      name: 'Prints on both sides',
+      description: 'Paper has two of them, after all.',
+      modifiers: { rentMult: 0.94 },
+    }),
+    step(2, {
+      id: 'office-old-landlord',
+      name: 'Knows the landlord',
+      description: 'They went to school together. He still owes them something.',
+      modifiers: { rentMult: 0.9 },
+    }),
+    step(3, {
+      id: 'office-cold-rooms',
+      name: 'Heating at sixteen',
+      description: 'A pullover costs less than gas.',
+      modifiers: { rentMult: 0.82 },
+      firmModifiers: { moraleOffset: -0.015 },
+    }),
+    mastery({
+      id: 'office-hard-bargain',
+      name: 'Hard bargain',
+      description: 'The landlord cried a little, and signed.',
+      modifiers: { rentMult: 0.7, hostMult: 0.8 },
+      firmModifiers: { moraleOffset: -0.015 },
     }),
   ],
 }
@@ -1989,7 +2069,7 @@ const COACH: SkillBranch = {
 const LEARNING_HOUSE: SkillBranch = {
   id: 'office-learning-house',
   name: 'Learning house',
-  description: 'Gives people room to learn. Best in a young team, and of little use once everyone is a master.',
+  description: 'Gives people room to learn.',
   steps: [
     step(1, {
       id: 'office-library',
@@ -2041,7 +2121,7 @@ export const SKILL_TREES: Readonly<Record<string, SkillTree> & Record<StaffRole,
   trader: { branches: [CLEAN_HANDS, DISCIPLINE, BIG_BOOK, SPECIALIST, LONG_HAUL] },
   analyst: { branches: [DEEP_RESEARCH, RIGHT_HAND, MENTOR, SYSTEMS, GOOD_NOSE] },
   riskOfficer: { branches: [SAFETY_NET, SHARP_EYE, COACH, FIRE_BRIGADE] },
-  officeManager: { branches: [GOOD_HOST, LEARNING_HOUSE, CLEAN_HOUSE] },
+  officeManager: { branches: [GOOD_HOST, LEARNING_HOUSE, CLEAN_HOUSE, CONDUCTOR, PENNY_PINCHER] },
   hrManager: { branches: [SHARP_QUESTIONS, OPEN_DOOR, HEADHUNTER] },
   deskLeader: { branches: [BACKS_WINNERS, ONE_TEAM, ALWAYS_THERE] },
   manager: { branches: [EXPANSION, ALL_ROUNDER, LEAN_OFFICE] },

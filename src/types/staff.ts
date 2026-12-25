@@ -181,6 +181,14 @@ export interface StaffRecord {
   salary: number
 }
 
+/** Both are 1 for somebody without support. */
+export interface StaffSupport {
+  /** What their output is multiplied by. */
+  output: number
+  /** What the speed is multiplied by at which they tire. */
+  tiring: number
+}
+
 /** A hired person. */
 export interface StaffMember {
   id: string
@@ -224,6 +232,8 @@ export interface StaffMember {
   burnedOut: boolean
   /** A break of their own. Ends by itself, much sooner than a burnout would. */
   onBreak?: boolean
+  /** What the office manager does for them now. */
+  support?: StaffSupport
   assignment: StaffAssignment
   mandate: StaffMandate
   record: StaffRecord

@@ -12,7 +12,7 @@ import { isFeatureOn } from './switches'
 /** Whom somebody gives their attention. For desk leaders and analysts. */
 export interface AttentionView {
   /** The topic of the wiki about it. */
-  termId: 'backing' | 'advice' | 'watching' | 'hrTime'
+  termId: 'backing' | 'advice' | 'watching' | 'hrTime' | 'officeTime'
   /** Parts of their attention: how many there are, and how many are free. */
   attention: number
   free: number
