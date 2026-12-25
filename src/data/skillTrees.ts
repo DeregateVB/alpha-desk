@@ -572,7 +572,7 @@ const BACKS_WINNERS: SkillBranch = {
     step(2, {
       id: 'desk-star-table',
       name: 'Table for the stars',
-      description: 'Lunch with the best, every day. The others eat at their desks.',
+      description: 'Lunch is always with the best. The others eat at their desks.',
       modifiers: { backingMult: 1.3, coachingMult: 0.85 },
       leanings: { stars: 0.3 },
     }),
@@ -617,7 +617,7 @@ const ONE_TEAM: SkillBranch = {
     step(2, {
       id: 'desk-open-books',
       name: 'Open books',
-      description: 'Every trade of yesterday is on the wall, the bad ones too.',
+      description: 'Every closed trade is on the wall, the bad ones too.',
       modifiers: { coachingMult: 1.35, backingMult: 0.95 },
       leanings: { stars: -0.3 },
     }),
