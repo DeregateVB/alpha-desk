@@ -14,7 +14,7 @@ import { isMainThread, parentPort, Worker, workerData } from 'node:worker_thread
 
 const HELP = `Usage: npm run balance -- [scenario ...] [options]
 
-  --games <n>   Exactly so many games per variant. Without it, a test stops once every answer is certain.
+  --games <n>   Exactly so many games per variant. Without it, a variant stops once its answers are certain.
   --years <n>   Market years per game.
   --journey     Plays only the company or the firm, for many hours, with someone who looks in now and
                 then. Name industries instead of scenarios.
@@ -64,7 +64,7 @@ async function main() {
   const { bundle } = now
   const {
     CHAPTERS, FINGERPRINT_IDS, JOURNEY_IDS, MOST_TOGETHER, SCENARIOS, SCRATCH, STATION_HOURS, STATION_IDS,
-    SWITCH_KEYS, findScenario, formatHealth, formatTogether, getTogetherId, isSettled, planHealth, planJobs, formatReport,
+    SWITCH_KEYS, findScenario, formatHealth, formatTogether, getOpenVariants, getTogetherId, planHealth, planJobs, formatReport,
   } = await import(bundle)
   if (values.list) {
     for (const { id, question } of [...SCENARIOS, ...SCRATCH]) console.log(`${id.padEnd(10)} ${question}`)
@@ -126,19 +126,27 @@ async function main() {
     const format = together ? formatTogether : formatReport
     const started = Date.now()
     let games = values.games || together ? most : Math.min(GAMES_AT_ONCE, most)
-    let results = await playOnce(pool, now, planJobs(scenario, games, years, off))
-    while (games < most && !isSettled(scenario, results)) {
+    let jobs = planJobs(scenario, games, years, off)
+    let results = await playOnce(pool, now, jobs)
+    // Only where the answer is still open, more games are played.
+    for (let open; games < most && (open = getOpenVariants(scenario, results)).length > 0; ) {
+      const before = games
       games = Math.min(games + GAMES_AT_ONCE, most)
-      results = await playOnce(pool, now, planJobs(scenario, games, years, off), true)
+      const seeds = new Set(planJobs(scenario, before, years, off).map(({ seed }) => seed))
+      const more = planJobs(scenario, games, years, off).filter(({ variantId, seed }) => open.includes(variantId) && !seeds.has(seed))
+      jobs = [...jobs, ...more]
+      results = [...results, ...(await playOnce(pool, now, more))]
     }
+    const all = most * scenario.variants.length
     const seconds = ((Date.now() - started) / 1000).toFixed(0)
-    console.error(`${scenario.id}: ${results.length} games in ${seconds} s${games < most ? `. Certain after ${games} of ${most} per variant.` : ''}`)
+    const saved = !together && jobs.length < all ? ` The other ${all - jobs.length} could not have changed an answer.` : ''
+    console.error(`${scenario.id}: ${jobs.length} games in ${seconds} s.${saved}`)
     if (version) {
       const old = await import(version.bundle)
       // Versions before December 25 only know the list.
       const other = old.findScenario?.(scenario.id) ?? old.SCENARIOS.find(({ id }) => id === scenario.id)
       if (other) {
-        const known = planJobs(scenario, games, years, off).filter(({ variantId }) => other.variants.some(({ id }) => id === variantId))
+        const known = jobs.filter(({ variantId }) => other.variants.some(({ id }) => id === variantId))
         console.log(`# ${values.against}\n\n${format(other, await playOnce(otherPool, version, known), games, years)}\n# Now\n`)
       } else console.log(`${values.against} does not know ${scenario.id}.\n`)
     }
@@ -197,6 +205,8 @@ async function buildBundle(repository) {
     root: `${repository}/balance`,
     publicDir: false,
     logLevel: 'warn',
+    // The firms in `stations/`.
+    assetsInclude: ['**/*.gz'],
     build: { ssr: 'index.ts', outDir, emptyOutDir: true, rollupOptions: { output: { entryFileNames: 'balance.mjs' } } },
   })
   const file = `${outDir}/balance.mjs`
@@ -227,13 +237,13 @@ async function buildOther(commit) {
  * Plays only the games that this exact version has not played before. The same job always ends the
  * same way, so more games, a second look or a run that was cut off costs only what is missing.
  */
-async function playOnce(pool, { hash }, jobs, isMore = false) {
+async function playOnce(pool, { hash }, jobs) {
   const file = `${CACHE}/played/${hash}.jsonl`
   mkdirSync(`${CACHE}/played`, { recursive: true })
   const lines = existsSync(file) ? readFileSync(file, 'utf8').split('\n').slice(0, -1) : []
   const played = new Map(lines.map((line) => JSON.parse(line)).map((result) => [JSON.stringify(result.job), result]))
   const fresh = jobs.filter((job) => !played.has(JSON.stringify(job)))
-  if (fresh.length < jobs.length && !isMore) console.error(`${jobs.length - fresh.length} of ${jobs.length} games were played before.`)
+  if (fresh.length < jobs.length) console.error(`${jobs.length - fresh.length} of ${jobs.length} games were played before.`)
   const results = await pool.run(fresh, (result) => appendFileSync(file, `${JSON.stringify(result)}\n`))
   return [...jobs.flatMap((job) => played.get(JSON.stringify(job)) ?? []), ...results]
 }

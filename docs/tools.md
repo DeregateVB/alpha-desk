@@ -29,7 +29,7 @@ Balance tool, changelog, map and the desktop app.
 
 **Health check.** `npm run balance -- --health` plays all of them with all three players and prints only what is strange, such as an industry that dies out, traders who all own the same stock, a long time with nothing new, or a save that changes when it is loaded. Run it once before the merge of anything that changes the market, the desk or people. A new thing to look for is one entry in `HEALTH_CHECKS`.
 
-**It stops when the answer is certain.** A scenario looks after every 4 games per variant, and ends early if more games could not change any of its checks. `--games` turns that off. A check of your own can join by setting `isSure`.
+**It stops when the answer is certain.** A scenario looks after every 4 games per variant and plays on only for the variants of checks that more games could still change. So a report can say "4 to 24 games". `--games` turns that off. Looking several times finds something by chance more often, so stopping needs more certainty than a verdict (`SURE` in `checks.ts`). A check of your own joins by setting `isSure`.
 
 **Journeys.** `--journey firm`, `--journey gear` or an industry leaves out what takes long to compute, so many hours are played within a minute.
 

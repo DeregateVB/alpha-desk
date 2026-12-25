@@ -8,6 +8,7 @@ import { canDo } from '../src/engine/staffTasks'
 import { setSwitchedOff } from '../src/engine/switches'
 import { runTick } from '../src/engine/tick'
 import type { GameState } from '../src/types/game'
+import { findBrokenNumbers } from './brokenNumbers'
 import { dollars } from './format'
 import { getWorth } from './measures'
 import { mean } from './statistics'
@@ -26,13 +27,6 @@ export interface HealthCheck {
     watch?: (state: GameState) => void
     read: (state: GameState, minutes: number) => string | null
   }
-}
-
-/** Paths of all numbers that are none. */
-export function findBrokenNumbers(value: unknown, path = ''): string[] {
-  if (typeof value === 'number') return Number.isFinite(value) ? [] : [path]
-  if (typeof value !== 'object' || value === null) return []
-  return Object.entries(value).flatMap(([key, entry]) => findBrokenNumbers(entry, `${path}.${key}`))
 }
 
 const MOST_IN_ONE_STOCK = 0.6

@@ -21,10 +21,24 @@ export function collectResults(jobResults: readonly JobResult[]): Results {
 export const runChecks = ({ checks }: Scenario, results: Results): Finding[] =>
   checks.map((check) => check(results))
 
-/** Whether every answer is certain already. Without checks somebody wants the numbers, so all games count. */
-export function isSettled(scenario: Scenario, jobResults: readonly JobResult[]): boolean {
-  const findings = runChecks(scenario, collectResults(jobResults))
-  return findings.length > 0 && findings.every(({ isSure }) => isSure)
+/**
+ * The variants whose games could still change an answer. Without checks somebody wants the
+ * numbers, so all of them count. A check says by itself which variants it reads.
+ */
+export function getOpenVariants(scenario: Scenario, jobResults: readonly JobResult[]): string[] {
+  const all = scenario.variants.map(({ id }) => id)
+  if (scenario.checks.length === 0) return all
+  const results = collectResults(jobResults)
+  const open = new Set<string>()
+  for (const check of scenario.checks) {
+    const read: string[] = []
+    const { isSure } = check((variantId, measureId) => {
+      read.push(variantId)
+      return results(variantId, measureId)
+    })
+    if (!isSure) for (const id of read) open.add(id)
+  }
+  return all.filter((id) => open.has(id))
 }
 
 /** The average, and how far off it may be by chance. */
@@ -46,10 +60,12 @@ export function formatReport(
   const { question, setup, variants, measures } = scenario
   const results = collectResults(jobResults)
   const row = (cells: readonly string[]) => `| ${cells.join(' | ')} |`
+  const least = Math.min(...variants.map(({ id }) => jobResults.filter(({ job }) => job.variantId === id).length))
+  const count = least < games ? `${least} to ${games}` : `${games}`
   return [
     `## ${question}`,
     '',
-    `${setup} ${games} games of ${years} market years each.`,
+    `${setup} ${count} games of ${years} market years each.`,
     '',
     row(['', ...measures.map(({ label }) => label)]),
     row(['---', ...measures.map(() => '---:')]),

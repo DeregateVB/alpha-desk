@@ -1,6 +1,7 @@
 import { describe, expect, it, test } from 'vitest'
-import { checkHealth, findBrokenNumbers, formatHealth, HEALTH_CHECKS } from '../balance/health'
-import { isSettled } from '../balance/report'
+import { checkHealth, formatHealth, HEALTH_CHECKS } from '../balance/health'
+import { findBrokenNumbers } from '../balance/brokenNumbers'
+import { getOpenVariants } from '../balance/report'
 import { SCENARIOS } from '../balance/scenarios'
 import { planJobs, runJob } from '../balance/simulate'
 import { createAt, loadStation, STATION_HOURS, STATION_IDS } from '../balance/stations'
@@ -87,10 +88,10 @@ test('a test stops when its answer is certain, and goes on while it is not', () 
   const results = (gaps: number[]): JobResult[] =>
     gaps.flatMap((gap, seed) => [['good', gap], ['bad', 0]].map(([variantId, value]) => (
       { job: { scenarioId: 'x', variantId: `${variantId}`, seed, years: 1 }, values: { returnPerYear: Number(value) } })))
-  expect(isSettled(scenario, results([0.5, 0.52, 0.49, 0.5]))).toBe(true)
+  expect(getOpenVariants(scenario, results([0.5, 0.52, 0.49, 0.5]))).toEqual([])
   // Clear enough for a verdict, but not for a stop after so few games.
-  expect(isSettled(scenario, results([0.5, 0.2, 0.1, 0.5]))).toBe(false)
-  expect(isSettled({ ...scenario, checks: [] }, results([0.5, 0.52, 0.49, 0.5]))).toBe(false)
+  expect(getOpenVariants(scenario, results([0.5, 0.2, 0.1, 0.5]))).toEqual(['good', 'bad'])
+  expect(getOpenVariants({ ...scenario, checks: [] }, results([0.5, 0.52, 0.49, 0.5]))).toEqual(['good', 'bad'])
 })
 
 test('the scenario of the first 200 hours starts at every station', () => {

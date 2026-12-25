@@ -19,7 +19,7 @@ export const withAccount = (state: GameState, id: string, cash: number): GameSta
   setAccount(state, createAccount(id, id, cash))
 
 /** Paths of numbers that are NaN or Infinity, which JSON would silently turn into null. */
-export { findBrokenNumbers } from '../balance/health'
+export { findBrokenNumbers } from '../balance/brokenNumbers'
 
 /** Everything that has been ordered for a site is there on the next day, without playing the wait. */
 export function finishSections(state: GameState): GameState {
