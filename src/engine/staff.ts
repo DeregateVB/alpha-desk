@@ -19,6 +19,7 @@ import { ARCHETYPES_BY_ID } from '../data/staff'
 import type { GameModifiers, GameState, StaffMember } from '../types/game'
 import { getAccount, getEmployer } from './accounts'
 import { getAdviceLessons } from './advice'
+import { getCareLessons } from './hrTime'
 import { getWatchLessons } from './watching'
 import { getCoachingOf } from './backing'
 import { getStudyTiring } from './courses'
@@ -47,7 +48,7 @@ export function processStaff(state: GameState, dt: number, mods: GameModifiers):
 
 /**
  * What the XP of each student is multiplied by. Both have to be at work. Whoever sits beside
- * them helps on top, and so do the desk leader, an analyst and the risk officer.
+ * them helps on top, and so do the desk leader, an analyst, the risk officer and the HR manager.
  */
 export function getLessons(state: GameState): Map<string, number> {
   const { staff } = state
@@ -62,7 +63,7 @@ export function getLessons(state: GameState): Map<string, number> {
   return new Map(
     staff.map((member) => [
       member.id,
-      (lessons.get(member.id) ?? 1) + getSeatXp(state, member) - 1 + getCoachingOf(state, member) - 1 + getAdviceLessons(state, member) - 1 + getWatchLessons(state, member) - 1,
+      (lessons.get(member.id) ?? 1) + getSeatXp(state, member) - 1 + getCoachingOf(state, member) - 1 + getAdviceLessons(state, member) - 1 + getWatchLessons(state, member) - 1 + getCareLessons(state, member) - 1,
     ]),
   )
 }

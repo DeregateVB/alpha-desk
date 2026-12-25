@@ -1,4 +1,5 @@
 import {
+  ARMCHAIR_REST,
   INSIGHT_FULL_DAYS,
   INTERVIEW_DAYS,
   INTERVIEW_SKILL_DAYS,
@@ -16,6 +17,8 @@ import { getApplicants, getCeoCandidates } from './candidates'
 import { decide, judge } from './decision'
 import { getMainCompany } from './factory'
 import { record } from './journal'
+import { hasAbility } from './abilities'
+import { getTalkWeight } from './hrTime'
 import { getKeyPeople, getKeyPotential, getSeats, MANAGER_SLOT } from './keyPeople'
 import { CEO_ROLE } from './management'
 import { rollMoment } from './moments'
@@ -134,7 +137,10 @@ const JUDGES: readonly ((state: GameState) => Judge | undefined)[] = [
         name: manager.name,
         skill: Math.min(MAX_SKILL, getEffectiveness(manager) * MAX_SKILL),
         mult: getPersonModifiers(manager).insightMult,
-        subjects: [...getFirmSeekers(state), ...getFirmPeople(state)],
+        subjects: [...getFirmSeekers(state), ...getFirmPeople(state)].map((subject) => ({
+          ...subject,
+          weight: subject.weight * getTalkWeight(state, manager, subject.id, subject.isEmployed),
+        })),
       }
     )
   },
@@ -216,6 +222,16 @@ const getSecrecy = (state: GameState, { id, potential, isEmployed }: Subject): n
 const countKnown = (state: GameState, subject: Subject): number =>
   getKnownTraits({ id: subject.id, traits: getBornTraits(subject) }, getInsight(state, subject.id)).length
 
+/** A talk in a good chair is a break as well. */
+function sitDown(state: GameState, managerId: string, id: string): GameState {
+  const manager = state.staff.find((member) => member.id === managerId)
+  if (!manager || !hasAbility(manager, 'armchair')) return state
+  const staff = state.staff.map((member) =>
+    member.id === id ? { ...member, burnout: Math.max(0, member.burnout - ARMCHAIR_REST) } : member,
+  )
+  return { ...state, staff }
+}
+
 /** One talk. Skill sets how much comes out, and how well the rest is judged. */
 function talk(state: GameState, { id, name, skill, mult, subjects }: Judge): GameState {
   const options = subjects
@@ -233,7 +249,8 @@ function talk(state: GameState, { id, name, skill, mult, subjects }: Judge): Gam
   const days = getTalkDays(skill, mult)
   const heard = getToKnow(after, choice, happens ? INSIGHT_FULL_DAYS : days)
   const told = noteFound(heard, id, countKnown(heard, choice) - countKnown(after, choice))
-  const next = watch(told, choice, getPotentialTalkDays(skill, mult))
+  const rested = sitDown(told, id, choice.id)
+  const next = watch(rested, choice, getPotentialTalkDays(skill, mult))
   const guess = judge(rngState, getHiddenWorth(next, choice), 1, skill)
   const { potential } = choice
   const opinion = {

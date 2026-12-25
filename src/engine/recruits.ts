@@ -1,6 +1,5 @@
 import {
   INSIGHT_FULL_DAYS,
-  INVITE_PICKS,
   INVITE_SCALE,
   INVITE_TRAIT_VALUE,
   MAX_SKILL,
@@ -25,11 +24,11 @@ import type { GameState, Recruit, RecruitsState, StaffCandidate, StaffSkills } f
 import { getApplicants } from './applicants'
 import { decide, type Option } from './decision'
 import { record } from './journal'
-import { OFFICE_ACCOUNTS } from './office'
 import { nextUniform } from './rng'
 import { noteInvited } from './staffReports'
-import { findPostHolder, getEffectiveness } from './staffMember'
+import { getEffectiveness } from './staffMember'
 import { isFeatureOn, isOn } from './switches'
+import { getSearch, type Search } from './hrTime'
 import { drawTraits, findStarTrait, getKnownTraits, getTraitPriceMult, getTraitStayMult, getTraitsWorth } from './traits'
 
 /**
@@ -85,18 +84,18 @@ function createRecruit(rngState: number, number: number, tick: number) {
   return { rngState, recruit }
 }
 
-const findInviter = (staff: GameState['staff']) => findPostHolder({ staff }, 'inviteRecruits', OFFICE_ACCOUNTS)
+/** How a new game finds its first people. */
+const BY_CHANCE: Search = { manager: undefined, picks: 1, arrivalDays: RECRUIT_ARRIVAL_DAYS, poolSize: RECRUIT_POOL_SIZE }
 
 /**
  * Without an HR manager whoever happens to come by applies. With one, several people ask,
  * and the manager invites the one with the most in them, as far as they can tell.
  */
-function findRecruit(recruits: RecruitsState, tick: number, staff: GameState['staff']) {
+function findRecruit(recruits: RecruitsState, tick: number, staff: GameState['staff'], { manager: inviter, picks }: Search) {
   const first = createRecruit(recruits.rngState, recruits.nextNumber, tick)
-  const inviter = findInviter(staff)
   if (!inviter) return first
   let { rngState } = first
-  const options = Array.from({ length: INVITE_PICKS }, (_, i): Option<Recruit> => {
+  const options = Array.from({ length: picks }, (_, i): Option<Recruit> => {
     const next = i === 0 ? first : createRecruit(rngState, recruits.nextNumber, tick)
     rngState = next.rngState
     return { choice: next.recruit, value: getPromise(next.recruit.person, staff), scale: INVITE_SCALE }
@@ -118,12 +117,12 @@ function getPromise(person: StaffCandidate, staff: GameState['staff']): number {
   return (skill + (person.potential?.limit ?? skill)) / 2 + getTraitsWorth(traits) * INVITE_TRAIT_VALUE
 }
 
-function addRecruit(recruits: RecruitsState, tick: number, staff: GameState['staff'] = []): RecruitsState {
-  const { rngState, recruit } = findRecruit(recruits, tick, staff)
+function addRecruit(recruits: RecruitsState, tick: number, staff: GameState['staff'] = [], search = BY_CHANCE): RecruitsState {
+  const { rngState, recruit } = findRecruit(recruits, tick, staff, search)
   return {
     rngState,
     nextNumber: recruits.nextNumber + 1,
-    nextArrivalTick: tick + RECRUIT_ARRIVAL_DAYS * TICKS_PER_DAY,
+    nextArrivalTick: tick + Math.round(search.arrivalDays * TICKS_PER_DAY),
     pool: [...recruits.pool, recruit],
   }
 }
@@ -147,10 +146,11 @@ export function updateRecruits(state: GameState): GameState {
   let { recruits } = state
   const pool = recruits.pool.filter(({ leavesTick }) => leavesTick > state.tick)
   if (pool.length < recruits.pool.length) recruits = { ...recruits, pool }
-  if (pool.length < RECRUIT_POOL_SIZE && state.tick >= recruits.nextArrivalTick) {
-    recruits = addRecruit(recruits, state.tick, state.staff)
+  const search = getSearch(state)
+  if (pool.length < search.poolSize && state.tick >= recruits.nextArrivalTick) {
+    recruits = addRecruit(recruits, state.tick, state.staff, search)
     const person = recruits.pool.at(-1)?.person
-    const inviter = findInviter(state.staff)
+    const inviter = search.manager
     const next = { ...state, recruits }
     const noted = person && inviter ? noteInvited(next, person.id, inviter.id) : next
     const star = person && findStarTrait(person)
@@ -198,7 +198,7 @@ export function removeRecruit(state: GameState, id: string): GameState {
   if (pool.length === state.recruits.pool.length) return state
   const nextArrivalTick = Math.max(
     state.recruits.nextArrivalTick,
-    state.tick + RECRUIT_ARRIVAL_DAYS * TICKS_PER_DAY,
+    state.tick + Math.round(getSearch(state).arrivalDays * TICKS_PER_DAY),
   )
   return { ...state, recruits: { ...state.recruits, pool, nextArrivalTick } }
 }

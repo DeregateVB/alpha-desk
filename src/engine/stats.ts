@@ -39,6 +39,7 @@ import { getProofView, type ProofView } from './proof'
 import { getNature, getPersonModifiers, getSalary } from './person'
 import { getSelfKnowledge } from './opinions'
 import { getAssetLimit, getStopDays } from './riskOffice'
+import { getCareLesson, getPicks } from './hrTime'
 import { getCheckedShare, getWatchLesson, getWatchReviewDays } from './watching'
 import { getScoutSkill } from './scouting'
 import { BONUS_INFO } from './selectors'
@@ -423,6 +424,24 @@ const STATS: readonly Stat[] = [
     has: does('meetPeople'),
     read: (scene) => getTalkDays(getSkillAtWork(scene), getPersonModifiers(scene.person).insightMult),
     says: () => 'One talk tells as much about a person as working with them for this long.',
+  },
+  {
+    id: 'met',
+    label: 'People met with two parts of their time',
+    group: 'work',
+    unit: 'count',
+    has: does('inviteRecruits'),
+    read: ({ person }) => getPicks(person, 2),
+    says: () => 'Out of these they invite one who seems the best.',
+  },
+  {
+    id: 'care',
+    label: 'Lesson from one part of their time',
+    group: 'work',
+    unit: 'share',
+    has: does('inviteRecruits'),
+    read: ({ person }) => getCareLesson(person, null, 1),
+    says: () => 'How much faster somebody of your team learns with it. More parts add less and less.',
   },
   {
     id: 'backing',
