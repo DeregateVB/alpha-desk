@@ -20,6 +20,7 @@ import type {
   PersonalItem,
   StaffMember,
 } from '../types/game'
+import { isDown } from './engineering'
 import { getCompanyEffects } from './companyEffects'
 import { getFeatXp, getItemSlots, getXpFeats } from './experience'
 import { getMainCompany } from './factory'
@@ -127,6 +128,14 @@ export const FEATS: Readonly<Record<FeatId, Feat>> = {
   goodDeals: {
     label: 'Deals that made money',
     count: (state, member) => state.staffReports.people[member.id]?.right ?? 0,
+  },
+  goodHolds: {
+    label: 'Orders held back that would have lost money',
+    count: (state, member) => state.staffReports.people[member.id]?.right ?? 0,
+  },
+  closedOutages: {
+    label: 'Machines that broke down and run again',
+    count: (state, _member, before) => Math.max(before, state.engineering.outages - (isDown(state) ? 1 : 0)),
   },
   paidClients: {
     label: 'Clients who paid',

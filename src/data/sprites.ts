@@ -190,6 +190,18 @@ export const SPRITES: readonly SpriteDefinition[] = [
     pixelated: true,
   },
   {
+    id: 'staff-systems-engineer',
+    category: 'staff',
+    alt: 'Systems engineer behind three screens',
+    states: {
+      idle: { src: 'sprites/staff/systems-engineer-idle.png' },
+      active: { src: 'sprites/staff/systems-engineer-active.png' },
+      stressed: { src: 'sprites/staff/systems-engineer-stressed.png' },
+    },
+    fallback: { text: 'SE', color: '#6bd6ff' },
+    pixelated: true,
+  },
+  {
     id: 'staff-dealmaker',
     category: 'staff',
     alt: 'Dealmaker with a phone at each ear',

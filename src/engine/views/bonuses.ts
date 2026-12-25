@@ -24,6 +24,7 @@ export const BONUS_INFO: readonly {
 }[] = [
   { key: 'slippageMult', label: 'Slippage', isLessBetter: true },
   { key: 'feeMult', label: 'Fees', isLessBetter: true },
+  { key: 'clumsyMult', label: 'Cost of clumsy orders', isLessBetter: true },
   { key: 'dividendYieldMult', label: 'Dividends' },
   { key: 'bookLimitMult', label: 'Money traders handle' },
   { key: 'traderXpMult', label: 'Trader XP' },
@@ -50,6 +51,9 @@ const PERSON_BONUS_LABELS: Readonly<Record<keyof PersonModifiers, string>> = {
   findDealMult: 'Finds blocks of shares',
   earlyDealMult: 'Finds companies before they go public',
   haggleMult: 'Bargaining with sellers',
+  machineMult: 'Machines that place orders',
+  careMult: 'Programs behind the rules',
+  testMult: 'Speed of tests',
   meetMult: 'New clients',
   dealMult: 'Better pay by bargaining',
   patienceMult: 'Patience of clients',

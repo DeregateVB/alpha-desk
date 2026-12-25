@@ -675,6 +675,51 @@ export const clientsEarned: Measure = {
   start: () => ({ read: ({ clients }) => clients.earned }),
 }
 
+export const engineerSaved: Measure = {
+  id: 'engineerSaved',
+  label: 'Saved by the engineer',
+  format: dollars,
+  start: () => ({ read: ({ staff, staffReports }) => staff.filter(({ role }) => role === 'systemsEngineer').reduce((sum, { id }) => sum + (staffReports.people[id]?.saved ?? 0), 0) }),
+}
+
+export const goodHolds: Measure = {
+  id: 'goodHolds',
+  label: 'Orders held back that would have lost money',
+  format: percent,
+  start: () => ({
+    read: ({ staff, staffReports }) => {
+      const report = staffReports.people[staff.find(({ role }) => role === 'systemsEngineer')?.id ?? '']
+      return report ? report.right / Math.max(1, report.right + report.wrong) : 0
+    },
+  }),
+}
+
+export const heldOrders: Measure = {
+  id: 'heldOrders',
+  label: 'Orders held back',
+  format: (value) => value.toFixed(0),
+  start: () => ({
+    read: ({ staff, staffReports }) => {
+      const report = staffReports.people[staff.find(({ role }) => role === 'systemsEngineer')?.id ?? '']
+      return report ? report.right + report.wrong : 0
+    },
+  }),
+}
+
+export const numbersTried: Measure = {
+  id: 'numbersTried',
+  label: 'Numbers tried',
+  format: (value) => value.toFixed(1),
+  start: () => ({ read: ({ engineering }) => engineering.tested }),
+}
+
+export const outages: Measure = {
+  id: 'outages',
+  label: 'Machines broke down',
+  format: (value) => value.toFixed(1),
+  start: () => ({ read: ({ engineering }) => engineering.outages }),
+}
+
 export const dealsEarned: Measure = {
   id: 'dealsEarned',
   label: 'Earned with deals',

@@ -2113,6 +2113,139 @@ const LEARNING_HOUSE: SkillBranch = {
   ],
 }
 
+/** Many small changes. */
+const TINKERER: SkillBranch = {
+  id: 'systems-tinkerer',
+  name: 'Tinkerer',
+  description: 'Always tries out the next number. Programs hardly get time to settle.',
+  steps: [
+    step(1, {
+      id: 'systems-one-more-try',
+      name: 'One more try',
+      description: 'Said that an hour ago as well.',
+      modifiers: { testMult: 1.25 },
+    }),
+    step(2, {
+      id: 'systems-spare-parts',
+      name: 'Box of spare parts',
+      description: 'Nobody knows what they are for, until somebody does.',
+      modifiers: { testMult: 1.2, machineMult: 1.1 },
+    }),
+    ...fork(
+      3,
+      'systems-tinkerer-way',
+      {
+        id: 'systems-works-at-night',
+        name: 'Works while others sleep',
+        description: 'Changes everything at night, so that nobody asks.',
+        modifiers: { testMult: 1.6, burnoutRateMult: 1.15 },
+      },
+      {
+        id: 'systems-oils-everything',
+        name: 'Oils everything',
+        description: 'Even the door. Especially the door.',
+        modifiers: { machineMult: 1.25, testMult: 1.15 },
+      },
+    ),
+    mastery({
+      id: 'systems-perpetual-machine',
+      name: 'It improves itself',
+      description: 'They only watch now, and pretend to be busy.',
+      modifiers: { testMult: 1.6, careMult: 1.2 },
+    }),
+  ],
+}
+
+/** Few changes, and programs that know every rule. */
+const ARCHITECT: SkillBranch = {
+  id: 'systems-architect',
+  name: 'Architect',
+  description: 'Programs that really know your rules. New numbers come slowly.',
+  steps: [
+    step(1, {
+      id: 'systems-solid-base',
+      name: 'Solid base',
+      description: 'Starts with the cellar, even in a flat.',
+      modifiers: { careMult: 1.3 },
+    }),
+    step(2, {
+      id: 'systems-reads-the-manual',
+      name: 'Reads the manual',
+      description: 'And sends corrections to whoever wrote it.',
+      modifiers: { careMult: 1.25, outputMult: 1.05, testMult: 0.95 },
+      leanings: { bold: -0.2 },
+    }),
+    ...fork(
+      3,
+      'systems-architect-way',
+      {
+        id: 'systems-asks-why',
+        name: 'Asks why',
+        description: 'Every order has to explain itself first.',
+        modifiers: { careMult: 1.6, testMult: 0.85 },
+      },
+      {
+        id: 'systems-quiet-room',
+        name: 'Quiet room',
+        description: 'The machines hum in tune.',
+        modifiers: { careMult: 1.25, burnoutRateMult: 0.85 },
+      },
+    ),
+    mastery({
+      id: 'systems-cathedral',
+      name: 'Cathedral',
+      description: 'Built to stand when everybody has forgotten what it is for.',
+      modifiers: { careMult: 1.7, outputMult: 1.05 },
+    }),
+  ],
+}
+
+/** The machines at their limit. */
+const DAREDEVIL: SkillBranch = {
+  id: 'systems-daredevil',
+  name: 'Daredevil',
+  description: 'Gets more out of the machines than they were built for. Now and then they break down.',
+  steps: [
+    step(1, {
+      id: 'systems-louder',
+      name: 'Louder',
+      description: 'If it hums, it can go faster.',
+      modifiers: { machineMult: 1.25 },
+      leanings: { bold: 0.2 },
+    }),
+    step(2, {
+      id: 'systems-no-seat-belt',
+      name: 'No seat belt',
+      description: 'Took off the lid, for the air.',
+      modifiers: { machineMult: 1.2, testMult: 1.1 },
+      leanings: { bold: 0.2 },
+    }),
+    ...fork(
+      3,
+      'systems-daredevil-way',
+      {
+        id: 'systems-red-zone',
+        name: 'Into the red',
+        description: 'The needle has been there for so long that it feels normal.',
+        modifiers: { machineMult: 1.6, careMult: 0.85 },
+        leanings: { bold: 0.3 },
+      },
+      {
+        id: 'systems-live-test',
+        name: 'Tests it live',
+        description: 'What could happen? They write down what happened.',
+        modifiers: { testMult: 1.4, machineMult: 1.2 },
+      },
+    ),
+    mastery({
+      id: 'systems-speed-of-light',
+      name: 'Speed of light',
+      description: 'The order is there before anybody has thought of it.',
+      modifiers: { machineMult: 1.7, burnoutRateMult: 1.1 },
+    }),
+  ],
+}
+
 /** A better price from whoever has to sell. */
 const BARGAIN_HUNTER: SkillBranch = {
   id: 'deals-bargain-hunter',
@@ -2391,6 +2524,7 @@ export const SKILL_TREES: Readonly<Record<string, SkillTree> & Record<StaffRole,
   officeManager: { branches: [GOOD_HOST, LEARNING_HOUSE, CLEAN_HOUSE, CONDUCTOR, PENNY_PINCHER] },
   hrManager: { branches: [SHARP_QUESTIONS, OPEN_DOOR, HEADHUNTER] },
   deskLeader: { branches: [BACKS_WINNERS, ONE_TEAM, ALWAYS_THERE] },
+  systemsEngineer: { branches: [TINKERER, ARCHITECT, DAREDEVIL] },
   dealmaker: { branches: [BARGAIN_HUNTER, DOOR_OPENER, GAMBLER] },
   clientManager: { branches: [NETWORKER, WHALE_HUNTER, MATCHMAKER] },
   manager: { branches: [EXPANSION, ALL_ROUNDER, LEAN_OFFICE] },

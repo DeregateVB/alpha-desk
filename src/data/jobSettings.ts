@@ -93,6 +93,20 @@ export const JOB_SETTINGS: readonly JobSetting[] = [
     },
   },
   {
+    role: 'systemsEngineer',
+    name: 'Changes',
+    more: {
+      name: 'Aggressive',
+      description: 'Runs the machines at their limit and tries large steps for a short time. Trades cost less, until the machines break down.',
+      leanings: { bold: 1 },
+    },
+    less: {
+      name: 'Careful',
+      description: 'Small steps, tried for longer, and programs that know their rule better. Trades cost a little more, but nothing ever breaks.',
+      leanings: { bold: -1 },
+    },
+  },
+  {
     role: 'dealmaker',
     name: 'Deals',
     more: {

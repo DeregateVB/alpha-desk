@@ -28,6 +28,8 @@ import { isPromised } from './deals'
 import { getFreeHolding } from './positions'
 import { getInvestable } from './reserve'
 import { forbid } from './riskOffice'
+import { areRulesStopped, isHeld } from './engineering'
+import { checkRuleOrder } from './ruleCare'
 import { watchOrder } from './ruleResults'
 import { getAvailableShares, getFloat } from './supply'
 import { getSharesFor, quoteBuy, quoteSell } from './trading'
@@ -116,6 +118,7 @@ export function planRule(
   if (ticksLeft > 0) return { status: 'cooldown', ticksLeft }
   const account = getAccount(state, rule.accountId)
   if (!account) return { status: 'blocked', reason: 'Unknown account' }
+  if (areRulesStopped(state)) return { status: 'blocked', reason: 'Stopped until the machines run again' }
 
   const lots = getLots(state, account, rule)
   let candidates = lots
@@ -143,6 +146,10 @@ export function planRule(
   const orders: RuleOrder[] = []
   for (const lot of candidates) {
     if (claimed.has(lot.def.id)) continue
+    if (isHeld(state, rule.id, lot.def.id, lot.position?.traderId ?? null)) {
+      reason ??= `The program waits with ${lot.def.ticker}`
+      continue
+    }
     const shares = sizeOrder(state, account, rule, lot, mods)
     if (typeof shares === 'number') orders.push({ assetId: lot.def.id, shares, position: lot.position })
     else reason ??= shares
@@ -316,12 +323,18 @@ function runRule(
   const plan = planRule(state, rule, mods, claimed)
   if (plan.status !== 'ready') return state
 
-  const next = plan.orders.reduce((now, order) => {
+  let isPlaced = false
+  const next = plan.orders.reduce((before, order) => {
+    const { state: now, isHeld: waits } = checkRuleOrder(before, rule, order, mods)
+    if (waits) return now
     const done = placeOrder(now, rule, order, plan.early)
-    if (done !== now) claimed.add(order.assetId)
+    if (done !== now) {
+      claimed.add(order.assetId)
+      isPlaced = true
+    }
     return done
   }, state)
-  if (next === state) return state
+  if (!isPlaced) return next
   const { automation } = next
   return {
     ...next,

@@ -193,7 +193,7 @@ function settle(state: GameState, dealmaker: StaffMember, deal: DealTalk, mods: 
 function getSaleCosts(state: GameState, dealmaker: StaffMember, assetId: string, shares: number, mods: GameModifiers): number {
   const def = getMarket(state).byId.get(assetId)
   const amount = shares * priceOf(state, assetId)
-  return def && amount > 0 ? 1 - (quoteSell(priceOf(state, assetId), shares, mods, getFloat(def)).total - getSlip(dealmaker, amount)) / amount : 0
+  return def && amount > 0 ? 1 - (quoteSell(priceOf(state, assetId), shares, mods, getFloat(def)).total - getSlip(dealmaker, amount, mods)) / amount : 0
 }
 
 // The search ----------------------------------------------------------------------------
@@ -220,7 +220,7 @@ const SEARCH: Readonly<Record<DealKind, (state: GameState, dealmaker: StaffMembe
     const known = getKnown(state)
     const { state: next, some } = pickSome(state, getMarket(state).stocks.filter(({ id }) => !known.has(id)))
     const getOutlook = getOutlooks(state, mods)
-    const costs = 1 - quoteSell(1, 1, mods).total + getSlip(dealmaker, 1)
+    const costs = 1 - quoteSell(1, 1, mods).total + getSlip(dealmaker, 1, mods)
     return {
       state: next,
       options: some.map((def) => {

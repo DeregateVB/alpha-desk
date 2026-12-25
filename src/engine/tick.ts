@@ -37,6 +37,7 @@ import { supportPeople } from './officeTimeStage'
 import { planHrTime } from './hrTimeStage'
 import { planClientTime } from './clientTimeStage'
 import { runDeals } from './dealStage'
+import { runEngineering } from './engineerStage'
 import { updateInsight } from './insight'
 import { updateStaffReports } from './staffReports'
 import { judgeOrders } from './ruleResults'
@@ -113,6 +114,8 @@ const STAGES: readonly TickStage[] = [
   partOf('items', awardItems),
   partOf('recruits', updateRecruits),
   partOf('hiddenSides', updateInsight),
+  // Also on without the feature, so that rules get back to normal.
+  runEngineering,
   partOf('automation', runAutomation),
   partOf('ruleResults', judgeOrders),
   processUpkeep,
