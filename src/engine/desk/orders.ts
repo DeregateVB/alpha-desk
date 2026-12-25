@@ -11,22 +11,25 @@ import type {
   StaffMember,
   TradeThought,
 } from '../../types/game'
-import { getAccount, isClientAccount, setAccount } from '../accounts'
+import { FIRM_ID, getAccount, isClientAccount, setAccount } from '../accounts'
 import { getDeskLeader, getLeadersShare } from '../backing'
 import { buyAsset, sellLot } from '../actions'
+import { getEngineer } from '../engineering'
 import { noteContribution } from '../influence'
 import { getContactGain } from '../knowledge'
 import { reviewTrade } from '../mistakes'
+import { getModifiers } from '../modifiers'
 import { getCriticalGain, rollMoment } from '../moments'
 import { getSurprise } from '../moves'
 import { getSelfKnowledge } from '../opinions'
 import { SIGNALS } from '../signals'
-import { noteCall, notePart } from '../staffReports'
+import { noteCall, noteMoney, notePart } from '../staffReports'
 import {
   DEAL,
   DEAL_OVER,
   DELISTED,
   ESCAPED,
+  getProgramShare,
   getSlip,
   HUNCH,
   HYPE,
@@ -104,7 +107,7 @@ function paySlip(
 ): GameState {
   const account = getAccount(state, accountId)
   if (!account) return state
-  const slip = Math.min(Math.max(0, account.cash), getSlip(trader, amount))
+  const slip = Math.min(Math.max(0, account.cash), getSlip(trader, amount, getModifiers(state)))
   return slip > 0 ? setAccount(state, { ...account, cash: account.cash - slip }) : state
 }
 
@@ -203,7 +206,7 @@ export function closePosition(
     ...(reason === LEFTOVER ? [] : getResultParts(state, position, gross)),
     ...getParts(state, 'timing', timing, null),
   ]
-  const credited = reason === LEFTOVER ? sold : creditResult(creditLeader(state, sold, trader, position, gross - costs), position, gross, costs)
+  const credited = reason === LEFTOVER ? sold : creditResult(creditEngineer(state, creditLeader(state, sold, trader, position, gross - costs), trader, position, gross - costs), position, gross, costs)
   const next = noteParts(credited, position.traderId, parts)
   const closed = { ...next, desk: { ...next.desk, positions: next.desk.positions.filter((p) => p !== position) } }
   const { state: reviewed, mistake } = reviewTrade(closed, position, total - costBasis, getSelfKnowledge(trader))
@@ -323,6 +326,13 @@ function creditLeader(before: GameState, state: GameState, trader: StaffMember, 
   const leader = isClientAccount(accountId) ? undefined : getDeskLeader(before, accountId)
   const share = leader ? getLeadersShare(before, trader) : 0
   return leader && share !== 0 ? notePart(state, leader.id, assetId, net * share) : state
+}
+
+/** What the engineer had to do with it. What being faster brought is an estimate (`SPEED_GAIN`). */
+function creditEngineer(before: GameState, state: GameState, trader: StaffMember, { accountId }: DeskPosition, net: number): GameState {
+  const engineer = accountId === FIRM_ID ? getEngineer(before) : undefined
+  const share = engineer ? getProgramShare(before, trader) : 0
+  return engineer && share > 0 ? noteMoney(state, engineer.id, net * share) : state
 }
 
 /**

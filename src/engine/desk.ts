@@ -25,6 +25,7 @@ import type { OrderPlan, OrderSource, TraderView } from './desk/trader'
 import { getMarket } from './listings'
 import { endLook, getLook, getSuddenMove, isWatchingNews, startLook } from './looks'
 import { getModifiers } from './modifiers'
+import { getProgramEffects, getStudyTime } from './programs'
 import { getNature } from './person'
 import type { Outcome } from './proof'
 import { findAvoided, findCaused, getDecidingPerks, noteProof, withoutPerk } from './proof'
@@ -192,6 +193,7 @@ function runTrader(
     picked && getSubject(picked.choice),
     budget.limit > 0 ? budget.invested / budget.limit : 1,
     getOwnSkill(view.trader),
+    getStudyTime(getProgramEffects(state, trader), budget),
   )
 }
 
@@ -282,7 +284,7 @@ function choose(
   const amount = getOrderAmount(state, picked.choice.order)
   const { assetId, action } = getSubject(picked.choice)
   const { fee, slippage } = getRoundTripCosts(amount, view.mods)
-  const check = checkOrder(next, account.id, plan.value - getSlip(trader, amount), amount, {
+  const check = checkOrder(next, account.id, plan.value - getSlip(trader, amount, view.mods), amount, {
     assetId,
     side: action === 'buy' ? -1 : 1,
     // A sale only comes later, so nothing is saved by not doing it now.

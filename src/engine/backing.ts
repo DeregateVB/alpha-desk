@@ -7,6 +7,7 @@ import { getHandledMoney, getMostMoney } from './handledMoney'
 import { getModifiers } from './modifiers'
 import { getPersonModifiers } from './person'
 import { getPositions } from './positions'
+import { getProgramEffects } from './programs'
 import { getInvestable } from './reserve'
 import { findPostHolder, getEffectiveness } from './staffMember'
 import { canDo } from './staffTasks'
@@ -97,6 +98,12 @@ export function getPool(state: GameState, accountId: AccountId, traders: readonl
   return getInvestable(state, account).cash + invested
 }
 
+/** How much more each trader handles because of everything but their leader. */
+export function getOtherBooks(state: GameState): (trader: StaffMember) => number {
+  const { bookLimitMult } = getModifiers(state)
+  return (trader) => bookLimitMult * getProgramEffects(state, trader).book
+}
+
 /** Halves the search for the cash that is left this many times. */
 const SPLIT_STEPS = 24
 
@@ -109,15 +116,15 @@ export function splitMoney(
   traders: readonly StaffMember[],
   getUnits: (traderId: string) => number,
   strength: number,
-  /** How much more everyone handles, from `bookLimitMult`. */
-  bookMult = 1,
+  /** How much more each of them handles, from `getOtherBooks`. */
+  getBookMult: (trader: StaffMember) => number = () => 1,
 ): number[] {
   const wants = traders.map((trader) => {
     const { weight, book } = getEffects(strength, getUnits(trader.id))
     const share = Math.min(0.999, weigh(trader.mandate.budgetShare, weight))
     return {
       perCash: share / (1 - share),
-      most: getMostMoney(trader, getHandledMoney(trader) * book * bookMult),
+      most: getMostMoney(trader, getHandledMoney(trader) * book * getBookMult(trader)),
     }
   })
   const take = (cash: number) => wants.map(({ perCash, most }) => Math.min(most, perCash * cash))
@@ -141,9 +148,9 @@ export function getLeadersShare(state: GameState, trader: StaffMember): number {
   const at = traders.findIndex(({ id }) => id === trader.id)
   const pool = getPool(state, trader.accountId, traders)
   const units = (id: string) => state.backing.desks[trader.accountId]?.traders[id]?.units ?? 0
-  const { bookLimitMult } = getModifiers(state)
-  const money = splitMoney(pool, traders, units, getBackingStrength(leader), bookLimitMult)[at] ?? 0
-  const alone = splitMoney(pool, traders, () => 0, 0, bookLimitMult)[at] ?? 0
+  const others = getOtherBooks(state)
+  const money = splitMoney(pool, traders, units, getBackingStrength(leader), others)[at] ?? 0
+  const alone = splitMoney(pool, traders, () => 0, 0, others)[at] ?? 0
   return money > 0 ? Math.max(-MOST_TAKEN, 1 - alone / money) : 0
 }
 

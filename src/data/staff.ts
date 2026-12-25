@@ -54,6 +54,7 @@ export const SKILL_LABELS: Readonly<Record<StaffSkill, string>> = {
   leadership: 'Leadership',
   charm: 'Charm',
   negotiation: 'Negotiation',
+  systems: 'Systems',
 }
 
 /** What each skill is good for, for the hints and the wiki. Bonuses for the firm are in `SKILL_BUFFS`. */
@@ -73,6 +74,7 @@ export const SKILL_NOTES: Readonly<Record<StaffSkill, string>> = {
   judgment: 'Sees what people do not say, and is wrong about them less often.',
   leadership: 'Gets more out of traders: they handle more money and learn faster.',
   negotiation: 'Finds sellers and gets a better price from them.',
+  systems: 'Builds machines that place orders, and programs for traders and rules.',
   charm: 'Gets clients to come, to pay more and to be patient.',
 }
 
@@ -102,6 +104,8 @@ export const SKILL_BUFFS: Readonly<Record<StaffSkill, Partial<GameModifiers>>> =
   charm: {},
   // Counts in what a dealmaker pays.
   negotiation: {},
+  // Counts in the machines and programs of a systems engineer.
+  systems: {},
 }
 
 /** A narrow assignment covers less of the portfolio, but works it better. */

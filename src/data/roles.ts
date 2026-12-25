@@ -73,6 +73,15 @@ export const ROLES: Readonly<Record<StaffRole, RoleDefinition>> = {
     isPost: true,
     fromTeam: 3,
   },
+  systemsEngineer: {
+    id: 'systemsEngineer',
+    plural: 'Systems engineers',
+    skills: ['systems', 'judgment'],
+    scopeWeights: everywhere({ systems: 0.7, judgment: 0.3 }),
+    xpModifier: null,
+    isPost: true,
+    fromTeam: 4,
+  },
   dealmaker: {
     id: 'dealmaker',
     plural: 'Dealmakers',

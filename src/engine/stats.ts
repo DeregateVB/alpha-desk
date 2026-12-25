@@ -9,6 +9,8 @@ import {
   OPINION_ERROR,
   STUDY_ERROR,
   EARLY_FIND_DAYS,
+  MACHINE_FEES,
+  MACHINE_ORDERS,
   EVENT_LEAD_DAYS,
   MAX_SKILL,
   RESEARCH_MAX_BOOST,
@@ -38,10 +40,12 @@ import { getMomentChance, MOMENT_IDS } from './moments'
 import { getLookDays } from './looks'
 import { getLearnedView, type LearnedView } from './mistakes'
 import { getProofView, type ProofView } from './proof'
+import { getEffectsOf } from './programs'
 import { getNature, getPersonModifiers, getSalary } from './person'
 import { getSelfKnowledge } from './opinions'
 import { getAssetLimit, getStopDays } from './riskOffice'
 import { getFindChance, getHaggling } from './deals'
+import { getCareTarget, getMachineGain, getTestDays } from './engineering'
 import { getHandledMoney } from './handledMoney'
 import { getClientSize, getDeal, getMeetSpeed, getPatience } from './clientTime'
 import { getSupport } from './officeTime'
@@ -430,6 +434,52 @@ const STATS: readonly Stat[] = [
     has: does('meetPeople'),
     read: (scene) => getTalkDays(getSkillAtWork(scene), getPersonModifiers(scene.person).insightMult),
     says: () => 'One talk tells as much about a person as working with them for this long.',
+  },
+  {
+    id: 'programBook',
+    label: 'More money for a trader, with two parts of their time',
+    group: 'work',
+    unit: 'share',
+    has: does('writePrograms'),
+    read: ({ person }) => getEffectsOf(person, getCareTarget(person, 2)).book - 1,
+    says: () => 'Once the program knows the trader.',
+  },
+  {
+    id: 'programSpeed',
+    label: 'Less time per trade, with two parts of their time',
+    group: 'work',
+    unit: 'share',
+    has: does('writePrograms'),
+    read: ({ person }) => 1 - getEffectsOf(person, getCareTarget(person, 2)).look,
+    says: () => 'Once the program knows the trader.',
+  },
+  {
+    id: 'machineGain',
+    label: 'Lower costs of clumsy orders, with one part of their time',
+    group: 'work',
+    unit: 'share',
+    has: does('runMachines'),
+    read: ({ person }) => MACHINE_ORDERS * getMachineGain(person, 1),
+    says: () => `Fees and slippage get lower too, by ${Math.round((100 * MACHINE_FEES) / MACHINE_ORDERS)}% of that. More parts add less and less.`,
+  },
+  {
+    id: 'ruleCare',
+    label: 'Orders of a rule that its program looks at, with one part of their time',
+    group: 'work',
+    unit: 'share',
+    has: does('tuneRules'),
+    read: ({ person }) => getCareTarget(person, 1),
+    says: () => 'Once the program has got to know the rule.',
+  },
+  {
+    id: 'testSpeed',
+    label: 'Time to try out another number',
+    group: 'work',
+    unit: 'days',
+    isLessBetter: true,
+    has: does('tuneRules'),
+    read: ({ person }) => getTestDays(person),
+    says: () => 'A longer try is less often wrong.',
   },
   {
     id: 'dealPrice',

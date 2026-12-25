@@ -93,6 +93,20 @@ export const JOB_SETTINGS: readonly JobSetting[] = [
     },
   },
   {
+    role: 'systemsEngineer',
+    name: 'Changes',
+    more: {
+      name: 'Aggressive',
+      description: 'Programs that make traders faster, machines at their limit and large steps. All of it stands still when the machines break down.',
+      leanings: { bold: 1 },
+    },
+    less: {
+      name: 'Careful',
+      description: 'Programs that let traders handle more money, and small steps, tried for longer. Trades cost a little more, but nothing ever breaks.',
+      leanings: { bold: -1 },
+    },
+  },
+  {
     role: 'dealmaker',
     name: 'Deals',
     more: {

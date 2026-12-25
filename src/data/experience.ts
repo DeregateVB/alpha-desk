@@ -8,7 +8,7 @@ import type { SkillCurve } from './skillCurves'
  */
 
 /** Something extra that can happen at work. `moments.ts` says how likely it is. */
-export type MomentId = 'criticalTrade' | 'firstHand' | 'secondThought' | 'goodDay' | 'heartToHeart' | 'rightWords' | 'rightTone' | 'lastWord'
+export type MomentId = 'criticalTrade' | 'firstHand' | 'secondThought' | 'goodDay' | 'heartToHeart' | 'rightWords' | 'rightTone' | 'lastWord' | 'firstTry'
 
 export interface LevelReward {
   level: number
@@ -82,6 +82,27 @@ export const LEVEL_REWARDS: readonly LevelReward[] = [
     description: 'Now and then one talk gives a trader new strength.',
     roles: ['deskLeader'],
     moment: { id: 'rightWords', chance: 1 },
+  },
+  {
+    level: 10,
+    name: 'Works the first time',
+    description: 'Now and then a program with a new number has no mistakes at all.',
+    roles: ['systemsEngineer'],
+    moment: { id: 'firstTry', chance: 1 },
+  },
+  {
+    level: 30,
+    name: 'Clean hands',
+    description: 'Programs work the first time more often.',
+    roles: ['systemsEngineer'],
+    moment: { id: 'firstTry', chance: 1.5 },
+  },
+  {
+    level: 60,
+    name: 'Talks to machines',
+    description: 'Programs work the first time twice as often as at the start.',
+    roles: ['systemsEngineer'],
+    moment: { id: 'firstTry', chance: 2 },
   },
   {
     level: 10,

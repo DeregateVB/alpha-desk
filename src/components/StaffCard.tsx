@@ -36,7 +36,7 @@ import { DeskTrades } from './DeskTrades'
 import { formatAbout, formatDays, formatMoney, formatPercent, formatSigned, formatWholeMoney } from './format'
 import { hint } from './hints'
 import { Growth } from './Growth'
-import { AdvisedBy, AttentionList, BackedBy, CaredBy, JobSetting, SitsIn, SupportedBy, WatchedBy } from './Attention'
+import { AdvisedBy, AttentionList, BackedBy, CaredBy, JobSetting, ProgrammedBy, SitsIn, SupportedBy, WatchedBy } from './Attention'
 import { WIDE_SCREEN } from './layout'
 import { Meter } from './Meter'
 import { NumberField } from './NumberField'
@@ -233,6 +233,7 @@ function Work({ member, options }: StaffCardProps) {
           {member.desk && <TraderDesk member={member} desk={member.desk} />}
           {member.setting && <JobSetting staffId={member.id} setting={member.setting} />}
           {member.helps && <AttentionList view={member.helps} />}
+          {member.program && <ProgrammedBy program={member.program} />}
           {member.supported && <SupportedBy supported={member.supported} />}
           {member.room && <SitsIn {...member.room} />}
           {member.cared && <CaredBy cared={member.cared} />}

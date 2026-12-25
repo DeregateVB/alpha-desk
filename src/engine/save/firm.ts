@@ -28,6 +28,10 @@ import type {
   DealResult,
   DealsState,
   DealTalk,
+  EngineeringState,
+  HeldOrder,
+  RuleCare,
+  RuleTest,
   Stake,
 } from '../../types/game'
 import { FIRM_ID, FUND_ID, getClientAccountId, isClientAccount } from '../accounts'
@@ -112,6 +116,41 @@ export function hydrateStakes(
     })
   }
   return stakes
+}
+
+/** What belongs to a rule that is gone is dropped by the next day of `engineerStage.ts`. */
+export function hydrateEngineering(raw: unknown, tick: number, fresh: EngineeringState): EngineeringState {
+  const saved = toRecord(raw)
+  const toList = (value: unknown) => (Array.isArray(value) ? value : []).map(toRecord)
+  const rules = Object.entries(toRecord(saved.rules)).flatMap(([id, entry]): [string, RuleCare][] => {
+    const { care, base, number, set } = toRecord(entry)
+    if (typeof base !== 'number' || !Number.isFinite(base)) return []
+    return [[id, { care: toShare(care, 0), base, number: toNumber(number, base), set: toNumber(set, base) }]]
+  })
+  const tests = toList(saved.tests).flatMap((entry): RuleTest[] => {
+    const { ruleId, staffId, from, to, moodId } = entry
+    if (typeof ruleId !== 'string' || typeof staffId !== 'string' || typeof from !== 'number' || typeof to !== 'number') return []
+    return [{ ruleId, staffId, from, to, moodId: String(moodId), endsTick: toNumber(entry.endsTick, tick, 0) }]
+  })
+  const held = toList(saved.held).flatMap((entry): HeldOrder[] => {
+    const { ruleId, assetId, traderId } = entry
+    if (typeof ruleId !== 'string' || typeof assetId !== 'string') return []
+    return [{ ruleId, assetId, traderId: typeof traderId === 'string' ? traderId : null, untilTick: toNumber(entry.untilTick, tick, 0) }]
+  })
+  const programs = Object.entries(toRecord(saved.programs)).map(([id, known]): [string, number] => [id, toShare(known, 0)])
+  return {
+    rngState: toNumber(saved.rngState, fresh.rngState) >>> 0,
+    programs: Object.fromEntries(programs),
+    moodId: typeof saved.moodId === 'string' ? saved.moodId : null,
+    rules: Object.fromEntries(rules),
+    tests,
+    held,
+    nextTestTick: toNumber(saved.nextTestTick, 0, 0),
+    outageUntilTick: toNumber(saved.outageUntilTick, 0, 0),
+    tested: toNumber(saved.tested, 0, 0),
+    kept: toNumber(saved.kept, 0, 0),
+    outages: toNumber(saved.outages, 0, 0),
+  }
 }
 
 /** Drops what is gone. The next day settles deals whose shares or stake are gone. */

@@ -21,6 +21,7 @@ import { ConfirmButton } from './ConfirmButton'
 import { formatDays, formatUnit } from './format'
 import { hint } from './hints'
 import { NumberField } from './NumberField'
+import { RuleCare } from './RuleCare'
 import { RuleResult } from './RuleResult'
 
 const BUTTON =
@@ -116,6 +117,7 @@ export function RuleCard({ rule, targetOptions }: RuleCardProps) {
             onCommit={(days) => change({ cooldownTicks: daysToTicks(days) })}
           />
         </div>
+        <RuleCare rule={rule} />
         <RuleResult rule={rule} />
       </div>
     </li>
