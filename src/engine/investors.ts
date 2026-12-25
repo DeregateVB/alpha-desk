@@ -5,6 +5,7 @@ import {
   REPORT_INTERVAL_DAYS,
   REPORT_NEWS_SIZE,
   TICKS_PER_DAY,
+  TROUBLE_STAYS,
 } from '../data/config'
 import type {
   CompanyReport,
@@ -14,6 +15,7 @@ import type {
   StockDefinition,
 } from '../types/game'
 import { getLastingProfit, getPlainProfit, getStockCompany, getValueOfProfit } from './company'
+import { getTroubleCost } from './companyEffects'
 import { record } from './journal'
 import { getMarket } from './listings'
 import { getScarcity } from './supply'
@@ -32,6 +34,7 @@ const createReport = (
   tick: state.tick,
   revenueAnnual: company.revenueAnnual,
   profitAnnual: getPlainProfit(state, company),
+  troubleAnnual: getTroubleCost(company),
   growthAnnual,
 })
 
@@ -50,20 +53,24 @@ export function getNextReport(state: GameState, def: StockDefinition): CompanyRe
   return createReport(state, company, growthAnnual)
 }
 
+/** Costs of lost trust that investors do not expect to last. */
+export const getPassingCosts = (troubleAnnual: number): number => troubleAnnual * (1 - TROUBLE_STAYS)
+
 /**
  * What investors think one share is worth, by the last report or another one. Prices of
- * goods are public, so what they do to the profit counts at once. Scarce shares cost more.
+ * goods are public, so what they do to the profit counts at once. Costs of lost trust mostly
+ * pass, so they count for less. Scarce shares cost more.
  */
 export function getExpectedValue(
   state: GameState,
   def: StockDefinition,
-  { profitAnnual, growthAnnual }: CompanyReport = getReport(state, def),
+  { profitAnnual, troubleAnnual, growthAnnual }: CompanyReport = getReport(state, def),
 ): number {
   const company = getStockCompany(state, def)
   const goodsShift = getLastingProfit(state, company) - getPlainProfit(state, company)
   const growth = Math.min(GROWTH_HOPE_LIMIT, Math.max(-GROWTH_HOPE_LIMIT, growthAnnual))
   const hope = Math.exp(growth * GROWTH_HOPE_YEARS)
-  return getValueOfProfit(def, profitAnnual + goodsShift) * hope * getScarcity(state, def)
+  return getValueOfProfit(def, profitAnnual + getPassingCosts(troubleAnnual) + goodsShift) * hope * getScarcity(state, def)
 }
 
 /** What investors pay for a dollar of yearly profit in a sector. */

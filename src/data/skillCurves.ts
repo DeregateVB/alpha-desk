@@ -167,11 +167,11 @@ export const BOOK_BY_SKILL: SkillCurve = [
  */
 export const BOOK_BY_LEVEL: SkillCurve = [
   [1, 1],
-  [10, 1.4],
-  [20, 2],
-  [35, 3],
-  [50, 5],
-  [99, 12],
+  [10, 1.3],
+  [20, 1.7],
+  [35, 2.4],
+  [50, 3.8],
+  [99, 9],
 ]
 
 /**

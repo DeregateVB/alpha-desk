@@ -22,7 +22,8 @@ import type { ActionResult } from './actions'
 import { getLastingProfit, getResults } from './company'
 import { settlePositions } from './desk'
 import { getMainGood, getSector } from './goods'
-import { getUsualPriceEarnings } from './investors'
+import { getTroubleCost } from './companyEffects'
+import { getPassingCosts, getUsualPriceEarnings } from './investors'
 import { refillFund } from './fundMembers'
 import { record } from './journal'
 import { getMarket } from './listings'
@@ -64,7 +65,8 @@ export function goPublic(
   const priceEarnings = getUsualPriceEarnings(state, sector)
   // The base price belongs to the plain business, which may do better or worse now.
   const price = IPO_SHARE_PRICE
-  const basePrice = (price * revenueAnnual * netMargin) / profit
+  const expectedProfit = profit + getPassingCosts(getTroubleCost(company))
+  const basePrice = (price * revenueAnnual * netMargin) / expectedProfit
   const listing: StockListing = {
     id: companyId,
     ticker: makeTicker(state, company.name),

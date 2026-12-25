@@ -489,6 +489,8 @@ export const STRAIN_RECOVERY = 0.6
 /** What it costs to have no trust left, as a share of the normal profit and of revenue. */
 export const TROUBLE_PROFIT_COST = 1.2
 export const TROUBLE_REVENUE_COST = 0.07
+/** Share of these costs that investors think will stay. They know that trust comes back. */
+export const TROUBLE_STAYS = 0.4
 /** Chance per year that a leader goes, plus what each year of losses or full strain adds. */
 export const LEADER_CHANGE_RATE = 0.08
 export const LEADER_FAILURE_RATE = 0.6

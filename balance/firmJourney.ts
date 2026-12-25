@@ -28,10 +28,10 @@ import { startGame, unwrap } from './setups'
  */
 
 /**
- * What a trader earns per year on the money they invest, by skill. Measured on 2026-12-24 with
+ * What a trader earns per year on the money they invest, by skill. Measured on 2026-12-25 with
  * 112 traders in 4 games, 21 minutes each. Measure again when the desk changes.
  */
-const RETURNS: SkillCurve = [[1, 0], [20, 0.13], [35, 0.2], [50, 0.23], [62, 0.26], [85, 0.37], [99, 0.42]]
+const RETURNS: SkillCurve = [[1, 0], [20, 0.09], [35, 0.15], [50, 0.18], [62, 0.19], [85, 0.3], [99, 0.34]]
 /** Part of the time at work, and part of the money they handle that is in shares. Rough. */
 const AT_WORK = 0.85
 const INVESTED = 0.85
