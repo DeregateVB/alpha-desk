@@ -31,6 +31,7 @@ import { refillFund } from './fundMembers'
 import { record } from './journal'
 import { getMarket } from './listings'
 import { computeEtfPrice } from './market'
+import { getStory } from './origins'
 import { getControl } from './ownership'
 
 /**
@@ -91,12 +92,13 @@ export function goPublic(
     listings: { ...state.listings, added: [...state.listings.added, listing] },
     assets: { ...state.assets, [companyId]: { price, history: [price], moves: {} } },
   }
+  const story = getStory(company)
   return {
     ok: true,
     state: record(next, {
       kind: 'listed',
       subjectId: companyId,
-      label: 'New on the stock market',
+      label: story ? `New on the stock market: ${story.headline}` : 'New on the stock market',
       targetId: companyId,
     }),
   }
@@ -346,7 +348,7 @@ export function closeCompany(state: GameState, companyId: CompanyId, reason?: st
   for (const [id, other] of Object.entries(next.companies)) {
     if (id !== companyId) companies[id] = forgetCompany(other, companyId)
   }
-  const closed = { ...next, companies }
+  const closed = rememberClosed({ ...next, companies }, companyId, getSector(company))
   // Nobody knew a company without a stock, so its end is no news, except to its owner.
   if (!wasListed) {
     return getControl(state.companies, companyId) === 'subsidiary'
@@ -363,6 +365,14 @@ export function closeCompany(state: GameState, companyId: CompanyId, reason?: st
     label: 'Bankrupt',
     targetId: companyId,
   })
+}
+
+/** So that the people and customers of a bankrupt company can turn up again. */
+function rememberClosed(state: GameState, id: AssetId, sector: string | undefined): GameState {
+  const former = state.listings.removed[id]
+  if (!former || !sector) return state
+  const removed = { ...state.listings.removed, [id]: { ...former, closed: { sector, tick: state.tick } } }
+  return { ...state, listings: { ...state.listings, removed } }
 }
 
 function forgetCompany(company: CompanyState, goneId: CompanyId): CompanyState {

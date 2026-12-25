@@ -142,6 +142,35 @@ export interface CompanyLeader {
   boldness: number
 }
 
+/** The story of a company. The words are in `src/data/origins.ts`. */
+export interface CompanyOrigin {
+  id: string
+  founder: string
+  /** The name of the other company in it, which may be gone by now. */
+  other?: string
+  tick: number
+}
+
+/** What has to be true in the world: a company of the industry that just closed, or a giant with the same product. */
+export type OriginNeed = 'closed' | 'giant'
+
+/** Static registry entry: one way in which a company can start. */
+export interface OriginDefinition {
+  id: string
+  /** Follows a colon, so it starts small. */
+  headline: string
+  story: string
+  /** What it says about the company, for the player. */
+  clue: string
+  /** How often it happens next to the others. */
+  weight: number
+  needs?: OriginNeed
+  /** What it changes. `sales`, `fixedCosts` and `rarity` (of a large idea) are factors, and the rest is added. */
+  starts: Partial<
+    Record<'sales' | 'fixedCosts' | 'rarity' | 'skill' | 'boldness' | 'talent' | 'brand', number>
+  >
+}
+
 /**
  * Any company: the player's own, a subsidiary, a supplier or a rival. They all
  * work the same. How much detail one has depends only on what is filled in, and
@@ -173,6 +202,8 @@ export interface CompanyState {
   lossDays: number
   /** How well known and liked it is. Missing: like most others. */
   brand?: BrandState
+  /** How it came to be. Missing: nobody knows. */
+  origin?: CompanyOrigin
   /** Costs per year that do not depend on sales. Missing: they are part of the margin. */
   fixedCostsAnnual?: number
   /** Sites and lines in detail. Missing: it always has enough of them. */

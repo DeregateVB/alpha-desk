@@ -25,6 +25,7 @@ import { ETFS } from '../data/assets'
 import { EVENT_CHOICES } from '../data/eventChoices'
 import { MISTAKES } from '../data/mistakes'
 import { SECTORS } from '../data/sectors'
+import { ORIGINS } from '../data/origins'
 import { REGIMES } from '../data/regimes'
 import {
   BOOK_BY_LEVEL,
@@ -337,7 +338,18 @@ export const TRADING = {
     short: 'Small companies start all the time. Most stay small, some fail, and the best go to the stock market.',
     sums: ['Founders go where prices are good and makers are few. How far they get depends on their idea, which nobody can see.'],
     needs: 'feature:founding',
-    related: ['gems', 'growth'],
+    related: ['gems', 'growth', 'origins'],
+  },
+  origins: {
+    title: 'Backstories',
+    short: 'How a company came to be. It changes how the company starts, so it is a clue to what may become of it.',
+    more: [
+      'The stories come from what really happened. When a company goes bankrupt, its people may found a new one, or somebody calls its customers. Very large companies sometimes split a part off.',
+      'You read it on the page of a company and on hidden gems.',
+    ],
+    sums: ORIGINS.map(({ headline, clue }) => `${headline.replace('{other}', 'another company').replace(/^./, (first) => first.toUpperCase())}: ${clue}`),
+    needs: 'feature:origins',
+    related: ['newCompanies', 'gems'],
   },
   news: {
     title: 'Early news and tips',

@@ -84,12 +84,19 @@ export interface StockListing {
   floatShare?: number
 }
 
+export interface FormerStock {
+  ticker: string
+  name: string
+  /** Only if the company went bankrupt. */
+  closed?: { sector: string; tick: number }
+}
+
 /** How the stock market differs from the registry it started with. */
 export interface ListingsState {
   /** Companies that went public during the game. */
   added: StockListing[]
   /** Stocks that are gone, with what old news and logs still show. */
-  removed: Record<AssetId, { ticker: string; name: string }>
+  removed: Record<AssetId, FormerStock>
   /** Funds that hold other stocks by now than at the start, with everything they hold since. */
   funds: Record<AssetId, Constituent[]>
 }

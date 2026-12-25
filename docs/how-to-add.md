@@ -38,6 +38,8 @@ One paragraph per kind of thing. Search it instead of reading it: `grep -i "^\*\
 
 **Name of a new company.** Append to `NAME_STARTS` or `NAME_ENDS` in `src/data/companyNames.ts`.
 
+**Backstory of a new company.** Append to `ORIGINS` in `src/data/origins.ts`. If it needs something from the world, add a word to `OriginNeed` and say in `FIND_OTHER` who fits. One can be deleted at any time.
+
 **Site upgrade.** Append to `SITE_UPGRADES` in `src/data/siteUpgrades.ts`, with a downside. One can be deleted at any time.
 
 **Department.** Add its id to `DepartmentId` and an entry to `DEPARTMENTS` in `src/engine/departments.ts`. To remove one, delete both.

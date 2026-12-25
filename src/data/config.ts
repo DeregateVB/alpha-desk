@@ -784,6 +784,12 @@ export const LARGEST_IDEA = 4_000_000_000
 export const RARE_IDEAS = 2
 /** Where many stocks are gone, more ideas are large, because nobody serves those customers. */
 export const IDEAS_IN_GAP = 1
+/** For this long, a company that closed can play a part in the story of a new one. */
+export const CLOSED_REMEMBERED_TICKS = lastsTicks('long')
+/** Companies of this size sometimes split a part off: this share of their sales, up to the limit. */
+export const GIANT_REVENUE = 5_000_000_000
+export const SPIN_OFF_SHARE = 0.02
+export const SPIN_OFF_SALES = 150_000_000
 /** Average makers of a good that founders always expect, so an empty market is not everything. */
 export const FOUNDING_CROWD = 3
 /** Small companies at the start of a game. The oldest are this many times as large as a new one. */

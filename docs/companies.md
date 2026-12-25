@@ -35,6 +35,7 @@ Once a day `growCompanies` compares what a company could sell with its revenue, 
 - Going public pays for new markets. So small stocks win more of the lost customers than giants (`LOST_CUSTOMERS_SIZE`). Without it the middle stock shrank to a sixth within 90 hours, because newcomers never caught up.
 - Names of former newcomers are only kept for old logs (`FORMER_STOCKS_KEPT`).
 - Measured in three worlds without a player, over 250 market years, which are 18 hours of play: 179 to 180 stocks, about a third of them newcomers, and the middle one sells $4.4B to $5.6B a year. The emptiest industry had 9 of its 17 places filled, and all others two thirds or more. About one company fails every 15 to 20 minutes, and one takes its place.
+- Every new company has an `origin`: a story from `src/data/origins.ts` that is true, picked on the day it is founded, and that changes how it starts. `needs` says what has to be so in the world, and `FIND_OTHER` in `origins.ts` finds the other company for it: one that closed lately in the same industry, or a giant that splits off real sales (`splitOff`). So never write a story that nothing in the game backs up. Next steps would be more needs, such as a hidden gem that was never listed, or a founder who worked for the player. To remove it, delete both files and `origin` in `CompanyState`.
 - A new game starts with `STARTING_COMPANIES` of all sizes. An older save fills up over the first years.
 - Events hit only listed companies so far. The money from going public is not modelled for them yet.
 
