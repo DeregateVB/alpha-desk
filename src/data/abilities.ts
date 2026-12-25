@@ -28,6 +28,18 @@ export const ABILITIES: Readonly<Record<AbilityId, { name: string; description: 
     name: 'Fire axe',
     description: 'Closes several bad trades at once, and not one after the other.',
   },
+  addressBook: {
+    name: 'Address book',
+    description: 'Calls people who were not even looking. One more person is ready to join you at any time.',
+  },
+  armchair: {
+    name: 'Armchair',
+    description: 'Whoever of your team talks to them gets up less tired.',
+  },
+  schoolReport: {
+    name: 'School report',
+    description: 'The more somebody can still grow, the more they learn from them.',
+  },
   helpingHands: {
     name: 'Helping hands',
     description: 'When a job in the plant is empty, the best person of the team steps in.',

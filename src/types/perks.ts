@@ -40,11 +40,13 @@ export interface PersonModifiers {
   momentMult: number
   /** How much faster a student learns, once the level allows to teach. */
   teachingMult: number
+  /** How many people an HR manager meets before they invite one. */
+  inviteMult: number
   /** How much comes out when they talk to people. */
   insightMult: number
   /** How much money a desk leader moves with their attention. */
   backingMult: number
-  /** How much traders learn from the attention of a desk leader, an analyst or a risk officer. */
+  /** How much traders learn from the attention of a desk leader, an analyst or a risk officer, and anybody from that of an HR manager. */
   coachingMult: number
   /** How often a desk leader, an analyst or a risk officer thinks again about whom they help. */
   reviewMult: number
@@ -77,7 +79,7 @@ export interface Perk {
   leanings?: Leanings
 }
 
-export type AbilityId = 'secondOrder' | 'onTheWire' | 'helpingHands' | 'overreaches' | 'redStamp' | 'fireAxe'
+export type AbilityId = 'secondOrder' | 'onTheWire' | 'helpingHands' | 'overreaches' | 'redStamp' | 'fireAxe' | 'addressBook' | 'armchair' | 'schoolReport'
 
 /** From the usual to the rarest. `src/data/rarities.ts` says what each means. */
 export type Rarity = 'common' | 'uncommon' | 'rare' | 'epic' | 'legendary' | 'mythical'

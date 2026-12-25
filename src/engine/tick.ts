@@ -33,6 +33,7 @@ import { getModifiers } from './modifiers'
 import { updateProductMarkets } from './productMarkets'
 import { updateQuality } from './qualityMarket'
 import { updateRecruits } from './recruits'
+import { planHrTime } from './hrTimeStage'
 import { updateInsight } from './insight'
 import { updateStaffReports } from './staffReports'
 import { judgeOrders } from './ruleResults'
@@ -96,6 +97,7 @@ const STAGES: readonly TickStage[] = [
   partOf('deskLeaders', backTraders),
   partOf('analystTime', giveAdvice),
   partOf('riskAttention', watchTraders),
+  partOf('hrTime', planHrTime),
   processStaff,
   partOf('courses', runCourses),
   partOf('items', awardItems),

@@ -820,6 +820,26 @@ export const INTERVIEW_DAYS = 60
 export const INTERVIEW_SKILL_DAYS = 240
 /** People who ask for a job at the same time. An HR manager invites one of them. */
 export const INVITE_PICKS = 6
+/** How many more people they meet with each part of their time. */
+export const INVITE_PER_PART = 2.5
+/** How much sooner the next person comes with each part of it. */
+export const SEARCH_SPEED = 0.1
+/** How many more people look for a job here if somebody has the right numbers. */
+export const RECRUIT_POOL_EXTRA = 1
+/** How long until an HR manager thinks again about their time. */
+export const HR_REVIEW_DAYS = lasts('short', 0.6)
+/** How much faster somebody learns with all the time of a perfect HR manager. */
+export const CARE_XP = 0.9
+/** What all their time for new people seems worth, next to somebody who can still learn everything, and how fast it fades. */
+export const SEARCH_WORTH = 0.45
+export const SEARCH_FADE = 0.75
+/** How strongly a taste for new people, or against them, counts. Even who loves it stops at some share of their time. */
+export const SEARCH_PULL = 3
+export const SEARCH_PULL_END = 0.75
+/** How much more somebody who can still learn everything gets out of an old school report. */
+export const SCHOOL_REPORT = 1.5
+/** What the armchair does in one talk, in points of burnout. */
+export const ARMCHAIR_REST = 12
 /** How far off an HR manager can be about someone, in skill points. */
 export const INVITE_SCALE = 30
 /** What a good perk counts next to skill points. */
