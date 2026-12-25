@@ -41,12 +41,12 @@ export const JOB_SETTINGS: readonly JobSetting[] = [
     name: 'Time',
     more: {
       name: 'Dig into companies',
-      description: 'More news before everyone else, and unknown companies more often. Little time is left for your traders.',
+      description: 'More news before everyone else, and more about bosses and unknown companies. Little time is left for your traders.',
       leanings: { digging: 1 },
     },
     less: {
       name: 'Help traders',
-      description: 'Nearly all their time goes to your traders. They hear less and find less.',
+      description: 'Nearly all their time goes to your traders. They hear less and find out less.',
       leanings: { digging: -1 },
     },
   },

@@ -5,6 +5,7 @@ import { ADVICE_REASONS, DIGGING_REASONS } from './adviceStage'
 import { getDeskTraders } from './backing'
 import type { AttentionView } from './backingView'
 import { getResearchStrength } from './desk'
+import { describeInquiry } from './inquiryView'
 import { getRoomTips } from './rooms'
 import { getSeatResearch } from './seating'
 import { covers, isWorking } from './staffMember'
@@ -62,9 +63,9 @@ export function getAdviceView(state: GameState, member: StaffMember): AttentionV
       ...traders,
       {
         id: DIGGING,
-        name: 'News and unknown companies',
+        name: 'News, bosses and unknown companies',
         units: own?.units ?? 0,
-        reason: own ? (DIGGING_REASONS[own.reason] ?? null) : null,
+        reason: [own && DIGGING_REASONS[own.reason], describeInquiry(state, member)].filter(Boolean).join('. ') || null,
         limit: null,
         help: null,
         isAway: false,

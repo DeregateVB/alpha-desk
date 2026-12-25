@@ -20,6 +20,7 @@ export const MISTAKES: Readonly<Record<string, MistakeDefinition>> = {
   chains: { name: 'What follows from what', lesson: 'Dearer oil soon makes transport dearer, and then everything that is shipped' },
   news: { name: 'What news is worth', lesson: 'Most of the news is in the price already' },
   tips: { name: 'Tips of analysts', lesson: 'Listen to what the analysts say' },
+  people: { name: 'Who runs a company', lesson: 'Even an analyst can be wrong about people' },
   bankruptcy: { name: 'Companies in trouble', lesson: 'A cheap stock can still become worthless' },
   contracts: { name: 'Contracts of companies', lesson: 'Look at who a company depends on, and at who depends on it' },
   ...Object.fromEntries(EYE_SOURCES.map(({ id, mistake }) => [id, mistake])),

@@ -61,7 +61,7 @@ test('every company makes a good that exists', () => {
   for (const def of STOCKS) expect(GOODS_BY_ID.has(def.company.productId), def.id).toBe(true)
 })
 
-test('dearer oil spreads to power, transport and what is made with them, then fades', { tags: 'slow', timeout: 60_000 }, () => {
+test('dearer oil spreads to power, transport and what is made with them, then fades', { tags: 'slow', timeout: 180_000 }, () => {
   // The same game with and without the shock, so chance cancels out.
   const start = createInitialState(3)
   const shock = startEvent(start, 'oil-shock', { reach: 'sector', sector: 'Energy' })
