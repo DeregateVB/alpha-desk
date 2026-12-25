@@ -32,6 +32,7 @@ const REVEALS: Readonly<Record<RevealId, (state: GameState) => boolean>> = {
   firstOffice: (state) => state.fund !== null || state.office.tierId !== OFFICE_TIERS[0].id,
   rooms: (state) => getFloorPlan(state) !== null,
   teams: (state) => state.teams.list.length > 0 || TEAM_PLACES.some((place) => isPlaceOpen(state, place)),
+  firstTeam: ({ teams }) => teams.list.length > 0,
   rivals: ({ rivals }) => rivals.list.some(({ firm, history }) => firm.staff.length + history.length > 0) || rivals.nextOpeningTick > 0,
   seating: ({ staff, office }) => office.seats.length > 0 || staff.some((person) => canDo(person, 'seatPeople')),
 }

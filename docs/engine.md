@@ -57,6 +57,7 @@ The tick, the bonuses that everything shares, switches and speed.
 1. `trackPace`: remembers what each person earns lately, for AFK mode, once per market day
 1. `updateStaffReports`: adds up what each person of the firm brought and cost, once per market day
 1. `keepDepot`: notes what shares earned, and draws the curves of the depot
+1. `rankTeams`: compares the teams of the firm, once there are extra ones
 
 In AFK mode `runAfkTick` runs instead of all of these.
 

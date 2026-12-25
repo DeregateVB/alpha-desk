@@ -1,8 +1,9 @@
-import { useId, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { MAX_COMPANY_NAME_LENGTH } from '../data/config'
 import { appointChief, closeTeam, giveToTeam, openTeam, setTeamShare, setTeamWish, takeFromTeam } from '../engine/actions'
 import { gameStore } from '../engine/store'
-import { getTeamsView, type ChiefOption, type TeamPersonView, type TeamsView, type TeamView } from '../engine/teamsView'
+import { getRankingView } from '../engine/teamRanking'
+import { CHIEF_GROUPS, getTeamsView, type ChiefOption, type TeamPersonView, type TeamsView, type TeamView } from '../engine/teamsView'
 import type { GameState } from '../types/game'
 import { ConfirmButton } from './ConfirmButton'
 import { Explain } from './Explain'
@@ -15,6 +16,7 @@ import type { Navigation } from './screens'
 import { Section } from './Section'
 import { SkillBars } from './SkillBars'
 import { Sprite } from './Sprite'
+import { TeamRanking } from './TeamRanking'
 import { Term } from './Term'
 
 const PANEL = 'rounded border border-line bg-panel p-4 text-sm'
@@ -30,6 +32,7 @@ const STORY_SHOWN = 8
 /** The extra teams: the player picks a chief, the money and a wish, and watches the rest. */
 export function TeamsPage({ state, navigation }: { state: GameState; navigation: Navigation }) {
   const view = getTeamsView(state)
+  const ranking = getRankingView(state)
   return (
     <div className="flex flex-col gap-6">
       <Explain id="teams">
@@ -37,6 +40,7 @@ export function TeamsPage({ state, navigation }: { state: GameState; navigation:
         lets people go, by skill and by character. People learn there as they do with you, and any of them can
         become a star. The rules are the same as for your main team.
       </Explain>
+      {ranking && <TeamRanking ranking={ranking} />}
       {view.teams.map((team) => <TeamBox key={team.id} team={team} hasMainSeat={view.hasMainSeat} navigation={navigation} />)}
       {view.offer && <Opening offer={view.offer} />}
     </div>
@@ -47,14 +51,32 @@ export function TeamsPage({ state, navigation }: { state: GameState; navigation:
 
 function ChiefPicker({ id, chiefs, value, onChange }: { id: string; chiefs: readonly ChiefOption[]; value: string; onChange: (id: string) => void }) {
   return (
-    <select id={id} value={value} onChange={(event) => onChange(event.target.value)} className={FIELD}>
-      <option value="">Pick a desk leader</option>
-      {chiefs.map((chief) => (
-        <option key={chief.id} value={chief.id}>
-          {chief.label}{chief.hireCost > 0 ? `, costs ${formatWholeMoney(chief.hireCost)}` : ''}
-        </option>
-      ))}
+    <select id={id} value={value} onChange={(event) => onChange(event.target.value)} className={`min-w-0 ${FIELD}`}>
+      <option value="">Pick somebody</option>
+      {CHIEF_GROUPS.map((group) => {
+        const options = chiefs.filter((chief) => chief.group === group.id)
+        return options.length > 0 && (
+          <optgroup key={group.id} label={group.label}>
+            {options.map((chief) => (
+              <option key={chief.id} value={chief.id}>
+                {chief.label}{chief.hireCost > 0 ? `, costs ${formatWholeMoney(chief.hireCost)}` : ''}
+              </option>
+            ))}
+          </optgroup>
+        )
+      })}
     </select>
+  )
+}
+
+/** What the player should know about whoever they picked. */
+function ChiefNote({ chief }: { chief: ChiefOption | undefined }) {
+  if (!chief) return null
+  return (
+    <div className="mt-3 max-w-prose text-xs">
+      <p>{chief.label}{chief.character && `. ${chief.character}`}.</p>
+      {chief.note && <p className="mt-1 text-muted">{chief.note}</p>}
+    </div>
   )
 }
 
@@ -98,7 +120,7 @@ function Opening({ offer }: { offer: NonNullable<TeamsView['offer']> }) {
                 {label}
               </button>
             </div>
-            {chief?.character && <p className="mt-3 text-xs">{chief.character}.</p>}
+            <ChiefNote chief={chief} />
             {chiefs.length === 0 && <p className="mt-3 text-xs text-muted">Nobody can lead a team right now. Desk leaders look for a job now and then, see Hire.</p>}
           </>
         ) : (
@@ -112,7 +134,19 @@ function Opening({ offer }: { offer: NonNullable<TeamsView['offer']> }) {
 // Running ---------------------------------------------------------------------
 
 function TeamBox({ team, hasMainSeat, navigation }: { team: TeamView; hasMainSeat: boolean; navigation: Navigation }) {
-  const [pickedId, setPickedId] = useState<string | null>(null)
+  const { pickedId, pick } = navigation
+  const people = useRef<HTMLDivElement>(null)
+  const seenId = useRef<string | null>(null)
+  const openPerson = (personId: string | null) => {
+    seenId.current = personId
+    pick(personId)
+  }
+  // Whoever was not picked here, but in Find or the depot, should not have to be looked for.
+  const askedId = team.people.some((person) => person.id === pickedId) ? pickedId : null
+  useEffect(() => {
+    if (askedId && askedId !== seenId.current) people.current?.scrollIntoView({ block: 'start' })
+    seenId.current = askedId
+  }, [askedId])
   const profit = formatSigned(team.money.profit, formatMoney)
   return (
     <Section title={team.name} help="teams">
@@ -133,15 +167,17 @@ function TeamBox({ team, hasMainSeat, navigation }: { team: TeamView; hasMainSea
           <Story team={team} />
         </div>
         {team.people.length > 0 ? (
-          <ListDetail
-            label={`People of ${team.name}`}
-            back="Team"
-            items={team.people}
-            openId={pickedId}
-            onOpen={setPickedId}
-            row={(person) => <PersonRow person={person} />}
-            detail={(person) => <Person person={person} hasMainSeat={hasMainSeat} />}
-          />
+          <div ref={people} className="scroll-mt-[calc(var(--header-height)+1rem)]">
+            <ListDetail
+              label={`People of ${team.name}`}
+              back="Team"
+              items={team.people}
+              openId={pickedId}
+              onOpen={openPerson}
+              row={(person) => <PersonRow person={person} />}
+              detail={(person) => <Person person={person} hasMainSeat={hasMainSeat} />}
+            />
+          </div>
         ) : (
           <p className="text-xs text-muted">Nobody works for the chief yet. The chief looks for people every few minutes.</p>
         )}
@@ -178,7 +214,7 @@ function MoneyShare({ team }: { team: TeamView }) {
 function Chief({ team, navigation }: { team: TeamView; navigation: Navigation }) {
   const { chief, mind } = team
   if (!chief || !mind) {
-    return <div className={PANEL}>This team has no chief. The people trade on, but nobody hires, teaches or keeps them. Pick a new chief below.</div>
+    return <div className={PANEL}>This team has no chief. The people trade on, but nobody hires, teaches or keeps them. Pick a new chief below, or one of them steps up after a while.</div>
   }
   const wish = team.wishes.find(({ id }) => id === mind.wishId)
   const trend = Math.abs(mind.deserved - mind.trust) < 0.02 ? '' : mind.deserved > mind.trust ? ', rising' : ', falling'
@@ -294,7 +330,8 @@ function Changes({ team }: { team: TeamView }) {
   const [chiefId, setChiefId] = useState('')
   const id = useId()
   const canGive = team.givable.some((person) => person.id === staffId)
-  const canAppoint = team.chiefs.some((chief) => chief.id === chiefId)
+  const chief = team.chiefs.find((option) => option.id === chiefId)
+  const canAppoint = chief !== undefined
   return (
     <div className="flex flex-wrap items-end gap-x-8 gap-y-3 border-t border-line pt-3 text-xs">
       {team.givable.length > 0 && (
@@ -310,11 +347,12 @@ function Changes({ team }: { team: TeamView }) {
         </div>
       )}
       <div className="min-w-0">
-        <label htmlFor={`${id}-chief`} className="mb-1 block text-muted">Another chief. The old one goes back to your main team, or leaves if it has no seat</label>
+        <label htmlFor={`${id}-chief`} className="mb-1 block text-muted">Another chief. The old one goes to your main team, or leaves if it has no seat</label>
         <div className="flex gap-2">
           <ChiefPicker id={`${id}-chief`} chiefs={team.chiefs} value={canAppoint ? chiefId : ''} onChange={setChiefId} />
           <button type="button" disabled={!canAppoint} onClick={() => gameStore.dispatch((s) => appointChief(s, team.id, chiefId))} className={BUTTON}>Appoint</button>
         </div>
+        <ChiefNote chief={chief} />
       </div>
       <ConfirmButton label={`Close ${team.name}`} onConfirm={() => gameStore.dispatch((s) => closeTeam(s, team.id))} className={BUTTON}>
         Close the team

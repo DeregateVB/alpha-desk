@@ -168,6 +168,8 @@ export type JournalKind =
   | 'teamOpened'
   | 'teamStar'
   | 'teamOffer'
+  | 'teamChief'
+  | 'teamRank'
   | 'rivalOpened'
   | 'rivalClosed'
   | 'rivalHired'

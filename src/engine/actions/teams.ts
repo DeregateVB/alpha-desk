@@ -1,9 +1,10 @@
 import { MAX_COMPANY_NAME_LENGTH, TEAM_MOST_SHARE, TEAM_TAKE_TRUST, TEAM_USUAL_SHARE } from '../../data/config'
 import { TEAM_PLACES_BY_ID } from '../../data/teams'
 import { TEAM_WISHES } from '../../data/wishes'
-import type { AccountId, Accounts, GameState, Team } from '../../types/game'
+import type { AccountId, Accounts, GameState, StaffMember, Team } from '../../types/game'
 import { createAccount, FIRM_ID, getAccount, getTeamAccountId, isTeamAccount, setAccount } from '../accounts'
 import { findJobOf } from '../clients'
+import { cleanLessons } from '../experience'
 import { forgetHelp } from '../helping'
 import { record } from '../journal'
 import { askFor, createMind } from '../minds'
@@ -15,6 +16,7 @@ import { canDo } from '../staffTasks'
 import { isFeatureOn } from '../switches'
 import { changeTeam, findTeam, getChief, getSeats, getTeamPeople, isPlaceOpen, tell } from '../teams'
 import { isOnTrial, ON_TRIAL } from '../trial'
+import { becomeChief, getVeteranProblem, isKeen, isVeteran, stopLeading } from '../veterans'
 import { ON_LOAN, sellUnmanaged } from './firm'
 import type { ActionResult } from './shared'
 import { fail, OFF, ok, payFromFirm, updateStaff } from './shared'
@@ -45,10 +47,14 @@ function changeSide(state: GameState, staffId: string, accountId: AccountId): Ac
 function seatChief(state: GameState, team: Team, personId: string): ActionResult {
   const member = state.staff.find(({ id }) => id === personId)
   const person = member ?? getJobSeekers(state).find((seeker) => seeker.person.id === personId)?.person
-  if (!person || !canDo(person, 'leadTeam')) return fail('Pick a desk leader.')
-  if (member && isTeamAccount(member.accountId)) return fail(`${member.name} works for a team already.`)
+  if (!person) return fail('Pick a desk leader.')
+  const isPromoted = member !== undefined && isVeteran(member)
+  if (!isPromoted && !canDo(person, 'leadTeam')) return fail('Pick a desk leader.')
+  if (member && !isPromoted && isTeamAccount(member.accountId)) return fail(`${member.name} works for a team already.`)
   let seated: ActionResult
-  if (member) {
+  if (member && isPromoted) {
+    seated = promote(state, team, member)
+  } else if (member) {
     seated = changeSide(state, personId, team.accountId)
     // The player still leads the chief, so the points stay with the plan they had.
     if (seated.ok) seated = updateStaff(seated.state, personId, (m) => ({ ...m, skillPlan: member.skillPlan }))
@@ -62,17 +68,65 @@ function seatChief(state: GameState, team: Team, personId: string): ActionResult
   if (!seated.ok) return seated
   const before = getChief(state, team)?.name
   const led = changeTeam(seated.state, team.id, (t) => ({ ...t, chiefId: personId, mind: { ...createMind(), wishId: t.mind.wishId } }))
-  return ok(tell(led, team.id, { kind: 'chief', name: person.name, ...(before && { other: before }) }))
+  const reason = member && isPromoted ? (isKeen(member) ? 'I have waited for this' : 'I would rather do my old job, but you asked') : undefined
+  return ok(tell(led, team.id, { kind: 'chief', name: person.name, ...(before && { other: before }), ...(reason && { reason }) }))
 }
 
-/** A chief who is replaced goes back to the main team if there is a seat, and leaves the firm if not. */
-function releaseChief(state: GameState, team: Team): ActionResult {
+/** A trader or analyst of any team changes to the job of a chief. A chief who loses them minds. */
+function promote(state: GameState, team: Team, member: StaffMember): ActionResult {
+  const problem = getVeteranProblem(state, member)
+  if (problem) return fail(problem)
+  const from = findTeam(state, member.accountId)
+  const moved = changeSide(state, member.id, team.accountId)
+  if (!moved.ok) return moved
+  // With the plan for the old job that they had before they came.
+  const staff = moved.state.staff.map((m) => (m.id === member.id ? becomeChief(state, { ...m, skillPlan: member.skillPlan }) : m))
+  const promoted = { ...moved.state, staff: cleanLessons(staff) }
+  if (!from || from.id === team.id) return ok(promoted)
+  return ok(loseSomebody(tell(promoted, from.id, { kind: 'awayToLead', name: member.name }), from, member.id))
+}
+
+/** A chief does not like it when somebody is taken away. */
+const loseSomebody = (state: GameState, team: Team, staffId: string): GameState =>
+  changeTeam(state, team.id, (t) => ({
+    ...t,
+    offers: t.offers.filter((offer) => offer.staffId !== staffId),
+    mind: { ...t.mind, trust: Math.max(0, t.mind.trust - TEAM_TAKE_TRUST) },
+  }))
+
+/** Somebody of a team without a chief leads it from now on, because the team wants it. */
+export function stepUp(state: GameState, teamId: number, staffId: string): ActionResult {
+  const team = getTeam(state, teamId)
+  const member = state.staff.find(({ id }) => id === staffId)
+  if (!team || !member || member.accountId !== team.accountId) return fail(NO_TEAM)
+  if (getChief(state, team)) return fail('This team has a chief.')
+  const promoted = promote(state, team, member)
+  if (!promoted.ok) return promoted
+  const led = changeTeam(promoted.state, teamId, (t) => ({ ...t, chiefId: staffId, mind: { ...createMind(), wishId: t.mind.wishId } }))
+  const told = tell(led, teamId, { kind: 'chief', name: member.name, reason: 'Somebody had to do it, and the others asked me' })
+  const name = getAccount(state, team.accountId)?.name ?? 'an extra team'
+  return ok(record(told, { kind: 'teamChief', subjectId: staffId, label: `${member.name} now leads ${name}, because nobody else did` }))
+}
+
+/**
+ * A chief who is replaced goes to the main team if there is a seat. A former trader or analyst
+ * has the old job again, and would also take a free seat in the same team. Without a seat they leave.
+ */
+function releaseChief(state: GameState, team: Team, canStay: boolean): ActionResult {
   const chief = getChief(state, team)
   if (!chief) return ok(state)
-  return countSeatedStaff(state) < getStaffSlots(state) ? changeSide(state, chief.id, FIRM_ID) : fireStaff(state, chief.id)
+  const back = stopLeading(chief)
+  const freed = back === chief ? state : { ...state, staff: state.staff.map((member) => (member.id === chief.id ? back : member)) }
+  if (countSeatedStaff(freed) < getStaffSlots(freed)) return changeSide(freed, chief.id, FIRM_ID)
+  if (back !== chief && canStay && getTeamPeople(freed, team).length <= getSeats(team)) {
+    const plan = back.skillPlan.length > 0 ? back.skillPlan : getUsualPlan(back)
+    const stayed = updateStaff(freed, chief.id, (member) => ({ ...member, skillPlan: plan }))
+    return stayed.ok ? ok(tell(stayed.state, team.id, { kind: 'steppedBack', name: chief.name })) : stayed
+  }
+  return fireStaff(freed, chief.id)
 }
 
-/** Rents a place for a new team. `chiefId` is a desk leader of the firm or one who looks for a job. */
+/** Rents a place for a new team. `chiefId` is a desk leader of the firm or one who looks for a job, or a trader or analyst of the firm. */
 export function openTeam(state: GameState, placeId: string, name: string, chiefId: string): ActionResult {
   if (!isFeatureOn('teams')) return fail(OFF)
   const place = TEAM_PLACES_BY_ID.get(placeId)
@@ -114,7 +168,7 @@ export function appointChief(state: GameState, teamId: number, personId: string)
   if (team.chiefId === personId && getChief(state, team)) return fail('This person leads the team already.')
   // The new one first, or a mistake would cost the old one.
   const led = seatChief(state, team, personId)
-  return led.ok ? releaseChief(led.state, team) : led
+  return led.ok ? releaseChief(led.state, team, true) : led
 }
 
 /** What the player asks the chief for. Null leaves them a free hand. */
@@ -141,12 +195,7 @@ export function takeFromTeam(state: GameState, staffId: string): ActionResult {
   if (countSeatedStaff(state) >= getStaffSlots(state)) return fail(NO_SEAT)
   const moved = changeSide(state, staffId, FIRM_ID)
   if (!moved.ok) return moved
-  const told = tell(moved.state, team.id, { kind: 'toMain', name: member.name })
-  return ok(changeTeam(told, team.id, (t) => ({
-    ...t,
-    offers: t.offers.filter((offer) => offer.staffId !== staffId),
-    mind: { ...t.mind, trust: Math.max(0, t.mind.trust - TEAM_TAKE_TRUST) },
-  })))
+  return ok(loseSomebody(tell(moved.state, team.id, { kind: 'toMain', name: member.name }), team, staffId))
 }
 
 /** Gives somebody of the main team to a chief, who decides about them from then on. */
@@ -171,7 +220,7 @@ export function closeTeam(state: GameState, teamId: number): ActionResult {
     const gone = fireStaff(next, id)
     if (gone.ok) next = gone.state
   }
-  const released = releaseChief(next, team)
+  const released = releaseChief(next, team, false)
   if (!released.ok) return released
   const sold = sellUnmanaged(released.state, team.accountId)
   const account = getAccount(sold, team.accountId)

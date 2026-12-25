@@ -202,7 +202,9 @@ export function awardItems(state: GameState): GameState {
 function getTakenUniques(state: GameState): Set<string> {
   const factory = getMainCompany(state)?.company.factory
   const owners: ItemOwner[] = [...state.staff, ...(factory ? getKeyPeople(factory) : [])]
-  return new Set(owners.flatMap(({ items }) => items.filter((id) => ITEMS_BY_ID.get(id)?.isUnique)))
+  // Whoever changed the job still owns what they earned in the old one.
+  const stored = state.staff.flatMap(({ otherJob }) => otherJob?.items ?? [])
+  return new Set([...owners.flatMap(({ items }) => items), ...stored].filter((id) => ITEMS_BY_ID.get(id)?.isUnique))
 }
 
 function awardStaff(state: GameState, taken: Set<string>): GameState {

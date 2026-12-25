@@ -20,7 +20,7 @@ export interface TeamPlace {
 }
 
 /** What happened in a team. The words are in `src/data/teams.ts`. */
-export type TeamEventKind = 'opened' | 'chief' | 'joined' | 'replaced' | 'course' | 'offer' | 'stayed' | 'left' | 'star' | 'toMain' | 'fromMain'
+export type TeamEventKind = 'opened' | 'chief' | 'joined' | 'replaced' | 'course' | 'offer' | 'stayed' | 'left' | 'star' | 'toMain' | 'awayToLead' | 'steppedBack' | 'fromMain'
 
 export interface TeamEvent {
   tick: number
@@ -64,6 +64,40 @@ export interface Team {
   starIds: string[]
   /** Newest first. */
   log: TeamEvent[]
+}
+
+/** How one team did in one round of the ranking. */
+export interface TeamRound {
+  /** What its shares brought, sold or not. */
+  earned: number
+  /** How many traders and analysts it had on average. */
+  people: number
+  /** Who brought the most. Null if nobody brought anything. */
+  best: string | null
+}
+
+export interface TeamScore {
+  /** What its shares had earned when the round began. */
+  startGain: number
+  /** Its traders and analysts added up over the days of the round, to get the average. */
+  peopleDays: number
+  days: number
+  /** What each person had brought when the round began. */
+  brought: Record<string, number>
+  /** The finished rounds that still count. Newest first. */
+  rounds: TeamRound[]
+  /** How many rounds it ended on the first place. */
+  wins: number
+}
+
+/** Which team does best, the main one included. Nobody in the game decides anything by it. */
+export interface RankingState {
+  /** When the round is over. 0 while there is only one team. */
+  endsTick: number
+  /** Accounts of the teams, the best first, after the last round and the one before it. */
+  order: AccountId[]
+  before: AccountId[]
+  scores: Record<AccountId, TeamScore>
 }
 
 export interface TeamsState {

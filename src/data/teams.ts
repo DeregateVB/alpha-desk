@@ -30,6 +30,12 @@ export const TEAM_JOBS: readonly { role: StaffRole; parts: number }[] = [
   { role: 'analyst', parts: 1 },
 ]
 
+/** Who can become a chief later on, and what they are then. */
+export const VETERAN_ROLES: readonly StaffRole[] = ['trader', 'analyst']
+export const CHIEF_ARCHETYPE = 'desk-leader'
+
+export const MAIN_TEAM_NAME = 'Main team'
+
 /** The story of a team, in words. */
 export const TEAM_EVENTS: Readonly<Record<TeamEventKind, { text: (event: TeamEvent) => string; tone: 'up' | 'down' | 'mixed' }>> = {
   opened: { text: ({ name }) => `${name} opens its doors`, tone: 'up' },
@@ -42,5 +48,7 @@ export const TEAM_EVENTS: Readonly<Record<TeamEventKind, { text: (event: TeamEve
   left: { text: ({ name }) => `${name} leaves for a better offer`, tone: 'down' },
   star: { text: ({ name }) => `${name} has become a star`, tone: 'up' },
   toMain: { text: ({ name }) => `You took ${name} into your main team`, tone: 'mixed' },
+  awayToLead: { text: ({ name }) => `${name} leaves to lead another team`, tone: 'mixed' },
+  steppedBack: { text: ({ name }) => `${name} goes back to the old job here`, tone: 'mixed' },
   fromMain: { text: ({ name }) => `${name} comes from your main team`, tone: 'up' },
 }

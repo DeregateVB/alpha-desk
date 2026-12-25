@@ -21,6 +21,7 @@ import { createRiskState } from './riskOffice'
 import { createRooms } from './rooms'
 import { createScouting } from './scouting'
 import { createStaffReports } from './staffReports'
+import { createRanking } from './teamRanking'
 import { createTeams } from './teams'
 import { createTips } from './tips'
 import { createTrials } from './trial'
@@ -59,7 +60,7 @@ const OWN_SLICES = Object.keys(OWN) as FirmSlice[]
 
 /** What the firm of the player has and a rival does not. A slice that is missing here would show a rival what is the player's. */
 type Without =
-  | 'savings' | 'recruits' | 'teams' | 'skillPlans' | 'newLearnAlone' | 'breakAt' | 'rescue' | 'fund' | 'firmPath' | 'clients'
+  | 'savings' | 'recruits' | 'teams' | 'ranking' | 'skillPlans' | 'newLearnAlone' | 'breakAt' | 'rescue' | 'fund' | 'firmPath' | 'clients'
   | 'deals' | 'engineering' | 'startup' | 'scouting' | 'stakes' | 'eyes' | 'depot' | 'inquiries' | 'eventChoices' | 'journal'
   | 'automation' | 'trials' | 'briefing' | 'hiddenRoads' | 'afk' | 'testGame'
 
@@ -75,6 +76,7 @@ export const EVERY_SLICE_IS_SORTED: [Unsorted] extends [never] ? true : Unsorted
 const createNothing = (): Omit<Pick<GameState, Without>, 'briefing' | 'afk' | 'hiddenRoads' | 'testGame'> => ({
   savings: {},
   recruits: { rngState: 0, nextNumber: 1, nextArrivalTick: 0, pool: [] },
+  ranking: createRanking(),
   teams: createTeams(0),
   skillPlans: {},
   newLearnAlone: true,

@@ -1,6 +1,6 @@
-import { TEAM_LOG_LENGTH, TEAM_MOST_SHARE, TEAM_USUAL_SHARE } from '../../data/config'
+import { RANK_ROUNDS, TEAM_LOG_LENGTH, TEAM_MOST_SHARE, TEAM_USUAL_SHARE } from '../../data/config'
 import { TEAM_EVENTS, TEAM_PLACES_BY_ID } from '../../data/teams'
-import type { Accounts, GameState, Team, TeamEvent, TeamEventKind, TeamOffer, TeamsState } from '../../types/game'
+import type { Accounts, GameState, RankingState, Team, TeamEvent, TeamEventKind, TeamOffer, TeamRound, TeamScore, TeamsState } from '../../types/game'
 import { FIRM_ID, getTeamAccountId, isTeamAccount } from '../accounts'
 import { getAccountWorth } from '../worth'
 import { hydrateMind } from './people'
@@ -58,6 +58,33 @@ export function hydrateTeams(raw: unknown, tick: number, fresh: TeamsState, acco
     nextId: Math.floor(Math.max(lastId + 1, toNumber(saved.nextId, tick + 1, 1))),
     list: [...list.values()],
   }
+}
+
+const hydrateRounds = (raw: unknown): TeamRound[] =>
+  toList(raw).map(toRecord).slice(0, RANK_ROUNDS).map(({ earned, people, best }) => ({
+    earned: toNumber(earned, 0),
+    people: toNumber(people, 0, 0),
+    best: typeof best === 'string' ? best : null,
+  }))
+
+/** Only for teams that still exist. */
+export function hydrateRanking(raw: unknown, accounts: Accounts): RankingState {
+  const saved = toRecord(raw)
+  const toOrder = (order: unknown) => toList(order).filter((id): id is string => typeof id === 'string' && Object.hasOwn(accounts, id))
+  const scores: Record<string, TeamScore> = {}
+  for (const [id, score] of Object.entries(toRecord(saved.scores))) {
+    if (!Object.hasOwn(accounts, id)) continue
+    const { startGain, peopleDays, days, brought, rounds, wins } = toRecord(score)
+    scores[id] = {
+      startGain: toNumber(startGain, 0),
+      peopleDays: toNumber(peopleDays, 0, 0),
+      days: toNumber(days, 0, 0),
+      brought: Object.fromEntries(Object.entries(toRecord(brought)).map(([person, amount]) => [person, toNumber(amount, 0)])),
+      rounds: hydrateRounds(rounds),
+      wins: toNumber(wins, 0, 0),
+    }
+  }
+  return { endsTick: toNumber(saved.endsTick, 0, 0), order: toOrder(saved.order), before: toOrder(saved.before), scores }
 }
 
 /** The money and the people of a team that is gone belong to the firm again. */

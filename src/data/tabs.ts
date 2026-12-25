@@ -26,7 +26,7 @@ export type WorldId = (typeof WORLDS)[number]['id']
  * What makes a tab or subtab appear, so that a new player only sees what they can use.
  * `REVEALS` in `engine/worlds.ts` says when.
  */
-export type RevealId = 'factory' | 'firstTrade' | 'scout' | 'clients' | 'deals' | 'firstOffice' | 'seating' | 'rooms' | 'teams' | 'firstShares' | 'rivals'
+export type RevealId = 'factory' | 'firstTrade' | 'scout' | 'clients' | 'deals' | 'firstOffice' | 'seating' | 'rooms' | 'teams' | 'firstTeam' | 'firstShares' | 'rivals'
 
 export interface TabDefinition {
   id: string
@@ -75,6 +75,7 @@ export const TABS = [
     pages: [
       { id: 'stocks', label: 'By stock', about: 'Every stock with its gain, and who holds it' },
       { id: 'traders', label: 'By trader', about: 'What each trader holds' },
+      { id: 'teams', label: 'By team', about: 'Which team owns what', feature: 'teams', from: 'firstTeam' },
       { id: 'industries', label: 'By industry', about: 'How your money is spread' },
     ],
   },
@@ -108,7 +109,7 @@ export const TABS = [
     worlds: FIRM,
     pages: [
       { id: 'team', label: 'Team', about: 'Each person: work, skills, courses, items and stats' },
-      { id: 'teams', label: 'Extra teams', about: 'Teams that a chief runs alone', feature: 'teams', from: 'teams' },
+      { id: 'teams', label: 'Extra teams', about: 'Teams that a chief runs alone, and which team does best', feature: 'teams', from: 'teams' },
       { id: 'trades', label: 'Trades', about: 'Who bought or sold what, and why' },
       { id: 'hire', label: 'Hire', about: 'Candidates, filters and the trial seat' },
       { id: 'money', label: 'Money', about: 'Salaries, bonuses and the cash reserve' },

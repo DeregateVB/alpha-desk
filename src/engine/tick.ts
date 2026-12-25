@@ -46,6 +46,7 @@ import { runRegions } from './regionStage'
 import { repayRescue } from './rescue'
 import { runRooms } from './roomStage'
 import { keepDepot } from './depot'
+import { rankTeams } from './teamRanking'
 import { noteEyes } from './eyeStage'
 import { runInquiries } from './inquiryStage'
 import { planResearch } from './research'
@@ -147,6 +148,8 @@ const STAGES: readonly TickStage[] = [
   trackPace,
   partOf('reportCards', updateStaffReports),
   partOf('depot', keepDepot),
+  // Reads what the depot has just counted.
+  partOf('teamRanking', rankTeams),
 ]
 
 /**
