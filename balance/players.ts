@@ -56,7 +56,7 @@ import { getMaterialsView } from '../src/engine/materialsView'
 import { getGearLevels, getNextOfficeTier, getOwned, getOwnedLevel, getSlotUsage } from '../src/engine/office'
 import { mean } from './statistics'
 import { canDo } from '../src/engine/staffTasks'
-import type { EquipmentItem, EquipmentKind, GameState, GoodId, StaffCandidate } from '../src/types/game'
+import type { EquipmentItem, EquipmentKind, GameState, GoodId, StaffCandidate, StaffMember } from '../src/types/game'
 import { getInsight } from '../src/engine/insight'
 import { getPotentialGuess, getPotentialShare } from '../src/engine/potential'
 import { getKnownTraits, getTraitsWorth } from '../src/engine/traits'
@@ -66,7 +66,7 @@ import { getJobSeekers } from '../src/engine/recruits'
 import { getStakeOptions } from '../src/engine/scouting'
 import { getEffectiveness, isWorking } from '../src/engine/staffMember'
 import { getTakeoverOffers } from '../src/engine/subsidiaries'
-import { getTrial, getTrialFee, getTrialProblem, isTrialOver } from '../src/engine/trial'
+import { getTrial, getTrialProblem, isTrialOver } from '../src/engine/trial'
 import { getStakesWorth } from '../src/engine/stakes'
 import { getWorth } from './measures'
 import type { Player } from './types'
@@ -186,9 +186,16 @@ export const improveTeam =
     return state
   }
 
+/** How good somebody looks, with what they learned here. A newcomer starts without any of it. */
+const getSeatWorth = (state: GameState, member: StaffMember): number =>
+  getLooks(state, member) + (member.level - 1) * LEVEL_WEIGHT
+
+/** Points of skill that one level counts for the player. */
+const LEVEL_WEIGHT = 1.5
+
 /**
- * Always has somebody on trial. Whoever looks better by this much than the weakest person of the
- * same job takes their seat, and a free seat goes to anybody.
+ * Always has somebody on trial whom the firm could pay for. Whoever looks better by this much
+ * than the weakest person of the same job takes their seat, and a free seat goes to anybody.
  */
 export const tryPeople =
   (margin: number, share: number): Player =>
@@ -196,7 +203,7 @@ export const tryPeople =
     const trial = getTrial(state)
     if (!trial) {
       const best = getJobSeekers(state)
-        .filter(({ person }) => !ROLES[person.role].isPost && canSpend(state, getTrialFee(person), share) && !getTrialProblem(state, person))
+        .filter(({ person }) => !ROLES[person.role].isPost && canSpend(state, person.hireCost, share) && !getTrialProblem(state, person))
         .map(({ person }) => ({ id: person.id, looks: getLooks(state, person) }))
         .sort((a, b) => b.looks - a.looks)[0]
       return best ? attempt(state, startTrial(state, best.id)) : state
@@ -207,9 +214,9 @@ export const tryPeople =
     const newcomer = state.staff.find(({ id }) => id === trial.person.id)
     const weakest = state.staff
       .filter(({ id, role }) => role === trial.person.role && id !== trial.person.id)
-      .map((member) => ({ id: member.id, looks: getLooks(state, member) }))
+      .map((member) => ({ id: member.id, looks: getSeatWorth(state, member) }))
       .sort((a, b) => a.looks - b.looks)[0]
-    const isBetter = newcomer && weakest && getLooks(state, newcomer) >= weakest.looks + margin
+    const isBetter = newcomer && weakest && getSeatWorth(state, newcomer) >= weakest.looks + margin
     return attempt(state, isBetter ? swapFromTrial(state, weakest.id) : endTrial(state))
   }
 

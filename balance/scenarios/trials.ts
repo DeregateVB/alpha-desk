@@ -20,8 +20,8 @@ const createVariant = (id: string, label: string, people: Player): Variant => ({
 })
 
 const never = createVariant('never', 'Nobody new', (state) => state)
-const chair = createVariant('chair', 'Somebody on trial, but nobody ever stays', tryPeople(Infinity, 0.1))
-const onTrial = createVariant('trial', 'Swaps for whoever is much better', tryPeople(15, 0.1))
+const chair = createVariant('chair', 'Somebody on trial, but nobody ever stays', tryPeople(Infinity, 0.25))
+const onTrial = createVariant('trial', 'Swaps for whoever is better, levels included', tryPeople(5, 0.25))
 
 export const trials: Scenario = {
   id: 'trials',

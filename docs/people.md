@@ -94,6 +94,7 @@ One person at a time works here before the player decides, so that hiring is a c
 - Shares that they bought stay with the firm, and the other traders sell them (`findLeftovers`).
 - While a client has them, the trial waits.
 - The firm invites by itself with `invites`, through `decide`, so that a good HR manager picks better. `TRIAL_INVITE_CASH` keeps it from hurting a small firm that nobody looks after.
+- Measured (`npm run balance -- trials`, firms after 5 hours, one hour, 6 games, 2026-12-25). Gain a year: $779 (±$321) with nobody new, $498 (±$537) with somebody on trial who never stays, $1,040 (±$764) for a player who also counts the level of whoever would go, and -$740 (±$507) for one who only looks at skill and potential. So a swap costs the experience of the one who goes, and that is the decision. Without news: 6.8 minutes at most, and 4.2 with trials. With a fee of 20% the trials alone cost as much as they brought. Not measured: how much better people bring over many hours.
 - To remove it, delete the slice, `trial.ts`, `trialStage.ts`, both other files called `trial.ts`, `TrialPanel.tsx`, the topic, the need, the note, the news in the briefing, the habit and the scenario. Somebody on trial then simply works here.
 - Not built yet: the person on trial deciding whether they want to stay (their morale is there already), a price that follows from how they did, a second chair in a larger office, and trials in the company.
 

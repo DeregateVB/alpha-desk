@@ -44,7 +44,7 @@ const growGroup = withHabits(signContracts, ownMine('farm'), takeOver(false))
 /** Every system of the game. `without` takes one of them away at a time. */
 export const runEverything = withHabits(
   runTeam,
-  tryPeople(15, 0.1),
+  tryPeople(5, 0.25),
   runFund,
   buyPictures(0.2),
   serveClients(1),

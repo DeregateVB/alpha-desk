@@ -529,6 +529,7 @@ export const PEOPLE = {
       'They do real work: they trade with your money, learn, and cost their wage. At the end you see what they brought.',
       'Then keep them on a free seat, let them take the seat of somebody else, or let them go. You can also decide before the end.',
       'The firm can invite people by itself, for one job or for any. An HR manager picks better ones.',
+      'Whoever goes for them takes their experience along, and somebody new starts at level 1. So look at the level too.',
       'A few minutes are mostly luck for a trader. What you learn about their perks is certain.',
     ],
     sums: [
