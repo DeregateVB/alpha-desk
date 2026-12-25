@@ -111,6 +111,16 @@ export const BASICS = {
     ],
     related: ['afk', 'overview'],
   },
+  find: {
+    title: 'Find anything',
+    short: 'Every place in the game, and a search for people, stocks, clients and explanations.',
+    more: [
+      'It is at the right end of the tabs. With a keyboard, press / or Ctrl and K.',
+      'Without a word in it, you see every tab and what it is for, and where something waits for you. Type a word, and press a line to go there.',
+      'It only lists what your firm can use now. More comes as the firm grows.',
+    ],
+    related: ['start', 'overview', 'needsYou'],
+  },
   overview: {
     title: 'Overview',
     short: 'The most important numbers of your firm or company at a glance. Press a card to go there.',

@@ -1,5 +1,6 @@
 import type { NumberRange } from '../../data/automation'
 import { TICKS_PER_DAY } from '../../data/config'
+import { ARCHETYPES_BY_ID } from '../../data/staff'
 import type { AccountId, AccountState, CashReserve, DeskTrade, GameState, StaffMember } from '../../types/game'
 import type { AdvisedByView } from '../adviceView'
 import { getAdvisedByView } from '../adviceView'
@@ -64,6 +65,8 @@ export interface TradeView {
   key: string
   traderId: string
   traderName: string
+  /** Their job and how they trade. Null for somebody who has left. */
+  traderKind: string | null
   actionType: 'buy' | 'sell'
   ticker: string
   shares: number
@@ -81,10 +84,17 @@ export interface TradeView {
   daysAgo: number
 }
 
+function getTraderKind({ staff }: GameState, traderId: string): string | null {
+  const trader = staff.find(({ id }) => id === traderId)
+  if (!trader) return null
+  return [ARCHETYPES_BY_ID.get(trader.archetypeId)?.name, getTraderStyle(trader).name.toLowerCase()].filter(Boolean).join(', ')
+}
+
 export const getTradeView = (state: GameState, trade: DeskTrade): TradeView => ({
   key: `${trade.tick}:${trade.traderId}:${trade.actionType}:${trade.assetId}`,
   traderId: trade.traderId,
   traderName: trade.traderName,
+  traderKind: getTraderKind(state, trade.traderId),
   actionType: trade.actionType,
   ticker: getAssetLabel(state, trade.assetId).ticker,
   shares: trade.shares,

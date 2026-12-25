@@ -113,17 +113,24 @@ function Hire({ view, pickedId, onPick }: PageProps) {
     id,
     label: `${plural} (${view.candidates.filter((candidate) => candidate.role === id).length})`,
   }))
-  const open = role ?? roles[0]?.id
+  const picked = view.candidates.find(({ id }) => id === pickedId)
+  const open = picked?.role ?? role ?? roles[0]?.id
+  const openRole = (id: StaffRole) => {
+    setRole(id)
+    onPick(null)
+  }
   const [filter, setFilter] = useKept('candidates', NO_FILTER)
   const everyone = view.candidates.filter((candidate) => candidate.role === open)
   const options = getFilterOptions(everyone)
   // Another job has other skills and kinds. What it does not know there filters nobody.
   const fitting = fitToOptions(filter, options)
-  const candidates = filterCandidates(everyone, fitting)
+  const fits = filterCandidates(everyone, fitting)
+  // Whoever sent the player to somebody does not know the filter.
+  const candidates = picked && !fits.includes(picked) ? [picked, ...fits] : fits
   return (
     <div className="flex flex-col gap-3">
       {view.trial && <TrialPanel view={view.trial} />}
-      <TabStrip label="Jobs" look="part" tabs={roles} open={open} onOpen={setRole} />
+      <TabStrip label="Jobs" look="part" tabs={roles} open={open} onOpen={openRole} />
       {everyone.length > 0 && (
         <CandidateFilters
           filter={filter}

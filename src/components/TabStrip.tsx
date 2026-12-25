@@ -20,14 +20,15 @@ const LOOKS = {
   },
   /** The subtabs of a tab. */
   page: {
-    list: 'gap-2',
+    // These wrap, so that all stay in view. Nobody looks for what is beyond the edge of a phone.
+    list: 'flex-wrap gap-2',
     tab: 'rounded border px-3 py-1.5 text-xs',
     on: 'border-amber text-amber',
     off: 'border-line hover:bg-raised',
   },
   /** The parts of one person or thing. */
   part: {
-    list: 'border-b border-line',
+    list: 'flex-wrap border-b border-line',
     tab: 'border-b-2 px-2.5 py-2 text-xs',
     on: 'border-amber text-text',
     off: 'border-transparent text-muted hover:text-text',

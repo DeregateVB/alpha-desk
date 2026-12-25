@@ -2,6 +2,9 @@
 
 @theme {
   --font-sans: ui-monospace, 'Cascadia Code', 'JetBrains Mono', 'SF Mono', Menlo, Consolas, monospace;
+  /* A large monitor, and one of 27 inches and more. In rem like the others, or they sort wrongly. */
+  --breakpoint-wide: 100rem;
+  --breakpoint-huge: 140rem;
   --color-ink: #0a0e0d;
   --color-panel: #101614;
   --color-raised: #18201d;

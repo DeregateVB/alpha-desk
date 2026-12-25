@@ -27,7 +27,7 @@ export function ListDetail<Item extends { id: string }>(props: ListDetailProps<I
   // A list of one would only be another click.
   if (items.length === 1) return detail(shown)
   return (
-    <div className="grid items-start gap-4 md:grid-cols-[16rem_minmax(0,1fr)] lg:grid-cols-[20rem_minmax(0,1fr)]">
+    <div className="grid items-start gap-4 md:grid-cols-[16rem_minmax(0,1fr)] lg:grid-cols-[20rem_minmax(0,1fr)] huge:grid-cols-[26rem_minmax(0,1fr)]">
       <ul
         aria-label={label}
         className={`divide-y divide-line rounded border border-line bg-panel md:sticky md:top-[calc(var(--header-height)+1rem)] md:max-h-[calc(100dvh-var(--header-height)-2rem)] md:overflow-y-auto ${picked ? 'max-md:hidden' : ''}`}

@@ -37,7 +37,7 @@ export function TopHud({ snapshot, worlds, world, onOpenWorld, onOpenWiki }: Top
 
   return (
     <header className="border-b border-line bg-panel">
-      <div className={`mx-auto flex flex-wrap items-center gap-x-2 gap-y-2 px-4 py-2 sm:gap-x-3 xl:gap-x-5 min-[1600px]:gap-x-8 min-[1600px]:py-3.5 ${PAGE_WIDTH}`}>
+      <div className={`mx-auto flex flex-wrap items-center gap-x-2 gap-y-2 px-4 py-2 sm:gap-x-3 xl:gap-x-5 wide:gap-x-8 wide:py-3.5 ${PAGE_WIDTH}`}>
         <div className="max-sm:hidden">
           <h1 className="text-base leading-5 font-bold text-amber">Alpha Desk</h1>
           <BuildLabel />
@@ -63,7 +63,7 @@ export function TopHud({ snapshot, worlds, world, onOpenWorld, onOpenWiki }: Top
         )}
 
         {/* Below the buttons until there is room for one line with everything. */}
-        <dl className="grid grow grid-cols-2 gap-x-6 gap-y-1 max-xl:order-last max-xl:w-full sm:flex sm:flex-wrap min-[1600px]:gap-x-10">
+        <dl className="grid grow grid-cols-2 gap-x-6 gap-y-1 max-xl:order-last max-xl:w-full sm:flex sm:flex-wrap wide:gap-x-10">
           <Stats state={state} />
         </dl>
 
@@ -123,12 +123,12 @@ function FirmStats({ state }: { state: GameState }) {
       <Stat label="Net worth" help="netWorth" value={formatMoney(hud.netWorth)} />
       <Stat label="Cash" help="cash" value={formatMoney(hud.cash)} />
       <Stat
-        label={`Dividends ${PER}`}
+        label={<>Dividends<span className="max-sm:hidden"> {PER}</span></>}
         value={formatMinuteRate(hud.dividendsPerMinute)}
         help="dividends"
       />
       <Stat
-        label="Overhead coverage"
+        label={<><span className="max-sm:hidden">Overhead c</span><span className="sm:hidden">C</span>overage</>}
         value={formatPercent(hud.overheadCoverage, 0)}
         help="coverage"
         warn={hud.overheadCoverage < 1}
@@ -182,7 +182,7 @@ const STATS: Record<WorldId, (props: { state: GameState }) => ReactNode> = {
 }
 
 interface StatProps {
-  label: string
+  label: ReactNode
   value: string
   help: TopicId
   warn?: boolean
@@ -194,7 +194,7 @@ function Stat({ label, value, help, warn = false }: StatProps) {
       <dt className="text-muted">
         <Term id={help}>{label}</Term>
       </dt>
-      <dd className={`font-semibold tabular-nums sm:text-sm xl:text-base min-[1600px]:text-lg ${warn ? 'text-down' : ''}`}>{value}</dd>
+      <dd className={`font-semibold tabular-nums sm:text-sm xl:text-base wide:text-lg ${warn ? 'text-down' : ''}`}>{value}</dd>
     </div>
   )
 }

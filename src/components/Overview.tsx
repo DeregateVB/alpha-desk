@@ -22,7 +22,7 @@ interface OverviewProps {
 export function Overview({ snapshot, navigation: { world, openTab } }: OverviewProps) {
   return (
     <>
-      <ul className="mb-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3 min-[1600px]:grid-cols-4">
+      <ul className="mb-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3 wide:grid-cols-4 huge:grid-cols-5">
         {getOverview(snapshot.state, world).map((card) => (
           <li key={card.id} className="grid">
             <Card card={card} onOpen={() => openTab(card.place.tab, { page: card.place.page })} />

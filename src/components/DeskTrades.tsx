@@ -7,7 +7,7 @@ import { TradeStory } from './TradeStory'
 const ROW = 'grid-cols-[minmax(0,1fr)_auto_auto] items-baseline gap-x-4 px-3 py-2'
 const COLUMNS = {
   own: '@2xl:grid-cols-[minmax(8rem,11rem)_minmax(0,1fr)_6.5rem_6.5rem_7rem]',
-  all: '@2xl:grid-cols-[8rem_minmax(8rem,11rem)_minmax(0,1fr)_6.5rem_6.5rem_7rem]',
+  all: '@2xl:grid-cols-[11rem_minmax(8rem,11rem)_minmax(0,1fr)_6.5rem_6.5rem_7rem]',
 }
 
 interface DeskTradesProps {
@@ -51,7 +51,12 @@ function TradeRow({ trade, showTrader, className }: TradeRowProps) {
   const profit = trade.profit === null ? null : formatSigned(trade.profit, formatMoney)
   return (
     <li className={`grid ${className}`}>
-      {showTrader && <span className="@max-2xl:col-span-3 @max-2xl:text-muted">{trade.traderName}</span>}
+      {showTrader && (
+        <span className="@max-2xl:col-span-3">
+          <span className="@max-2xl:font-semibold">{trade.traderName}</span>
+          {trade.traderKind && <span className="text-muted @2xl:block"><span className="@2xl:hidden">, </span>{trade.traderKind}</span>}
+        </span>
+      )}
       <span>
         {trade.actionType === 'buy' ? 'Bought' : 'Sold'} {formatShares(trade.shares)}{' '}
         <span className="font-semibold">{trade.ticker}</span>

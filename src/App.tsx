@@ -4,6 +4,7 @@ import { Briefing } from './components/Briefing'
 import { DevConsole } from './components/DevConsole'
 import { DevSwitches } from './components/DevSwitches'
 import { EventDecision } from './components/EventDecision'
+import { Finder, FindButton, useFindKey } from './components/Finder'
 import { FirstHire } from './components/FirstHire'
 import { HintLayer } from './components/HintLayer'
 import { JustHappened } from './components/JustHappened'
@@ -49,6 +50,9 @@ export function App() {
   const pickKey = `${active?.id}/${pageId}`
   const pickedId = picks[pickKey] ?? null
 
+  const [isFinding, setFinding] = useState(false)
+  useFindKey(() => setFinding(true))
+
   const openTab = (id: TabId, { page, picked }: Place = {}) => {
     const target = findWorld(id, world)
     setWorld(target)
@@ -83,31 +87,37 @@ export function App() {
     <>
       <div ref={watchHeader} className="sticky top-0 z-10 bg-ink">
         <TopHud {...hud} onOpenWiki={() => openTab('wiki')} />
-        <div className={`mx-auto px-4 ${PAGE_WIDTH}`}>
-          <TabStrip
-            label="Sections"
-            look="main"
-            tabs={tabs.map(({ id, label }) => ({ id, label, ...getWaiting(snapshot.state, id) }))}
-            open={active?.id}
-            onOpen={(id) => openTab(id)}
-          />
+        <div className={`mx-auto flex items-stretch px-4 ${PAGE_WIDTH}`}>
+          <div className="min-w-0 grow">
+            <TabStrip
+              label="Sections"
+              look="main"
+              tabs={tabs.map(({ id, label }) => ({ id, label, ...getWaiting(snapshot.state, id) }))}
+              open={active?.id}
+              onOpen={(id) => openTab(id)}
+            />
+          </div>
+          <FindButton onClick={() => setFinding(true)} />
         </div>
       </div>
       <div className={`mx-auto px-4 pb-10 ${PAGE_WIDTH}`}>
         <NewsTicker snapshot={snapshot} onOpen={() => openTab('news')} />
         <JustHappened snapshot={snapshot} world={world} onOpenTab={openTab} />
         {isHome ? (
-          <>
+          // A large monitor has room for what needs the player and the briefing side by side.
+          <div className="items-start gap-x-3 wide:grid wide:grid-cols-2 [&>section:only-of-type]:col-span-2">
             <NeedsYou snapshot={snapshot} world={world} openTab={openTab} />
-            {world === 'firm' && (
-              <>
-                <RescueBanner snapshot={snapshot} />
-                <FirstHire snapshot={snapshot} />
-              </>
-            )}
-            <EventDecision snapshot={snapshot} world={world} />
+            <div className="wide:order-first wide:col-span-2">
+              {world === 'firm' && (
+                <>
+                  <RescueBanner snapshot={snapshot} />
+                  <FirstHire snapshot={snapshot} />
+                </>
+              )}
+              <EventDecision snapshot={snapshot} world={world} />
+            </div>
             <Briefing snapshot={snapshot} world={world} />
-          </>
+          </div>
         ) : (
           <ShortLines snapshot={snapshot} world={world} onOpen={() => openTab(getHome(world, snapshot.state))} />
         )}
@@ -133,6 +143,18 @@ export function App() {
           </>
         )}
       </div>
+      {isFinding && (
+        <Finder
+          state={snapshot.state}
+          world={world}
+          onClose={() => setFinding(false)}
+          onOpen={({ place, picked, companyId: id }) => {
+            if (id !== undefined) openCompany(id)
+            else openTab(place.tab, { page: place.page, picked })
+          }}
+          onOpenTopic={openTopic}
+        />
+      )}
       <HintLayer onOpenTopic={openTopic} />
     </>
   )

@@ -26,6 +26,9 @@ Tabs, layout, the overview, the briefing, hints and the wiki.
 
 - A tab with more than about one screen has `pages` in `TABS`, its subtabs, but only where a player would look for them apart. Its screen is a `<TabPages>` with one function per page, and the compiler finds a missing one. A page can have its own `feature` and `worlds`. `openTab(id, { page, picked })` sends the player to the exact place.
 - `TabStrip` is every row of tabs, on each level (`look`). `waiting` is the small number for what needs the player. It comes from `NOTES` in `tabNotes.ts`, where something new that waits is one entry.
+- Every tab and page in `TABS` says in `about` what it is for. "Find" shows it. No hint on the tabs themselves: it covered the page after each click.
+- Rows of subtabs and of parts wrap (`LOOKS`), so all of them are in view, because nobody looks for what is out of sight. The main tabs scroll sideways, with "Find" beside them for the rest.
+- Widths: `wide:` (1600 px) has a third column, `huge:` (2240 px, a monitor of 27 inches) more in each. Never write `min-[1600px]:`, because Tailwind sorts pixels before its own sizes in rem, so `lg:` would win.
 - `ListDetail` is a short list with the details beside it. A phone shows one of the two, with a way back. The row holds the numbers that people compare, usually as a `<Row>`. A long list goes through `cutList`.
 - A person is one card with `PARTS`: the staff in `StaffCard.tsx`, a job of a factory in `FactoryPeople.tsx`, a subsidiary with its CEO in `SubsidiariesTab.tsx`. A new part is one entry there. On a wide screen (`WIDE_SCREEN` in `layout.ts`) the trades move into a third column.
 - Inside a card, use container queries such as `@3xl:`, because the same card is narrow on a phone and wide on a monitor.
@@ -35,6 +38,14 @@ Tabs, layout, the overview, the briefing, hints and the wiki.
 - Filters of the Hire page are one field of `CandidateFilter` each. What can be picked follows from the people in the list (`getFilterOptions`), so new types and perks show up by themselves.
 - `--header-height` is what the header covers. Use it for anything that stays in view below it.
 - `Menu` holds the rarely used buttons of the header. A large monitor shows them all.
+
+## Find
+
+- `engine/finder.ts` has all that can be found in `SOURCES`, one entry each: places, staff, candidates, clients, factory, subsidiaries, stocks. The component adds the topics of the wiki, because the engine never imports `src/help/`. Something new with a name gets an entry there.
+- Without a search it lists every place (`listPlaces`), which is also the map for a newcomer. It only shows what the player can open now.
+- A list that can be narrowed must still show what was picked from outside, as `MarketTab` and `Hire` do.
+- To remove it, delete both files, `tests/finder.test.ts`, the topic `find` and its three lines in `App.tsx`.
+- Not built yet: people in an extra team are not picked, because `TeamBox` keeps its own pick. The people next door are not found yet.
 
 ## Briefing
 

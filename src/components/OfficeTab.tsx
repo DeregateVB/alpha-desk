@@ -114,7 +114,7 @@ function Gear({ view }: { view: OfficeTabView }) {
         onOpen={setViewId}
       />
       {items.length === 0 && <p className="mt-4 text-sm text-muted">Nothing here.</p>}
-      <ul className="mt-4 grid gap-4 md:grid-cols-2 lg:grid-cols-3 min-[1600px]:grid-cols-4">
+      <ul className="mt-4 grid gap-4 md:grid-cols-2 lg:grid-cols-3 wide:grid-cols-4">
         {items.map((item) => (
           <EquipmentCard key={item.id} item={item} />
         ))}

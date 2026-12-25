@@ -26,14 +26,17 @@ export function TabPages<Tab extends TabId>(props: TabPagesProps<Tab>) {
   return (
     <>
       <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
-        <TabStrip
-          label="Pages"
-          look="page"
-          tabs={all.map(({ id, label }) => ({ id, label, ...getWaiting(snapshot.state, tabId, id) }))}
-          open={open.id}
-          onOpen={(page) => openTab(tabId, { page })}
-        />
-        {aside}
+        {all.length > 1 && (
+          <TabStrip
+            label="Pages"
+            look="page"
+            tabs={all.map(({ id, label }) => ({ id, label, ...getWaiting(snapshot.state, tabId, id) }))}
+            open={open.id}
+            onOpen={(page) => openTab(tabId, { page })}
+          />
+        )}
+        {/* On a phone, what was picked needs the room. */}
+        {aside && <div className={navigation.pickedId ? 'max-md:hidden' : ''}>{aside}</div>}
       </div>
       <p role="alert" className="my-1 min-h-4 text-xs text-down">{snapshot.error}</p>
       {pages[open.id]()}
