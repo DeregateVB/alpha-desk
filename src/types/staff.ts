@@ -126,6 +126,7 @@ export type StaffTaskId =
   | 'inviteRecruits'
   | 'backTraders'
   | 'coachTraders'
+  | 'leadTeam'
   | 'findClients'
   | 'sendTraders'
   | 'makeDeals'

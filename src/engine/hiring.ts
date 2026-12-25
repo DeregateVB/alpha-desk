@@ -17,6 +17,8 @@ export interface Applicant<T> {
   fame?: number
   /** Whoever chooses has worked with them before. */
   isFriend?: boolean
+  /** What else speaks for them with somebody who likes that, such as youth. */
+  leans?: Leanings
   /** They work here already, so nobody can overlook them. */
   isKnown?: boolean
 }
@@ -38,14 +40,14 @@ export function chooseForJob<T>(
   skill: number,
   nature: Leanings = {},
 ): { rngState: number; picked: T | null; reason: Reason | 'friend' } {
-  const options = applicants.map(({ person, skill: theirs, fame = 0, isFriend, isKnown }): Option<T> => ({
+  const options = applicants.map(({ person, skill: theirs, fame = 0, isFriend, leans, isKnown }): Option<T> => ({
     choice: person,
     value: theirs - now - hurdle,
     scale: HIRING_SCALE,
     temptation: fame > KNOWN_NAME ? FAME_TEMPTATION : 0,
     isKnown,
     // Loyal people stand by those who are here, and by those they know.
-    leans: { loyal: (isFriend ? 1 : 0) - (isTaken ? 1 : 0), ...(isTaken && { bold: 0.5 }) },
+    leans: { ...leans, loyal: (isFriend ? 1 : 0) - (isTaken ? 1 : 0), ...(isTaken && { bold: (leans?.bold ?? 0) + 0.5 }) },
   }))
   const decision = decide(rngState, options, skill, nature)
   return {

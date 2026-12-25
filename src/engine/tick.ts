@@ -51,6 +51,7 @@ import { runSeating } from './seatingStage'
 import { runStartup } from './startupStage'
 import { runScouting } from './scouting'
 import { runSubsidiaries } from './subsidiaries'
+import { runTeams } from './teamStage'
 import { runCourses } from './courses'
 import { processStaff } from './staff'
 import { updateStakes } from './stakes'
@@ -123,6 +124,7 @@ const STAGES: readonly TickStage[] = [
   partOf('items', awardItems),
   partOf('recruits', updateRecruits),
   partOf('hiddenSides', updateInsight),
+  partOf('teams', runTeams),
   // Also on without the feature, so that rules get back to normal.
   runEngineering,
   partOf('automation', runAutomation),

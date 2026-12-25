@@ -87,7 +87,7 @@ Peter's rule: this is a long-term idle game, like NGU Idle, Trimps or Evolve Idl
 4. **One tick pipeline.** Anything that happens over time is a stage in `src/engine/tick.ts`. No other timers may change the game.
 5. **Changes by the player are actions.** They live in `src/engine/actions/`, validate their input, and return `{ ok, state }` or `{ ok, error }`.
 6. **Saves are versioned.** Old saves must always load.
-7. **Money stays in its account.** A stage or action names the account it works on. The only cash that goes from one to another is the hedge fund's fees, by `payFees`, and what clients pay, by `finishJob`. In AFK mode the fund stands still, so `fromFund` brings the firm its usual fees instead.
+7. **Money stays in its account.** A stage or action names the account it works on. The only cash that goes from one to another is the hedge fund's fees, by `payFees`, what clients pay, by `finishJob`, and the money of extra teams, by `giveMoney`. In AFK mode the fund stands still, so `fromFund` brings the firm its usual fees instead.
 8. **Staff decide through `decision.ts`.** A person's choice is made by `decide`, then carried out with a normal action.
 
 Engine functions are pure: they return a new state and never mutate the one they get. `src/engine/` never imports from React or `src/components/`. `GameState` is plain JSON (no `Map`, `Date`, class or function). Use the seeded generator in `src/engine/rng.ts` inside ticks, never `Math.random()`.

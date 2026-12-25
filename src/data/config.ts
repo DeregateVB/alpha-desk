@@ -1463,3 +1463,38 @@ export const HELPERS_AT_ONCE = 3
 /** How far speed, share and care of one helper are from others of their kind. */
 export const HELPER_SPREAD = 0.1
 export const HELPER_CARE_SPREAD = 2
+
+// Extra teams -----------------------------------------------------------------
+
+/** How often a chief looks at the team. Each time they do one thing: hire, replace or teach. */
+export const CHIEF_REVIEW_DAYS = lasts('medium', 0.5)
+/** Part of all the money of the firm that a new team may have, and the most that one can get. */
+export const TEAM_USUAL_SHARE = 0.1
+export const TEAM_MOST_SHARE = 0.5
+/** Part of the money of the team that a chief spends on one person or course at most. */
+export const TEAM_SPEND_SHARE = 0.05
+/** Part of new gains that the chief keeps. */
+export const CHIEF_GAIN_SHARE = 0.1
+/** How many people a chief meets for a seat: beginners, and people who worked elsewhere before. */
+export const TEAM_MEETS = { beginners: 3, experienced: 1 } as const
+/** Best skill of somebody with experience. */
+export const TEAM_EXPERIENCED_SKILL = { min: 50, max: 78 } as const
+/** What somebody must be worth in points for an empty seat, and by how much better for one that is taken. */
+export const TEAM_LEAST_WORTH = 25
+export const TEAM_REPLACE_HURDLE = 15
+/** What a level counts in points, because experience is more than skill. */
+export const TEAM_LEVEL_WORTH = 0.3
+/** Chance at each look that somebody of skill 60 gets an offer from elsewhere, and how much more often the best do. */
+export const TEAM_OFFER_CHANCE = 0.01
+export const TEAM_OFFER_SKILL = 3
+/** How long they think about it. */
+export const TEAM_OFFER_DAYS = lasts('medium')
+/** What keeps people in a team: habit, a perfect chief, and good spirits. An offer pulls with 0 to 1. */
+export const TEAM_BOND = { habit: 0.15, chief: 0.8, morale: 0.4 } as const
+/** Best skill from which on people talk about somebody. */
+export const TEAM_STAR_SKILL = 85
+/** What it costs in trust to take somebody away from a chief. */
+export const TEAM_TAKE_TRUST = 0.12
+/** How strong the character is that a chief was born with. */
+export const CHIEF_CHARACTER = 0.7
+export const TEAM_LOG_LENGTH = 40

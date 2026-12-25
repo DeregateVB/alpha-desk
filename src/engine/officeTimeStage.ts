@@ -1,5 +1,6 @@
 import { MAX_SKILL, OFFICE_REVIEW_DAYS, TICKS_PER_DAY } from '../data/config'
 import type { AttentionPlan, GameState, StaffMember } from '../types/game'
+import { getMainStaff } from './accounts'
 import { reviewParts, type Candidate, type Parts } from './helping'
 import { getOfficeManager } from './housekeeping'
 import { getOfficeAttention, getOfficeParts, getSupport } from './officeTime'
@@ -21,7 +22,7 @@ export const SUPPORT_REASONS: Readonly<Record<string, string>> = {
 const getShare = (units: number): number => units / (units + 1)
 
 function review(state: GameState, manager: StaffMember, before: AttentionPlan | undefined): GameState {
-  const team = state.staff.filter((member) => member.id !== manager.id && isWorking(member))
+  const team = getMainStaff(state.staff).filter((member) => member.id !== manager.id && isWorking(member))
   const getCandidates = (parts: Parts, known: string | null): Candidate[] =>
     team.map((member) => {
       const units = parts[member.id]?.units ?? 0

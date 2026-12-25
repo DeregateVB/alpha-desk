@@ -19,7 +19,7 @@ import { FUND_ID, getAccount, setAccount } from './accounts'
 import { getHandledMoney } from './handledMoney'
 import { getRescueDebt } from './rescue'
 import { canDo } from './staffTasks'
-import { getAccountWorth } from './worth'
+import { getAccountWorth, getFirmWorth } from './worth'
 
 /**
  * Facts about the player's hedge fund: what a unit is worth, what the firm earns, and
@@ -58,7 +58,7 @@ export interface FundOffer {
 }
 
 export function getFundOffer(state: GameState): FundOffer {
-  const worth = getAccountWorth(state, state.accounts.firm) - getRescueDebt(state)
+  const worth = getFirmWorth(state) - getRescueDebt(state)
   // More than that would only lie around, and the firm would earn fees for nothing.
   const handled = state.staff
     .filter((member) => canDo(member, 'trade'))

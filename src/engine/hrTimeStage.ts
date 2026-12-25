@@ -1,5 +1,6 @@
 import { MAX_SKILL, SEARCH_FADE, SEARCH_PULL, SEARCH_PULL_END, SEARCH_WORTH, TICKS_PER_DAY, HR_REVIEW_DAYS } from '../data/config'
 import type { AttentionPlan, GameState, StaffMember } from '../types/game'
+import { getMainStaff } from './accounts'
 import { reviewParts, type Candidate, type Parts } from './helping'
 import { getHrAttention, getRoom, SEARCHING } from './hrTime'
 import { getHrManager } from './insight'
@@ -28,7 +29,7 @@ export const SEARCH_REASONS: Readonly<Record<string, string>> = {
 const getShare = (units: number): number => units / (units + 1)
 
 function review(state: GameState, manager: StaffMember, before: AttentionPlan | undefined): GameState {
-  const team = state.staff.filter((member) => member.id !== manager.id && isWorking(member))
+  const team = getMainStaff(state.staff).filter((member) => member.id !== manager.id && isWorking(member))
   const attention = getHrAttention(manager)
   const search = (units: number) => SEARCH_WORTH * (units / attention) ** SEARCH_FADE
   const getCandidates = (parts: Parts, known: string | null): Candidate[] => {

@@ -73,3 +73,18 @@ A post (`dealmaker`) for firms with a few people. They buy below the usual price
 - `getOwed` is what must be paid out. While it is more than the cash, traders of that account sell and pick what goes themselves, even at rest.
 - A good person in the fund is missing in the firm. The `hedge-fund` scenario checks that a fund pays off for a firm that gives it some of its people, and that nobody gets paid for an empty one for long.
 - Not built yet: several funds (make the slice a record by account id), fund types with their own fees and investors (a registry that `createFund` reads), and single large investors.
+
+## Extra teams
+
+Trading teams that a chief runs alone. The player picks the chief, the money and one wish, and watches the rest. Peter's rules: no advantage for the main team, the same rules for all, one stock market. A team with a great chief may beat a neglected main team, and anybody can become a star anywhere.
+
+- A team is an account of its own (`getTeamAccountId`), and its people are normal staff who work for it. So trading, analysts, the desk leader's attention, wages and debt need no code for teams. `getMainStaff` is everyone whom the player leads, and `isManaged` says that a chief decides about somebody. **Whatever counts or changes "the staff" of the player has to use `getMainStaff`.**
+- The chief is a desk leader with the task `leadTeam`. They stay on the page Team, so tree, items and setting are what the player can still tune. `chiefId` may point at nobody: then people trade on, but nobody hires or keeps them.
+- `TEAM_PLACES` says where a team can work: seats, rent, price, and the building and city for later. One team in each place.
+- Money: `share` is the part of all the money of the firm that the team may have. `moveTeamMoney` evens it out each day, only with cash, so nobody has to sell. The chief keeps `CHIEF_GAIN_SHARE` of gains above the best result. The profit is what the team is worth less what it was given.
+- Every `CHIEF_REVIEW_DAYS` the chief does one thing: fills an empty seat, or else pays for a course or compares one person with others (`TEAM_REPLACE_HURDLE`). They choose with `chooseForJob`, as boards and CEOs do, so skill decides how often they are right about people, and character and wish pull at it.
+- People get offers from elsewhere, the best most often. A good chief and good spirits keep them. Without offers great people would pile up, as they did with the bosses of listed companies. While somebody thinks about it, the player can offer them a seat in the main team.
+- Global bonuses of people (`staffModifiers`), HR and the office manager's time stay with the main team. In AFK mode `fromTeams` pays the firm what its teams usually earn.
+- The `extra-team` scenario compares firms after 50 and 100 hours without a team and with a weak, usual and great chief. RESULTS
+- To remove it, delete the three `team` files of the engine, `actions/teams.ts`, `save/teams.ts`, `types/teams.ts`, `data/teams.ts`, `TeamsPage.tsx`, the stage, the feature, the page, the topic, the constants, and what the compiler then finds. Keep `returnFromTeams` until no save has a team.
+- Not built yet: a second place, other buildings and cities (each one more entry in `TEAM_PLACES`, but before about 30 traders they have to take turns, see "Speed" in [engine](engine.md)), a ranking of teams, traders who become chiefs, a savings goal for the place, more pay to keep somebody, risk officers for teams, meeting people again who left, and the holdings of a team in the depot.

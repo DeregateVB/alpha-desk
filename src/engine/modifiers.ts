@@ -1,6 +1,7 @@
 import { ALONE_BURNOUT, CLOSE_TEAM_SIZE } from '../data/config'
 import { SKILL_BUFFS } from '../data/staff'
 import type { GameModifiers, GameState } from '../types/game'
+import { getMainStaff } from './accounts'
 import { getMachineModifiers } from './engineering'
 import { getFirmChoice } from './eventChoices'
 import { getCleanlinessModifiers } from './housekeeping'
@@ -34,7 +35,8 @@ export type ModifierSource = (state: GameState) => readonly Partial<GameModifier
 
 /** Each skill of everyone at work, scaled by skill, morale and burnout, and their perks. */
 const staffModifiers: ModifierSource = (state) =>
-  state.staff.filter(isWorking).flatMap((member) => {
+  // An extra team keeps what it is good at to itself.
+  getMainStaff(state.staff).filter(isWorking).flatMap((member) => {
     const output = getOutput(member)
     const skills = getSkillEntries(member).map(([skill, value]) => {
       const contribution: Partial<GameModifiers> = {}

@@ -7,6 +7,8 @@ import { getFloorPlan } from './rooms'
 import { canScout } from './scouting'
 import { canDo } from './staffTasks'
 import { isFeatureOn } from './switches'
+import { isPlaceOpen } from './teams'
+import { TEAM_PLACES } from '../data/teams'
 import type { FeatureId } from '../data/features'
 
 /** Which worlds and tabs there are now, and which tab belongs where. */
@@ -26,6 +28,7 @@ const REVEALS: Readonly<Record<RevealId, (state: GameState) => boolean>> = {
   deals: ({ staff, deals }) => isFeatureOn('dealmakers') && (deals.held.length + deals.done > 0 || staff.some((person) => canDo(person, 'makeDeals'))),
   firstOffice: (state) => state.fund !== null || state.office.tierId !== OFFICE_TIERS[0].id,
   rooms: (state) => getFloorPlan(state) !== null,
+  teams: (state) => state.teams.list.length > 0 || TEAM_PLACES.some((place) => isPlaceOpen(state, place)),
   seating: ({ staff, office }) => office.seats.length > 0 || staff.some((person) => canDo(person, 'seatPeople')),
 }
 
