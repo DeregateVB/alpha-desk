@@ -84,7 +84,7 @@ const MODIFIER_SOURCES = {
 - Pipelines still multiply with each other, such as the XP of the firm and the own XP of a person. Keep it at one pipeline per kind of owner, or bonuses explode again.
 - Not built yet: bonuses that multiply after all, for key steps and very rare perks (a second list of factors in `stackMults`), and a cap of its own for each chance.
 
-To add a new kind of bonus, add the key to `GameModifiers` and `BASE_MODIFIERS`, then use it in the stage it affects and list it in `BONUS_INFO` in `selectors.ts`. An additive key also goes in `OFFSET_KEYS`.
+To add a new kind of bonus, add the key to `GameModifiers` and `BASE_MODIFIERS`, then use it in the stage it affects and list it in `BONUS_INFO` in `views/bonuses.ts`. An additive key also goes in `OFFSET_KEYS`.
 
 A bonus for a system that is not in the game yet is marked `dormant` in `BONUS_INFO`. No bonus is dormant now.
 

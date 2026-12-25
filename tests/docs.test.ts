@@ -20,12 +20,13 @@ describe('docs', () => {
 
   it('say what each file of the engine is for, and name none that is gone', () => {
     const listed = docs['docs/files.md'] ?? ''
-    // A row can name several files. Only the first one has its folder.
+    // A row can name several files. Only the first one has its folder. A folder stands for all in it.
     const named = listed
       .split('\n')
       .filter((row) => row.startsWith('| `src/engine/'))
       .flatMap((row) => [...(row.split('|')[1] ?? '').matchAll(/`([^`]+)`/g)].map(([, name = '']) => name.replace('src/engine/', '')))
-    expect(engine.filter((name) => !named.includes(name))).toEqual([])
-    expect(named.filter((name) => !engine.includes(name))).toEqual([])
+    const isListed = (name: string) => named.includes(name.replace(/\/.*/, '/'))
+    expect(engine.filter((name) => !isListed(name))).toEqual([])
+    expect(named.filter((name) => !engine.some((file) => file.replace(/\/.*/, '/') === name))).toEqual([])
   })
 })
