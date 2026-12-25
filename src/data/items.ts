@@ -1,3 +1,4 @@
+import { OFFICE_JOBS } from './jobs'
 import type { PersonalItem } from '../types/game'
 
 /**
@@ -34,7 +35,7 @@ export const PERSONAL_ITEMS: readonly PersonalItem[] = [
     rarity: 'uncommon',
     name: 'Engraved fountain pen',
     description: 'For a veteran who works like one, and wants to be paid like one.',
-    roles: ['analyst', 'riskOfficer', 'officeManager', 'hrManager'],
+    roles: OFFICE_JOBS.filter((job) => job !== 'trader'),
     feat: 'level',
     goal: 5,
     modifiers: { outputMult: 1.05, salaryMult: 1.25 },

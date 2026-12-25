@@ -1,0 +1,226 @@
+import { ASSET_SECTORS } from '../../data/assets'
+import { INSIGHT_FULL_DAYS, MAX_SKILL, MAX_STAFF_LEVEL, MIN_SKILL, POTENTIAL_FULL_DAYS } from '../../data/config'
+import { COURSES_BY_ID } from '../../data/courses'
+import { ROLES } from '../../data/roles'
+import { ARCHETYPES_BY_ID, CANDIDATES_BY_ID } from '../../data/staff'
+import type {
+  Accounts,
+  FocusState,
+  InsightState,
+  KnowledgeState,
+  Recruit,
+  RecruitsState,
+  StaffCandidate,
+  StaffMandate,
+  StaffMember,
+  StaffRole,
+  StaffSkills,
+  StudyState,
+} from '../../types/game'
+import { cleanLessons } from '../experience'
+import { cleanItems, FEAT_IDS } from '../items'
+import type { Market } from '../listings'
+import { createRecruits } from '../recruits'
+import { readLine } from '../skillLines'
+import { createStaffMember, getBreakError, isValidAssignment } from '../staffMember'
+import { readTraits } from '../traits'
+import { toAccountId } from './accounts'
+import { fitsTree, hydratePerks, hydratePotential, readPlan } from './people'
+import { complete, isRecord, toNumber, toRecord, toShare } from './raw'
+import type { RawRecord } from './raw'
+
+/** The people in the office, and what is known about them. */
+
+/** The skills of the role, and no others. */
+function hydrateSkills(raw: unknown, role: StaffRole, defaults: StaffSkills): StaffSkills {
+  const saved = toRecord(raw)
+  const skills: StaffSkills = {}
+  for (const skill of ROLES[role].skills) {
+    const value = toNumber(saved[skill], defaults[skill] ?? MIN_SKILL)
+    skills[skill] = Math.min(MAX_SKILL, Math.max(MIN_SKILL, value))
+  }
+  return skills
+}
+
+/**
+ * The person as they were when hired. People who are not in the registry, such
+ * as generated ones, are described by the save alone.
+ */
+function getCandidate(saved: RawRecord): StaffCandidate | null {
+  const { id, name, archetypeId } = saved
+  if (typeof id !== 'string') return null
+  const known = CANDIDATES_BY_ID.get(id)
+  if (known) return known
+  const archetype = ARCHETYPES_BY_ID.get(String(archetypeId))
+  if (!archetype || typeof name !== 'string') return null
+  const { role } = archetype
+  return { id, name, role, archetypeId: archetype.id, skills: {}, hireCost: 0, salaryPerMinute: 0 }
+}
+
+export function hydrateMandate(raw: unknown, usualShare: number): StaffMandate {
+  const { budgetShare, stretch, breakAt } = toRecord(raw)
+  return {
+    budgetShare: toShare(budgetShare, usualShare),
+    ...(typeof stretch === 'boolean' && { stretch }),
+    ...(typeof breakAt === 'number' && !getBreakError(breakAt) && { breakAt }),
+  }
+}
+
+/** A course that is gone from the game, or for something that this job does not need, is dropped. */
+function hydrateStudy(raw: unknown, role: StaffRole): StudyState | undefined {
+  const { courseId, skill, endsTick } = toRecord(raw)
+  const known = ROLES[role].skills.find((id) => id === skill)
+  if (typeof courseId !== 'string' || !COURSES_BY_ID.has(courseId) || !known) return undefined
+  return { courseId, skill: known, endsTick: toNumber(endsTick, 0, 0) }
+}
+
+/** A save from before recruits gets a full pool. Drops people nobody can hire. */
+export function hydrateRecruits(raw: unknown, tick: number, seed: number): RecruitsState {
+  if (!isRecord(raw)) return createRecruits(seed, tick)
+  const pool = new Map<string, Recruit>()
+  for (const entry of Array.isArray(raw.pool) ? raw.pool : []) {
+    const { person, leavesTick } = toRecord(entry)
+    const saved = toRecord(person)
+    const candidate = getCandidate(saved)
+    if (!candidate || CANDIDATES_BY_ID.has(candidate.id)) continue
+    pool.set(candidate.id, {
+      person: complete<StaffCandidate>({
+        id: candidate.id,
+        name: candidate.name,
+        role: candidate.role,
+        archetypeId: candidate.archetypeId,
+        skills: hydrateSkills(saved.skills, candidate.role, {}),
+        hireCost: toNumber(saved.hireCost, 0, 0),
+        salaryPerMinute: toNumber(saved.salaryPerMinute, 0, 0),
+        potential: hydratePotential(saved.potential),
+        traits: readTraits(saved.traits, candidate),
+      }),
+      leavesTick: toNumber(leavesTick, tick, 0),
+    })
+  }
+  return {
+    rngState: toNumber(raw.rngState, seed) >>> 0,
+    // Without the counter, the tick is a number that no earlier recruit can have reached.
+    nextNumber: Math.floor(toNumber(raw.nextNumber, tick + 1, 1)),
+    nextArrivalTick: toNumber(raw.nextArrivalTick, tick, 0),
+    pool: [...pool.values()],
+  }
+}
+
+/** Drops entries that describe nobody, and repeats of the same person. */
+export function hydrateStaff(raw: unknown, accounts: Accounts, market: Market): StaffMember[] {
+  const staff = new Map<string, StaffMember>()
+  for (const entry of Array.isArray(raw) ? raw : []) {
+    const saved = toRecord(entry)
+    const candidate = getCandidate(saved)
+    if (!candidate || staff.has(candidate.id)) continue
+    const fresh = createStaffMember(candidate)
+    const record = toRecord(saved.record)
+    const level = Math.min(MAX_STAFF_LEVEL, Math.floor(toNumber(saved.level, 1, 1)))
+    staff.set(fresh.id, complete<StaffMember>({
+      id: fresh.id,
+      name: fresh.name,
+      role: fresh.role,
+      archetypeId: fresh.archetypeId,
+      accountId: toAccountId(saved.accountId, accounts),
+      skills: hydrateSkills(saved.skills, fresh.role, fresh.skills),
+      potential: hydratePotential(saved.potential),
+      traits: readTraits(saved.traits, candidate),
+      ...cleanItems(saved.items, hydratePerks(saved.perks).filter((id) => fitsTree(id, fresh.role)), fresh.role, level),
+      feats: hydrateFeats(saved.feats),
+      line: readLine(saved.line),
+      skillPlan: readPlan(saved.skillPlan, { role: fresh.role, line: readLine(saved.line) }),
+      level,
+      xp: toNumber(saved.xp, 0, 0),
+      study: hydrateStudy(saved.study, fresh.role),
+      courses: Array.isArray(saved.courses) ? saved.courses.filter((id): id is string => typeof id === 'string' && COURSES_BY_ID.has(id)) : undefined,
+      studentId: typeof saved.studentId === 'string' ? saved.studentId : null,
+      salaryPerMinute: toNumber(saved.salaryPerMinute, fresh.salaryPerMinute, 0),
+      morale: toShare(saved.morale, fresh.morale),
+      burnout: toShare(saved.burnout, 0),
+      resting: saved.resting === true,
+      burnedOut: saved.burnedOut === true,
+      onBreak: saved.onBreak === true || undefined,
+      assignment: isValidAssignment(saved.assignment, market) ? saved.assignment : fresh.assignment,
+      mandate: hydrateMandate(saved.mandate, fresh.mandate.budgetShare),
+      record: {
+        grossAlpha: toNumber(record.grossAlpha, 0),
+        tradingCosts: toNumber(record.tradingCosts, 0, 0),
+        closedTrades: toNumber(record.closedTrades, 0, 0),
+        goodTrades: toNumber(record.goodTrades, 0, 0),
+        salary: toNumber(record.salary, 0, 0),
+      },
+    }))
+  }
+  return cleanLessons([...staff.values()])
+}
+
+export function hydrateFeats(raw: unknown): StaffMember['feats'] {
+  const saved = toRecord(raw)
+  return Object.fromEntries(
+    FEAT_IDS.filter((id) => id in saved).map((id) => [id, toNumber(saved[id], 0, 0)]),
+  )
+}
+
+/**
+ * Drops finds about companies that are gone. An argument that no longer exists stays,
+ * and is shown without its text.
+ */
+/** Potential used to show within minutes, and with the first levels. Nobody forgets what they know. */
+function getWatchedBefore(days: RawRecord, staff: readonly StaffMember[]): Record<string, number> {
+  const shares = Object.entries(days).map(([id, value]) => [id, toNumber(value, 0, 0) / INSIGHT_FULL_DAYS] as const)
+  const known = new Map(shares)
+  for (const { id, level } of staff) known.set(id, Math.max(known.get(id) ?? 0, (level - 1) / 9))
+  return Object.fromEntries([...known].map(([id, share]) => [id, Math.min(1, share) * POTENTIAL_FULL_DAYS]))
+}
+
+/** People who are gone are dropped by the next look at everyone. */
+export function hydrateInsight(raw: unknown, fresh: InsightState, staff: readonly StaffMember[]): InsightState {
+  const { days, watched, opinions, rngState } = toRecord(raw)
+  return {
+    watched: isRecord(watched)
+      ? Object.fromEntries(Object.entries(watched).map(([id, value]) => [id, toNumber(value, 0, 0)]))
+      : getWatchedBefore(toRecord(days), staff),
+    days: Object.fromEntries(
+      Object.entries(toRecord(days)).map(([id, value]) => [id, toNumber(value, 0, 0)]),
+    ),
+    opinions: Object.fromEntries(
+      Object.entries(toRecord(opinions)).flatMap(([id, entry]) => {
+        const { by, worth, limit } = toRecord(entry)
+        if (typeof by !== 'string') return []
+        return [[id, { by, worth: toNumber(worth, 0), ...(typeof limit === 'number' && { limit: toNumber(limit, MIN_SKILL, MIN_SKILL) }) }]]
+      }),
+    ),
+    rngState: toNumber(rngState, fresh.rngState) >>> 0,
+  }
+}
+
+export function hydrateKnowledge(raw: unknown, staff: StaffMember[]): KnowledgeState {
+  const saved = toRecord(raw)
+  return Object.fromEntries(
+    staff.flatMap(({ id }) => {
+      const fields = Object.entries(toRecord(saved[id])).flatMap(([field, value]) => {
+        const days = toNumber(value, 0, 0)
+        return ASSET_SECTORS.includes(field) && days > 0 ? [[field, days]] : []
+      })
+      return fields.length > 0 ? [[id, Object.fromEntries(fields)]] : []
+    }),
+  )
+}
+
+export function hydrateFocus(raw: unknown, tick: number, fresh: FocusState, staff: StaffMember[], market: Market): FocusState {
+  const saved = toRecord(raw)
+  const known = new Set(staff.map(({ id }) => id))
+  const plans: FocusState['plans'] = {}
+  for (const [id, entry] of Object.entries(toRecord(saved.plans))) {
+    if (!known.has(id)) continue
+    const { wish, sinceTick, nextTick, reason } = toRecord(entry)
+    plans[id] = {
+      wish: isValidAssignment(wish, market) ? wish : null,
+      sinceTick: Math.min(tick, toNumber(sinceTick, tick, 0)),
+      nextTick: toNumber(nextTick, tick, 0),
+      reason: typeof reason === 'string' ? reason : null,
+    }
+  }
+  return { rngState: toNumber(saved.rngState, fresh.rngState) >>> 0, plans }
+}

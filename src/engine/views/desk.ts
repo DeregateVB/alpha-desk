@@ -1,0 +1,158 @@
+import type { NumberRange } from '../../data/automation'
+import { TICKS_PER_DAY } from '../../data/config'
+import type { AccountId, AccountState, CashReserve, DeskTrade, GameState, StaffMember } from '../../types/game'
+import { getReasonLabel, getTraderBudget, getTraderStyle } from '../desk'
+import type { ContributionView } from '../influence'
+import { viewContributions } from '../influence'
+import { getAssetLabel } from '../listings'
+import type { LookView } from '../looks'
+import { getLookView } from '../looks'
+import { getPositions } from '../positions'
+import { getInvestable } from '../reserve'
+import type { TradeStory } from '../tradeStory'
+import { getPositionStory, getTradeStory } from '../tradeStory'
+import type { RuleField } from './automation'
+
+/** What traders do with their money, and the cash that nobody touches. */
+
+export interface TraderDeskView {
+  /** How they trade at their skill on this assignment. */
+  style: { name: string; description: string }
+  closedTrades: number
+  goodTrades: number
+  /** What the player lets them invest. */
+  budget: RuleField
+  invested: number
+  /** Most they may have invested now. */
+  limit: number
+  /** Most that they handle well. */
+  handles: number
+  /** The budget is more than that, so the player decides what happens with the rest. */
+  choosesLimit: boolean
+  stretch: boolean
+  /** How much of their skill is left with the whole budget. */
+  focus: number
+  /** What they think about before the next order. */
+  look: LookView | null
+  positions: PositionView[]
+  /** Result of the open positions if they were valued now. */
+  openResult: number
+}
+
+export interface PositionView {
+  assetId: string
+  ticker: string
+  value: number
+  result: number
+  /** Why they bought it. Null if that was never noted. */
+  story: TradeStory | null
+}
+
+export interface TradeView {
+  key: string
+  traderId: string
+  traderName: string
+  actionType: 'buy' | 'sell'
+  ticker: string
+  shares: number
+  total: number
+  reason: string
+  /** What a critical trade brought on top. 0 for a usual one. */
+  critical: number
+  /** What a contact in the industry took off the price. 0 for a usual one. */
+  contact: number
+  profit: number | null
+  /** Who helped, and what it did. */
+  parts: ContributionView[]
+  /** What they had in mind. Null if nobody decided it. */
+  story: TradeStory | null
+  daysAgo: number
+}
+
+export const getTradeView = (state: GameState, trade: DeskTrade): TradeView => ({
+  key: `${trade.tick}:${trade.traderId}:${trade.actionType}:${trade.assetId}`,
+  traderId: trade.traderId,
+  traderName: trade.traderName,
+  actionType: trade.actionType,
+  ticker: getAssetLabel(state, trade.assetId).ticker,
+  shares: trade.shares,
+  total: trade.total,
+  reason: getReasonLabel(trade),
+  critical: trade.critical ?? 0,
+  contact: trade.contact ?? 0,
+  profit: trade.profit,
+  parts: viewContributions(trade.parts ?? [], trade.traderName),
+  story: getTradeStory(trade),
+  daysAgo: Math.floor((state.tick - trade.tick) / TICKS_PER_DAY),
+})
+
+const PERCENT_RANGE: NumberRange = { min: 0, max: 100, step: 1 }
+
+/** With one digit, so that a share never shows the crumbs of a division. */
+export const toPercent = (share: number): number => Math.round(share * 1_000) / 10
+
+export interface ReserveView {
+  accountId: AccountId
+  unit: CashReserve['unit']
+  field: RuleField
+  /** The reserve of today in each unit, for changing it. */
+  inUnit: Record<CashReserve['unit'], CashReserve>
+  target: number
+  kept: number
+  investable: number
+  /** Dividends buy more of the same shares. */
+  reinvests: boolean
+}
+
+export function getReserveView(state: GameState, account: AccountState): ReserveView {
+  const { unit, size } = account.reserve
+  const { cushion, target, kept, cash, targetPercent } = getInvestable(state, account)
+  return {
+    accountId: account.id,
+    reinvests: account.reinvestsDividends,
+    unit,
+    field: {
+      label: 'Keep in reserve',
+      value: size,
+      unit,
+      ...(unit === 'percent' ? PERCENT_RANGE : { min: 0, max: 1_000_000_000, step: 100 }),
+    },
+    inUnit: {
+      percent: { unit: 'percent', size: Math.round(targetPercent) },
+      money: { unit: 'money', size: Math.round(cushion) },
+    },
+    target,
+    kept,
+    investable: cash,
+  }
+}
+
+export function getTraderDeskView(state: GameState, trader: StaffMember): TraderDeskView {
+  const { invested, limit, handles, allowed, focus } = getTraderBudget(state, trader)
+  const positions = getPositions(state, trader).map((position) => {
+    const { assetId, shares, costBasis } = position
+    const value = shares * (state.assets[assetId]?.price ?? 0)
+    const story = getPositionStory(position)
+    return { assetId, ticker: getAssetLabel(state, assetId).ticker, value, result: value - costBasis, story }
+  })
+  return {
+    style: getTraderStyle(trader),
+    look: getLookView(state, trader.id),
+    closedTrades: trader.record.closedTrades,
+    goodTrades: trader.record.goodTrades,
+    budget: {
+      label: 'May invest',
+      value: toPercent(trader.mandate.budgetShare),
+      unit: 'percent',
+      ...PERCENT_RANGE,
+    },
+    invested,
+    limit,
+    handles,
+    choosesLimit: allowed > handles,
+    stretch: trader.mandate.stretch === true,
+    focus,
+    positions,
+    openResult: positions.reduce((sum, { result }) => sum + result, 0),
+  }
+}

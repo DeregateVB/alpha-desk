@@ -11,7 +11,7 @@ import { isFeatureOn, onlyOn } from './switches'
 /**
  * Courses for the staff: money and tiredness now, for a skill later. The player picks the skill,
  * so a course is also a way to shape somebody. People go on working meanwhile.
- * `takeCourse` in `actions.ts` starts one.
+ * `takeCourse` in `actions/staff.ts` starts one.
  */
 
 /** What someone would learn now, as far as they can grow. Hidden: the player sees `getCourseGain`. */

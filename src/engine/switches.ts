@@ -35,6 +35,9 @@ export type SwitchKind =
 
 let off: ReadonlySet<string> = new Set(SWITCHED_OFF)
 
+/** A new object whenever a switch changes, for whoever remembers a result that depends on them. */
+export const getSwitches = (): ReadonlySet<string> => off
+
 export const getSwitchKey = (kind: SwitchKind, id: string): string => `${kind}:${id}`
 
 export const getSwitchedOff = (): string[] => [...off]

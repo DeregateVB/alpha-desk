@@ -1,0 +1,185 @@
+import type { GoodId } from './company'
+
+/** What can be traded, and the mood of the market. */
+
+export type AssetId = string
+
+export type AssetKind = 'stock' | 'etf'
+
+export interface Constituent {
+  assetId: AssetId
+  /** Share of the index at base prices. Weights of one ETF must sum to 1. */
+  weight: number
+}
+
+interface AssetBase {
+  id: AssetId
+  ticker: string
+  name: string
+  sector: string
+  spriteId: string
+  /**
+   * The long-run price of a stock while its business is as in the registry, and
+   * the starting level of an ETF. Price limits are relative to it.
+   */
+  basePrice: number
+  /** Annual fund fee, taken out of the dividend yield. 0 for stocks. */
+  expenseRatioAnnual: number
+  dividendYieldAnnual: number
+  payoutIntervalTicks: number
+}
+
+/** A business on day one. */
+export interface CompanyProfile {
+  /** What it makes. Its recipe says what its costs are spent on. */
+  productId: GoodId
+  revenueAnnual: number
+  /** Profit as a share of revenue. Must be above 0 here, but can fall below later. */
+  netMargin: number
+}
+
+export interface ListedCompanyProfile extends CompanyProfile {
+  sharesOutstanding: number
+}
+
+/** Static registry entry. Runtime values live in `AssetState` and `CompanyState`. */
+export interface StockDefinition extends AssetBase {
+  kind: 'stock'
+  /** Part of all shares that can be traded. Missing: all of them. */
+  floatShare?: number
+  /** Starting price of a new game. */
+  price: number
+  /** Total annualised volatility, e.g. 0.3 = 30%, including market and sector. */
+  volatility: number
+  /** How strongly it moves with the whole market. 1 = just like it. */
+  beta: number
+  company: ListedCompanyProfile
+}
+
+/**
+ * A stock described the way people talk about it. `listStock` works out the rest.
+ * The stock list is written this way, and saves keep new stocks like this too.
+ */
+export interface StockListing {
+  id: string
+  ticker: string
+  name: string
+  /** From `SECTORS`. */
+  sector: string
+  /** What the company makes, from `GOODS`. Its costs follow from the recipe. */
+  product: GoodId
+  /** The long-run price. */
+  basePrice: number
+  /** Starting price, if it starts out cheap or expensive. */
+  price?: number
+  /** At the base price, in billions of dollars. */
+  marketCapBn: number
+  /** At the base price. */
+  priceEarnings: number
+  netMargin: number
+  /** See `StockDefinition`. */
+  volatility: number
+  beta: number
+  dividendYield: number
+  floatShare?: number
+}
+
+/** How the stock market differs from the registry it started with. */
+export interface ListingsState {
+  /** Companies that went public during the game. */
+  added: StockListing[]
+  /** Stocks that are gone, with what old news and logs still show. */
+  removed: Record<AssetId, { ticker: string; name: string }>
+  /** Funds that hold other stocks by now than at the start, with everything they hold since. */
+  funds: Record<AssetId, Constituent[]>
+}
+
+/** Static registry entry. Its price and swings come from its constituents. */
+export interface EtfDefinition extends AssetBase {
+  kind: 'etf'
+  constituents: readonly Constituent[]
+  /** The price moves against the constituents. */
+  inverse?: boolean
+  /** What it holds follows from this. Missing: always the same stocks. */
+  rule?: FundRule
+}
+
+/** Which stocks a fund holds. Everything that is given has to fit. */
+export interface FundRule {
+  sector?: string
+  /** 0.03 = stocks that pay at least 3% a year. */
+  minYield?: number
+  /** Only so many of the largest or smallest companies among them. */
+  largest?: number
+  smallest?: number
+}
+
+/** A fund with a rule. `listFund` works out the rest. */
+export interface FundListing {
+  id: AssetId
+  ticker: string
+  name: string
+  /** An industry, or a kind of fund. */
+  sector: string
+  spriteId: string
+  /** Taken from its dividends, per year. */
+  expenseRatio: number
+  rule: FundRule
+}
+
+export type AssetDefinition = StockDefinition | EtfDefinition
+
+/** Static registry entry: stocks of one sector move together. */
+export interface SectorDefinition {
+  /** Also the name on screen, and what `sector` of a stock refers to. */
+  id: string
+  /** Annualised volatility of the moves that all its stocks share. */
+  volatility: number
+  /** Logo of its stocks while they have no image. See `SpriteFallback`. */
+  color: string
+  iconPath: string
+}
+
+export interface AssetState {
+  price: number
+  /** Sampled prices, oldest first, for sparkline and % change. */
+  history: number[]
+  /** What moved the price lately, as log moves by cause. Older moves fade out. */
+  moves: Record<string, number>
+}
+
+/** What a company said in its last report. Investors know no more than this. */
+export interface CompanyReport {
+  tick: number
+  revenueAnnual: number
+  /** Lasting profit at normal prices of goods, which everyone can look up. */
+  profitAnnual: number
+  /** Yearly growth of the revenue since the report before, as a log. 0.1 = about 10%. */
+  growthAnnual: number
+}
+
+/** Static registry entry: a mood of the whole market. */
+export interface MarketRegime {
+  id: string
+  name: string
+  description: string
+  /** Which way stocks lean. */
+  tone: 'up' | 'down'
+  /** The regime that follows. */
+  nextId: string
+  /** Added to the yearly log return of every stock. */
+  driftAnnual: number
+  volatilityMult: number
+  /** What all companies can sell, compared with normal. A little above 1 on average, because some always have trouble. */
+  demandMult: number
+  /** Length in market days, drawn evenly between the two. */
+  minDays: number
+  maxDays: number
+}
+
+export interface MacroState {
+  regimeId: string
+  startedTick: number
+  /** When the next regime starts. The UI may only show it as a forecast. */
+  shiftTick: number
+}

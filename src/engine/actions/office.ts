@@ -1,0 +1,125 @@
+import { EQUIPMENT_BY_ID } from '../../data/equipment'
+import type { GameState, OfficeState } from '../../types/game'
+import { setAccount } from '../accounts'
+import { record } from '../journal'
+import {
+  countTooMany,
+  getFittingGear,
+  getNextOfficeTier,
+  getOfficeRefund,
+  getOwnedLevel,
+  getPreviousOfficeTier,
+  getResaleValue,
+  getSlotUsage,
+  isInstalled,
+} from '../office'
+import { applyRescue, getRescueOffer } from '../rescue'
+import { isFeatureOn, isOn } from '../switches'
+import type { ActionResult } from './shared'
+import { fail, OFF, ok, payFromFirm } from './shared'
+
+/** The office and its gear. */
+
+/** Moves up one tier. Staff and equipment move along. */
+export function upgradeOffice(state: GameState): ActionResult {
+  const next = getNextOfficeTier(state)
+  if (!next) return fail('You already have the best office.')
+  const paid = payFromFirm(state, next.cost, `Not enough cash for the ${next.name}.`)
+  if (!paid.ok) return paid
+  const moved = { ...paid.state, office: { ...state.office, tierId: next.id } }
+  return ok(record(moved, { kind: 'officeMoved', subjectId: next.id, label: next.name }))
+}
+
+/**
+ * Moves down one tier and returns part of the price. Gear without a slot goes to
+ * storage. Nobody is sent away: the player decides who leaves first.
+ */
+export function downgradeOffice(state: GameState): ActionResult {
+  const previous = getPreviousOfficeTier(state)
+  if (!previous) return fail('This is already the smallest office.')
+  const tooMany = countTooMany(state, previous)
+  if (tooMany > 0) {
+    return fail(`The ${previous.name} has too few seats. ${tooMany} of your team must leave first.`)
+  }
+  const { firm } = state.accounts
+  const moved = {
+    ...setAccount(state, { ...firm, cash: firm.cash + getOfficeRefund(state) }),
+    office: {
+      ...state.office,
+      tierId: previous.id,
+      installedIds: getFittingGear(state, previous),
+    },
+  }
+  return ok(record(moved, { kind: 'officeMoved', subjectId: previous.id, label: previous.name }))
+}
+
+/** The way back for a firm that has nothing left. */
+export function takeRescueLoan(state: GameState): ActionResult {
+  if (!isFeatureOn('rescueLoan')) return fail(OFF)
+  const offer = getRescueOffer(state)
+  if (offer) return ok(applyRescue(state, offer))
+  return fail(state.rescue ? 'You already had a rescue loan.' : 'The bank only helps firms that are broke.')
+}
+
+/**
+ * Buys an item, or the next level of an item the player owns. A new item is
+ * installed at once if it fits, and otherwise goes to storage.
+ */
+export function buyEquipment(state: GameState, itemId: string): ActionResult {
+  if (!(isFeatureOn('equipment') && isOn('equipment', itemId))) return fail(OFF)
+  const item = EQUIPMENT_BY_ID.get(itemId)
+  if (!item) return fail('Unknown equipment.')
+  const level = getOwnedLevel(state, itemId)
+  const next = item.levels[level]
+  if (!next) return fail(`${item.name} is already at the top level.`)
+  const paid = payFromFirm(state, next.cost, `Not enough cash for ${item.name} level ${level + 1}.`)
+  if (!paid.ok) return paid
+
+  const { owned, installedIds } = state.office
+  const { used, total } = getSlotUsage(state)
+  const office: OfficeState =
+    level > 0
+      ? {
+          ...state.office,
+          owned: owned.map((o) => (o.itemId === itemId ? { ...o, level: level + 1 } : o)),
+        }
+      : {
+          ...state.office,
+          owned: [...owned, { itemId, level: 1 }],
+          installedIds: used + item.slots <= total ? [...installedIds, itemId] : installedIds,
+        }
+  return ok({ ...paid.state, office })
+}
+
+export function toggleEquipmentInstalled(state: GameState, itemId: string): ActionResult {
+  const item = EQUIPMENT_BY_ID.get(itemId)
+  if (!item) return fail('Unknown equipment.')
+  if (getOwnedLevel(state, itemId) === 0) return fail(`You do not own ${item.name}.`)
+
+  const { installedIds } = state.office
+  if (isInstalled(state, itemId)) {
+    return ok({
+      ...state,
+      office: { ...state.office, installedIds: installedIds.filter((id) => id !== itemId) },
+    })
+  }
+  const { used, total } = getSlotUsage(state)
+  if (used + item.slots > total) return fail(`Not enough free slots for ${item.name}.`)
+  return ok({ ...state, office: { ...state.office, installedIds: [...installedIds, itemId] } })
+}
+
+export function sellEquipment(state: GameState, itemId: string): ActionResult {
+  const item = EQUIPMENT_BY_ID.get(itemId)
+  if (!item) return fail('Unknown equipment.')
+  const level = getOwnedLevel(state, itemId)
+  if (level === 0) return fail(`You do not own ${item.name}.`)
+  const { firm } = state.accounts
+  return ok({
+    ...setAccount(state, { ...firm, cash: firm.cash + getResaleValue(item, level) }),
+    office: {
+      ...state.office,
+      owned: state.office.owned.filter((o) => o.itemId !== itemId),
+      installedIds: state.office.installedIds.filter((id) => id !== itemId),
+    },
+  })
+}

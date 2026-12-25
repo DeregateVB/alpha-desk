@@ -9,7 +9,7 @@ import { getVisitSaving } from './groupVisits'
 import { getManagementCosts } from './management'
 import { getExtraResearch } from './research'
 import { getWorkerUse } from './workforce'
-import { whenOn } from './switches'
+import { getSwitches, whenOn } from './switches'
 
 /**
  * Everything that makes a company run better or worse than its plain business.
@@ -108,8 +108,23 @@ const OUTPUT_EFFECT_SOURCES = {
 
 export type CompanyEffectSourceId = keyof typeof EFFECT_SOURCES
 
-/** The only place where the effects on a company are combined. */
+/**
+ * What was combined before, by company. A company is replaced and never edited, so the same
+ * one always gives the same answer, until a switch changes.
+ */
+const known = new WeakMap<CompanyState, { switches: ReturnType<typeof getSwitches>; effects: CompanyEffects }>()
+
 export function getCompanyEffects(company: CompanyState): CompanyEffects {
+  const switches = getSwitches()
+  const last = known.get(company)
+  if (last?.switches === switches) return last.effects
+  const effects = combineEffects(company)
+  known.set(company, { switches, effects })
+  return effects
+}
+
+/** The only place where the effects on a company are combined. */
+function combineEffects(company: CompanyState): CompanyEffects {
   let capacity = 1
   let premium = 0
   let overheadAnnual = 0

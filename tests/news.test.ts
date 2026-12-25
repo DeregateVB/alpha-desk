@@ -138,7 +138,7 @@ test('endless news cannot push a business out of its range', () => {
   expect(margin / ENERGY.company.netMargin).toBeLessThanOrEqual(2)
 })
 
-test('a story goes on about as often as its chance says, for the same company', () => {
+test('a story goes on about as often as its chance says, for the same company', { tags: 'slow' }, () => {
   const target = { reach: 'company', assetId: TECH.id } as const
   let continued = 0
   for (let seed = 1; seed <= 200; seed++) {

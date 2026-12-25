@@ -1,6 +1,6 @@
 import { lastsTicks } from './pace'
 import { MASTERY_COST } from './config'
-import type { SkillBranch, SkillTree, SkillStep } from '../types/game'
+import type { StaffRole, SkillBranch, SkillTree, SkillStep } from '../types/game'
 
 /**
  * What people can learn with their skill points. The skill level says how well
@@ -1767,7 +1767,7 @@ const LEARNING_HOUSE: SkillBranch = {
  * The order counts: whoever has no plan from the player starts with the first branch, so it is the one that
  * suits most people at the start.
  */
-export const SKILL_TREES: Readonly<Record<string, SkillTree>> = {
+export const SKILL_TREES: Readonly<Record<string, SkillTree> & Record<StaffRole, SkillTree>> = {
   trader: { branches: [CLEAN_HANDS, DISCIPLINE, BIG_BOOK, SPECIALIST, LONG_HAUL] },
   analyst: { branches: [DEEP_RESEARCH, MENTOR, SYSTEMS, GOOD_NOSE] },
   riskOfficer: { branches: [SAFETY_NET, SHARP_EYE, COACH] },

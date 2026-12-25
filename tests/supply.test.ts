@@ -93,7 +93,7 @@ test('held shares bring orders, and the price alone does not', () => {
   expect(demandOf(dear)).toBe(demandOf(state))
 })
 
-test('stock and orders do not push each other up without end', () => {
+test('stock and orders do not push each other up without end', { tags: 'slow', timeout: 60_000 }, () => {
   const start = listed()
   const held = unwrap(buyAsset(start, ID, 'max'))
   const quiet = runDays(start, 504)
@@ -103,7 +103,7 @@ test('stock and orders do not push each other up without end', () => {
   // No more than what holding every share is worth.
   expect(revenue(loud)).toBeLessThan(revenue(quiet) * Math.exp(0.5) * 1.02)
   expect(getHeldShare(loud, get(loud))).toBeGreaterThan(0.99)
-}, 60_000)
+})
 
 test('good results lift the stock', () => {
   const state = listed()

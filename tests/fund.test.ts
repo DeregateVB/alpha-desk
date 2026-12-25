@@ -185,7 +185,7 @@ test('closing gives investors their money and the firm its team', () => {
   expect(closed.accounts.firm.cash).toBe(invested.accounts.firm.cash)
 })
 
-test('a fund that investors have left closes by itself', () => {
+test('a fund that investors have left closes by itself', { tags: 'slow', timeout: 180_000 }, () => {
   const opened = open()
   const account = opened.accounts[FUND_ID]
   if (!account) throw new Error('No account')
@@ -195,7 +195,7 @@ test('a fund that investors have left closes by itself', () => {
   for (let i = 0; i < 60 && state.fund; i++) state = runDays(state, FUND_QUARTER_DAYS)
   expect(state.fund).toBeNull()
   expect(state.journal.some(({ kind }) => kind === 'fundClosed')).toBe(true)
-}, 180_000)
+})
 
 test('a fund survives a reload, also with broken data', () => {
   const state = runDays(withTrader(open()), FUND_QUARTER_DAYS + 5)

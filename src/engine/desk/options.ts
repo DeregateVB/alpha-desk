@@ -1,0 +1,223 @@
+import {
+  COMEBACK_LOSS,
+  DESK_HURDLE,
+  DESK_JUDGMENT_SCALE,
+  MIN_DESK_ORDER,
+  SWAP_FREE_SHARE,
+  SWAP_TRUST,
+} from '../../data/config'
+import type { DeskPosition, StaffMember } from '../../types/game'
+import { FIRM_ID } from '../accounts'
+import { isTradedBy } from '../automationRule'
+import type { Option } from '../decision'
+import { getOwed } from '../fund'
+import { getMarket } from '../listings'
+import type { Market } from '../listings'
+import { getFreeHolding } from '../positions'
+import { getInvestable } from '../reserve'
+import { getRoomReader, isStopped } from '../riskOffice'
+import { covers } from '../staffMember'
+import { getAvailableShares, getFloat } from '../supply'
+import { getRoundTripCosts, getSharesFor, quoteSell } from '../trading'
+import { getWatchlist } from '../watchlist'
+import type { OrderPlan, OrderSource, TraderView } from './trader'
+import {
+  formOpinion,
+  getOwnReason,
+  getPositionShare,
+  getSlip,
+  getSubject,
+  getWantedMoney,
+  HUNCH,
+  LEFTOVER,
+  PAYOUT,
+  priceOf,
+  REASSIGNED,
+  SPENT,
+  SWAPPED,
+} from './trader'
+
+/** What a trader could do now. A new thing, such as selling short, is one more entry in `ORDER_SOURCES`. */
+
+/** Opens a position in anything the trader follows and does not hold yet. */
+const findPurchases: OrderSource = (view) => {
+  const { state, mods, trader, account, positions, budget } = view
+  // Wages and investors who leave come before new shares.
+  if (account.upkeep.unpaid > 0 || getOwed(state, account.id) > 0) return []
+  const covered = getWatchlist(state, trader)
+  const positionShare = getPositionShare(trader, covered.length)
+  // What a clumsy order costs has to be there as well, or the last cash would buy without it.
+  const cash = getInvestable(state, account).cash / (1 + getSlip(trader, 1))
+  const free = Math.min(budget.limit - budget.invested, cash)
+  if (free < MIN_DESK_ORDER) return []
+  const getRoom = getRoomReader(state, account.id)
+
+  return covered.flatMap((def) => {
+    if (positions.some((position) => position.assetId === def.id)) return []
+    if (isStopped(state, account.id, def.id)) return []
+    const price = priceOf(state, def.id)
+    const { insight, outlook, opinion, alone } = formOpinion(view, def)
+    const wanted = getWantedMoney(view, opinion, positionShare)
+    const allowed = Math.min(wanted, free, getRoom(def))
+    if (allowed < MIN_DESK_ORDER) return []
+    const shares = Math.floor(
+      Math.min(getAvailableShares(state, def), getSharesFor(price, allowed, mods, getFloat(def))),
+    )
+    if (!Number.isFinite(shares) || shares < 1) return []
+    const amount = shares * price
+    const { fee, slippage } = getRoundTripCosts(amount, mods)
+    const toWorth = (move: number) => amount * (move - DESK_HURDLE) - fee - slippage
+    return {
+      choice: {
+        order: { kind: 'buy', def, shares, research: insight.research },
+        reason: getOwnReason(view, def, opinion, 1, HUNCH),
+      },
+      value: toWorth(outlook.expected),
+      belief: {
+        estimate: toWorth(opinion.believed),
+        tempted: amount * opinion.tempted,
+        alone: toWorth(alone.believed),
+      },
+      scale: amount * DESK_JUDGMENT_SCALE,
+      skill: insight.skill,
+      alone: insight.alone,
+    }
+  })
+}
+
+/** What a trade has to beat: idle money, or a better idea that there is no money left for. */
+interface Bar {
+  /** What the trader thinks. */
+  believed: number
+  /** What is true. */
+  expected: number
+}
+
+function getBar(view: TraderView): Bar {
+  const { state, trader, account, budget, positions } = view
+  const usual = { believed: DESK_HURDLE, expected: DESK_HURDLE }
+  const free = Math.min(budget.limit - budget.invested, getInvestable(state, account).cash)
+  if (free > budget.limit * SWAP_FREE_SHARE) return usual
+  const best = getWatchlist(state, trader).reduce((most, def) => {
+    if (positions.some(({ assetId }) => assetId === def.id) || isStopped(state, account.id, def.id)) return most
+    const { believed } = formOpinion(view, def).opinion
+    return believed > most.believed ? { believed, expected: view.getOutlook(def).expected } : most
+  }, usual)
+  // Only a part of it, because the better idea may be gone by then.
+  const raise = (move: number) => DESK_HURDLE + SWAP_TRUST * (move - DESK_HURDLE)
+  return { believed: raise(best.believed), expected: raise(best.expected) }
+}
+
+/** From 0 to 1: how much a trade has fallen, for people who take that to heart. */
+const getLoss = ({ costBasis }: DeskPosition, amount: number): number =>
+  costBasis > 0 ? Math.min(1, Math.max(0, 1 - amount / costBasis) / COMEBACK_LOSS) : 0
+
+/** Closes a position that is no longer worth its money. */
+const findSales: OrderSource = (view) => {
+  const { state, mods, positions } = view
+  if (positions.length === 0) return []
+  const bar = getBar(view)
+  return positions.flatMap((position) => {
+    const def = getMarket(state).byId.get(position.assetId)
+    if (!def) return []
+    const amount = position.shares * priceOf(state, def.id)
+    const { insight, outlook, opinion, alone } = formOpinion(view, def)
+    const costs =
+      amount - quoteSell(priceOf(state, def.id), position.shares, mods, getFloat(def)).total
+    // They still like it, but like something else more.
+    const isSwap = opinion.believed >= DESK_HURDLE
+    return {
+      choice: {
+        order: { kind: 'sell', position, research: insight.research },
+        reason: isSwap ? SWAPPED : getOwnReason(view, def, opinion, -1, SPENT),
+      },
+      value: amount * (bar.expected - outlook.expected) - costs,
+      belief: {
+        estimate: amount * (bar.believed - opinion.believed) - costs,
+        tempted: -amount * opinion.tempted,
+        alone: amount * (bar.believed - alone.believed) - costs,
+      },
+      leans: { hold: -1, comeback: -getLoss(position, amount) },
+      scale: amount * DESK_JUDGMENT_SCALE,
+      skill: insight.skill,
+      alone: insight.alone,
+    }
+  })
+}
+
+/**
+ * Sells shares of the firm that nobody looks after: those of people who left, reinvested
+ * dividends, and what players of older versions bought themselves. What an automation rule
+ * trades is left to the rule. It is nobody's focus, so everybody may do it.
+ */
+const findLeftovers: OrderSource = (view) => {
+  const { state, account, trader } = view
+  // Whoever is on loan or in the fund has other money to look after.
+  if (account.id !== FIRM_ID) return []
+  const leftovers = Object.keys(account.holdings).flatMap((assetId): DeskPosition[] => {
+    const def = getMarket(state).byId.get(assetId)
+    const free = getFreeHolding(state, account, assetId)
+    if (!def || !free) return []
+    if (free.shares * priceOf(state, assetId) < MIN_DESK_ORDER) return []
+    if (state.automation.rules.some((rule) => isTradedBy(rule, account.id, def))) return []
+    const { shares, costBasis } = free
+    return [
+      {
+        traderId: trader.id,
+        accountId: account.id,
+        assetId,
+        shares,
+        costBasis,
+        costs: 0,
+        openedTick: state.tick,
+        research: null,
+      },
+    ]
+  })
+  return findSales({ ...view, positions: leftovers }).map((option) => ({
+    ...option,
+    choice: { ...option.choice, reason: LEFTOVER },
+  }))
+}
+
+/** Short selling, hedging or adding to a position would each be one more entry. */
+const ORDER_SOURCES: readonly OrderSource[] = [findPurchases, findSales, findLeftovers]
+
+/** Shares of a trader's new assignment come first, so the old ones have to go. */
+export function findReassigned(
+  trader: StaffMember,
+  positions: readonly DeskPosition[],
+  { byId }: Market,
+): OrderPlan | null {
+  const position = positions.find(({ assetId }) => {
+    const def = byId.get(assetId)
+    return def && !covers(trader.assignment, def)
+  })
+  return position ? { order: { kind: 'sell', position }, reason: REASSIGNED } : null
+}
+
+export function findPayoutSales(view: TraderView): Option<OrderPlan>[] {
+  // The same for all of them, so that keeping everything is never the best choice.
+  const pressure = view.positions.reduce(
+    (sum, { assetId, shares }) => sum + shares * priceOf(view.state, assetId),
+    0,
+  )
+  return findSales(view).map(({ choice, value, ...rest }) => ({
+    ...rest,
+    choice: { ...choice, reason: PAYOUT },
+    value: value + pressure,
+  }))
+}
+
+export const findOrders: OrderSource = (view) => ORDER_SOURCES.flatMap((source) => source(view))
+
+/** Nothing but this one thing, which they have studied. */
+export const findOnly =
+  (wanted: ReturnType<typeof getSubject>): OrderSource =>
+  (view) =>
+    findOrders({ ...view, isStudied: true })
+      .filter(({ choice }) => {
+        const { assetId, action } = getSubject(choice)
+        return assetId === wanted.assetId && action === wanted.action
+      })
+      .map((option) => ({ ...option, isKnown: true }))

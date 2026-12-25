@@ -72,7 +72,7 @@ test('investors learn about a company only from its report', () => {
   expect(getPastNews(after).some((news) => news.targetName === LOGI.name && news.tone === 'down')).toBe(true)
 })
 
-test('growth, reports and price moves survive a reload, and an old save starts without them', () => {
+test('growth, reports and price moves survive a reload, and an old save starts without them', { tags: 'slow' }, () => {
   const state = runDays(createInitialState(3), 150)
   expect(Object.keys(state.reports).length).toBe(getMarket(state).stocks.length)
   expect(migrateSave(JSON.parse(JSON.stringify(state)))).toEqual(state)
@@ -101,7 +101,7 @@ test('the market list says what moved a stock, the biggest cause first', () => {
 })
 
 /** The point of it all: a good year alone is no reason for a bad one. */
-test('a rise does not call for a fall in the next year', { timeout: 120_000 }, () => {
+test('a rise does not call for a fall in the next year', { tags: 'slow', timeout: 120_000 }, () => {
   const pairs: [number, number][] = []
   for (const seed of [1, 2]) {
     let state = createInitialState(seed)

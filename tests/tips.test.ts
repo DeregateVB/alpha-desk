@@ -66,7 +66,7 @@ const withTip = (state: GameState, tip: NewsTip): GameState => ({
   tips: { ...state.tips, tips: [tip] },
 })
 
-test('more skill hears more news early', () => {
+test('more skill hears more news early', { tags: 'slow' }, () => {
   const [low = 0, middle = 0, high = 0] = [5, 50, 99].map((skill) => {
     let heard = 0
     for (let seed = 1; seed <= 200; seed++) {

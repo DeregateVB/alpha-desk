@@ -24,7 +24,7 @@ const person = (state: GameState): StaffMember => {
   return member
 }
 
-test('a course costs money, tires, and makes the picked skill better in the end', () => {
+test('a course costs money, tires, and makes the picked skill better in the end', { tags: 'slow' }, () => {
   const start = firm()
   const state = unwrap(takeCourse(start, id, course.id, 'quant'))
   expect(state.accounts.firm.cash).toBe(50_000 - course.cost)
@@ -43,7 +43,7 @@ test('a course costs money, tires, and makes the picked skill better in the end'
   expect(getCoursesView(done, person(done))?.offers.map((offer) => offer.id)).not.toContain(course.id)
 })
 
-test('it teaches less the more somebody knows, and never past the potential', () => {
+test('it teaches less the more somebody knows, and never past the potential', { tags: 'slow' }, () => {
   expect(getCourseGain(80, course)).toBeLessThan(getCourseGain(20, course) / 2)
   const limited = firm({ potential: { limit: 21, guessAt: 0.5 } })
   const done = runDays(unwrap(takeCourse(limited, id, second.id, 'quant')), second.days + 1)

@@ -1,0 +1,90 @@
+# The stock market
+
+Prices, funds, events and news.
+
+## Market model
+
+- Peter's rule: prices are dynamic, but never random. A fall needs a calculated cause, and a good year alone is no reason for a bad one. `tests/growth.test.ts` checks both.
+- A price moves in steps, each worked out from the one before: business (`growth.ts`), results (`company.ts`), reports and expectation (`investors.ts`), then the price (`market.ts`).
+- A stock is pulled toward `getExpectedValue`: the last report, plus growth that investors expect to go on. `getFairValue` is what the company really earns today. It is hidden: the UI shows reports, and staff may only see estimates.
+- Every company reports each `REPORT_INTERVAL_DAYS`, on different days. A surprise is news, and `HEADLINES` picks its cause.
+- Only `PRICE_NOISE` of a stock's `volatility` is pure chance. Do not raise it to make the market livelier. Add a cause.
+- Peter's rule: prices move slowly in real time, and only sudden news about a company may move them sharply. The worst half minute of a usual stock in half an hour is about 4%. The clock stayed as it was, because it also sets wages, learning, contracts and permits, and slowing it would only add waiting. `EVENT_REACH_MOVE` says how strong news is by whom it hits. `tests/growth.test.ts` watches the pace.
+- Prices, `DESK_JUDGMENT_SCALE`, `RISK_JUDGMENT_SCALE`, `BIG_WIN` and `BIG_LOSS` go together: if moves get larger or smaller, so should the mistakes of traders and what counts as a big win.
+- `asset.moves` remembers what moved a price lately, by `MoveCause`. A new force source is included by itself and only needs a name in `MOVE_LABELS` in `moves.ts`.
+- Its swings are the sum of a market move (times `beta`), a sector move and its own. `volatility` is the total, so the own part is what is left. `PRICE_NOISE` scales all of it.
+- Anything else that pushes a stock is a `ForceSource` in `forces.ts`. Regimes and events are sources.
+- Shares are limited. `supply.ts` compares what all accounts hold with the shares that can be traded, and `getExpectedValue` includes the premium. An order moves the price at once by the same curve (`getOrderImpact`), so buying and selling again never makes money.
+- Peter's rule: no cheating. People trade the stock of the player's company only because it is worth it, so nothing that trades, advises or sets a price may ask who owns a company. The same goes for later paths: each must be a complete game alone, and what ties them together is the market. `tests/noCheating.test.ts` plays the same world with the player and with a stranger as owner, and both must go the same way.
+- To change a business for good, change `state.companies`. The price follows by itself.
+
+## Market regimes
+
+- `REGIMES` in `src/data/regimes.ts` is a cycle: each regime names the next. It sets a drift and a volatility multiplier for all stocks, and how much all companies can sell.
+- Drift times average length should cancel out over a full cycle.
+- `state.macro.shiftTick` is the hidden truth. Rules and the UI must go through `getRegimeForecast`, which shows a shift only within `macroLeadTimeTicks`.
+
+## Listings
+
+Stocks join and leave during a game. `ASSETS` and `STOCKS` are only where a new game starts, so engine and UI ask `getMarket(state)`, and `getAssetLabel` for logs that may name a stock that is gone.
+
+- `goPublic` lists an existing company. `delist` takes a stock off the market for a payout per share, and the company goes on. `closeCompany` ends it, and its shares are worth nothing.
+- A system that holds or watches a stock needs one entry in `LEAVING_STEPS`. Nothing else knows about it.
+- A fund loses what its shares lost, then buys what else fits its `rule`. One without a rule buys the next largest stock, from the same sector if it can. Its price does not jump from the swap.
+- A rule such as "an industry" or "the 30 largest" says what a fund holds, each stock by the size of its company. `reviewFunds` looks every `FUND_REVIEW_DAYS` who fits by now, so new companies get in, also the player's, and nobody is preferred. The weights stay right by themselves until someone joins or leaves.
+- The `funds` scenario checks that good traders beat every fund.
+- Not built yet: funds whose buying moves a price (a force), news that the own company got into a fund, inverse funds of an industry, and a limit for the largest stock in a fund.
+- `goPublic` moves no money. The caller does, as `listOwnCompany` shows. `floatShare` is the part of the shares that can be traded, and all of them if it is missing.
+- `processFoundings` calls `goPublic` for a background company that is large and sound.
+- The player's main company never closes by itself.
+- A game starts with more than 170 stocks. The market tab shows some at a time, and an order of its list is one entry in `MARKET_SORTS`, with its number for the row in `SORT_FIGURES`. Lists of assets in a form use `AssetOptions`, which draws them only when the listings change.
+
+## Events and journal
+
+- An event in `EVENTS` hits the market, a sector or a company, with a strength and a length. `sectors` limits where it is drawn. An effect with its own `on` hits someone else too, so one event can help a sector and hurt the rest.
+- `followUps` lets a story unfold in steps on the same target, such as an affair, then a probe, then a verdict. The balance test counts the follow-ups too.
+- People and companies in events are made up. Never use a real person.
+- Peter's rule: large events and downturns build up, last and fade over many minutes, and never take half a price within half a minute. An event is strongest after 1 / `EVENT_PEAK` of its length. News about one company takes a `short` time, about an industry or the whole market a `medium` one, and the wider it reaches, the rarer it is.
+- `priceMove` is spread over the length of the event. `revenueMult` and `marginMult` last, within `EVENT_COMPANY_RANGE`.
+- Good and bad events must cancel out for every stock, or prices drift away. The content test checks it, so add events in pairs.
+- `getPendingEventMove` is the hidden truth about what is still to come. Staff may only get an estimate of it.
+- `news.ts` turns events and journal entries into news. It never shows the strength, only what an analyst thinks of it. To report another `JournalKind`, add it to `NEWS_KINDS`.
+- `startEvent` starts one now, so other systems can make news too. Events drawn by chance wait in `events.upcoming` for `EVENT_LEAD_DAYS` first, and follow-ups are drawn when a story starts.
+- `record` in `journal.ts` writes down notable moments. News, missions, achievements and diaries read `state.journal`. Add a `JournalKind` for a new kind of moment. It keeps the last `JOURNAL_LENGTH` entries about the player and as many about the world, so never count lifetime totals from it.
+
+## Decisions during events
+
+Some large events ask the player one question per world: a falling or rising market in the firm, and more or fewer customers of the industry in the company.
+
+- Peter's rule: a few choices with a real price, and never a chore. No answer changes nothing, so nobody is punished for being away.
+- `EVENT_CHOICES` in `src/data/eventChoices.ts` holds questions and options. An option is a `ChoiceEffects`: what counts while the event lasts, and what happens at once. `SITUATION_READERS` in `eventChoiceStage.ts` says what an event means for the player, so new events join by themselves.
+- A decision never changes the event or a price. It only changes the player's own people and company.
+- `state.eventChoices` holds what is open. The company carries a copy (`eventAnswer`), because `getResults` knows no other state. It is no part of `getLastingProfit`, so nobody can go public with raised prices, and it does not count in AFK mode.
+- `CHOICE_PAUSE_DAYS` keeps questions rare. What a decision about prices brought is worked out with and without it, each day.
+- The scenarios `event-choices-firm` and `event-choices-company` compare every option with no answer, in two situations each. Differences in the money of the firm are too small to tell from chance. Tried and dropped: letting traders hold cash back or stop trading while the market falls. It cost even weak traders money. Dropped as well: slower lines while people study, because officers then let workers go, and faster learning in the factory, because higher wages came sooner than their use.
+- To remove it, delete the three `eventChoice...` files in the engine, the registry, `EventDecision.tsx`, the slice, `eventAnswer`, the stage, the action, `inviteBest`, the feature, the topic, both scenarios and what the compiler then finds.
+- Not built yet: questions about single companies, such as a recall (a reader for `company` targets), questions for the hedge fund, and a rule that answers by itself (map point 4.2.5).
+
+## News analysts
+
+- What happens is decided by `events.upcoming`. An analyst's skill only sets who hears of it early (`EARLY_NEWS_CHANCE`), how well they judge its strength (`judge`), and who believes a false story (`decide`). The skills that count are in `NEWS_SKILLS`.
+- A `NewsTip` is what one person believes about one story. `storyId: null` marks a rumour. The player must never see that, so `getEarlyNews` reads the same for both.
+- Someone with one field hears more about it than someone who watches everything (`EARLY_NEWS_REACH`).
+- Traders of the same account use tips. The true part is the `tips` signal, and the wrong part is a temptation, through `getRumour`. So a good trader sees through a bad analyst.
+- `tips.records` counts how often a person was right, and the News tab shows it.
+- Tips have their own random numbers. The `news-tips` scenario checks what they are worth.
+- To remove it, delete `tips.ts`, its slice, stage, signal and `getRumour`.
+- Not built yet: a skill step or bonus for news (`getNewsSkill`), an automation trigger on a tip, tips about company reports, and rumours that someone spreads on purpose (a tip without a story).
+
+## Hidden gems and stakes
+
+- An analyst of the firm who covers a sector or everything looks at `SCOUT_SAMPLE` background companies in about `SCOUT_INTERVAL_DAYS`, picks one with `decide` and brings it as a `Find`. The player invests or declines.
+- The truth is `lookAhead`: it runs the company ahead with `growCompany`, while the rest of the world stands still. So whatever changes how companies grow counts by itself. It is hidden, and the UI shows only the analyst's guess.
+- The trap is `getHype`: sales that shoot up look great, but the team often cannot keep up. Good analysts see through it.
+- What an analyst says is one entry in `ARGUMENTS`. Skills that count are in `SCOUT_SKILLS`.
+- A `Stake` only says which account owns how much of a company. `updateStakes` looks at the result, so founding, listing and closing need not know that stakes exist. The company gets no money from it.
+- `getAskedPrice` uses only what everyone can see. If it followed from the truth, the price would give it away.
+- `MAX_STAKE_OF_WORTH` keeps one lucky find from making the firm rich. The `hidden-gems` scenario checks that tips of a beginner lose money and those of an expert pay off.
+- Scouting has its own random numbers, so it never changes the market.
+- To remove finds, delete `scouting.ts`, its view, slice and stage. Stakes go on without them, and can also be sold by something else later.
+- Not built yet: finds for the hedge fund (`canScout` and the actions take the firm), signing a gem as a supplier or buying all of it, a bonus or skill step for scouting (`getScoutSkill`), and a page for a company you own a part of (`getVisibleStocks`).

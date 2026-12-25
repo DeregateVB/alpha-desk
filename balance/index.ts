@@ -13,3 +13,4 @@ const FIRM_JOURNEY = 'firm'
 export const JOURNEY_IDS = [FIRM_JOURNEY, ...COMPANY_JOURNEYS]
 export const playJourney = (job: { id: string; hours: number; off?: readonly string[] }): string =>
   job.id === FIRM_JOURNEY ? playFirmJourney(job.hours, job.off) : playCompanyJourney(job)
+export { FINGERPRINT_IDS, takeFingerprint } from './fingerprint'

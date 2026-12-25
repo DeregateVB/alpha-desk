@@ -5,7 +5,7 @@ import type { FeatureId } from '../data/features'
 import type { GameModifiers, Learner, Perk, PersonModifiers, StaffMember } from '../types/game'
 import { addLeanings, type Leanings } from './decision'
 import { stackModifiers } from './stacking'
-import { isFeatureOn, isOn } from './switches'
+import { getSwitches, isFeatureOn, isOn } from './switches'
 
 /** The modifier pipeline of one person. Firm-wide bonuses are combined in `modifiers.ts`. */
 
@@ -44,26 +44,55 @@ const PERK_FEATURES: Readonly<Record<Perk['kind'], FeatureId>> = {
 
 type PerkOwner = Pick<Learner, 'traits' | 'perks'> & Partial<Pick<StaffMember, 'archetypeId'>>
 
+type ModifiedPerson = PerkOwner & Partial<Pick<StaffMember, 'studentId'>>
+
+/** Together with `perks` and the switches, all that the bonuses of a person follow from. */
+interface Known extends Pick<ModifiedPerson, 'traits' | 'archetypeId'> {
+  switches: ReturnType<typeof getSwitches>
+  list: Perk[]
+  /** By whether they teach somebody. */
+  modifiers: Map<boolean, Readonly<PersonModifiers>>
+}
+
+/**
+ * Everybody is asked for their bonuses many times a tick, and they hardly ever change. So the
+ * result is kept with the list of perks, which is replaced and never edited. A person is a new
+ * object in every tick and cannot be the key.
+ */
+const known = new WeakMap<readonly string[], Known>()
+
+function recall({ traits, perks, archetypeId }: PerkOwner): Known {
+  const last = known.get(perks)
+  const switches = getSwitches()
+  if (last && last.switches === switches && last.traits === traits && last.archetypeId === archetypeId) return last
+  const list = [...(archetypeId === undefined ? [] : [getNatureId(archetypeId)]), ...(traits ?? []), ...perks].flatMap((id) => {
+    const perk = PERKS_BY_ID.get(id)
+    return perk && isOn('perk', id) && isFeatureOn(PERK_FEATURES[perk.kind]) ? perk : []
+  })
+  const now = { traits, archetypeId, switches, list, modifiers: new Map() }
+  known.set(perks, now)
+  return now
+}
+
 /**
  * Everything that changes how a person works: the nature of their type, what they were born with, and what they
  * got since then. Every pipeline asks this, so nobody else needs to know where a perk is
  * from.
  */
-export const getPerks = ({ traits = [], perks, archetypeId }: PerkOwner): Perk[] =>
-  [...(archetypeId === undefined ? [] : [getNatureId(archetypeId)]), ...traits, ...perks].flatMap((id) => {
-    const perk = PERKS_BY_ID.get(id)
-    return perk && isOn('perk', id) && isFeatureOn(PERK_FEATURES[perk.kind]) ? perk : []
-  })
+export const getPerks = (member: PerkOwner): readonly Perk[] => recall(member).list
 
 /** The only place where personal bonuses are combined. */
-export function getPersonModifiers(
-  member: PerkOwner & Partial<Pick<StaffMember, 'studentId'>>,
-): Readonly<PersonModifiers> {
-  const perks = getPerks(member)
-  if (perks.length === 0 && !member.studentId) return BASE_PERSON_MODIFIERS
-  const parts = perks.map(({ modifiers }) => modifiers)
-  if (member.studentId) parts.push({ outputMult: 1 - TEACHING_EFFORT })
-  return stackModifiers(BASE_PERSON_MODIFIERS, parts)
+export function getPersonModifiers(member: ModifiedPerson): Readonly<PersonModifiers> {
+  const { list, modifiers } = recall(member)
+  const isTeaching = !!member.studentId
+  let result = modifiers.get(isTeaching)
+  if (!result) {
+    const parts = list.map((perk) => perk.modifiers)
+    if (isTeaching) parts.push({ outputMult: 1 - TEACHING_EFFORT })
+    result = parts.length === 0 ? BASE_PERSON_MODIFIERS : stackModifiers(BASE_PERSON_MODIFIERS, parts)
+    modifiers.set(isTeaching, result)
+  }
+  return result
 }
 
 /** What one person is drawn to by nature. */

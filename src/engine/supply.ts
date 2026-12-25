@@ -17,12 +17,22 @@ type HasAccounts = Pick<GameState, 'accounts'>
 export const getFloat = (def: AssetDefinition): number =>
   def.kind === 'stock' ? def.company.sharesOutstanding * (def.floatShare ?? 1) : Infinity
 
-/** Held by all accounts together, whoever looks after them. */
-export function getHeldShares({ accounts }: HasAccounts, id: AssetId): number {
-  let held = 0
-  for (const { holdings } of Object.values(accounts)) held += holdings[id]?.shares ?? 0
+/** Added up once for each version of the accounts, which are replaced and never edited. */
+const heldShares = new WeakMap<GameState['accounts'], ReadonlyMap<AssetId, number>>()
+
+function countHeldShares(accounts: GameState['accounts']): ReadonlyMap<AssetId, number> {
+  const known = heldShares.get(accounts)
+  if (known) return known
+  const held = new Map<AssetId, number>()
+  for (const { holdings } of Object.values(accounts)) {
+    for (const id in holdings) held.set(id, (held.get(id) ?? 0) + (holdings[id]?.shares ?? 0))
+  }
+  heldShares.set(accounts, held)
   return held
 }
+
+/** Held by all accounts together, whoever looks after them. */
+export const getHeldShares = ({ accounts }: HasAccounts, id: AssetId): number => countHeldShares(accounts).get(id) ?? 0
 
 /** What is left to buy from other investors. */
 export const getAvailableShares = (state: HasAccounts, def: AssetDefinition): number =>
