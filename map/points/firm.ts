@@ -69,7 +69,7 @@ export const FIRM_POINTS: readonly MapPoint[] = [
   { no: '1.4.2', name: 'What a rule counts for', is: 'game', wish: true, text: 'Everything, one industry, one stock, or the trades of one trader.' },
   { no: '1.4.3', name: 'Order of the rules', is: 'game', text: 'Rules are checked from top to bottom, and each stock is traded by at most one rule per check.' },
   {
-    no: '1.4.4', name: 'What each rule earned or cost', is: 'game', text: 'Every rule shows what its orders brought, compared with doing nothing, also for settings you tried before.',
+    no: '1.4.4', topic: 'ruleResult', feature: 'ruleResults', tab: 'automation', is: 'game',
   },
   {
     no: '1.4.5', name: 'Tuning as the endgame', is: 'planned', wish: true, text: 'Automate as much as possible. Later the fun is in tuning it, and who understands the game better gets more out of it.',
