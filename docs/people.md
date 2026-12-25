@@ -1,0 +1,119 @@
+# People
+
+Staff, levels, who can be hired and what people want.
+
+## Staff
+
+- Skills run from 1 to 99. A role in `ROLES` lists its skills and which count on each scope.
+- `getPersonModifiers` combines the perks of one person. Skill tree steps, items in use and born traits are all perks. Read a wage with `getSalary`, never from `salaryPerMinute`.
+- A person who is not in the candidate list is valid as long as the archetype exists, so generated people can be saved.
+- An analyst raises the skill of traders on the assets both cover. Each asset uses only its best analyst. They get that part of the result when the trade is closed.
+- `mandate` holds the limits that the player sets for a person. New limits go there.
+- A small team burns out slowly (`closeTeamModifiers`), from `ALONE_BURNOUT` for one person to the normal speed at `CLOSE_TEAM_SIZE`.
+- People go for a break by themselves at `mandate.breakAt` and return alone (`onBreak`). So resting people is no chore, and when to do it is something to tune. The `breaks` scenario compares the times. At full burnout they rest by force, for longer. `resting` is the player's own switch. To remove breaks, delete both fields, `getBreakAt`, `setBreakAt`, the feature, the topic, the field on the card and the scenario.
+- Salaries take accrued dividends before anything else does. Unpaid costs are a debt that lowers morale, and are settled first.
+- The office's `staffSlots` caps hiring. A team can be larger than that only in a save from before offices. Nobody is fired, but hiring waits for room.
+
+## Staff types
+
+- `STAFF_TYPES` in `src/data/staffTypes.ts` lists every kind of employee in all three places: the office, the factory and subsidiaries. It says what each is better and worse at, and which tasks are theirs. Look there before adding a type, because two that do the same are one too many.
+- Peter's rule: every type needs at least one thing that only it can do, and each task feeds a system. Such a task is `isSpecial` and belongs to one type, which the content test checks.
+- An empty job can be covered, but only the everyday part of it. `isCovered` marks special tasks that whoever covers the job still does today: shipping contracts and the next level. They should become truly special.
+- The engine asks `canDo(person, 'trade')` or `findPostHolder(state, 'limitRisk', ...)`, never `role === 'trader'`. So a task can move to another type, or be switched off with `task:scout`, without a change where it is carried out.
+- Skill changes the chance and the size of a task, and never switches it on or off.
+- Every type has a special task now. A new type without one goes into `WITHOUT_SPECIAL` in the content test until it has.
+- To add a task, add an id to `StaffTaskId` and an entry to `STAFF_TASKS`, give it to a type, and ask `canDo` where it is carried out.
+
+## Settings of a job
+
+Decided on 2026-12-25 and not built yet. It comes with the first job that uses it, the desk leader, because a frame without content cannot be tested.
+
+- A setting has two ends, such as strict and loose. It is one entry in `JOB_SETTINGS` (`src/data/jobSettings.ts`): the role, a name, and for each end a name, a sentence, and `modifiers` or `leanings`.
+- The value runs from -1 to 1 and is kept in `mandate.setting`. Missing means 0, which is how the job works today. So old saves and the balance stay as they are until the player moves it.
+- It works like one more perk of the person: `getPersonModifiers` and `getNature` add the end that is chosen, scaled by the value. Both keep their results, so the value has to become part of what they are kept by. No stage asks for a setting by name.
+- Perks, items and skill steps change a job through the same `modifiers` and `leanings`. So they already work together with every setting, and none of them needs to know which settings exist.
+- One action, one line in `hydrateMandate` and one control on the card serve all jobs.
+- Whom a helper helps is a choice like any other: `decide` over the people, with a pull for need and one against people who already get help. One function for all helpers, which each job calls with its own idea of need.
+- A way to trade, such as Sniper or Surfer, is a type in `TRADER_ARCHETYPES` with its `nature`. It needs no frame of its own.
+
+## Levels
+
+Levels run to 99 for everyone who learns: the staff, key people in a factory and CEOs. They are the main long-term progress of a person, counted in hours of play: about 2 for level 10, 30 for level 30, 100 for level 50 and 500 for level 99.
+
+- A level is experience, and a skill is how well someone works. No level may switch ordinary work on or off. What opens at a level (`LEVEL_REWARDS` in `src/data/experience.ts`) is something extra on top, and skill only makes it likelier.
+- Everything a level does is worked out from the level (`experience.ts`), so all numbers can change without touching a save. The test wants a next reward at every level.
+- Skills grow less with each level (`SKILL_GAIN_FADE`), and still stop at the potential. The wage rises by the same sum each time.
+- Points: one per level to `EARLY_POINT_LEVELS`, then one every `LATE_POINT_INTERVAL`. They never pay for a whole tree of three branches, so a person stays a choice. A larger tree needs only new steps, and maybe a smaller interval.
+- XP comes from time at work and from what happened (`FEAT_XP`): hard days and bad losses teach the most.
+- A `studentId` is a lesson. The student learns faster, and the teacher works a little less. It ends by itself once the student has caught up.
+- Special moments (`moments.ts`) have their own random numbers. A new one is an id in `MomentId`, an entry in `LEVEL_REWARDS` and a call of `rollMoment` where the work is done.
+- The `levels` scenario checks that a higher level is worth more at the same skill. `BRANCH_LEVEL` in the balance tool is the level that can pay for a whole branch.
+- To remove moments, delete `moments.ts`, its slice, the rewards and the calls. To remove teaching, delete `studentId` and what the compiler then finds.
+- Not built yet: rewards for key people and CEOs (`getRewards` takes a staff role), new kinds of trades or a second field of work by level, hard moments in which experience counts more than skill, a teacher who passes on a skill step, and news about a level (`LEVEL_REWARDS` and the journal's `levelUp`).
+
+## Courses
+
+Something to decide from the first minutes on: money and tiredness now, for a skill that the player picks. Everything is in `courses.ts`, `src/data/courses.ts`, and `study` and `courses` on `StaffMember`.
+
+- Everyone takes each course once, and it teaches less the more somebody knows. So money never replaces levels, and a rich firm cannot make everyone perfect. Each one costs about ten times as much as the one before, which leaves something to pay for after months.
+- The potential still limits every skill. The screen only says "up to", or it would give the limit away.
+- Measured: a new firm that takes every course as soon as it can falls behind (`courses`). A team of four at level 20 earns the price of the first three back in about half an hour (`courses-team`).
+- To remove them, delete the two files, `Courses.tsx`, both fields, the stage, the action, `getStudyTiring`, the feature, the journal kind, the topic, the scenario and what the compiler then finds.
+- Not built yet: courses for people in the factory and CEOs, people who ask for one themselves (`WISHES`), and a course that teaches an ability.
+
+## Potential and recruits
+
+- `potential.limit` is the most that any skill of a person can reach. It is fixed when the person is created, never by dice later. `null` means no limit, as for people from old saves. Everyone who learns has one, also in the garage, a factory and a subsidiary, where it follows from the id (`getBornPotential`).
+- The limit is hidden. The UI and everyone in the game read `getPotentialGuess`, which always holds the truth and gets narrower with time. `growSkill` is the only place that applies the limit.
+- Peter's rule: nobody sees at once who can become great. It takes hours (`POTENTIAL_FULL_DAYS`), counted in `insight.watched`, apart from the days in which hidden perks show. Whoever knows people makes it faster (`getPotentialTalkDays`), and names one rank (`judgePotential`), which can be wrong. That is always the same for two people, or asking again would find the truth.
+- Peter's rule: none of the first people of either world can reach the top (`FIRST_PEOPLE_LIMIT`).
+- Talent sets how fast somebody learns (`TALENT_SPEED`), so the player can notice a gem before anyone says it. `growSkills` gives what a full skill cannot use to the others, or nobody would ever become a master: side skills alone only gain about 37 points in 99 levels. Someone with the limit 99 ends at 99 and about 88, and someone with 66 at 66 in everything.
+- The first time that everyone can see the top rank of somebody is news (`gemShown`).
+- What skill is called is only words: `TRADER_STYLES` for traders, and `SKILL_RANKS` for all others.
+- `POTENTIAL_RANKS` are only labels, from F to S. Append or move one at any time.
+- A price must never follow from the potential, or it gives it away. It follows from the skills that everyone can see.
+- `getJobSeekers` lists everyone who can be hired: those of `applicants.ts`, who wait forever, and `state.recruits`, who find another job after a while.
+- Peter's rule: nobody important is the same in two games. `STAFF_CANDIDATES` only holds models. `applicants.ts` makes up someone like each of them from `state.seed` and a number: name, skills, potential and born traits. So nothing is saved, and whoever was hired keeps what they were. `APPLICANTS_PER_GRADE` is how many there are of each. More of them make a rich firm stronger, so check the balance.
+- One of the first interns can always grow to `DECENT_LIMIT`, further than most, and the game does not say who.
+- In tests and the balance tool, `hireLike` of `balance/grades.ts` hires whoever is like a model, and `hireModel` makes them exactly like it.
+- Recruits have their own random numbers in `state.recruits.rngState`, so changing them never changes the market.
+- Names, skills, prices and the length of a stay are in `src/data/recruits.ts`. Change them at any time.
+- Not built yet: a talent for another role (another field next to `limit`), and big moments such as a crash that show more of somebody (a call of `watch`).
+
+## Hidden sides
+
+`insight.ts` keeps one number per person: how many days the player knows them. Everything hidden about people only asks for it, so a new secret needs no code there.
+
+- Peter's rule: people say what you want to hear, and only at work you see that someone is bad at it, or a superstar.
+- Working together raises the number by one per market day, up to `INSIGHT_FULL_DAYS`. `getShowDay` says when a trait shows. It follows from the person's id, so nothing about it is saved.
+- `hideChance` of a rarity says how often a trait is hidden. `isSecret` ones always are, so they may be stronger. A trait that changes the wage never is, because the wage is seen by everyone.
+- The price only follows what a person tells. So whoever finds out more than others gets great people cheaply, and that is what HR is for.
+- `JUDGES` lists who finds out about people: the HR manager for the trading firm, and the best hiring manager for the factory. Each picks someone with `decide`. A talk is worth many days, by skill, and brings an opinion of what is still hidden, which can be wrong.
+- The HR manager also invites one of `INVITE_PICKS` people who ask for a job (`findRecruit` in `recruits.ts`), by skill, potential and all perks. Talks alone were not worth a seat, because few recruits come by. Whoever comes without an HR manager comes by chance.
+- How far somebody can grow has a number of its own that takes hours (`watched`). See "Potential and recruits".
+- The UI must never show that something is hidden, only how well the player knows a person.
+- `hiddenSides` switches all of it off, and then nobody has secrets. To remove it, delete `insight.ts`, its slice, stage and AFK step, the role with its people, tree and traits, `hideChance`, `isSecret`, and the days in `getKnownTraits`.
+- Not built yet: the player asking HR to look at one person (a leaning in `talk`), a cheap trial period, HR that warns before someone leaves, and leaders of regions as candidates.
+- The `hr-manager` scenario checks that the team gets better people, which pays off only in a long game. `improveTeam` is the player who swaps people for recruits.
+
+## Minds and wishes
+
+- `minds.ts` knows no job. A person has a character, which never changes, and a `Mind`: the wish of the player and trust in the player.
+- A wish from `WISHES` is a leaning like any other, times trust. So it nudges, counts more with someone who trusts the player, and never forces.
+- Trust moves slowly to what `TRUST_SOURCES` add up to: a free hand raises it, and so does a wish that suits the person. One against their nature lowers it. Each new wish costs a little, or the player would change it all the time. A new reason is one entry, and the UI shows it by itself.
+- `explain` turns the reason of a decision into words, and says so when it was the idea of the player.
+- To give wishes to someone else, such as a trader or a CEO: put `mind` on the person, pass `getLeanings(character, mind)` to `decide`, let the options say what they lean to, call `followTrust` once per market day, and use `askFor` in an action.
+- To remove wishes, delete `minds.ts`, `src/data/wishes.ts`, `mind` on `KeyPerson`, the action, `MindView` and the scenario, and pass the character alone.
+- Not built yet: goals in life, friends and rivals (more parts of `getLeanings`), rewards and talks (more `TRUST_SOURCES`), and overruling a decision for trust.
+
+## Who helped whom
+
+- Peter's rule: the player must see what just happened, why, and who caused it. Only real numbers count. Never make up an effect to have something to show.
+- `decide` also works out what the person would have done with only their own skill and the same luck. `picked.help` says what the help did: `found`, `convinced` or `agreed`. It uses no extra random numbers, so it never changes the game.
+- A `Contribution` is one person's part in something that somebody else did. The stage keeps it with what happened, such as `parts` of a trade, and `noteContribution` adds it to `state.influence`, one entry per pair and kind. So it never grows with time.
+- An analyst's part in the money is the same share that `creditResult` gives them.
+- Another way to help is an id in `ContributionKind`, an entry in `CONTRIBUTIONS` in `src/data/contributions.ts`, and a call where it happens. It can be deleted again: saves drop unknown kinds.
+- The line on every tab shows what mattered most in the last `HAPPENING_DAYS`. Another part of the game joins with one entry in `HAPPENING_SOURCES`.
+- To remove it, delete both engine files, the registry, `Contributions.tsx`, `JustHappened.tsx`, the slice and `parts`.
+- Not built yet: people outside `state.staff` (`hydrateInfluence` and `getTeamwork` look names up there), the risk officer's stops, trades that an analyst talked someone out of (they leave no trade behind), and moments in the factory for the line on every tab.
+- In a factory people work all the time instead of making single choices. So `getPersonWork` in `teamWorth.ts` compares the company with and without each person, by the normal rules, and the job card shows what changes. It counts only the traits that the player knows of, or it would give hidden sides away. A new effect is one entry in `WORK_EFFECTS`. Money alone would hide people such as the head of research, whose work pays off later.

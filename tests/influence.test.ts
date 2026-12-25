@@ -49,7 +49,7 @@ test('what help did is what the same person would have done alone, with the same
   expect(seen).toEqual(new Set(['found', 'convinced', 'agreed']))
 })
 
-test('the parts of an analyst add up to what they are credited with', { timeout: 60_000 }, () => {
+test('the parts of an analyst add up to what they are credited with', { tags: 'slow', timeout: 60_000 }, () => {
   const { state, trades } = play(createTeam(5), 700)
   const parts = trades.flatMap((trade) => trade.parts ?? [])
   expect(parts.length).toBeGreaterThan(4)

@@ -59,7 +59,7 @@ describe('the savings list', () => {
     expect(getInvestable(next, next.accounts.firm).cash).toBe(next.accounts.firm.cash)
   })
 
-  it('never lets people who may spend everything touch it', () => {
+  it('never lets people who may spend everything touch it', { tags: 'slow' }, () => {
     const { state, id } = start(20_000_000)
     // Twice the customers that the lines can serve, so there is a good reason to build.
     const company = state.companies[id]

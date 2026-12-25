@@ -15,6 +15,8 @@ const HELP = `Usage: npm run balance -- [scenario ...] [options]
   --journey     Plays only the company, for many hours, with someone who looks in now and
                 then. Name industries instead of scenarios.
   --hours <n>   Hours of a journey. 60 if it is missing.
+  --fingerprint Plays a few fixed games and prints how each one ended. Two versions of the code
+                that play the same way print the same.
   --off <keys>  Switches things off in all games, such as feature:clients,job:floor.
   --list        Show all scenarios.
 
@@ -25,15 +27,17 @@ else await work()
 
 /** Plays one game after the other, for as long as the main thread sends some. */
 async function work() {
-  const { playJourney, runJob } = await import(workerData.bundle)
-  parentPort.on('message', (job) => parentPort.postMessage(job.journey ? playJourney(job.journey) : runJob(job)))
+  const { playJourney, runJob, takeFingerprint } = await import(workerData.bundle)
+  const play = (job) =>
+    job.journey ? playJourney(job.journey) : job.fingerprint ? takeFingerprint(job.fingerprint) : runJob(job)
+  parentPort.on('message', (job) => parentPort.postMessage(play(job)))
 }
 
 async function main() {
   const { values, positionals } = readArguments()
   if (values.help) return console.log(HELP)
   const bundle = await buildBundle()
-  const { CHAPTERS, JOURNEY_IDS, SCENARIOS, SWITCH_KEYS, planJobs, formatReport } = await import(bundle)
+  const { CHAPTERS, FINGERPRINT_IDS, JOURNEY_IDS, SCENARIOS, SWITCH_KEYS, planJobs, formatReport } = await import(bundle)
   if (values.list) {
     for (const { id, question } of SCENARIOS) console.log(`${id.padEnd(10)} ${question}`)
     return
@@ -49,6 +53,11 @@ async function main() {
   if (off) console.log(`Switched off in all games: ${off.join(', ')}\n`)
 
   const pool = createPool(bundle)
+  if (values.fingerprint) {
+    const lines = await pool.run(FINGERPRINT_IDS.map((fingerprint) => ({ fingerprint })))
+    console.log(lines.map(({ line }) => line).sort((a, b) => a.slice(10).localeCompare(b.slice(10))).join('\n'))
+    return pool.close()
+  }
   if (values.journey) {
     console.log(`Where a player should be:\n${CHAPTERS.map(({ hours, company }) => `- after ${hours} hours: ${company}`).join('\n')}\n`)
     const hours = readNumber('hours', values.hours) ?? 60
@@ -76,6 +85,7 @@ function readArguments() {
         years: { type: 'string' },
         hours: { type: 'string' },
         journey: { type: 'boolean' },
+        fingerprint: { type: 'boolean' },
         off: { type: 'string' },
         list: { type: 'boolean' },
         help: { type: 'boolean', short: 'h' },

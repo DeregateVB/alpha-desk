@@ -10,7 +10,7 @@ import { isFeatureOn } from './switches'
  * keeps the money for all of it away from whoever buys on their own.
  *
  * What can be on a list is an entry in `GOAL_KINDS`, and how it is bought is one in
- * `GOAL_ACTIONS` in `actions.ts`. Prices are never saved, because they change every day.
+ * `GOAL_ACTIONS` in `actions/savings.ts`. Prices are never saved, because they change every day.
  */
 
 export const GOAL_KINDS = { ...FIRM_GOALS, ...COMPANY_GOALS } satisfies Record<string, GoalKindDefinition>

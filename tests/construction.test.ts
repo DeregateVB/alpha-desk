@@ -114,7 +114,7 @@ describe('building', () => {
     expect(getLineBuildDays(staffed, branch)).toBeLessThan(branch.line.buildDays)
   })
 
-  it('survives a reload while the work goes on, and then opens', () => {
+  it('survives a reload while the work goes on, and then opens', { tags: 'slow' }, () => {
     const permitted = runDays(unwrap(applyForPermit(found(), 'workshop')), workshop.permitDays)
     const building = unwrap(buildSections(permitted, 1, 1))
     const loaded = parseSave(JSON.stringify(building))
@@ -148,7 +148,7 @@ describe('building in sections', () => {
   const paid = (before: GameState, count: number) =>
     cash(before) - cash(unwrap(buildSections(before, 1, count)))
 
-  it('opens one after the other, and lines fit in at once', { timeout: 120_000 }, () => {
+  it('opens one after the other, and lines fit in at once', { tags: 'slow', timeout: 120_000 }, () => {
     const start = unwrap(buildSections(permitted(), 1, 3))
     const first = runDays(start, hall.sectionDays)
     expect(site(first)).toMatchObject({ status: 'open', area: 1_000 })
@@ -160,7 +160,7 @@ describe('building in sections', () => {
     expect(getBuiltArea(site(runDays(more, 2 * hall.sectionDays)))).toBe(3_000)
   })
 
-  it('waits for the crews, and never builds more than the permit allows', () => {
+  it('waits for the crews, and never builds more than the permit allows', { tags: 'slow' }, () => {
     const start = unwrap(buildSections(permitted(), 1, 2))
     const more = unwrap(buildSections(start, 1, 1))
     const [, second = 0, third = 0] = site(more).sections ?? []
@@ -171,7 +171,7 @@ describe('building in sections', () => {
     expect(buildSections(full, 1, 1).ok).toBe(false)
   })
 
-  it('is cheaper in one large order, and a full site costs the usual price', () => {
+  it('is cheaper in one large order, and a full site costs the usual price', { tags: 'slow' }, () => {
     const state = permitted()
     const price = getBuildingPrice(state, main(state))
     expect(paid(state, 10)).toBeCloseTo(hall.cost * price, 0)
@@ -179,7 +179,7 @@ describe('building in sections', () => {
     expect(paid(state, 5)).toBeGreaterThan(4 * paid(state, 1) * 0.8)
   })
 
-  it('takes half the time with a second crew, for more money', () => {
+  it('takes half the time with a second crew, for more money', { tags: 'slow' }, () => {
     const state = permitted()
     const fast = unwrap(buildSections(state, 1, 2, 2))
     expect(site(fast).sections?.map((tick) => (tick - state.tick) / 20)).toEqual([
@@ -192,14 +192,14 @@ describe('building in sections', () => {
     expect(ways.map(({ crews }) => crews)).toEqual([1, 2])
   })
 
-  it('starts with room for one line, however large it is', () => {
+  it('starts with room for one line, however large it is', { tags: 'slow' }, () => {
     const state = permitted('cars')
     expect(buildSections(state, 1, 1).ok).toBe(false)
     const opened = runDays(unwrap(buildSections(state, 1, 3)), hall.sectionDays)
     expect(getSiteSlots(main(opened).factory, site(opened))).toBe(1)
   })
 
-  it('costs upkeep for the land and for what stands on it', () => {
+  it('costs upkeep for the land and for what stands on it', { tags: 'slow' }, () => {
     const start = unwrap(buildSections(permitted(), 1, 2))
     const upkeep = (state: GameState) => getFactoryCosts(main(state).factory).sites
     const one = upkeep(runDays(start, hall.sectionDays))
@@ -209,7 +209,7 @@ describe('building in sections', () => {
     expect(two).toBeLessThan(hall.upkeepAnnual / 2)
   })
 
-  it('shows what each order costs and brings', () => {
+  it('shows what each order costs and brings', { tags: 'slow' }, () => {
     const offers = getFactoryView(permitted())?.sites[0]?.offers ?? []
     expect(offers.map(({ count }) => count)).toEqual([1, 5, 10])
     for (const { profitAnnual, cost, lines } of offers) {
@@ -219,7 +219,7 @@ describe('building in sections', () => {
     }
   })
 
-  it('leaves sites from older saves as they are', () => {
+  it('leaves sites from older saves as they are', { tags: 'slow' }, () => {
     const start = unwrap(buildSections(permitted(), 1, 10))
     const old = (status: 'open' | 'building') => {
       const { area: _area, sections: _sections, ...rest } = site(start)

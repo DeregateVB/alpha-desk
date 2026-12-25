@@ -1,3 +1,4 @@
+import { COMPANY_JOBS, FACTORY_JOBS, OFFICE_JOBS } from './jobs'
 import { lastsTicks } from './pace'
 import type { SkillLine } from '../types/game'
 import { fork, mastery, step } from './skillTrees'
@@ -11,12 +12,6 @@ import { fork, mastery, step } from './skillTrees'
  * line behind. It is an extra way to spend the same points.
  */
 
-const OFFICE = ['trader', 'analyst', 'riskOfficer', 'officeManager', 'hrManager'] as const
-/** Their steps work in the plants of the player's company. */
-const FACTORY = ['manager', 'leader', 'floor', 'hiring', 'training', 'logistics', 'technology'] as const
-/** Their steps work in a subsidiary. */
-const COMPANY = ['ceo', 'group-operations', 'group-staff', 'group-research'] as const
-
 /** The level at which the line of a person shows: another one for each, between these two. */
 export const LINE_LEVELS = { min: 3, max: 8 } as const
 
@@ -25,7 +20,7 @@ export const SKILL_LINES: readonly SkillLine[] = [
     id: 'line-born-teacher',
     name: 'Born teacher',
     rarity: 'common',
-    roles: OFFICE,
+    roles: OFFICE_JOBS,
     description: 'Explains things so well that nobody forgets them. Best with a student, or in a young team.',
     steps: [
       step(1, {
@@ -71,7 +66,7 @@ export const SKILL_LINES: readonly SkillLine[] = [
     id: 'line-heart',
     name: 'Heart of the team',
     rarity: 'common',
-    roles: OFFICE,
+    roles: OFFICE_JOBS,
     description: 'The one that everybody likes. Best in a large team under pressure.',
     steps: [
       step(1, {
@@ -119,7 +114,7 @@ export const SKILL_LINES: readonly SkillLine[] = [
     id: 'line-second-wind',
     name: 'Second wind',
     rarity: 'common',
-    roles: OFFICE,
+    roles: OFFICE_JOBS,
     description: 'Gets going when others get tired. Best where nobody else can take over.',
     steps: [
       step(1, {
@@ -162,7 +157,7 @@ export const SKILL_LINES: readonly SkillLine[] = [
     id: 'line-late-bloomer',
     name: 'Late bloomer',
     rarity: 'common',
-    roles: OFFICE,
+    roles: OFFICE_JOBS,
     description: 'Starts slowly and ends up far ahead. Best for someone you want to keep for a very long time.',
     steps: [
       step(1, {
@@ -205,7 +200,7 @@ export const SKILL_LINES: readonly SkillLine[] = [
     id: 'line-lucky-star',
     name: 'Lucky star',
     rarity: 'rare',
-    roles: OFFICE,
+    roles: OFFICE_JOBS,
     description: 'Is often in the right place at the right moment. Only worth it from the level on that opens special moments.',
     steps: [
       step(1, {
@@ -249,7 +244,7 @@ export const SKILL_LINES: readonly SkillLine[] = [
     id: 'line-old-friends',
     name: 'Old friends',
     rarity: 'rare',
-    roles: OFFICE,
+    roles: OFFICE_JOBS,
     description: 'Knows people everywhere, and they owe a favour. Best for a firm that trades a lot.',
     steps: [
       step(1, {
@@ -297,7 +292,7 @@ export const SKILL_LINES: readonly SkillLine[] = [
     id: 'line-living-legend',
     name: 'Living legend',
     rarity: 'legendary',
-    roles: OFFICE,
+    roles: OFFICE_JOBS,
     description: 'Books will be written about this person. Good at everything, and never cheap.',
     steps: [
       step(1, {
@@ -343,7 +338,7 @@ export const SKILL_LINES: readonly SkillLine[] = [
     id: 'line-people-person',
     name: 'People person',
     rarity: 'common',
-    roles: FACTORY,
+    roles: FACTORY_JOBS,
     description: 'Workers would do anything for this one. Best where many hands do the work.',
     steps: [
       step(1, {
@@ -391,7 +386,7 @@ export const SKILL_LINES: readonly SkillLine[] = [
     id: 'line-penny-pincher',
     name: 'Penny pincher',
     rarity: 'common',
-    roles: FACTORY,
+    roles: FACTORY_JOBS,
     description: 'Hates waste, wherever it is. Best in a large company with many sites.',
     steps: [
       step(1, {
@@ -439,7 +434,7 @@ export const SKILL_LINES: readonly SkillLine[] = [
     id: 'line-crowd-puller',
     name: 'Crowd puller',
     rarity: 'common',
-    roles: FACTORY,
+    roles: FACTORY_JOBS,
     description: 'Can sell sand in a desert. Best while there are still customers to win.',
     steps: [
       step(1, {
@@ -487,7 +482,7 @@ export const SKILL_LINES: readonly SkillLine[] = [
     id: 'line-tinkerer',
     name: 'Tinkerer',
     rarity: 'rare',
-    roles: FACTORY,
+    roles: FACTORY_JOBS,
     description: 'Builds things in the garage at night. Best where machines and technology decide.',
     steps: [
       step(1, {
@@ -535,7 +530,7 @@ export const SKILL_LINES: readonly SkillLine[] = [
     id: 'line-captain-of-industry',
     name: 'Captain of industry',
     rarity: 'legendary',
-    roles: FACTORY,
+    roles: FACTORY_JOBS,
     description: 'Was born to build things. Good for every company, at any size.',
     steps: [
       step(1, {
@@ -583,7 +578,7 @@ export const SKILL_LINES: readonly SkillLine[] = [
     id: 'line-straight-talker',
     name: 'Straight talker',
     rarity: 'common',
-    roles: COMPANY,
+    roles: COMPANY_JOBS,
     description: 'Says what is wrong before it gets expensive. Best with thin margins.',
     steps: [
       step(1, {
@@ -631,7 +626,7 @@ export const SKILL_LINES: readonly SkillLine[] = [
     id: 'line-empire-builder',
     name: 'Empire builder',
     rarity: 'common',
-    roles: COMPANY,
+    roles: COMPANY_JOBS,
     description: 'Always wants more. Best while customers are waiting.',
     steps: [
       step(1, {
@@ -679,7 +674,7 @@ export const SKILL_LINES: readonly SkillLine[] = [
     id: 'line-loyal-friend',
     name: 'Loyal friend',
     rarity: 'rare',
-    roles: COMPANY,
+    roles: COMPANY_JOBS,
     description: 'Never forgets who gave them the chance. Best in a company that supplies your own.',
     steps: [
       step(1, {

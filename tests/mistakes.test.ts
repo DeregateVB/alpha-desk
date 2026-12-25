@@ -63,7 +63,7 @@ test('each lesson helps with its own matter only, and never without end', () => 
   expect(getTaughtSkill(taught(5), 'tess', 'news', 99)).toBe(99)
 })
 
-test('a beginner learns in a real game, tells it, and it survives a save', () => {
+test('a beginner learns in a real game, tells it, and it survives a save', { tags: 'slow', timeout: 120_000 }, () => {
   let state = withTrader(25)
   const told = () => state.desk.trades.find(({ mistake }) => mistake?.isLearned)
   for (let day = 0; day < 6_000 && !told(); day += 50) state = runDays(state, 50)
@@ -77,7 +77,7 @@ test('a beginner learns in a real game, tells it, and it survives a save', () =>
   expect(loaded?.desk.trades.find(({ mistake }) => mistake?.isLearned)).toEqual(trade)
   const fired = fireStaff(state, 'tess')
   expect(fired.ok && fired.state.mistakes).toEqual({})
-}, 120_000)
+})
 
 test('unknown people and mistakes in a save are dropped', () => {
   const raw = { ...withTrader(20), mistakes: { gone: { news: 2 }, tess: { news: 3, toString: 4, aliens: 1, value: 'x' } } }

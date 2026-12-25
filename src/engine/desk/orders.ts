@@ -1,0 +1,325 @@
+import { DESK_LOG_LENGTH } from '../../data/config'
+import type {
+  AccountId,
+  Contribution,
+  ContributionKind,
+  DeskPosition,
+  DeskTrade,
+  GameState,
+  HelpEffect,
+  StaffMember,
+  TradeThought,
+} from '../../types/game'
+import { getAccount, isClientAccount, setAccount } from '../accounts'
+import { buyAsset, sellLot } from '../actions'
+import { noteContribution } from '../influence'
+import { getContactGain } from '../knowledge'
+import { reviewTrade } from '../mistakes'
+import { getCriticalGain, rollMoment } from '../moments'
+import { getSurprise } from '../moves'
+import { getSelfKnowledge } from '../opinions'
+import { SIGNALS } from '../signals'
+import { noteCall } from '../staffReports'
+import {
+  DELISTED,
+  getSlip,
+  HUNCH,
+  HYPE,
+  LEFTOVER,
+  PAYOUT,
+  priceOf,
+  REASSIGNED,
+  RULE,
+  RUMOUR,
+  SPENT,
+  STOPPED,
+  SWAPPED,
+} from './trader'
+import type { Order, OrderPlan } from './trader'
+
+/** Carries out what somebody decided, and writes down how it went. */
+
+export function getReasonLabel({ reason, actionType }: DeskTrade): string {
+  if (reason === HUNCH) return 'A hunch'
+  if (reason === HYPE) return actionType === 'buy' ? 'Chasing a rise' : 'Panic after a fall'
+  if (reason === RUMOUR) return 'Believed a rumour'
+  if (reason === SPENT) return 'Little left to gain'
+  if (reason === REASSIGNED) return 'No longer covers it'
+  if (reason === DELISTED) return 'Left the stock market'
+  if (reason === PAYOUT) return 'Investors want their money'
+  if (reason === STOPPED) return 'Stopped by the risk officer'
+  if (reason === LEFTOVER) return 'Nobody looked after it'
+  if (reason === SWAPPED) return 'Found something better'
+  if (reason === RULE) return 'A rule of the house'
+  const signal = SIGNALS.find(({ id }) => id === reason)
+  return (actionType === 'buy' ? signal?.buyReason : signal?.sellReason) ?? ''
+}
+
+export const getOrderAmount = (state: GameState, order: Order): number =>
+  order.kind === 'buy'
+    ? order.shares * priceOf(state, order.def.id)
+    : order.position.shares * priceOf(state, order.position.assetId)
+
+/** `help` is what an analyst did to this choice. */
+export function placeOrder(
+  state: GameState,
+  trader: StaffMember,
+  { order, reason }: OrderPlan,
+  help: HelpEffect | null = null,
+  thought?: TradeThought,
+): GameState {
+  const research = order.research && help ? { ...order.research, effect: help } : null
+  return order.kind === 'buy'
+    ? openPosition(state, trader, { ...order, research }, reason, thought)
+    : closePosition(state, trader, order.position, reason, research, thought)
+}
+
+/** What an analyst did for a trade. Nobody if they have left. */
+function getParts(
+  state: GameState,
+  kind: ContributionKind,
+  research: DeskPosition['research'],
+  money: number | null,
+): Contribution[] {
+  const analyst = state.staff.find(({ id }) => id === research?.analystId)
+  if (!analyst || !research) return []
+  const { id: personId, name: personName } = analyst
+  return [{ kind, personId, personName, effect: research.effect ?? null, money }]
+}
+
+/** Takes what a clumsy order costs. Traders do not see it coming, only a risk officer does. */
+function paySlip(
+  state: GameState,
+  trader: StaffMember,
+  accountId: AccountId,
+  amount: number,
+): GameState {
+  const account = getAccount(state, accountId)
+  if (!account) return state
+  const slip = Math.min(Math.max(0, account.cash), getSlip(trader, amount))
+  return slip > 0 ? setAccount(state, { ...account, cash: account.cash - slip }) : state
+}
+
+/** Now and then an experienced trader sells a winner at just the right moment. */
+function tryCriticalTrade(
+  state: GameState,
+  traderId: string,
+  accountId: AccountId,
+  amount: number,
+  isWinner: boolean,
+): { state: GameState; critical: number } {
+  if (!isWinner) return { state, critical: 0 }
+  const { state: next, happens } = rollMoment(state, traderId, 'criticalTrade')
+  const account = getAccount(next, accountId)
+  if (!happens || !account) return { state: next, critical: 0 }
+  const critical = getCriticalGain(amount)
+  return { state: setAccount(next, { ...account, cash: account.cash + critical }), critical }
+}
+
+/** A contact in the industry took less for the shares that were just bought. */
+function payBack(state: GameState, accountId: AccountId, assetId: string, amount: number): GameState {
+  const account = getAccount(state, accountId)
+  const holding = account?.holdings[assetId]
+  if (!account || !holding) return state
+  const costBasis = Math.max(0, holding.costBasis - amount)
+  return setAccount(state, {
+    ...account,
+    cash: account.cash + amount,
+    holdings: { ...account.holdings, [assetId]: { ...holding, costBasis } },
+  })
+}
+
+function openPosition(
+  state: GameState,
+  trader: StaffMember,
+  { def, shares, research }: Extract<Order, { kind: 'buy' }>,
+  reason: string,
+  thought?: TradeThought,
+): GameState {
+  const { accountId } = trader
+  const result = buyAsset(state, def.id, shares, accountId)
+  if (!result.ok) return state
+  const amount = shares * priceOf(state, def.id)
+  const paid = paySlip(result.state, trader, accountId, amount)
+  const contact = getContactGain(state, trader, def, amount)
+  const bought = contact > 0 ? payBack(paid, accountId, def.id, contact) : paid
+  const before = getAccount(state, accountId)?.cash ?? 0
+  const total = before - (getAccount(bought, accountId)?.cash ?? 0)
+  const position: DeskPosition = {
+    traderId: trader.id,
+    accountId,
+    assetId: def.id,
+    shares,
+    costBasis: total,
+    // Without what a contact took off, which is a result and no saved cost.
+    costs: total + contact - amount,
+    openedTick: state.tick,
+    research,
+    ...(thought && { thought }),
+  }
+  const next = {
+    ...bought,
+    desk: { ...bought.desk, positions: [...bought.desk.positions, position] },
+  }
+  return logTrade(next, trader, { assetId: def.id, actionType: 'buy', shares, total, reason, profit: null, parts: getParts(state, 'pick', research, null), ...(contact > 0 && { contact }), ...(thought && { thought }) })
+}
+
+export function closePosition(
+  state: GameState,
+  trader: StaffMember,
+  position: DeskPosition,
+  reason: string,
+  /** Who helped to see that it was time to sell. */
+  timing: DeskPosition['research'] = null,
+  thought?: TradeThought,
+): GameState {
+  // Not that of the trader, who may be on loan to a client.
+  const { accountId, assetId, shares, costBasis } = position
+  const result = sellLot(state, assetId, shares, costBasis, accountId)
+  if (!result.ok) return state
+  const amount = shares * priceOf(state, assetId)
+  const { state: sold, critical } = tryCriticalTrade(
+    paySlip(result.state, trader, accountId, amount),
+    trader.id,
+    accountId,
+    amount,
+    reason !== LEFTOVER && amount > costBasis,
+  )
+  const before = getAccount(state, accountId)?.cash ?? 0
+  const total = (getAccount(sold, accountId)?.cash ?? 0) - before
+  // Without the critical part, which is a result and no saved cost.
+  const costs = position.costs + amount - (total - critical)
+  // Shares that nobody looked after are no merit of whoever sells them.
+  const gross = total - costBasis + costs
+  const parts = [
+    ...(reason === LEFTOVER ? [] : getResultParts(state, position, gross)),
+    ...getParts(state, 'timing', timing, null),
+  ]
+  const credited = reason === LEFTOVER ? sold : creditResult(sold, position, gross, costs)
+  const next = noteParts(credited, position.traderId, parts)
+  const closed = { ...next, desk: { ...next.desk, positions: next.desk.positions.filter((p) => p !== position) } }
+  const { state: reviewed, mistake } = reviewTrade(closed, position, total - costBasis, getSelfKnowledge(trader))
+  return logTrade(
+    reviewed,
+    trader,
+    { assetId, actionType: 'sell', shares, total, reason, profit: total - costBasis, parts, ...(critical > 0 && { critical }), ...(thought && { thought }), ...(mistake && { mistake }), ...getEnding(state, position, gross, costs) },
+  )
+}
+
+/** What is worth knowing about a whole trade once it is over. */
+function getEnding(state: GameState, { assetId, thought, openedTick }: DeskPosition, gross: number, costs: number) {
+  const cause = getSurprise(state, assetId, Math.sign(gross))
+  return { costs, ...(cause && { cause }), ...(thought && { opened: { ...thought, tick: openedTick } }) }
+}
+
+/** Closes a trade, or a part of it, because of a rule. The trader carries it out. */
+export function closeByRule(state: GameState, position: DeskPosition, shares: number): GameState {
+  const trader = state.staff.find(({ id }) => id === position.traderId)
+  if (!trader || !state.desk.positions.includes(position)) return state
+  const share = Math.min(1, shares / position.shares)
+  if (share >= 1) return closePosition(state, trader, position, RULE)
+  const take = (part: number): DeskPosition => ({
+    ...position,
+    shares: position.shares * part,
+    costBasis: position.costBasis * part,
+    costs: position.costs * part,
+  })
+  const [sold, kept] = [take(share), take(1 - share)]
+  const positions = state.desk.positions.flatMap((p) => (p === position ? [sold, kept] : p))
+  const split = { ...state, desk: { ...state.desk, positions } }
+  const next = closePosition(split, trader, sold, RULE)
+  // Without a sale the trade stays in one piece.
+  return next === split ? state : next
+}
+
+/**
+ * Closes every position in a stock that leaves the market. Only the desk's side of
+ * it: the account settles the shares themselves, whoever looked after them.
+ */
+export function settlePositions(
+  state: GameState,
+  assetId: string,
+  getPayout: (accountId: AccountId) => number,
+): GameState {
+  let next = state
+  for (const position of state.desk.positions) {
+    if (position.assetId !== assetId) continue
+    const { traderId, accountId, shares, costBasis, costs } = position
+    next = { ...next, desk: { ...next.desk, positions: next.desk.positions.filter((p) => p !== position) } }
+    const total = shares * getPayout(accountId)
+    const gross = total - costBasis + costs
+    const parts = getResultParts(state, position, gross)
+    next = noteParts(creditResult(next, position, gross, costs), traderId, parts)
+    const trader = state.staff.find(({ id }) => id === traderId)
+    if (!trader) continue
+    const { state: reviewed, mistake } = reviewTrade(next, position, total - costBasis, getSelfKnowledge(trader))
+    next = logTrade(reviewed, trader, {
+      assetId,
+      actionType: 'sell',
+      shares,
+      total,
+      reason: DELISTED,
+      profit: total - costBasis,
+      parts,
+      ...(mistake && { mistake }),
+      ...getEnding(state, position, gross, costs),
+    })
+  }
+  return next
+}
+
+/** The analyst's part in a closed trade. */
+const getResultParts = (state: GameState, { research }: DeskPosition, gross: number): Contribution[] =>
+  getParts(state, 'pick', research, gross * (research?.share ?? 0))
+
+const noteParts = (state: GameState, traderId: string, parts: readonly Contribution[]): GameState =>
+  parts.reduce((next, part) => noteContribution(next, traderId, part), state)
+
+/**
+ * Splits a closed trade between the trader and the analyst who helped. With a client's
+ * money only the trade itself counts, because its result is not the firm's.
+ */
+function creditResult(
+  state: GameState,
+  { traderId, accountId, assetId, research }: DeskPosition,
+  gross: number,
+  costs: number,
+): GameState {
+  const firmShare = isClientAccount(accountId) ? 0 : 1
+  // An analyst who has left leaves the whole result to the trader.
+  const analystId = state.staff.find((m) => m.id === research?.analystId)?.id
+  const helped = analystId ? gross * (research?.share ?? 0) : 0
+  const noted = firmShare === 0 ? state : noteCall(state, traderId, assetId, gross - helped - costs)
+  return {
+    ...(analystId ? noteCall(noted, analystId, assetId, helped) : noted),
+    staff: state.staff.map((member) => {
+      const { id, record } = member
+      if (id === analystId) {
+        return { ...member, record: { ...record, grossAlpha: record.grossAlpha + helped } }
+      }
+      if (id !== traderId) return member
+      return {
+        ...member,
+        record: {
+          ...record,
+          grossAlpha: record.grossAlpha + firmShare * (gross - helped),
+          tradingCosts: record.tradingCosts + firmShare * costs,
+          closedTrades: record.closedTrades + 1,
+          goodTrades: record.goodTrades + (gross > costs ? 1 : 0),
+        },
+      }
+    }),
+  }
+}
+
+function logTrade(
+  state: GameState,
+  trader: StaffMember,
+  trade: Omit<DeskTrade, 'tick' | 'traderId' | 'traderName'>,
+): GameState {
+  const entry = { tick: state.tick, traderId: trader.id, traderName: trader.name, ...trade }
+  return {
+    ...state,
+    desk: { ...state.desk, trades: [entry, ...state.desk.trades].slice(0, DESK_LOG_LENGTH) },
+  }
+}

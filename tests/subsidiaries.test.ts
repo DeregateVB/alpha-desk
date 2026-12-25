@@ -295,7 +295,7 @@ test('money in an ETF counts for each of its stocks', () => {
 
 const cashAfter = (state: GameState) => getAccount(state, getMain(state).id)?.cash ?? 0
 
-test('extra money is paid by the owner, and a good CEO makes more of it', () => {
+test('extra money is paid by the owner, and a good CEO makes more of it', { tags: 'slow' }, () => {
   const plain = own(1e9, 90)
   // Nobody learns much more about a product that is far ahead already.
   const after = (skill: number) => {

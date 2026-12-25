@@ -99,7 +99,7 @@ describe('looking around', () => {
     expect(search(world, { ...createAnalyst(99), accountId: 'fund' })).toBeUndefined()
   })
 
-  test('takes its time, waits for an answer, and never changes the market', () => {
+  test('takes its time, waits for an answer, and never changes the market', { tags: 'slow' }, () => {
     const staffed = { ...world, staff: [createAnalyst(90)] }
     const later = runDays(staffed, Math.round(SCOUT_INTERVAL_DAYS * 1.3))
     expect(runDays(staffed, 60).scouting.finds).toHaveLength(0)

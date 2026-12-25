@@ -1,0 +1,147 @@
+# Files
+
+What each file is for. Search it instead of reading it: `grep -i "scout" docs/files.md`.
+
+| Path | Purpose |
+|---|---|
+| `src/types/` | Types only, one file per part of the game. `game.ts` passes all of them on, so import from there |
+| `src/data/` | Registries and tuning constants |
+| `src/data/jobs.ts` | Groups of jobs, such as everybody in the office, for perks, items and skill lines |
+| `src/data/pace.ts` | How long things take in the whole game. See "Pace" |
+| `src/data/money.ts` | What goals cost in the whole game. See "Prices of goals" |
+| `src/engine/tick.ts` | Runs the stages in order |
+| `src/engine/market.ts`, `dividends.ts`, `staff.ts`, `upkeep.ts` | Working stages |
+| `src/engine/realTime.ts` | Turns market time into the real time that the player sees |
+| `src/engine/desk/` | What a trader knows (`trader.ts`), could do (`options.ts`), and how it is carried out (`orders.ts`) |
+| `src/engine/desk.ts` | Trades that traders make on their own, called by `processStaff` |
+| `src/engine/looks.ts` | How long a trader studies something before they decide |
+| `src/engine/tradeStory.ts` | Why a trade was made, told from what was noted at that moment |
+| `src/engine/moves.ts` | What moved a price lately, funds included |
+| `src/engine/handledMoney.ts` | How much money a trader handles well, for the firm and for others |
+| `src/engine/watchlist.ts` | Which assets a trader follows closely enough to buy |
+| `src/engine/focus.ts` | What traders and analysts work on, which they choose themselves |
+| `src/engine/knowledge.ts` | How well people know the industries they work in, and what that brings |
+| `src/engine/signals.ts` | What there is to know about an asset before trading it |
+| `src/engine/positions.ts` | Which shares a trader looks after, and which are the player's |
+| `src/engine/riskOffice.ts` | The risk officer: which trades to close, and what may not be bought again for a while |
+| `src/engine/housekeeping.ts` | How clean the office is, and how many cleaners the office manager hires |
+| `src/engine/seating.ts`, `seatingStage.ts` | Who sits together and what it brings, and how the office manager decides it |
+| `src/engine/staffTasks.ts` | Which type of employee does what |
+| `src/engine/staffMember.ts` | Facts about one person, shared by stages, actions and UI |
+| `src/engine/office.ts` | Facts about the office and gear: seats, slots, levels, resale |
+| `src/engine/accounts.ts` | Separate pots of money |
+| `src/engine/reserve.ts` | Cash that traders and rules leave alone |
+| `src/engine/savings.ts`, `savingsStage.ts`, `savingsView.ts` | What the player saves for, buying it, and derived values |
+| `src/engine/goalKinds.ts`, `companyGoals.ts`, `firmGoals.ts` | What each world can save for |
+| `src/engine/companySpenders.ts`, `firmSpenders.ts` | Who may spend the money of each world without asking |
+| `src/engine/worth.ts` | What an account has, stakes included |
+| `src/engine/scouting.ts`, `scoutingView.ts` | Hidden gems: how analysts find unknown companies, and derived values |
+| `src/engine/stakes.ts` | Parts of companies without a stock |
+| `src/engine/fund.ts`, `fundStage.ts` | The player's hedge fund: units, fees and what investors think, and what happens each day |
+| `src/engine/fundView.ts` | Derived values for the hedge fund |
+| `src/engine/firmPath.ts` | The stages of the trading firm, its goals, milestones and reputation |
+| `src/engine/clients.ts`, `clientStage.ts`, `clientsView.ts` | Clients who give one trader money for a while: who comes, what they want and pay, what happens each day, and derived values |
+| `src/engine/jobProgress.ts` | How a trader does with the money of a client, and why. A new reason is one entry in `NOTES` |
+| `src/engine/rescue.ts` | The one-time loan for a broke firm |
+| `src/engine/company.ts` | The one model of every company: results and fair value |
+| `src/engine/growth.ts` | Why companies grow and shrink: demand, rivals, leaders and strain |
+| `src/engine/founding.ts` | Companies that the game founds, and when they go public |
+| `src/engine/investors.ts` | Reports, public figures and what investors expect |
+| `src/engine/companyEffects.ts` | Combines everything that makes a company run better or worse |
+| `src/engine/startup.ts`, `startupStage.ts`, `startupView.ts`, `helpers.ts` | The garage and the workshop, before the player's company has a factory: what it can make, what happens each day, derived values, and who offers to help |
+| `src/engine/road.ts`, `firmRoad.ts`, `companyRoad.ts` | The next goal for beginners, and the steps of each world |
+| `src/engine/startHelp.ts` | What the bank pays when a factory cannot start for lack of cash |
+| `src/engine/handledLines.ts` | How many lines a plant runs well, by who leads it and who guides them |
+| `src/engine/linePrice.ts` | What the next lines of a site cost, by how full its region is |
+| `src/engine/factory.ts`, `factoryStage.ts` | Sites, lines, managers and loans, and what happens to them each day |
+| `src/engine/bigOrders.ts` | Big orders of single customers, and extra shifts to finish them in time |
+| `src/engine/talents.ts` | Workers who turn out to be made for a job in the team |
+| `src/engine/plants.ts`, `plantView.ts` | Plants and their teams: who does which duty where, how plants add up, and derived values |
+| `src/engine/regions.ts`, `regionStage.ts`, `regionView.ts` | Regions and their leaders, what a leader does alone, and derived values |
+| `src/engine/candidates.ts` | Who can be hired for the jobs in a factory and as CEO, made up anew in each game |
+| `src/engine/keyPeople.ts` | The people who run a factory: how they learn, and what their skill trees do for it |
+| `src/engine/conditions.ts` | What it is like to work in a factory: mood, dirt, cleaners and what site upgrades do |
+| `src/engine/construction.ts` | What building a site costs, and how long it takes |
+| `src/engine/freight.ts` | How a factory ships its goods: own trucks, contracts and what they cost |
+| `src/engine/logisticsFirm.ts`, `newSubsidiary.ts` | Turning own trucks into a logistics firm, and how the player's company builds a subsidiary |
+| `src/engine/factoryView.ts` | Derived values for the player's own company |
+| `src/engine/subsidiaries.ts`, `subsidiaryView.ts` | Takeovers, what subsidiaries bring their owner, and derived values |
+| `src/engine/materials.ts`, `materialsView.ts` | Raw materials: contracts with suppliers, permits and own mines, and derived values |
+| `src/engine/exposure.ts` | How much money an account has in each company, ETFs included |
+| `src/engine/management.ts` | The CEO and the team of a subsidiary: what they do, and whom the CEO picks |
+| `src/engine/groupVisits.ts`, `groupVisitStage.ts` | Heads of subsidiaries who help another company of the group for a while |
+| `src/engine/extraMoney.ts` | What the CEO of a subsidiary does with extra money from its owner |
+| `src/engine/departments.ts`, `departmentStage.ts`, `workforce.ts` | Officers who use a budget, when they decide, and workers as numbers |
+| `src/engine/listings.ts`, `stockMarket.ts` | What can be traded now, and how companies join and leave |
+| `src/engine/fundMembers.ts` | What the funds hold: who fits their rule by now |
+| `src/engine/supply.ts` | How many shares are left to buy, and what scarcity does to the price |
+| `src/engine/quality.ts`, `ownership.ts` | Facts about quality levels, and who owns a company |
+| `src/engine/qualityMarket.ts` | What every line makes, and which levels buyers want |
+| `src/engine/research.ts` | What a level of technology costs, and how much companies spend on it |
+| `src/engine/brand.ts`, `brandStage.ts`, `brandView.ts` | Brands and reputations: what they bring, what makes them rise and fall, and derived values |
+| `src/engine/products.ts` | A company with several products: sales, customers and margin of each |
+| `src/engine/productMarkets.ts`, `productsView.ts` | Goods with buyers and rivals of their own, and derived values for the player's products |
+| `src/engine/goods.ts`, `goodsMarket.ts` | Goods, their recipes and prices |
+| `src/engine/forces.ts` | Combines everything that pushes a stock |
+| `src/engine/events.ts`, `journal.ts` | Things that happen, and the record of notable moments |
+| `src/engine/eventChoices.ts`, `eventChoiceStage.ts`, `eventChoiceView.ts` | Decisions of the player during events: what they do, who gets asked and what an answer costs, and derived values |
+| `src/engine/news.ts` | What the player sees of events |
+| `src/engine/overview.ts`, `needs.ts` | The overview of each world: its cards, and what waits for a decision of the player |
+| `src/engine/briefing.ts`, `briefingView.ts` | The report for a player who comes back: when it opens and what it compares with, and what it says |
+| `src/engine/afk.ts` | AFK mode: what goes on while the player is away, and what it brings |
+| `src/engine/devMode.ts` | Dev mode, and the speeds that the player can pick |
+| `src/engine/tabNotes.ts` | The number next to the name of a tab or subtab: what waits there for the player |
+| `src/engine/worlds.ts` | Which worlds and tabs there are, and which tab belongs where |
+| `src/engine/switches.ts`, `switchList.ts` | Turns features and single entries off, and the names of all that can be |
+| `src/engine/tips.ts` | Analysts who follow the news: early tips, opinions and rumours |
+| `src/engine/companyPage.ts` | What the player can look up about a company |
+| `src/engine/influence.ts`, `happenings.ts` | Who had a part in what somebody else did, and the line about what just happened |
+| `src/engine/teamWorth.ts` | What the people of a factory are worth to it, for leaders who hire and for the player |
+| `src/engine/rng.ts` | Seeded random numbers |
+| `src/engine/decision.ts` | How skill turns options into a choice |
+| `src/engine/thinking.ts`, `opinions.ts` | How a person thinks something through, for any job, and what a trader makes of an asset |
+| `src/engine/mistakes.ts` | What traders got wrong in a trade, whether they see it, and what that teaches them |
+| `src/engine/chains.ts` | What follows for a stock from prices of goods that are still on their way |
+| `src/engine/curve.ts` | Reads a skill curve |
+| `src/engine/minds.ts` | People with minds of their own: what the player asks them for, and how far they trust the player |
+| `src/engine/person.ts` | Bonuses of one person |
+| `src/engine/stats.ts` | What a person can really do, and where each part of a number comes from |
+| `src/engine/proof.ts` | What the skills, items and perks of a trader changed in real decisions |
+| `src/engine/staffReports.ts`, `staffReportView.ts` | What each person of the firm brought and cost, and whether they are worth it |
+| `src/engine/companyStats.ts` | The same for the people of the player's company |
+| `src/engine/traits.ts` | What people are born with: how it is drawn, what it costs and what the player may see |
+| `src/engine/insight.ts` | How well the player knows each person, and who finds out more |
+| `src/engine/potential.ts` | How far a person can grow, and what others may guess of it |
+| `src/engine/applicants.ts` | Who looks for a job in the office from the start, made up anew in each game |
+| `src/engine/recruits.ts` | Who can be hired now, and the recruits who come and go |
+| `src/engine/candidateFilter.ts` | Which people who look for a job the player wants to see, and in which order |
+| `src/engine/abilities.ts` | What a perk lets a person do that others cannot |
+| `src/engine/items.ts` | Personal items: what is counted for each person, and which items they have and use |
+| `src/engine/experience.ts`, `moments.ts` | What a level needs and brings, teaching, and rare special moments at work |
+| `src/engine/courses.ts` | Courses that the firm pays for, and what they teach |
+| `src/engine/skillTree.ts` | Skill points, learning, resets and plans |
+| `src/engine/skillLines.ts` | The branch that a person only finds in themselves at work |
+| `src/engine/macro.ts` | Market regimes and the forecast of the next shift |
+| `src/engine/automation.ts` | The rule engine: cadence, triggers, sizing, orders, log |
+| `src/engine/automationRule.ts` | Checks and facts of one rule, shared by actions, saves and UI |
+| `src/engine/modifiers.ts` | Combines all bonuses |
+| `src/engine/stacking.ts` | How bonuses of one kind stack, for every pipeline |
+| `src/engine/actions/` | What the player can do, one file per part. `shared.ts` holds what several need |
+| `src/engine/actions.ts`, `trading.ts` | Passes all actions on, so import from there, and trade pricing |
+| `src/engine/state.ts`, `save.ts` | New game, and loading and storing one |
+| `src/engine/save/` | How each part of a save is read and checked, one file per part. `migrations.ts` holds the steps from older versions |
+| `src/engine/saveStorage.ts` | Where saves are kept: in the browser, or as files of the desktop app |
+| `src/engine/saveText.ts` | A save as packed text to copy or download. `PACKED` names the format, so that another one can follow |
+| `src/engine/store.ts` | Live state, game loop, autosave, snapshots |
+| `src/engine/clock.ts`, `clock.worker.ts` | Keeps the loop going in a hidden page |
+| `src/engine/views/` | Derived values for the UI, one file per part |
+| `src/engine/selectors.ts` | Passes all of them on, so import from there |
+| `tests/` | Vitest. `content.test.ts` checks every registry |
+| `balance/` | Balance tool for developers. Never part of the game |
+| `map/` | Everything in the game and every wish, with fixed numbers. Never part of the game. See "Map of the game" |
+| `desktop/` | The Windows app around the web build. Never part of the game |
+| `src/changelog/` | What changed for the player, one file per change. See "Changelog" |
+| `src/help/` | What the hints and the wiki say. One file per group, and `index.ts` is the list |
+| `src/components/` | UI. `Sprite.tsx` is the only way to show a game image |
+| `balance/fingerprint.ts` | The fixed games behind `npm run fingerprint` |
+| `tests/scenarios.ts`, `sequencer.ts` | Runs each balance scenario once, and which test files start first |

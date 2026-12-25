@@ -1,0 +1,98 @@
+import { RULE_TEMPLATES_BY_ID } from '../../data/automation'
+import { MAX_AUTOMATION_RULES } from '../../data/config'
+import type { AutomationRule, GameState, RuleSettings } from '../../types/game'
+import { FIRM_ID } from '../accounts'
+import { getSettingsError, renumber } from '../automationRule'
+import { getMarket } from '../listings'
+import { isFeatureOn } from '../switches'
+import type { ActionResult } from './shared'
+import { fail, OFF, ok } from './shared'
+
+/** Rules of the house. */
+
+/** Adds a ready-made rule at the bottom of the stack, switched off. */
+export function addAutomationRule(state: GameState, templateId: string): ActionResult {
+  if (!isFeatureOn('automation')) return fail(OFF)
+  const template = RULE_TEMPLATES_BY_ID.get(templateId)
+  if (!template) return fail('Unknown rule template.')
+  const { rules, log } = state.automation
+  if (rules.length >= MAX_AUTOMATION_RULES) {
+    return fail(`You can have up to ${MAX_AUTOMATION_RULES} rules. Delete one first.`)
+  }
+  // Past every id in use, and past those of deleted rules still in the log.
+  const numbers = [...rules.map((r) => r.id), ...log.map((entry) => entry.ruleId)]
+    .map((id) => Number(id.replace('rule-', '')))
+    .filter(Number.isInteger)
+  const rule: AutomationRule = {
+    ...template.settings,
+    id: `rule-${Math.max(0, ...numbers) + 1}`,
+    accountId: FIRM_ID,
+    enabled: false,
+    priority: rules.length + 1,
+    lastTriggeredTick: null,
+    lastRegimeTick: null,
+    runs: 0,
+  }
+  return setRules(state, [...rules, rule])
+}
+
+export function toggleAutomationRule(state: GameState, ruleId: string): ActionResult {
+  return changeRule(state, ruleId, (rule) => ({ ...rule, enabled: !rule.enabled }))
+}
+
+/** Swaps a rule with the one above or below it. */
+export function reorderAutomationRule(
+  state: GameState,
+  ruleId: string,
+  direction: 'up' | 'down',
+): ActionResult {
+  const rules = [...state.automation.rules]
+  const from = rules.findIndex((rule) => rule.id === ruleId)
+  const to = direction === 'up' ? from - 1 : from + 1
+  const [moved, other] = [rules[from], rules[to]]
+  if (!moved) return fail('Unknown rule.')
+  if (!other) return fail(`This rule is already at the ${direction === 'up' ? 'top' : 'bottom'}.`)
+  rules[from] = other
+  rules[to] = moved
+  return setRules(state, rules)
+}
+
+export function updateAutomationRuleThreshold(
+  state: GameState,
+  ruleId: string,
+  threshold: number,
+): ActionResult {
+  return updateAutomationRule(state, ruleId, { threshold })
+}
+
+/** Changes any settings except the trigger, which decides what the others mean. */
+export function updateAutomationRule(
+  state: GameState,
+  ruleId: string,
+  changes: Partial<Omit<RuleSettings, 'triggerType'>>,
+): ActionResult {
+  const rule = state.automation.rules.find((r) => r.id === ruleId)
+  if (!rule) return fail('Unknown rule.')
+  const changed = { ...rule, ...changes }
+  const error = getSettingsError(changed, getMarket(state))
+  return error ? fail(error) : changeRule(state, ruleId, () => changed)
+}
+
+export function deleteAutomationRule(state: GameState, ruleId: string): ActionResult {
+  const rules = state.automation.rules.filter((rule) => rule.id !== ruleId)
+  if (rules.length === state.automation.rules.length) return fail('Unknown rule.')
+  return setRules(state, rules)
+}
+
+function changeRule(
+  state: GameState,
+  ruleId: string,
+  change: (rule: AutomationRule) => AutomationRule,
+): ActionResult {
+  const { rules } = state.automation
+  if (!rules.some((rule) => rule.id === ruleId)) return fail('Unknown rule.')
+  return setRules(state, rules.map((rule) => (rule.id === ruleId ? change(rule) : rule)))
+}
+
+const setRules = (state: GameState, rules: readonly AutomationRule[]): ActionResult =>
+  ok({ ...state, automation: { ...state.automation, rules: renumber(rules) } })

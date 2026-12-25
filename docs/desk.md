@@ -1,0 +1,102 @@
+# The trading desk
+
+Traders and those who help them, the office and the rules of the house.
+
+## Trading desk
+
+- Peter's rule: the player never buys or sells. People do, and automation rules for now. The buttons in the market tab appear only in dev mode, and `buyAsset` and `sellAsset` stay, because people, rules and the balance tool use them.
+- A new game starts without anybody. `FirstHire` offers people like the `INTERNS` until someone works for the firm. They cost nothing and wait forever, so no firm gets stuck. Recruits never have an archetype with `isFirstJob`.
+- `findLeftovers` lets traders of the firm sell shares that nobody looks after, such as those from an older save. An active rule keeps what it trades.
+- The `interns` scenario checks that a firm can grow from each of them.
+- `runDesk` lets a trader pick the one thing that looks best, study it (`DeskLook` in `looks.ts`), and only then decide with fresh numbers whether they really do it. Traders buy with the account's cash.
+- Peter's rule: about a trade a minute, held for minutes. A look takes `LOOK_DAYS`, by `LOOK_PATIENCE`, and less while much of the budget is idle, so that a new firm gets going. The card says what they think about.
+- What cannot wait goes past the look: news marked `isSudden` in `SIGNALS` that moves more than `SUDDEN_MOVE`, investors who leave, the risk officer and rules of the house.
+- `startLook` is the only place that knows how long someone takes. `lookMult` makes a type or a perk faster or more patient.
+- `nature` of an archetype is a perk that everyone of this type has (`getPerks`), so a new type is only data: modifiers, an ability and leanings. A type needs something that no other can do and a clear weakness, otherwise make it a trait. The day trader is the only fast one, by `lookMult`, `onTheWire` (small news at once) and a leaning against holding.
+- Whatever makes someone hold on or let go is a leaning on the options of `findSales`: `hold` for every trade, and `comeback` for one that has lost money, up to `COMEBACK_LOSS`. Perks bring them with `leanings`, `getNature` adds them up, and the story of a trade says when they decided it.
+- The `trader-types` scenario checks that a day trader is another way and not a better one. `trader-nature` does it for the perks.
+- These go together, because a trader who trades less has fewer chances: `MEAN_REVERSION_PER_YEAR` and `DESK_HORIZON_DAYS` (how long a chance lasts, which must be several looks), `EVENT_REACH_MOVE`, `POSITION_SHARE`, `ORDER_SLIP`, and `bookLimit`, which replaces speed with larger sums.
+- Signals say what is true, `opinions.ts` what the trader makes of it, `ORDER_SOURCES` lists what a trader could do, `decide` picks, and `placeOrder` carries it out with `buyAsset` and `sellLot`.
+- A trader only buys what is on their watchlist (`getWatchlist`, by `WATCHLIST_SIZE`). An industry fits, the whole market does not. Without it, every new stock would make strong traders richer. It changes bit by bit, and nothing about it is saved. More of it for a perk would be a key in `PersonModifiers`.
+- Peter's rule: the player can see and understand why a trader made a trade, also a bad one. `getThought` notes a `TradeThought` at the moment of the decision: every signal, what was really likely, what the person believed and what they fell for. A position keeps it, and the sale takes it along as `opened`. `tradeStory.ts` only puts it into words, so nothing is made up afterwards.
+- An open trade never tells what nobody can know: numbers of signals, false stories, what the trader overlooks and how far off they are. An `isSecret` signal is only told as what the trader believes, or nobody would understand a good one. All of it shows once the trade is over. Whatever nobody decided, such as a house rule, has no thought.
+- Not built yet: trades that somebody stayed out of, and what a perk did for a choice (the same luck without the perk, next to `picked.help` in `decide`).
+- Signals are forces seen from the other side. A force moves the price, and a signal says how far it still has to go. Traders ignore a force that has no signal.
+- `state.desk.positions` only says who looks after which shares. The shares are normal holdings, so dividends and net worth need not know. When a trader leaves, they become the player's.
+- A budget is any share of the free cash plus the trader's own positions. So traders share what is there, and none of them can use up the last dollar.
+- Within it, a trader stops at the money they handle well (`getHandledMoney`): `bookLimit` of the job, `BOOK_BY_SKILL`, `BOOK_PER_LEVEL` and `bookLimitMult`. This keeps one good trader from making a new firm rich, and a weak one from ruining it. Levels count little on purpose, because the first ones come within minutes.
+- With `mandate.stretch` they invest the whole budget, and `strain` lowers all their skills by how much it is too much. It is never free money. The `money-handled` scenario checks all of this, and `rich-firm` what a million needs: experience, because six new traders leave about nine tenths of it idle.
+- A clumsy order costs extra, by `execution` (`ORDER_SLIP`, paid in `paySlip`). Luck cannot hide it, so it is what makes low levels felt. To remove it, delete both.
+- `TRADER_STYLES` puts the skill curves into words for the trader card. Keep them true when a curve changes.
+- The skill curves and `DESK_...` constants were tuned together. `tests/desk.test.ts` checks that more skill makes clearly more money.
+
+## Focus
+
+- Peter's rule: people choose themselves whether they work on one stock, an industry or the whole market, and better people choose better. The player only says what they would like (`suggestFocus`), which is the leaning `asked`.
+- `chooseFocus` lets each person look at it again after about `FOCUS_DAYS`. `JUDGES` says for each role what an assignment is worth. A role without an entry has no focus.
+- `getIdeas` says what comes to mind: the market, every industry, and single stocks that their desk holds already or that the player asked for. With all stocks in the list, one of them always looked great by mistake, and a larger market made everyone choose worse.
+- For a trader an assignment is worth a part of today's best chances (`FOCUS_TODAY`), because they pass, new ones that a wide field brings (`FOCUS_FRESH_CHANCES`), their skill there, the risk of having few shares, and what it costs to move. For an analyst it is what traders learn from them where nobody helps yet, and the chance to find hidden gems.
+- `state.focus` holds the wish, the reason and the date. The assignment itself is on the person, so everything goes on without this file.
+- Focus has its own random numbers. On loan, the client decides.
+- `assignStaff` holds someone on one thing for good. Only tests and the balance tool use it.
+- The `focus` scenario compares the choice with staying on one thing. Over 12 years, good traders and specialists choose about as well as the whole market. Weak and average ones stay about 3% a year behind it, because they notice fewer fields, fall for hype and leave an industry before they know it well.
+- To remove it, delete `focus.ts`, its slice, stage, action and scenario, `asked`, and the box on the card.
+- Not built yet: character that pulls at the choice, and a desk leader who divides the market between people.
+
+## Knowledge of industries
+
+- Someone who works in an industry gets to know it. `state.knowledge` keeps only the days, by person and industry, and everything else follows from them. It has no end (`KNOWLEDGE_DAYS` is half of it), and nobody forgets, so moving on is never a loss.
+- It is what a narrow focus is for: the whole market has more chances, and an industry brings contacts and judgment that nobody else has. Watching everything teaches nothing, and leaves little time to use what someone knows (`KNOWLEDGE_USE`).
+- `getFieldBonus` is the only place that says what it brings. Skill alone changed nothing measurable, because one industry has few good chances. Contacts do: now and then someone sells a trader what they want to buy, below the price, and further below it the better the trader is (`getContactGain`). The trader does not know before, or they would trade only for that.
+- An analyst with knowledge helps more there, by `getResearchStrength`.
+- `chooseFocus` thinks `FOCUS_FORESIGHT_DAYS` ahead, or nobody would ever start to learn a field.
+- `alone` on an option of `decide` is what they can do without an analyst, so that knowledge never counts as somebody else's help.
+- The `knowledge` scenario checks that an expert keeps up with the whole market, but does not run away from it.
+- To remove it, delete `knowledge.ts`, `src/data/knowledge.ts`, the slice, the stage, the AFK step, the scenario, the topic, `contact` on `DeskTrade` and what the compiler then finds.
+- Not built yet: recruits who bring knowledge along, teaching it to a student, hidden gems and early news that count it (`getScoutSkill`, `getNewsSkill`), news about a new rank (`KNOWLEDGE_RANKS`), and clients who ask for an expert.
+
+## Posts in the office
+
+- A role with `isPost` in `ROLES` works on everything at once. It has no assignment, and only the best person at work counts (`findPostHolder`). Another post is a role with `isPost`, people in `officers.ts`, a tree, and a report in `staffReportView.ts`.
+- The risk officer of an account looks at `RISK_CHECKED_SHARE` of its orders before they go out (`checkOrder`), and refuses what they think is a loss after costs. It is what the job lives from: weak traders lose by trading far too often, and not by putting too much into one stock. With all orders checked, an officer would be a must. `RISK_JUDGMENT_SCALE` and `RISK_CAUTION` also go together with prices, as in "Market model".
+- They also limit how much goes into one asset (`RISK_LIMIT`). Every `RISK_REVIEW_DAYS` they may also close one trade with `decide`, if it is bad enough to be worth the costs (`RISK_STOP_BAR`). More often would eat up the money in fees. Large and wild positions count as more dangerous (`RISK_CAUTION`). A bad officer panics after a fall. Nobody may buy the asset again for `RISK_STOP_DAYS`.
+- `record` counts the stops that are over, and after how many the price was lower.
+- The office manager picks the number of cleaners every `HOUSEKEEPING_REVIEW_DAYS`. Cleanliness changes burnout and morale through the modifier pipeline, as part of the office.
+- `USUAL_CLEANLINESS` changes nothing. A team up to `SELF_CLEANING_TEAM` keeps it without cleaners, and a larger one gets dirtier.
+- To remove one of them, delete its file, slice, role and people. For the risk officer, also the calls in `desk.ts`. For cleanliness, also the stage, the cost and the modifiers.
+- The `risk-officer` and `office-manager` scenarios check this: the first helps weak traders and costs strong ones some of their return. `risk-seat` asks for the risk officer what `office-manager` asks for the other: whether they are worth a seat in a large office, but not in a small one.
+- Not built yet: rules of the player for the risk officer (a `mandate`), and investors who like small losses (`MOOD_SOURCES`).
+
+## Seating
+
+What only an office manager can do (`seatPeople`). Everything is in `seating.ts`, `seatingStage.ts` and `office.seats`.
+
+- Neighbours bring each other more the longer they sit together (`SEAT_CLOSE_DAYS`): an analyst helps the trader beside them more, and whoever has fewer levels in the same job learns faster. Another effect is a function in `seating.ts`, a part of `getMatch` and a line in `getSeating`.
+- Every `SEAT_REVIEW_DAYS` the manager looks at one person and picks a neighbour with `decide`. One person at a time, because with all pairs in the list one of them always looks great by mistake. What two have got used to counts against moving them.
+- Without an office manager the pairs end, or one could be hired for a minute. One at rest changes nothing.
+- The `seating` scenario checks that a better manager finds better pairs. The money it brings is too small to tell from chance.
+- To remove it, delete both files, the slice, the stage, the task, the feature, the topic, the scenario, the section in the Office tab, and the two factors in `desk.ts` and `staff.ts`.
+- Not built yet: the player asking for a pair (a leaning in `decide`), neighbours who like or dislike each other, and pairs of other jobs (`getMatch`).
+
+## Office and equipment
+
+- `upgradeOffice` moves up one tier at a time. `downgradeOffice` moves down one and returns `OFFICE_REFUND_SHARE` of the price of the office left. Too many people block the move, or a full team could work without rent. Gear without a slot goes to storage.
+- `state.office` holds the tier, the owned items with their levels, and the installed ids. Slot usage is derived by `getSlotUsage` and never saved.
+- `buyEquipment` buys an item, or the next level of an owned one. Each level in the data states its full effect, not the change from the level before.
+- Gear in storage gives no bonus, costs no upkeep and takes no slot.
+- `getUpkeepBreakdown` is the only place that adds up running costs. The HUD's overhead coverage uses it too.
+
+## Automation
+
+- Rules are checked every `AUTOMATION_CHECK_INTERVAL_TICKS`, divided by `automationTickSpeedMult`. Cooldowns count normal ticks.
+- `planRule` decides without acting. The engine and the status badges both use it, so they cannot disagree.
+- A rule is a rule of the house. Its `target` is everything, an industry, one asset or the trades of one trader (`RuleTarget`). Another kind of target is one more scope there, in `isInTarget`, `isValidTarget` and `getTargetOptions`.
+- `getLots` lists what a rule could sell: shares that nobody looks after, and each trade of a trader on its own. A rule sells all that meet the condition at once, but buys only one thing per check.
+- A trade of a trader is closed by `closeByRule`, so it counts in their record and their log like any other. Free shares go through `buyAsset` and `sellAsset`. Each asset is traded by at most one rule per check.
+- After a rule that sells in fear (`KEEPS_OUT`), nobody buys the asset again for `RISK_STOP_DAYS`, by `forbid` of the risk office. Otherwise a trader would buy it back the next day.
+- A rule never tells a trader what to buy, because people decide that themselves. A trader who left is no error: the rule then has nothing to do.
+- The `house-rules` scenario checks that the ready-made rules do not ruin anyone.
+- Not built yet: rules for the hedge fund in the UI (the engine has `accountId`), and traders who dislike a strict house (a `TRUST_SOURCES` entry once they have a `Mind`).
+- Thresholds and sizes are stored in the unit the player sees: whole percents, dollars, days or shares.
+- A regime rule acts once per regime (`lastRegimeTick`). Once the next shift is in sight, the current regime no longer counts.
+- `sweepableDividends` of an account collects dividends paid as cash, only while a sweep rule is on.
