@@ -9,6 +9,7 @@ import type {
   TradeContract,
 } from '../types/game'
 import { TICKS_PER_DAY } from '../data/config'
+import { viewBosses, type BossesView } from './bosses'
 import { getBrand } from './brand'
 import { createCompany } from './company'
 import { getNetYield } from './dividends'
@@ -96,6 +97,8 @@ export interface CompanyPage {
   merger: MergerView | null
   /** What it gets from others, and what it promised to deliver, the largest first. */
   contracts: { buys: ContractView[]; sells: ContractView[] }
+  /** Who runs it. Null while nobody is known. */
+  bosses: BossesView | null
   activeNews: ActiveNews[]
   pastNews: PastNews[]
   /** What the firm holds. Null for nothing. */
@@ -308,6 +311,7 @@ export function getCompanyPage(state: GameState, id: AssetId): CompanyPage | nul
     story: viewStory(state, company),
     merger: viewMerger(state, id),
     contracts: viewContracts(state, id, company),
+    bosses: viewBosses(state, company),
     activeNews: getActiveNews(state, def),
     pastNews: getPastNews(state, def),
     position:

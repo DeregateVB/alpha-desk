@@ -23,6 +23,8 @@ export const WORLD_POINTS: readonly MapPoint[] = [
   { no: '4.1.15', topic: 'mergers', is: 'game', wish: true, feature: 'mergers' },
   { no: '4.1.16', topic: 'companyContracts', is: 'game', wish: true, feature: 'trade' },
   { no: '4.1.17', name: 'People read contracts', is: 'game', wish: true, text: 'Skilled traders notice that a company is about to lose a customer, and sell before the price falls. Analysts help them.' },
+  { no: '4.1.18', topic: 'bosses', is: 'game', wish: true, feature: 'bosses' },
+  { no: '4.1.19', name: 'Analysts find out how good a boss is', is: 'planned', wish: true, text: 'Traders have no time for it. An analyst looks into a company and says what they think of its CEO and team, and good ones are right more often.' },
 
   {
     no: '4.2', topic: 'events', is: 'game', wish: true, feature: 'events', group: 'Events', tab: 'news',

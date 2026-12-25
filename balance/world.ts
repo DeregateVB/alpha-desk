@@ -1,6 +1,7 @@
 import { TICK_DT, TICKS_PER_DAY } from '../src/data/config'
 import { foundCompany } from '../src/engine/actions'
 import { runBigOrders } from '../src/engine/bigOrders'
+import { runBosses } from '../src/engine/bossStage'
 import { updateBrands } from '../src/engine/brandStage'
 import { getResults } from '../src/engine/company'
 import { runDepartments } from '../src/engine/departmentStage'
@@ -43,6 +44,7 @@ const STAGES: readonly TickStage[] = [
   updateProductMarkets,
   updateGoods,
   growCompanies,
+  whenOn('bosses', runBosses, (state) => state),
   planResearch,
   runDepartments,
   updateQuality,

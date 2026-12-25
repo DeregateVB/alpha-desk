@@ -1,9 +1,11 @@
 import type { ReactNode } from 'react'
 import type { CompanyFact, CompanyPage, ContractView, GoodView, MergerView, QualityView } from '../engine/companyPage'
+import type { BossView } from '../engine/bosses'
 import { useKept } from '../hooks/useKept'
 import { CompanyLink } from './CompanyLink'
 import { Fact } from './Fact'
 import {
+  formatAgo,
   formatDays,
   formatExactRate,
   formatMoney,
@@ -31,6 +33,7 @@ interface SectionProps {
 /** The parts of the page, in order. Append or delete one, and nothing else changes. */
 const SECTIONS: readonly { id: string; label: string; render: (props: SectionProps) => ReactNode }[] = [
   { id: 'figures', label: 'Key figures', render: Figures },
+  { id: 'people', label: 'Who runs it', render: People },
   { id: 'goods', label: 'Makes and buys', render: Goods },
   { id: 'contracts', label: 'Contracts', render: Contracts },
   { id: 'news', label: 'News', render: News },
@@ -127,6 +130,67 @@ function Figures({ page }: SectionProps) {
         </div>
       ))}
     </dl>
+  )
+}
+
+function People({ page }: SectionProps) {
+  const { bosses } = page
+  if (!bosses) return <p className="text-sm text-muted">Its owners run it themselves and look for a CEO.</p>
+  const { ceo, salesChange, team, changes } = bosses
+  const sales = formatSigned(salesChange, (value) => formatPercent(value, 0))
+  return (
+    <div className="grid gap-x-10 gap-y-8 lg:grid-cols-2">
+      <Section title="Its people">
+        <ul className="text-sm">
+          <Person person={ceo}>
+            Sales since then <span className={`tabular-nums ${sales.className}`}>{sales.text}</span>
+          </Person>
+          {team.map((person) => (
+            <Person key={person.postId} person={person} />
+          ))}
+        </ul>
+        <p className="mt-3 text-xs text-muted">
+          Nobody can see how good <Term id="bosses">they</Term> are. It shows in the results, and those move the price.
+        </p>
+      </Section>
+      <Section title="What happened">
+        {changes.length === 0 ? (
+          <p className="text-sm text-muted">Nobody came or left yet.</p>
+        ) : (
+          <ul className="text-sm">
+            {changes.map(({ key, daysAgo, text, reason }) => (
+              <li key={key} className="border-b border-line py-2">
+                {text}
+                <div className="mt-1 text-xs text-muted">
+                  {reason} · {formatAgo(daysAgo)}
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Section>
+    </div>
+  )
+}
+
+function Person({ person, children }: { person: BossView; children?: ReactNode }) {
+  const { post, name, daysAgo, from, description } = person
+  return (
+    <li className="border-b border-line py-2">
+      <div className="flex items-baseline gap-3">
+        <span className="grow">{name ?? <span className="text-muted">Nobody. The CEO does it on the side.</span>}</span>
+        <span className="text-xs text-muted" {...hint(description)}>
+          {post}
+        </span>
+      </div>
+      {daysAgo !== null && (
+        <div className="mt-1 text-xs text-muted">
+          Started {formatAgo(daysAgo)}
+          {from && ` · before at ${from}`}
+          {children && <> · {children}</>}
+        </div>
+      )}
+    </li>
   )
 }
 

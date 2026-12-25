@@ -34,6 +34,8 @@ One paragraph per kind of thing. Search it instead of reading it: `grep -i "^\*\
 
 **Rank of knowledge.** Append to `KNOWLEDGE_RANKS` in `src/data/knowledge.ts`. One can be deleted at any time, except the first.
 
+**Job in a listed company.** Append to `BOSS_POSTS` in `src/data/bosses.ts` with a new `BossDuty`, then ask `getBossSkill` for that duty where it should count. The page, the hiring and the wiki include it by themselves.
+
 **Stage, milestone or client.** Append to `FIRM_STAGES` or `FIRM_MILESTONES` in `src/data/firmStages.ts`, or to `CLIENT_TYPES` in `src/data/clients.ts`. Never rename a shipped stage. The others can be deleted at any time. For something new to reach, add an id to `GoalId` and an entry to `GOALS`. For a new wish of clients, add a key to `ClientTerms` and an entry to `TERMS`.
 
 **Name of a new company.** Append to `NAME_STARTS` or `NAME_ENDS` in `src/data/companyNames.ts`.

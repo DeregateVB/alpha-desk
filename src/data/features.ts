@@ -64,6 +64,7 @@ export const FEATURES = {
   reserves: { name: 'Reserves of companies', whenOff: 'A stock is worth almost nothing from the first loss on.' },
   mergers: { name: 'Mergers', whenOff: 'No listed company buys another one.' },
   trade: { name: 'Contracts between companies', whenOff: 'Every company buys and sells on the open market, and nobody can let another one down.' },
+  bosses: { name: 'Bosses of listed companies', whenOff: 'A listed company has one unknown leader, who changes by chance. Its people stand still.' },
   founding: { name: 'New companies', whenOff: 'Nobody founds a company, and none goes public by itself.' },
 } as const satisfies Record<string, FeatureDefinition>
 

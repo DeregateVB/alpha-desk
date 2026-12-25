@@ -32,6 +32,7 @@ import type {
   TradeTroubleId,
 } from '../types/game'
 import type { Option } from './decision'
+import { getBossSkill } from './bosses'
 import { getGoodPrice, getRecipe } from './goods'
 
 /**
@@ -43,6 +44,11 @@ export const TRANSPORT: GoodId = 'transport'
 
 /** The skill of a boss that nobody knows more about. */
 const USUAL_SKILL = 50
+
+/** Where a head of operations plans the deliveries, this part of it is up to them. */
+const OPERATIONS_PART = 0.7
+
+const getPlanningLoss = (skill: number): number => TRADE_LEADER_LOSS * Math.max(0, 1 - skill / USUAL_SKILL)
 
 // Trouble ---------------------------------------------------------------------------------
 
@@ -73,8 +79,17 @@ export const TRADE_TROUBLES: readonly TradeTrouble[] = [
   {
     id: 'leader',
     because: 'its boss plans badly',
-    read: ({ leader }) =>
-      TRADE_LEADER_LOSS * Math.max(0, 1 - (leader?.skill ?? USUAL_SKILL) / USUAL_SKILL),
+    read: (company) =>
+      (getBossSkill(company, 'growth') === null ? 1 : 1 - OPERATIONS_PART) *
+      getPlanningLoss(company.leader?.skill ?? USUAL_SKILL),
+  },
+  {
+    id: 'operations',
+    because: 'its head of operations plans badly',
+    read: (company) => {
+      const skill = getBossSkill(company, 'growth')
+      return skill === null ? 0 : OPERATIONS_PART * getPlanningLoss(skill)
+    },
   },
   {
     id: 'supplies',

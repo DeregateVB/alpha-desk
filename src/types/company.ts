@@ -1,3 +1,4 @@
+import type { BossTeam } from './bosses'
 import type { FactoryState, VisitTaskId } from './factory'
 import type { GroupIncome, ManagementState, MineClaim, MineState, SupplyContract } from './subsidiaries'
 
@@ -140,6 +141,8 @@ export interface CompanyLeader {
   skill: number
   /** 0 = never grows faster than the team can handle, 1 = takes every order. */
   boldness: number
+  /** The first one is gone. Missing: whoever founded the company may still lead it. */
+  isLater?: true
 }
 
 /** The story of a company. The words are in `src/data/origins.ts`. */
@@ -210,6 +213,8 @@ export interface CompanyState {
   fixedCostsAnnual?: number
   /** Sites and lines in detail. Missing: it always has enough of them. */
   factory?: FactoryState
+  /** The people who run a listed company. Missing: `leader` stands for all of them. */
+  bosses?: BossTeam
   /** The people who run a subsidiary. Missing: `leader` stands for all of them. */
   management?: ManagementState
   /** What it gets from the companies it owns, per year. Worked out once a day. */
@@ -288,4 +293,4 @@ export interface CompanyTrade {
 }
 
 /** Why a company does not deliver all that it promised. The words are in `TRADE_TROUBLES`. */
-export type TradeTroubleId = 'strain' | 'money' | 'leader' | 'supplies'
+export type TradeTroubleId = 'strain' | 'money' | 'leader' | 'operations' | 'supplies'

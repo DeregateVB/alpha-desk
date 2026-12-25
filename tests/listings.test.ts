@@ -59,7 +59,7 @@ function withTrader(state: GameState): GameState {
 
 /** A game where the player, a trader, a rule, a fund and an event all depend on NOVA. */
 function entangle(): GameState {
-  let state = withTrader(withAccount(createInitialState(9), 'second', 20_000))
+  let state = withTrader(withAccount(createInitialState(10), 'second', 20_000))
   for (let day = 0; day < 500 && state.desk.positions.length === 0; day++) state = runDays(state, 1)
   if (state.desk.positions.length === 0) throw new Error('Tess bought nothing')
   state = unwrap(buyAsset(state, 'nova', 5))

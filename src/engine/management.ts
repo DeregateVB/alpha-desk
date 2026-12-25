@@ -27,6 +27,7 @@ import type {
   ManagementPost,
   ManagementState,
 } from '../types/game'
+import { getBossSkill } from './bosses'
 import { getResults } from './company'
 import { decide, readCurve, type Option } from './decision'
 import { getHandledGrowth } from './growth'
@@ -82,8 +83,9 @@ export function getManagementModifiers({ management }: CompanyState): Readonly<C
 }
 
 /** How well a job is done, by whoever has it or by the CEO on the side. Null: no such team. */
-export function getDutySkill({ management }: CompanyState, duty: ManagementDuty): number | null {
-  if (!management) return null
+export function getDutySkill(company: CompanyState, duty: ManagementDuty): number | null {
+  const { management } = company
+  if (!management) return getBossSkill(company, duty)
   const post = onlyOn('job', MANAGEMENT_POSTS).find((entry) => entry.duty === duty)
   const person = post && management.team[post.id]
   return person?.skill ?? Math.max(MIN_SKILL, management.ceo.skill * SIDE_JOB_SKILL)
@@ -128,8 +130,11 @@ export function createManagement(
   leader: CompanyLeader | null,
   tick: number,
   seed: number,
+  /** Of whoever ran it, if anybody knows. */
+  knownName?: string,
 ): ManagementState {
-  const { rngState, name } = findName(seed)
+  const { rngState, name: anyName } = findName(seed)
+  const name = knownName ?? anyName
   const skill = leader?.skill ?? APPLICANT_SKILL.mean
   const salaryAnnual = getUsualWage(skill) * CEO_WAGE
   const ceo = createKeyPerson({ id: `${id}-ceo`, name, skill, salaryAnnual }, CEO_ROLE)

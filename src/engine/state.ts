@@ -3,6 +3,7 @@ import { createRooms } from './rooms'
 import type { AssetId, AssetState, GameState } from '../types/game'
 import { createFirmAccount } from './accounts'
 import { createAfk } from './afk'
+import { createBosses } from './bosses'
 import { createAutomationState } from './automationRule'
 import { createBriefing } from './briefing'
 import { createCompanies } from './company'
@@ -82,6 +83,7 @@ export function createInitialState(seed: number = Date.now()): GameState {
     stakes: [],
     mergers: [],
     trade: [],
+    bosses: createBosses(),
     office: { tierId: OFFICE_TIERS[0].id, owned: [], installedIds: [], housekeeping: createHousekeeping(seed), seats: [] },
     rooms: createRooms(seed),
     eyes: {},
