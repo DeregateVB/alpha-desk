@@ -30,7 +30,7 @@ import { hydrateSkillPlans } from './save/people'
 import type { RawRecord } from './save/raw'
 import { complete, isRecord, toNumber, toRecord } from './save/raw'
 import { hydrateAfk, hydrateBriefing } from './save/session'
-import { hydrateFocus, hydrateInsight, hydrateKnowledge, hydrateRecruits, hydrateStaff } from './save/staff'
+import { hydrateFocus, hydrateInsight, hydrateKnowledge, hydrateRecruits, hydrateTrials, hydrateStaff } from './save/staff'
 import { hydrateStartup } from './save/startup'
 import { hydrateLifeGoals } from './save/lifeGoals'
 import { hydrateTeams, returnFromTeams } from './save/teams'
@@ -74,6 +74,7 @@ function hydrate(save: RawRecord): GameState {
     accounts,
     staff,
     recruits: hydrateRecruits(save.recruits, tick, toNumber(save.rngState, defaults.rngState)),
+    trials: hydrateTrials(save.trials, tick, defaults.trials, staff),
     skillPlans: hydrateSkillPlans(save.skillPlans),
     breakAt: typeof save.breakAt === 'number' && !getBreakError(save.breakAt) ? save.breakAt : undefined,
     newLearnAlone: save.newLearnAlone === true,

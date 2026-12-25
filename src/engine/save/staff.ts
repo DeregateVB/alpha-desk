@@ -17,6 +17,7 @@ import type {
   StaffSkills,
   StaffSupport,
   StudyState,
+  TrialsState,
 } from '../../types/game'
 import { cleanLessons } from '../experience'
 import { cleanItems, FEAT_IDS } from '../items'
@@ -86,29 +87,55 @@ function hydrateStudy(raw: unknown, role: StaffRole): StudyState | undefined {
   return { courseId, skill: known, endsTick: toNumber(endsTick, 0, 0) }
 }
 
+/** Somebody who does not work here, or not for good. Null for people nobody can hire. */
+function hydrateCandidate(raw: unknown): StaffCandidate | null {
+  const saved = toRecord(raw)
+  const candidate = getCandidate(saved)
+  if (!candidate) return null
+  return complete<StaffCandidate>({
+    id: candidate.id,
+    name: candidate.name,
+    role: candidate.role,
+    archetypeId: candidate.archetypeId,
+    skills: hydrateSkills(saved.skills, candidate.role, {}),
+    hireCost: toNumber(saved.hireCost, 0, 0),
+    salaryPerMinute: toNumber(saved.salaryPerMinute, 0, 0),
+    potential: hydratePotential(saved.potential),
+    traits: readTraits(saved.traits, candidate),
+  })
+}
+
+/** Somebody on trial who is gone from the staff had no trial. */
+export function hydrateTrials(raw: unknown, tick: number, fresh: TrialsState, staff: readonly StaffMember[]): TrialsState {
+  const { rngState, current, triedIds, invites } = toRecord(raw)
+  const { person, leavesTick, startTick, endsTick, paid } = toRecord(current)
+  const candidate = hydrateCandidate(person)
+  return {
+    rngState: toNumber(rngState, fresh.rngState) >>> 0,
+    current:
+      candidate && staff.some(({ id }) => id === candidate.id)
+        ? {
+            person: candidate,
+            leavesTick: typeof leavesTick === 'number' ? toNumber(leavesTick, tick, 0) : null,
+            startTick: Math.min(tick, toNumber(startTick, tick, 0)),
+            endsTick: toNumber(endsTick, tick, 0),
+            paid: toNumber(paid, 0, 0),
+          }
+        : null,
+    triedIds: (Array.isArray(triedIds) ? triedIds : []).filter((id) => typeof id === 'string'),
+    invites: invites === 'anyone' || Object.hasOwn(ROLES, String(invites)) ? (invites as TrialsState['invites']) : null,
+  }
+}
+
 /** A save from before recruits gets a full pool. Drops people nobody can hire. */
 export function hydrateRecruits(raw: unknown, tick: number, seed: number): RecruitsState {
   if (!isRecord(raw)) return createRecruits(seed, tick)
   const pool = new Map<string, Recruit>()
   for (const entry of Array.isArray(raw.pool) ? raw.pool : []) {
     const { person, leavesTick } = toRecord(entry)
-    const saved = toRecord(person)
-    const candidate = getCandidate(saved)
+    const candidate = hydrateCandidate(person)
     if (!candidate || CANDIDATES_BY_ID.has(candidate.id)) continue
-    pool.set(candidate.id, {
-      person: complete<StaffCandidate>({
-        id: candidate.id,
-        name: candidate.name,
-        role: candidate.role,
-        archetypeId: candidate.archetypeId,
-        skills: hydrateSkills(saved.skills, candidate.role, {}),
-        hireCost: toNumber(saved.hireCost, 0, 0),
-        salaryPerMinute: toNumber(saved.salaryPerMinute, 0, 0),
-        potential: hydratePotential(saved.potential),
-        traits: readTraits(saved.traits, candidate),
-      }),
-      leavesTick: toNumber(leavesTick, tick, 0),
-    })
+    pool.set(candidate.id, { person: candidate, leavesTick: toNumber(leavesTick, tick, 0) })
   }
   return {
     rngState: toNumber(raw.rngState, seed) >>> 0,

@@ -6,6 +6,7 @@ import { getKeyPeople } from './keyPeople'
 import { canLearn } from './skillTree'
 import { getSubsidiaries } from './subsidiaries'
 import { isFeatureOn } from './switches'
+import { isTrialOver } from './trial'
 
 /**
  * The small number next to the name of a tab or subtab: what waits there for the player. A tab
@@ -32,6 +33,11 @@ const NOTES: readonly {
     place: { tab: 'staff', page: 'team' },
     count: ({ staff }) => staff.filter(canLearn).length,
     words: ['person has skill points to spend', 'people have skill points to spend'],
+  },
+  {
+    place: { tab: 'staff', page: 'hire' },
+    count: (state) => (isTrialOver(state) ? 1 : 0),
+    words: ['person on trial waits for an answer', 'people on trial wait for an answer'],
   },
   {
     place: { tab: 'team', page: 'people' },

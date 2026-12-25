@@ -63,6 +63,7 @@ import { findTalents } from './talents'
 import { followNews } from './tips'
 import { runBosses } from './bossStage'
 import { runTrade } from './trade'
+import { runTrials } from './trialStage'
 import { watchTraders } from './watchingStage'
 import { processUpkeep } from './upkeep'
 
@@ -125,6 +126,7 @@ const STAGES: readonly TickStage[] = [
   partOf('courses', runCourses),
   partOf('items', awardItems),
   partOf('recruits', updateRecruits),
+  partOf('trials', runTrials),
   partOf('hiddenSides', updateInsight),
   partOf('teams', runTeams),
   partOf('lifeGoals', runLifeGoals),

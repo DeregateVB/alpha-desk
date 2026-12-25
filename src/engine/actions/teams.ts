@@ -15,6 +15,7 @@ import { createStaffMember } from '../staffMember'
 import { canDo } from '../staffTasks'
 import { isFeatureOn } from '../switches'
 import { changeTeam, findTeam, getChief, getSeats, getTeamPeople, isPlaceOpen, tell } from '../teams'
+import { isOnTrial, ON_TRIAL } from '../trial'
 import { ON_LOAN, sellUnmanaged } from './firm'
 import type { ActionResult } from './shared'
 import { fail, OFF, ok, payFromFirm, updateStaff } from './shared'
@@ -32,6 +33,7 @@ function changeSide(state: GameState, staffId: string, accountId: AccountId): Ac
   const member = state.staff.find(({ id }) => id === staffId)
   if (!member) return fail('Nobody by that name works here.')
   if (findJobOf(state, staffId)) return fail(ON_LOAN)
+  if (isOnTrial(state, staffId)) return fail(ON_TRIAL)
   const from = member.accountId
   const free = forgetHelp(releasePositions(state, staffId), staffId)
   // In a team nobody but themselves spends their skill points.

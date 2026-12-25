@@ -15,6 +15,7 @@ export const FEATURES = {
   newsAnalysts: { name: 'Early news and rumours', whenOff: 'Analysts hear nothing early, and nobody acts on old tips.' },
   hiddenGems: { name: 'Hidden gems', whenOff: 'Analysts find no unknown companies.' },
   recruits: { name: 'Recruits', whenOff: 'Only the people from the fixed list look for a job.' },
+  trials: { name: 'People on trial', whenOff: 'Nobody starts on trial. Whoever is on trial stays until you decide.' },
   items: { name: 'Personal items', whenOff: 'Nobody earns items, and those in use do nothing.' },
   traits: { name: 'Born perks', whenOff: 'What people were born with does nothing.' },
   staffNatures: { name: 'Nature of a type', whenOff: 'A day trader is only a trader with less money to handle.' },

@@ -121,6 +121,7 @@ export type JournalKind =
   | 'eventEnded'
   | 'hired'
   | 'left'
+  | 'trialOver'
   | 'starRecruit'
   | 'talentShown'
   | 'gemShown'

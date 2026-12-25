@@ -33,6 +33,7 @@ import {
 } from '../skillTree'
 import { createStaffMember, getBreakError, getSettingError, isValidAssignment } from '../staffMember'
 import { isFeatureOn, isOn } from '../switches'
+import { isOnTrial, ON_TRIAL } from '../trial'
 import { finishJob, ON_LOAN } from './firm'
 import type { ActionResult } from './shared'
 import { changeFactory, fail, OFF, ok, pay, payFromFirm, updateStaff } from './shared'
@@ -98,6 +99,7 @@ export function moveStaff(state: GameState, staffId: string, accountId: AccountI
   if (!OFFICE_ACCOUNTS.includes(member.accountId) || !OFFICE_ACCOUNTS.includes(accountId)) {
     return fail(`${member.name} cannot work there.`)
   }
+  if (isOnTrial(state, staffId)) return fail(ON_TRIAL)
   if (!getAccount(state, accountId)) return fail('You do not run a fund yet.')
   if (member.accountId === accountId) return fail(`${member.name} already works there.`)
   return updateStaff(releasePositions(state, staffId), staffId, (m) => ({ ...m, accountId }))

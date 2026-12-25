@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { hireStaff } from '../engine/actions'
+import { hireStaff, startTrial } from '../engine/actions'
 import { filterCandidates, fitToOptions, getAskedSkills, getFilterOptions, NO_FILTER } from '../engine/candidateFilter'
 import {
   getStaffTabView,
@@ -29,6 +29,7 @@ import { TabStrip } from './TabStrip'
 import { TeamsPage } from './TeamsPage'
 import { Term } from './Term'
 import { Traits } from './Traits'
+import { TrialPanel } from './TrialPanel'
 
 interface PageProps {
   view: StaffTabView
@@ -53,7 +54,7 @@ export function StaffTab({ snapshot, navigation }: StaffTabProps) {
       navigation={navigation}
       aside={
         <p className="text-xs text-muted tabular-nums">
-          {view.seated} of {view.slots} seats, salaries {formatMinuteRate(view.salariesPerMinute)} {PER}, open
+          {view.seated} of {view.slots} seats{view.trial?.current && ' and one on trial'}, salaries {formatMinuteRate(view.salariesPerMinute)} {PER}, open
           trades <span className={result.className}>{result.text}</span>
         </p>
       }
@@ -121,6 +122,7 @@ function Hire({ view, pickedId, onPick }: PageProps) {
   const candidates = filterCandidates(everyone, fitting)
   return (
     <div className="flex flex-col gap-3">
+      {view.trial && <TrialPanel view={view.trial} />}
       <TabStrip label="Jobs" look="part" tabs={roles} open={open} onOpen={setRole} />
       {everyone.length > 0 && (
         <CandidateFilters
@@ -236,6 +238,18 @@ function Candidate({ candidate }: { candidate: CandidateView }) {
           <div><SaveFor world="firm" kind="colleague" args={[candidate.id]} label={candidate.name} /></div>
           <div className="mt-1 text-xs text-muted">{formatMinuteRate(candidate.salaryPerMinute)} {PER}</div>
           <div className="min-h-4 text-xs text-muted">{candidate.blockedReason}</div>
+          {candidate.trial && (
+            <button
+              type="button"
+              disabled={candidate.trial.problem !== null}
+              aria-label={`Try out ${candidate.name} for ${formatMoney(candidate.trial.fee)}`}
+              onClick={() => gameStore.dispatch((s) => startTrial(s, candidate.id))}
+              className="mt-1 rounded border border-line px-3 py-1.5 text-xs hover:bg-raised disabled:text-muted disabled:opacity-60 disabled:hover:bg-transparent"
+              {...hint(candidate.trial.problem ?? getTopic('trial')?.short)}
+            >
+              Try out {formatMoney(candidate.trial.fee)}
+            </button>
+          )}
         </div>
       </div>
       <Traits traits={candidate.traits} />

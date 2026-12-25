@@ -1,7 +1,7 @@
 import { DAYS_PER_HOUR } from './journey'
 import {
   buyGear, buyPictures, fillPosts, hirePeople, improveTeam, investSome, looksIn, moveOffice, openHedgeFund, payDebts,
-  serveClients, takeCourses, withHabits,
+  serveClients, takeCourses, tryPeople, withHabits,
 } from './players'
 import type { Player } from './types'
 
@@ -30,7 +30,7 @@ const relaxed = withHabits(
 /** Uses everything that the firm offers, all the time. Peter plays like this. */
 const minMaxer = withHabits(
   payDebts, moveOffice(0.8), hirePeople(0.25), improveTeam(3, 0.1), takeCourses(0.2), buyGear(0.2), fillPosts(4, 0.1),
-  serveClients(1), investSome(0.03, 20), buyPictures(0.2), openHedgeFund,
+  serveClients(1), tryPeople(5, 0.25), investSome(0.03, 20), buyPictures(0.2), openHedgeFund,
 )
 
 export const TEST_PLAYERS: readonly TestPlayer[] = [

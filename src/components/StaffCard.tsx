@@ -184,7 +184,7 @@ export function StaffRow({ member }: { member: StaffView }) {
           {(member.focus || member.report?.total) && <span className={`shrink-0 tabular-nums ${className}`}>{text}</span>}
         </span>
         <span className="flex justify-between gap-2 text-muted">
-          <span className="truncate">{member.title}, {member.level}</span>
+          <span className="truncate">{member.title}, {member.isOnTrial ? 'on trial' : member.level}</span>
           {member.status !== 'working' ? (
             <span className={`shrink-0 ${STATUS[member.status].className}`}>{STATUS[member.status].short}</span>
           ) : (
@@ -207,6 +207,7 @@ function Header({ member, onOpenReport }: { member: StaffView; onOpenReport: () 
         <h3 className="font-semibold">{member.name}</h3>
         <div className="text-xs text-muted">
           <Term id={getTopic(member.role)?.id}>{member.title}</Term>, <Term id="level">level {member.level}</Term>, <Term id={member.role === 'trader' ? 'style' : 'skillRank'}>{member.rank}</Term>
+          {member.isOnTrial && <>, <Term id="trial">on trial</Term></>}
           {member.employer && `, works for ${member.employer}`}
           {', '}<span className={status.className}>{status.text}</span>
         </div>
