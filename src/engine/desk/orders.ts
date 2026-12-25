@@ -35,6 +35,7 @@ import {
   HUNCH,
   HYPE,
   LEFTOVER,
+  LET_GO,
   PAYOUT,
   priceOf,
   REASSIGNED,
@@ -59,6 +60,7 @@ export function getReasonLabel({ reason, actionType }: DeskTrade): string {
   if (reason === STOPPED) return 'Stopped by the risk officer'
   if (reason === LEFTOVER) return 'Nobody looked after it'
   if (reason === SWAPPED) return 'Found something better'
+  if (reason === LET_GO) return 'Did not want to hold on'
   if (reason === DEAL) return 'A deal below the price'
   if (reason === DEAL_OVER) return 'The promised time was over'
   if (reason === ESCAPED) return 'Got out just in time'

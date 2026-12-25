@@ -98,6 +98,9 @@ export const RULE = 'rule'
 
 export const SWAPPED = 'swapped'
 
+/** Sold although they still like it, and nothing looks better. */
+export const LET_GO = 'letGo'
+
 export const DEAL = 'deal'
 
 export const DEAL_OVER = 'dealOver'
