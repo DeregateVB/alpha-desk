@@ -2,6 +2,7 @@ import { useState, type ReactNode } from 'react'
 import { SECTORS } from '../data/sectors'
 import { buyAsset, sellAsset, type TradeQuantity } from '../engine/actions'
 import { isDevMode } from '../engine/devMode'
+import { isFeatureOn } from '../engine/switches'
 import {
   getMarketRows,
   getRegimeView,
@@ -19,7 +20,6 @@ import {
   formatMoney,
   formatPercent,
   formatShareRate,
-  formatShares,
   formatSigned,
   formatWholeMoney,
   HISTORY_SPAN,
@@ -41,7 +41,6 @@ const QUANTITIES: readonly TradeQuantity[] = [1, 10, 'max']
 /** What the list can be narrowed to, besides a sector. */
 const VIEWS: readonly { id: string; label: string; shows: (row: MarketRow) => boolean }[] = [
   { id: 'all', label: 'All assets', shows: () => true },
-  { id: 'owned', label: 'Owned', shows: (row) => row.shares > 0 },
   { id: 'funds', label: 'Funds', shows: (row) => row.def.kind === 'etf' },
   ...SECTORS.map(({ id }) => ({ id, label: id, shows: (row: MarketRow) => row.def.sector === id })),
 ]
@@ -63,7 +62,7 @@ export function MarketTab({ snapshot, navigation }: MarketTabProps) {
       snapshot={snapshot}
       navigation={navigation}
       pages={{
-        assets: () => <Assets {...props} onOpenCompany={navigation.openCompany} />,
+        assets: () => <Assets {...props} onOpenCompany={navigation.openCompany} onOpenDepot={(picked) => navigation.openTab('depot', { page: 'stocks', picked })} />,
         gems: () => <GemsPage {...props} />,
       }}
     />
@@ -75,10 +74,11 @@ interface AssetsProps {
   pickedId: string | null
   onPick: (id: string | null) => void
   onOpenCompany: (id: string) => void
+  onOpenDepot: (id: string) => void
 }
 
 /** Everything that can be traded, and all about the one that is picked. */
-function Assets({ state, pickedId, onPick, onOpenCompany }: AssetsProps) {
+function Assets({ state, pickedId, onPick, onOpenCompany, onOpenDepot }: AssetsProps) {
   const [viewId, setViewId] = useState('all')
   const [sortId, setSortId] = useState('size')
   const [search, setSearch] = useState('')
@@ -122,7 +122,7 @@ function Assets({ state, pickedId, onPick, onOpenCompany }: AssetsProps) {
       </div>
       {rows.length === 0 ? (
         <p className="text-sm text-muted">
-          {search ? 'Nothing here has that name.' : 'Your firm owns nothing yet.'}
+          {search ? 'Nothing here has that name.' : 'Nothing is listed here.'}
         </p>
       ) : (
         <ListDetail
@@ -132,7 +132,7 @@ function Assets({ state, pickedId, onPick, onOpenCompany }: AssetsProps) {
           openId={pickedId}
           onOpen={onPick}
           row={(row) => <AssetRow row={row} figure={getFigure?.(row)} />}
-          detail={(row) => <Asset key={row.id} row={row} opinions={getOpinionViews(state, row.id)} onOpenCompany={onOpenCompany} />}
+          detail={(row) => <Asset key={row.id} row={row} opinions={getOpinionViews(state, row.id)} onOpenCompany={onOpenCompany} onOpenDepot={onOpenDepot} />}
           more={rows.length > limit && <ShowMore count={Math.min(PAGE_SIZE, rows.length - limit)} onClick={() => setLimit(limit + PAGE_SIZE)} />}
         />
       )}
@@ -152,7 +152,6 @@ const SORT_FIGURES: Readonly<Record<string, (row: MarketRow) => string | null>> 
 
 function AssetRow({ row, figure }: { row: MarketRow; figure: string | null | undefined }) {
   const change = formatSigned(row.change, formatPercent)
-  const pnl = formatSigned(row.unrealizedPnl, formatWholeMoney)
   return (
     <span className="tabular-nums">
       <span className="flex justify-between gap-2">
@@ -164,12 +163,7 @@ function AssetRow({ row, figure }: { row: MarketRow; figure: string | null | und
         <span className="truncate">{row.def.name}</span>
         <span className={`shrink-0 ${change.className}`}>{change.text}</span>
       </span>
-      {row.shares > 0 && (
-        <span className="flex justify-between gap-2 text-muted">
-          <span>You own {formatWholeMoney(row.value)}</span>
-          <span className={`shrink-0 ${pnl.className}`}>{pnl.text}</span>
-        </span>
-      )}
+      {row.shares > 0 && <span className="block text-muted">You own {formatWholeMoney(row.value)}</span>}
     </span>
   )
 }
@@ -178,13 +172,12 @@ interface AssetProps {
   row: MarketRow
   opinions: readonly OpinionView[]
   onOpenCompany: (id: string) => void
+  onOpenDepot: (id: string) => void
 }
 
-function Asset({ row, opinions, onOpenCompany }: AssetProps) {
+function Asset({ row, opinions, onOpenCompany, onOpenDepot }: AssetProps) {
   const { def, company, fund } = row
   const change = formatSigned(row.change, formatPercent)
-  const pnl = formatSigned(row.unrealizedPnl, formatMoney)
-  const heldByTraders = row.shares - row.freeShares
   return (
     <article aria-label={def.name} className="@container flex flex-col gap-5 rounded border border-line bg-panel p-4 text-sm">
       <header className="flex flex-wrap items-center gap-x-8 gap-y-3">
@@ -206,6 +199,11 @@ function Asset({ row, opinions, onOpenCompany }: AssetProps) {
         {company && (
           <button type="button" onClick={() => onOpenCompany(def.id)} className={BUTTON}>
             More about the company
+          </button>
+        )}
+        {row.shares > 0 && isFeatureOn('depot') && (
+          <button type="button" onClick={() => onOpenDepot(def.id)} className={BUTTON}>
+            {formatWholeMoney(row.value)} in your depot
           </button>
         )}
       </header>
@@ -247,19 +245,6 @@ function Asset({ row, opinions, onOpenCompany }: AssetProps) {
           </ul>
         </Block>
       )}
-
-      <Block title="What your firm owns of it">
-        {row.shares > 0 ? (
-          <dl className="flex flex-wrap gap-x-8 gap-y-3 tabular-nums">
-            <Fact label="Worth">{formatMoney(row.value)}</Fact>
-            <Fact label="Shares">{formatShares(row.shares)}</Fact>
-            {heldByTraders > 0 && <Fact label="Held by traders">{formatShares(heldByTraders)}</Fact>}
-            <Fact label="Gain so far"><span className={pnl.className}>{pnl.text}</span></Fact>
-          </dl>
-        ) : (
-          <p className="text-xs text-muted">Nothing.</p>
-        )}
-      </Block>
 
       {/* Only for tests: in a normal game the people of the firm trade. */}
       {isDevMode() && (

@@ -53,7 +53,9 @@ export function takeFingerprint(id: string): { line: string } {
     if (game.player) state = game.player(state)
     for (let i = 0; i < TICKS_PER_DAY; i++) state = runTick(state, TICK_DT)
   }
-  const text = JSON.stringify(state)
+  // It only remembers what happened, so it may change without the game playing differently.
+  const { depot: _depot, ...rest } = state
+  const text = JSON.stringify(rest)
   const print = hashText(text).toString(16).padStart(8, '0')
   const speed = ((performance.now() - started) / game.days).toFixed(0)
   return { line: `${print}  ${id.padEnd(28)} ${speed.padStart(4)} ms per day, ${Math.round(text.length / 1000)} kB` }

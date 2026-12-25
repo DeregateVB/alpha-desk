@@ -174,15 +174,11 @@ function CandidateRow({ candidate, skill }: { candidate: CandidateView; skill: s
 }
 
 function TeamSummary({ view }: { view: StaffTabView }) {
-  const open = formatSigned(view.openResult, formatMoney)
   return (
     <div className="rounded border border-line bg-panel p-4 text-sm">
       <dl className="flex flex-wrap gap-x-8 gap-y-3 tabular-nums">
         <Fact label={`Salaries ${PER}`}>{formatMinuteRate(view.salariesPerMinute)}</Fact>
         <Fact label="Invested by traders">{formatMoney(view.invested)}</Fact>
-        <Fact label="Open trades">
-          <span className={open.className}>{open.text}</span>
-        </Fact>
         <Fact label="Costs paid by dividends" help="coverage">{formatMoney(view.paidFromDividends)}</Fact>
         <Fact label="Costs paid by cash">{formatMoney(view.paidFromCash)}</Fact>
       </dl>

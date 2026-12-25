@@ -98,6 +98,24 @@ export const TRADING = {
     tab: 'market',
     related: ['prices', 'etf'],
   },
+  depot: {
+    title: 'Depot',
+    needs: 'feature:depot',
+    short: 'All shares of your firm in one place: what they are worth, who holds them and why.',
+    more: [
+      'It is only for looking. Your people decide what to buy and sell.',
+      'Look at the same shares by stock, by trader or by industry. Is most of your money in one place? Then one bad day there hits all of your traders at once.',
+      'Tap a stock to see what its holders had in mind when they bought it, and what they think of it now.',
+      'Shares without a trader were bought by a rule, or somebody left them behind. Your traders sell those bit by bit, unless a rule still trades them.',
+    ],
+    sums: [
+      'The gain of a share is what it is worth now, less all that was paid for it. Fees and clumsy orders count as paid.',
+      'The curve of what the shares are worth also moves when your traders buy or sell. The curve of what they earned does not: it adds up open gains, finished sales and dividends.',
+      'A stock that a fund holds counts as part of the fund. Its page says how much more of it you have that way. For a fund that rises when stocks fall, that number is below 0.',
+    ],
+    tab: 'depot',
+    related: ['desk', 'thoughts', 'netWorth'],
+  },
   prices: {
     title: 'What moves a price',
     short: 'A price follows how the company does and what investors expect. Every large move has a reason.',

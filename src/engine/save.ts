@@ -22,6 +22,7 @@ import {
 import { bringBuyers, hydrateAssets, hydrateGoods, hydrateListings, hydrateMacro, hydrateMergers, hydrateReports, hydrateTrade } from './save/market'
 import { MIGRATIONS } from './save/migrations'
 import { hydrateAutomation, hydrateOffice } from './save/office'
+import { hydrateDepot } from './save/depot'
 import { hydrateEyes } from './save/eyes'
 import { hydrateInquiries } from './save/inquiries'
 import { hydrateRooms } from './save/rooms'
@@ -96,6 +97,7 @@ function hydrate(save: RawRecord): GameState {
     office: hydrateOffice(save.office, defaults.office),
     rooms: hydrateRooms(save.rooms, tick, defaults.rooms, staff),
     eyes: hydrateEyes(save.eyes, tick),
+    depot: hydrateDepot(save.depot, tick, accounts),
     inquiries: hydrateInquiries(save.inquiries, tick, defaults.inquiries),
     macro: hydrateMacro(save.macro, tick),
     events: hydrateEvents(save.events, tick, market),

@@ -10,7 +10,7 @@ import { getAssetLabel } from './listings'
 import { getMaterialsView } from './materialsView'
 import { countSeatedStaff, getOfficeTier, getStaffSlots } from './office'
 import { getScoutingView } from './scoutingView'
-import { getHudView, getRegimeView, getTradeView } from './selectors'
+import { getDepotSummary, getHudView, getRegimeView, getTradeView } from './selectors'
 import { getSalary } from './person'
 import { isWorking } from './staffMember'
 import { getGroupView } from './subsidiaryView'
@@ -69,9 +69,20 @@ const outOf = (label: string, value: number, all: number): CardFigure => text(la
 
 const BARS_SHOWN = 3
 const LINES_SHOWN = 3
+const SALES_SHOWN = 20
 
 const getBars = (goals: readonly GoalView[]): CardContent['bars'] =>
   goals.filter(({ isMet }) => !isMet).slice(0, BARS_SHOWN).map(({ label, share }) => ({ label, share }))
+
+/** What rose and fell most lately. */
+function getExtremes(state: GameState): CardFigure[] {
+  const moves = Object.entries(state.assets)
+    .map(([id, { price, history }]) => ({ id, change: price / (history[0] ?? price) - 1 }))
+    .sort((a, b) => b.change - a.change)
+  return [moves[0], moves.at(-1)].flatMap((move, i) =>
+    move ? [figure('change', `${i === 0 ? 'Best' : 'Worst'} lately: ${getAssetLabel(state, move.id).ticker}`, move.change)] : [],
+  )
+}
 
 /** In the order of the screen. Another card is one more entry. */
 const FIRM_CARDS: readonly CardDefinition<GameState>[] = [
@@ -108,21 +119,35 @@ const FIRM_CARDS: readonly CardDefinition<GameState>[] = [
     },
   },
   {
+    id: 'depot',
+    title: 'Depot',
+    place: { tab: 'depot' },
+    read: (state) => {
+      const { worth, gain, count, largestStock, largestIndustry } = getDepotSummary(state)
+      return {
+        main: figure('money', 'All shares', worth),
+        figures: [figure('result', 'Gain so far', gain), figure('count', 'Stocks and funds', count)],
+        bars: [largestStock, largestIndustry].flatMap((entry) => (entry ? [{ label: `In ${entry.title}`, share: entry.share }] : [])),
+      }
+    },
+  },
+  {
     id: 'trades',
     title: 'Trades',
     place: { tab: 'staff', page: 'trades' },
     read: (state) => {
       const { positions, trades } = state.desk
-      const value = positions.reduce(
-        (sum, { shares, assetId }) => sum + shares * (state.assets[assetId]?.price ?? 0),
-        0,
-      )
-      const cost = positions.reduce((sum, { costBasis }) => sum + costBasis, 0)
+      const results = trades.flatMap(({ profit }) => profit ?? []).slice(0, SALES_SHOWN)
       const last = trades[0] && getTradeView(state, trades[0])
       if (positions.length === 0 && !last) return null
       return {
-        main: figure('result', 'Open trades now', value - cost),
-        figures: [figure('count', 'Open trades', positions.length), figure('money', 'Money in them', value)],
+        main: results.length === 0
+          ? figure('count', 'Open trades', positions.length)
+          : figure('result', results.length === 1 ? 'Last sale' : `Last ${results.length} sales`, results.reduce((sum, profit) => sum + profit, 0)),
+        figures: results.length === 0 ? [] : [
+          outOf('With a gain', results.filter((profit) => profit > 0).length, results.length),
+          figure('count', 'Open trades', positions.length),
+        ],
         note: last && `Last: ${last.traderName} ${last.actionType === 'buy' ? 'bought' : 'sold'} ${last.ticker}`,
       }
     },
@@ -171,12 +196,7 @@ const FIRM_CARDS: readonly CardDefinition<GameState>[] = [
       const { name, forecast } = getRegimeView(state)
       return {
         main: text('Now', name),
-        figures: Object.entries(state.accounts.firm.holdings)
-          .map(([id, { shares }]) => ({ id, value: shares * (state.assets[id]?.price ?? 0) }))
-          .filter(({ value }) => value > 0)
-          .sort((a, b) => b.value - a.value)
-          .slice(0, LINES_SHOWN)
-          .map(({ id, value }) => figure('money', `Your ${getAssetLabel(state, id).ticker}`, value)),
+        figures: getExtremes(state),
         note: forecast && `${forecast.name} is coming soon`,
       }
     },
