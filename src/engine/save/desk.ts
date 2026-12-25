@@ -343,7 +343,15 @@ export function hydrateDesk(
     const latest = tick + 2 * LOOK_DAYS * TICKS_PER_DAY
     looks[id] = { subject: isKnown ? { assetId, action } : null, untilTick: Math.min(latest, toNumber(untilTick, tick, 0)) }
   }
-  return { looks, positions, trades: trades.slice(0, DESK_LOG_LENGTH) }
+  const sold: Record<string, Record<string, { tick: number; price: number }>> = {}
+  for (const { id } of staff) {
+    const own = Object.entries(toRecord(toRecord(saved.sold)[id])).flatMap(([assetId, entry]) => {
+      const { tick: soldTick, price } = toRecord(entry)
+      return byId.has(assetId) && typeof price === 'number' && price > 0 ? [[assetId, { tick: toPastTick(soldTick), price }] as const] : []
+    })
+    if (own.length > 0) sold[id] = Object.fromEntries(own)
+  }
+  return { looks, positions, sold, trades: trades.slice(0, DESK_LOG_LENGTH) }
 }
 
 /** Stops of unknown accounts or assets are dropped. */

@@ -137,7 +137,7 @@ test('open trades survive a reload, and broken ones go to the player', () => {
   expect(loaded?.desk).toMatchObject({ positions: [], trades: [] })
   expect(loaded?.accounts.firm.holdings).toEqual(state.accounts.firm.holdings)
   const { desk: _none, ...old } = state
-  expect(migrateSave(JSON.parse(JSON.stringify(old)))?.desk).toEqual({ looks: {}, positions: [], trades: [] })
+  expect(migrateSave(JSON.parse(JSON.stringify(old)))?.desk).toEqual({ looks: {}, positions: [], sold: {}, trades: [] })
 })
 
 test('signals can be taken away or added one by one', () => {

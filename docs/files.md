@@ -14,6 +14,7 @@ What each file is for. Search it instead of reading it: `grep -i "scout" docs/fi
 | `src/engine/realTime.ts` | Turns market time into the real time that the player sees |
 | `src/engine/desk/` | What a trader knows (`trader.ts`), could do (`options.ts`), and how it is carried out (`orders.ts`) |
 | `src/engine/desk.ts` | Trades that traders make on their own, called by `processStaff` |
+| `src/engine/secondThoughts.ts` | How much a trader hesitates to sell what they just bought, or to buy back what they just sold |
 | `src/engine/looks.ts` | How long a trader studies something before they decide |
 | `src/engine/tradeStory.ts` | Why a trade was made, told from what was noted at that moment |
 | `src/engine/moves.ts` | What moved a price lately, funds included |

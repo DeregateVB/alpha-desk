@@ -6,7 +6,7 @@ import {
   SWAP_FREE_SHARE,
   SWAP_TRUST,
 } from '../../data/config'
-import type { DeskPosition, StaffMember } from '../../types/game'
+import type { AssetDefinition, DeskPosition, StaffMember } from '../../types/game'
 import { FIRM_ID } from '../accounts'
 import { isTradedBy } from '../automationRule'
 import type { Option } from '../decision'
@@ -16,6 +16,7 @@ import type { Market } from '../listings'
 import { getFreeHolding } from '../positions'
 import { getInvestable } from '../reserve'
 import { getRoomReader, isStopped } from '../riskOffice'
+import { getDoubtToBuy, getDoubtToSell } from '../secondThoughts'
 import { covers } from '../staffMember'
 import { getFloat, getSharesWithinReach } from '../supply'
 import { getRoundTripCosts, getSharesFor, quoteSell } from '../trading'
@@ -68,6 +69,7 @@ const findPurchases: OrderSource = (view) => {
     if (!Number.isFinite(shares) || shares < 1) return []
     const amount = shares * price
     const { fee, slippage } = getRoundTripCosts(amount, mods)
+    const doubt = getDoubtToBuy(state, trader, def)
     const toWorth = (move: number) => amount * (move - DESK_HURDLE) - fee - slippage
     return {
       choice: {
@@ -76,9 +78,9 @@ const findPurchases: OrderSource = (view) => {
       },
       value: toWorth(outlook.expected),
       belief: {
-        estimate: toWorth(opinion.believed),
+        estimate: toWorth(opinion.believed - doubt),
         tempted: amount * opinion.tempted,
-        alone: toWorth(alone.believed),
+        alone: toWorth(alone.believed - doubt),
       },
       leans: { bold: 1 },
       scale: amount * DESK_JUDGMENT_SCALE,
@@ -103,7 +105,7 @@ function getBar(view: TraderView): Bar {
   if (free > budget.limit * SWAP_FREE_SHARE) return usual
   const best = getWatchlist(state, trader).reduce((most, def) => {
     if (positions.some(({ assetId }) => assetId === def.id) || isStopped(state, account.id, def.id)) return most
-    const { believed } = formOpinion(view, def).opinion
+    const believed = formOpinion(view, def).opinion.believed - getDoubtToBuy(state, trader, def)
     return believed > most.believed ? { believed, expected: view.getOutlook(def).expected } : most
   }, usual)
   // Only a part of it, because the better idea may be gone by then.
@@ -116,7 +118,9 @@ const getLoss = ({ costBasis }: DeskPosition, amount: number): number =>
   costBasis > 0 ? Math.min(1, Math.max(0, 1 - amount / costBasis) / COMEBACK_LOSS) : 0
 
 /** Closes a position that is no longer worth its money. */
-const findSales: OrderSource = (view) => {
+const findSales: OrderSource = (view) => getSales(view, (def, position) => getDoubtToSell(view.state, view.trader, def, position))
+
+function getSales(view: TraderView, getDoubt: (def: AssetDefinition, position: DeskPosition) => number): Option<OrderPlan>[] {
   const { state, mods, isAsked } = view
   const { byId } = getMarket(state)
   const positions = isAsked
@@ -132,6 +136,7 @@ const findSales: OrderSource = (view) => {
     if (!def) return []
     const amount = position.shares * priceOf(state, def.id)
     const { insight, outlook, opinion, alone } = formOpinion(view, def)
+    const doubt = getDoubt(def, position)
     const costs =
       amount - quoteSell(priceOf(state, def.id), position.shares, mods, getFloat(def)).total
     // With no better idea, whoever sells what they still like only lets it go.
@@ -144,9 +149,9 @@ const findSales: OrderSource = (view) => {
       },
       value: amount * (bar.expected - outlook.expected) - costs,
       belief: {
-        estimate: amount * (bar.believed - opinion.believed) - costs,
+        estimate: amount * (bar.believed - opinion.believed - doubt) - costs,
         tempted: -amount * opinion.tempted,
-        alone: amount * (bar.believed - alone.believed) - costs,
+        alone: amount * (bar.believed - alone.believed - doubt) - costs,
       },
       leans: { hold: -1, comeback: -getLoss(position, amount) },
       scale: amount * DESK_JUDGMENT_SCALE,
@@ -186,7 +191,7 @@ const findLeftovers: OrderSource = (view) => {
       },
     ]
   })
-  return findSales({ ...view, positions: leftovers }).map((option) => ({
+  return getSales({ ...view, positions: leftovers }, () => 0).map((option) => ({
     ...option,
     choice: { ...option.choice, reason: LEFTOVER },
   }))
@@ -214,10 +219,11 @@ export function findPayoutSales(view: TraderView): Option<OrderPlan>[] {
     (sum, { assetId, shares }) => sum + shares * priceOf(view.state, assetId),
     0,
   )
-  return findSales(view).map(({ choice, value, ...rest }) => ({
+  return getSales(view, () => 0).map(({ choice, value, belief, ...rest }) => ({
     ...rest,
     choice: { ...choice, reason: PAYOUT },
     value: value + pressure,
+    ...(belief && { belief: { ...belief, estimate: belief.estimate + pressure, alone: belief.alone + pressure } }),
   }))
 }
 
