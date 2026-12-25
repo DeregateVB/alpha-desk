@@ -53,6 +53,7 @@ export const SKILL_LABELS: Readonly<Record<StaffSkill, string>> = {
   judgment: 'Judge of people',
   leadership: 'Leadership',
   charm: 'Charm',
+  negotiation: 'Negotiation',
 }
 
 /** What each skill is good for, for the hints and the wiki. Bonuses for the firm are in `SKILL_BUFFS`. */
@@ -71,6 +72,7 @@ export const SKILL_NOTES: Readonly<Record<StaffSkill, string>> = {
   empathy: 'Notices who needs a break, so that everyone tires more slowly.',
   judgment: 'Sees what people do not say, and is wrong about them less often.',
   leadership: 'Gets more out of traders: they handle more money and learn faster.',
+  negotiation: 'Finds sellers and gets a better price from them.',
   charm: 'Gets clients to come, to pay more and to be patient.',
 }
 
@@ -98,6 +100,8 @@ export const SKILL_BUFFS: Readonly<Record<StaffSkill, Partial<GameModifiers>>> =
   leadership: {},
   // Counts in what a client manager gets out of clients.
   charm: {},
+  // Counts in what a dealmaker pays.
+  negotiation: {},
 }
 
 /** A narrow assignment covers less of the portfolio, but works it better. */

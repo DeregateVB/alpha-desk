@@ -88,5 +88,5 @@ Some large events ask the player one question per world: a falling or rising mar
 - `getAskedPrice` uses only what everyone can see. If it followed from the truth, the price would give it away.
 - `MAX_STAKE_OF_WORTH` keeps one lucky find from making the firm rich. The `hidden-gems` scenario checks that tips of a beginner lose money and those of an expert pay off.
 - Scouting has its own random numbers, so it never changes the market.
-- To remove finds, delete `scouting.ts`, its view, slice and stage. Stakes go on without them, and can also be sold by something else later.
+- To remove finds, delete `scouting.ts`, its view, slice and stage. Stakes go on without them, and the dealmaker also buys and sells them (`docs/firm-path.md`).
 - Not built yet: finds for the hedge fund (`canScout` and the actions take the firm), signing a gem as a supplier or buying all of it, a bonus or skill step for scouting (`getScoutSkill`), and a page for a company you own a part of (`getVisibleStocks`).

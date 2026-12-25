@@ -124,6 +124,10 @@ export const FEATS: Readonly<Record<FeatId, Feat>> = {
     label: 'Trades where their split paid off',
     count: (state, member) => state.staffReports.people[member.id]?.right ?? 0,
   },
+  goodDeals: {
+    label: 'Deals that made money',
+    count: (state, member) => state.staffReports.people[member.id]?.right ?? 0,
+  },
   paidClients: {
     label: 'Clients who paid',
     count: (state, member) => state.staffReports.people[member.id]?.right ?? 0,

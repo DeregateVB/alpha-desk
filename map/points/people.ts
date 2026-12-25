@@ -116,6 +116,7 @@ export const PEOPLE_POINTS: readonly MapPoint[] = [
   { no: '3.4.23', name: 'Trees or branches for new jobs', is: 'idea', text: 'Such as a branch for news.' },
   { no: '3.4.24', name: 'Tree: desk leader', is: 'game', wish: true, text: 'Every branch with its steps.', entries: listBranches('deskLeader') },
   { no: '3.4.25', name: 'Tree: client manager', is: 'game', wish: true, text: 'Every branch with its steps.', entries: listBranches('clientManager') },
+  { no: '3.4.26', name: 'Tree: dealmaker', is: 'game', wish: true, text: 'Every branch with its steps.', entries: listBranches('dealmaker') },
 
   { no: '3.5', topic: 'items', is: 'game', wish: true, feature: 'items', group: 'Personal items' },
   { no: '3.5.1', name: 'Tiers', is: 'game', wish: true, text: 'From common to mythical. A rare one can do more unusual things.', entries: listRarities },

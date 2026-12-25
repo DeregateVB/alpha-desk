@@ -69,7 +69,7 @@ test('every role has a sound tree', () => {
 
 /** Bonuses of a person that only count in some jobs. All others count for everyone in the office. */
 const ONLY_FOR: Readonly<Partial<Record<keyof PersonModifiers, readonly string[]>>> = {
-  bookLimitMult: ['trader'],
+  bookLimitMult: ['trader', 'dealmaker'],
   positionShareMult: ['trader'],
   temptationMult: ['trader', 'deskLeader'],
   slipMult: ['trader'],
@@ -85,6 +85,9 @@ const ONLY_FOR: Readonly<Partial<Record<keyof PersonModifiers, readonly string[]
   hostMult: ['officeManager'],
   breakMult: ['officeManager'],
   rentMult: ['officeManager'],
+  findDealMult: ['dealmaker'],
+  earlyDealMult: ['dealmaker'],
+  haggleMult: ['dealmaker'],
   meetMult: ['clientManager'],
   dealMult: ['clientManager'],
   patienceMult: ['clientManager'],

@@ -2113,6 +2113,139 @@ const LEARNING_HOUSE: SkillBranch = {
   ],
 }
 
+/** A better price from whoever has to sell. */
+const BARGAIN_HUNTER: SkillBranch = {
+  id: 'deals-bargain-hunter',
+  name: 'Bargain hunter',
+  description: 'Pays less for the same thing. Everything takes a little more nerves.',
+  steps: [
+    step(1, {
+      id: 'deals-looks-bored',
+      name: 'Looks bored',
+      description: 'Yawns when somebody says a price.',
+      modifiers: { haggleMult: 1.25 },
+    }),
+    step(2, {
+      id: 'deals-second-look',
+      name: 'Second look',
+      description: 'Reads the small print, and then the smaller one.',
+      modifiers: { haggleMult: 1.2, outputMult: 1.05 },
+      leanings: { bold: -0.2 },
+    }),
+    ...fork(
+      3,
+      'deals-bargain-way',
+      {
+        id: 'deals-walks-to-the-door',
+        name: 'Walks to the door',
+        description: 'Gets as far as the lift before somebody calls them back.',
+        modifiers: { haggleMult: 1.6, burnoutRateMult: 1.15 },
+      },
+      {
+        id: 'deals-back-of-the-newspaper',
+        name: 'Back of the newspaper',
+        description: 'Finds sellers where others do the crossword.',
+        modifiers: { findDealMult: 1.4, haggleMult: 1.1 },
+      },
+    ),
+    mastery({
+      id: 'deals-last-price',
+      name: 'The last price',
+      description: 'There is always one more after the last one.',
+      modifiers: { haggleMult: 1.7, outputMult: 1.05 },
+    }),
+  ],
+}
+
+/** Companies that nobody can buy yet. */
+const DOOR_OPENER: SkillBranch = {
+  id: 'deals-door-opener',
+  name: 'Door opener',
+  description: 'Gets into companies before others can. It takes long, and blocks of shares have to wait.',
+  steps: [
+    step(1, {
+      id: 'deals-knows-a-founder',
+      name: 'Knows a founder',
+      description: 'They met when it was still a garage.',
+      modifiers: { earlyDealMult: 1.35 },
+    }),
+    step(2, {
+      id: 'deals-sunday-lunch',
+      name: 'Sunday lunch',
+      description: 'Business only comes up with the dessert.',
+      modifiers: { earlyDealMult: 1.3, findDealMult: 0.95 },
+    }),
+    ...fork(
+      3,
+      'deals-door-way',
+      {
+        id: 'deals-rings-the-bell',
+        name: 'Rings the bell',
+        description: 'Has the phone number of whoever lets companies in.',
+        modifiers: { earlyDealMult: 1.6, findDealMult: 0.85 },
+      },
+      {
+        id: 'deals-family-table',
+        name: 'Seat at the family table',
+        description: 'Is asked before the bank is.',
+        modifiers: { earlyDealMult: 1.3, haggleMult: 1.25 },
+      },
+    ),
+    mastery({
+      id: 'deals-every-door',
+      name: 'Every door is open',
+      description: 'Does not remember when they last had to knock.',
+      modifiers: { earlyDealMult: 1.8, salaryMult: 1.2 },
+    }),
+  ],
+}
+
+/** Large deals, and more of them. */
+const GAMBLER: SkillBranch = {
+  id: 'deals-gambler',
+  name: 'Gambler',
+  description: 'More money in more deals, also in those that others are afraid of.',
+  steps: [
+    step(1, {
+      id: 'deals-small-tip',
+      name: 'A hot tip',
+      description: 'Got it from somebody who got it from somebody.',
+      modifiers: { findDealMult: 1.25 },
+      leanings: { bold: 0.2 },
+    }),
+    step(2, {
+      id: 'deals-all-chips',
+      name: 'More chips',
+      description: 'Asks for a larger table.',
+      modifiers: { bookLimitMult: 1.25, findDealMult: 1.1 },
+      leanings: { bold: 0.2 },
+    }),
+    ...fork(
+      3,
+      'deals-gambler-way',
+      {
+        id: 'deals-double-or-nothing',
+        name: 'Double or nothing',
+        description: 'Says it with a smile, and nobody else smiles.',
+        modifiers: { bookLimitMult: 1.5, haggleMult: 0.85 },
+        leanings: { bold: 0.3 },
+      },
+      {
+        id: 'deals-three-phones-ring',
+        name: 'Never hangs up',
+        description: 'Talks to a seller while they wait for another.',
+        modifiers: { findDealMult: 1.6, burnoutRateMult: 1.15 },
+      },
+    ),
+    mastery({
+      id: 'deals-house-always-wins',
+      name: 'They are the house',
+      description: 'The bank asks them for a loan.',
+      modifiers: { bookLimitMult: 1.6, findDealMult: 1.2 },
+    }),
+  ],
+}
+
 /** Many clients who are easy to please. */
 const NETWORKER: SkillBranch = {
   id: 'clients-networker',
@@ -2258,6 +2391,7 @@ export const SKILL_TREES: Readonly<Record<string, SkillTree> & Record<StaffRole,
   officeManager: { branches: [GOOD_HOST, LEARNING_HOUSE, CLEAN_HOUSE, CONDUCTOR, PENNY_PINCHER] },
   hrManager: { branches: [SHARP_QUESTIONS, OPEN_DOOR, HEADHUNTER] },
   deskLeader: { branches: [BACKS_WINNERS, ONE_TEAM, ALWAYS_THERE] },
+  dealmaker: { branches: [BARGAIN_HUNTER, DOOR_OPENER, GAMBLER] },
   clientManager: { branches: [NETWORKER, WHALE_HUNTER, MATCHMAKER] },
   manager: { branches: [EXPANSION, ALL_ROUNDER, LEAN_OFFICE] },
   leader: { branches: [NEW_FRONTIER, ONE_OF_US, TIGHT_BOOKS] },

@@ -36,6 +36,7 @@ import { updateRecruits } from './recruits'
 import { supportPeople } from './officeTimeStage'
 import { planHrTime } from './hrTimeStage'
 import { planClientTime } from './clientTimeStage'
+import { runDeals } from './dealStage'
 import { updateInsight } from './insight'
 import { updateStaffReports } from './staffReports'
 import { judgeOrders } from './ruleResults'
@@ -89,6 +90,8 @@ const STAGES: readonly TickStage[] = [
   partOf('mergers', runMergers),
   partOf('founding', processFoundings),
   updateStakes,
+  // Also on without the feature, so that nothing is left with somebody who may not sell it.
+  runDeals,
   partOf('hiddenGems', runScouting),
   publishReports,
   reviewFunds,

@@ -13,6 +13,8 @@ import { hasAbility } from '../abilities'
 import { createAccount, FIRM_ID, FUND_ID, getAccount, getClientAccountId, setAccount } from '../accounts'
 import { getClientManager, getDeal, thankManager } from '../clientTime'
 import { canServe, findJobOf, getClientAssignment, getPay, getStanding, isOver, isThankful } from '../clients'
+import { isStake } from '../deals'
+import { endEarly } from '../dealOrders'
 import { createFund, getBenchmarkPrice, getFundOffer, payFees } from '../fund'
 import { record } from '../journal'
 import { rollMoment } from '../moments'
@@ -22,6 +24,7 @@ import { getMarket } from '../listings'
 import { releasePositions } from '../positions'
 import { getMaxStake } from '../scouting'
 import { isValidAssignment } from '../staffMember'
+import { canDo } from '../staffTasks'
 import { findStake, getStakeSaleValue } from '../stakes'
 import { isFeatureOn } from '../switches'
 import type { ActionResult } from './shared'
@@ -93,7 +96,9 @@ export function sellStake(
     cash: account.cash + received,
     stats: { ...account.stats, realizedPnl: account.stats.realizedPnl + received - stake.paid },
   })
-  return ok({ ...sold, stakes: state.stakes.filter((other) => other !== stake) })
+  const next = { ...sold, stakes: state.stakes.filter((other) => other !== stake) }
+  const deal = accountId === FIRM_ID && next.deals.held.find((held) => isStake(held) && held.subjectId === companyId)
+  return ok(deal ? endEarly(next, deal, received) : next)
 }
 
 /** Opens the player's hedge fund. Investors bring its money, and the firm pays for the licence. */
@@ -223,6 +228,15 @@ export function setServes(state: GameState, staffId: string, serves: boolean): A
     job.staffId === staffId ? { ...job, before: { ...job.before, mandate: { ...job.before.mandate, serves } } } : job,
   )
   return updateStaff({ ...state, clients: { ...state.clients, jobs } }, staffId, (m) => ({ ...m, mandate: { ...m.mandate, serves } }))
+}
+
+/** The part of the firm's money that the dealmaker may have in deals. */
+export function setDealShare(state: GameState, staffId: string, share: number): ActionResult {
+  if (!isFeatureOn('dealmakers')) return fail(OFF)
+  if (!Number.isFinite(share) || share < 0 || share > 1) return fail('Pick between 0% and 100%.')
+  const member = state.staff.find(({ id }) => id === staffId)
+  if (!member || !canDo(member, 'makeDeals')) return fail('Only a dealmaker has money for deals.')
+  return updateStaff(state, staffId, (m) => ({ ...m, mandate: { ...m.mandate, dealShare: share } }))
 }
 
 /** `payShare` 0 = the client pays nothing, whatever the result. */

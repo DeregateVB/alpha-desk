@@ -25,6 +25,16 @@ import {
   POTENTIAL_TALK_DAYS,
   POTENTIAL_TALK_SKILL_DAYS,
   CARE_XP,
+  DEAL_HAGGLE,
+  DEAL_KEEP_DAYS,
+  DEAL_PART,
+  DEAL_PART_BOLD,
+  DEAL_REVIEW_DAYS,
+  DEAL_SHARE,
+  DEAL_TALK_DAYS,
+  DEAL_TALKS,
+  EARLY_KEEP_DAYS,
+  LARGE_DISCOUNT,
   CLIENT_BIG_ASK,
   CLIENT_DEAL,
   CLIENT_MEET_SPEED,
@@ -74,7 +84,7 @@ import { POTENTIAL_RANKS } from '../data/potentialRanks'
 import { RARITIES } from '../data/rarities'
 import { ROLES } from '../data/roles'
 import { TRADER_ARCHETYPES } from '../data/traders'
-import { ADVICE_ATTENTION, JUDGMENT_ERROR, LEADER_ATTENTION, NOTICE_CHANCE, POTENTIAL_ERROR, RISK_LIMIT, TALENT_SPEED, TEMPTATION, WATCH_ATTENTION, HR_ATTENTION, OFFICE_ATTENTION, CLIENT_ATTENTION } from '../data/skillCurves'
+import { ADVICE_ATTENTION, JUDGMENT_ERROR, LEADER_ATTENTION, NOTICE_CHANCE, POTENTIAL_ERROR, RISK_LIMIT, TALENT_SPEED, TEMPTATION, WATCH_ATTENTION, HR_ATTENTION, OFFICE_ATTENTION, CLIENT_ATTENTION, DEAL_ATTENTION } from '../data/skillCurves'
 import { LINE_LEVELS } from '../data/skillLines'
 import { SKILL_LABELS, SKILL_NOTES } from '../data/staff'
 import { SKILL_RANKS } from '../data/skillRanks'
@@ -332,6 +342,45 @@ export const PEOPLE = {
     ],
     tab: 'staff',
     related: ['hrManager', 'recruits', 'potential'],
+  },
+  dealmaker: {
+    title: 'Dealmaker',
+    needs: 'role:dealmaker',
+    short: 'Buys many shares at once for less than the price, and parts of companies that are not on the stock market yet. One is enough.',
+    sums: [
+      `Somebody with too many shares sells them for ${percent(LARGE_DISCOUNT)} less. Whoever lost a lot, or fears for the company, goes further down.`,
+      `They promise to keep the shares for ${formatDays(DEAL_KEEP_DAYS)}, and then sell them at the usual price. If the price falls more than they saved, the deal loses money.`,
+      `They wait up to ${formatDays(EARLY_KEEP_DAYS)} for a company to go public, and help it to get there. A stock costs more than a part that is hard to sell. If it does not get there, they sell the part again.`,
+      'A weak one only sees how cheap something is, and not why.',
+      ...getSpecials('dealmaker'),
+    ],
+    more: ['The first ones apply once a few people work for you.'],
+    list: getSkills('dealmaker'),
+    tab: 'staff',
+    related: ['dealTime', 'dealMoney', 'gems'],
+  },
+  dealTime: {
+    title: 'Time of a dealmaker',
+    needs: 'feature:dealmakers',
+    short: 'A dealmaker looks for sellers or bargains with those they found. You say whether you want safe or wild deals.',
+    sums: [
+      `Has ${DEAL_ATTENTION[0]?.[1]} parts of time at level 1, and up to ${DEAL_ATTENTION.at(-1)?.[1]} with experience. They think again about one part every ${formatDays(DEAL_REVIEW_DAYS)}.`,
+      `Talks take ${formatDays(DEAL_TALK_DAYS)}. A seller who gets their time sells for up to ${percent(DEAL_HAGGLE)} less, and rarely takes another buyer. They talk to at most ${DEAL_TALKS} at once.`,
+      `Each deal gets about ${percent(DEAL_PART)} of their money, and up to ${percent(DEAL_PART_BOLD)} more or less of that by how wild they are.`,
+    ],
+    tab: 'staff',
+    related: ['dealmaker', 'dealMoney'],
+  },
+  dealMoney: {
+    title: 'Money for deals',
+    needs: 'feature:dealmakers',
+    short: 'The part of your firm\'s money that only the dealmaker may use. Your traders do not get it, even while it waits for a deal.',
+    sums: [
+      `It is ${percent(DEAL_SHARE)} until you change it on the Deals page. What you keep back or save for does not count.`,
+      'They never use more than they handle well, which grows with skill and level. The rest stays with your traders.',
+    ],
+    tab: 'firm',
+    related: ['dealmaker', 'dealTime', 'handles'],
   },
   clientManager: {
     title: 'Client manager',

@@ -14,6 +14,7 @@ import { brands } from './brands'
 import { career } from './career'
 import { ceoTraits } from './ceoTraits'
 import { clientManager } from './clientManager'
+import { dealmaker } from './dealmaker'
 import { clients } from './clients'
 import { companyEventChoices, firmEventChoices } from './eventChoices'
 import { events } from './events'
@@ -103,6 +104,7 @@ export const SCENARIOS: readonly Scenario[] = [
   career,
   clients,
   clientManager,
+  dealmaker,
   recovery,
   factory,
   keyPeople,

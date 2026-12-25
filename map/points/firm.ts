@@ -122,6 +122,13 @@ export const FIRM_POINTS: readonly MapPoint[] = [
   { no: '1.6.6', name: 'Large single investors', is: 'idea', text: 'One person with a lot of money and wishes of their own.' },
   { no: '1.6.7', name: 'A fund manager', is: 'idea', text: 'Someone who runs a whole fund without you.' },
 
+  { no: '1.9', topic: 'dealmaker', is: 'game', wish: true, feature: 'dealmakers', tab: 'firm' },
+  { no: '1.9.1', topic: 'dealTime', is: 'game', wish: true },
+  { no: '1.9.2', topic: 'dealMoney', is: 'game', wish: true },
+  { no: '1.9.3', name: 'Real reasons to sell', is: 'game', wish: true, text: 'Somebody with too many shares, who lost a lot, who fears for the company, or who owns a part of one without a stock.' },
+  { no: '1.9.4', name: 'Deals that you say yes to', is: 'idea', text: 'Very large ones that the dealmaker brings to you first.' },
+  { no: '1.9.5', name: 'Whole companies', is: 'idea', text: 'The dealmaker prepares a takeover for your company.' },
+
   {
     no: '1.7', topic: 'gems', is: 'game', wish: true, feature: 'hiddenGems', tab: 'market',
     review: {

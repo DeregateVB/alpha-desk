@@ -1188,6 +1188,59 @@ export const RIGHT_TONE_PAY = 0.5
 export const GUEST_GROWTH = 1.25
 export const GUEST_MOST = 2
 
+// Dealmakers. Who sells to them, and why, is in `sellers.ts`.
+/** The part of the firm's money that they get if the player says nothing. */
+export const DEAL_SHARE = 0.15
+/** How much of their money goes into one deal, and how much more if they like it wild. */
+export const DEAL_PART = 0.34
+export const DEAL_PART_BOLD = 0.4
+/** Nobody comes to the phone for less. */
+export const MIN_DEAL = 500
+/** They never buy more of all the shares that can be traded. */
+export const DEAL_MOST_OF_FLOAT = 0.01
+/** How long a perfect one looks for a seller with one part of their time, for shares and for a company without a stock. */
+export const DEAL_FIND_DAYS = lasts('short', 0.4)
+export const EARLY_FIND_DAYS = lasts('short', 1.5)
+/** Out of how many they pick each time, and how many they can talk to at once. */
+export const DEAL_SAMPLE = 12
+export const DEAL_TALKS = 3
+/** How long they talk to a seller, how soon that shows, and how long until somebody else buys it. */
+export const DEAL_TALK_DAYS = lasts('short', 0.75)
+export const DEAL_TRUST_DAYS = lasts('short', 0.3)
+export const DEAL_RIVAL_DAYS = lasts('medium', 0.3)
+export const DEAL_REVIEW_DAYS = lasts('moment', 2)
+/** The most that a seller gives up for a perfect dealmaker with all their time. */
+export const DEAL_HAGGLE = 0.08
+/** A seller with too many shares sells for this much less. Others for more. */
+export const LARGE_DISCOUNT = 0.03
+/** They promise to keep what they buy for so long. */
+export const DEAL_KEEP_DAYS = lasts('short', 2)
+/** A deal has to promise this much. */
+export const DEAL_HURDLE = 0.02
+/** How far off a guess is, and how good a price that is too low looks (1 = as good as it says). */
+export const DEAL_ERROR = 0.12
+export const DEAL_GREED = 1
+/** The same for a company without a stock, how far ahead they think, and how long they wait for the stock market. */
+export const EARLY_ERROR = 0.4
+export const EARLY_KEEP_DAYS = lasts('medium', 0.6)
+export const EARLY_HORIZON_YEARS = EARLY_KEEP_DAYS / DAYS_PER_YEAR
+/** How long a perfect one needs to get a company there, and how many more stocks than usual there may be. */
+export const EARLY_OPEN_DAYS = lasts('medium', 0.3)
+export const EARLY_ROOM = 12
+/** What a found seller seems worth, as a share of the money for one deal. */
+export const DEAL_WORTH = 0.06
+export const EARLY_WORTH = 0.12
+/** What somebody gets who has the last word, and what is off at the start for whoever is invited. */
+export const LAST_WORD = 0.03
+export const INVITATION_DISCOUNT = 0.08
+/** How much longer talks take with a chess clock, and how much more comes out of them. */
+export const PATIENT_TALKS = 1.5
+/** How often a lucky coin helps, and at which loss. */
+export const LUCKY_CHANCE = 0.5
+export const LUCKY_LOSS = 0.08
+/** Deals that the player can read about. */
+export const DEAL_RESULTS = 12
+
 /** What a hedge fund is called if the player picks no name. */
 export const USUAL_FUND_NAME = 'My hedge fund'
 

@@ -195,11 +195,11 @@ export function foundStartingCompanies<T extends World>(state: T, seed: number):
 }
 
 /** A company that is large, sound and independent, and has no stock yet. */
-function canGoPublic(
+export function canGoPublic(
   state: GameState,
   id: CompanyId,
   company: CompanyState,
-  minRevenue: number,
+  minRevenue = LISTING_MIN_REVENUE,
 ): boolean {
   return (
     company.revenueAnnual >= minRevenue &&

@@ -24,6 +24,7 @@ import { getEffectiveness, isWorking } from './staffMember'
  *   secondThought   riskOffice.ts, when a trade is about to be closed for no good reason
  *   heartToHeart    insight.ts, when an HR manager talks to somebody
  *   rightWords      backingStage.ts, when a desk leader looks at the desk
+ *   lastWord        dealStage.ts, when a dealmaker buys
  *   rightTone       actions/firm.ts, when a client manager bargains with a client
  *   goodDay         here, once per market day
  *
