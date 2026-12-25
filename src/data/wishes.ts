@@ -119,6 +119,11 @@ export const LEANING_WORDS: Readonly<
     more: { trait: 'Believes in young people', reason: 'There is a lot in them' },
     less: { trait: 'Trusts only experience', reason: 'They have seen it all before' },
   },
+  // Always a goal in life, never a character.
+  dream: {
+    more: { trait: 'Follows a dream', reason: 'I have always wanted to work there' },
+    less: { trait: 'Has no dreams', reason: 'It leads nowhere for me' },
+  },
   growth: {
     more: { trait: 'Loves to build', reason: 'I want this region to be the largest' },
     less: { trait: 'Grows with care', reason: 'One step at a time' },

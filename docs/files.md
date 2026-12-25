@@ -60,6 +60,8 @@ What each file is for. Search it instead of reading it: `grep -i "scout" docs/fi
 | `src/engine/inquiries.ts`, `inquiryStage.ts`, `inquiryView.ts` | What analysts find out about the people who run listed companies: what a verdict means for the stock, who looks into what, and the words for it |
 | `src/engine/foresight.ts` | What a company does to its stock after the next report, by running it ahead. For pictures and for analysts |
 | `src/engine/teams.ts`, `teamStage.ts`, `teamsView.ts` | Extra trading teams: facts about them, what happens there and what the chief does alone, and derived values |
+| `src/engine/lifeGoals.ts`, `lifeGoalKinds.ts`, `lifeGoalStage.ts`, `lifeGoalView.ts` | What traders and chiefs want from life: how a goal pulls at decisions, who wants what and how it is counted, how it goes each day, and derived values |
+| `src/data/lifeGoals.ts` | Every goal in life, with its words, leanings and patience |
 | `src/data/teams.ts` | Places for extra teams, the jobs in one, and the words of their story |
 | `src/engine/hiring.ts` | How anybody in charge fills a job. For any kind of boss |
 | `src/engine/mergers.ts` | Listed companies that buy each other: reasons (`src/data/mergers.ts`), offers, and how two become one |

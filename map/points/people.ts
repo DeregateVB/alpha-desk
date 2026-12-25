@@ -144,7 +144,7 @@ export const PEOPLE_POINTS: readonly MapPoint[] = [
   { no: '3.6.4', name: 'Trust in you', is: 'game', wish: true, text: 'Leaders of regions follow you more the more they trust you. A free hand raises it.' },
   { no: '3.6.5', topic: 'teamwork', is: 'game', wish: true },
   { no: '3.6.6', name: 'Minds for everyone', is: 'planned', wish: true, text: 'Character, wishes and trust also for traders, CEOs and all other important people.' },
-  { no: '3.6.7', name: 'Goals in life', is: 'planned', wish: true, text: 'Someone wants to lead a desk, another wants to get rich or teach.' },
+  { no: '3.6.7', topic: 'lifeGoals', is: 'game', wish: true, feature: 'lifeGoals', group: 'Goals in life' },
   { no: '3.6.8', name: 'Friends and rivals', is: 'planned', wish: true, text: 'Who works well with whom, as in RimWorld.' },
   { no: '3.6.9', name: 'Projects', is: 'planned', wish: true, text: 'People start something of their own, as adventurers do in a guild. It may succeed or fail.' },
   { no: '3.6.10', name: 'Rewards', is: 'planned', wish: true, text: 'Offer a bonus for something, and see who goes for it.' },

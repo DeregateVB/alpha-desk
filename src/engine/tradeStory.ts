@@ -1,5 +1,6 @@
 import { DESK_HORIZON_DAYS, DESK_HURDLE } from '../data/config'
 import { MISTAKES } from '../data/mistakes'
+import { LIFE_GOALS_BY_ID } from '../data/lifeGoals'
 import { LEANING_WORDS } from '../data/wishes'
 import type { AccountId, AssetId, DeskPosition, DeskTrade, GameState, Mistake, ThoughtChain, TradeThought } from '../types/game'
 import { FIRM_ID } from './accounts'
@@ -112,8 +113,9 @@ function tell(thought: TradeThought, side: Side, isOver: boolean): StoryLine[] {
   const isTrapped = trap && Math.abs(thought.tempted) >= MIN_SHOWN && (isOver || thought.trap !== RUMOUR)
   const isOff = Math.abs(thought.believed - thought.expected) >= JUDGED_RIGHT
   const isTooLittle = side === 'sell' && thought.believed >= 0
-  // Only sales lean one way, and always away from keeping it.
-  const nature = thought.nature && LEANING_WORDS[thought.nature].less.reason
+  // Whoever buys was drawn to it, and whoever sells away from it.
+  const nature = thought.nature && LEANING_WORDS[thought.nature][side === 'buy' ? 'more' : 'less'].reason
+  const goal = thought.goalId && LIFE_GOALS_BY_ID.get(thought.goalId)?.name
   return [
     { label: 'Spoke for it', parts: saw.length > 0 ? saw : [{ text: isOver ? 'Nothing' : 'Little that anyone could see', change: null }] },
     { label: 'Spoke against it', parts: against },
@@ -121,7 +123,7 @@ function tell(thought: TradeThought, side: Side, isOver: boolean): StoryLine[] {
     { label: 'Thought too simply', parts: isOver ? findMisread(thought) : [] },
     { label: 'Thought ahead', parts: thought.chain ? [{ text: describeChain(thought.chain), change: null }] : [] },
     { label: 'Fell for', parts: isTrapped ? [{ text: trap, change: thought.tempted }] : [] },
-    { label: 'What decided it', parts: nature ? [{ text: nature, change: null }] : [] },
+    { label: 'What decided it', parts: nature ? [{ text: goal ? `${nature}, because of a goal in life: ${goal.toLowerCase()}` : nature, change: null }] : [] },
     { label: 'Expected', parts: [{ text: isTooLittle ? 'Too little to keep it' : '', change: thought.believed }] },
     { label: 'How sure', parts: thought.sure === undefined ? [] : [{ text: describeSureness(thought, isOver), change: null }] },
     {

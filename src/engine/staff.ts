@@ -28,6 +28,7 @@ import { getStudyTiring } from './courses'
 import { runDesk } from './desk'
 import { canTeach, endLessons, getRaise, getSkillGain, getTeaching, getXpToNextLevel } from './experience'
 import { record } from './journal'
+import { getExtraWork, getGoalMood } from './lifeGoals'
 import { haveGoodDay } from './moments'
 import { getPersonModifiers } from './person'
 import { growSkills } from './potential'
@@ -44,7 +45,7 @@ export function processStaff(state: GameState, dt: number, mods: GameModifiers):
   const staff = state.staff.map((member) => {
     const unpaid = (getAccount(state, getEmployer(member.accountId))?.upkeep.unpaid ?? 0) > 0
     const learned = followPlan(findOutLine(stepXp(member, dt, mods, lessons.get(member.id) ?? 1)))
-    return stepMorale(stepBurnout(state, learned, dt, mods, rules), dt, mods, unpaid)
+    return stepMorale(stepBurnout(state, learned, dt, mods, rules), dt, mods, unpaid, getGoalMood(state, member.id))
   })
   return runDesk(haveGoodDay(endLessons(recordProgress({ ...state, staff }, state.staff))))
 }
@@ -165,12 +166,12 @@ function stepBurnout(state: GameState, member: StaffMember, dt: number, mods: Ga
   const burnout = Math.min(1, member.burnout + getBurnoutRate(member, mods) * dt)
   if (burnout >= 1) return { ...member, burnout, burnedOut: true }
   const isWaiting = rules.isPlanned && burnout < PLANNED_BREAK_END && isColleagueAway(state, member)
-  return burnout >= getBreakAt(state, member) && !isWaiting ? { ...member, burnout, onBreak: true } : { ...member, burnout }
+  return burnout >= Math.min(1, getBreakAt(state, member) + getExtraWork(state, member.id)) && !isWaiting ? { ...member, burnout, onBreak: true } : { ...member, burnout }
 }
 
-/** Morale drifts toward a target set by pay, rest, burnout and how nice the office is. */
-function stepMorale(member: StaffMember, dt: number, mods: GameModifiers, unpaid: boolean): StaffMember {
-  let target = MORALE_TARGET_WORKING - MORALE_BURNOUT_PENALTY * member.burnout + mods.moraleOffset
+/** Morale drifts toward a target set by pay, rest, burnout, how nice the office is and what they want from life. */
+function stepMorale(member: StaffMember, dt: number, mods: GameModifiers, unpaid: boolean, mood: number): StaffMember {
+  let target = MORALE_TARGET_WORKING - MORALE_BURNOUT_PENALTY * member.burnout + mods.moraleOffset + mood
   target = Math.min(1, Math.max(0, target))
   if (!isWorking(member)) target = MORALE_TARGET_RESTING
   if (unpaid) target = MORALE_TARGET_UNPAID

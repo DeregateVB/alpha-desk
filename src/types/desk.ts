@@ -1,6 +1,7 @@
 import type { LeaningId } from '../engine/decision'
 import type { AccountId } from './account'
 import type { GoodId } from './company'
+import type { LifeGoalId } from './lifeGoals'
 import type { AssetId } from './market'
 
 /** The trading desk: positions, trades, what somebody thought, and who helped. */
@@ -70,6 +71,8 @@ export interface TradeThought {
   sure?: number
   /** What decided it if it was their nature and not what they expected. */
   nature?: LeaningId
+  /** The goal in life that drew them there, if it was not their nature. */
+  goalId?: LifeGoalId
   /** What they followed, if they thought of `chains`. */
   chain?: ThoughtChain
 }
