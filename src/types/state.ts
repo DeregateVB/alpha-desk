@@ -4,7 +4,7 @@ import type { CompanyId, CompanyState, GoodsState } from './company'
 import type { BackingState, DeskState, InfluenceLink, MistakesState, ProofState, RiskState, StaffReportsState } from './desk'
 import type { EventChoicesState, EventsState, JournalEntry, MomentsState, TipsState } from './events'
 import type { ClientsState, FirmPathState, FundState } from './firm'
-import type { AssetId, AssetState, CompanyReport, ListingsState, MacroState } from './market'
+import type { AssetId, AssetState, CompanyReport, ListingsState, MacroState, Merger } from './market'
 import type { OfficeState } from './office'
 import type { SkillPlan } from './perks'
 import type { ScoutingState, Stake } from './scouting'
@@ -71,6 +71,8 @@ export interface GameState {
   insight: InsightState
   /** Parts of companies without a stock. */
   stakes: Stake[]
+  /** Deals between listed companies that are not done yet. */
+  mergers: Merger[]
   risk: RiskState
   office: OfficeState
   macro: MacroState

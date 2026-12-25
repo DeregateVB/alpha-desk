@@ -51,6 +51,7 @@ export const FEATURES = {
   brands: { name: 'Brands', whenOff: 'Names change neither prices nor customers, and marketing costs nothing extra.' },
   origins: { name: 'Backstories', whenOff: 'New companies have no story, and all start in the same way.' },
   reserves: { name: 'Reserves of companies', whenOff: 'A stock is worth almost nothing from the first loss on.' },
+  mergers: { name: 'Mergers', whenOff: 'No listed company buys another one.' },
   founding: { name: 'New companies', whenOff: 'Nobody founds a company, and none goes public by itself.' },
 } as const satisfies Record<string, FeatureDefinition>
 

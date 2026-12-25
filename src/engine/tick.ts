@@ -26,6 +26,7 @@ import { publishReports } from './investors'
 import { awardItems } from './items'
 import { updateMacro } from './macro'
 import { updateMarket } from './market'
+import { runMergers } from './mergers'
 import { runMaterials } from './materials'
 import { getModifiers } from './modifiers'
 import { updateProductMarkets } from './productMarkets'
@@ -77,6 +78,7 @@ const STAGES: readonly TickStage[] = [
   findTalents,
   runRegions,
   processBankruptcies,
+  partOf('mergers', runMergers),
   partOf('founding', processFoundings),
   updateStakes,
   partOf('hiddenGems', runScouting),

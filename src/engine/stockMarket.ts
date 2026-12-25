@@ -17,13 +17,14 @@ import type {
   EtfDefinition,
   GameModifiers,
   GameState,
+  Holding,
   ListingsState,
   StockListing,
 } from '../types/game'
 import { ASSETS_BY_ID } from '../data/assets'
 import type { ActionResult } from './actions'
 import { getLastingProfit, getResults } from './company'
-import { settlePositions } from './desk'
+import { settlePositions, swapPositions } from './desk'
 import { getMainGood, getSector } from './goods'
 import { getTroubleCost } from './companyEffects'
 import { getPassingCosts, getUsualPriceEarnings } from './investors'
@@ -121,6 +122,8 @@ interface Leaving {
   assetId: AssetId
   sector: string
   payout: number
+  /** Shares of another company instead of money, for each share. */
+  swap?: { assetId: AssetId; ratio: number }
   /** For an account that gets something else than everyone. */
   getPayout: (accountId: AccountId) => number
 }
@@ -128,16 +131,40 @@ interface Leaving {
 type LeavingStep = (state: GameState, leaving: Leaving) => GameState
 
 /** Traders close their positions, so the result counts for them. */
-const settleDesk: LeavingStep = (state, { assetId, getPayout }) =>
-  settlePositions(state, assetId, getPayout)
+const settleDesk: LeavingStep = (state, { assetId, swap, getPayout }) =>
+  swap ? swapPositions(state, assetId, swap) : settlePositions(state, assetId, getPayout)
 
 /** Every account gets the payout for all its shares, and dividends earned so far. */
-const settleAccounts: LeavingStep = (state, { assetId, getPayout }) => {
+const settleAccounts: LeavingStep = (state, { assetId, swap, getPayout }) => {
   const accounts = { ...state.accounts }
   for (const account of Object.values(state.accounts)) {
-    accounts[account.id] = settleAccount(account, assetId, getPayout(account.id))
+    const holding = account.holdings[assetId]
+    accounts[account.id] =
+      swap && holding && holding.shares > 0
+        ? addShares(settleAccount(account, assetId, holding.costBasis / holding.shares), swap, holding)
+        : settleAccount(account, assetId, getPayout(account.id))
   }
   return { ...state, accounts }
+}
+
+/** New shares for old ones. The money that they cost stays the same, so there is no result yet. */
+function addShares(
+  account: AccountState,
+  { assetId, ratio }: NonNullable<Leaving['swap']>,
+  { shares, costBasis }: Holding,
+): AccountState {
+  const own = account.holdings[assetId]
+  return {
+    ...account,
+    cash: account.cash - costBasis,
+    holdings: {
+      ...account.holdings,
+      [assetId]: {
+        shares: (own?.shares ?? 0) + shares * ratio,
+        costBasis: (own?.costBasis ?? 0) + costBasis,
+      },
+    },
+  }
 }
 
 function settleAccount(account: AccountState, assetId: AssetId, payout: number): AccountState {
@@ -215,12 +242,12 @@ function replaceConstituent(
   return result
 }
 
-/** Whoever covered only this stock covers its sector from now on. */
-const settleStaff: LeavingStep = (state, { assetId, sector }) => ({
+/** Whoever covered only this stock covers its sector from now on, or the stock that they got for it. */
+const settleStaff: LeavingStep = (state, { assetId, swap, sector }) => ({
   ...state,
   staff: state.staff.map((member) =>
     member.assignment.scope === 'ticker' && member.assignment.assetId === assetId
-      ? { ...member, assignment: { scope: 'sector', sector } }
+      ? { ...member, assignment: swap ? { scope: 'ticker', assetId: swap.assetId } : { scope: 'sector', sector } }
       : member,
   ),
 })
@@ -303,6 +330,7 @@ function leaveMarket(
   assetId: AssetId,
   payout: number,
   exceptions: Readonly<Record<AccountId, number>> = {},
+  swap?: Leaving['swap'],
 ): GameState {
   const def = getMarket(state).byId.get(assetId)
   if (def?.kind !== 'stock') return state
@@ -311,6 +339,7 @@ function leaveMarket(
     assetId,
     sector: def.sector,
     payout: clean(payout),
+    ...(swap && { swap }),
     getPayout: (accountId) => clean(exceptions[accountId] ?? payout),
   }
   return LEAVING_STEPS.reduce((current, step) => step(current, leaving), state)
@@ -335,6 +364,27 @@ export function delist(
     label: 'Leaves the stock market',
     targetId: assetId,
   })
+}
+
+/**
+ * One listed company takes in another. Its shares pay cash, or turn into shares of the buyer,
+ * which had bought them back before, so nobody's part gets smaller. The caller puts the
+ * two businesses together. Whatever the smaller one owned belongs to the buyer.
+ */
+export function absorbStock(
+  state: GameState,
+  goneId: CompanyId,
+  buyerId: CompanyId,
+  offer: { cash: number } | { shares: number },
+): GameState {
+  const swap = 'shares' in offer ? { assetId: buyerId, ratio: offer.shares } : undefined
+  const payout = 'cash' in offer ? offer.cash : offer.shares * (state.assets[buyerId]?.price ?? 0)
+  const next = leaveMarket(state, goneId, payout, {}, swap)
+  const companies: Record<CompanyId, CompanyState> = {}
+  for (const [id, other] of Object.entries(next.companies)) {
+    if (id !== goneId) companies[id] = forgetCompany(other, goneId, buyerId)
+  }
+  return { ...next, companies }
 }
 
 /** The end of a company. Its shares are worth nothing, and what it owned is on its own. */
@@ -375,7 +425,11 @@ function rememberClosed(state: GameState, id: AssetId, sector: string | undefine
   return { ...state, listings: { ...state.listings, removed } }
 }
 
-function forgetCompany(company: CompanyState, goneId: CompanyId): CompanyState {
+function forgetCompany(
+  company: CompanyState,
+  goneId: CompanyId,
+  heirId: CompanyId | null = null,
+): CompanyState {
   const isOwned = company.ownerId === goneId
   const isSupplied = company.lines.some(({ suppliers }) =>
     Object.values(suppliers).includes(goneId),
@@ -383,7 +437,7 @@ function forgetCompany(company: CompanyState, goneId: CompanyId): CompanyState {
   if (!isOwned && !isSupplied) return company
   return {
     ...company,
-    ownerId: isOwned ? null : company.ownerId,
+    ownerId: isOwned ? heirId : company.ownerId,
     lines: company.lines.map((line) => ({
       ...line,
       suppliers: Object.fromEntries(

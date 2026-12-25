@@ -1,6 +1,7 @@
 import type { GameState, StockDefinition } from '../types/game'
 import { eventForces } from './events'
 import { getRegime } from './macro'
+import { mergerForces } from './mergers'
 
 /**
  * Everything that pushes a stock, beyond its fair value and chance. This is the
@@ -32,6 +33,7 @@ const regimeForces: ForceSource = (state) => {
 const FORCE_SOURCES = {
   regime: regimeForces,
   events: eventForces,
+  merger: mergerForces,
 } satisfies Record<string, ForceSource>
 
 export type ForceSourceId = keyof typeof FORCE_SOURCES

@@ -1,9 +1,10 @@
 import type { ReactNode } from 'react'
-import type { CompanyFact, CompanyPage, GoodView, QualityView } from '../engine/companyPage'
+import type { CompanyFact, CompanyPage, GoodView, MergerView, QualityView } from '../engine/companyPage'
 import { useKept } from '../hooks/useKept'
 import { CompanyLink } from './CompanyLink'
 import { Fact } from './Fact'
 import {
+  formatDays,
   formatExactRate,
   formatMoney,
   formatPercent,
@@ -74,6 +75,7 @@ export function CompanyPageView({ page, onOpen }: SectionProps) {
           <Story story={page.story} />
         </div>
       )}
+      {page.merger && <Deal merger={page.merger} />}
       <TabStrip label={entry.name} look="part" tabs={SECTIONS} open={open} onOpen={setSectionId} />
       <div className="pt-4">
         <Content page={page} onOpen={onOpen} />
@@ -91,6 +93,23 @@ const FORMATS: Record<CompanyFact['format'], (value: number) => string> = {
   ratio: (value) => value.toFixed(1),
   shares: (value) => formatShares(Math.round(value)),
   points: (value) => String(Math.round(value)),
+}
+
+function Deal({ merger }: { merger: MergerView }) {
+  const { text, buyer, target, worth, shares, daysLeft } = merger
+  return (
+    <div className="mb-4 max-w-2xl border-l-2 border-amber pl-3 text-sm">
+      <p>
+        {text} Each share of {target}{' '}
+        {shares === null
+          ? `brings ${formatMoney(worth)} in cash.`
+          : `turns into ${formatShares(shares)} of ${buyer}, worth ${formatMoney(worth)} now.`}
+      </p>
+      <p className="text-xs text-muted">
+        <Term id="mergers">The deal</Term> is done in {formatDays(daysLeft)}.
+      </p>
+    </div>
+  )
 }
 
 function Figures({ page }: SectionProps) {

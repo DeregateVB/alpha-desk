@@ -1,4 +1,4 @@
-import type { GoodId } from './company'
+import type { CompanyId, GoodId } from './company'
 
 /** What can be traded, and the mood of the market. */
 
@@ -153,6 +153,33 @@ export interface AssetState {
   history: number[]
   /** What moved the price lately, as log moves by cause. Older moves fade out. */
   moves: Record<string, number>
+}
+
+/** What has to be true before one company buys another. */
+export type MergerNeed = 'losses' | 'betterProduct' | 'sameProduct'
+
+/** Static registry entry: a reason for a merger. The first that is true counts. */
+export interface MergerDefinition {
+  id: string
+  needs: MergerNeed
+  /** With `{buyer}` and `{target}`. */
+  reason: string
+  /** How often it happens next to the others, for each company that it is true for. Few lose money at a time. */
+  weight: number
+  /** What holders get on top of today's price. 0.2 = 20%. */
+  premium: number
+}
+
+/** A deal that everyone knows of, and that is not done yet. */
+export interface Merger {
+  reasonId: string
+  buyerId: CompanyId
+  /** The company whose stock goes away. */
+  targetId: CompanyId
+  pay: 'cash' | 'shares'
+  /** For each share: dollars, or shares of the buyer. */
+  amount: number
+  closesTick: number
 }
 
 /** What a company said in its last report. Investors know no more than this. */

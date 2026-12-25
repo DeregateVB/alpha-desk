@@ -16,6 +16,9 @@ const WORLD_KINDS: ReadonlySet<JournalKind> = new Set([
   'listed',
   'delisted',
   'bankrupt',
+  'mergerPlanned',
+  'mergerFailed',
+  'merged',
 ])
 
 /** Newest first. The oldest of each half drop out. */
