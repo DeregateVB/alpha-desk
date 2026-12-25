@@ -93,6 +93,20 @@ export const JOB_SETTINGS: readonly JobSetting[] = [
     },
   },
   {
+    role: 'dealmaker',
+    name: 'Deals',
+    more: {
+      name: 'Wild',
+      description: 'Buys from people who must get out, for a far lower price, and puts more into each deal. Some companies do not survive it.',
+      leanings: { bold: 1 },
+    },
+    less: {
+      name: 'Safe',
+      description: 'Buys from people who only have too much of a stock, and puts less into each deal. The price is only a little lower.',
+      leanings: { bold: -1 },
+    },
+  },
+  {
     role: 'clientManager',
     name: 'Clients',
     more: {

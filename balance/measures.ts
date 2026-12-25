@@ -675,6 +675,50 @@ export const clientsEarned: Measure = {
   start: () => ({ read: ({ clients }) => clients.earned }),
 }
 
+export const dealsEarned: Measure = {
+  id: 'dealsEarned',
+  label: 'Earned with deals',
+  format: dollars,
+  start: () => ({ read: ({ deals }) => deals.earned }),
+}
+
+export const dealsDone: Measure = {
+  id: 'dealsDone',
+  label: 'Deals done',
+  format: (value) => value.toFixed(1),
+  start: () => ({ read: ({ deals }) => deals.done }),
+}
+
+/** Of the last ones that the game remembers. */
+export const perDeal: Measure = {
+  id: 'perDeal',
+  label: 'Gain of the last deals',
+  format: percent,
+  start: () => ({
+    read: ({ deals: { results } }) => results.reduce((sum, { profit }) => sum + profit, 0) / Math.max(1, results.reduce((sum, { paid }) => sum + paid, 0)),
+  }),
+}
+
+/** Companies bought before they were on the stock market, among the last deals. */
+export const earlyDeals: Measure = {
+  id: 'earlyDeals',
+  label: 'Of the last deals, companies bought early',
+  format: (value) => value.toFixed(1),
+  start: () => ({ read: ({ deals }) => deals.results.filter(({ kind }) => kind === 'early').length }),
+}
+
+export const earlyGain: Measure = {
+  id: 'earlyGain',
+  label: 'Gain of these',
+  format: percent,
+  start: () => ({
+    read: ({ deals }) => {
+      const early = deals.results.filter(({ kind }) => kind === 'early')
+      return early.reduce((sum, { profit }) => sum + profit, 0) / Math.max(1, early.reduce((sum, { paid }) => sum + paid, 0))
+    },
+  }),
+}
+
 const getWorldSales = ({ companies }: GameState): number =>
   Object.values(companies).reduce((sum, { revenueAnnual }) => sum + revenueAnnual, 0)
 

@@ -10,6 +10,7 @@ import { findJobOf } from '../clients'
 import type { AttentionView, SettingView } from '../backingView'
 import { getAdviceView } from '../adviceView'
 import { getClientTimeView } from '../clientTimeView'
+import { getDealTimeView } from '../dealView'
 import { getOfficeTimeView, getSupportedByView, type SupportedByView } from '../officeTimeView'
 import { getCaredByView, getHrTimeView, type CaredByView } from '../hrTimeView'
 import { getWatchingView } from '../watchingView'
@@ -356,7 +357,7 @@ function getStaffView(state: GameState, member: StaffMember): StaffView {
     salaryPerMinute: getSalary(member),
     desk,
     setting: getSettingView(member),
-    helps: getLeaderView(state, member) ?? getAdviceView(state, member) ?? getWatchingView(state, member) ?? getHrTimeView(state, member) ?? getOfficeTimeView(state, member) ?? getClientTimeView(state, member),
+    helps: getLeaderView(state, member) ?? getAdviceView(state, member) ?? getWatchingView(state, member) ?? getHrTimeView(state, member) ?? getOfficeTimeView(state, member) ?? getClientTimeView(state, member) ?? getDealTimeView(state, member),
     supported: getSupportedByView(state, member),
     cared: getCaredByView(state, member),
     teamwork: getTeamwork(state, member.id),

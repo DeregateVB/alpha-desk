@@ -34,6 +34,12 @@ export interface PersonModifiers {
   breakMult: number
   /** What the office costs while this office manager runs it. */
   rentMult: number
+  /** How much sooner this dealmaker finds blocks of shares. */
+  findDealMult: number
+  /** The same for companies that are not on the stock market, and how soon they get there. */
+  earlyDealMult: number
+  /** How much more this dealmaker gets a seller to take off the price. */
+  haggleMult: number
   /** How much sooner new clients come while this client manager looks for them. */
   meetMult: number
   /** What this client manager gets on top when they bargain. */
@@ -91,7 +97,7 @@ export interface Perk {
   leanings?: Leanings
 }
 
-export type AbilityId = 'secondOrder' | 'onTheWire' | 'helpingHands' | 'overreaches' | 'redStamp' | 'fireAxe' | 'addressBook' | 'armchair' | 'schoolReport' | 'wallPlanner' | 'bunchOfKeys' | 'businessCards' | 'guestBook'
+export type AbilityId = 'secondOrder' | 'onTheWire' | 'helpingHands' | 'overreaches' | 'redStamp' | 'fireAxe' | 'addressBook' | 'armchair' | 'schoolReport' | 'wallPlanner' | 'bunchOfKeys' | 'businessCards' | 'guestBook' | 'chessClock' | 'invitation' | 'luckyCoin'
 
 /** From the usual to the rarest. `src/data/rarities.ts` says what each means. */
 export type Rarity = 'common' | 'uncommon' | 'rare' | 'epic' | 'legendary' | 'mythical'
@@ -128,6 +134,7 @@ export type FeatId =
   | 'cleanPlantDays'
   | 'moments'
   | 'paidClients'
+  | 'goodDeals'
 
 /** Static registry entry: something a person gets for what they went through. */
 export interface PersonalItem extends Perk {

@@ -8,7 +8,7 @@ import type { SkillCurve } from './skillCurves'
  */
 
 /** Something extra that can happen at work. `moments.ts` says how likely it is. */
-export type MomentId = 'criticalTrade' | 'firstHand' | 'secondThought' | 'goodDay' | 'heartToHeart' | 'rightWords' | 'rightTone'
+export type MomentId = 'criticalTrade' | 'firstHand' | 'secondThought' | 'goodDay' | 'heartToHeart' | 'rightWords' | 'rightTone' | 'lastWord'
 
 export interface LevelReward {
   level: number
@@ -82,6 +82,27 @@ export const LEVEL_REWARDS: readonly LevelReward[] = [
     description: 'Now and then one talk gives a trader new strength.',
     roles: ['deskLeader'],
     moment: { id: 'rightWords', chance: 1 },
+  },
+  {
+    level: 10,
+    name: 'The last word',
+    description: 'Now and then a seller gives in once more, right before they sign.',
+    roles: ['dealmaker'],
+    moment: { id: 'lastWord', chance: 1 },
+  },
+  {
+    level: 30,
+    name: 'A long silence',
+    description: 'Has the last word more often.',
+    roles: ['dealmaker'],
+    moment: { id: 'lastWord', chance: 1.5 },
+  },
+  {
+    level: 60,
+    name: 'Known in the whole city',
+    description: 'Has the last word twice as often as at the start.',
+    roles: ['dealmaker'],
+    moment: { id: 'lastWord', chance: 2 },
   },
   {
     level: 10,

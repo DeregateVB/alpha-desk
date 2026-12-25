@@ -22,6 +22,7 @@ const REVEALS: Readonly<Record<RevealId, (state: GameState) => boolean>> = {
     automation.rules.length > 0 || staff.some(({ record }) => record.closedTrades > 0),
   scout: ({ staff, scouting, stakes }) => staff.some(canScout) || scouting.finds.length + stakes.length > 0,
   clients: hasClients,
+  deals: ({ staff, deals }) => isFeatureOn('dealmakers') && (deals.held.length + deals.done > 0 || staff.some((person) => canDo(person, 'makeDeals'))),
   firstOffice: (state) => state.fund !== null || state.office.tierId !== OFFICE_TIERS[0].id,
   seating: ({ staff, office }) => office.seats.length > 0 || staff.some((person) => canDo(person, 'seatPeople')),
 }

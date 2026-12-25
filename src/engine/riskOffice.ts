@@ -30,6 +30,7 @@ import type {
 } from '../types/game'
 import { REGIMES_BY_ID } from '../data/regimes'
 import { getAccount } from './accounts'
+import { isPromised } from './deals'
 import { decide, judge, readCurve } from './decision'
 import { getMarket } from './listings'
 import { rollMoment } from './moments'
@@ -159,7 +160,7 @@ export function findStop(
   const { cautionMult } = getPersonModifiers(officer)
 
   const priceOf = (assetId: AssetId) => state.assets[assetId]?.price ?? 0
-  const positions = state.desk.positions.filter((position) => position.accountId === accountId)
+  const positions = state.desk.positions.filter((position) => position.accountId === accountId && !isPromised(state, position))
   // Several traders can hold the same asset. The danger is that of all of them.
   const held = new Map<AssetId, number>()
   for (const { assetId, shares } of positions) {

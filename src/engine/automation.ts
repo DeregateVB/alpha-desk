@@ -24,6 +24,7 @@ import { getHouseLimit, getHouseRoom } from './houseMoney'
 import { getMarket } from './listings'
 import { getRegime, getRegimeForecast } from './macro'
 import { getModifiers } from './modifiers'
+import { isPromised } from './deals'
 import { getFreeHolding } from './positions'
 import { getInvestable } from './reserve'
 import { forbid } from './riskOffice'
@@ -89,6 +90,7 @@ function getLots(state: GameState, account: AccountState, { actionType, target }
     const positions = state.desk.positions.filter(
       ({ accountId, assetId, traderId }) =>
         accountId === account.id &&
+        !isPromised(state, { traderId, assetId }) &&
         assetId === def.id &&
         (target.scope !== 'trader' || traderId === target.traderId),
     )

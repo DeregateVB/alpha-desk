@@ -45,6 +45,22 @@ A post (`clientManager`) for firms with a few people. They find clients, bargain
 - Measured (`npm run balance -- client-manager`, 10 games, 4 years, skill 60, level 20, four traders of level 30 with a tick, $100,000). Paid by clients: $14,300 as usual, $5,900 with a weak manager, $15,200 for many small, $28,400 for few big, $26,700 for a networker, $26,700 for a whale hunter, $27,900 for a matchmaker, and $18,600 when a simple player sends somebody at once. There are only one or two clients in that time, so each number may be off by half. Open: longer runs, and many small clients in a larger team.
 - Not built yet: investors for the hedge fund, limits by kind of client, and one client for a whole desk.
 
+## Dealmaker
+
+A post (`dealmaker`) for firms with a few people. They buy below the usual price, keep it for a promised time and sell it at the usual price. Facts and numbers are in `deals.ts`, who sells and why in `sellers.ts`, all choices in `dealStage.ts`, buying and selling in `dealOrders.ts`.
+
+- There are two kinds of deals. A `block` is many shares of a stock, bought outside the market, so the price does not move and there is no fee. An `early` deal is a stake (`stakes.ts`) in a company that is good enough for the stock market and not on it. It turns into shares once the company is listed (`isListed`).
+- Every seller in `SELLERS` has a cause that is true at that moment: too many shares, a fall of the price, or losses of the company. A larger discount comes with a real danger, because the same outlook that traders use (`getOutlooks`) says what the price will do until the promise ends. The visible discount is the temptation, so a weak dealmaker only sees how cheap it is.
+- Nobody may sell a promised block: `isPromised` is asked by the risk officer and the house rules. The shares are a normal position of the desk with the dealmaker as its trader. So a takeover, a bankruptcy and the trade log work by themselves, and `followDeals` only looks at what is left.
+- Their purse (`getPurse`) is `dealShare` of the firm's money, set on the Deals page, and never more than they handle (`getHandledMoney`). `getInvestable` takes what is free of it out of the money for everybody else. Without that, traders invest all cash and no deal ever finds any. The price is that this money sometimes waits.
+- Time is divided (`DEAL_ATTENTION`) between the two searches and each talk. Time for a talk raises `haggled` slowly and keeps other buyers away.
+- `bringPublic` lists companies in which the firm has a part, with the normal `goPublic` and rules. There may be `EARLY_ROOM` more stocks than at the start of a game. It never looks at who owns a company beyond what everybody can see.
+- The leaning is `bold`, which exists for everybody, so a bold character also makes wilder deals.
+- Abilities: `chessClock`, `invitation` and `luckyCoin`. The moment `lastWord` takes a little more off the price.
+- To remove it, delete the five files and `DealsPage.tsx`, the slice, the stage, the page, `dealShare`, `setDealShare`, `purse` and `forDeals` in `reserve.ts`, the calls of `isPromised`, the three modifiers, the job in the lists of `docs/how-to-add.md`, the topics and the scenario.
+- Measured (`npm run balance -- dealmaker`, 5 games, 4 years, skill 60, level 20, four traders, $400,000). Earned with deals: $22,500 as usual, $1,500 for a weak one, $17,800 safe, $25,000 wild, $29,100 bargain hunter, $24,800 door opener, $42,100 gambler. The firm gains $19,100 a year instead of $15,500, and $26,100 with a gambler. With $90,000 the usual one still brings $9,700. Each number may be off by a quarter. Open: a door opener is hardly better than no build in a firm like this.
+- Not built yet: deals so large that the player has to say yes, whole companies for a takeover, and a dealmaker for the hedge fund.
+
 ## Hedge fund
 
 - The money belongs to investors and lies in the account `FUND_ID`. `state.fund` only holds the terms: units, fees owed and reports. A save that has the account but no slice starts a new record.

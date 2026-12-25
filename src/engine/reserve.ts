@@ -1,5 +1,6 @@
 import type { AccountId, AccountState, CashReserve, GameState } from '../types/game'
-import { getAccount } from './accounts'
+import { FIRM_ID, getAccount } from './accounts'
+import { getPurse, type Purse } from './deals'
 import { getHeldGoals, getSavingsTotal } from './savings'
 
 /**
@@ -20,6 +21,10 @@ export interface Investable {
   kept: number
   /** Cash that may be invested now. */
   cash: number
+  /** The money of the dealmaker. Null without one. */
+  purse: Purse | null
+  /** Cash that waits for their next deal. */
+  forDeals: number
   /** The cushion in percent, as `CashReserve` counts it. */
   targetPercent: number
 }
@@ -48,12 +53,16 @@ export function getInvestable(state: GameState, account: AccountState): Investab
   const target = cushion + getSavingsTotal(state, account.id)
   const goals = getHeldGoals(state, account.id, total - cushion)
   const held = goals.reduce((sum, { cost }) => sum + cost, cushion)
+  const purse = account.id === FIRM_ID ? getPurse(state, Math.max(0, total - held)) : null
+  const forDeals = Math.min(purse?.free ?? 0, Math.max(0, cash - held))
   return {
     cushion,
     target,
     heldGoals: goals.map(({ goal }) => goal.id),
     kept: Math.min(cash, held),
-    cash: Math.max(0, cash - held),
+    cash: Math.max(0, cash - held - forDeals),
+    purse,
+    forDeals,
     targetPercent: total > 0 ? Math.min(100, (cushion / total) * 100) : 0,
   }
 }

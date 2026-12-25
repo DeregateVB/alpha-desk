@@ -62,6 +62,13 @@ export const STAFF_TYPES: Readonly<Record<string, StaffType> & Record<StaffRole,
     worse: 'Small teams, where there is nobody to choose from.',
     tasks: ['backTraders', 'coachTraders'],
   },
+  dealmaker: {
+    name: 'Dealmaker',
+    place: 'office',
+    better: 'Buying a lot at once for less than the price, and companies before they are on the stock market.',
+    worse: 'Firms that need every dollar at their traders\' desks.',
+    tasks: ['makeDeals', 'openDoors'],
+  },
   clientManager: {
     name: 'Client manager',
     place: 'office',
@@ -209,6 +216,18 @@ export const STAFF_TASKS: Readonly<Record<StaffTaskId, StaffTask>> = {
     name: 'Coach traders',
     description: 'Whoever gets their attention learns faster.',
     feeds: 'levels',
+    isSpecial: true,
+  },
+  makeDeals: {
+    name: 'Buy whole blocks',
+    description: 'Finds people who must sell many shares at once, and pays less than the price.',
+    feeds: 'gains of the firm',
+    isSpecial: true,
+  },
+  openDoors: {
+    name: 'Buy before the stock market',
+    description: 'Finds good companies without a stock, buys a part and helps them to get listed.',
+    feeds: 'gains of the firm, and new stocks',
     isSpecial: true,
   },
   findClients: {
