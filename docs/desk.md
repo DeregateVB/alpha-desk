@@ -57,7 +57,7 @@ Traders and those who help them, the office and the rules of the house.
 
 ## Posts in the office
 
-- A role with `isPost` in `ROLES` works on everything at once. It has no assignment, and only the best person at work counts (`findPostHolder`). Another post is a role with `isPost`, people in `officers.ts`, a tree, and a line in `POST_REPORTS`.
+- A role with `isPost` in `ROLES` works on everything at once. It has no assignment, and only the best person at work counts (`findPostHolder`). Another post is a role with `isPost`, people in `officers.ts`, a tree, and a report in `staffReportView.ts`.
 - The risk officer of an account looks at `RISK_CHECKED_SHARE` of its orders before they go out (`checkOrder`), and refuses what they think is a loss after costs. It is what the job lives from: weak traders lose by trading far too often, and not by putting too much into one stock. With all orders checked, an officer would be a must. `RISK_JUDGMENT_SCALE` and `RISK_CAUTION` also go together with prices, as in "Market model".
 - They also limit how much goes into one asset (`RISK_LIMIT`). Every `RISK_REVIEW_DAYS` they may also close one trade with `decide`, if it is bad enough to be worth the costs (`RISK_STOP_BAR`). More often would eat up the money in fees. Large and wild positions count as more dangerous (`RISK_CAUTION`). A bad officer panics after a fall. Nobody may buy the asset again for `RISK_STOP_DAYS`.
 - `record` counts the stops that are over, and after how many the price was lower.

@@ -31,6 +31,7 @@ import { checkOrder, findStop, reviewStops } from './riskOffice'
 import { CHAINS, getOutlooks, SIGNALS } from './signals'
 import { isWorking } from './staffMember'
 import { canDo } from './staffTasks'
+import { getRoundTripCosts } from './trading'
 import { getWatchlist } from './watchlist'
 
 /**
@@ -272,7 +273,14 @@ function choose(
   // Whoever has to raise cash has no choice, so there is nothing to explain.
   if (!plan || !isChecked) return { state: placeOrder(next, trader, picked.choice, picked.help), isPlaced: true }
   const amount = getOrderAmount(state, picked.choice.order)
-  const check = checkOrder(next, account.id, plan.value - getSlip(trader, amount), amount)
+  const { assetId, action } = getSubject(picked.choice)
+  const { fee, slippage } = getRoundTripCosts(amount, view.mods)
+  const check = checkOrder(next, account.id, plan.value - getSlip(trader, amount), amount, {
+    assetId,
+    side: action === 'buy' ? -1 : 1,
+    // A sale only comes later, so nothing is saved by not doing it now.
+    costs: action === 'buy' ? fee + slippage : 0,
+  })
   if (check.isRefused) return note(check.state, false)
   return note(placeOrder(check.state, trader, picked.choice, picked.help, getThought(view, plan.choice, picked.reason)), true)
 }

@@ -23,6 +23,7 @@ import { OFFICE_ACCOUNTS } from './office'
 import { getPersonModifiers } from './person'
 import { getPotentialShare, isGemShown, judgePotential } from './potential'
 import { getJobSeekers } from './recruits'
+import { noteFound } from './staffReports'
 import { getSubsidiaries } from './subsidiaries'
 import { findPostHolder, getEffectiveness, isWorking } from './staffMember'
 import { isFeatureOn } from './switches'
@@ -212,6 +213,9 @@ export const getPotentialTalkDays = (skill: number, mult: number): number =>
 const getSecrecy = (state: GameState, { id, potential, isEmployed }: Subject): number =>
   Math.max(1 - getInsightShare(state, id), potential && isEmployed ? 1 - getPotentialShare(state, id) : 0)
 
+const countKnown = (state: GameState, subject: Subject): number =>
+  getKnownTraits({ id: subject.id, traits: getBornTraits(subject) }, getInsight(state, subject.id)).length
+
 /** One talk. Skill sets how much comes out, and how well the rest is judged. */
 function talk(state: GameState, { id, name, skill, mult, subjects }: Judge): GameState {
   const options = subjects
@@ -227,7 +231,8 @@ function talk(state: GameState, { id, name, skill, mult, subjects }: Judge): Gam
   const { choice } = picked
   const { state: after, happens } = rollMoment(luck, id, 'heartToHeart')
   const days = getTalkDays(skill, mult)
-  const told = getToKnow(after, choice, happens ? INSIGHT_FULL_DAYS : days)
+  const heard = getToKnow(after, choice, happens ? INSIGHT_FULL_DAYS : days)
+  const told = noteFound(heard, id, countKnown(heard, choice) - countKnown(after, choice))
   const next = watch(told, choice, getPotentialTalkDays(skill, mult))
   const guess = judge(rngState, getHiddenWorth(next, choice), 1, skill)
   const { potential } = choice

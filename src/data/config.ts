@@ -254,6 +254,16 @@ export const COMEBACK_LOSS = 0.05
 export const DESK_LOG_LENGTH = 40
 /** Market days in which the same hype, rumour or sale of one asset counts once as proof for a perk. */
 export const PROOF_SAME_DAYS = lasts('medium')
+/** What people of the firm bring lately is their average over about this many market days. */
+export const REPORT_MEMORY_DAYS = lasts('medium', 3)
+/** Before that, a few lucky trades say nothing about somebody. */
+export const REPORT_MIN_DAYS = lasts('medium', 0.5)
+/** And this many results have to be in. */
+export const MIN_REPORT_CALLS = 3
+/** Someone who brings this many times their wage is worth far more than it. */
+export const REPORT_GREAT = 3
+/** Below this share of what they handle well, a trader has too little money to work with. */
+export const REPORT_SMALL_FIRM = 0.6
 /** Market days for which the line about what just happened shows the same thing. */
 export const HAPPENING_DAYS = 6
 /** Share of the gap to top skill that a top analyst closes for a trader. */

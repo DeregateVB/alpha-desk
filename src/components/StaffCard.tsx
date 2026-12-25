@@ -33,7 +33,7 @@ import { ConfirmButton } from './ConfirmButton'
 import { Teamwork } from './Contributions'
 import { Courses } from './Courses'
 import { DeskTrades } from './DeskTrades'
-import { formatAbout, formatDays, formatMinuteRate, formatMoney, formatPercent, formatSigned, formatWholeMoney } from './format'
+import { formatAbout, formatDays, formatMoney, formatPercent, formatSigned, formatWholeMoney } from './format'
 import { hint } from './hints'
 import { Growth } from './Growth'
 import { WIDE_SCREEN } from './layout'
@@ -42,6 +42,7 @@ import { NumberField } from './NumberField'
 import { OpenPersonalItems } from './PersonalItems'
 import { OpenTrades } from './OpenTrades'
 import { Potential } from './Potential'
+import { ReportCard, Verdict } from './ReportCard'
 import { SkillBars } from './SkillBars'
 import { OpenSkillTree } from './SkillTree'
 import { Sprite } from './Sprite'
@@ -79,6 +80,7 @@ interface Part {
 /** Everything about one person, in parts that each fit on a screen. A new part is one entry. */
 const PARTS = [
   { id: 'work', label: 'Work', show: (props) => <Work {...props} /> },
+  { id: 'report', label: 'Report', show: ({ member }) => <ReportCard member={member} /> },
   {
     id: 'trades',
     label: 'Trades',
@@ -143,7 +145,7 @@ export function StaffCard({ partId, onOpenPart, ...props }: StaffCardProps & Ope
   return (
     <div className={hasColumn ? 'grid grid-cols-[minmax(0,1fr)_26rem] items-start gap-4' : ''}>
       <article aria-label={member.name} className="rounded border border-line bg-panel text-sm">
-        <Header member={member} />
+        <Header member={member} onOpenReport={() => onOpenPart('report')} />
         <TabStrip
           label={`About ${member.name}`}
           look="part"
@@ -177,7 +179,7 @@ export function StaffRow({ member }: { member: StaffView }) {
       <span className="min-w-0 grow">
         <span className="flex justify-between gap-2">
           <span className="truncate font-semibold">{member.name}</span>
-          {member.focus && <span className={`shrink-0 tabular-nums ${className}`}>{text}</span>}
+          {(member.focus || member.report?.total) && <span className={`shrink-0 tabular-nums ${className}`}>{text}</span>}
         </span>
         <span className="flex justify-between gap-2 text-muted">
           <span className="truncate">{member.title}, {member.level}</span>
@@ -194,7 +196,7 @@ export function StaffRow({ member }: { member: StaffView }) {
   )
 }
 
-function Header({ member }: { member: StaffView }) {
+function Header({ member, onOpenReport }: { member: StaffView; onOpenReport: () => void }) {
   const status = STATUS[member.status]
   return (
     <div className="flex flex-wrap items-center gap-3 px-4 pt-3 pb-1">
@@ -206,6 +208,7 @@ function Header({ member }: { member: StaffView }) {
           {member.employer && `, works for ${member.employer}`}
           {', '}<span className={status.className}>{status.text}</span>
         </div>
+        {member.report && <Verdict report={member.report} onOpen={onOpenReport} />}
         {member.personalItems.inUse.length > 0 && (
           <div className="text-xs text-amber">{member.personalItems.inUse.join(', ')}</div>
         )}
@@ -226,13 +229,6 @@ function Work({ member, options }: StaffCardProps) {
         <div className="flex flex-col gap-4">
           {member.desk?.look && <Look look={member.desk.look} />}
           {member.focus && <Focus member={member} focus={member.focus} options={options} />}
-          {member.postReport.length > 0 && (
-            <ul className="flex flex-col gap-1 text-xs">
-              {member.postReport.map((line) => (
-                <li key={line}>{line}</li>
-              ))}
-            </ul>
-          )}
           {member.desk && <TraderDesk member={member} desk={member.desk} />}
         </div>
         <div className="flex flex-col gap-4">
@@ -264,7 +260,6 @@ function Work({ member, options }: StaffCardProps) {
               )}
             </div>
           )}
-          <Results member={member} />
         </div>
       </div>
     </div>
@@ -481,60 +476,5 @@ function Look({ look: { subject, daysLeft } }: { look: LookView }) {
         <span className="text-muted">nothing worth the money, searches again {left}</span>
       )}
     </p>
-  )
-}
-
-function Results({ member }: { member: StaffView }) {
-  const open = member.desk && formatSigned(member.desk.openResult, formatMoney)
-  const netAlpha = formatSigned(member.netAlpha, formatMoney)
-  const contribution = formatSigned(member.contribution, formatMoney)
-  return (
-    <table className="w-full text-xs tabular-nums">
-      <thead className="text-muted">
-        <tr>
-          <th scope="col" className="py-1 text-left font-normal">Results</th>
-          <th scope="col" className="py-1 text-right font-normal">Per minute</th>
-          <th scope="col" className="py-1 text-right font-normal">Total</th>
-        </tr>
-      </thead>
-      <tbody>
-        {member.focus && <tr className="border-t border-line">
-          <th scope="row" className="py-1 text-left font-normal">
-            {member.desk ? 'Closed trades' : 'Part in closed trades'}
-            {member.desk && member.desk.closedTrades > 0 && (
-              <span className="text-muted">
-                , {member.desk.goodTrades} of {member.desk.closedTrades} made money
-              </span>
-            )}
-          </th>
-          <td />
-          <td className={`py-1 text-right ${netAlpha.className}`}>{netAlpha.text}</td>
-        </tr>}
-        {open && (
-          <tr className="border-t border-line">
-            <th scope="row" className="py-1 text-left font-normal">Open trades</th>
-            <td />
-            <td className={`py-1 text-right ${open.className}`}>{open.text}</td>
-          </tr>
-        )}
-        {member.desk && (
-          <tr className="border-t border-line text-muted">
-            <th scope="row" className="py-1 text-left font-normal"><Term id="tradingCosts">Fees, slippage and clumsy orders</Term>, included above</th>
-            <td />
-            <td className="py-1 text-right">{formatMoney(member.tradingCosts)}</td>
-          </tr>
-        )}
-        <tr className="border-t border-line">
-          <th scope="row" className="py-1 text-left font-normal">Salary</th>
-          <td className="py-1 text-right">{formatMinuteRate(member.salaryPerMinute)}</td>
-          <td className="py-1 text-right">{formatMoney(member.salaryTotal)}</td>
-        </tr>
-        {member.focus && <tr className="border-t border-line font-semibold">
-          <th scope="row" className="py-1 text-left">After salary</th>
-          <td />
-          <td className={`py-1 text-right ${contribution.className}`}>{contribution.text}</td>
-        </tr>}
-      </tbody>
-    </table>
   )
 }

@@ -34,6 +34,7 @@ export const FEATURES = {
   clients: { name: 'Clients', whenOff: 'No new clients ask for a trader, and running jobs pause.' },
   ownCompany: { name: 'My company', whenOff: 'No company can be founded, and an own one stands still.' },
   courses: { name: 'Courses', whenOff: 'Nobody can take a course, and running ones stand still.' },
+  reportCards: { name: 'Report cards', whenOff: 'Nobody counts what each person of the firm brings, and their reports only show wages and trades.' },
   breaks: { name: 'Breaks', whenOff: 'People work until they burn out, unless you send them to rest.' },
   road: { name: 'Road for beginners', whenOff: 'Nobody shows new players a next goal.' },
   startup: { name: 'Start in a garage', whenOff: 'A company starts with a loan and a permit for its first site. A garage stands still.' },

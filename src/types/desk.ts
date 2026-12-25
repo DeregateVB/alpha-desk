@@ -176,5 +176,51 @@ export interface ProofCount {
 /** By person id and perk id. */
 export type ProofState = Record<string, Record<string, Partial<Record<ProofId, ProofCount>>>>
 
+/** One thing that somebody did, once its result is known. */
+export interface WorkCall {
+  assetId: AssetId
+  /** Dollars that it brought or cost, or that it saved. */
+  money: number
+  tick: number
+}
+
+/** A trade that somebody kept the firm out of, until it shows whether they were right. */
+export interface WaitingCall {
+  personId: string
+  accountId: AccountId
+  assetId: AssetId
+  /** -1 for a purchase that did not happen or a trade they closed, 1 for a sale that did not happen. */
+  side: 1 | -1
+  price: number
+  amount: number
+  /** What it saved on top, whatever the price does. */
+  costs: number
+  endsTick: number
+}
+
+/** What is counted about the work of one person of the firm. */
+export interface WorkReport {
+  /** Dollars that trades would have lost without them. Below 0 if they were wrong more often. */
+  saved: number
+  right: number
+  wrong: number
+  best: WorkCall | null
+  worst: WorkCall | null
+  /** Hidden sides of people that they found out about. */
+  found: number
+  /** Dollars of the last while. Older days count less and less. */
+  recent: { brought: number; paid: number; days: number }
+  /** Totals at the last look, to see what is new. */
+  seen: { accountId: AccountId; brought: number; paid: number }
+}
+
+export interface StaffReportsState {
+  waiting: WaitingCall[]
+  /** By person. */
+  people: Record<string, WorkReport>
+  /** Who invited a recruit, by the id of the recruit. */
+  invited: Record<string, string>
+}
+
 /** How often someone learned from each kind of mistake. By person id and `MISTAKES` id. */
 export type MistakesState = Record<string, Record<string, number>>
