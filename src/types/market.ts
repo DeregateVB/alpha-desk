@@ -163,6 +163,8 @@ export interface CompanyReport {
   profitAnnual: number
   /** Part of the costs that comes from lost trust. Most of it passes. */
   troubleAnnual: number
+  /** What is left of the money it can lose before it closes, see `getReserves`. Missing: all of it. */
+  reserves?: number
   /** Yearly growth of the revenue since the report before, as a log. 0.1 = about 10%. */
   growthAnnual: number
 }

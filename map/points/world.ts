@@ -19,7 +19,7 @@ export const WORLD_POINTS: readonly MapPoint[] = [
   { no: '4.1.11', name: 'Funds that move prices', is: 'idea', text: 'Today nobody notices when a fund buys a stock. Getting into a large fund could lift its price for a while.' },
   { no: '4.1.12', name: 'The number of stocks stays about the same', is: 'game', wish: true, text: 'When a company goes under, a young one from the same industry takes its place some minutes later, and can become just as large.' },
   { no: '4.1.13', topic: 'origins', is: 'game', wish: true, feature: 'origins' },
-  { no: '4.1.14', name: 'Warning signs before a company fails', is: 'planned', wish: true, text: 'Losses and shrinking sales show early, so that a good trader gets out in time.' },
+  { no: '4.1.14', topic: 'reserves', is: 'game', wish: true, feature: 'reserves' },
 
   {
     no: '4.2', topic: 'events', is: 'game', wish: true, feature: 'events', group: 'Events', tab: 'news',

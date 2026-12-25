@@ -17,6 +17,8 @@ import {
   OPINION_DAYS,
   PRICE_NOISE,
   REPORT_INTERVAL_DAYS,
+  BANKRUPTCY_LOSS_DAYS,
+  TURNAROUND_VALUE,
   SCARCITY,
   SIZE_RANGE,
   SMALLEST_CHAIN,
@@ -332,6 +334,20 @@ export const TRADING = {
     },
     needs: 'feature:eventChoices',
     related: ['events', 'burnout', 'brand'],
+  },
+  reserves: {
+    title: 'Reserves and bankruptcy',
+    short: 'What a company can still lose before it goes bankrupt.',
+    more: [
+      'Each report says how much is left. While a company loses money, its reserves melt and its price sinks with them. Profits bring them back.',
+      'Traders who know what the next report will say get out early. Others wait, and lose more. Some buy on purpose, because a company that recovers gains a lot.',
+    ],
+    sums: [
+      `Reserves last for about ${formatDays(BANKRUPTCY_LOSS_DAYS)} of losses. A stock that goes bankrupt is worth nothing.`,
+      `A company with full reserves keeps at least ${formatPercent(TURNAROUND_VALUE, 0)} of a usual price, even while it loses money.`,
+    ],
+    needs: 'feature:reserves',
+    related: ['prices', 'newCompanies'],
   },
   newCompanies: {
     title: 'New companies',
