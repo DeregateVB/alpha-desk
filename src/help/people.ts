@@ -382,7 +382,7 @@ export const PEOPLE = {
     short: 'A systems engineer can write a program that does the legwork of one trader. The trader still decides what to buy.',
     sums: [
       `It collects the numbers and splits large orders. With a perfect program a trader handles ${percent(PROGRAM_BOOK)} more money and studies a trade in ${percent(PROGRAM_SPEED)} less time.`,
-      'More money only helps if your firm has some that nobody handles yet. Being faster always helps.',
+      'If your firm has no money left for them, a trader uses the time that this saves to study trades even faster.',
       'A program is only as good as whoever uses it, so it makes a good trader better and a bad one lose more.',
       'The report of an engineer counts the extra money exactly. What being faster brought is an estimate.',
       `It takes about ${formatDays(PROGRAM_DAYS)} to get to know a trader. When the mood of the market changes, it forgets ${percent(1 - PROGRAM_MOOD)} of that.`,

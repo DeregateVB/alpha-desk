@@ -4,7 +4,8 @@ import type { AttentionView, BackedView } from './backingView'
 import { getRuleName } from './automationRule'
 import { canTune, getCare, getEngineer, getEngineerAttention, getEngineerParts, getMachineModifiers, getRulePart, getTraderPart, isDown, MACHINES } from './engineering'
 import { ENGINEER_REASONS } from './engineerStage'
-import { getProgram, getProgramEffects } from './programs'
+import { getTraderBudget } from './desk'
+import { getProgram, getProgramEffects, getStudyTime } from './programs'
 import { isWorking } from './staffMember'
 import { canDo } from './staffTasks'
 
@@ -50,8 +51,9 @@ export interface ProgramView {
 /** For the card of a trader. Null for somebody without a program. */
 export function getProgramView(state: GameState, member: StaffMember): ProgramView | null {
   const engineer = getEngineer(state)
-  const { book, look } = getProgramEffects(state, member)
-  return engineer && book > 1 ? { engineer: engineer.name, book: book - 1, time: 1 - look } : null
+  const effects = getProgramEffects(state, member)
+  if (!engineer || effects.book <= 1) return null
+  return { engineer: engineer.name, book: effects.book - 1, time: 1 - getStudyTime(effects, getTraderBudget(state, member)) }
 }
 
 export interface RuleCareView {

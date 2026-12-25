@@ -1296,8 +1296,8 @@ export const TEST_BOLD = 0.4
 export const TEST_BUGS = 0.2
 export const ENGINEER_REVIEW_DAYS = lasts('moment', 2)
 /** What a perfect program does for a trader: how much more money they handle, and how much less time they need. */
-export const PROGRAM_BOOK = 0.7
-export const PROGRAM_SPEED = 0.6
+export const PROGRAM_BOOK = 0.6
+export const PROGRAM_SPEED = 0.5
 /** Nobody gets faster than this, whatever perks say. */
 export const PROGRAM_MOST_SPEED = 0.6
 /**
@@ -1308,7 +1308,7 @@ export const SPEED_GAIN = 0.5
 /** How much more bold engineers go for speed, and careful ones for money. */
 export const PROGRAM_BOLD = 0.4
 /** How soon a program gets to know a trader. */
-export const PROGRAM_DAYS = lasts('medium', 2)
+export const PROGRAM_DAYS = lasts('medium')
 /** What programs still know when the mood of the market changes, because they were written for the old one. */
 export const PROGRAM_MOOD = 0.4
 /** What the money of a trader seems to earn per year when an engineer divides their time. */

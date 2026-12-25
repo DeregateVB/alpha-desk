@@ -146,14 +146,19 @@ One post for the trading firm. Their time (`ENGINEER_ATTENTION`) goes to traders
 
 - **Programs for traders** (`programs.ts`) are what the seat is for. `engineering.programs` says how much of a trader's work a program knows. It makes the trader handle more money (`book`) and study a trade in less time (`look`). Only `getTraderBudget`, `getDeskCapacity`, `getOtherBooks` and `startLook` ask for it.
 - Why these two: 12 games of 4 market years with the same four traders on 2026-12-25 brought $12,200 a year as usual, $17,200 with 35% more money handled, $15,300 with half the time per trade, and $12,300 with clumsy orders at 30% of their cost. So the first version, which only had cheap orders and rules, could not pay for a seat, whatever its numbers.
-- The slider (`bold`) chooses: careful ones go for `book`, bold ones for `look`. More room is worth nothing without idle money, so a small firm needs speed and a rich one needs room.
+- The slider (`bold`) chooses: careful ones go for `book`, bold ones for `look`. A trader without money for the extra room uses the time that it saves to study faster (`getStudyTime`), so a program also helps in a small firm. Speed is still worth more there, and room in a rich one.
+- Skill counts by its square root (`getEffectsOf`), so that a beginner in a firm on its way up is worth something.
 - Programs take `PROGRAM_DAYS` to know a trader. A new mood of the market makes them forget (`PROGRAM_MOOD`), which is where `testMult` and the blueprint count.
 - **Machines** lower fees, slippage and `clumsyMult` for everyone. **Rules**: a program that knows its rule holds back an order that looks like a mistake (`ruleCare.ts`), and the engineer tries out other numbers for real, by `compareTries`. The player's number is the middle, and a rule can be locked (`isFixed`).
 - Only bold ones have breakdowns (`getOutageChance`). Then nothing works for a while, and programs forget part of it.
 - The report counts the extra money by `getProgramShare`. What speed brought is an estimate (`SPEED_GAIN`), and the wiki says so.
-- Measured on 2026-12-25, before the huge buildings (`systems-engineer`, 16 games of 4 market years, four traders of skill 45 to 60, an engineer of skill 60 at level 20 whose programs already know the traders). Gain per year with $400,000: $13,500 without, $16,400 with one (+22%), $17,700 with an architect, $16,500 with a daredevil. With $60,000: $5,900 without, $6,500 with one or with an architect, $8,300 with a daredevil (+41%). So each of the two is best in another firm. Whether an architect beats an engineer without perks is not certain yet.
+- Measured on 2026-12-25 (`systems-engineer`, 4 market years, four traders). Gain per year:
+  - $400,000, engineer of skill 60 at level 20, programs already written, 14 games: $13,500 without, $17,100 with one (+27%), $20,500 with an architect (+52%), $18,500 with a daredevil (+37%).
+  - The same with $60,000: $5,900 without, $6,700 with one or with an architect (+14%), $8,200 with a daredevil (+39%). So each of the two is best in another firm.
+  - $120,000, traders of level 18, a new engineer of skill 50 who starts from nothing, 40 games: $7,500 without, $8,400 with one (+12%).
+  - $30,000, traders of level 8, a new engineer of skill 35, 40 games: no difference to see. Their report says about $140 a year, more than twice their wage, but the seat is better used for something else.
 - What a part of their time seems worth (`PROGRAM_WORTH`, `RULE_WORTH`) matters more than any other number here: with 0.02 for rules, engineers left the traders alone as soon as these had trades.
-- The tinkerer is the weak build: about as good as no perks at all (9 games, before the change to `RULE_WORTH`). Those games are too short to see how much sooner their programs learn after a new mood.
+- The tinkerer is the weak build: about as good as no perks at all (9 games with earlier numbers). Those games are too short to see how much sooner their programs learn after a new mood.
 - To remove it, delete the files (`engineering.ts`, `programs.ts`, `ruleCare.ts`, `engineerStage.ts`, `engineerView.ts`, `RuleCare.tsx`), the slice, the stage, the role with its data, the calls above, `clumsyMult`, `isFixed`, the topics and the scenario. To remove only programs for traders, delete `programs.ts`, `engineering.programs` and its calls.
 - Not built yet: the player asking for one trader, programs for analysts, and machines that trade alone (map 1.10.2).
 

@@ -23,7 +23,7 @@ import { getMainClue, getOpinion, getSize } from '../opinions'
 import { getModifiers } from '../modifiers'
 import { getPersonModifiers } from '../person'
 import { getPositions } from '../positions'
-import { getProgramEffects } from '../programs'
+import { getProgramEffects, getStudyTime } from '../programs'
 import { getInvestable } from '../reserve'
 import { getRoomTips } from '../rooms'
 import { getSeatResearch } from '../seating'
@@ -159,10 +159,12 @@ export function getTraderBudget(state: GameState, trader: StaffMember): TraderBu
 
 /** The part of a trader's result that comes from their program: money they could not handle without it, and time. */
 export function getProgramShare(state: GameState, trader: StaffMember): number {
-  const { book, look } = getProgramEffects(state, trader)
-  const { limit, handles, allowed } = getTraderBudget(state, trader)
+  const effects = getProgramEffects(state, trader)
+  const { book } = effects
+  const budget = getTraderBudget(state, trader)
+  const { limit, handles, allowed } = budget
   const alone = limit > 0 && !trader.mandate.stretch ? Math.min(1, Math.min(handles / book, allowed) / limit) : 1
-  return 1 - alone / (1 + SPEED_GAIN * (1 - look))
+  return 1 - alone / (1 + SPEED_GAIN * (1 - getStudyTime(effects, budget)))
 }
 
 /** Someone with more money than they handle well does everything worse, buying and selling. */

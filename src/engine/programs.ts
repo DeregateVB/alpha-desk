@@ -12,6 +12,9 @@ import { getEffectiveness, isWorking } from './staffMember'
  *
  *   book   they handle more money well. Careful engineers get the most out of this
  *   look   they study a trade in less time. Bold ones get the most out of this
+ *
+ * Whoever has no money for the extra room uses the time that it saves for their trades
+ * (`getStudyTime`). So a program also helps in a small firm.
  */
 
 type ProgramState = Pick<GameState, 'engineering' | 'staff' | 'tick'>
@@ -29,7 +32,8 @@ export const getProgram = ({ engineering }: Pick<GameState, 'engineering'>, trad
 
 /** What a program by this engineer does once it knows so much of the work. */
 export function getEffectsOf(engineer: StaffMember, known: number): ProgramEffects {
-  const quality = known * getEffectiveness(engineer)
+  // Even a simple program takes over a good part of the dull work, so skill counts less and less.
+  const quality = known * Math.sqrt(getEffectiveness(engineer))
   const bold = getNature(engineer).bold ?? 0
   const speed = PROGRAM_SPEED * quality * getPersonModifiers(engineer).machineMult * (1 + PROGRAM_BOLD * bold)
   return { book: 1 + PROGRAM_BOOK * quality * (1 - PROGRAM_BOLD * bold), look: 1 - Math.min(PROGRAM_MOST_SPEED, speed) }
@@ -43,4 +47,18 @@ export function getProgramEffects(state: ProgramState, trader: Pick<StaffMember,
   if (!engineer) return NOTHING
   // Programs run on without them, but only as well as before if somebody is there.
   return getEffectsOf(engineer, isWorking(engineer) ? known : known / 2)
+}
+
+/** What a trader could invest and what they handle, from `getTraderBudget`. */
+interface Room {
+  limit: number
+  handles: number
+}
+
+/** How long a trader with a program studies a trade, as a share of the usual time. */
+export function getStudyTime({ book, look }: ProgramEffects, { limit, handles }: Room): number {
+  if (book <= 1 || handles <= 0) return look
+  // From 1, if none of the extra room is needed, to `book`, if all of it is.
+  const used = Math.min(book, Math.max(1, (limit * book) / handles))
+  return Math.max(1 - PROGRAM_MOST_SPEED, (look * used) / book)
 }

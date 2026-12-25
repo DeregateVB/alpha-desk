@@ -53,7 +53,7 @@ import { getMarket } from './listings'
 import { getRegime } from './macro'
 import { rollMoment } from './moments'
 import { getNature, getPersonModifiers } from './person'
-import { getEffectsOf } from './programs'
+import { getEffectsOf, getStudyTime } from './programs'
 import { getInvestable } from './reserve'
 import { nextUniform } from './rng'
 import { compareTries, findTry } from './ruleResults'
@@ -306,10 +306,12 @@ function getMachineWorth(state: GameState): number {
 
 /** What a perfect program would bring with a trader in a market year, by what it would do for them. */
 function getTraderWorth(state: GameState, engineer: StaffMember, trader: StaffMember, idle: number): number {
-  const { book, look } = getEffectsOf(engineer, 1)
+  const effects = getEffectsOf(engineer, 1)
+  const { book } = effects
   const handles = getHandledMoney(trader)
   const invested = state.desk.positions.reduce((sum, { traderId, costBasis }) => (traderId === trader.id ? sum + costBasis : sum), 0)
-  // More room is worth nothing without money for it.
+  // Room that there is no money for saves time instead.
+  const look = getStudyTime(effects, { limit: invested + idle, handles: handles * book })
   return PROGRAM_WORTH * getEffectiveness(trader) * (Math.min(idle, (book - 1) * handles) + SPEED_GAIN * (1 - look) * invested)
 }
 

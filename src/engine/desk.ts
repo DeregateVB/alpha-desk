@@ -25,6 +25,7 @@ import type { OrderPlan, OrderSource, TraderView } from './desk/trader'
 import { getMarket } from './listings'
 import { endLook, getLook, getSuddenMove, isWatchingNews, startLook } from './looks'
 import { getModifiers } from './modifiers'
+import { getProgramEffects, getStudyTime } from './programs'
 import { getNature } from './person'
 import type { Outcome } from './proof'
 import { findAvoided, findCaused, getDecidingPerks, noteProof, withoutPerk } from './proof'
@@ -192,6 +193,7 @@ function runTrader(
     picked && getSubject(picked.choice),
     budget.limit > 0 ? budget.invested / budget.limit : 1,
     getOwnSkill(view.trader),
+    getStudyTime(getProgramEffects(state, trader), budget),
   )
 }
 
