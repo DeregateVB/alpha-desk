@@ -50,9 +50,21 @@ const SOURCES: readonly Source[] = [
         title: name,
         note: getTitle(archetypeId),
         place: { tab: 'staff', page: main.has(id) ? 'team' : 'teams' },
-        picked: main.has(id) ? id : undefined,
+        picked: id,
       }))
     },
+  },
+  {
+    id: 'teams',
+    label: 'Your teams',
+    read: ({ accounts, teams, staff }) => teams.list.map(({ accountId, chiefId }): Entry => {
+      const chief = staff.find(({ id }) => id === chiefId)?.name
+      return {
+        title: accounts[accountId]?.name ?? 'Extra team',
+        note: chief ? `${chief} leads it` : 'Has no chief',
+        place: { tab: 'staff', page: 'teams' },
+      }
+    }),
   },
   {
     id: 'seekers',

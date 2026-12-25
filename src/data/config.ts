@@ -1560,6 +1560,29 @@ export const TEAM_TAKE_TRUST = 0.12
 export const CHIEF_CHARACTER = 0.7
 export const TEAM_LOG_LENGTH = 40
 
+/** How long one round of the ranking takes, and how many of the last ones count. One lucky round changes little. */
+export const RANK_ROUND_DAYS = lasts('medium', 3)
+export const RANK_ROUNDS = 4
+/** A team has to do better by this part to pass another one. Without it, two equal teams would change places all the time. */
+export const RANK_LEAD = 0.05
+
+/**
+ * How well a trader or analyst leads at first. It is mostly a talent that has nothing to do with
+ * their old job, and partly experience: half of `level` is there at level `halfLevel`.
+ */
+export const VETERAN_LEADERSHIP = { base: 12, talent: 38, level: 30, halfLevel: 25 } as const
+/** They judge people about as well as they did their old job. */
+export const VETERAN_JUDGMENT = 0.8
+/** Part of their levels that also counts as a chief. */
+export const VETERAN_LEVELS = 0.5
+/** Points between the best and the worst that a stranger may turn out to be as a chief. */
+export const VETERAN_GUESS_WIDTH = 24
+/** Part of the people who want to lead, and what it does to their morale to be asked. */
+export const VETERAN_KEEN = 0.55
+export const VETERAN_MORALE = { keen: 0.15, unwilling: -0.2 } as const
+/** Chance at each look that a team without a chief picks one of its own. */
+export const STEP_UP_CHANCE = 0.3
+
 // Goals in life ---------------------------------------------------------------
 
 /** How strongly a goal pulls if the player stands behind it, where 1 is without the player. */

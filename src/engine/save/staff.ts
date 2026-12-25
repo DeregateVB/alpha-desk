@@ -8,6 +8,7 @@ import type {
   Accounts,
   FocusState,
   InsightState,
+  JobRecord,
   KnowledgeState,
   Recruit,
   RecruitsState,
@@ -51,11 +52,12 @@ function hydrateSkills(raw: unknown, role: StaffRole, defaults: StaffSkills): St
  * The person as they were when hired. People who are not in the registry, such
  * as generated ones, are described by the save alone.
  */
+/** Whoever changed the job is no longer what the fixed list says. */
 function getCandidate(saved: RawRecord): StaffCandidate | null {
   const { id, name, archetypeId } = saved
   if (typeof id !== 'string') return null
   const known = CANDIDATES_BY_ID.get(id)
-  if (known) return known
+  if (known && !isRecord(saved.otherJob)) return known
   const archetype = ARCHETYPES_BY_ID.get(String(archetypeId))
   if (!archetype || typeof name !== 'string') return null
   const { role } = archetype
@@ -154,6 +156,29 @@ export function hydrateRecruits(raw: unknown, tick: number, seed: number): Recru
   }
 }
 
+/** What belongs to a job, for the one they have and the one they had. */
+function hydrateJob(saved: RawRecord, { role, archetypeId, skills }: Pick<StaffCandidate, 'role' | 'archetypeId' | 'skills'>): JobRecord {
+  const level = Math.min(MAX_STAFF_LEVEL, Math.floor(toNumber(saved.level, 1, 1)))
+  const line = readLine(saved.line)
+  return complete<JobRecord>({
+    role,
+    archetypeId,
+    skills: hydrateSkills(saved.skills, role, skills),
+    potential: hydratePotential(saved.potential),
+    ...cleanItems(saved.items, hydratePerks(saved.perks).filter((id) => fitsTree(id, role)), role, level),
+    line,
+    skillPlan: readPlan(saved.skillPlan, { role, line }),
+    level,
+    xp: toNumber(saved.xp, 0, 0),
+    giftedPoints: toNumber(saved.giftedPoints, 0, 0) || undefined,
+  })
+}
+
+function hydrateOtherJob(raw: unknown): JobRecord | undefined {
+  const archetype = isRecord(raw) ? ARCHETYPES_BY_ID.get(String(raw.archetypeId)) : undefined
+  return isRecord(raw) && archetype ? hydrateJob(raw, { role: archetype.role, archetypeId: archetype.id, skills: {} }) : undefined
+}
+
 /** Drops entries that describe nobody, and repeats of the same person. */
 export function hydrateStaff(raw: unknown, accounts: Accounts, market: Market): StaffMember[] {
   const staff = new Map<string, StaffMember>()
@@ -163,23 +188,15 @@ export function hydrateStaff(raw: unknown, accounts: Accounts, market: Market): 
     if (!candidate || staff.has(candidate.id)) continue
     const fresh = createStaffMember(candidate)
     const record = toRecord(saved.record)
-    const level = Math.min(MAX_STAFF_LEVEL, Math.floor(toNumber(saved.level, 1, 1)))
     staff.set(fresh.id, complete<StaffMember>({
       id: fresh.id,
       name: fresh.name,
-      role: fresh.role,
-      archetypeId: fresh.archetypeId,
       accountId: toAccountId(saved.accountId, accounts),
-      skills: hydrateSkills(saved.skills, fresh.role, fresh.skills),
-      potential: hydratePotential(saved.potential),
-      traits: readTraits(saved.traits, candidate),
-      ...cleanItems(saved.items, hydratePerks(saved.perks).filter((id) => fitsTree(id, fresh.role)), fresh.role, level),
-      feats: hydrateFeats(saved.feats),
-      line: readLine(saved.line),
-      skillPlan: readPlan(saved.skillPlan, { role: fresh.role, line: readLine(saved.line) }),
-      level,
-      xp: toNumber(saved.xp, 0, 0),
+      ...hydrateJob(saved, fresh),
       giftedPoints: toNumber(saved.giftedPoints, 0, 0) || undefined,
+      otherJob: hydrateOtherJob(saved.otherJob),
+      traits: readTraits(saved.traits, candidate),
+      feats: hydrateFeats(saved.feats),
       study: hydrateStudy(saved.study, fresh.role),
       courses: Array.isArray(saved.courses) ? saved.courses.filter((id): id is string => typeof id === 'string' && COURSES_BY_ID.has(id)) : undefined,
       studentId: typeof saved.studentId === 'string' ? saved.studentId : null,

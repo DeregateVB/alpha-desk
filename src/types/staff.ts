@@ -228,6 +228,9 @@ export interface StaffSupport {
   tiring: number
 }
 
+/** All that belongs to a job and not to the person. */
+export type JobRecord = Pick<StaffMember, 'role' | 'archetypeId' | 'skills' | 'potential' | 'perks' | 'items' | 'skillPlan' | 'line' | 'level' | 'xp' | 'giftedPoints'>
+
 /** A hired person. */
 export interface StaffMember {
   id: string
@@ -282,6 +285,8 @@ export interface StaffMember {
   assignment: StaffAssignment
   mandate: StaffMandate
   record: StaffRecord
+  /** The job they had before they led a team, or the other way round. They can go back to it. */
+  otherJob?: JobRecord
 }
 
 /** What one person has decided to work on. The assignment itself is on the person. */

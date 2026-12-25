@@ -32,7 +32,7 @@ const CARD = 'rounded border border-line bg-panel p-4 text-sm'
 const PAGE_SIZE = 40
 
 type Page = PageId<'depot'>
-const BACK: Record<Page, string> = { stocks: 'All stocks', traders: 'All traders', industries: 'All industries' }
+const BACK: Record<Page, string> = { stocks: 'All stocks', traders: 'All traders', teams: 'All teams', industries: 'All industries' }
 
 interface DepotTabProps {
   snapshot: GameSnapshot
@@ -64,7 +64,7 @@ export function DepotTab({ snapshot, navigation }: DepotTabProps) {
         tabId="depot"
         snapshot={snapshot}
         navigation={navigation}
-        pages={{ stocks: show('stocks'), traders: show('traders'), industries: show('industries') }}
+        pages={{ stocks: show('stocks'), traders: show('traders'), teams: show('teams'), industries: show('industries') }}
       />
     </>
   )
@@ -201,6 +201,7 @@ interface StockProps {
 function Stock({ entry, state, accountId, openTab }: StockProps) {
   const { price, history, throughFunds, stories, opinions } = getDepotStock(state, accountId, entry.id)
   const shares = entry.lots.reduce((sum, lot) => sum + lot.shares, 0)
+  const hasTeams = state.teams.list.length > 0
   return (
     <article aria-label={entry.note} className={`${CARD} flex flex-col gap-5`}>
       <header className="flex flex-wrap items-center gap-x-8 gap-y-3">
@@ -228,7 +229,7 @@ function Stock({ entry, state, accountId, openTab }: StockProps) {
             const opinion = opinions.get(lot.holder.id)
             return (
               <li key={lot.key} className="rounded border border-line bg-raised p-3">
-                <Holder lot={lot} openTab={openTab} />
+                <Holder lot={lot} hasTeams={hasTeams} openTab={openTab} />
                 {story && <TradeStory story={story} />}
                 {opinion && (
                   <div className="mt-2">
@@ -245,18 +246,18 @@ function Stock({ entry, state, accountId, openTab }: StockProps) {
   )
 }
 
-function Holder({ lot, openTab }: { lot: LotView; openTab: Navigation['openTab'] }) {
+function Holder({ lot, hasTeams, openTab }: { lot: LotView; hasTeams: boolean; openTab: Navigation['openTab'] }) {
   const { holder, worth, gain, growth, shares, heldDays } = lot
   return (
     <>
       <p className="flex justify-between gap-3">
-        {heldDays === null ? (
+        {!holder.open ? (
           <span className="font-semibold">{holder.title}</span>
         ) : (
           <button
             type="button"
             className="truncate font-semibold underline decoration-line underline-offset-4 hover:text-amber"
-            onClick={() => openTab('staff', { page: 'team', picked: holder.id })}
+            onClick={() => holder.open && openTab(holder.open.tab, holder.open)}
           >
             {holder.title}
           </button>
@@ -267,7 +268,7 @@ function Holder({ lot, openTab }: { lot: LotView; openTab: Navigation['openTab']
         <span>{formatShares(shares)} shares{heldDays !== null && `, bought ${formatAgo(heldDays)}`}</span>
         <span className="shrink-0"><Gain gain={gain} growth={growth} /></span>
       </p>
-      {heldDays === null && <p className="text-muted">{holder.note}</p>}
+      {(heldDays === null || hasTeams) && <p className="text-muted">{hasTeams ? lot.team : holder.note}</p>}
     </>
   )
 }
@@ -279,9 +280,9 @@ interface SharesProps {
   openTab: Navigation['openTab']
 }
 
-/** Everything that one trader holds, or that is in one industry. */
+/** Everything that one trader or team holds, or that is in one industry. */
 function Shares({ entry, page, onOpenStock, openTab }: SharesProps) {
-  const isPerson = page === 'traders' && entry.lots.some(({ heldDays }) => heldDays !== null)
+  const { open } = entry
   return (
     <article aria-label={entry.title} className={`${CARD} flex flex-col gap-5`}>
       <header className="flex flex-wrap items-center justify-between gap-x-8 gap-y-3">
@@ -289,9 +290,9 @@ function Shares({ entry, page, onOpenStock, openTab }: SharesProps) {
           <h2 className="text-base font-semibold">{entry.title}</h2>
           {entry.note && <p className="text-xs text-muted">{entry.note}</p>}
         </div>
-        {isPerson && (
-          <button type="button" className={BUTTON} onClick={() => openTab('staff', { page: 'team', picked: entry.id })}>
-            Show this person
+        {open && (
+          <button type="button" className={BUTTON} onClick={() => openTab(open.tab, open)}>
+            {page === 'teams' ? 'Show this team' : 'Show this person'}
           </button>
         )}
       </header>

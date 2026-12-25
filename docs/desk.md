@@ -36,7 +36,8 @@ Traders and those who help them, the office and the rules of the house.
 Peter's rule: one place shows which shares the firm owns and who holds them, like the depot of a broker. The player only looks there.
 
 - `getLots` puts every share with whoever looks after it. The pages of the tab are the same lots, put together in another way by `GROUPINGS` in `views/depot.ts`.
-- **By team** is not built yet. Once there are teams, it is one entry in `GROUPINGS`, one in `pages` of the tab in `TABS`, and one line each in `BACK` and `pages` of `DepotTab.tsx`, which the compiler names. Another pot of money is one entry in `getDepotAccounts`.
+- Another way to put them together is one entry in `GROUPINGS`, one in `pages` of the tab in `TABS`, and one line each in `BACK` and `pages` of `DepotTab.tsx`, which the compiler names. Another pot of money is one entry in `getDepotAccounts`.
+- With extra teams the depot opens with `all-teams`, the firm and its teams added up (`getPots`). The fund is never in it, because investors own it. Curves of several accounts are added when they are shown and never saved, so a closed team leaves no gap in them.
 - Other screens keep only one line and lead here. A new number about what the firm owns belongs here.
 - `state.depot` holds the curves and nothing that the game needs, so the fingerprint leaves it out. Ranges are in `src/data/depot.ts`. The endless one drops every second point when it is full, so a save never grows.
 - What was earned comes from the trades and not from `stats.realizedPnl`, which knows nothing of clumsy orders and critical trades. Only sales without a trader use it.
