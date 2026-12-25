@@ -9,6 +9,7 @@ import { countSeatedStaff, getStaffSlots } from '../src/engine/office'
 import { getJobSeekers } from '../src/engine/recruits'
 import { migrateSave } from '../src/engine/save'
 import { getStaffTabView } from '../src/engine/selectors'
+import { setSwitchedOff } from '../src/engine/switches'
 import { getTrial } from '../src/engine/trial'
 import { runTrials } from '../src/engine/trialStage'
 import type { GameState } from '../src/types/game'
@@ -66,7 +67,9 @@ test('a full office needs a swap, and never seats too many', () => {
 test('whoever goes looks for a job again, but gets no second trial', () => {
   const gone = must(endTrial(started))
   expect(gone.staff).toHaveLength(firm.staff.length)
-  expect(gone.recruits.pool).toContainEqual(recruit)
+  // They come back with what they learned, and the firm next door can meet them too.
+  expect(getJobSeekers(gone).filter((seeker) => seeker.person.id === person.id)).toHaveLength(1)
+  expect(gone.rivals.hunters).toContainEqual(expect.objectContaining({ tie: 'worked' }))
   expect(startTrial(gone, person.id).ok).toBe(false)
 })
 
@@ -106,4 +109,11 @@ test('a trial survives saving, and firing somebody ends it', () => {
   const { trials: _none, ...old } = JSON.parse(JSON.stringify(started))
   expect(migrateSave(old)!.trials.current).toBeNull()
   expect(runTrials({ ...must(fireStaff(started, person.id)), tick: TICKS_PER_DAY }).trials.current).toBeNull()
+})
+
+test('without a rival firm, whoever goes home waits where they waited before', () => {
+  setSwitchedOff(['feature:rivals'])
+  const gone = must(endTrial(started))
+  setSwitchedOff()
+  expect(gone.recruits.pool).toContainEqual(recruit)
 })

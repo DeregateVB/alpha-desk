@@ -19,19 +19,19 @@ import { forgetMistakes } from '../mistakes'
 import { countSeatedStaff, getStaffSlots, OFFICE_ACCOUNTS } from '../office'
 import { releasePositions } from '../positions'
 import { forgetProof } from '../proof'
-import { getJobSeekers, removeRecruit } from '../recruits'
+import { addHunter } from '../rivals'
+import { getJobSeekers, startWork } from '../recruits'
 import {
   cleanPlan,
   findBranch,
   followPlan,
   forgetBranch,
-  getFirstPlan,
   getNextSteps,
   getPointsIn,
   getResetCost,
   learnNext,
 } from '../skillTree'
-import { createStaffMember, getBreakError, getSettingError, isValidAssignment } from '../staffMember'
+import { getBreakError, getSettingError, isValidAssignment } from '../staffMember'
 import { isFeatureOn, isOn } from '../switches'
 import { isOnTrial, ON_TRIAL } from '../trial'
 import { finishJob, ON_LOAN } from './firm'
@@ -50,11 +50,7 @@ export function hireStaff(state: GameState, candidateId: string): ActionResult {
   }
   const paid = payFromFirm(state, candidate.hireCost, `Not enough cash to hire ${candidate.name}.`)
   if (!paid.ok) return paid
-  const person = {
-    ...createStaffMember(candidate),
-    skillPlan: getFirstPlan(state, candidate.role),
-  }
-  const next = removeRecruit({ ...paid.state, staff: [...state.staff, person] }, candidate.id)
+  const next = startWork(paid.state, candidate)
   return ok(record(next, { kind: 'hired', subjectId: candidate.id, label: candidate.name }))
 }
 
@@ -68,7 +64,7 @@ export function fireStaff(state: GameState, staffId: string): ActionResult {
   const job = findJobOf(state, staffId)
   const free = job ? finishJob(state, job, 0) : state
   const team = cleanLessons(free.staff.filter(({ id }) => id !== staffId))
-  const next = releasePositions(forgetHelp({ ...free, staff: team }, staffId), staffId)
+  const next = addHunter(releasePositions(forgetHelp({ ...free, staff: team }, staffId), staffId), free.staff.find(({ id }) => id === staffId) ?? member, 'worked')
   return ok(record(forgetMistakes(forgetProof(forgetInfluence(next, staffId), staffId), staffId), { kind: 'left', subjectId: member.id, label: member.name }))
 }
 

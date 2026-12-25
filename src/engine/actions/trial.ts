@@ -5,9 +5,7 @@ import { getMainStaff } from '../accounts'
 import { findJobOf } from '../clients'
 import { record } from '../journal'
 import { countSeatedStaff, getStaffSlots } from '../office'
-import { getJobSeekers, removeRecruit } from '../recruits'
-import { getFirstPlan } from '../skillTree'
-import { createStaffMember } from '../staffMember'
+import { getJobSeekers, startWork } from '../recruits'
 import { isFeatureOn } from '../switches'
 import { getRestCost, getTrial, getTrialFee, getTrialProblem } from '../trial'
 import { ON_LOAN } from './firm'
@@ -30,13 +28,11 @@ export function startTrial(state: GameState, candidateId: string): ActionResult 
   const fee = getTrialFee(person)
   const paid = payFromFirm(state, fee, 'Not enough cash for a trial.')
   if (!paid.ok) return paid
-  const member = { ...createStaffMember(person), skillPlan: getFirstPlan(state, person.role) }
   const endsTick = state.tick + TRIAL_DAYS * TICKS_PER_DAY
   // Whoever has found another job since does not come back, so nobody has to remember them.
   const triedIds = [...state.trials.triedIds.filter((id) => seekers.some((other) => other.person.id === id)), person.id]
   const current = { person, leavesTick, startTick: state.tick, endsTick, paid: fee }
-  const next = { ...paid.state, staff: [...state.staff, member], trials: { ...state.trials, current, triedIds } }
-  return ok(removeRecruit(next, person.id))
+  return ok(startWork({ ...paid.state, trials: { ...state.trials, current, triedIds } }, person))
 }
 
 const clear = (state: GameState): GameState => ({ ...state, trials: { ...state.trials, current: null } })
@@ -73,6 +69,8 @@ export function endTrial(state: GameState): ActionResult {
   if (!gone.ok) return gone
   const next = clear(gone.state)
   const { person, leavesTick } = trial
+  // `fireStaff` has put them among the people with a past, where a rival firm can meet them too.
+  if (isFeatureOn('rivals')) return ok(next)
   // People who wait forever are on their own list.
   if (leavesTick === null || leavesTick <= state.tick) return ok(next)
   return ok({ ...next, recruits: { ...next.recruits, pool: [...next.recruits.pool, { person, leavesTick }] } })

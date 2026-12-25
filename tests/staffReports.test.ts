@@ -125,8 +125,13 @@ test('it only watches a real game, adds up, and survives a save', { tags: 'slow'
   expect(migrateSave(JSON.parse(JSON.stringify(state)))?.staffReports).toEqual(state.staffReports)
 
   setSwitchedOff(['feature:reportCards'])
-  const { staffReports: _off, ...without } = runDays(start, days)
-  const { staffReports: _on, ...withReports } = state
+  // The firm next door counts for itself.
+  const drop = ({ staffReports: _own, rivals, ...rest }: GameState) => ({
+    ...rest,
+    rivals: { ...rivals, list: rivals.list.map(({ firm: { staffReports: _theirs, ...firm }, ...rival }) => ({ ...rival, firm })) },
+  })
+  const without = drop(runDays(start, days))
+  const withReports = drop(state)
   expect(without).toEqual(withReports)
   setSwitchedOff()
 

@@ -1571,3 +1571,44 @@ export const FOCUS_DREAM = 5
 export const GOAL_FIELD_START_DAYS = lasts('long', 0.5)
 export const GOAL_FIELD_SLOWER = 1.5
 export const GOALS_REMEMBERED = 8
+
+// Rival firms -----------------------------------------------------------------
+
+/** How many other firms there are at once. Each costs as much computing time as its people. */
+export const RIVAL_COUNT = 1
+/** How long it takes until another firm opens after one has closed. */
+export const RIVAL_GAP_DAYS = lasts('medium', 2)
+/** Skill of a founder at judging people on the first day, what they get to in the end, and how long two thirds of the way take. */
+export const FOUNDER_SKILL = { min: 28, max: 50 } as const
+export const FOUNDER_LIMIT = { min: 60, max: 88 } as const
+export const FOUNDER_LEARN_DAYS = lasts('veryLong', 3)
+/** Part of what the firm is worth above its best that the founder lives on. */
+export const FOUNDER_GAIN_SHARE = 0.15
+/** How many people a founder meets for a seat whom the player did not take or let go, next to the usual ones. */
+export const RIVAL_MEETS_KNOWN = 2
+/** Part of the cash that a founder spends on one person, one item or one course at most. */
+export const RIVAL_SPEND_SHARE = 0.35
+/** How long the money has to last with a new person, and below which time somebody has to go. */
+export const RIVAL_HIRE_RUNWAY_DAYS = lasts('medium', 3)
+export const RIVAL_LEAST_RUNWAY_DAYS = lasts('medium')
+/** How many times the price of an office a founder wants to have. Bold ones need less, careful ones more. */
+export const RIVAL_OFFICE_CUSHION = 2
+/** A founder wants to know everybody by name, so this is the largest office that they move into. */
+export const RIVAL_LARGEST_OFFICE = 'boutique-city-office'
+/** Below this part of what a new firm starts with, a founder without any shares gives up. */
+export const RIVAL_BROKE_SHARE = 0.02
+/** How long somebody without a job looks for a new one. */
+export const HUNTER_DAYS = lasts('medium', 2)
+/** Price of somebody with experience, as if each level were that many points of skill. */
+export const HUNTER_LEVEL_SKILL = 0.3
+/** What it costs to ask somebody over, next to what they would cost without a job. */
+export const ASK_OVER_PRICE = 3
+/** What pulls at somebody whom the player asks: habit, a firm that is ten times larger up to a limit, and having been turned down before. */
+export const ASK_OVER_PULL = { habit: -0.25, size: 0.15, mostSize: 0.3, pride: -0.1 } as const
+/** What keeps people at a rival, or drives them away: a perfect founder, and perfect spirits. */
+export const RIVAL_BOND = { founder: 0.6, morale: 0.4 } as const
+/** How long somebody who said no does not want to be asked again. */
+export const ASK_AGAIN_DAYS = lasts('medium', 3)
+/** How often a rival notes how it does, and how many of these are kept. */
+export const RIVAL_NOTE_DAYS = lasts('medium', 0.5)
+export const RIVAL_HISTORY_LENGTH = 120

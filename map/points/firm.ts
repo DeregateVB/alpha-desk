@@ -17,7 +17,7 @@ export const FIRM_POINTS: readonly MapPoint[] = [
   { no: '1.1.7', name: 'Goals with a story', is: 'idea', text: 'Milestones for how you did something, such as a downturn without a loss.' },
   { no: '1.1.8', name: 'Name and values of your house', is: 'idea', text: 'You give the house a name and a value such as daring or careful. It attracts people who think alike.' },
   { no: '1.1.9', name: 'You are the house', is: 'planned', wish: true, text: 'You are no person with a desk, but the house itself. Today this only shows in what you can and cannot do.' },
-  { no: '1.1.10', name: 'Rival trading firms', is: 'idea', text: 'Other firms with a ranking to climb.' },
+  { no: '1.1.10', name: 'More rival firms', is: 'idea', text: 'Several other firms of all sizes, with a ranking to climb.' },
 
   { no: '1.2', name: 'Money', is: 'game', topic: 'cash' },
   { no: '1.2.1', topic: 'netWorth', is: 'game' },
@@ -143,6 +143,9 @@ export const FIRM_POINTS: readonly MapPoint[] = [
   { no: '1.11.2', name: 'Other buildings and cities', is: 'planned', wish: true, text: 'Teams in a second building and later in other cities. The people differ from city to city. The stock market is the same one for all.' },
   { no: '1.11.3', name: 'Ranking of the teams', is: 'planned', wish: true, text: 'Which team does best, your main team included.' },
   { no: '1.11.4', name: 'Traders who become chiefs', is: 'planned', wish: true, text: 'A veteran of one team leads the next one.' },
+  { no: '1.12', topic: 'rivals', is: 'game', wish: true, feature: 'rivals', tab: 'firm' },
+  { no: '1.12.1', name: 'Rivals who ask your people', is: 'planned', wish: true, text: 'Much later in the game, a founder you know tries to win your best people.' },
+  { no: '1.12.2', name: 'Rivals with clients', is: 'idea', text: 'Both firms want the same client, and the better name gets them.' },
   {
     no: '1.7', topic: 'gems', is: 'game', wish: true, feature: 'hiddenGems', tab: 'market',
     review: {
