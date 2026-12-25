@@ -69,6 +69,17 @@ export interface OfficeState {
   housekeeping: HousekeepingState
   /** Who sits beside whom. Everyone has one neighbour at most. */
   seats: SeatPair[]
+  /** Missing while only the player buys gear. */
+  shopping?: GearShopping
+}
+
+/** Belongs to `gearShopping.ts`. */
+export interface GearShopping {
+  /** Part of the free cash that one purchase may cost. */
+  share: number
+  /** An entry of `GEAR_WISHES`. */
+  wishId: string
+  last?: { itemId: string; level: number; tick: number }
 }
 
 /** Belongs to `seating.ts`. */

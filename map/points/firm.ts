@@ -162,14 +162,7 @@ export const FIRM_POINTS: readonly MapPoint[] = [
   { no: '1.7.6', name: 'More discoveries like this', is: 'planned', wish: true, text: 'Finds of other kinds, also among people and inside subsidiaries.' },
 
   { no: '1.8', topic: 'office', is: 'game', wish: true, tab: 'office' },
-  {
-    no: '1.8.1', topic: 'gear', is: 'game', wish: true, feature: 'equipment', group: 'Office gear',
-    review: {
-      kind: 'click', phase: 'early',
-      why: 'The first three levels of six items are bought one at a time. The next one is nearly always right once you can pay for it.',
-      fix: 'Let the office manager buy gear from a budget. You only decide what comes first.',
-    },
-  },
+  { no: '1.8.1', topic: 'gear', is: 'game', wish: true, feature: 'equipment', group: 'Office gear' },
   { no: '1.8.2', topic: 'cleanliness', is: 'game', wish: true, feature: 'cleanliness' },
   {
     no: '1.8.3', topic: 'seating', is: 'game', feature: 'seating',
@@ -189,6 +182,7 @@ export const FIRM_POINTS: readonly MapPoint[] = [
   { no: '1.8.12', topic: 'gearKinds', is: 'game', feature: 'gearKinds', tab: 'office' },
   { no: '1.8.14', topic: 'eyes', is: 'game', wish: true, feature: 'eyes', tab: 'office' },
   { no: '1.8.15', name: 'More to see from above', is: 'idea', text: 'Heat above factories that shows trouble inside, fields before the harvest, and pictures that a rival buys as well.' },
+  { no: '1.8.16', topic: 'gearShopping', is: 'game', feature: 'gearShopping', tab: 'office' },
   { no: '1.8.13', name: 'Better rooms', is: 'idea', text: 'Levels for each room, and special ones that only the largest building can have.' },
   { no: '1.8.11', name: 'A small start', is: 'game', wish: true, text: 'The firm begins with little money in the spare room, and the first office is something to save for.' },
 ]

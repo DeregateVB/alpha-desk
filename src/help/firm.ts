@@ -113,7 +113,21 @@ export const FIRM = {
       `In storage it does nothing and costs nothing. Selling returns ${percent(EQUIPMENT_RESALE_SHARE)} of what you paid.`,
     ],
     tab: 'office',
-    related: ['gearKinds', 'bonuses', 'office'],
+    related: ['gearShopping', 'gearKinds', 'bonuses', 'office'],
+  },
+  gearShopping: {
+    title: 'Buying gear by itself',
+    needs: 'feature:gearShopping',
+    short: 'Your firm buys gear and its next levels without asking you, up to an amount that you set.',
+    more: [
+      'You say what comes first. It is only a wish, so something much better still wins.',
+      'An office manager picks what does the most for its price. Without one your firm often picks something worse.',
+      'It never picks a direction for an item, because that depends on your people. Once you did, it buys the next levels of it.',
+      'It only uses free cash. What is on your savings list, and what you always keep, stays.',
+    ],
+    tab: 'office',
+    page: 'gear',
+    related: ['gear', 'gearKinds', 'officeManager', 'savings'],
   },
   gearKinds: {
     title: 'Directions of gear',
