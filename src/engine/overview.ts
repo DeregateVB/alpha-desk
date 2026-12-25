@@ -15,6 +15,7 @@ import { getDepotSummary, getHudView, getRegimeView, getTradeView } from './sele
 import { getSalary } from './person'
 import { getMainStaff } from './accounts'
 import { isWorking } from './staffMember'
+import { getRivalSummary } from './rivalsView'
 import { isManaged } from './teams'
 import { getGroupView } from './subsidiaryView'
 import { isPlaceThere } from './worlds'
@@ -137,6 +138,20 @@ const FIRM_CARDS: readonly CardDefinition<GameState>[] = [
       return {
         main: figure('count', 'Goals reached so far', people.reduce((sum, { view }) => sum + view.reached, 0)),
         bars: closest.slice(0, BARS_SHOWN),
+      }
+    },
+  },
+  {
+    id: 'rivals',
+    title: 'Next door',
+    place: { tab: 'firm', page: 'rivals' },
+    read: (state) => {
+      const rival = getRivalSummary(state)
+      if (!rival) return null
+      return {
+        main: figure('money', rival.name, rival.worth),
+        figures: [figure('count', 'People', rival.people), ...(rival.known.length > 0 ? [figure('count', 'Whom you know', rival.known.length)] : [])],
+        note: rival.last ? `Last: ${rival.last}` : undefined,
       }
     },
   },

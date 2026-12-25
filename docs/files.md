@@ -63,6 +63,10 @@ What each file is for. Search it instead of reading it: `grep -i "scout" docs/fi
 | `src/engine/foresight.ts` | What a company does to its stock after the next report, by running it ahead. For pictures and for analysts |
 | `src/engine/teams.ts`, `teamStage.ts`, `teamsView.ts` | Extra trading teams: facts about them, what happens there and what the chief does alone, and derived values |
 | `src/engine/lifeGoals.ts`, `lifeGoalKinds.ts`, `lifeGoalStage.ts`, `lifeGoalView.ts` | What traders and chiefs want from life: how a goal pulls at decisions, who wants what and how it is counted, how it goes each day, and derived values |
+| `src/engine/rivalFirm.ts` | How the code of the game runs a second trading firm: which slices belong to a firm, and which to the world |
+| `src/engine/rivals.ts`, `rivalStage.ts`, `rivalOffer.ts`, `rivalsView.ts` | Rival firms: facts about them and about people between two jobs, what a founder does, whether somebody comes over to the player, and derived values |
+| `src/data/rivals.ts` | Names of rival firms and the words of their story |
+| `src/engine/chiefChoices.ts` | What whoever leads traders can do about their people: applicants, missing jobs, courses. For chiefs and founders |
 | `src/data/lifeGoals.ts` | Every goal in life, with its words, leanings and patience |
 | `src/data/teams.ts` | Places for extra teams, the jobs in one, and the words of their story |
 | `src/engine/hiring.ts` | How anybody in charge fills a job. For any kind of boss |

@@ -6,6 +6,7 @@ import { decide } from './decision'
 import { getHrManager } from './insight'
 import { record } from './journal'
 import { getJobSeekers, getPromise } from './recruits'
+import { getHunters } from './rivals'
 import { getEffectiveness } from './staffMember'
 import { getAnswerTick, getTrial, getTrialFee, getTrialProblem } from './trial'
 
@@ -15,7 +16,10 @@ import { getAnswerTick, getTrial, getTrialFee, getTrialProblem } from './trial'
 function invite(state: GameState): GameState {
   const { invites, rngState } = state.trials
   const budget = state.accounts.firm.cash * TRIAL_INVITE_CASH
+  // Whoever was let go here is not asked back. The player can still do that.
+  const former = new Set(getHunters(state).filter(({ tie }) => tie === 'worked').map(({ member }) => member.id))
   const options = getJobSeekers(state).flatMap(({ person }) => {
+    if (former.has(person.id)) return []
     if (invites !== 'anyone' && person.role !== invites) return []
     if (getTrialFee(person) > budget || getTrialProblem(state, person)) return []
     const value = getPromise(person, state.staff)

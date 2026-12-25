@@ -169,6 +169,7 @@ function CandidateRow({ candidate, skill }: { candidate: CandidateView; skill: s
           <span className="truncate">{candidate.title}</span>
           <span className="shrink-0">{main.map(({ label, value }) => `${label} ${value.toFixed(0)}`).join(', ')}</span>
         </span>
+        {candidate.past && <span className="block text-amber">{candidate.past}</span>}
         {candidate.leavesInDays !== null && (
           <span className="block text-muted tabular-nums">Leaves in {formatDays(candidate.leavesInDays)}</span>
         )}
@@ -221,7 +222,7 @@ function Candidate({ candidate }: { candidate: CandidateView }) {
           <div className="mt-1 text-xs text-muted">{candidate.description}</div>
           {candidate.leavesInDays !== null && (
             <div className="mt-1 text-xs text-muted tabular-nums">
-              New recruit, takes another job in {formatDays(candidate.leavesInDays)}
+              {candidate.past ?? 'New recruit'}, takes another job in {formatDays(candidate.leavesInDays)}
             </div>
           )}
         </div>

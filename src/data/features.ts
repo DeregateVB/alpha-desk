@@ -39,6 +39,7 @@ export const FEATURES = {
   fieldKnowledge: { name: 'Knowledge of industries', whenOff: 'Nobody gets to know an industry, and what they know does nothing.' },
   mistakes: { name: 'Learning from mistakes', whenOff: 'Nobody learns from a bad trade, and what they learned does nothing.' },
   teams: { name: 'Extra teams', whenOff: 'No team can be opened. A running one trades on, but its chief hires nobody and no money goes to or fro.' },
+  rivals: { name: 'Rival firm', whenOff: 'The firm next door stands still, and people who leave are gone.' },
   lifeGoals: { name: 'Goals in life', whenOff: 'Nobody wants anything from life. Traders and chiefs only follow their nature.' },
   clients: { name: 'Clients', whenOff: 'No new clients ask for a trader, and running jobs pause.' },
   ownCompany: { name: 'My company', whenOff: 'No company can be founded, and an own one stands still.' },

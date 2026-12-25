@@ -30,6 +30,7 @@ import { getMainGood, getSector } from './goods'
 import { getPassingTrouble } from './companyEffects'
 import { getPassingCosts, getUsualPriceEarnings } from './investors'
 import { refillFund } from './fundMembers'
+import { enter, takeFirm } from './rivalFirm'
 import { record } from './journal'
 import { getMarket } from './listings'
 import { computeEtfPrice } from './market'
@@ -318,6 +319,19 @@ const removeListing: LeavingStep = (state, { assetId }) => {
   }
 }
 
+/** What a stock leaves behind in any trading firm. */
+const FIRM_STEPS: readonly LeavingStep[] = [settleDesk, settleAccounts, settleStaff, settleEvents]
+
+/** Rivals own shares too, and get what everybody gets. */
+const settleRivals: LeavingStep = (state, leaving) => {
+  const usual = { ...leaving, getPayout: () => leaving.payout }
+  const list = state.rivals.list.map((rival) => {
+    const settled = FIRM_STEPS.reduce((view, step) => step(view, usual), enter(state, rival.firm))
+    return { ...rival, firm: takeFirm(settled) }
+  })
+  return { ...state, rivals: { ...state.rivals, list } }
+}
+
 /** A system that holds or watches stocks needs one step here. Desk before accounts. */
 const LEAVING_STEPS: readonly LeavingStep[] = [
   settleDesk,
@@ -328,6 +342,7 @@ const LEAVING_STEPS: readonly LeavingStep[] = [
   settleRuleOrders,
   settleEvents,
   settleReports,
+  settleRivals,
   removeListing,
 ]
 
