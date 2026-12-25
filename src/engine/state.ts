@@ -82,6 +82,7 @@ export function createInitialState(seed: number = Date.now()): GameState {
     trade: [],
     office: { tierId: OFFICE_TIERS[0].id, owned: [], installedIds: [], housekeeping: createHousekeeping(seed), seats: [] },
     rooms: createRooms(seed),
+    eyes: {},
     risk: createRiskState(),
     macro: createMacroState(0),
     events: createEventsState(),

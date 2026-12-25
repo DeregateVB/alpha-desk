@@ -27,6 +27,7 @@ export const FEATURES = {
   cleanliness: { name: 'Clean office', whenOff: 'The office stays as clean as usual, without cleaners.' },
   seating: { name: 'Seating', whenOff: 'It does not matter who sits together.' },
   rooms: { name: 'Rooms of large buildings', whenOff: 'Large buildings have no rooms, and it does not matter where people sit.' },
+  eyes: { name: 'Pictures from above', whenOff: 'Nobody gets pictures, and nobody pays for them.' },
   automation: { name: 'Automation', whenOff: 'Rules place no orders.' },
   ruleResults: { name: 'Results of rules', whenOff: 'Nobody checks whether a rule helps.' },
   rescueLoan: { name: 'Rescue loan', whenOff: 'A broke firm gets no loan.' },

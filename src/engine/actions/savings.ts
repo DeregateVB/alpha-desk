@@ -14,6 +14,7 @@ import { applyForMine, foundLogisticsFirm, openMine } from './materials'
 import { buyEquipment, upgradeOffice } from './office'
 import type { ActionResult } from './shared'
 import { fail, OFF, ok } from './shared'
+import { buyEye } from './eyes'
 import { hireStaff } from './staff'
 import { hireCeo, takeOverCompany } from './subsidiaries'
 
@@ -31,6 +32,7 @@ export function setReserve(state: GameState, accountId: AccountId, reserve: Cash
 const GOAL_ACTIONS: Record<GoalKindId, (state: GameState, args: readonly GoalArg[]) => ActionResult> = {
   office: upgradeOffice,
   gear: (state, [itemId, , kindId]) => buyEquipment(state, String(itemId), typeof kindId === 'string' ? kindId : undefined),
+  eye: (state: GameState, [sourceId]: readonly GoalArg[]) => buyEye(state, String(sourceId)),
   colleague: (state, [personId]) => hireStaff(state, String(personId)),
   fund: (state) => openFund(state, USUAL_FUND_NAME),
   permit: (state, [tierId, regionId]) => applyForPermit(state, String(tierId), String(regionId)),

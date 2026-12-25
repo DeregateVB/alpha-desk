@@ -1,3 +1,5 @@
+import { EYE_SOURCES } from './eyes'
+
 /**
  * What a trader can get wrong about an asset, and what they take from it. The keys are the ids
  * of `SIGNALS` and of the traps in `desk.ts`. Without an entry here, nobody learns from it.
@@ -20,5 +22,6 @@ export const MISTAKES: Readonly<Record<string, MistakeDefinition>> = {
   tips: { name: 'Tips of analysts', lesson: 'Listen to what the analysts say' },
   bankruptcy: { name: 'Companies in trouble', lesson: 'A cheap stock can still become worthless' },
   contracts: { name: 'Contracts of companies', lesson: 'Look at who a company depends on, and at who depends on it' },
+  ...Object.fromEntries(EYE_SOURCES.map(({ id, mistake }) => [id, mistake])),
   income: { name: 'Dividends', lesson: 'Look at what a stock pays' },
 }

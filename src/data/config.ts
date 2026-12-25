@@ -410,6 +410,22 @@ export const ROOM_MOVE_WORTH = 0.04
 /** How hard it is to judge a room. */
 export const ROOM_SCALE = 0.1
 
+// Pictures from above. See `eyes.ts`.
+/** How long a source looks at a new industry before there is anything to compare. */
+export const EYE_SETTLE_DAYS = lasts('short', 2)
+/** How much of what the customers of today would do really comes true, because the rest of the world does not stand still. */
+export const EYE_TRUTH = 0.55
+/** Nobody expects more than this from one look at a picture. */
+export const EYE_GLANCE_LIMIT = 0.4
+/** How rarely traders think of the pictures on their desk, see `Clue`. */
+export const PICTURE_HARDNESS = 0.4
+/** How much more likely somebody follows a stock if there are pictures of it on the desk. */
+export const PICTURE_WATCH = 2.5
+/** How many more new chances a field with pictures brings, for people who pick what they work on. */
+export const PICTURE_CHANCES = 0.3
+/** Pictures count as a reason for a trade from this move on. */
+export const SMALLEST_PICTURE = 0.005
+
 // Automation.
 /** Ticks between two checks of the rules at normal automation speed. */
 export const AUTOMATION_CHECK_INTERVAL_TICKS = 2 * TICKS_PER_DAY

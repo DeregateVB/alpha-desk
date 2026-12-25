@@ -171,6 +171,23 @@ The Finance Tower ($125M) and the Global Headquarters ($12.5B) follow the tradin
 - To remove rooms, delete `rooms.ts`, `roomStage.ts`, their action, save and view files, `RoomsPage.tsx`, `room` on `StaffMember` (5 readers), the slice, the feature, the switch kind, the tab page, the topic and `plan` in the data. The buildings stay.
 - Not built yet: levels of a room, rooms that only the headquarters can have, trading floors with a style, what office managers do for a plan, pairs of `seating.ts` that care about rooms, and people who like or avoid each other (`getPlaceWorth`).
 
+## Pictures from above
+
+The firm buys pictures that count customers (`shops`) or lorries (`harbours`), and says which industry they look at. Peter's rule: the player buys the possibility, people decide what to make of it, and it never earns money by itself.
+
+- A source is a normal signal for traders (`PICTURES` in `signals.ts`). So reading, misreading, lessons from mistakes, the story of a trade and the choice of a focus all work without knowing that pictures exist. Without pictures it is 0, and the game plays exactly as before.
+- What it shows is true and was hidden before: `getCrowd`, customers today next to what the company sells. `getPictureMove` runs the company ahead with `growCompany`, one report more per level, and only counts what comes after the next report, because the signal `reports` has the rest.
+- `EYE_TRUTH`: in 2 markets of 3 years this forecast went the right way but almost twice as far as prices then did, because rivals and events change meanwhile. Together with it, what traders can know follows later prices at 0.8 instead of 0.67 (correlation).
+- The trap is `glanceAtPictures`: everybody will be served, it goes on like this, and nobody expects it yet. A beginner stops there. With a milder first glance beginners gained as much as masters.
+- `EYE_SETTLE_DAYS` keeps the player from chasing the news with it. Upkeep is paid per industry, so looking nowhere is free.
+- `noteEyes` splits the profit of a closed trade by what spoke for buying it. It is what the page shows, and changes nothing.
+- People go where there is something to see: `getPictured` puts such stocks on a watchlist more often (`PICTURE_WATCH`) and makes a field a little more attractive as a focus (`PICTURE_CHANCES`).
+- Measured on 2026-12-25 with `npm run balance -- pictures`, before people followed pictured stocks more: 6 traders on one industry, free pictures, 8 games of 2 years. Skill 40 and 95 gained 1 to 3 points of return a year with both sources, skill 10 lost about half a point with shops and gained up to 2 with harbours. Only skill 95 with harbours is certain, all others are within what chance may do.
+- A young firm with $50,000 and two traders of level 12 who pick their own work, 8 games of 17 minutes each: at skill 55, trades credited $1,700 to $2,400 to the pictures, which cost $500 meanwhile. So the first level pays for itself in about an hour and a half. At skill 35 it brought $0 to $600 and does not pay yet. That is the credited part of profits. The return of the whole firm differed too little to tell from chance.
+- Both levels are for the first 45 hours, by Peter's wish. The best level does not clearly beat the first for one industry, so its worth is the second industry. Not measured: the second level in a whole game. A larger one for rich firms is one more entry in `EYE_LEVELS`.
+- To remove it, delete the files with `eye` in their name in the engine, its actions, views, save and types, `src/data/eyes.ts`, `EyesPage.tsx`, `PICTURES`, the slice, the stage, `pictures` in `upkeep.ts`, the goal, the feature, the tab page, the topic, the scenario and what the compiler then finds.
+- Not built yet: heat above factories (strain, which `growCompany` knows), fields before the harvest (prices of raw goods), rivals who buy the same pictures so that they wear off, analysts who read them for others, and a card on the overview.
+
 ## Automation
 
 - Rules are checked every `AUTOMATION_CHECK_INTERVAL_TICKS`, divided by `automationTickSpeedMult`. Cooldowns count normal ticks.

@@ -112,6 +112,7 @@ export const TABS = [
       { id: 'office', label: 'Office' },
       { id: 'rooms', label: 'Rooms', feature: 'rooms', from: 'rooms' },
       { id: 'gear', label: 'Gear' },
+      { id: 'eyes', label: 'Pictures from above', feature: 'eyes', from: 'firstOffice' },
       { id: 'seats', label: 'Who sits together', feature: 'seating', from: 'seating' },
       { id: 'costs', label: 'Costs & bonuses' },
     ],

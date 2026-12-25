@@ -1,3 +1,4 @@
+import type { EyesState } from './eyes'
 import type { AccountId, Accounts, RescueState, SavingsPlan } from './account'
 import type { AutomationState } from './automation'
 import type { CompanyId, CompanyState, GoodsState, TradeContract } from './company'
@@ -84,6 +85,7 @@ export interface GameState {
   risk: RiskState
   office: OfficeState
   rooms: RoomsState
+  eyes: EyesState
   macro: MacroState
   events: EventsState
   eventChoices: EventChoicesState

@@ -76,6 +76,8 @@ One paragraph per kind of thing. Search it instead of reading it: `grep -i "^\*\
 
 **Decision during an event.** Append an option or a question to `EVENT_CHOICES` in `src/data/eventChoices.ts`, with a price and a case in which it is wrong. For a new kind of effect, add a field to `ChoiceEffects`, its words in `eventChoiceView.ts`, and read it where it counts. Both can be deleted at any time.
 
+**Source of pictures from above, or a level.** Append to `EYE_SOURCES` or `EYE_LEVELS` in `src/data/eyes.ts`. The signal, the lesson from mistakes, the page and the wiki follow by themselves. Another kind of company to look at is a word in `shows`, read in `isVisibleTo`. A source can be deleted at any time.
+
 **Room.** Append to `ROOMS` in `src/data/rooms.ts`. It needs a reason to be beside something and a reason not to be. A new kind of effect is a key in `RoomBonus`, a line in `getPlaceEffect` and `getPlaceWorth`, and one place that reads `member.room`. A building gets rooms by a `plan` in `OFFICE_TIERS`.
 
 **Office or equipment.** Append to `OFFICE_TIERS` (cheapest first) or `EQUIPMENT` with its `modifiers` and a price from `goalPrice`, and add its sprite. Never rename or delete a shipped id. Do not give an item only dormant bonuses, because buying it would do nothing. A direction is one more entry in `kinds` of its item: it has to give something up, and `--journey gear` shows whether some team wants it.

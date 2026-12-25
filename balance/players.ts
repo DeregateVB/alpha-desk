@@ -10,6 +10,7 @@ import {
   applyForPermit,
   buyAsset,
   buyEquipment,
+  buyEye,
   downgradeOffice,
   fireStaff,
   foundLogisticsFirm,
@@ -34,8 +35,10 @@ import {
   takeOverCompany,
   takeRescueLoan,
   upgradeOffice,
+  watchIndustry,
   type ActionResult,
 } from '../src/engine/actions'
+import { getEyesView } from '../src/engine/selectors'
 import { hireKeyPerson, hireManager } from './grades'
 import { FIRM_ID, FUND_ID, getAccount } from '../src/engine/accounts'
 import { getGroupView } from '../src/engine/subsidiaryView'
@@ -229,6 +232,20 @@ export const buyGear =
   }
 
 /** Opens a hedge fund as soon as investors trust the firm. A fund that failed stays closed. */
+/** Buys pictures of the industry where most traders could use them, and moves them along with the team. */
+export const buyPictures =
+  (share: number): Player =>
+  (state) => {
+    for (const { id, owned, options, next } of getEyesView(state)) {
+      const best = [...options].sort((a, b) => b.traders - a.traders)[0]
+      if (!best || best.traders === 0) continue
+      if (!owned && next && canSpend(state, next.cost, share)) return attempt(state, buyEye(state, id))
+      const unused = owned?.fields.find(({ readers }) => readers.length === 0)
+      if (owned && (owned.free > 0 || unused)) return attempt(state, watchIndustry(state, id, best.sector, unused?.sector))
+    }
+    return state
+  }
+
 export const openHedgeFund: Player = (state) =>
   state.fund || state.journal.some(({ kind }) => kind === 'fundClosed')
     ? state

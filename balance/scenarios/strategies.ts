@@ -6,6 +6,7 @@ import {
   buyAndHold,
   buyGear,
   buyOwnStock,
+  buyPictures,
   fillKeyPosts,
   growFactory,
   hireFactoryManager,
@@ -43,6 +44,7 @@ const growGroup = withHabits(signContracts, ownMine('farm'), takeOver(false))
 export const runEverything = withHabits(
   runTeam,
   runFund,
+  buyPictures(0.2),
   serveClients(1),
   investInFinds(HOLD_YEARS),
   runCompany,
