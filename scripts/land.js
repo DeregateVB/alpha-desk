@@ -40,6 +40,8 @@ const merged = api(`pulls/${number}/merge`, 'PUT', { merge_method: 'squash', sha
 if (!merged?.merged) stop('GitHub did not merge it.')
 git('fetch', '-q', 'origin', 'main')
 git('checkout', '-q', '-B', branch, 'origin/main')
+// The merged commits on GitHub's copy of the branch are in main now, so nothing is lost.
+tryGit('push', '-q', `--force-with-lease=${branch}:${head}`, 'origin', `HEAD:refs/heads/${branch}`)
 console.log(`Merged as ${merged.sha.slice(0, 7)}. The branch starts again from main.`)
 
 const online = await waitFor(HOST_MINUTES, () => {
