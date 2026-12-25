@@ -157,9 +157,21 @@ export interface DeskLook {
   untilTick: number
 }
 
+/** How the last trades of a trader went. */
+export interface TradeRun {
+  /** When they last bought or sold. */
+  tick: number
+  /** Days between that trade and the one before. */
+  waited: number
+  /** Good trades in a row, or bad ones below 0. */
+  streak: number
+}
+
 export interface DeskState {
   /** By trader. Whoever has none starts one on the next day. */
   looks: Readonly<Record<string, DeskLook>>
+  /** By trader. */
+  runs: Readonly<Record<string, TradeRun>>
   positions: DeskPosition[]
   /** What each trader sold lately, by trader and asset. See `secondThoughts.ts`. */
   sold: Readonly<Record<string, Readonly<Record<AssetId, { tick: number; price: number }>>>>
@@ -170,7 +182,7 @@ export interface DeskState {
 /** Something that went another way because of a perk. The words are in `src/data/proof.ts`. */
 export type ProofId =
   | 'hypeAvoided' | 'panicAvoided' | 'rumourAvoided' | 'saleAvoided'
-  | 'hypeFollowed' | 'panicked' | 'rumourBelieved' | 'soldEarly'
+  | 'hypeFollowed' | 'panicked' | 'rumourBelieved' | 'soldEarly' | 'tasteFollowed'
 
 export interface ProofCount {
   times: number

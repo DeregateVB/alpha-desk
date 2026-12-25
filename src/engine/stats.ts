@@ -6,6 +6,7 @@ import {
   DESK_JUDGMENT_SCALE,
   LEADER_BOOK,
   LEANING_STRENGTH,
+  RUN_GAIN,
   OPINION_ERROR,
   STUDY_ERROR,
   EARLY_FIND_DAYS,
@@ -17,12 +18,14 @@ import {
   RISK_JUDGMENT_SCALE,
   SCOUT_INTERVAL_DAYS,
 } from '../data/config'
+import { MISTAKES } from '../data/mistakes'
 import { PERKS_BY_ID } from '../data/perks'
 import { CLUE_DEPTH, JUDGMENT_ERROR, NOTICE_CHANCE, SELF_KNOWLEDGE, TEMPTATION } from '../data/skillCurves'
 import { SKILL_LABELS } from '../data/staff'
+import { LEANING_WORDS } from '../data/wishes'
 import type { GameModifiers, GameState, Perk, StaffMember, StaffSkill, StaffTaskId } from '../types/game'
 import { getAdviceLesson, getAdviceReviewDays, getDigging } from './advice'
-import { readCurve } from './decision'
+import { readCurve, type LeaningId } from './decision'
 import {
   getInsightReader,
   getPositionShare,
@@ -42,7 +45,7 @@ import { getLearnedView, type LearnedView } from './mistakes'
 import { getProofView, type ProofView } from './proof'
 import { getEffectsOf } from './programs'
 import { getDrive } from './lifeGoals'
-import { getPersonModifiers, getSalary } from './person'
+import { getPersonModifiers, getSalary, getSees } from './person'
 import { getSelfKnowledge } from './opinions'
 import { getAssetLimit, getStopDays } from './riskOffice'
 import { getFindChance, getHaggling } from './deals'
@@ -96,6 +99,8 @@ export interface Stat<S = Scene, P = StaffMember> {
   /** Less of it is better. Null if neither is. */
   isLessBetter?: boolean | null
   has: (person: P) => boolean
+  /** Left out for whoever has nothing of it. */
+  isOptional?: boolean
   /** Something has to open it, such as a level, and until then the value is 0. */
   opensLater?: boolean
   read: (scene: S) => number
@@ -137,6 +142,8 @@ const tellHolding = (value: number, what: string): string =>
     ? `They sell ${what} as soon as it seems right.`
     : `They sell ${what} ${value > 0 ? 'later' : 'earlier'}, as if it would rise ${percent(Math.abs(value), 1)} ${value > 0 ? 'more' : 'less'} than they think.`
 
+const TASTES = ['rising', 'fallen', 'small', 'middle', 'big'] as const satisfies readonly LeaningId[]
+
 /** In the order of the page, the most important first. To add one, append it to its job. */
 const STATS: readonly Stat[] = [
   {
@@ -175,7 +182,7 @@ const STATS: readonly Stat[] = [
     unit: 'share',
     isLessBetter: true,
     has: does('trade'),
-    read: (scene) => readCurve(JUDGMENT_ERROR, getSkillAtWork(scene)) * OPINION_ERROR * STUDY_ERROR,
+    read: (scene) => readCurve(JUDGMENT_ERROR, getSkillAtWork(scene)) * (OPINION_ERROR * STUDY_ERROR) / getPersonModifiers(scene.worker).studyMult,
     says: (value) => `When they add up all they know, they are usually off by ${percent(value, 1)} of the money in a trade.`,
   },
   {
@@ -184,7 +191,7 @@ const STATS: readonly Stat[] = [
     group: 'work',
     unit: 'share',
     has: does('trade'),
-    read: (scene) => getNoticeChance(getSkillAtWork(scene), 1, true),
+    read: (scene) => getNoticeChance(getSkillAtWork(scene), 1, true, getPersonModifiers(scene.worker).studyMult),
     says: (value) => `Of 100 usual clues about a stock, ${Math.round(value * 100)} come to their mind when they study it.`,
   },
   {
@@ -273,6 +280,47 @@ const STATS: readonly Stat[] = [
     read: ({ state, worker }) => (getDrive(state, worker).comeback ?? 0) * SALE_LEANING,
     says: (value) => tellHolding(value, `a trade that has lost ${percent(COMEBACK_LOSS)} or more`),
   },
+  {
+    id: 'care',
+    label: 'Care when studying',
+    group: 'work',
+    unit: 'share',
+    has: does('trade'),
+    read: ({ worker }) => getPersonModifiers(worker).studyMult,
+    says: () => 'Compared with most people. More of it means more clues and smaller mistakes, once they take their time for a trade.',
+  },
+  {
+    id: 'run',
+    label: 'Lets gains run',
+    group: 'work',
+    unit: 'change',
+    isLessBetter: null,
+    has: does('trade'),
+    read: ({ state, worker }) => (getDrive(state, worker).run ?? 0) * SALE_LEANING,
+    says: (value) => tellHolding(value, `a trade that has won ${percent(RUN_GAIN)} or more`),
+  },
+  // A taste is only there for whoever has one.
+  ...TASTES.map((id): Stat => ({
+    id: `taste-${id}`,
+    label: LEANING_WORDS[id].more.trait,
+    group: 'work',
+    unit: 'change',
+    isLessBetter: null,
+    isOptional: true,
+    has: (person) => canDo(person, 'trade') || (canDo(person, 'inquire') && id !== 'rising' && id !== 'fallen'),
+    read: ({ state, worker }) => (getDrive(state, worker)[id] ?? 0) * SALE_LEANING,
+    says: (value) => `They ${value < 0 ? 'avoid' : 'look for'} them, as if they were worth up to ${percent(Math.abs(value), 1)} ${value < 0 ? 'less' : 'more'}. A much better idea still wins.`,
+  })),
+  ...Object.entries(MISTAKES).map(([id, { name }]): Stat => ({
+    id: `sees-${id}`,
+    label: `Eye for: ${name}`,
+    group: 'work',
+    unit: 'count',
+    isOptional: true,
+    has: does('trade'),
+    read: ({ worker }) => getSees(worker)[id] ?? 0,
+    says: (value) => `Skill points ${value < 0 ? 'less' : 'more'} than usual when they think about this.`,
+  })),
   {
     id: 'research',
     label: 'Help for traders',
@@ -924,9 +972,11 @@ export function getStatsView(before: GameState, staffId: string, more: readonly 
   const own = (Object.entries(member.skills) as [StaffSkill, number][])
     .map(([skill, value]) => `${SKILL_LABELS[skill]} ${Math.round(value)}`)
     .join(', ')
-  const stats = STATS.filter(({ has }) => has(member))
-    .map((stat) => explainStat(stat, scenes, layers, 'On their own', own))
+  const stats = STATS.filter(({ has }) => has(member)).flatMap((stat) => {
+    const view = explainStat(stat, scenes, layers, 'On their own', own)
     // Nobody does something for every bonus of the firm.
-    .filter(({ group, value, sources }) => group !== 'firm' || value !== 0 || sources.length > 0)
+    const canMiss = stat.isOptional || stat.group === 'firm'
+    return canMiss && view.value === 0 && view.sources.length === 0 ? [] : [view]
+  })
   return { id: member.id, name: member.name, titles: TITLES, stats, known: getInsightShare(state, member.id), proof: canDo(member, 'trade') ? getProofView(state, member) : [], learned: getLearnedView(state, member.id) }
 }

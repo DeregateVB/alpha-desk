@@ -18,7 +18,7 @@ type HasPositions = { desk: Pick<DeskState, 'positions'> }
 /** Taking fractions apart leaves crumbs. Anything smaller is not a share. */
 export const SHARE_ROUNDING = 1e-9
 
-export const createDeskState = (): DeskState => ({ looks: {}, positions: [], sold: {}, trades: [] })
+export const createDeskState = (): DeskState => ({ looks: {}, runs: {}, positions: [], sold: {}, trades: [] })
 
 /**
  * Open trades of a trader with the money they work with now. Someone on loan to a client

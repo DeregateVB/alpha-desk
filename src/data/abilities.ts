@@ -80,6 +80,14 @@ export const ABILITIES: Readonly<Record<AbilityId, { name: string; description: 
     name: 'Lucky coin',
     description: 'Every second deal that goes wrong, they get out before it gets worse.',
   },
+  addsToWinners: {
+    name: 'One more wave',
+    description: 'Buys more of a trade that is winning. Everyone else has one go at each stock.',
+  },
+  smallOrders: {
+    name: 'To the last cent',
+    description: 'Never loses anything by clumsy orders as long as they are small.',
+  },
   helpingHands: {
     name: 'Helping hands',
     description: 'When a job in the plant is empty, the best person of the team steps in.',

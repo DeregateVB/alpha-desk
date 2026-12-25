@@ -18,5 +18,6 @@ export const PROOFS: Readonly<Record<ProofId, ProofText>> = {
   hypeFollowed: { tell: (n) => `Fell for ${count(n, 'hype', 'hypes')}`, isGood: false },
   panicked: { tell: (n) => `Sold in panic ${count(n, 'time', 'times')}`, isGood: false },
   rumourBelieved: { tell: (n) => `Believed ${count(n, 'false rumour', 'false rumours')}`, isGood: false },
+  tasteFollowed: { tell: (n) => `Bought to their own taste ${count(n, 'time', 'times')}`, isGood: null },
   soldEarly: { tell: (n) => `Sold sooner ${count(n, 'time', 'times')}`, isGood: null },
 }

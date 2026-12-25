@@ -11,7 +11,8 @@ import { getSkillTree } from '../src/engine/skillTree'
 import { createStaffMember } from '../src/engine/staffMember'
 import { createInitialState } from '../src/engine/state'
 import { getStatsView, previewStep, type StatsView } from '../src/engine/stats'
-import type { GameState, StaffMember, StaffRole } from '../src/types/game'
+import { SITUATIONS } from '../src/data/situations'
+import type { GameState, SituationId, StaffMember, StaffRole } from '../src/types/game'
 
 const start = createInitialState(3)
 
@@ -19,7 +20,8 @@ const start = createInitialState(3)
 function withOne(role: StaffRole, change: Partial<StaffMember> = {}): GameState {
   const found = STAFF_CANDIDATES.find((person) => person.role === role)
   if (!found) throw new Error(`Nobody works as ${role}`)
-  const member = { ...createStaffMember(found), level: MAX_STAFF_LEVEL, traits: [], ...change }
+  const member = { ...createStaffMember(found), level: MAX_STAFF_LEVEL, traits: [], now: Object.keys(SITUATIONS) as SituationId[], ...change }
+  // Every moment is there, so that parts which wait for one count.
   return { ...start, staff: [member], insight: { ...start.insight, days: { [member.id]: INSIGHT_FULL_DAYS } } }
 }
 

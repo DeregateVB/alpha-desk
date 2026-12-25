@@ -1,0 +1,53 @@
+import { TASTE_WATCH, TREND_FULL } from '../data/config'
+import type { AssetDefinition, AssetId, GameState } from '../types/game'
+import type { LeaningId, Leanings } from './decision'
+import { getMarket } from './listings'
+import { rememberWhile } from './remember'
+
+/**
+ * What a stock is like, for people with a taste. A taste is a leaning like any other: it pulls at
+ * a choice and decides whom someone follows, but nobody is ever kept from anything. Another taste
+ * is one more word in `LeaningId` with its entry here.
+ */
+
+const SIZES = ['small', 'middle', 'big'] as const satisfies readonly LeaningId[]
+
+/** From 0 for the smallest company on the market to 1 for the largest. */
+const getSizeRanks = rememberWhile((state: GameState): ReadonlyMap<AssetId, number> => {
+  const sizes = getMarket(state).stocks.map((def): [AssetId, number] => [
+    def.id,
+    (state.assets[def.id]?.price ?? def.basePrice) * def.company.sharesOutstanding,
+  ])
+  sizes.sort(([, a], [, b]) => a - b)
+  return new Map(sizes.map(([id], i) => [id, sizes.length > 1 ? i / (sizes.length - 1) : 0.5]))
+})
+
+/** How small, middling or big a company is, each from 0 to 1. Nothing for a fund. */
+export function getSizeLeans(state: GameState, { id }: Pick<AssetDefinition, 'id'>): Leanings {
+  const rank = getSizeRanks(state).get(id)
+  if (rank === undefined) return {}
+  const side = 2 * rank - 1
+  return { small: Math.max(0, -side), middle: 1 - Math.abs(side), big: Math.max(0, side) }
+}
+
+/** How much a price has risen or fallen lately, each from 0 to 1. `move` is that of `getHype`. */
+const getTrendLeans = (move: number): Leanings => ({
+  rising: Math.min(1, Math.max(0, move / TREND_FULL)),
+  fallen: Math.min(1, Math.max(0, -move / TREND_FULL)),
+})
+
+/** The leans of one stock, for somebody with a taste. Nobody else needs them, and there are many stocks. */
+export function getTasteLeans(state: GameState, leanings: Leanings, def: Pick<AssetDefinition, 'id'>, move: number): Leanings {
+  return {
+    ...(leanings.rising || leanings.fallen ? getTrendLeans(move) : {}),
+    ...(likesSizes(leanings) ? getSizeLeans(state, def) : {}),
+  }
+}
+
+export const likesSizes = (leanings: Leanings): boolean => SIZES.some((id) => leanings[id])
+
+/** How much sooner somebody gets to know a company that they like. 1 without a taste. */
+export function getInterest(state: GameState, leanings: Leanings, def: Pick<AssetDefinition, 'id'>): number {
+  const leans = getSizeLeans(state, def)
+  return TASTE_WATCH ** SIZES.reduce((sum, id) => sum + (leanings[id] ?? 0) * (leans[id] ?? 0), 0)
+}

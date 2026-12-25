@@ -76,7 +76,13 @@ One paragraph per kind of thing. Search it instead of reading it: `grep -i "^\*\
 
 **Type of trader.** Append to `TRADER_ARCHETYPES` in `src/data/traders.ts` with its `nature`, and to the `trader-types` scenario. Never rename or delete a shipped id.
 
-**Born trait.** Append to `TRAITS` in `src/data/traits.ts`. A trait can be deleted at any time.
+**Born trait.** Append to `TRAITS` in `src/data/traits.ts`. A trait can be deleted at any time. What it can do is under "Building blocks" in `docs/perks.md`.
+
+**Moment that a perk waits for.** Add its word to `SituationId`, its words to `SITUATIONS` in `src/data/situations.ts` and when it is true to `READERS` in `src/engine/situations.ts`.
+
+**Taste, such as for companies that pay a dividend.** Add a word to `LeaningId`, its words to `LEANING_WORDS`, and say in `src/engine/tastes.ts` how much of it a stock has. For the page with stats, add it to `TASTES` in `stats.ts`.
+
+**Way to trade (build).** One more step in the fork of `OWN_STYLE` in `src/data/skillTrees.ts`, a trait with the theme `style`, an item, and an entry in `BUILDS` of the `trader-builds` scenario. Nothing in the engine knows a build.
 
 **Event.** Append to `EVENTS` in `src/data/events.ts`. An event can be deleted at any time. News about it stays readable.
 

@@ -1252,6 +1252,29 @@ export const STUDY_LOOKS = 2
 export const STUDY_ERROR = 0.7
 /** How sure someone feels who has no idea how little they know. */
 export const TOO_SURE = 0.95
+/** A price that moved this much away from its usual level is all that somebody with a taste for trends could want. */
+export const TREND_FULL = 0.12
+/** How much likelier somebody follows a company that they like in full. */
+export const TASTE_WATCH = 6
+/** A gain that is large enough for somebody who likes to let gains run, or to take them early, to feel it in full. */
+export const RUN_GAIN = 0.1
+/** Whoever adds to a winning trade waits for this gain, and has at most so many times the usual sum in it. */
+export const ADD_MIN_GAIN = 0.03
+export const ADD_MOST = 2
+/** Orders up to this part of the money that they handle cost nothing extra, and those above the other as much as usual. */
+export const SMALL_ORDER = { free: 0.1, usual: 0.4 } as const
+
+// Moments that perks can wait for (`situations.ts`).
+/** Without a trade for so long. */
+export const WAITED_DAYS = lasts('short', 2.5)
+export const WINNING_STREAK = 3
+export const LOSING_STREAK = 2
+export const FRESH_BURNOUT = 0.2
+export const TIRED_BURNOUT = 0.5
+/** Up to so many people are a tiny firm. A full office starts at `CLOSE_TEAM_SIZE`. */
+export const QUIET_TEAM_SIZE = 3
+/** A gain up to this is a small one. */
+export const SMALL_WIN = 0.04
 /** What a full leaning adds to an option that goes fully its way, as a share of what is at stake. */
 export const LEANING_STRENGTH = 0.4
 /** Trust in the player from 0 to 1. It is also how much of a wish counts. */

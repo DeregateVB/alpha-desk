@@ -48,6 +48,8 @@ export interface Thinker {
   usual: number
   /** Whether they have taken their time for it. */
   isStudied: boolean
+  /** How closely they study it. 1 for most people. */
+  care?: number
 }
 
 export interface Opinion {
@@ -63,8 +65,8 @@ export interface Opinion {
 }
 
 /** Chance that a clue comes to somebody's mind. A closer look is like looking more than once. */
-export const getNoticeChance = (skill: number, hardness: number, isStudied: boolean): number =>
-  1 - (1 - readCurve(CLUE_NOTICE, skill) ** hardness) ** (isStudied ? STUDY_LOOKS : 1)
+export const getNoticeChance = (skill: number, hardness: number, isStudied: boolean, care = 1): number =>
+  1 - (1 - readCurve(CLUE_NOTICE, skill) ** hardness) ** (isStudied ? STUDY_LOOKS * care : 1)
 
 /** What somebody makes of the clues before anything fools them. */
 export interface Thought extends Pick<Opinion, 'read' | 'knows' | 'sure'> {
@@ -92,7 +94,7 @@ export function addTraps({ sum, assumed, slip, usual, read, knows, sure }: Thoug
 
 export function thinkClues(
   key: string,
-  { skill, selfKnowledge, scale, usual, isStudied }: Thinker,
+  { skill, selfKnowledge, scale, usual, isStudied, care = 1 }: Thinker,
   clues: readonly Clue[],
 ): Thought {
   const luck = hashText(`${key}:`)
@@ -104,7 +106,7 @@ export function thinkClues(
   for (const { id, value, glance, skill: clueSkill, hardness } of clues) {
     if (value === 0 && glance === 0) continue
     all += hardness
-    if (nextUniform(hashText(id, luck)).value >= getNoticeChance(clueSkill, hardness, isStudied)) {
+    if (nextUniform(hashText(id, luck)).value >= getNoticeChance(clueSkill, hardness, isStudied, care)) {
       missed += hardness
       continue
     }
@@ -116,7 +118,7 @@ export function thinkClues(
   const error = readCurve(JUDGMENT_ERROR, skill)
   // What they did not look at is as usual, as far as they know.
   const assumed = all > 0 ? (usual * missed) / all : 0
-  const slip = scale * error * (isStudied ? STUDY_ERROR : 1) * nextGaussian(hashText('sum', luck)).value
+  const slip = scale * error * (isStudied ? STUDY_ERROR / care : 1) * nextGaussian(hashText('sum', luck)).value
   const knows = (all > 0 ? understood / all : 1) * (1 - error)
   const sure = knows + Math.max(0, TOO_SURE - knows) * (1 - readCurve(SELF_KNOWLEDGE, selfKnowledge))
   return { sum, assumed, slip, usual, read, knows, sure }
