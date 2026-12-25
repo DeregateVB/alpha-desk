@@ -218,6 +218,7 @@ export const TRADING = {
     short: 'A trader picks what looks best, studies it for a while, and only then decides whether they really do it.',
     more: [
       'What looked good may be gone by then, so not every look ends with a trade.',
+      'Right after a trade they hesitate to take it back, unless there is a report, news or a clear move of the price. Patient people hesitate more, a day trader less.',
       'Big news cannot wait. Neither can a rule of the house, the risk officer or investors who want their money.',
     ],
     sums: [
