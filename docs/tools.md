@@ -38,6 +38,16 @@ Balance tool, changelog, map and the desktop app.
 
 **Fingerprint.** `npm run fingerprint` plays 14 fixed games in about 15 seconds and prints a few letters for how each one ended, with its speed. Whatever must not change the game, such as moving code or making it faster, prints the same letters before and after. Run it with your change put away (`git stash`), then with it. It finds what tests with ranges miss, so it is the first check for such a change. A save in `tests/saves/` joins by itself.
 
+## Dev console
+
+Only with `?dev`, at the bottom of every screen. It loads a firm from `balance/stations/` (new ones appear by themselves) and gives money, levels and skill points to the firm and its staff.
+
+- Each gift sets `testGame`. Such a game is saved under `TEST_SAVE_KEY`, so the real save is never touched. Dev mode goes on with the test game until it is deleted there. A normal game never reads it, and refuses to import one.
+- Gifts are actions in `actions/dev.ts`, and use what the game itself does for a level. A new gift is one action and one row in `DevConsole.tsx`.
+- Balance never uses it (`tests/devConsole.test.ts`).
+- Not built yet, only when a test needs it: gifts to the people in factories, a station with a company, bankruptcies and other events on demand.
+- To remove it, delete the two files, the test and `giftedPoints`. Keep `testGame`, so that old test saves do not turn into real ones.
+
 ## Tests
 
 - `npm run test:quick` leaves out the tests with `tags: 'slow'` and takes about 3 minutes. Use it while you work, or only the files that matter (`npx vitest run tests/desk.test.ts`).

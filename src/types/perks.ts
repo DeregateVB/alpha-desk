@@ -200,6 +200,8 @@ export interface Learner {
   /** Names the tree in `SKILL_TREES`: a staff role, or a job in a factory. */
   role: string
   level: number
+  /** Skill points on top of what the level brings. Only the dev console gives them. */
+  giftedPoints?: number
   /** Ids of what they were born with. Never changes. */
   traits?: readonly string[]
   /** Ids of what they learned, and of whatever else they have. */

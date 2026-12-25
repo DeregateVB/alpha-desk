@@ -11,7 +11,7 @@ import type { ActionResult } from './actions'
 import { offerBriefing } from './briefing'
 import { startClock } from './clock'
 import { startSwitches, withOfferedSpeed } from './devMode'
-import { loadGame, saveGame } from './save'
+import { dropTestGame, loadGame, loadOwnGame, saveGame } from './save'
 import { createInitialState } from './state'
 import { runTick } from './tick'
 
@@ -60,9 +60,21 @@ export class GameStore {
 
   dispatch = (action: (state: GameState) => ActionResult): ActionResult => {
     const result = action(this.state)
-    if (result.ok) this.state = result.state
+    if (result.ok) {
+      // The real game is saved one last time, before the test game takes over.
+      if (result.state.testGame && !this.state.testGame) saveGame(this.state)
+      this.state = result.state
+    }
     this.publish({ error: result.ok ? null : result.error })
     return result
+  }
+
+  /** Throws the test game away and goes back to the real one. */
+  leaveTestGame = (): void => {
+    if (!this.state.testGame) return
+    dropTestGame()
+    this.state = withOfferedSpeed(offerBriefing(loadOwnGame() ?? createInitialState()))
+    this.publish({ error: null, saveStatus: 'none', lastSavedAt: null })
   }
 
   save = (): void => {
