@@ -15,6 +15,7 @@ import { reviewParts, type Candidate, type Parts } from './helping'
 import { getFieldBonus } from './knowledge'
 import { getNature } from './person'
 import { covers, getEffectiveness, isWorking } from './staffMember'
+import { canDo } from './staffTasks'
 import { isFeatureOn } from './switches'
 import { getWatchlist } from './watchlist'
 
@@ -127,9 +128,10 @@ function growTogether(state: GameState, analyst: StaffMember, plan: AttentionPla
 /** Once per market day: whoever is due thinks about their time, one after the other, so that they see what the others do. */
 export function giveAdvice(state: GameState): GameState {
   if (state.tick % TICKS_PER_DAY !== 0) return state
-  const analysts = state.staff.filter((member) => Object.hasOwn(state.attention.people, member.id) || getAdvisers(state, member).includes(member))
-  if (analysts.length === 0 && Object.keys(state.attention.people).length === 0) return state
-  let next: GameState = { ...state, attention: { ...state.attention, people: {} } }
+  const analysts = state.staff.filter((member) => canDo(member, 'advise'))
+  if (analysts.length === 0) return state
+  // Risk officers keep their plans here too.
+  let next: GameState = { ...state, attention: { ...state.attention, people: { ...state.attention.people } } }
   for (const analyst of analysts) {
     const plan = state.attention.people[analyst.id]
     if (plan) next.attention.people[analyst.id] = isWorking(analyst) ? growTogether(state, analyst, plan) : plan

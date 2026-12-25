@@ -1,6 +1,7 @@
 import { setJobSetting } from '../engine/actions'
 import type { AdvisedByView } from '../engine/adviceView'
 import type { AttentionView, BackedByView, SettingView } from '../engine/backingView'
+import type { WatchedByView } from '../engine/watchingView'
 import { gameStore } from '../engine/store'
 import { formatPercent, formatWholeMoney } from './format'
 import { Term } from './Term'
@@ -40,11 +41,12 @@ export function JobSetting({ staffId, setting }: { staffId: string; setting: Set
 const WORDS = {
   backing: { title: 'Backs these traders', away: 'Until they are back, all traders share the money alike.' },
   advice: { title: 'Their time goes to', away: 'Until they are back, nobody gets their help.' },
+  watching: { title: 'Checks the orders of', away: 'Until they are back, nobody checks any orders.' },
 } as const
 
 /** Who gets how much of somebody's attention. */
 export function AttentionList({ view: { termId, attention, free, isAway: isGone, traders } }: { view: AttentionView }) {
-  if (traders.length === 0) return <p className="text-xs text-muted">Has no traders to lead yet.</p>
+  if (traders.length === 0) return <p className="text-xs text-muted">Has no traders to look after yet.</p>
   const { title, away } = WORDS[termId]
   return (
     <div className="text-xs">
@@ -52,14 +54,16 @@ export function AttentionList({ view: { termId, attention, free, isAway: isGone,
         <Term id={termId}>{title}</Term>{free > 0 && `, ${free} of ${attention} parts free`}
       </h4>
       {isGone && <p className="mb-2 text-amber">Away now. {away}</p>}
+      {termId === 'watching' && free === attention && !isGone && <p className="mb-2 text-muted">Trusts everyone now.</p>}
       <ul className={`flex flex-col gap-2 ${isGone ? 'opacity-60' : ''}`}>
-        {traders.map(({ id, name, units, reason, limit, help, isAway }) => (
+        {traders.map(({ id, name, units, reason, limit, help, checked, isAway }) => (
           <li key={id}>
             <span className="flex items-center gap-2">
               <span className="min-w-0 grow truncate">{name}</span>
               <Parts units={units} total={attention} />
               <span className="w-16 shrink-0 text-right tabular-nums">
                 {limit !== null && formatWholeMoney(limit)}
+                {checked !== undefined && checked > 0 && formatPercent(checked, 0)}
                 {help !== null && help > 0 && `+${formatPercent(help, 0)}`}
               </span>
             </span>
@@ -68,6 +72,16 @@ export function AttentionList({ view: { termId, attention, free, isAway: isGone,
         ))}
       </ul>
     </div>
+  )
+}
+
+/** One line for a trader whose orders are checked. */
+export function WatchedBy({ watched: { officer, checked } }: { watched: WatchedByView }) {
+  return (
+    <p>
+      <Term id="watching">Checked by</Term> {officer}
+      <span className="text-muted">: {formatPercent(checked, 0)} of their orders.</span>
+    </p>
   )
 }
 

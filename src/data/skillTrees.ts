@@ -353,7 +353,7 @@ const SYSTEMS: SkillBranch = {
 const SAFETY_NET: SkillBranch = {
   id: 'risk-safety-net',
   name: 'Safety net',
-  description: 'Steps in sooner and for longer. Best with weak traders. Good ones lose some of their best trades to it.',
+  description: 'Steps in sooner and for longer.',
   steps: [
     step(1, {
       id: 'risk-early-exit',
@@ -374,7 +374,8 @@ const SAFETY_NET: SkillBranch = {
         id: 'risk-no-exceptions',
         name: 'No exceptions',
         description: 'Nobody gets a large wild position past this desk.',
-        modifiers: { cautionMult: 1.5, burnoutRateMult: 1.1 },
+        modifiers: { cautionMult: 1.5, watchMult: 1.2, burnoutRateMult: 1.1 },
+        leanings: { strict: 0.4 },
       },
       {
         id: 'risk-talk-first',
@@ -397,13 +398,14 @@ const SAFETY_NET: SkillBranch = {
 const SHARP_EYE: SkillBranch = {
   id: 'risk-sharp-eye',
   name: 'Sharp eye',
-  description: 'Steps in only when it really matters. Best with good traders, but losses can get larger.',
+  description: 'Steps in only when it really matters. Losses can get larger.',
   steps: [
     step(1, {
       id: 'risk-light-touch',
       name: 'Light touch',
       description: 'Trusts the traders more.',
       modifiers: { cautionMult: 0.8 },
+      leanings: { strict: -0.2 },
     }),
     step(2, {
       id: 'risk-second-look',
@@ -1847,11 +1849,54 @@ const GOOD_NOSE: SkillBranch = {
   ],
 }
 
+/** Pays off when the market falls. */
+const FIRE_BRIGADE: SkillBranch = {
+  id: 'risk-fire-brigade',
+  name: 'Fire brigade',
+  description: 'At their best while the market falls. In good times there is little to see of it.',
+  steps: [
+    step(1, {
+      id: 'risk-fire-drill',
+      name: 'Fire drill',
+      description: 'Practises for the day that nobody wants to talk about.',
+      modifiers: { crisisMult: 1.12 },
+    }),
+    step(2, {
+      id: 'risk-helmet',
+      name: 'Helmet at the desk',
+      description: 'Everyone laughed about it, until last time.',
+      modifiers: { crisisMult: 1.15, burnoutRateMult: 0.95 },
+    }),
+    ...fork(
+      3,
+      'risk-brigade-way',
+      {
+        id: 'risk-siren',
+        name: 'Siren',
+        description: 'Runs to where it burns, day and night.',
+        modifiers: { reviewMult: 1.5, watchMult: 1.15, burnoutRateMult: 1.1 },
+      },
+      {
+        id: 'risk-steady-hand',
+        name: 'Steady hand',
+        description: 'The louder the room, the quieter the voice.',
+        modifiers: { crisisMult: 1.25, outputMult: 0.97 },
+      },
+    ),
+    mastery({
+      id: 'risk-seen-worse',
+      name: 'Has seen worse',
+      description: 'Has a story for every crash, and was there for most of them.',
+      modifiers: { crisisMult: 1.3, watchMult: 1.1 },
+    }),
+  ],
+}
+
 /** Pays off with young traders. */
 const COACH: SkillBranch = {
   id: 'risk-coach',
   name: 'Coach',
-  description: 'Explains instead of forbidding. Best with a young team that still has a lot to learn.',
+  description: 'Explains instead of forbidding.',
   steps: [
     step(1, {
       id: 'risk-open-books',
@@ -1874,7 +1919,8 @@ const COACH: SkillBranch = {
         id: 'risk-case-studies',
         name: 'Case studies',
         description: 'A new lesson from every loss. The own work has to wait.',
-        modifiers: { outputMult: 0.95 },
+        modifiers: { outputMult: 0.95, coachingMult: 1.5 },
+        leanings: { stars: -0.4 },
         firmModifiers: { traderXpMult: 1.3 },
       },
       {
@@ -1950,7 +1996,7 @@ const LEARNING_HOUSE: SkillBranch = {
 export const SKILL_TREES: Readonly<Record<string, SkillTree> & Record<StaffRole, SkillTree>> = {
   trader: { branches: [CLEAN_HANDS, DISCIPLINE, BIG_BOOK, SPECIALIST, LONG_HAUL] },
   analyst: { branches: [DEEP_RESEARCH, RIGHT_HAND, MENTOR, SYSTEMS, GOOD_NOSE] },
-  riskOfficer: { branches: [SAFETY_NET, SHARP_EYE, COACH] },
+  riskOfficer: { branches: [SAFETY_NET, SHARP_EYE, COACH, FIRE_BRIGADE] },
   officeManager: { branches: [GOOD_HOST, LEARNING_HOUSE, CLEAN_HOUSE] },
   hrManager: { branches: [SHARP_QUESTIONS, OPEN_DOOR] },
   deskLeader: { branches: [BACKS_WINNERS, ONE_TEAM, ALWAYS_THERE] },

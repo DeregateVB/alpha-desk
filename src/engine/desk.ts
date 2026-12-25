@@ -1,5 +1,6 @@
-import { DESK_HURDLE, TICKS_PER_DAY } from '../data/config'
+import { DESK_HURDLE, RISK_AXE_TRADES, TICKS_PER_DAY } from '../data/config'
 import type { AccountId, AssetDefinition, GameModifiers, GameState, StaffMember, TradeThought } from '../types/game'
+import { hasAbility } from './abilities'
 import { getAccount } from './accounts'
 import { getChain } from './chains'
 import type { Decision, Option, Reason } from './decision'
@@ -27,7 +28,7 @@ import { getModifiers } from './modifiers'
 import { getNature } from './person'
 import type { Outcome } from './proof'
 import { findAvoided, findCaused, getDecidingPerks, noteProof, withoutPerk } from './proof'
-import { checkOrder, findStop, reviewStops } from './riskOffice'
+import { checkOrder, findStop, getRiskOfficer, reviewStops } from './riskOffice'
 import { CHAINS, getOutlooks, SIGNALS } from './signals'
 import { isWorking } from './staffMember'
 import { canDo } from './staffTasks'
@@ -79,16 +80,22 @@ export function runDesk(state: GameState): GameState {
   }, state)
 }
 
-/** The risk officer of an account may close one position at a time, whoever looks after it. */
+/** The risk officer of an account may close one position at a time, whoever looks after it. With a fire axe, a few. */
 function runRiskOfficer(
   state: GameState,
   accountId: AccountId,
   mods: GameModifiers,
   getOutlook: TraderView['getOutlook'],
 ): GameState {
-  const { state: next, position } = findStop(state, accountId, mods, getOutlook)
-  const trader = next.staff.find(({ id }) => id === position?.traderId)
-  return position && trader ? closePosition(next, trader, position, STOPPED) : next
+  const officer = getRiskOfficer(state, accountId)
+  const most = officer && hasAbility(officer, 'fireAxe') ? RISK_AXE_TRADES : 1
+  for (let i = 0; i < most; i++) {
+    const { state: next, position } = findStop(state, accountId, mods, getOutlook)
+    const trader = next.staff.find(({ id }) => id === position?.traderId)
+    if (!position || !trader) return next
+    state = closePosition(next, trader, position, STOPPED)
+  }
+  return state
 }
 
 /** What they had in mind when they chose this. */
@@ -280,7 +287,7 @@ function choose(
     side: action === 'buy' ? -1 : 1,
     // A sale only comes later, so nothing is saved by not doing it now.
     costs: action === 'buy' ? fee + slippage : 0,
-  })
+  }, trader.id)
   if (check.isRefused) return note(check.state, false)
   return note(placeOrder(check.state, trader, picked.choice, picked.help, getThought(view, plan.choice, picked.reason)), true)
 }

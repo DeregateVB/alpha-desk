@@ -39,6 +39,7 @@ import { getProofView, type ProofView } from './proof'
 import { getNature, getPersonModifiers, getSalary } from './person'
 import { getSelfKnowledge } from './opinions'
 import { getAssetLimit, getStopDays } from './riskOffice'
+import { getCheckedShare, getWatchLesson, getWatchReviewDays } from './watching'
 import { getScoutSkill } from './scouting'
 import { BONUS_INFO } from './selectors'
 import { getBurnoutRate, getLessons, getXpRate } from './staff'
@@ -376,6 +377,43 @@ const STATS: readonly Stat[] = [
     has: does('runOffice'),
     read: ({ person }) => getPeoplePerCleaner(person),
     says: () => 'How many colleagues one cleaner can clean up after.',
+  },
+  {
+    id: 'checked',
+    label: 'Checks with two parts of attention',
+    group: 'work',
+    unit: 'share',
+    has: does('checkOrders'),
+    read: ({ person }) => getCheckedShare(person, 2),
+    says: () => 'Of all orders of that trader, before they go out. More parts add less and less.',
+  },
+  {
+    id: 'crisis',
+    label: 'Skill while the market falls',
+    group: 'work',
+    unit: 'skill',
+    has: does('checkOrders'),
+    read: ({ worker }) => Math.min(MAX_SKILL, getEffectiveness(worker) * MAX_SKILL * getPersonModifiers(worker).crisisMult),
+    says: () => 'Out of 99. It counts when they refuse an order or close a trade.',
+  },
+  {
+    id: 'watchLesson',
+    label: 'Lesson from one part',
+    group: 'work',
+    unit: 'share',
+    has: does('checkOrders'),
+    read: ({ person }) => getWatchLesson(person, 1),
+    says: () => 'How much faster a trader learns with one part of their attention.',
+  },
+  {
+    id: 'watchReview',
+    label: 'Thinks about whom to watch every',
+    group: 'work',
+    unit: 'days',
+    isLessBetter: true,
+    has: does('checkOrders'),
+    read: ({ person }) => getWatchReviewDays(person),
+    says: () => 'Sooner means that they notice sooner who needs it now.',
   },
   {
     id: 'talk',

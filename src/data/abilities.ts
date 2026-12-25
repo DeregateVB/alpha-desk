@@ -20,6 +20,14 @@ export const ABILITIES: Readonly<Record<AbilityId, { name: string; description: 
     name: 'Never too much',
     description: 'Invests all of a client\'s money, also what is too much for them, and makes more mistakes with it.',
   },
+  redStamp: {
+    name: 'Red stamp',
+    description: 'What they refuse to one trader, no colleague may buy for a while either.',
+  },
+  fireAxe: {
+    name: 'Fire axe',
+    description: 'Closes several bad trades at once, and not one after the other.',
+  },
   helpingHands: {
     name: 'Helping hands',
     description: 'When a job in the plant is empty, the best person of the team steps in.',

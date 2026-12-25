@@ -36,7 +36,7 @@ import { DeskTrades } from './DeskTrades'
 import { formatAbout, formatDays, formatMoney, formatPercent, formatSigned, formatWholeMoney } from './format'
 import { hint } from './hints'
 import { Growth } from './Growth'
-import { AdvisedBy, AttentionList, BackedBy, JobSetting } from './Attention'
+import { AdvisedBy, AttentionList, BackedBy, JobSetting, WatchedBy } from './Attention'
 import { WIDE_SCREEN } from './layout'
 import { Meter } from './Meter'
 import { NumberField } from './NumberField'
@@ -462,6 +462,7 @@ function TraderDesk({ member, desk }: { member: StaffView; desk: TraderDeskView 
       </div>
       {desk.backed && <BackedBy backed={desk.backed} />}
       {desk.advised && <AdvisedBy advised={desk.advised} />}
+      {desk.watched && <WatchedBy watched={desk.watched} />}
     </div>
   )
 }

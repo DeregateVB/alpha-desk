@@ -67,6 +67,10 @@ export const LEANING_WORDS: Readonly<
     more: { trait: 'Likes to find things out alone', reason: 'There was something to find out' },
     less: { trait: 'Likes to work with others', reason: 'They needed me' },
   },
+  strict: {
+    more: { trait: 'Trusts nobody', reason: 'Nobody is above the rules' },
+    less: { trait: 'Gives people room', reason: 'They know what they are doing' },
+  },
   growth: {
     more: { trait: 'Loves to build', reason: 'I want this region to be the largest' },
     less: { trait: 'Grows with care', reason: 'One step at a time' },

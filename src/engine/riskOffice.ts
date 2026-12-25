@@ -6,13 +6,14 @@ import {
   MARKET_VOLATILITY,
   MAX_SKILL,
   RISK_CAUTION,
-  RISK_CHECKED_SHARE,
   RISK_JUDGMENT_SCALE,
   RISK_NORMAL_SHARE,
   RISK_NORMAL_VOLATILITY,
   RISK_REVIEW_DAYS,
+  RISK_STAMP_DAYS,
   RISK_STOP_BAR,
   RISK_STOP_DAYS,
+  RISK_STRICT_BAR,
   TICKS_PER_DAY,
 } from '../data/config'
 import { RISK_LIMIT } from '../data/skillCurves'
@@ -27,12 +28,14 @@ import type {
   StaffMember,
   WaitingCall,
 } from '../types/game'
+import { REGIMES_BY_ID } from '../data/regimes'
 import { getAccount } from './accounts'
 import { decide, judge, readCurve } from './decision'
 import { getMarket } from './listings'
 import { rollMoment } from './moments'
 import { nextUniform } from './rng'
-import { getPersonModifiers } from './person'
+import { hasAbility } from './abilities'
+import { getNature, getPersonModifiers } from './person'
 import { watchCall } from './staffReports'
 import { getHype, type Outlook } from './signals'
 import { findPostHolder, getEffectiveness } from './staffMember'
@@ -40,6 +43,7 @@ import { getFloat } from './supply'
 import { quoteSell } from './trading'
 import { getAccountWorth } from './worth'
 import { canDo } from './staffTasks'
+import { getCheckChance } from './watching'
 
 /**
  * The risk officer of an account. They look at orders before they go out, limit how much of
@@ -65,6 +69,13 @@ const getVolatility = (def: AssetDefinition): number =>
 /** The part of an account that this officer allows in one asset with normal swings. */
 export const getAssetLimit = (officer: StaffMember): number =>
   readCurve(RISK_LIMIT, getEffectiveness(officer) * MAX_SKILL) / getPersonModifiers(officer).cautionMult
+
+/** How well they judge now. Some are better when everybody else is afraid. */
+export function getOfficerSkill(state: GameState, officer: StaffMember): number {
+  const isFalling = REGIMES_BY_ID.get(state.macro.regimeId)?.tone === 'down'
+  const factor = isFalling ? getPersonModifiers(officer).crisisMult : 1
+  return Math.min(MAX_SKILL, getEffectiveness(officer) * MAX_SKILL * factor)
+}
 
 /** Money that the traders of an account may still put into one asset. No officer, no limit. */
 export function getRoomReader(
@@ -103,16 +114,21 @@ export function checkOrder(
   amount: number,
   /** What the order is about, to see later whether they were right. */
   subject?: Pick<WaitingCall, 'assetId' | 'side' | 'costs'>,
+  traderId?: string,
 ): { state: GameState; isRefused: boolean } {
   const officer = getRiskOfficer(state, accountId)
   if (!officer || !canDo(officer, 'checkOrders')) return { state, isRefused: false }
   const luck = nextUniform(state.rngState)
-  if (luck.value >= RISK_CHECKED_SHARE) return { state: { ...state, rngState: luck.rngState }, isRefused: false }
-  const skill = getEffectiveness(officer) * MAX_SKILL
+  if (luck.value >= getCheckChance(state, officer, traderId)) return { state: { ...state, rngState: luck.rngState }, isRefused: false }
+  const skill = getOfficerSkill(state, officer)
   const { rngState, estimate } = judge(luck.rngState, value, amount * RISK_JUDGMENT_SCALE, skill)
-  if (estimate >= 0) return { state: { ...state, rngState }, isRefused: false }
+  const bar = amount * RISK_STRICT_BAR * (getNature(officer).strict ?? 0)
+  if (estimate >= bar) return { state: { ...state, rngState }, isRefused: false }
   const refused = { ...state.risk.refused, [officer.id]: (state.risk.refused[officer.id] ?? 0) + 1 }
-  const next = { ...state, rngState, risk: { ...state.risk, refused } }
+  let next: GameState = { ...state, rngState, risk: { ...state.risk, refused } }
+  if (subject?.side === -1 && hasAbility(officer, 'redStamp') && !isStopped(state, accountId, subject.assetId)) {
+    next = forbid(next, accountId, subject.assetId, officer.id, RISK_STAMP_DAYS)
+  }
   return {
     state: subject ? watchCall(next, { ...subject, personId: officer.id, accountId, amount }) : next,
     isRefused: true,
@@ -163,12 +179,14 @@ export function findStop(
       // After a fall everything looks dangerous.
       temptation: amount * DESK_HYPE_SCALE * Math.max(0, -getHype(state, def)),
       scale: amount * RISK_JUDGMENT_SCALE,
+      leans: { strict: 1 },
     }
   })
   const { rngState, picked } = decide(
     state.rngState,
     options,
-    getEffectiveness(officer) * MAX_SKILL,
+    getOfficerSkill(state, officer),
+    getNature(officer),
   )
   const decided = { ...state, rngState }
   if (!picked) return { state: decided, position: null }

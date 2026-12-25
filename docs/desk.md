@@ -85,15 +85,30 @@ An analyst used to help every trader fully, so one was enough for any firm. Now 
 - An analyst who has not looked around yet helps everyone alike. So does one in an old save, for a day.
 - An analyst's focus counts the best split of their time (`getBestSplit`), so a field with one trader who needs them can be enough.
 - With the switch off everything is as before.
-- The next helper that picks people, such as the risk officer, can use the same slice and `reviewParts`.
+- The slice also holds the plans of risk officers. The next helper that picks people can use it and `reviewParts` too.
 - To remove it, delete the three files, the slice, the stage, `getAdviceFactor`, `getDigging` and `getAdviceLessons` where they are called, `bondMult` and `digMult`, the topic and the scenario.
 - The `analysts` scenario measures it. Use "What help adds to money × skill", because the gain needs hundreds of games. On 2026-12-25, at skill 60 and level 20: help adds about 50% for a single trader (35% before) and 13% for eight (33% before), and 21% with a second analyst. A full right hand adds 57% for one trader and 15% for eight. Whoever digs hears four times as many early stories, or ten times with a full branch, and helps eight traders by only 3%. What digging is worth in money is not measured yet: luck was larger than the difference. A second analyst brings a single trader nothing, because only the best one counts for each stock.
 - Not built yet: digging into the books, staff and CEO of a company that is on the market. It waits for the deep company world.
 
+## Whom the risk officer watches
+
+Before, a fixed half of all orders was checked, so the officer cost great traders as much as it saved weak ones. Now they give parts of their attention (`WATCH_ATTENTION`) to traders, and trust the rest.
+
+- `watching.ts` says what a part does (`getCheckedShare`), and `watchingStage.ts` who gets it. The plan is in the `attention` slice.
+- A trader needs it by `getNeed`: how far they are below `WATCH_TRUST`, times their money. Above it, a second look costs more good trades than it stops bad ones, so its worth is below 0 and nobody picks it. Parts may stay free.
+- The setting is one leaning, `strict`. It moves the skill that they trust (`WATCH_STRICT`), the bar for an order (`RISK_STRICT_BAR`) and which trades they close (`findStop`). Perks lean the same way.
+- `crisisMult` counts only in a regime with the tone `down` (`getOfficerSkill`).
+- Two abilities: `redStamp` forbids a refused purchase to all, and `fireAxe` closes up to `RISK_AXE_TRADES` trades at one look.
+- The stops and the limit for one stock are for the whole account, whoever is watched.
+- To remove it, delete the three files, the stage, `getCheckChance` and `getWatchLessons` where they are called, `watchMult` and `crisisMult`, the topic and the scenario.
+- Measured (`npm run balance -- risk-attention --games 24`, 2 years, $300,000, officer of skill 60 at level 20, wages left out): four beginners earn $1,254 ±261 a year alone and $1,613 to $2,134 with an officer of any kind. A mixed team earns about the same with and without one ($10,789 ±1,299 against $10,899 ±1,163).
+- The kinds of officer do not differ clearly in money, because a trader sends only about ten orders a year and luck is larger. They differ in what they stop, counted by the real worth of bad orders in a mixed team: the usual one stops about a third, a guard dog four fifths and a crisis pro two thirds. A strict one also stops good trades: what they refused or closed would have earned a little.
+- Not built yet: limits that the player sets.
+
 ## Posts in the office
 
 - A role with `isPost` in `ROLES` works on everything at once. It has no assignment, and only the best person at work counts (`findPostHolder`). Another post is a role with `isPost`, people in `officers.ts`, a tree, and a report in `staffReportView.ts`.
-- The risk officer of an account looks at `RISK_CHECKED_SHARE` of its orders before they go out (`checkOrder`), and refuses what they think is a loss after costs. It is what the job lives from: weak traders lose by trading far too often, and not by putting too much into one stock. With all orders checked, an officer would be a must. `RISK_JUDGMENT_SCALE` and `RISK_CAUTION` also go together with prices, as in "Market model".
+- The risk officer of an account looks at some of its orders before they go out (`checkOrder`), and refuses what they think is a loss after costs. It is what the job lives from: weak traders lose by trading far too often, and not by putting too much into one stock. With all orders checked, an officer would be a must. `RISK_JUDGMENT_SCALE` and `RISK_CAUTION` also go together with prices, as in "Market model".
 - They also limit how much goes into one asset (`RISK_LIMIT`). Every `RISK_REVIEW_DAYS` they may also close one trade with `decide`, if it is bad enough to be worth the costs (`RISK_STOP_BAR`). More often would eat up the money in fees. Large and wild positions count as more dangerous (`RISK_CAUTION`). A bad officer panics after a fall. Nobody may buy the asset again for `RISK_STOP_DAYS`.
 - `record` counts the stops that are over, and after how many the price was lower.
 - The office manager picks the number of cleaners every `HOUSEKEEPING_REVIEW_DAYS`. Cleanliness changes burnout and morale through the modifier pipeline, as part of the office.
