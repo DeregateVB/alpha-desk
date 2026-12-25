@@ -12,6 +12,7 @@ const MOVE_LABELS: Record<MoveCause, string> = {
   chance: 'Ordinary trading',
   regime: 'Market mood',
   events: 'News',
+  merger: 'A company wants to buy it',
 }
 /** Smaller moves are not worth a line. */
 const MIN_SHOWN_MOVE = 0.01
@@ -61,7 +62,7 @@ export function getPriceReasons(state: GameState, assetId: AssetId): PriceReason
 }
 
 /** Causes that come without a warning. The others go on for a long time, so they explain no single trade. */
-const SURPRISES: readonly MoveCause[] = ['market', 'sector', 'chance', 'events']
+const SURPRISES: readonly MoveCause[] = ['market', 'sector', 'chance', 'events', 'merger']
 
 /** What pushed a price up (`sign` 1) or down (-1) most lately, without anyone planning for it. */
 export const getSurprise = (state: GameState, assetId: AssetId, sign: number): MoveCause | undefined =>

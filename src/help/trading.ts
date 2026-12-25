@@ -17,6 +17,10 @@ import {
   OPINION_DAYS,
   PRICE_NOISE,
   REPORT_INTERVAL_DAYS,
+  MERGER_LARGEST_SHARE,
+  MERGER_MIN_BUYER,
+  MERGER_TICKS,
+  TICKS_PER_DAY,
   BANKRUPTCY_LOSS_DAYS,
   TURNAROUND_VALUE,
   SCARCITY,
@@ -25,6 +29,7 @@ import {
 } from '../data/config'
 import { ETFS } from '../data/assets'
 import { EVENT_CHOICES } from '../data/eventChoices'
+import { MERGERS } from '../data/mergers'
 import { MISTAKES } from '../data/mistakes'
 import { SECTORS } from '../data/sectors'
 import { ORIGINS } from '../data/origins'
@@ -49,7 +54,14 @@ import { getMarket } from '../engine/listings'
 import { SIGNALS } from '../engine/signals'
 import { onlyOn } from '../engine/switches'
 import { atLevels, atSkills, percent } from './text'
+import type { MergerNeed } from '../types/game'
 import type { Topic } from './types'
+
+const MERGER_REASONS: Record<MergerNeed, string> = {
+  losses: 'if it loses money',
+  betterProduct: 'for better know-how',
+  sameProduct: 'for a rival',
+}
 
 /** Stocks, prices and how people trade them. */
 export const TRADING = {
@@ -348,6 +360,22 @@ export const TRADING = {
     ],
     needs: 'feature:reserves',
     related: ['prices', 'newCompanies'],
+  },
+  mergers: {
+    title: 'Mergers',
+    short: 'One company buys another, and the two become one.',
+    more: [
+      'There is always a reason: the smaller one loses money, makes better products, or is a rival. Everybody hears of a deal at once, and the price goes to the offer.',
+      'Holders of the smaller company get cash. In a large deal they get shares of the buyer, and your traders go on with those.',
+      'The buyer gets the sales and the know-how. Putting two companies together is hard, so a large deal can go wrong for it later.',
+    ],
+    sums: [
+      `Offers above the price: ${MERGERS.map(({ needs, premium }) => `${formatPercent(premium, 0)} ${MERGER_REASONS[needs]}`).join(', ')}.`,
+      `A deal takes about ${formatDays(MERGER_TICKS / TICKS_PER_DAY)}. It falls through if the buyer gets into trouble itself.`,
+      `The buyer is at least ${MERGER_MIN_BUYER} times as large, and may not sell more than ${formatPercent(MERGER_LARGEST_SHARE, 0)} of what its industry sells.`,
+    ],
+    needs: 'feature:mergers',
+    related: ['reserves', 'newCompanies', 'news'],
   },
   newCompanies: {
     title: 'New companies',

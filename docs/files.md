@@ -47,6 +47,7 @@ What each file is for. Search it instead of reading it: `grep -i "scout" docs/fi
 | `src/engine/rescue.ts` | The one-time loan for a broke firm |
 | `src/engine/company.ts` | The one model of every company: results and fair value |
 | `src/engine/growth.ts` | Why companies grow and shrink: demand, rivals, leaders and strain |
+| `src/engine/mergers.ts` | Listed companies that buy each other: reasons (`src/data/mergers.ts`), offers, and how two become one |
 | `src/engine/founding.ts` | Companies that the game founds, and when they go public |
 | `src/engine/origins.ts` | The backstories of new companies (`src/data/origins.ts`), and what each one changes |
 | `src/engine/investors.ts` | Reports, public figures and what investors expect |

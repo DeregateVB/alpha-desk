@@ -20,6 +20,7 @@ export const WORLD_POINTS: readonly MapPoint[] = [
   { no: '4.1.12', name: 'The number of stocks stays about the same', is: 'game', wish: true, text: 'When a company goes under, a young one from the same industry takes its place some minutes later, and can become just as large.' },
   { no: '4.1.13', topic: 'origins', is: 'game', wish: true, feature: 'origins' },
   { no: '4.1.14', topic: 'reserves', is: 'game', wish: true, feature: 'reserves' },
+  { no: '4.1.15', topic: 'mergers', is: 'game', wish: true, feature: 'mergers' },
 
   {
     no: '4.2', topic: 'events', is: 'game', wish: true, feature: 'events', group: 'Events', tab: 'news',

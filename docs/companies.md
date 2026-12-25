@@ -39,6 +39,17 @@ Once a day `growCompanies` compares what a company could sell with its revenue, 
 - A new game starts with `STARTING_COMPANIES` of all sizes. An older save fills up over the first years.
 - Events hit only listed companies so far. The money from going public is not modelled for them yet.
 
+## Mergers
+
+`runMergers` lets listed companies buy each other. The state is one list of open deals, `state.mergers`.
+
+- A deal needs a reason that is true (`MERGERS`, `IS_TRUE`). The buyer is healthy and much larger, but may not rule its industry (`MERGER_LARGEST_SHARE`), so giants cannot swallow everyone.
+- Everybody hears of it at once. Until it closes, `mergerForces` pulls the price to the offer. So nobody needs a signal for it, and only who held the stock before gains.
+- `absorbStock` settles the shares with the same steps as a bankruptcy. Shares of the buyer keep their cost, and the trade goes on (`swapPositions`). The buyer had bought them back before, so nobody's part gets smaller and `sharesOutstanding` stays as it is.
+- `joinCompanies` puts the business together. It costs `strain`, so a large deal can go wrong. The lost stock leaves a gap, which a newcomer fills.
+- Measured over 120 market years, 8 hours of play, in two worlds without a player: a deal about every 25 to 30 minutes, about half of them paid in shares, and still 179 to 181 stocks. The largest company did not grow beyond what it does without mergers. Few companies lose money at a time, so `rescue` has a large `weight`.
+- Companies with a factory or an owner stay out, because sites, contracts and people would have to move too. That would be the next step, together with offers for the player's own company, and analysts who expect a deal.
+
 ## Goods
 
 The inputs of a good are its recipe. Once a day its price follows its costs (`passOn`, `delayDays`) and the pushes in `goodsMarket.ts`. A stock only counts `GOOD_PRICE_PERSISTENCE` of an unusual price, because most of it passes. Events push goods with `goodPrices`.

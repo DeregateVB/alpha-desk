@@ -946,6 +946,28 @@ export const TURNAROUND_VALUE = 0.25
 /** Below this share of its reserves, a report says that a company runs out of money. */
 export const LAST_RESERVES = 0.4
 
+// Mergers between listed companies.
+
+/** Deals per market year in the whole world. */
+export const MERGER_RATE = timesPerYear('medium', 2.5)
+/** From the news of a deal until it is done. */
+export const MERGER_TICKS = lastsTicks('short', 2)
+/** A buyer is worth at least this many times as much. */
+export const MERGER_MIN_BUYER = 3
+/** Below this part of its own worth, a buyer pays with cash, and otherwise with shares. */
+export const MERGER_CASH_SHARE = 0.1
+/** No merger may give a company more than this part of the sales of its industry. */
+export const MERGER_LARGEST_SHARE = 0.3
+/** Once losses have eaten so much of its reserves that less than this is left, a company gets offers. */
+export const MERGER_TROUBLE = 0.85
+/** Part of the fixed costs of the smaller company that is saved. */
+export const MERGER_SAVINGS = 0.3
+/** Trouble of putting two companies together, if both were the same size. */
+export const MERGER_STRAIN = 0.5
+/** How fast the price goes to the offer, per year, and what is left of its usual swings. */
+export const MERGER_PULL = 250
+export const MERGER_SWINGS = 0.3
+
 // Hidden gems and stakes in companies without a stock.
 /** Such a stake is hard to sell, so people pay less for the same profit than on the market. */
 export const PRIVATE_DISCOUNT = 0.8
