@@ -1,4 +1,4 @@
-import type { StaffTask, StaffTaskId } from '../types/game'
+import type { StaffRole, StaffTask, StaffTaskId } from '../types/game'
 
 /**
  * What every kind of employee is there for: what they do better and worse than others, and
@@ -19,7 +19,7 @@ interface StaffType {
   tasks: readonly StaffTaskId[]
 }
 
-export const STAFF_TYPES: Readonly<Record<string, StaffType>> = {
+export const STAFF_TYPES: Readonly<Record<string, StaffType> & Record<StaffRole, StaffType>> = {
   trader: {
     name: 'Trader',
     place: 'office',
