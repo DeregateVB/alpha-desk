@@ -110,7 +110,7 @@ export const FIRM = {
     needs: 'feature:hedgeFund',
     short: 'Your traders invest the money of others. The investors carry the losses, and your firm earns fees.',
     more: [
-      `Investors trust you once your firm is worth ${formatWholeMoney(FUND_MIN_FIRM_WORTH)}.`,
+      `Investors trust you once your firm is worth ${formatWholeMoney(FUND_MIN_FIRM_WORTH)}. At first they bring as much as all your traders together could handle for them.`,
       `An experienced trader handles more money here than in the firm: ${atLevels(OTHERS_BOOK_BY_LEVEL)}. But a good trader in the fund is missing at your own desk.`,
     ],
     sums: [

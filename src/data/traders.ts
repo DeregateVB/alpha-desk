@@ -13,7 +13,7 @@ export const TRADER_ARCHETYPES: readonly StaffArchetype[] = [
     spriteId: 'staff-junior-trader',
     primarySkill: 'execution',
     isFirstJob: true,
-    bookLimit: 48_000,
+    bookLimit: 24_000,
   },
   {
     id: 'junior-trader',
@@ -22,7 +22,7 @@ export const TRADER_ARCHETYPES: readonly StaffArchetype[] = [
     description: 'Clean order entry. Best on a single ticker.',
     spriteId: 'staff-junior-trader',
     primarySkill: 'execution',
-    bookLimit: 60_000,
+    bookLimit: 30_000,
   },
   {
     id: 'macro-trader',
@@ -31,7 +31,7 @@ export const TRADER_ARCHETYPES: readonly StaffArchetype[] = [
     description: 'Reads the big picture. Best on the whole portfolio.',
     spriteId: 'staff-macro-trader',
     primarySkill: 'macroSense',
-    bookLimit: 80_000,
+    bookLimit: 40_000,
   },
   {
     id: 'quant-trader',
@@ -40,7 +40,7 @@ export const TRADER_ARCHETYPES: readonly StaffArchetype[] = [
     description: 'Trades by model. Solid on any assignment.',
     spriteId: 'staff-quant-trader',
     primarySkill: 'quant',
-    bookLimit: 96_000,
+    bookLimit: 46_000,
   },
   {
     id: 'day-trader',
@@ -49,7 +49,7 @@ export const TRADER_ARCHETYPES: readonly StaffArchetype[] = [
     description: 'Hops on every story and is out again before others have read it. Great with skill, a money burner without.',
     spriteId: 'staff-junior-trader',
     primarySkill: 'execution',
-    bookLimit: 48_000,
+    bookLimit: 24_000,
     nature: {
       modifiers: { lookMult: 0.15, outputMult: 0.88, slipMult: 2, positionShareMult: 0.6, burnoutRateMult: 1.4 },
       leanings: { hold: -0.4 },

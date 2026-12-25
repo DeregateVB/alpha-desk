@@ -20,6 +20,7 @@ import { getAccount, setAccount } from './accounts'
 import { buyAsset, sellAsset } from './actions'
 import { isInTarget } from './automationRule'
 import { closeByRule } from './desk'
+import { getHouseLimit, getHouseRoom } from './houseMoney'
 import { getMarket } from './listings'
 import { getRegime, getRegimeForecast } from './macro'
 import { getModifiers } from './modifiers'
@@ -228,6 +229,11 @@ function sizeBuy(
 ): number | string {
   const float = getFloat(def)
   const available = getAvailableShares(state, def)
+  const room = getHouseRoom(state, account)
+  if (room < MIN_RULE_ORDER) {
+    const limit = Math.round(getHouseLimit(state, account.id)).toLocaleString('en-US')
+    return `Rules hold all they may, $${limit}, as much as your traders handle`
+  }
   const { cash } = getInvestable(state, account)
   const tooLittle = (needed: number) =>
     needed <= account.cash
@@ -236,12 +242,14 @@ function sizeBuy(
   if (rule.sizingMode === 'shares') {
     if (rule.size > available) return `Too few ${def.ticker} left to buy`
     const { total } = quoteBuy(price, rule.size, mods, float)
+    if (total > room) return `Rules may only buy for $${Math.floor(room).toLocaleString('en-US')} more`
     return total <= cash ? rule.size : tooLittle(total)
   }
   let budget = rule.size
   if (rule.sizingMode === 'percent') budget = (cash * rule.size) / 100
   if (rule.sizingMode === 'dividends') budget = getSweepableCash(state, account)
   if (budget > cash) return tooLittle(budget)
+  budget = Math.min(budget, room)
   if (budget < MIN_RULE_ORDER) return `Orders start at $${MIN_RULE_ORDER}`
   // Rounded down, so the total can never pass the budget.
   const shares = Math.min(available, getSharesFor(price, budget, mods, float))

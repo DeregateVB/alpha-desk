@@ -92,14 +92,14 @@ const canSpend = (state: GameState, cost: number, share: number): boolean =>
 
 /**
  * Hires the best person that costs at most this share of the cash. Analysts
- * only help traders, so there are never more of them than there are traders.
+ * only help traders, so two traders come first, and there are never more analysts than traders.
  */
 export const hirePeople =
   (share: number): Player =>
   (state) => {
     const team = state.staff.filter(({ role }) => !ROLES[role].isPost)
     const traders = team.filter(({ role }) => role === 'trader').length
-    const needsTrader = traders <= team.length - traders
+    const needsTrader = traders < 2 || traders <= team.length - traders
     const person = getJobSeekers(state)
       .map((seeker) => seeker.person)
       .filter(

@@ -54,7 +54,7 @@ const useEverything = withHabits(
 )
 
 function start(state: GameState): GameState {
-  const founded = foundCompany(withCash(state, 1_000_000), 'car-parts', 'Brightline')
+  const founded = foundCompany(withCash(state, 100_000_000), 'car-parts', 'Brightline')
   if (!founded.ok) throw new Error(founded.error)
   return RULE_TEMPLATES.reduce((next, { id }) => {
     const added = addAutomationRule(next, id)

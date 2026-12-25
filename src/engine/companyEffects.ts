@@ -45,12 +45,10 @@ const budgetEffects: CompanyEffectSource = ({ departments }) => ({
 })
 
 /** Refunds, repairs and overtime, once customers have noticed that something is wrong. */
-const troubleEffects: CompanyEffectSource = ({ trust, revenueAnnual, netMargin }) => ({
-  overheadAnnual:
-    (1 - trust) *
-    revenueAnnual *
-    (TROUBLE_PROFIT_COST * Math.max(0, netMargin) + TROUBLE_REVENUE_COST),
-})
+export const getTroubleCost = ({ trust, revenueAnnual, netMargin }: CompanyState): number =>
+  (1 - trust) * revenueAnnual * (TROUBLE_PROFIT_COST * Math.max(0, netMargin) + TROUBLE_REVENUE_COST)
+
+const troubleEffects: CompanyEffectSource = (company) => ({ overheadAnnual: getTroubleCost(company) })
 
 /** Weighs on small companies. Whoever grows hardly notices it any more. */
 const fixedCostEffects: CompanyEffectSource = ({ fixedCostsAnnual = 0 }) => ({

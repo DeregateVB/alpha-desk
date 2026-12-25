@@ -225,11 +225,6 @@ export const SWAP_TRUST = 0.7
 export const DESK_HYPE_SCALE = 4
 /** Share of the cash outside the reserve, plus their own trades, that a new trader may invest. */
 export const DEFAULT_BUDGET_SHARE = 0.5
-/**
- * Each level adds this share of the money that a trader handles at level 1. The first levels
- * come within minutes, so more of it lets a new firm explode.
- */
-export const BOOK_PER_LEVEL = 0.35
 /** Smallest purchase, in dollars. */
 export const MIN_DESK_ORDER = 100
 /** Assets that a field needs to bring the usual number of new chances, see `FOCUS_FRESH_CHANCES`. */
@@ -321,6 +316,8 @@ export const SEAT_SCALE = 0.2
 /** Ticks between two checks of the rules at normal automation speed. */
 export const AUTOMATION_CHECK_INTERVAL_TICKS = 2 * TICKS_PER_DAY
 export const MAX_AUTOMATION_RULES = 12
+/** What rules may invest without a trader who handles that much. */
+export const HOUSE_LEAST_MONEY = STARTING_CASH
 export const MAX_RULE_COOLDOWN_TICKS = TICKS_PER_YEAR
 export const AUTOMATION_LOG_LENGTH = 30
 /** Smallest order a rule places, in dollars. */
@@ -346,9 +343,9 @@ export const RESCUE_REPAY_SHARE = 0.1
 
 // Hedge fund. All rates are per year unless they say otherwise.
 /** The firm must be worth this much before anyone trusts it with their money. */
-export const FUND_MIN_FIRM_WORTH = goalPrice('small', 'medium', 2)
-/** What the first investors bring, as a share of what the firm is worth. */
-export const FUND_FIRST_MONEY = 1
+export const FUND_MIN_FIRM_WORTH = goalPrice('giant', 'long', 2)
+/** The first investors bring what the traders of the firm would handle for them, but at least this much. */
+export const FUND_LEAST_MONEY = goalPrice('large', 'medium')
 /** Licence and lawyers, as a share of that. So closing and starting again never pays. */
 export const FUND_LICENCE_COST = 0.1
 export const FUND_MANAGEMENT_FEE = 0.02
@@ -504,6 +501,8 @@ export const STRAIN_RECOVERY = 0.6
 /** What it costs to have no trust left, as a share of the normal profit and of revenue. */
 export const TROUBLE_PROFIT_COST = 1.2
 export const TROUBLE_REVENUE_COST = 0.07
+/** Share of these costs that investors think will stay. They know that trust comes back. */
+export const TROUBLE_STAYS = 0.4
 /** Chance per year that a leader goes, plus what each year of losses or full strain adds. */
 export const LEADER_CHANGE_RATE = 0.08
 export const LEADER_FAILURE_RATE = 0.6

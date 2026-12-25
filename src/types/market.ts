@@ -154,6 +154,8 @@ export interface CompanyReport {
   revenueAnnual: number
   /** Lasting profit at normal prices of goods, which everyone can look up. */
   profitAnnual: number
+  /** Part of the costs that comes from lost trust. Most of it passes. */
+  troubleAnnual: number
   /** Yearly growth of the revenue since the report before, as a log. 0.1 = about 10%. */
   growthAnnual: number
 }

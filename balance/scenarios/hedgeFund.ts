@@ -1,14 +1,15 @@
 import { createStaffMember } from '../../src/engine/staffMember'
-import { FUND_EXPECTED_RETURN } from '../../src/data/config'
+import { FUND_EXPECTED_RETURN, FUND_LEAST_MONEY, FUND_MIN_FIRM_WORTH } from '../../src/data/config'
 import { beats, staysWithin } from '../checks'
-import { fundFees, fundReturn, fundSize, worth } from '../measures'
+import { fundFees, fundReturn, fundSize, gain, worth } from '../measures'
 import { openHedgeFund, staffFund, withHabits } from '../players'
 import { createGame, createTestPerson, pickTeam, withStaff } from '../setups'
 import type { Player, Scenario, Variant } from '../types'
 
-const CASH = 100_000
+const CASH = FUND_MIN_FIRM_WORTH * 1.5
+const LEVEL = 50
 const YEARS = 6
-const OFFICE_ID = 'boutique-city-office'
+const OFFICE_ID = 'institutional-trading-floor'
 const TEAM_SIZE = 6
 
 const createVariant = (id: string, label: string, player?: Player): Variant => ({
@@ -16,7 +17,7 @@ const createVariant = (id: string, label: string, player?: Player): Variant => (
   label,
   create: (seed) => {
     const game = createGame(seed, CASH)
-    const team = pickTeam(game, TEAM_SIZE).map((person) => createStaffMember(person))
+    const team = pickTeam(game, TEAM_SIZE).map((person) => ({ ...createStaffMember(person), level: LEVEL }))
     return withStaff({ ...game, office: { ...game.office, tierId: OFFICE_ID } }, ...team)
   },
   player,
@@ -43,17 +44,17 @@ export const hedgeFund: Scenario = {
   id: 'hedge-fund',
   question: 'Is a hedge fund worth it, and only for a firm with good people?',
   setup:
-    'A firm with $100,000 in cash and, except for the beginner, the third office with six people. The fund opens on the first day.',
+    `A firm that investors just trust and, except for the beginner, the largest office with six people at level ${LEVEL}. The fund opens on the first day.`,
   years: YEARS,
   games: 16,
   variants: [alone, third, most, empty, beginner],
-  measures: [worth, fundSize, fundFees, fundReturn],
+  measures: [gain, worth, fundSize, fundFees, fundReturn],
   checks: [
-    beats(third, alone, worth, 0, 'A good team earns more with a fund'),
+    beats(third, alone, gain, 0, 'A good team earns more with a fund'),
     staysWithin(third, fundReturn, FUND_EXPECTED_RETURN, Infinity, 'Investors of a good team are happy'),
-    staysWithin(third, fundSize, CASH, CASH * 30, 'A good fund grows, but not without limit'),
-    staysWithin(empty, fundSize, -Infinity, CASH / 2, 'Investors leave a fund without people'),
-    staysWithin(beginner, fundSize, -Infinity, CASH, 'A beginner cannot make a fund grow'),
-    beats(alone, empty, worth, 0, 'An empty fund is not free money'),
+    staysWithin(third, fundSize, FUND_LEAST_MONEY, CASH, 'A good fund grows, but not without limit'),
+    beats(third, empty, fundSize, FUND_LEAST_MONEY, 'Investors leave a fund without people'),
+    staysWithin(beginner, fundSize, -Infinity, FUND_LEAST_MONEY, 'A beginner cannot make a fund grow'),
+    beats(alone, empty, gain, 0, 'An empty fund is not free money'),
   ],
 }

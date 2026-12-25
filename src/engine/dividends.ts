@@ -1,7 +1,9 @@
 import { SECONDS_PER_YEAR } from '../data/config'
 import type { AccountState, AssetDefinition, AssetId, DeskPosition, GameModifiers, GameState } from '../types/game'
-import { isSweeping } from './automationRule'
+import { isSweeping, isTradedBy } from './automationRule'
+import { getHouseRoom } from './houseMoney'
 import { getMarket } from './listings'
+import { getFreeHolding } from './positions'
 import { getSpendable } from './reserve'
 
 /** Annual yield after bonuses and, for funds, after the expense ratio. */
@@ -51,6 +53,12 @@ function growPositions(
   })
 }
 
+/** Shares that a rule keeps grow only as far as rules may invest. */
+const isFull = (state: GameState, account: AccountState, def: AssetDefinition): boolean =>
+  state.automation.rules.some((rule) => isTradedBy(rule, account.id, def)) &&
+  getFreeHolding(state, account, def.id) !== undefined &&
+  getHouseRoom(state, account) <= 0
+
 function stepDividends(
   state: GameState,
   account: AccountState,
@@ -83,7 +91,7 @@ function stepDividends(
     // Reinvesting happens at the market price, with no fee or slippage. A position
     // that has been sold pays cash instead of being reopened, and so does everything while the
     // player still saves for something.
-    if (holding && account.reinvestsDividends && getSpendable(state, account.id) > 0) {
+    if (holding && account.reinvestsDividends && getSpendable(state, account.id) > 0 && !isFull(state, account, def)) {
       const more = { shares: holding.shares + accrued / asset.price, costBasis: holding.costBasis + accrued }
       holdings = { ...holdings, [def.id]: more }
     } else {

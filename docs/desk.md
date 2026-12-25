@@ -24,7 +24,7 @@ Traders and those who help them, the office and the rules of the house.
 - Signals are forces seen from the other side. A force moves the price, and a signal says how far it still has to go. Traders ignore a force that has no signal.
 - `state.desk.positions` only says who looks after which shares. The shares are normal holdings, so dividends and net worth need not know. When a trader leaves, they become the player's.
 - A budget is any share of the free cash plus the trader's own positions. So traders share what is there, and none of them can use up the last dollar.
-- Within it, a trader stops at the money they handle well (`getHandledMoney`): `bookLimit` of the job, `BOOK_BY_SKILL`, `BOOK_PER_LEVEL` and `bookLimitMult`. This keeps one good trader from making a new firm rich, and a weak one from ruining it. Levels count little on purpose, because the first ones come within minutes.
+- Within it, a trader stops at the money they handle well (`getHandledMoney`): `bookLimit` of the job, `BOOK_BY_SKILL`, `BOOK_BY_LEVEL` and `bookLimitMult`. This keeps one good trader from making a new firm rich, and a weak one from ruining it. Levels count little on purpose, because the first ones come within minutes.
 - With `mandate.stretch` they invest the whole budget, and `strain` lowers all their skills by how much it is too much. It is never free money. The `money-handled` scenario checks all of this, and `rich-firm` what a million needs: experience, because six new traders leave about nine tenths of it idle.
 - A clumsy order costs extra, by `execution` (`ORDER_SLIP`, paid in `paySlip`). Luck cannot hide it, so it is what makes low levels felt. To remove it, delete both.
 - `TRADER_STYLES` puts the skill curves into words for the trader card. Keep them true when a curve changes.
@@ -95,6 +95,7 @@ What only an office manager can do (`seatPeople`). Everything is in `seating.ts`
 - A trade of a trader is closed by `closeByRule`, so it counts in their record and their log like any other. Free shares go through `buyAsset` and `sellAsset`. Each asset is traded by at most one rule per check.
 - After a rule that sells in fear (`KEEPS_OUT`), nobody buys the asset again for `RISK_STOP_DAYS`, by `forbid` of the risk office. Otherwise a trader would buy it back the next day.
 - A rule never tells a trader what to buy, because people decide that themselves. A trader who left is no error: the rule then has nothing to do.
+- What rules buy needs no people. So `houseMoney.ts` limits it to what the traders of the account handle (`getHouseLimit`), and dividends of those shares come as cash once it is full. Without it, a rule that buys an index fund grew by its dividends alone (about 2% in 4.2 minutes, so nearly ten times in a day of 8 hours), and nobody needed traders. Measured before: $100,000 in the index fund became $113,000 to $162,000 in 90 minutes. To remove it, delete the file, `HOUSE_LEAST_MONEY` and its calls.
 - The `house-rules` scenario checks that the ready-made rules do not ruin anyone.
 - Not built yet: rules for the hedge fund in the UI (the engine has `accountId`), and traders who dislike a strict house (a `TRUST_SOURCES` entry once they have a `Mind`).
 - Thresholds and sizes are stored in the unit the player sees: whole percents, dollars, days or shares.

@@ -34,9 +34,20 @@ Peter's rule: big prices are nice numbers from one calculation, so that all of t
 - `tests/money.test.ts` fails for a new `cost` with a number of its own.
 - Money alone does not set the speed of a company. `WORD_OF_MOUTH` does as well, because lines need customers. Change both together.
 - The `company-pace` scenario plays the company from the garage for four hours. Measured on 2026-12-24, one game each: first hall after about an hour, ten lines after two, public after nearly three and 50 lines after more than three. Before, it was public after an hour and a half.
-- The `firm-start` scenario compares what a firm starts with. Measured in two runs with a first office for $25,000, over an hour: $10,000 got there in 17 of 18 games, after about 45 minutes, $5,000 in 9 and $20,000 in 11. What the firm is worth after an hour differs too much between games to tell the three apart.
+- The `firm-start` scenario compares what a firm starts with. Measured in two runs with a first office for $25,000, over an hour: $10,000 got there in 17 of 18 games, after about 45 minutes, $5,000 in 9 and $20,000 in 11. That was before the firm got slower (see "Pace of the trading firm"). What the firm is worth after an hour differs too much between games to tell the three apart.
 - Older saves keep their money. Only prices change for them.
 - Not built yet: stages after `giant`, and a look at what players really earn per stage.
+
+## Pace of the trading firm
+
+Peter's rule: Peter is the standard, with the game open 6 to 8 hours a day beside other things for months. So count in open hours. `CHAPTERS` in `balance/journey.ts` says where both worlds should be after 1, 45, 125 and 500 of them.
+
+- A market year is over in 4.2 minutes, so an open day has more than a hundred of them. Whatever earns a share of the money, however small, explodes. Only a limit that does not grow with the money can hold the firm, and that is what its people handle (`getHandledMoney`). It is the same idea as in the company, where people limit the lines.
+- What a trader brings per minute is what they handle, times what they earn a year, divided by 4.2. Skill counts in both, and levels only in the first (`BOOK_BY_LEVEL`). To make the firm slower or faster, change `bookLimit` for the first hours and this curve for the rest, never the returns.
+- Offices and the trust of investors (`FUND_MIN_FIRM_WORTH`) are priced for the hour in which they should come.
+- Before, each level added 35% of what someone handles at level 1. Measured in the real game, $8,000 and two beginners without a click made $250,000 to $375,000 in 100 minutes (4 games). It was no bug and came from no single change: traders earned about as much a year on their shares before they learned to think.
+- Now, with someone who looks in every half hour, has two traders and takes clients: the first office after 2 to 2.5 hours (4 real games on 2026-12-25). Whoever hires an analyst as the second person needs more than 3.5 hours, because one beginner cannot pay for that. `npm run balance -- --journey firm --hours 500` works out the rest without a market, from measured returns (`RETURNS`): about $5M after 45 hours with the trading floor just bought, and a fund at 80 to 100. That is rough, and it leaves out clients.
+- Everyone reaches level 99 there after about 200 hours, because gear and offices speed up learning, and then nothing grows any more. Not built yet: something that follows after that.
 
 ## A game that runs next to other work
 

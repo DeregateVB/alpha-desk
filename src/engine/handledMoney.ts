@@ -1,5 +1,4 @@
-import { BOOK_PER_LEVEL } from '../data/config'
-import { BOOK_BY_SKILL, OTHERS_BOOK_BY_LEVEL } from '../data/skillCurves'
+import { BOOK_BY_LEVEL, BOOK_BY_SKILL, OTHERS_BOOK_BY_LEVEL } from '../data/skillCurves'
 import { ARCHETYPES_BY_ID } from '../data/staff'
 import type { AccountId, StaffMember } from '../types/game'
 import { isMoneyOfOthers } from './accounts'
@@ -17,7 +16,7 @@ export function getHandledMoney(trader: StaffMember, accountId: AccountId = trad
   return (
     (ARCHETYPES_BY_ID.get(trader.archetypeId)?.bookLimit ?? 0) *
     readCurve(BOOK_BY_SKILL, average) *
-    (1 + BOOK_PER_LEVEL * (trader.level - 1)) *
+    readCurve(BOOK_BY_LEVEL, trader.level) *
     getPersonModifiers(trader).bookLimitMult *
     getBookMult(accountId, trader.level)
   )
