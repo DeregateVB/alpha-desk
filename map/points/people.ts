@@ -23,7 +23,7 @@ export const PEOPLE_POINTS: readonly MapPoint[] = [
   { no: '3.1.6', name: 'Jobs in a plant and in a subsidiary', is: 'game', wish: true, text: 'Everyone who is not in the office. The plant manager and the leaders of regions come on top.', group: 'Jobs in a company' },
   { no: '3.1.7', name: 'What only one type can do', is: 'game', wish: true, text: 'Every type has at least one task that nobody else has.', group: 'What staff types do' },
   { no: '3.1.8', topic: 'deskLeader', is: 'game', wish: true, feature: 'deskLeaders' },
-  { no: '3.1.9', name: 'Setting of a job', is: 'game', wish: true, text: 'One slider between two ways to work. The desk leader has the first one: back the stars, or share evenly. The other jobs follow.' },
+  { no: '3.1.9', name: 'Setting of a job', is: 'game', wish: true, text: 'One slider between two ways to work. The desk leader backs the stars or shares evenly, and the analyst helps traders or digs into companies. The other jobs follow.' },
   { no: '3.1.10', name: 'Economist', is: 'idea', text: 'Sees a change in the mood of the market earlier.' },
   { no: '3.1.11', name: 'Execution specialist', is: 'idea', text: 'Large orders move the price less.' },
   { no: '3.1.12', name: 'Systems engineer', is: 'idea', text: 'Makes rules react faster. Today that is a branch of analysts.' },
@@ -36,7 +36,7 @@ export const PEOPLE_POINTS: readonly MapPoint[] = [
   { no: '3.1.19', name: 'Types of traders', is: 'planned', wish: true, text: 'Each type trades in its own way, with other skills, strengths and weaknesses. A patient investor holds for a long time, and most trade slowly and with care.' },
   { no: '3.1.20', topic: 'traderTypes', is: 'game', wish: true, feature: 'staffNatures' },
   { no: '3.1.21', name: 'Gambler', is: 'planned', wish: true, text: 'Trades puts and calls. Needs options with real calculations in the game first (1.3.13).' },
-  { no: '3.1.22', name: 'Analysts who look for whom to help', is: 'planned', wish: true, text: 'An analyst sees what your traders work on and joins the one they can help most. A loner would rather work alone, and a team player is better together with others.' },
+  { no: '3.1.22', topic: 'advice', is: 'game', wish: true, feature: 'analystTime' },
 
   { no: '3.2', topic: 'recruits', is: 'game', wish: true, feature: 'recruits' },
   { no: '3.2.1', name: 'Start with an intern', is: 'game', wish: true, text: 'A new game has nobody. You pick one of a few interns, who cost nothing.', entries: () => Object.values(INTERN_STORIES).flat().map((text) => ({ name: 'Intern', text })) },

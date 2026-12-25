@@ -20,6 +20,7 @@ What each file is for. Search it instead of reading it: `grep -i "scout" docs/fi
 | `src/engine/handledMoney.ts` | How much money a trader handles well, for the firm and for others |
 | `src/engine/watchlist.ts` | Which assets a trader follows closely enough to buy |
 | `src/engine/focus.ts` | What traders and analysts work on, which they choose themselves |
+| `src/engine/advice.ts`, `adviceStage.ts`, `adviceView.ts` | What analysts do with their time: whom they help and how much they dig, how they decide it, and derived values |
 | `src/engine/knowledge.ts` | How well people know the industries they work in, and what that brings |
 | `src/engine/signals.ts` | What there is to know about an asset before trading it |
 | `src/engine/positions.ts` | Which shares a trader looks after, and which are the player's |

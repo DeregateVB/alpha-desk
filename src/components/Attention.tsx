@@ -1,5 +1,6 @@
 import { setJobSetting } from '../engine/actions'
-import type { BackedByView, LeaderView, SettingView } from '../engine/backingView'
+import type { AdvisedByView } from '../engine/adviceView'
+import type { AttentionView, BackedByView, SettingView } from '../engine/backingView'
 import { gameStore } from '../engine/store'
 import { formatPercent, formatWholeMoney } from './format'
 import { Term } from './Term'
@@ -35,28 +36,50 @@ export function JobSetting({ staffId, setting }: { staffId: string; setting: Set
   )
 }
 
-/** Who gets how much of a leader's attention. */
-export function LeaderDesk({ desk: { attention, free, isAway: isGone, traders } }: { desk: LeaderView }) {
+/** What the list is called for each job, and what it means that somebody is away. */
+const WORDS = {
+  backing: { title: 'Backs these traders', away: 'Until they are back, all traders share the money alike.' },
+  advice: { title: 'Their time goes to', away: 'Until they are back, nobody gets their help.' },
+} as const
+
+/** Who gets how much of somebody's attention. */
+export function AttentionList({ view: { termId, attention, free, isAway: isGone, traders } }: { view: AttentionView }) {
   if (traders.length === 0) return <p className="text-xs text-muted">Has no traders to lead yet.</p>
+  const { title, away } = WORDS[termId]
   return (
     <div className="text-xs">
       <h4 className="mb-2 text-muted">
-        <Term id="backing">Backs these traders</Term>{free > 0 && `, ${free} of ${attention} parts free`}
+        <Term id={termId}>{title}</Term>{free > 0 && `, ${free} of ${attention} parts free`}
       </h4>
-      {isGone && <p className="mb-2 text-amber">Away now. Until they are back, all traders share the money alike.</p>}
+      {isGone && <p className="mb-2 text-amber">Away now. {away}</p>}
       <ul className={`flex flex-col gap-2 ${isGone ? 'opacity-60' : ''}`}>
-        {traders.map(({ id, name, units, reason, limit, isAway }) => (
+        {traders.map(({ id, name, units, reason, limit, help, isAway }) => (
           <li key={id}>
             <span className="flex items-center gap-2">
               <span className="min-w-0 grow truncate">{name}</span>
               <Parts units={units} total={attention} />
-              <span className="w-16 shrink-0 text-right tabular-nums">{formatWholeMoney(limit)}</span>
+              <span className="w-16 shrink-0 text-right tabular-nums">
+                {limit !== null && formatWholeMoney(limit)}
+                {help !== null && help > 0 && `+${formatPercent(help, 0)}`}
+              </span>
             </span>
             {(isAway || reason) && <span className="text-muted">{isAway ? 'Away' : reason}</span>}
           </li>
         ))}
       </ul>
     </div>
+  )
+}
+
+/** One line for a trader whom analysts help. */
+export function AdvisedBy({ advised: { names, help, lessons } }: { advised: AdvisedByView }) {
+  return (
+    <p>
+      <Term id="advice">Helped by</Term> {names.join(' and ')}
+      <span className="text-muted">
+        : judges {formatPercent(help, 0)} closer to top skill{lessons >= 0.005 && ` and learns ${formatPercent(lessons, 0)} faster`}.
+      </span>
+    </p>
   )
 }
 

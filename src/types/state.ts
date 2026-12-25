@@ -1,7 +1,7 @@
 import type { AccountId, Accounts, RescueState, SavingsPlan } from './account'
 import type { AutomationState } from './automation'
 import type { CompanyId, CompanyState, GoodsState } from './company'
-import type { BackingState, DeskState, InfluenceLink, MistakesState, ProofState, RiskState, StaffReportsState } from './desk'
+import type { AttentionState, BackingState, DeskState, InfluenceLink, MistakesState, ProofState, RiskState, StaffReportsState } from './desk'
 import type { EventChoicesState, EventsState, JournalEntry, MomentsState, TipsState } from './events'
 import type { ClientsState, FirmPathState, FundState } from './firm'
 import type { AssetId, AssetState, CompanyReport, ListingsState, MacroState, Merger } from './market'
@@ -56,6 +56,8 @@ export interface GameState {
   staffReports: StaffReportsState
   /** Whom each desk leader backs. See `backing.ts`. */
   backing: BackingState
+  /** Whom each analyst helps. See `advice.ts`. */
+  attention: AttentionState
   /** What traders learned from trades that were a mistake. */
   mistakes: MistakesState
   /** How far the trading firm has come. */

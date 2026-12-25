@@ -30,6 +30,8 @@ export const BASE_PERSON_MODIFIERS: Readonly<PersonModifiers> = {
   teachingMult: 1,
   insightMult: 1,
   backingMult: 1,
+  bondMult: 1,
+  digMult: 1,
   coachingMult: 1,
   reviewMult: 1,
   macroFocusMult: 1,
