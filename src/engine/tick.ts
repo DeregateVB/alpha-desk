@@ -45,6 +45,7 @@ import { runRegions } from './regionStage'
 import { repayRescue } from './rescue'
 import { runRooms } from './roomStage'
 import { noteEyes } from './eyeStage'
+import { runInquiries } from './inquiryStage'
 import { planResearch } from './research'
 import { runSeating } from './seatingStage'
 import { runStartup } from './startupStage'
@@ -108,6 +109,7 @@ const STAGES: readonly TickStage[] = [
   partOf('fieldKnowledge', updateKnowledge),
   partOf('deskLeaders', backTraders),
   partOf('analystTime', giveAdvice),
+  partOf('inquiries', runInquiries),
   partOf('riskAttention', watchTraders),
   partOf('hrTime', planHrTime),
   partOf('clientManagers', planClientTime),

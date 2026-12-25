@@ -4,6 +4,9 @@ import { HISTORY_SPAN, PER_LONG, formatDays, formatPercent } from '../components
 import { BOSS_POSTS } from '../data/bosses'
 import {
   BOARD_TRIAL_TICKS,
+  BOSS_GUESS_SCALE,
+  INQUIRY_DAYS,
+  VERDICTS_MOST,
   BOSS_COSTS,
   SALES_PART,
   FUND_REVIEW_DAYS,
@@ -53,6 +56,7 @@ import {
   CLUE_DEPTH,
   CLUE_NOTICE,
   EARLY_NEWS_CHANCE,
+  JUDGMENT_ERROR,
   LOOK_PATIENCE,
   MISTAKE_INSIGHT,
   ORDER_SLIP,
@@ -440,7 +444,7 @@ export const TRADING = {
       'A CEO picks the team. A good one finds good people. A weak one falls for big names, or keeps friends who are not up to it.',
       'The board looks at what everyone can see: losses, falling sales, or growth that got out of hand. Then it looks for somebody else, and sometimes it blames the wrong one.',
       'People move between companies. Whoever is fired looks for a new job, and a larger company can hire somebody away.',
-      'Nobody tells you how good they are. Look at how sales went since the CEO began.',
+      'You see no number for how good they are. Look at how sales went since the CEO began, or let an analyst find out.',
     ],
     sums: [
       `Winning customers is ${formatPercent(1 - SALES_PART, 0)} up to the CEO and ${formatPercent(SALES_PART, 0)} up to the head of sales.`,
@@ -452,7 +456,26 @@ export const TRADING = {
       entries: () => BOSS_POSTS.map(({ name, description }) => ({ name, text: description })),
     },
     needs: 'feature:bosses',
-    related: ['growth', 'prices', 'companyContracts'],
+    related: ['verdicts', 'growth', 'prices', 'companyContracts'],
+  },
+  verdicts: {
+    title: 'What analysts think of a boss',
+    needs: 'feature:inquiries',
+    short: 'Analysts look into companies and find out how good the people are who run them. Your traders use what they say.',
+    more: [
+      'It is a guess. A strong analyst is close to the truth, and a weak one can take a bad CEO for a great one. Some believe in their guess more than they should.',
+      'Being good is not enough. Once the results have shown it, the price knows it too. What pays is a new boss whom nobody has seen at work yet, so analysts look at those first.',
+      'Traders have no time to find it out themselves. They add what the analyst says to everything else, and still decide alone. They keep a closer eye on companies that an analyst likes.',
+      'Whoever looked into a company also knows whom it depends on, so your traders see sooner that it may lose a large customer.',
+      'When somebody leaves, what the analyst knew about them is worth nothing any more.',
+    ],
+    sums: [
+      `One company takes about ${formatDays(INQUIRY_DAYS)}. More time for digging and good perks make it faster.`,
+      `How far off a guess about a person usually is, in points of 99: ${atSkills(JUDGMENT_ERROR, (error) => String(Math.round(error * BOSS_GUESS_SCALE)))}.`,
+      `An analyst keeps up to ${VERDICTS_MOST} companies in mind.`,
+    ],
+    tab: 'companies',
+    related: ['bosses', 'advice', 'analyst', 'thoughts'],
   },
   newCompanies: {
     title: 'New companies',

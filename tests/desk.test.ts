@@ -148,7 +148,7 @@ test('signals can be taken away or added one by one', () => {
   const all = getOutlooks(state, mods)(nova).expected
   const each = SIGNALS.map((signal) => getOutlooks(state, mods, [signal])(nova).expected)
   expect(each.reduce((sum, value) => sum + value, 0)).toBeCloseTo(all)
-  expect(getOutlooks(state, mods, [])(nova)).toEqual({ expected: 0, best: null, worst: null, sudden: 0, parts: {}, glances: {} })
+  expect(getOutlooks(state, mods, [])(nova)).toEqual({ expected: 0, best: null, worst: null, sudden: 0, parts: {}, glances: {}, told: {}, eased: {} })
 
   const rumour = { id: 'rumour', buyReason: '', sellReason: '', read: () => () => 0.5 }
   const more = getOutlooks(state, mods, [...SIGNALS, rumour])(nova)

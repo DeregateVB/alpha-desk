@@ -54,9 +54,9 @@ export function getOpinion(
   isStudied: boolean,
 ): Opinion {
   const clues = SIGNALS.flatMap(({ id, skill: kind, hardness = 1 }): Clue[] => {
-    const value = outlook.parts[id]
+    const value = outlook.told[id] ?? outlook.parts[id]
     if (value === undefined) return []
-    return [{ id, value, glance: outlook.glances[id] ?? value, skill: getTaughtSkill(state, trader.id, id, getClueSkill(trader, skill, kind)), hardness }]
+    return [{ id, value, glance: outlook.glances[id] ?? value, skill: getTaughtSkill(state, trader.id, id, getClueSkill(trader, skill, kind)), hardness: hardness * (outlook.eased[id] ?? 1) }]
   })
   const fallsFor = readCurve(TEMPTATION, skill) * getPersonModifiers(trader).temptationMult
   return think(

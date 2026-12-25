@@ -1,10 +1,12 @@
 import { useState } from 'react'
 import { countHiddenCompanies, getCompanyDirectory, getCompanyPage, type CompanyEntry } from '../engine/companyPage'
+import { getJudgedCompanies } from '../engine/inquiryView'
 import { getAssetLabel } from '../engine/listings'
 import type { GameSnapshot } from '../engine/store'
 import { CompanyPageView } from './CompanyPage'
 import { Explain } from './Explain'
 import { formatMoney } from './format'
+import { topicHint } from './hints'
 import { cutList, ListDetail, ShowMore } from './ListDetail'
 import { Row } from './Row'
 
@@ -23,14 +25,20 @@ interface CompaniesTabProps {
 export function CompaniesTab({ snapshot: { state }, companyId, onOpen }: CompaniesTabProps) {
   const [search, setSearch] = useState('')
   const [sector, setSector] = useState('')
+  const [isJudged, setIsJudged] = useState(false)
   const [limit, setLimit] = useState(PAGE_SIZE)
   const wanted = search.trim().toLowerCase()
   const all = [...getCompanyDirectory(state)].sort((a, b) => b.marketCap - a.marketCap)
   const picked = all.find(({ id }) => id === companyId)
+  const judged = new Map(getJudgedCompanies(state).map((company, i) => [company.id, { ...company, place: i }]))
+  // Without a verdict left, the box is gone, so it must not hide everything.
+  const onlyJudged = isJudged && judged.size > 0
   const fits = (entry: CompanyEntry) =>
+    (!onlyJudged || judged.has(entry.id)) &&
     (sector === '' || entry.sector === sector) &&
     [entry.name, entry.ticker, entry.sector].some((text) => text.toLowerCase().includes(wanted))
   const found = all.filter(fits)
+  if (onlyJudged) found.sort((a, b) => (judged.get(a.id)?.place ?? 0) - (judged.get(b.id)?.place ?? 0))
   // Whoever sent the player to a company does not know what is in the search field.
   const items = picked && !fits(picked) ? [picked, ...found] : found
   return (
@@ -59,7 +67,15 @@ export function CompaniesTab({ snapshot: { state }, companyId, onOpen }: Compani
             ))}
           </select>
         </label>
-        <span className="tabular-nums">{found.length} companies, the largest first</span>
+        {judged.size > 0 && (
+          <label className="flex items-center gap-2" {...topicHint('verdicts')}>
+            <input type="checkbox" checked={isJudged} onChange={(event) => setIsJudged(event.target.checked)} className="accent-amber" />
+            Judged by your analysts
+          </label>
+        )}
+        <span className="tabular-nums">
+          {found.length} companies, the {onlyJudged ? 'most promising' : 'largest'} first
+        </span>
       </div>
       {companyId !== null && !picked && (
         <p className="mb-3 text-sm text-muted">
@@ -73,8 +89,8 @@ export function CompaniesTab({ snapshot: { state }, companyId, onOpen }: Compani
         items={cutList(items, limit, companyId)}
         openId={companyId}
         onOpen={onOpen}
-        row={({ ticker, name, sector: field, marketCap }) => (
-          <Row title={ticker} value={formatMoney(marketCap)} note={name} end={field} />
+        row={({ id, ticker, name, sector: field, marketCap }) => (
+          <Row title={ticker} value={formatMoney(marketCap)} note={name} end={onlyJudged ? judged.get(id)?.text : field} />
         )}
         detail={({ id }) => {
           const page = getCompanyPage(state, id)

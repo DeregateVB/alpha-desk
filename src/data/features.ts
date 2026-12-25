@@ -40,6 +40,7 @@ export const FEATURES = {
   courses: { name: 'Courses', whenOff: 'Nobody can take a course, and running ones stand still.' },
   reportCards: { name: 'Report cards', whenOff: 'Nobody counts what each person of the firm brings, and their reports only show wages and trades.' },
   deskLeaders: { name: 'Desk leaders', whenOff: 'Desk leaders back nobody. All traders share the money as they did before.' },
+  inquiries: { name: 'Analysts judge bosses', whenOff: 'Nobody finds out how good the people are who run a company.' },
   analystTime: { name: 'Time of analysts', whenOff: 'Analysts help every trader fully and dig as much as usual, however large the team is.' },
   dealmakers: { name: 'Dealmakers', whenOff: 'Dealmakers do nothing, and their money goes back to your traders.' },
   systemsEngineers: { name: 'Systems engineers', whenOff: 'Systems engineers do nothing. Traders have no programs, rules send every order, and nobody changes their numbers.' },

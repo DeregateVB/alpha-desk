@@ -10,6 +10,7 @@ import type {
 } from '../types/game'
 import { TICKS_PER_DAY } from '../data/config'
 import { viewBosses, type BossesView } from './bosses'
+import { getVerdictView, type VerdictView } from './inquiryView'
 import { getBrand } from './brand'
 import { createCompany } from './company'
 import { getNetYield } from './dividends'
@@ -99,6 +100,8 @@ export interface CompanyPage {
   contracts: { buys: ContractView[]; sells: ContractView[] }
   /** Who runs it. Null while nobody is known. */
   bosses: BossesView | null
+  /** What an analyst thinks of them. Null while nobody looked into it. */
+  verdict: VerdictView | null
   activeNews: ActiveNews[]
   pastNews: PastNews[]
   /** What the firm holds. Null for nothing. */
@@ -312,6 +315,7 @@ export function getCompanyPage(state: GameState, id: AssetId): CompanyPage | nul
     merger: viewMerger(state, id),
     contracts: viewContracts(state, id, company),
     bosses: viewBosses(state, company),
+    verdict: getVerdictView(state, id),
     activeNews: getActiveNews(state, def),
     pastNews: getPastNews(state, def),
     position:
