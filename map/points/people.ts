@@ -83,6 +83,7 @@ export const PEOPLE_POINTS: readonly MapPoint[] = [
   { no: '3.3.11', topic: 'stats', name: 'Stats page for every person', is: 'game', wish: true, text: 'Every stat of a person, what it really does, and where each part of it comes from. The skill tree shows what a point changes before you spend it. For traders it also counts what a skill changed in real trades, such as hypes they stayed out of.' },
   { no: '3.3.12', topic: 'proof', is: 'game', wish: true },
   { no: '3.3.13', topic: 'skillRank', is: 'game', wish: true },
+  { no: '3.3.14', topic: 'reportCard', is: 'game', wish: true, feature: 'reportCards' },
 
   {
     no: '3.4', topic: 'skillTree', is: 'game', wish: true, feature: 'skillTrees', group: 'Skill steps',

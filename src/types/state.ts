@@ -1,7 +1,7 @@
 import type { AccountId, Accounts, RescueState, SavingsPlan } from './account'
 import type { AutomationState } from './automation'
 import type { CompanyId, CompanyState, GoodsState } from './company'
-import type { DeskState, InfluenceLink, MistakesState, ProofState, RiskState } from './desk'
+import type { DeskState, InfluenceLink, MistakesState, ProofState, RiskState, StaffReportsState } from './desk'
 import type { EventChoicesState, EventsState, JournalEntry, MomentsState, TipsState } from './events'
 import type { ClientsState, FirmPathState, FundState } from './firm'
 import type { AssetId, AssetState, CompanyReport, ListingsState, MacroState } from './market'
@@ -52,6 +52,8 @@ export interface GameState {
   influence: InfluenceLink[]
   /** What the perks of people did in real decisions. */
   proof: ProofState
+  /** What each person of the firm brought. See `staffReports.ts`. */
+  staffReports: StaffReportsState
   /** What traders learned from trades that were a mistake. */
   mistakes: MistakesState
   /** How far the trading firm has come. */

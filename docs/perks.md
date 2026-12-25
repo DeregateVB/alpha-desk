@@ -83,3 +83,14 @@ Peter's rule: every person has a page with all stats, what each one really does,
 - Hidden perks count too, but the page shows them only once the player knows them.
 - To remove it, delete `proof.ts`, `src/data/proof.ts`, the slice, the topic, the test, `Proof` in `StatsWindow.tsx` and what the compiler then finds.
 - Not built yet: other jobs than traders, perks that change skill, and what the avoided trade would have cost.
+
+**Report cards.** Peter's rule: the player always sees whether somebody is worth it and how good they are at their job. `state.staffReports` only counts, and nothing in it changes the game.
+
+- `getBrought` is everything that somebody brought before their wage: their part in closed trades, open trades at the price of now, and what a risk officer saved. "Lately" is a sum in which older days count less (`REPORT_MEMORY_DAYS`).
+- A trade that a risk officer refuses or closes waits in `waiting` and counts by what the price really did (`watchCall`). One trade counts once, however often a trader asks.
+- `judgeMoney` gives the verdict. A trader who would earn their wage with as much money as they handle is "too expensive for your size", and not bad.
+- What an office manager and an HR manager do has no price, so never make one up. Their report says what they changed.
+- The card shows one line, and the rest is the part `report`. A new job adds a label in `HIT_LABELS` and calls `noteCall`, or gets a function like `reportOnOffice`. A new post also joins `POSTS`.
+- The reports hint at no combinations. Peter wants to find good builds alone.
+- To remove them, delete the two files, `ReportCard.tsx` (keep its `Results`), the slice, the stage, the calls, `getCleaningGain`, the feature, the topic, the test and what the compiler then finds.
+- Not built yet: a comparison with the index fund, money from hidden gems and early tips, and reports for the people of the company (`teamWorth.ts` has the numbers).

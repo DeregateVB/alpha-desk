@@ -25,6 +25,7 @@ import type {
   GameState,
   RiskState,
   StaffMember,
+  WaitingCall,
 } from '../types/game'
 import { getAccount } from './accounts'
 import { decide, judge, readCurve } from './decision'
@@ -32,6 +33,7 @@ import { getMarket } from './listings'
 import { rollMoment } from './moments'
 import { nextUniform } from './rng'
 import { getPersonModifiers } from './person'
+import { watchCall } from './staffReports'
 import { getHype, type Outlook } from './signals'
 import { findPostHolder, getEffectiveness } from './staffMember'
 import { getFloat } from './supply'
@@ -99,6 +101,8 @@ export function checkOrder(
   accountId: AccountId,
   value: number,
   amount: number,
+  /** What the order is about, to see later whether they were right. */
+  subject?: Pick<WaitingCall, 'assetId' | 'side' | 'costs'>,
 ): { state: GameState; isRefused: boolean } {
   const officer = getRiskOfficer(state, accountId)
   if (!officer || !canDo(officer, 'checkOrders')) return { state, isRefused: false }
@@ -108,7 +112,11 @@ export function checkOrder(
   const { rngState, estimate } = judge(luck.rngState, value, amount * RISK_JUDGMENT_SCALE, skill)
   if (estimate >= 0) return { state: { ...state, rngState }, isRefused: false }
   const refused = { ...state.risk.refused, [officer.id]: (state.risk.refused[officer.id] ?? 0) + 1 }
-  return { state: { ...state, rngState, risk: { ...state.risk, refused } }, isRefused: true }
+  const next = { ...state, rngState, risk: { ...state.risk, refused } }
+  return {
+    state: subject ? watchCall(next, { ...subject, personId: officer.id, accountId, amount }) : next,
+    isRefused: true,
+  }
 }
 
 /** How long nobody may buy what this officer closed. */
@@ -173,6 +181,9 @@ export function findStop(
     if (moment.happens) return { state: next, position: null }
   }
   const days = getStopDays(officer)
+  const { assetId, shares } = picked.choice
+  const amount = shares * priceOf(assetId)
+  next = watchCall(next, { personId: officer.id, accountId, assetId, side: -1, amount, costs: 0 })
   return { state: forbid(next, accountId, picked.choice.assetId, officer.id, days), position: picked.choice }
 }
 

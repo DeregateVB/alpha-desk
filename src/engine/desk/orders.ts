@@ -19,6 +19,7 @@ import { getCriticalGain, rollMoment } from '../moments'
 import { getSurprise } from '../moves'
 import { getSelfKnowledge } from '../opinions'
 import { SIGNALS } from '../signals'
+import { noteCall } from '../staffReports'
 import {
   DELISTED,
   getSlip,
@@ -280,7 +281,7 @@ const noteParts = (state: GameState, traderId: string, parts: readonly Contribut
  */
 function creditResult(
   state: GameState,
-  { traderId, accountId, research }: DeskPosition,
+  { traderId, accountId, assetId, research }: DeskPosition,
   gross: number,
   costs: number,
 ): GameState {
@@ -288,8 +289,9 @@ function creditResult(
   // An analyst who has left leaves the whole result to the trader.
   const analystId = state.staff.find((m) => m.id === research?.analystId)?.id
   const helped = analystId ? gross * (research?.share ?? 0) : 0
+  const noted = firmShare === 0 ? state : noteCall(state, traderId, assetId, gross - helped - costs)
   return {
-    ...state,
+    ...(analystId ? noteCall(noted, analystId, assetId, helped) : noted),
     staff: state.staff.map((member) => {
       const { id, record } = member
       if (id === analystId) {

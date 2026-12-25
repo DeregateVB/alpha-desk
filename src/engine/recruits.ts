@@ -27,6 +27,7 @@ import { decide, type Option } from './decision'
 import { record } from './journal'
 import { OFFICE_ACCOUNTS } from './office'
 import { nextUniform } from './rng'
+import { noteInvited } from './staffReports'
 import { findPostHolder, getEffectiveness } from './staffMember'
 import { isFeatureOn, isOn } from './switches'
 import { drawTraits, findStarTrait, getKnownTraits, getTraitPriceMult, getTraitStayMult, getTraitsWorth } from './traits'
@@ -84,13 +85,15 @@ function createRecruit(rngState: number, number: number, tick: number) {
   return { rngState, recruit }
 }
 
+const findInviter = (staff: GameState['staff']) => findPostHolder({ staff }, 'inviteRecruits', OFFICE_ACCOUNTS)
+
 /**
  * Without an HR manager whoever happens to come by applies. With one, several people ask,
  * and the manager invites the one with the most in them, as far as they can tell.
  */
 function findRecruit(recruits: RecruitsState, tick: number, staff: GameState['staff']) {
   const first = createRecruit(recruits.rngState, recruits.nextNumber, tick)
-  const inviter = findPostHolder({ staff }, 'inviteRecruits', OFFICE_ACCOUNTS)
+  const inviter = findInviter(staff)
   if (!inviter) return first
   let { rngState } = first
   const options = Array.from({ length: INVITE_PICKS }, (_, i): Option<Recruit> => {
@@ -142,11 +145,15 @@ export function updateRecruits(state: GameState): GameState {
   if (pool.length < RECRUIT_POOL_SIZE && state.tick >= recruits.nextArrivalTick) {
     recruits = addRecruit(recruits, state.tick, state.staff)
     const person = recruits.pool.at(-1)?.person
+    const inviter = findInviter(state.staff)
+    const next = { ...state, recruits }
+    const noted = person && inviter ? noteInvited(next, person.id, inviter.id) : next
     const star = person && findStarTrait(person)
     if (star) {
       const label = `${person.name} is looking for a job: ${star.name}`
-      return record({ ...state, recruits }, { kind: 'starRecruit', subjectId: person.id, label })
+      return record(noted, { kind: 'starRecruit', subjectId: person.id, label })
     }
+    return noted
   }
   return recruits === state.recruits ? state : { ...state, recruits }
 }
