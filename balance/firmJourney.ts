@@ -20,6 +20,8 @@ import { hireLike } from './grades'
 import { DAYS_PER_HOUR, LOOKS_EVERY, LOOKS_FOR, REPORT_HOURS } from './journey'
 import { buyGear, fillPosts, hirePeople, improveTeam, looksIn, moveOffice, takeCourses, withHabits } from './players'
 import { startGame, unwrap } from './setups'
+import { mean } from './statistics'
+import { TEST_PLAYERS } from './testPlayers'
 import type { Player } from './types'
 
 /**
@@ -104,3 +106,24 @@ export function playFirmJourney(hours: number, off: readonly string[] = [], seed
   const table = [head, head.map(() => '---'), ...rows].map((row) => `| ${row.join(' | ')} |`)
   return ['## The trading firm', '', ...table, ''].join('\n')
 }
+
+const PLAYERS_HOURS = [5, 15, 50, 100, 200, 500]
+const FIRMS = 3
+
+/** How far each test player gets, on average over a few firms. What they do on the market is not in it. */
+export function playPlayersJourney(hours: number, off: readonly string[] = []): string {
+  setSwitchedOff([...SWITCHED_OFF, ...off])
+  const shown = PLAYERS_HOURS.filter((hour) => hour <= hours)
+  const rows = TEST_PLAYERS.map(({ name, play }) => {
+    const reached = new Map<number, GameState[]>(shown.map((hour) => [hour, []]))
+    for (let seed = 1; seed <= FIRMS; seed++) {
+      growFirm(startFirm(seed), hours, play, (state, day) => reached.get(day / DAYS_PER_HOUR)?.push(state))
+    }
+    return [name, ...[...reached.values()].map((states) =>
+      `${dollars(median(states.map(({ accounts }) => accounts.firm.cash)))}, ${median(states.map(({ staff }) => staff.length))} people, level ${Math.round(mean(states.flatMap(({ staff }) => staff.map(({ level }) => level))))}`)]
+  })
+  const head = ['The usual firm of three', ...shown.map((hour) => `${hour} hours`)]
+  return ['## Three players of the trading firm', '', ...[head, head.map(() => '---'), ...rows].map((row) => `| ${row.join(' | ')} |`), ''].join('\n')
+}
+
+const median = (values: readonly number[]): number => [...values].sort((a, b) => a - b)[Math.floor(values.length / 2)] ?? 0

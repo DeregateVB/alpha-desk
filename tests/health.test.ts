@@ -97,7 +97,7 @@ test('a test stops when its answer is certain, and goes on while it is not', () 
 test('the scenario of the first 200 hours starts at every station', () => {
   const scenario = SCENARIOS.find(({ id }) => id === 'first-200-hours')
   if (!scenario) throw new Error('It is gone')
-  expect(scenario.variants).toHaveLength(STATION_HOURS.length * TEST_PLAYERS.length)
+  expect(scenario.variants).toHaveLength(STATION_HOURS.length)
   const [job] = planJobs(scenario, 1, 0.02)
   expect(job && runJob(job).values.quietMinutes).toBeGreaterThanOrEqual(0)
 })
