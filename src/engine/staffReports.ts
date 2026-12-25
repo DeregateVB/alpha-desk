@@ -79,6 +79,10 @@ export const noteResult = (state: GameState, personId: string, isRight: boolean,
     wrong: report.wrong + (isRight ? 0 : 1),
   }))
 
+/** Money that somebody saves all the time, without a single call that was right or wrong. */
+export const noteMoney = (state: GameState, personId: string, money: number): GameState =>
+  change(state, personId, (report) => ({ ...report, saved: report.saved + money }))
+
 /** Somebody kept the firm out of a trade. What the price does next shows whether they were right. */
 export function watchCall(state: GameState, call: Omit<WaitingCall, 'price' | 'endsTick'>): GameState {
   const price = state.assets[call.assetId]?.price ?? 0

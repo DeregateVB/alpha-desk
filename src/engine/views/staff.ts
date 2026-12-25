@@ -11,6 +11,7 @@ import type { AttentionView, SettingView } from '../backingView'
 import { getAdviceView } from '../adviceView'
 import { getClientTimeView } from '../clientTimeView'
 import { getDealTimeView } from '../dealView'
+import { getEngineerTimeView, getProgramView, type ProgramView } from '../engineerView'
 import { getDeskRoomView } from './rooms'
 import { getOfficeTimeView, getSupportedByView, type SupportedByView } from '../officeTimeView'
 import { getCaredByView, getHrTimeView, type CaredByView } from '../hrTimeView'
@@ -118,6 +119,8 @@ export interface StaffView {
   cared: CaredByView | null
   /** What the office manager does for them. */
   supported: SupportedByView | null
+  /** The program that a systems engineer wrote for them. */
+  program: ProgramView | null
   room: ReturnType<typeof getDeskRoomView>
   /** Whom they helped, and who helped them. */
   teamwork: TeamworkView[]
@@ -359,8 +362,9 @@ function getStaffView(state: GameState, member: StaffMember): StaffView {
     salaryPerMinute: getSalary(member),
     desk,
     setting: getSettingView(member),
-    helps: getLeaderView(state, member) ?? getAdviceView(state, member) ?? getWatchingView(state, member) ?? getHrTimeView(state, member) ?? getOfficeTimeView(state, member) ?? getClientTimeView(state, member) ?? getDealTimeView(state, member),
+    helps: getLeaderView(state, member) ?? getAdviceView(state, member) ?? getWatchingView(state, member) ?? getHrTimeView(state, member) ?? getOfficeTimeView(state, member) ?? getClientTimeView(state, member) ?? getDealTimeView(state, member) ?? getEngineerTimeView(state, member),
     supported: getSupportedByView(state, member),
+    program: getProgramView(state, member),
     room: getDeskRoomView(state, member),
     cared: getCaredByView(state, member),
     teamwork: getTeamwork(state, member.id),

@@ -122,15 +122,17 @@ test('a team from an old save keeps growing without a limit', () => {
 })
 
 test('an HR manager invites people who can become more, and a good one does it better', () => {
+  // With fewer, chance is larger than what a weak manager does.
+  const GAMES = 80
   const invite = (skill?: number) => {
     let total = 0
-    for (let seed = 1; seed <= 25; seed++) {
+    for (let seed = 1; seed <= GAMES; seed++) {
       const state = createInitialState(seed)
       const team = skill ? [createTestPerson('hrManager', skill)] : []
       const later = passDays(withStaff(state, ...team), 1_500)
       for (const { person } of later.recruits.pool) total += getLimit(person)
     }
-    return total / 25 / RECRUIT_POOL_SIZE
+    return total / GAMES / RECRUIT_POOL_SIZE
   }
   const [alone, weak, best] = [invite(), invite(25), invite(90)]
   expect(weak).toBeGreaterThan(alone)

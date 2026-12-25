@@ -1,6 +1,7 @@
 import { ALONE_BURNOUT, CLOSE_TEAM_SIZE } from '../data/config'
 import { SKILL_BUFFS } from '../data/staff'
 import type { GameModifiers, GameState } from '../types/game'
+import { getMachineModifiers } from './engineering'
 import { getFirmChoice } from './eventChoices'
 import { getCleanlinessModifiers } from './housekeeping'
 import { getInstalledLevels, getOfficeTier } from './office'
@@ -12,6 +13,7 @@ import { isFeatureOn } from './switches'
 export const BASE_MODIFIERS: Readonly<GameModifiers> = {
   slippageMult: 1,
   feeMult: 1,
+  clumsyMult: 1,
   dividendYieldMult: 1,
   bookLimitMult: 1,
   traderXpMult: 1,
@@ -66,6 +68,12 @@ const eventChoiceModifiers: ModifierSource = (state) => {
   return modifiers ? [modifiers] : []
 }
 
+/** Machines that place orders, run by a systems engineer. */
+const machineModifiers: ModifierSource = (state) => {
+  const modifiers = getMachineModifiers(state)
+  return modifiers ? [modifiers] : []
+}
+
 /** To connect a system that gives bonuses, add a source. */
 const MODIFIER_SOURCES = {
   staff: staffModifiers,
@@ -73,6 +81,7 @@ const MODIFIER_SOURCES = {
   equipment: equipmentModifiers,
   closeTeam: closeTeamModifiers,
   eventChoice: eventChoiceModifiers,
+  machines: machineModifiers,
 } satisfies Record<string, ModifierSource>
 
 export type ModifierSourceId = keyof typeof MODIFIER_SOURCES

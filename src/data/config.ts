@@ -1283,6 +1283,60 @@ export const LUCKY_LOSS = 0.08
 /** Deals that the player can read about. */
 export const DEAL_RESULTS = 12
 
+// Systems engineers. What they do is in `engineering.ts`.
+/** The most that perfect machines take off fees and slippage, and off what clumsy orders cost. */
+export const MACHINE_FEES = 0.4
+export const MACHINE_ORDERS = 0.7
+/** How much more machines bring that run at their limit, and how much less careful ones. */
+export const MACHINE_BOLD = 0.4
+/** With a bold engineer they stand still about once in such a time, for so long, and everything costs more. */
+export const OUTAGE_EVERY_DAYS = lasts('medium', 3)
+export const OUTAGE_DAYS = lasts('short', 0.5)
+export const OUTAGE_COSTS = 1.5
+/** What programs still know about the rules after that. */
+export const OUTAGE_CARE = 0.5
+/** How soon a program gets to know a rule, and how much slower it forgets one. */
+export const CARE_DAYS = lasts('short', 1.5)
+export const CARE_FORGET = 4
+/** An order that looks like a mistake waits for so long. */
+export const HOLD_DAYS = lasts('short', 0.5)
+/** How long another number is tried, and how long until the next one. */
+export const TEST_DAYS = lasts('medium', 0.5)
+export const TEST_PAUSE_DAYS = lasts('short', 0.7)
+/** How far a try goes, and how far from the number of the player at most. */
+export const TEST_STEP = 0.25
+export const TUNE_RANGE = 2
+/** How much bolder engineers try larger steps for a shorter time. */
+export const TEST_BOLD = 0.4
+/** What a program forgets with every new number. */
+export const TEST_BUGS = 0.2
+export const ENGINEER_REVIEW_DAYS = lasts('moment', 2)
+/** What a perfect program does for a trader: how much more money they handle, and how much less time they need. */
+export const PROGRAM_BOOK = 0.6
+export const PROGRAM_SPEED = 0.5
+/** Nobody gets faster than this, whatever perks say. */
+export const PROGRAM_MOST_SPEED = 0.6
+/**
+ * What a trader seems to earn more by needing no time at all. Measured on 2026-12-25: half
+ * the time brought 26% more, 12 games of 4 market years with four traders.
+ */
+export const SPEED_GAIN = 0.5
+/** How much more bold engineers go for speed, and careful ones for money. */
+export const PROGRAM_BOLD = 0.4
+/** How soon a program gets to know a trader. */
+export const PROGRAM_DAYS = lasts('medium')
+/** What programs still know when the mood of the market changes, because they were written for the old one. */
+export const PROGRAM_MOOD = 0.4
+/** What the money of a trader seems to earn per year when an engineer divides their time. */
+export const PROGRAM_WORTH = 0.1
+/**
+ * What a rule that is looked after seems worth per year, as a share of the money in its reach.
+ * Measured on 2026-12-25: about $400 a year with $130,000.
+ */
+export const RULE_WORTH = 0.003
+/** How often a trader buys and sells everything once in a market year, about. */
+export const TURNOVER = 1.4
+
 /** What a hedge fund is called if the player picks no name. */
 export const USUAL_FUND_NAME = 'My hedge fund'
 

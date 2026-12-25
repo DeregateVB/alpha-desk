@@ -1,6 +1,7 @@
 import { setJobSetting } from '../engine/actions'
 import type { AdvisedByView } from '../engine/adviceView'
 import type { AttentionView, BackedByView, SettingView } from '../engine/backingView'
+import type { ProgramView } from '../engine/engineerView'
 import type { SupportedByView } from '../engine/officeTimeView'
 import type { CaredByView } from '../engine/hrTimeView'
 import type { WatchedByView } from '../engine/watchingView'
@@ -45,6 +46,7 @@ const WORDS = {
   advice: { title: 'Their time goes to', away: 'Until they are back, nobody gets their help.' },
   officeTime: { title: 'Looks after', away: 'Until they are back, nobody gets their help.' },
   dealTime: { title: 'Their time goes to', away: 'Until they are back, sellers wait and nobody looks for new deals.' },
+  engineerTime: { title: 'Their time goes to', away: 'Until they are back, machines and programs only do half as much, and nobody tries out new numbers.' },
   clientTime: { title: 'Their time goes to', away: 'Until they are back, clients trust you a little less each day and come by chance.' },
   hrTime: { title: 'Their time goes to', away: 'Until they are back, nobody gets their help and new people come by chance.' },
   watching: { title: 'Checks the orders of', away: 'Until they are back, nobody checks any orders.' },
@@ -78,6 +80,18 @@ export function AttentionList({ view: { termId, attention, free, isAway: isGone,
         ))}
       </ul>
     </div>
+  )
+}
+
+/** One line for a trader who has a program from the systems engineer. */
+export function ProgrammedBy({ program: { engineer, book, time } }: { program: ProgramView }) {
+  return (
+    <p className="text-xs">
+      <Term id="traderProgram">Program by</Term> {engineer}
+      <span className="text-muted">
+        : handles {formatPercent(book, 0)} more money, and studies a trade in {formatPercent(time, 0)} less time.
+      </span>
+    </p>
   )
 }
 

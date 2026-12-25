@@ -1,4 +1,4 @@
-import { ADVICE_LIMIT, DESK_HYPE_SCALE, MAX_SKILL, MIN_SKILL, RESEARCH_MAX_BOOST } from '../../data/config'
+import { ADVICE_LIMIT, DESK_HYPE_SCALE, MAX_SKILL, MIN_SKILL, RESEARCH_MAX_BOOST, SPEED_GAIN } from '../../data/config'
 import { ORDER_SLIP, POSITION_SHARE } from '../../data/skillCurves'
 import type { TraderStyle } from '../../data/traderStyles'
 import { TRADER_STYLES } from '../../data/traderStyles'
@@ -23,6 +23,7 @@ import { getMainClue, getOpinion, getSize } from '../opinions'
 import { getModifiers } from '../modifiers'
 import { getPersonModifiers } from '../person'
 import { getPositions } from '../positions'
+import { getProgramEffects, getStudyTime } from '../programs'
 import { getInvestable } from '../reserve'
 import { getRoomTips } from '../rooms'
 import { getSeatResearch } from '../seating'
@@ -135,7 +136,7 @@ export interface TraderBudget {
 
 export function getTraderBudget(state: GameState, trader: StaffMember): TraderBudget {
   const { weight, book } = getBackingEffects(state, trader)
-  const handles = getHandledMoney(trader) * book * getModifiers(state).bookLimitMult
+  const handles = getHandledMoney(trader) * book * getProgramEffects(state, trader).book * getModifiers(state).bookLimitMult
   const invested = getPositions(state, trader).reduce(
     (sum, { assetId, shares }) => sum + shares * priceOf(state, assetId),
     0,
@@ -156,6 +157,16 @@ export function getTraderBudget(state: GameState, trader: StaffMember): TraderBu
   }
 }
 
+/** The part of a trader's result that comes from their program: money they could not handle without it, and time. */
+export function getProgramShare(state: GameState, trader: StaffMember): number {
+  const effects = getProgramEffects(state, trader)
+  const { book } = effects
+  const budget = getTraderBudget(state, trader)
+  const { limit, handles, allowed } = budget
+  const alone = limit > 0 && !trader.mandate.stretch ? Math.min(1, Math.min(handles / book, allowed) / limit) : 1
+  return 1 - alone / (1 + SPEED_GAIN * (1 - getStudyTime(effects, budget)))
+}
+
 /** Someone with more money than they handle well does everything worse, buying and selling. */
 export function strain(trader: StaffMember, { focus }: TraderBudget): StaffMember {
   if (!trader.mandate.stretch || focus >= 1) return trader
@@ -168,7 +179,7 @@ export const getDeskCapacity = (state: GameState, accountId: AccountId): number 
   getModifiers(state).bookLimitMult *
   state.staff
     .filter((member) => canDo(member, 'trade') && member.accountId === accountId)
-    .reduce((sum, trader) => sum + getHandledMoney(trader) * getBackingEffects(state, trader).book, 0)
+    .reduce((sum, trader) => sum + getHandledMoney(trader) * getBackingEffects(state, trader).book * getProgramEffects(state, trader).book, 0)
 
 /** The largest part of the budget that goes into one of so many assets. */
 export function getPositionShare(trader: StaffMember, assetCount: number): number {
@@ -278,7 +289,9 @@ export function getTraderStyle(trader: StaffMember): TraderStyle {
 }
 
 /** What a clumsy order of this size costs. */
-export const getSlip = (trader: StaffMember, amount: number): number =>
+/** Without `mods`, what they would lose alone. */
+export const getSlip = (trader: StaffMember, amount: number, mods?: Pick<GameModifiers, 'clumsyMult'>): number =>
   amount *
+  (mods?.clumsyMult ?? 1) *
   readCurve(ORDER_SLIP, (trader.skills.execution ?? trader.skills.negotiation ?? MIN_SKILL) * getOutput(trader)) *
   getPersonModifiers(trader).slipMult

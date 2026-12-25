@@ -42,6 +42,7 @@ export const FEATURES = {
   deskLeaders: { name: 'Desk leaders', whenOff: 'Desk leaders back nobody. All traders share the money as they did before.' },
   analystTime: { name: 'Time of analysts', whenOff: 'Analysts help every trader fully and dig as much as usual, however large the team is.' },
   dealmakers: { name: 'Dealmakers', whenOff: 'Dealmakers do nothing, and their money goes back to your traders.' },
+  systemsEngineers: { name: 'Systems engineers', whenOff: 'Systems engineers do nothing. Traders have no programs, rules send every order, and nobody changes their numbers.' },
   clientManagers: { name: 'Client managers', whenOff: 'Client managers do nothing, and every client waits for you.' },
   officeTime: { name: 'Time of office managers', whenOff: 'Office managers only see to the cleaners and the seats.' },
   hrTime: { name: 'Time of HR managers', whenOff: 'HR managers always meet the same number of people, and nobody learns from them.' },

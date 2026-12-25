@@ -47,7 +47,7 @@ const findPurchases: OrderSource = (view) => {
   const covered = getWatchlist(state, trader)
   const positionShare = getPositionShare(trader, covered.length)
   // What a clumsy order costs has to be there as well, or the last cash would buy without it.
-  const cash = getInvestable(state, account).cash / (1 + getSlip(trader, 1))
+  const cash = getInvestable(state, account).cash / (1 + getSlip(trader, 1, mods))
   const free = Math.min(budget.limit - budget.invested, cash)
   if (free < MIN_DESK_ORDER) return []
   const getRoom = getRoomReader(state, account.id)

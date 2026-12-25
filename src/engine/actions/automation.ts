@@ -3,6 +3,7 @@ import { MAX_AUTOMATION_RULES } from '../../data/config'
 import type { AutomationRule, GameState, RuleSettings } from '../../types/game'
 import { FIRM_ID } from '../accounts'
 import { getSettingsError, renumber } from '../automationRule'
+import { getCare } from '../engineering'
 import { getMarket } from '../listings'
 import { forgetResults } from '../ruleResults'
 import { isFeatureOn } from '../switches'
@@ -39,6 +40,14 @@ export function addAutomationRule(state: GameState, templateId: string): ActionR
 
 export function toggleAutomationRule(state: GameState, ruleId: string): ActionResult {
   return changeRule(state, ruleId, (rule) => ({ ...rule, enabled: !rule.enabled }))
+}
+
+/** Whether a systems engineer may try out other numbers. If not, the rule gets back the number of the player. */
+export function setRuleFixed(state: GameState, ruleId: string, isFixed: boolean): ActionResult {
+  const base = getCare(state, ruleId)?.base
+  return changeRule(state, ruleId, ({ isFixed: _before, ...rule }) =>
+    isFixed ? { ...rule, ...(base !== undefined && { threshold: base }), isFixed: true } : rule,
+  )
 }
 
 /** Swaps a rule with the one above or below it. */

@@ -5,6 +5,7 @@ import type { CompanyId, CompanyState, GoodsState, TradeContract } from './compa
 import type { AttentionState, BackingState, DeskState, InfluenceLink, MistakesState, ProofState, RiskState, StaffReportsState } from './desk'
 import type { EventChoicesState, EventsState, JournalEntry, MomentsState, TipsState } from './events'
 import type { DealsState } from './deals'
+import type { EngineeringState } from './engineering'
 import type { ClientsState, FirmPathState, FundState } from './firm'
 import type { AssetId, AssetState, CompanyReport, ListingsState, MacroState, Merger } from './market'
 import type { OfficeState } from './office'
@@ -69,6 +70,8 @@ export interface GameState {
   clients: ClientsState
   /** What the dealmaker works on, and what the firm bought from them. */
   deals: DealsState
+  /** What the systems engineer knows about the rules of the house, and what they try out. */
+  engineering: EngineeringState
   /** The player's company before it has a factory. Null before the start and after the first hall. */
   startup: StartupState | null
   /** What analysts found among companies that nobody knows. */
@@ -134,6 +137,8 @@ export interface BriefingLook {
 export interface GameModifiers {
   slippageMult: number
   feeMult: number
+  /** What it costs that somebody places an order badly. */
+  clumsyMult: number
   dividendYieldMult: number
   /** How much money traders handle well. */
   bookLimitMult: number

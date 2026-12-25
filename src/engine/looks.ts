@@ -41,9 +41,11 @@ export function startLook(
   /** Share of their budget that is invested. Whoever has idle money is in more of a hurry. */
   investedShare: number,
   skill: number,
+  /** Share of the usual time that they need, thanks to a program. */
+  studyTime = 1,
 ): GameState {
   const luck = nextUniform(state.rngState)
-  const usual = subject ? getLookDays(trader, skill) : LOOK_AGAIN_DAYS
+  const usual = subject ? getLookDays(trader, skill) * studyTime : LOOK_AGAIN_DAYS
   const hurry = FIRST_LOOK_SHARE + (1 - FIRST_LOOK_SHARE) * Math.min(1, investedShare)
   const days = usual * hurry * (1 + LOOK_SPREAD * (2 * luck.value - 1))
   const look = { subject, untilTick: state.tick + Math.max(1, Math.round(days)) * TICKS_PER_DAY }

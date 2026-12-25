@@ -40,6 +40,12 @@ export interface PersonModifiers {
   earlyDealMult: number
   /** How much more this dealmaker gets a seller to take off the price. */
   haggleMult: number
+  /** How much this systems engineer gets out of the machines that place orders. */
+  machineMult: number
+  /** How well their programs know the rules of the house. */
+  careMult: number
+  /** How fast they try out other numbers. */
+  testMult: number
   /** How much sooner new clients come while this client manager looks for them. */
   meetMult: number
   /** What this client manager gets on top when they bargain. */
@@ -97,7 +103,7 @@ export interface Perk {
   leanings?: Leanings
 }
 
-export type AbilityId = 'secondOrder' | 'onTheWire' | 'helpingHands' | 'overreaches' | 'redStamp' | 'fireAxe' | 'addressBook' | 'armchair' | 'schoolReport' | 'wallPlanner' | 'bunchOfKeys' | 'businessCards' | 'guestBook' | 'chessClock' | 'invitation' | 'luckyCoin'
+export type AbilityId = 'secondOrder' | 'onTheWire' | 'helpingHands' | 'overreaches' | 'redStamp' | 'fireAxe' | 'addressBook' | 'armchair' | 'schoolReport' | 'wallPlanner' | 'bunchOfKeys' | 'businessCards' | 'guestBook' | 'chessClock' | 'invitation' | 'luckyCoin' | 'secondScreen' | 'blueprint' | 'redSwitch'
 
 /** From the usual to the rarest. `src/data/rarities.ts` says what each means. */
 export type Rarity = 'common' | 'uncommon' | 'rare' | 'epic' | 'legendary' | 'mythical'
@@ -135,6 +141,8 @@ export type FeatId =
   | 'moments'
   | 'paidClients'
   | 'goodDeals'
+  | 'goodHolds'
+  | 'closedOutages'
 
 /** Static registry entry: something a person gets for what they went through. */
 export interface PersonalItem extends Perk {
