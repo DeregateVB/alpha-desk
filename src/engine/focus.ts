@@ -18,6 +18,7 @@ import {
   KNOWLEDGE_CONTACT_DISCOUNT,
   MARKET_VOLATILITY,
   MAX_SKILL,
+  PICTURE_CHANCES,
   TICKS_PER_DAY,
   USUAL_DIGGING,
   USUAL_WATCHLIST,
@@ -36,6 +37,7 @@ import { getAdviceAttention, getAdviceFactor, getAdviceQuality, getBestSplit } f
 import { findJobOf } from './clients'
 import { decide, type Option } from './decision'
 import { getPositionShare, getResearchStrength, getTraderBudget } from './desk'
+import { getPictured } from './eyes'
 import { getFieldBonus, type FieldBonus } from './knowledge'
 import { getMarket } from './listings'
 import { getModifiers } from './modifiers'
@@ -124,7 +126,9 @@ const trader: FocusJudge = {
     }
     const skill = Math.min(1, getEffectiveness(member) + average((bonus) => bonus.skill))
     // Today's chances pass. The more someone follows, the more new ones they see.
-    const fresh = FOCUS_FRESH_CHANCES * Math.sqrt(covered.length / USUAL_WATCHLIST)
+    const isPictured = getPictured(state)
+    const pictured = covered.filter(isPictured).length / Math.max(1, covered.length)
+    const fresh = FOCUS_FRESH_CHANCES * Math.sqrt(covered.length / USUAL_WATCHLIST) * (1 + PICTURE_CHANCES * pictured)
     // Contacts help with each purchase. All money in one stock leaves few of them.
     const contacts =
       average((bonus) => bonus.contacts) * KNOWLEDGE_CONTACT_DISCOUNT * FOCUS_TURNOVER * (1 - share)

@@ -3,6 +3,7 @@ import {
   DAYS_PER_YEAR,
   DESK_HORIZON_DAYS,
   MEAN_REVERSION_PER_YEAR,
+  PICTURE_HARDNESS,
   PRICE_NOISE,
   TICKS_PER_DAY,
 } from '../data/config'
@@ -11,6 +12,8 @@ import { FIRM_ID } from './accounts'
 import { getNetYield } from './dividends'
 import { getReserves, getResults, getStockCompany, getValueOfProfit } from './company'
 import { getChainMove } from './chains'
+import { EYE_SOURCES } from '../data/eyes'
+import { glanceAtPictures, readPictures } from './eyes'
 import { getPendingEventMove, getWholeEventMove } from './events'
 import { getDaysToReport, getExpectedValue, getNextReport, getReport } from './investors'
 import { getMarket } from './listings'
@@ -193,6 +196,18 @@ const readContracts: Signal['read'] = (state) => {
   )
 }
 
+/** What a trader sees in pictures from above, one signal for each source. Without pictures it is nothing. */
+const PICTURES = EYE_SOURCES.map(({ id, buyReason, sellReason, skill }): Signal => ({
+  id,
+  buyReason,
+  sellReason,
+  isSecret: true,
+  skill,
+  hardness: PICTURE_HARDNESS,
+  glance: (state) => throughStocks(state, glanceAtPictures(state, id)),
+  read: (state) => throughStocks(state, readPictures(state, id)),
+}))
+
 const readIncome: Signal['read'] = (_state, mods) => (def) => getNetYield(def, mods) * HORIZON_YEARS
 
 export const SIGNALS: readonly Signal[] = [
@@ -205,6 +220,7 @@ export const SIGNALS: readonly Signal[] = [
   { id: 'bankruptcy', buyReason: 'Will survive', sellReason: 'Could go bankrupt', skill: 'riskControl', hardness: 0.7, glance: () => () => 0, read: readBankruptcy },
   { id: 'contracts', buyReason: 'Its customers are happy', sellReason: 'Could lose a large customer', isSecret: true, skill: 'riskControl', hardness: 2, glance: () => () => 0, read: readContracts },
   { id: 'income', buyReason: 'Pays well', sellReason: 'Pays little', hardness: 0.4, read: readIncome },
+  ...PICTURES,
 ]
 
 export interface Outlook {

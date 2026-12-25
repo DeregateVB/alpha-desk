@@ -177,6 +177,8 @@ export const FIRM_POINTS: readonly MapPoint[] = [
   { no: '1.8.9', name: 'Decoration and trophies', is: 'idea', text: 'Plants, art and what the firm has won.' },
   { no: '1.8.10', name: 'An office you can see', is: 'idea', text: 'People sit at their desks and react to the market.' },
   { no: '1.8.12', topic: 'gearKinds', is: 'game', feature: 'gearKinds', tab: 'office' },
+  { no: '1.8.14', topic: 'eyes', is: 'game', wish: true, feature: 'eyes', tab: 'office' },
+  { no: '1.8.15', name: 'More to see from above', is: 'idea', text: 'Heat above factories that shows trouble inside, fields before the harvest, and pictures that a rival buys as well.' },
   { no: '1.8.13', name: 'Better rooms', is: 'idea', text: 'Levels for each room, and special ones that only the largest building can have.' },
   { no: '1.8.11', name: 'A small start', is: 'game', wish: true, text: 'The firm begins with little money in the spare room, and the first office is something to save for.' },
 ]

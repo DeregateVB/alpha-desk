@@ -40,6 +40,7 @@ The tick, the bonuses that everything shares, switches and speed.
 1. `chooseFocus`: traders and analysts pick what they work on, once per market day
 1. `updateKnowledge`: traders and analysts learn about the industry they work in, once per market day
 1. `processStaff`: XP, levels, skill plans, burnout and morale, lessons and good days, then risk officers, and traders who study something or trade
+1. `noteEyes`: what pictures from above brought and cost, once per market day
 1. `runCourses`: whoever is done with a course knows more, once per market day
 1. `awardItems`: counts what people went through, and hands out personal items, once per market day
 1. `updateRecruits`: recruits leave and arrive, once per market day

@@ -1,10 +1,13 @@
 import { EQUIPMENT_BY_ID } from '../data/equipment'
+import { EYE_SOURCES_BY_ID } from '../data/eyes'
 import type { AccountId, GameState, GoalArg } from '../types/game'
 import { FIRM_ID } from './accounts'
+import { getNextEyeLevel, getOwnedEye } from './eyes'
 import { getFundOffer } from './fund'
 import type { GoalKindDefinition } from './goalKinds'
 import { getGearLevels, getNextOfficeTier, getOwned, getOwnedLevel } from './office'
 import { getJobSeekers } from './recruits'
+import { isFeatureOn } from './switches'
 
 /** What the trading firm can save for. Each entry can be deleted at any time. */
 
@@ -33,6 +36,13 @@ export const FIRM_GOALS = {
     if (!next) return null
     const name = item.kinds?.find(({ id }) => id === picked && Number(level) > item.levels.length)?.name ?? item.name
     return { label: level === 1 ? name : `${name}, level ${level}`, cost: next.cost }
+  }),
+  /** Source and level, so that it is done once this level is bought. */
+  eye: forFirm((state, [sourceId, level]) => {
+    const source = EYE_SOURCES_BY_ID.get(String(sourceId))
+    const next = source && isFeatureOn('eyes') ? getNextEyeLevel(state, source.id) : null
+    if (!source || !next || (getOwnedEye(state, source.id)?.level ?? 0) !== Number(level) - 1) return null
+    return { label: `${next.name}: ${source.name.toLowerCase()}`, cost: next.cost }
   }),
   /** Person. A recruit who takes another job leaves the list. */
   colleague: forFirm((state, [personId]) => {
