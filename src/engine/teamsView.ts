@@ -1,10 +1,10 @@
-import { MAX_SKILL, TEAM_MOST_SHARE, TICKS_PER_DAY } from '../data/config'
+import { MAX_SKILL, TEAM_MOST_SHARE, TICKS_PER_DAY, VETERAN_LEVELS } from '../data/config'
 import { getSkillRank } from '../data/skillRanks'
 import { ARCHETYPES_BY_ID } from '../data/staff'
 import { TEAM_EVENTS, TEAM_PLACES } from '../data/teams'
 import { TEAM_WISHES } from '../data/wishes'
 import type { GameState, StaffCandidate, StaffMember, Team, TeamPlace, WishDefinition } from '../types/game'
-import { getAccount, getMainStaff } from './accounts'
+import { getAccount, getMainStaff, isTeamAccount } from './accounts'
 import { describeCharacter, getDeservedTrust, getTrustReasons, getWish } from './minds'
 import { countSeatedStaff, getStaffSlots } from './office'
 import { getSalary } from './person'
@@ -12,17 +12,28 @@ import { getJobSeekers } from './recruits'
 import { getEffectiveness } from './staffMember'
 import { getBrought } from './staffReports'
 import { canDo } from './staffTasks'
-import { getBestSkill, getChief, getChiefCharacter, getSeats, getTeamPeople, getTeamProfit, getTeamWorth, isPlaceOpen } from './teams'
+import { getAccountName, getBestSkill, getChief, getChiefCharacter, getSeats, getTeamPeople, getTeamProfit, getTeamWorth, isPlaceOpen } from './teams'
+import { getLeadGuess, getVeteranProblem, isKeen } from './veterans'
 import { getPotentialView, getSkillViews, type PotentialView, type SkillView } from './views/person'
 
 /** What the page about the extra teams shows. */
 
+/** Who can lead a team, in the order of the list. */
+export const CHIEF_GROUPS = [
+  { id: 'leader', label: 'Desk leaders of your firm' },
+  { id: 'seeker', label: 'Looking for a job' },
+  { id: 'veteran', label: 'Traders and analysts who would change their job' },
+] as const
+
 /** Somebody who could lead a team. */
 export interface ChiefOption {
   id: string
+  group: (typeof CHIEF_GROUPS)[number]['id']
   /** Name, rank and what the player should know before picking. */
   label: string
   character: string
+  /** What else changes with them. Null for a desk leader. */
+  note: string | null
   /** 0 for somebody who works for the firm already. */
   hireCost: number
 }
@@ -74,6 +85,28 @@ const getRank = (person: StaffMember) => getSkillRank(getEffectiveness(person) *
 
 const describe = (person: Pick<StaffMember, 'id'>) => describeCharacter(getChiefCharacter(person))
 
+/** The most promising first, as far as the player can know. */
+const getVeteranOptions = (state: GameState): ChiefOption[] =>
+  state.staff
+    .filter((member) => getVeteranProblem(state, member) === null)
+    .map((member) => ({ member, ...getLeadGuess(state, member) }))
+    .sort((a, b) => b.low + b.high - a.low - a.high)
+    .map(({ member, low, high }) => {
+      const range = low === high ? `${low}` : `${low} to ${high}`
+      const team = isTeamAccount(member.accountId) ? `, ${getAccountName(state, member.accountId)}` : ''
+      const title = (ARCHETYPES_BY_ID.get(member.archetypeId)?.name ?? '').toLowerCase()
+      const mood = isKeen(member) ? 'Would love to lead' : 'Would rather keep the old job, and will be in a worse mood'
+      const levels = member.otherJob ? `Led a team before and goes on at level ${member.otherJob.level}` : `Starts at level ${Math.max(1, Math.floor(member.level * VETERAN_LEVELS))}, because half of what they learned helps here`
+      return {
+        id: member.id,
+        group: 'veteran',
+        label: `${member.name}, ${title}${team}, level ${member.level}, leads with ${range}`,
+        character: describe(member),
+        note: `${mood}. ${levels}. Stops ${canDo(member, 'trade') ? 'trading' : 'advising'} while leading, and can go back to it later.`,
+        hireCost: 0,
+      }
+    })
+
 function getChiefOptions(state: GameState): ChiefOption[] {
   const own = getMainStaff(state.staff).filter((member) => canDo(member, 'leadTeam'))
   const seekers = getJobSeekers(state).map(({ person }) => person).filter((person: StaffCandidate) => canDo(person, 'leadTeam'))
@@ -81,16 +114,21 @@ function getChiefOptions(state: GameState): ChiefOption[] {
   return [
     ...own.map((member) => ({
       id: member.id,
+      group: 'leader' as const,
+      note: null,
       label: `${member.name}, leads your main desk now, best skill ${skill(member)}, level ${member.level}`,
       character: describe(member),
       hireCost: 0,
     })),
     ...seekers.map((person) => ({
       id: person.id,
+      group: 'seeker' as const,
+      note: null,
       label: `${person.name}, looks for a job, best skill ${skill(person)}`,
       character: describe(person),
       hireCost: person.hireCost,
     })),
+    ...getVeteranOptions(state),
   ]
 }
 

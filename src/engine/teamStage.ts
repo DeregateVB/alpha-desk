@@ -9,11 +9,12 @@ import {
   TEAM_OFFER_SKILL,
   TEAM_REPLACE_HURDLE,
   CHIEF_REVIEW_DAYS,
+  STEP_UP_CHANCE,
   TEAM_STAR_SKILL,
   TICKS_PER_DAY,
 } from '../data/config'
 import type { GameState, StaffCandidate, StaffMember, StaffRole, Team } from '../types/game'
-import { takeCourse } from './actions'
+import { stepUp, takeCourse } from './actions'
 import { FIRM_ID, getAccount, setAccount } from './accounts'
 import { dismiss, findCourses, getMissingRole, meetPeople } from './chiefChoices'
 import { decide, type Leanings, type Reason } from './decision'
@@ -39,6 +40,7 @@ import {
   getTeamWorth,
   tell,
 } from './teams'
+import { getLeadSkill, getVeteranProblem, isKeen } from './veterans'
 import { getFirmWorth } from './worth'
 
 /**
@@ -200,11 +202,30 @@ function teach(state: GameState, team: Team, chief: StaffMember, people: readonl
   return sent.ok ? tell(sent.state, team.id, { kind: 'course', name: member.name, other: name, reason: say(picked.reason, chief, team, 'It will help them with the job') }) : next
 }
 
+/** A team that has been alone for a while asks the one whom it trusts most, and good people know better who that is. */
+function findSuccessor(state: GameState, team: Team): GameState {
+  const luck = roll(state)
+  const people = getTeamPeople(state, team).filter((member) => getVeteranProblem(state, member) === null)
+  if (people.length === 0 || luck.value >= STEP_UP_CHANCE) return luck.state
+  const options = people.map((member) => ({
+    choice: member.id,
+    value: (getLeadSkill(member) + (isKeen(member) ? 10 : 0)) / 100,
+    scale: 0.3,
+    isKnown: true,
+  }))
+  const usual = people.reduce((sum, member) => sum + getEffectiveness(member) * MAX_SKILL, 0) / people.length
+  const { rngState, picked } = decide(luck.state.teams.rngState, options, usual)
+  const next = setLuck(luck.state, rngState)
+  const led = picked && stepUp(next, team.id, picked.choice)
+  return led?.ok ? led.state : next
+}
+
 /** One look of the chief at the team: a free seat comes first, then either a person or a course. */
 function review(state: GameState, team: Team): GameState {
   const planned = changeTeam(findOffers(state, team), team.id, (t) => ({ ...t, nextTick: state.tick + CHIEF_REVIEW_DAYS * TICKS_PER_DAY }))
   const chief = getChief(planned, team)
-  if (!chief || !isWorking(chief)) return planned
+  if (!chief) return findSuccessor(planned, team)
+  if (!isWorking(chief)) return planned
   const people = getTeamPeople(planned, team).filter(({ id }) => id !== chief.id)
   if (people.length + 1 < getSeats(team)) return fillSeat(planned, team, chief, people)
   const what = roll(planned)

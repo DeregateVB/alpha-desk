@@ -1,7 +1,7 @@
 import { DEPOT_RANGES, type DepotRange } from '../data/depot'
 import { TICKS_PER_DAY } from '../data/config'
 import type { AccountId, AccountState, AssetId, DepotPoint, DepotRecord, DeskPosition, GameState } from '../types/game'
-import { FIRM_ID, FUND_ID, getAccount } from './accounts'
+import { FIRM_ID, FUND_ID, getAccount, isTeamAccount } from './accounts'
 import { SHARE_ROUNDING } from './positions'
 
 /**
@@ -11,6 +11,7 @@ import { SHARE_ROUNDING } from './positions'
 
 /** Shares of one asset that one person looks after. */
 export interface DepotLot {
+  accountId: AccountId
   assetId: AssetId
   shares: number
   /** Cash paid, costs included. */
@@ -22,7 +23,7 @@ export interface DepotLot {
 
 /** The accounts that have a depot now. A new pot of money of the firm is one more entry. */
 export const getDepotAccounts = (state: Pick<GameState, 'accounts'>): AccountState[] =>
-  [FIRM_ID, FUND_ID].flatMap((id) => getAccount(state, id) ?? [])
+  [FIRM_ID, ...Object.keys(state.accounts).filter(isTeamAccount), FUND_ID].flatMap((id) => getAccount(state, id) ?? [])
 
 /** Goes once through the trades and once through the shares, so it stays fast with many of them. */
 export function getLots(state: Pick<GameState, 'accounts' | 'assets' | 'desk'>, accountId: AccountId): DepotLot[] {
@@ -34,13 +35,13 @@ export function getLots(state: Pick<GameState, 'accounts' | 'assets' | 'desk'>, 
   for (const position of state.desk.positions) {
     if (position.accountId !== accountId) continue
     const { assetId, shares, costBasis: paid } = position
-    lots.push({ assetId, shares, paid, worth: shares * priceOf(assetId), position })
+    lots.push({ accountId, assetId, shares, paid, worth: shares * priceOf(assetId), position })
     const rest = free.get(assetId)
     if (rest) free.set(assetId, { shares: rest.shares - shares, paid: rest.paid - paid })
   }
   for (const [assetId, { shares, paid }] of free) {
     if (shares <= SHARE_ROUNDING) continue
-    lots.push({ assetId, shares, paid: Math.max(0, paid), worth: shares * priceOf(assetId), position: null })
+    lots.push({ accountId, assetId, shares, paid: Math.max(0, paid), worth: shares * priceOf(assetId), position: null })
   }
   return lots
 }

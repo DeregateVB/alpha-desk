@@ -1,9 +1,9 @@
 import { CHIEF_CHARACTER, INSIGHT_FULL_DAYS, INVITE_TRAIT_VALUE, MAX_SKILL, TEAM_LEVEL_WORTH, TEAM_LOG_LENGTH, TEAM_SPEND_SHARE } from '../data/config'
 import { OFFICE_TIERS } from '../data/offices'
 import { ROLES } from '../data/roles'
-import { TEAM_PLACES_BY_ID } from '../data/teams'
+import { MAIN_TEAM_NAME, TEAM_PLACES_BY_ID } from '../data/teams'
 import type { AccountId, GameState, StaffCandidate, StaffMember, StaffSkill, Team, TeamEvent, TeamPlace, TeamsState } from '../types/game'
-import { getAccount } from './accounts'
+import { FIRM_ID, getAccount } from './accounts'
 import { addLeanings, type Leanings } from './decision'
 import { getLeanings } from './minds'
 import { getOfficeTier } from './office'
@@ -30,6 +30,10 @@ export const createTeams = (seed: number): TeamsState => ({
 
 export const findTeam = ({ teams }: Pick<GameState, 'teams'>, accountId: AccountId): Team | undefined =>
   teams.list.find((team) => team.accountId === accountId)
+
+/** What a pot of money is called where teams stand next to each other. */
+export const getAccountName = ({ accounts, teams }: Pick<GameState, 'accounts' | 'teams'>, id: AccountId): string =>
+  id === FIRM_ID && teams.list.length > 0 ? MAIN_TEAM_NAME : (accounts[id]?.name ?? 'An extra team')
 
 export const getTeamPeople = ({ staff }: Pick<GameState, 'staff'>, { accountId }: Pick<Team, 'accountId'>): StaffMember[] =>
   staff.filter((member) => member.accountId === accountId)
@@ -85,7 +89,7 @@ export const getChiefLeanings = (state: Pick<GameState, 'lifeGoals'>, chief: Sta
 // People --------------------------------------------------------------------------------
 
 /** How good somebody is at the whole job now, in points of skill. */
-function getJobSkill({ role, skills }: Pick<StaffCandidate, 'role' | 'skills'>): number {
+export function getJobSkill({ role, skills }: Pick<StaffCandidate, 'role' | 'skills'>): number {
   const weights = Object.entries(ROLES[role].scopeWeights.macro) as [StaffSkill, number][]
   return weights.reduce((sum, [skill, weight]) => sum + weight * (skills[skill] ?? 0), 0)
 }

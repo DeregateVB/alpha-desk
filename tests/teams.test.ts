@@ -52,7 +52,7 @@ describe('opening a team', () => {
   test('needs a large enough office, a desk leader, cash, and a free place', () => {
     const firm = createFirm()
     expect(openTeam({ ...firm, office: { ...firm.office, tierId: 'garage' } }, PLACE.id, 'A', 'chief').ok).toBe(false)
-    expect(openTeam(firm, PLACE.id, 'A', 'main').ok).toBe(false)
+    expect(openTeam(firm, PLACE.id, 'A', 'nobody').ok).toBe(false)
     expect(openTeam(withCash(firm, 10), PLACE.id, 'A', 'chief').ok).toBe(false)
     expect(openTeam(open(withStaff(firm, person('deskLeader', 'other'))), PLACE.id, 'A', 'other').ok).toBe(false)
   })
