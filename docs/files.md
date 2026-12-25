@@ -24,6 +24,7 @@ What each file is for. Search it instead of reading it: `grep -i "scout" docs/fi
 | `src/engine/knowledge.ts` | How well people know the industries they work in, and what that brings |
 | `src/engine/signals.ts` | What there is to know about an asset before trading it |
 | `src/engine/positions.ts` | Which shares a trader looks after, and which are the player's |
+| `src/engine/depot.ts` | The depot: all shares of an account with who holds them, and the curves of how they did |
 | `src/engine/riskOffice.ts` | The risk officer: which trades to close, and what may not be bought again for a while |
 | `src/engine/watching.ts`, `watchingStage.ts`, `watchingView.ts` | Whom the risk officer watches, how they decide it, and derived values |
 | `src/engine/hrTime.ts`, `hrTimeStage.ts`, `hrTimeView.ts` | What an HR manager does with their time: new people or the own team |

@@ -1,7 +1,7 @@
 import { DESK_HORIZON_DAYS, DESK_HURDLE } from '../data/config'
 import { MISTAKES } from '../data/mistakes'
 import { LEANING_WORDS } from '../data/wishes'
-import type { AssetId, DeskPosition, DeskTrade, GameState, Mistake, ThoughtChain, TradeThought } from '../types/game'
+import type { AccountId, AssetId, DeskPosition, DeskTrade, GameState, Mistake, ThoughtChain, TradeThought } from '../types/game'
 import { FIRM_ID } from './accounts'
 import { getThoughts, getTraderStyle, HYPE, RUMOUR } from './desk'
 import { getGoodName } from './goods'
@@ -191,11 +191,11 @@ const NOW: Readonly<Record<string, string>> = {
   Expected: 'Expects',
 }
 
-/** What the traders of the firm think of an asset now, side by side. */
-export const getOpinionViews = (state: GameState, assetId: AssetId): OpinionView[] => {
+/** What the traders of an account think of an asset now, side by side. */
+export const getOpinionViews = (state: GameState, assetId: AssetId, accountId: AccountId = FIRM_ID): OpinionView[] => {
   const def = getMarket(state).byId.get(assetId)
   if (!def) return []
-  return getThoughts(state, FIRM_ID, def).map(({ trader, thought, wants }) => ({
+  return getThoughts(state, accountId, def).map(({ trader, thought, wants }) => ({
     traderId: trader.id,
     name: trader.name,
     style: getTraderStyle(trader).name,

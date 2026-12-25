@@ -30,6 +30,18 @@ Traders and those who help them, the office and the rules of the house.
 - `TRADER_STYLES` puts the skill curves into words for the trader card. Keep them true when a curve changes.
 - The skill curves and `DESK_...` constants were tuned together. `tests/desk.test.ts` checks that more skill makes clearly more money.
 
+## Depot
+
+Peter's rule: one place shows which shares the firm owns and who holds them, like the depot of a broker. The player only looks there.
+
+- `getLots` puts every share with whoever looks after it. The pages of the tab are the same lots, put together in another way by `GROUPINGS` in `views/depot.ts`.
+- **By team** is not built yet. Once there are teams, it is one entry in `GROUPINGS`, one in `pages` of the tab in `TABS`, and one line each in `BACK` and `pages` of `DepotTab.tsx`, which the compiler names. Another pot of money is one entry in `getDepotAccounts`.
+- Other screens keep only one line and lead here. A new number about what the firm owns belongs here.
+- `state.depot` holds the curves and nothing that the game needs, so the fingerprint leaves it out. Ranges are in `src/data/depot.ts`. The endless one drops every second point when it is full, so a save never grows.
+- What was earned comes from the trades and not from `stats.realizedPnl`, which knows nothing of clumsy orders and critical trades. Only sales without a trader use it.
+- To remove it, delete `depot.ts` in `types`, `data`, `engine`, `views` and `save`, the two components, the tab, the reveal, the slice, the stage, the feature, the card, the topic and the test.
+- Not built yet: a curve for each trader or stock, and shares of companies that are not listed (they are under Hidden gems).
+
 ## Focus
 
 - Peter's rule: people choose themselves whether they work on one stock, an industry or the whole market, and better people choose better. The player only says what they would like (`suggestFocus`), which is the leaning `asked`.

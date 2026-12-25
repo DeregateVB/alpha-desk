@@ -5,6 +5,7 @@ import { getTabLabels } from '../engine/worlds'
 import type { TopicId } from '../help'
 import { AutomationTab } from './AutomationTab'
 import { CompaniesTab } from './CompaniesTab'
+import { DepotTab } from './DepotTab'
 import { FactoryTab } from './FactoryTab'
 import { FirmTab } from './FirmTab'
 import { MarketTab } from './MarketTab'
@@ -48,6 +49,7 @@ export interface Navigation {
 /** What each tab of `data/tabs.ts` shows. */
 export const SCREENS: Record<TabId, (snapshot: GameSnapshot, navigation: Navigation) => ReactNode> = {
   overview: (snapshot, navigation) => <Overview snapshot={snapshot} navigation={navigation} />,
+  depot: (snapshot, navigation) => <DepotTab snapshot={snapshot} navigation={navigation} />,
   market: (snapshot, navigation) => <MarketTab snapshot={snapshot} navigation={navigation} />,
   firm: (snapshot, navigation) => <FirmTab snapshot={snapshot} navigation={navigation} />,
   staff: (snapshot, navigation) => <StaffTab snapshot={snapshot} navigation={navigation} />,
