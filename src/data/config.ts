@@ -484,6 +484,13 @@ export const STRAIN_TRUST_LOSS = 0.8
 export const TRUST_SPEED = 1
 /** How fast customers that nobody serves any more find someone else, per year. */
 export const LOST_CUSTOMERS_SPEED = 0.1
+/**
+ * Going public pays for new markets. So among stocks the small ones win more of those
+ * customers than the giants: this much of the size next to a usual stock counts, as an
+ * exponent, within the range.
+ */
+export const LOST_CUSTOMERS_SIZE = 0.5
+export const LOST_CUSTOMERS_RANGE: readonly [number, number] = [0.2, 4]
 /** Average rivals that every company has besides the ones in the game. */
 export const OUTSIDE_RIVALS = 2
 /** How fast a company closes the gap to what it could sell, without a limit. */
@@ -776,17 +783,24 @@ export const FOUNDING_FIXED_COSTS: readonly [number, number] = [0.7, 2]
 export const LARGEST_IDEA = 4_000_000_000
 /** Higher = large ideas are rarer. */
 export const RARE_IDEAS = 2
+/** Where many stocks are gone, more ideas are large, because nobody serves those customers. */
+export const IDEAS_IN_GAP = 1
 /** Average makers of a good that founders always expect, so an empty market is not everything. */
 export const FOUNDING_CROWD = 3
 /** Small companies at the start of a game. The oldest are this many times as large as a new one. */
 export const STARTING_COMPANIES = 120
 export const STARTING_COMPANY_SPREAD = 60
+/** How much more founders like an industry when all of its stocks are gone. */
+export const FOUNDING_GAP_PULL = 30
 /** A company needs this revenue and trust to go public. */
 export const LISTING_MIN_REVENUE = 250_000_000
 export const LISTING_MIN_TRUST = 0.85
-/** How many go public per year when there are enough good ones. It falls to 0 at `LISTING_ROOM`. */
-export const LISTING_RATE = 3
-export const LISTING_ROOM = 240
+/** Investors take a smaller one the more stocks its industry has lost. Higher = much smaller. */
+export const LISTING_GAP_PATIENCE = 3
+/** An industry may have this much more stocks than usual while others lack good companies. */
+export const LISTING_SPARE = 0.25
+/** How often a stock that is gone gets replaced per year. */
+export const LISTING_RATE = timesPerYear('medium', 0.5)
 
 // Taking the player's company public.
 /** Parts of the company that the player can sell. Above half, it would no longer be theirs. */
@@ -849,6 +863,8 @@ export const CONTRACT_SUPPLIER_SHARE = 0.5
 export const MINE_COST_RISE = 0.5
 
 // Joining and leaving the stock market.
+/** Names of former newcomers that old logs can still show. The oldest are forgotten. */
+export const FORMER_STOCKS_KEPT = 150
 /** First price of one share. The number of shares follows from the company's size. */
 export const IPO_SHARE_PRICE = 20
 /** Young stocks swing more than most. */

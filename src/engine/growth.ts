@@ -9,6 +9,8 @@ import {
   LEADER_SKILL_MEAN,
   LEADER_SKILL_SPREAD,
   LEADER_STRENGTH,
+  LOST_CUSTOMERS_RANGE,
+  LOST_CUSTOMERS_SIZE,
   LOST_CUSTOMERS_SPEED,
   MAX_GROWTH,
   MAX_SKILL,
@@ -169,6 +171,17 @@ const USUAL_SALES: ReadonlyMap<string, number> = STOCKS.reduce((sums, { company 
   return sums.set(rivalry, (sums.get(rivalry) ?? 0) + company.revenueAnnual)
 }, new Map<string, number>())
 
+/** What a usual stock sells per year when the game begins. */
+const USUAL_STOCK_SALES =
+  STOCKS.map(({ company }) => company.revenueAnnual).sort((a, b) => a - b)[Math.floor(STOCKS.length / 2)] ?? 1
+
+/** How eagerly a company goes after customers that nobody serves. 1 = like most. */
+function getReach({ revenueAnnual }: CompanyState, isListed: boolean): number {
+  if (!isListed) return 1
+  const [least, most] = LOST_CUSTOMERS_RANGE
+  return Math.min(most, Math.max(least, (USUAL_STOCK_SALES / revenueAnnual) ** LOST_CUSTOMERS_SIZE))
+}
+
 /**
  * Customers do not vanish when a company closes or shrinks. While a rivalry sells less than
  * people want to buy, all who are left win some of them, year after year, as a factor per
@@ -176,22 +189,37 @@ const USUAL_SALES: ReadonlyMap<string, number> = STOCKS.reduce((sums, { company 
  * world with them. A shortage already does it for goods with a market of their own, and a
  * factory has its own way to win customers.
  */
-function getLostCustomers(companies: GameState['companies']): (line: ProductLine) => number {
-  const sums = new Map<string, number>()
-  for (const company of Object.values(companies)) {
+function getLostCustomers({
+  companies,
+  listings,
+}: GameState): (id: CompanyId, company: CompanyState) => (line: ProductLine) => number {
+  const { byId } = getMarket({ listings })
+  const rivalries = new Map<string, { demand: number; reached: number }>()
+  for (const [id, company] of Object.entries(companies)) {
+    const reach = getReach(company, byId.has(id))
     for (const line of company.lines) {
       const rivalry = getRivalry(line.goodId)
-      sums.set(rivalry, (sums.get(rivalry) ?? 0) + getLineDemand(company, line))
+      const { demand, reached } = rivalries.get(rivalry) ?? { demand: 0, reached: 0 }
+      const own = getLineDemand(company, line)
+      rivalries.set(rivalry, { demand: demand + own, reached: reached + reach * own })
     }
   }
-  const mults = new Map<string, number>()
-  for (const [rivalry, sum] of sums) {
-    const missing = (USUAL_SALES.get(rivalry) ?? 0) / sum
+  const speeds = new Map<string, number>()
+  for (const [rivalry, { demand, reached }] of rivalries) {
+    const missing = (USUAL_SALES.get(rivalry) ?? 0) / demand
     if (missing > 1 && missing < Infinity) {
-      mults.set(rivalry, missing ** (LOST_CUSTOMERS_SPEED / DAYS_PER_YEAR))
+      // Who wins them depends on the reach, but not how many are won in all.
+      const share = demand / reached
+      speeds.set(rivalry, (Math.log(missing) * share * LOST_CUSTOMERS_SPEED) / DAYS_PER_YEAR)
     }
   }
-  return ({ goodId }) => (GOODS_BY_ID.get(goodId)?.market ? 1 : (mults.get(getRivalry(goodId)) ?? 1))
+  return (id, company) => {
+    const reach = getReach(company, byId.has(id))
+    return ({ goodId }) =>
+      GOODS_BY_ID.get(goodId)?.market
+        ? 1
+        : Math.exp(reach * (speeds.get(getRivalry(goodId)) ?? 0))
+  }
 }
 
 /** Small teams change faster. 1 from `AGILE_BELOW` on. */
@@ -274,7 +302,7 @@ export function findLeader(rngState: number): { rngState: number; leader: Compan
 export function growCompanies(state: GameState, _dt: number, _mods: GameModifiers): GameState {
   if (state.tick % TICKS_PER_DAY !== 0) return state
   const readLines = getProductDemand(state)
-  const getWon = getLostCustomers(state.companies)
+  const getWon = getLostCustomers(state)
   const companies: Record<CompanyId, CompanyState> = {}
   const replaced: CompanyId[] = []
   const fork = forkRng(state.rngState)
@@ -286,7 +314,7 @@ export function growCompanies(state: GameState, _dt: number, _mods: GameModifier
     const demands = readLines(before, id)
     const demand = demands.reduce((sum, value) => sum + value, 0)
     let company = shiftSales(growCompany(before, demand), demands, GROWTH_SPEED / DAYS_PER_YEAR)
-    if (!company.factory) company = multiplyDemand(company, getWon)
+    if (!company.factory) company = multiplyDemand(company, getWon(id, company))
     if (getControl(state.companies, id) === 'other') {
       const roll = nextUniform(luck.own)
       if (roll.value < getLeaderChangeRate(company) / DAYS_PER_YEAR) {

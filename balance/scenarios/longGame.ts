@@ -1,5 +1,5 @@
 import { staysWithin } from '../checks'
-import { companyCount, largestCompany, priceLevel, saveSize, stockCount, worldSales } from '../measures'
+import { companyCount, emptiestIndustry, largestCompany, priceLevel, saveSize, stockCount, usualStock, worldSales } from '../measures'
 import { createGame } from '../setups'
 import type { Scenario, Variant } from '../types'
 
@@ -17,11 +17,13 @@ export const longGame: Scenario = {
   years: 300,
   games: 8,
   variants: [world],
-  measures: [worldSales, largestCompany, companyCount, stockCount, priceLevel, saveSize],
+  measures: [worldSales, largestCompany, companyCount, stockCount, emptiestIndustry, usualStock, priceLevel, saveSize],
   checks: [
     staysWithin(world, worldSales, 0.8, 1.5, 'The economy neither dries up nor explodes'),
     staysWithin(world, largestCompany, 2e10, 3e11, 'There are still giants to look up to'),
-    staysWithin(world, stockCount, 120, 240, 'There is always something to trade'),
+    staysWithin(world, stockCount, 160, 195, 'Lost stocks get replaced'),
+    staysWithin(world, emptiestIndustry, 0.6, 1, 'No industry dies out'),
+    staysWithin(world, usualStock, 0.4, 2, 'Newcomers grow as large as those before them'),
     staysWithin(world, saveSize, 0, 1_500, 'Saves stay small'),
   ],
 }

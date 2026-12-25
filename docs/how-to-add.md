@@ -6,7 +6,7 @@ One paragraph per kind of thing. Search it instead of reading it: `grep -i "^\*\
 
 **Feature.** Append it to `FEATURES`, then ask for it as described in "Switches". A new registry gets a word in `SwitchKind` and a group in `SWITCH_GROUPS`.
 
-**Stock.** Append one line to `LISTED_STOCKS` in `src/data/stocks.ts`. It needs a sector from `SECTORS` and a `product` from `GOODS`. The logo comes from the sector until `public/sprites/assets/<id>.png` exists. Keep small, wild and calm ones in every sector, and raise `COMPANY_ROOM` and `LISTING_ROOM` with many new ones. Older saves get it on load, with buyers of its own (`bringBuyers`).
+**Stock.** Append one line to `LISTED_STOCKS` in `src/data/stocks.ts`. It needs a sector from `SECTORS` and a `product` from `GOODS`. The logo comes from the sector until `public/sprites/assets/<id>.png` exists. Keep small, wild and calm ones in every sector, and raise `COMPANY_ROOM` with many new ones. Older saves get it on load, with buyers of its own (`bringBuyers`).
 
 **Fund.** Append a line with its `rule` to `FUND_LISTINGS` in `src/data/funds.ts`. For a new kind of rule, extend `FundRule` and `chooseMembers`. A new sector gets its fund by itself. Only a fund that always holds the same stocks goes in `ETFS` in `src/data/assets.ts`, with its sprite and `constituents` with weights that sum to 1 and refer to stocks only, not other ETFs. There, `inverse: true` makes it rise when they fall. `dividendYieldAnnual` is before the expense ratio. Nobody buys a fund whose switch `fund:<id>` is off. Existing saves pick the asset up on load. Never rename or delete a shipped id, because players would lose that holding.
 
