@@ -1471,8 +1471,12 @@ export const CHIEF_REVIEW_DAYS = lasts('medium', 0.5)
 /** Part of all the money of the firm that a new team may have, and the most that one can get. */
 export const TEAM_USUAL_SHARE = 0.1
 export const TEAM_MOST_SHARE = 0.5
-/** Part of the money of the team that a chief spends on one person or course at most. */
+/**
+ * Part of the money of the team that a chief spends on one person at most, and on one course.
+ * With more for courses, a team paid more for them than its people could ever bring.
+ */
 export const TEAM_SPEND_SHARE = 0.05
+export const TEAM_COURSE_SHARE = 0.01
 /** Part of new gains that the chief keeps. */
 export const CHIEF_GAIN_SHARE = 0.1
 /** How many people a chief meets for a seat: beginners, and people who worked elsewhere before. */

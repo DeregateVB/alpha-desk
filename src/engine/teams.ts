@@ -64,9 +64,9 @@ export function getTeamWorth(state: GameState, { accountId }: Pick<Team, 'accoun
 /** What the team earned since it opened, after its own costs. */
 export const getTeamProfit = (state: GameState, team: Team): number => getTeamWorth(state, team) - team.given
 
-/** The most that the chief pays for one person or one course. */
-export const getSpendLimit = (state: GameState, team: Team): number =>
-  Math.min(getAccount(state, team.accountId)?.cash ?? 0, getTeamWorth(state, team) * TEAM_SPEND_SHARE)
+/** The most that the chief pays at once, for one person or with another `share` for something else. */
+export const getSpendLimit = (state: GameState, team: Team, share = TEAM_SPEND_SHARE): number =>
+  Math.min(getAccount(state, team.accountId)?.cash ?? 0, getTeamWorth(state, team) * share)
 
 // Minds ---------------------------------------------------------------------------------
 

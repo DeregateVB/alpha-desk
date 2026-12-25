@@ -13,6 +13,7 @@ import {
   MAX_STAKE_OF_WORTH,
   OFFICE_REFUND_SHARE,
   STAKE_SALE_COST,
+  TEAM_COURSE_SHARE,
   TEAM_SPEND_SHARE,
   TEAM_TAKE_TRUST,
 } from '../data/config'
@@ -156,7 +157,7 @@ export const FIRM = {
     ],
     sums: [
       `The chief looks at the team every ${formatDays(CHIEF_REVIEW_DAYS)} and does one thing: fill a seat, compare somebody with other people, or pay for a course.`,
-      `One person or course may cost ${percent(TEAM_SPEND_SHARE)} of the money of the team at most.`,
+      `One person may cost ${percent(TEAM_SPEND_SHARE)} of the money of the team at most, and one course ${percent(TEAM_COURSE_SHARE)}.`,
       `The team pays its own wages and rent. The chief keeps ${percent(CHIEF_GAIN_SHARE)} of gains above the best result so far.`,
       `Taking somebody away costs ${percent(TEAM_TAKE_TRUST)} of trust.`,
     ],

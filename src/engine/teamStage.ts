@@ -2,6 +2,7 @@ import {
   CHIEF_GAIN_SHARE,
   MAX_SKILL,
   TEAM_BOND,
+  TEAM_COURSE_SHARE,
   TEAM_EXPERIENCED_SKILL,
   TEAM_LEAST_WORTH,
   TEAM_LEVEL_WORTH,
@@ -232,7 +233,7 @@ function reviewPerson(state: GameState, team: Team, chief: StaffMember, member: 
 
 /** Sends somebody on a course. What it really brings follows from how far they can grow. */
 function teach(state: GameState, team: Team, chief: StaffMember, people: readonly StaffMember[]): GameState {
-  const limit = getSpendLimit(state, team)
+  const limit = getSpendLimit(state, team, TEAM_COURSE_SHARE)
   const affordable = onlyOn('course', COURSES).filter(({ cost }) => cost <= limit)
   const options = people.flatMap((member) =>
     affordable.flatMap((course) =>
