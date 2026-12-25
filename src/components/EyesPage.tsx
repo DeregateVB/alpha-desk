@@ -21,7 +21,7 @@ export function EyesPage({ snapshot }: { snapshot: GameSnapshot }) {
   return (
     <div>
       <Explain id="eyes">
-        <Term id="eyes">Pictures from above</Term> show how many customers a company has today, before any report does. You
+        <Term id="eyes">Pictures from above</Term> show how many customers a company has now, before any report does. You
         choose where to look, and your traders decide what it means.
       </Explain>
       <div className="mt-4 grid items-start gap-4 lg:grid-cols-2">

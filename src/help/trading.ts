@@ -244,7 +244,7 @@ export const TRADING = {
     more: [
       'You choose what gets counted and which industry it looks at. Your traders read the pictures by themselves, so it helps only where they work. They keep a closer eye on companies that they have pictures of.',
       'A beginner sees a full car park and buys. A master asks whether the team can keep up, and whether everybody expects it already.',
-      'Nothing about it is luck: the pictures show the real customers of the company today. What becomes of them can still change.',
+      'Nothing about it is luck: the pictures show the customers that a company really has now. What becomes of them can still change.',
       'The story of a trade says when pictures spoke for it, and the page adds up whether they were worth their money.',
     ],
     sums: [

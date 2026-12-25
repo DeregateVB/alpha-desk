@@ -47,7 +47,7 @@ export const EYE_LEVELS: readonly [EyeLevel, ...EyeLevel[]] = [
   },
   {
     name: 'Time on a satellite',
-    description: 'A few hours each day it looks where you want.',
+    description: 'Now and then it turns and looks where you want.',
     cost: goalPrice('small', 'long'),
     fields: 2,
     reports: 2,
