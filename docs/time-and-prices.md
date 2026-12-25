@@ -36,7 +36,8 @@ Peter's rule: big prices are nice numbers from one calculation, so that all of t
 - The `company-pace` scenario plays the company from the garage for four hours. Measured on 2026-12-24, one game each: first hall after about an hour, ten lines after two, public after nearly three and 50 lines after more than three. Before, it was public after an hour and a half.
 - The `firm-start` scenario compares what a firm starts with. Measured in two runs with a first office for $25,000, over an hour: $10,000 got there in 17 of 18 games, after about 45 minutes, $5,000 in 9 and $20,000 in 11. That was before the firm got slower (see "Pace of the trading firm"). What the firm is worth after an hour differs too much between games to tell the three apart.
 - Older saves keep their money. Only prices change for them.
-- Not built yet: stages after `giant`, and a look at what players really earn per stage.
+- After `giant` the stages may jump: `colossal` is a hundred times more. The next one goes behind it.
+- Not built yet: a look at what players really earn per stage.
 
 ## Pace of the trading firm
 

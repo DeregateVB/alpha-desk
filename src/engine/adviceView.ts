@@ -5,6 +5,7 @@ import { ADVICE_REASONS, DIGGING_REASONS } from './adviceStage'
 import { getDeskTraders } from './backing'
 import type { AttentionView } from './backingView'
 import { getResearchStrength } from './desk'
+import { getRoomTips } from './rooms'
 import { getSeatResearch } from './seating'
 import { covers, isWorking } from './staffMember'
 import { canDo } from './staffTasks'
@@ -16,7 +17,7 @@ import { getWatchlist } from './watchlist'
 /** Share of the gap to top skill that they close for a trader, on average over all that the trader follows. */
 export function getHelpShare(state: GameState, analyst: StaffMember, trader: StaffMember): number {
   const assets = getWatchlist(state, trader)
-  const factor = getSeatResearch(state, analyst.id, trader.id) * getAdviceFactor(state, analyst, trader.id)
+  const factor = getSeatResearch(state, analyst.id, trader.id) * getRoomTips(state, analyst.id, trader.id) * getAdviceFactor(state, analyst, trader.id)
   const sum = assets
     .filter((def) => covers(analyst.assignment, def))
     .reduce((total, def) => total + Math.min(ADVICE_LIMIT, RESEARCH_MAX_BOOST * getResearchStrength(state, analyst, def.sector) * factor), 0)

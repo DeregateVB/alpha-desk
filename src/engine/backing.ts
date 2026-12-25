@@ -3,7 +3,7 @@ import { LEADER_ATTENTION } from '../data/skillCurves'
 import type { AccountId, Backing, BackingState, GameState, StaffMember } from '../types/game'
 import { getAccount } from './accounts'
 import { readCurve } from './curve'
-import { getHandledMoney } from './handledMoney'
+import { getHandledMoney, getMostMoney } from './handledMoney'
 import { getModifiers } from './modifiers'
 import { getPersonModifiers } from './person'
 import { getPositions } from './positions'
@@ -117,7 +117,7 @@ export function splitMoney(
     const share = Math.min(0.999, weigh(trader.mandate.budgetShare, weight))
     return {
       perCash: share / (1 - share),
-      most: trader.mandate.stretch ? Infinity : getHandledMoney(trader) * book * bookMult,
+      most: getMostMoney(trader, getHandledMoney(trader) * book * bookMult),
     }
   })
   const take = (cash: number) => wants.map(({ perCash, most }) => Math.min(most, perCash * cash))

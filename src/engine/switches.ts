@@ -26,6 +26,7 @@ export type SwitchKind =
   | 'client'
   | 'course'
   | 'equipment'
+  | 'room'
   | 'industry'
   | 'siteUpgrade'
   | 'mine'

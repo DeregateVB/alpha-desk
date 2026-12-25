@@ -32,6 +32,8 @@ What each file is for. Search it instead of reading it: `grep -i "scout" docs/fi
 | `src/engine/seating.ts`, `seatingStage.ts` | Who sits together and what it brings, and how the office manager decides it |
 | `src/engine/staffTasks.ts` | Which type of employee does what |
 | `src/engine/staffMember.ts` | Facts about one person, shared by stages, actions and UI |
+| `src/engine/rooms.ts`, `roomStage.ts` | Rooms of large buildings: what is beside what, what a place does, and how people pick a desk. The rooms are in `src/data/rooms.ts` |
+| `src/components/numberStyle.ts` | How large numbers are written, which the player picks in the menu |
 | `src/engine/office.ts` | Facts about the office and gear: seats, slots, levels, resale |
 | `src/engine/accounts.ts` | Separate pots of money |
 | `src/engine/reserve.ts` | Cash that traders and rules leave alone |

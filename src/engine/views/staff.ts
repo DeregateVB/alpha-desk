@@ -11,6 +11,7 @@ import type { AttentionView, SettingView } from '../backingView'
 import { getAdviceView } from '../adviceView'
 import { getClientTimeView } from '../clientTimeView'
 import { getDealTimeView } from '../dealView'
+import { getDeskRoomView } from './rooms'
 import { getOfficeTimeView, getSupportedByView, type SupportedByView } from '../officeTimeView'
 import { getCaredByView, getHrTimeView, type CaredByView } from '../hrTimeView'
 import { getWatchingView } from '../watchingView'
@@ -117,6 +118,7 @@ export interface StaffView {
   cared: CaredByView | null
   /** What the office manager does for them. */
   supported: SupportedByView | null
+  room: ReturnType<typeof getDeskRoomView>
   /** Whom they helped, and who helped them. */
   teamwork: TeamworkView[]
   /** Lifetime result of closed trades after trading costs. */
@@ -359,6 +361,7 @@ function getStaffView(state: GameState, member: StaffMember): StaffView {
     setting: getSettingView(member),
     helps: getLeaderView(state, member) ?? getAdviceView(state, member) ?? getWatchingView(state, member) ?? getHrTimeView(state, member) ?? getOfficeTimeView(state, member) ?? getClientTimeView(state, member) ?? getDealTimeView(state, member),
     supported: getSupportedByView(state, member),
+    room: getDeskRoomView(state, member),
     cared: getCaredByView(state, member),
     teamwork: getTeamwork(state, member.id),
     netAlpha,

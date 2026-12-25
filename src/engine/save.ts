@@ -19,6 +19,7 @@ import {
 import { bringBuyers, hydrateAssets, hydrateGoods, hydrateListings, hydrateMacro, hydrateMergers, hydrateReports, hydrateTrade } from './save/market'
 import { MIGRATIONS } from './save/migrations'
 import { hydrateAutomation, hydrateOffice } from './save/office'
+import { hydrateRooms } from './save/rooms'
 import { hydrateSkillPlans } from './save/people'
 import type { RawRecord } from './save/raw'
 import { complete, isRecord, toNumber, toRecord } from './save/raw'
@@ -84,6 +85,7 @@ function hydrate(save: RawRecord): GameState {
     trade: hydrateTrade(save.trade, companies),
     risk: hydrateRisk(save.risk, accounts, staff, market),
     office: hydrateOffice(save.office, defaults.office),
+    rooms: hydrateRooms(save.rooms, tick, defaults.rooms, staff),
     macro: hydrateMacro(save.macro, tick),
     events: hydrateEvents(save.events, tick, market),
     eventChoices: hydrateEventChoices(save.eventChoices),

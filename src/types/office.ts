@@ -1,3 +1,4 @@
+import type { FloorPlan } from './rooms'
 import type { GameModifiers } from './state'
 
 /** The office, its gear, its seats and how clean it is. */
@@ -14,6 +15,8 @@ export interface OfficeTier {
   staffSlots: number
   equipmentSlots: number
   modifiers?: Partial<GameModifiers>
+  /** Only a large building has rooms that the player can plan. */
+  plan?: FloorPlan
 }
 
 export interface EquipmentLevel {

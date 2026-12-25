@@ -18,6 +18,7 @@ import { Fact } from './Fact'
 import { formatBonus, formatMinuteRate, formatMoney, formatPercent, PER } from './format'
 import { hint } from './hints'
 import { Meter } from './Meter'
+import { RoomsPage } from './RoomsPage'
 import { SaveFor } from './SaveFor'
 import type { Navigation } from './screens'
 import { Section } from './Section'
@@ -53,6 +54,7 @@ export function OfficeTab({ snapshot, navigation }: OfficeTabProps) {
             <Offices tiers={view.tiers} />
           </div>
         ),
+        rooms: () => <RoomsPage snapshot={snapshot} />,
         gear: () => <Gear view={view} />,
         seats: () => (
           <Section title="Who sits together" help="seating">
@@ -191,7 +193,7 @@ function CurrentOffice({ view }: { view: OfficeTabView }) {
         {upgrade && next ? (
           <Upgrade next={next} upgrade={upgrade} />
         ) : (
-          <p className="text-xs text-muted">This is the best office in town.</p>
+          <p className="text-xs text-muted">There is no larger building on this planet. For now.</p>
         )}
       </div>
     </div>
@@ -236,6 +238,11 @@ function Upgrade({ next, upgrade }: { next: OfficeTierView; upgrade: OfficeUpgra
         <Fact label="Gear slots">{next.equipmentSlots}</Fact>
         <Fact label={`Rent ${PER}`}>{formatMinuteRate(next.rentPerMinute)}</Fact>
       </dl>
+      {next.plan && (
+        <p className="text-xs">
+          You plan its <Term id="rooms">rooms</Term>: {next.plan.rooms.length} places for trading floors, quiet offices, a lounge and more.
+        </p>
+      )}
       <BonusList bonuses={next.bonuses} />
       <p className="text-xs text-muted tabular-nums">
         After the move, running costs are {formatMinuteRate(upgrade.upkeepPerMinute)} {PER}. Dividends

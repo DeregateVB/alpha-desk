@@ -275,6 +275,30 @@ export const SPRITES: readonly SpriteDefinition[] = [
     },
     pixelated: true,
   },
+  {
+    id: 'office-finance-tower',
+    category: 'offices',
+    alt: 'Tall tower with a lit top',
+    states: { idle: { src: 'sprites/offices/finance-tower.png' } },
+    fallback: {
+      text: 'FT',
+      iconPath: 'M8 21V6l4-4 4 4v15M4 21h16M10 9h1M13 9h1M10 13h1M13 13h1M10 17h1M13 17h1',
+      color: '#b8a5ff',
+    },
+    pixelated: true,
+  },
+  {
+    id: 'office-global-headquarters',
+    category: 'offices',
+    alt: 'Ring of buildings around a globe',
+    states: { idle: { src: 'sprites/offices/global-headquarters.png' } },
+    fallback: {
+      text: 'HQ',
+      iconPath: 'M2 21V11h4v10M18 21V11h4v10M9 21V5h6v16M1 21h22M12 5V2M4 14v1M20 14v1M12 9v1M12 13v1M12 17v1',
+      color: '#b8a5ff',
+    },
+    pixelated: true,
+  },
 
   // Equipment
   {
