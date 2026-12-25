@@ -26,7 +26,7 @@ const HELP = `Usage: npm run balance -- [scenario ...] [options]
                 Much cheaper than testing them one after the other.
   --at <hours>  With --together: starts from the trading firm after 5, 15, 50, 100 or 200 hours.
   --health      Plays those firms with three kinds of players and prints only what is strange.
-  --minutes <n> Minutes of play per game of --health. 10 if it is missing.
+  --minutes <n> Minutes of play per game of --health. 5 if it is missing.
   --stations    Makes those firms again, after a change of how fast a firm grows. Takes a quarter of an
                 hour, so run it in the background. Name some, such as firm-050h-1, to make only those.
   --against <commit>
@@ -107,7 +107,7 @@ async function main() {
     return pool.close()
   }
   if (values.health) {
-    const jobs = planHealth(readNumber('minutes', values.minutes) ?? 10, off).map((health) => ({ health }))
+    const jobs = planHealth(readNumber('minutes', values.minutes) ?? 5, off).map((health) => ({ health }))
     console.log(formatHealth(await pool.run(jobs)))
     return pool.close()
   }

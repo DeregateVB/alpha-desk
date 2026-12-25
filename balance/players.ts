@@ -62,6 +62,7 @@ import { getJobSeekers } from '../src/engine/recruits'
 import { getStakeOptions } from '../src/engine/scouting'
 import { getEffectiveness, isWorking } from '../src/engine/staffMember'
 import { getTakeoverOffers } from '../src/engine/subsidiaries'
+import { getStakesWorth } from '../src/engine/stakes'
 import { getWorth } from './measures'
 import type { Player } from './types'
 
@@ -538,6 +539,24 @@ const buyFinds: Player = (state) =>
 
 /** Follows every tip of the analysts with spare cash, and sells a stake after this many years. */
 export const investInFinds = (years: number): Player => withHabits(sellOldStakes(years), buyFinds)
+
+/** Puts at most this share of the firm into one find, and into all of them together four times as much. */
+export const investSome =
+  (share: number, years: number): Player =>
+  (state) =>
+    state.scouting.finds.reduce((next, find) => {
+      const worth = getWorth(next)
+      const best = getStakeOptions(next, find).findLast(({ amount }) => amount <= worth * share)
+      return best && getStakesWorth(next, FIRM_ID) < worth * share * 3 ? attempt(next, investInFind(next, find.id, best.amount)) : next
+    }, sellOldStakes(years)(state))
+
+/** Sells a stake or a share that the player owns before the firm cannot pay its people. */
+export const payDebts: Player = (state) => {
+  if (state.accounts.firm.upkeep.unpaid <= 0) return state
+  const [stake] = state.stakes.filter(({ accountId }) => accountId === FIRM_ID)
+  if (stake) return attempt(state, sellStake(state, stake.companyId))
+  return Object.keys(state.accounts.firm.holdings).reduce((next, id) => attempt(next, sellAsset(next, id, 'max')), state)
+}
 
 /** Like `investInFinds`, with everything else in one asset. */
 export const followTips =

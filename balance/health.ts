@@ -12,7 +12,7 @@ import { findBrokenNumbers } from './brokenNumbers'
 import { dollars } from './format'
 import { getWorth } from './measures'
 import { mean } from './statistics'
-import { loadStation, STATION_IDS } from './stations'
+import { FIRMS_PER_STATION, getStationId, loadStation, STATION_HOURS } from './stations'
 import { TEST_PLAYERS, getTestPlayer } from './testPlayers'
 
 /**
@@ -31,9 +31,9 @@ export interface HealthCheck {
 
 const MOST_IN_ONE_STOCK = 0.6
 const FEWEST_STOCKS_LEFT = 0.6
-const LONGEST_QUIET_MINUTES = 8
-/** Of the money at the start, for ten minutes. */
-const MOST_GROWTH = 2
+const LONGEST_QUIET_MINUTES = 4
+/** Of the money at the start, for five minutes. */
+const MOST_GROWTH = 1
 const DEEPEST_FALL = 0.5
 const DAYS_PER_MINUTE = 60
 
@@ -186,7 +186,7 @@ export const HEALTH_CHECKS: readonly HealthCheck[] = [
       return {
         read: (state, minutes) => {
           const now = getWorth(state)
-          const growth = (now / before - 1) * (10 / minutes)
+          const growth = (now / before - 1) * (5 / minutes)
           if (before <= 0) return null
           return growth > MOST_GROWTH || now < before * (1 - DEEPEST_FALL) ? `the firm goes from ${dollars(before)} to ${dollars(now)}` : null
         },
@@ -215,8 +215,10 @@ export interface HealthResult {
   findings: string[]
 }
 
+/** The firms of one time take turns, so that all are played without playing each one with everybody. */
 export const planHealth = (minutes: number, off?: readonly string[]): HealthJob[] =>
-  STATION_IDS.flatMap((stationId) => TEST_PLAYERS.map(({ id }) => ({ stationId, playerId: id, minutes, off })))
+  [...STATION_HOURS].reverse().flatMap((hours) =>
+    TEST_PLAYERS.map(({ id }, i) => ({ stationId: getStationId(hours, (i % FIRMS_PER_STATION) + 1), playerId: id, minutes, off })))
 
 export function checkHealth(job: HealthJob, checks = HEALTH_CHECKS): HealthResult {
   setSwitchedOff([...SWITCHED_OFF, ...(job.off ?? [])])

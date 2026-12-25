@@ -18,8 +18,8 @@ const groups = STATION_HOURS.map((hours) => {
 export const firstHours: Scenario = {
   id: 'first-200-hours',
   question: 'Does it matter how somebody plays the trading firm, and is there something new, all through the first 200 hours?',
-  setup: 'Firms from `balance/stations/`, played on for 10 minutes by three kinds of players.',
-  years: 2.4,
+  setup: 'Firms from `balance/stations/`, played on for 5 minutes by three kinds of players.',
+  years: 1.2,
   games: 8,
   variants: groups.flatMap(({ careless, relaxed, minMaxer }) => [careless, relaxed, minMaxer].flatMap((variant) => variant ?? [])),
   measures: [returnPerYear, worstFall, daysInDebt, teamSize, newsPerMinute, quietMinutes],
@@ -27,7 +27,7 @@ export const firstHours: Scenario = {
     careless && minMaxer
       ? [
           beats(minMaxer, careless, returnPerYear, 0, `After ${hours} hours the min-maxer earns more than the careless one`),
-          staysWithin(minMaxer, quietMinutes, 0, 5, `After ${hours} hours something new comes up in time`),
+          staysWithin(minMaxer, quietMinutes, 0, 3, `After ${hours} hours something new comes up in time`),
         ]
       : [],
   ),
