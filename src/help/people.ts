@@ -34,9 +34,9 @@ import {
   MIN_MORALE_OUTPUT,
   PEOPLE_PER_CLEANER,
   RESEARCH_MAX_BOOST,
-  RISK_CHECKED_SHARE,
   RISK_REVIEW_DAYS,
   RISK_STOP_DAYS,
+  RISK_STRICT_BAR,
   SCOUT_INTERVAL_DAYS,
   SCOUT_SAMPLE,
   SEAT_CLOSE_DAYS,
@@ -45,6 +45,9 @@ import {
   SEAT_XP,
   SELF_CLEANING_TEAM,
   STAFF_XP_PER_SECOND,
+  WATCH_HALF,
+  WATCH_REVIEW_DAYS,
+  WATCH_XP,
   EARLY_POINT_LEVELS,
   LATE_POINT_INTERVAL,
   PROOF_SAME_DAYS,
@@ -57,7 +60,7 @@ import { POTENTIAL_RANKS } from '../data/potentialRanks'
 import { RARITIES } from '../data/rarities'
 import { ROLES } from '../data/roles'
 import { TRADER_ARCHETYPES } from '../data/traders'
-import { ADVICE_ATTENTION, JUDGMENT_ERROR, LEADER_ATTENTION, NOTICE_CHANCE, POTENTIAL_ERROR, RISK_LIMIT, TALENT_SPEED, TEMPTATION } from '../data/skillCurves'
+import { ADVICE_ATTENTION, JUDGMENT_ERROR, LEADER_ATTENTION, NOTICE_CHANCE, POTENTIAL_ERROR, RISK_LIMIT, TALENT_SPEED, TEMPTATION, WATCH_ATTENTION } from '../data/skillCurves'
 import { LINE_LEVELS } from '../data/skillLines'
 import { SKILL_LABELS, SKILL_NOTES } from '../data/staff'
 import { SKILL_RANKS } from '../data/skillRanks'
@@ -236,16 +239,31 @@ export const PEOPLE = {
     needs: 'role:riskOfficer',
     short: 'The only one who can stop your traders. Refuses orders that look like a loss, and closes dangerous trades. One is enough.',
     sums: [
-      `Looks at ${percent(RISK_CHECKED_SHARE)} of all orders before they go out, and refuses what looks like a loss after costs. A weak officer also refuses good ones.`,
+      'Looks at some orders before they go out, and refuses what looks like a loss after costs. A weak officer also refuses good ones.',
       `Limits how much of the money goes into one stock: ${atSkills(RISK_LIMIT)}.`,
       `Looks at all open trades every ${formatDays(RISK_REVIEW_DAYS)} and may close one. Nobody may buy it back for ${formatDays(RISK_STOP_DAYS)}.`,
       'Large trades and wild stocks count as more dangerous. A weak officer panics after a fall.',
-      'Helps weak traders most, who trade far too often. Strong ones lose a little. Pays off with a large team.',
+      'Helps weak traders most, who trade far too often. Strong ones lose a little if somebody checks them.',
       ...getSpecials('riskOfficer'),
     ],
     list: getSkills('riskOfficer'),
     tab: 'staff',
-    related: ['desk'],
+    related: ['watching', 'desk'],
+  },
+  watching: {
+    title: 'Whom the risk officer watches',
+    needs: 'feature:riskAttention',
+    short: 'Nobody can check everyone. The risk officer picks the traders who need a second look, and trusts the others.',
+    sums: [
+      `Has ${WATCH_ATTENTION[0]?.[1]} parts of attention at level 1, and up to ${WATCH_ATTENTION.at(-1)?.[1]} with experience.`,
+      `One part checks ${percent(1 / (1 + WATCH_HALF))} of a trader's orders, two parts ${percent(2 / (2 + WATCH_HALF))}, and four ${percent(4 / (4 + WATCH_HALF))}.`,
+      `Whoever is checked learns from it, up to ${percent(WATCH_XP)} faster.`,
+      `They think again about one part every ${formatDays(WATCH_REVIEW_DAYS)}. Whoever trades with a lot of money and little skill comes first.`,
+      `A strict officer refuses an order unless it seems to bring at least ${percent(RISK_STRICT_BAR)}. A loose one lets a small loss pass.`,
+    ],
+    more: ['With a team of great traders they may watch nobody at all, unless you ask them to be strict.'],
+    tab: 'staff',
+    related: ['riskOfficer', 'desk'],
   },
   officeManager: {
     title: 'Office manager',

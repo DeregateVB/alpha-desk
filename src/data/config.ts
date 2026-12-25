@@ -319,6 +319,23 @@ export const RISK_NORMAL_SHARE = 0.1
 export const RISK_STOP_DAYS = lasts('medium', 0.5)
 /** Days between two looks at the open trades. Closing trades all the time costs more than it saves. */
 export const RISK_REVIEW_DAYS = lasts('short')
+// Whom the risk officer watches. See `watching.ts`.
+/** How long until they think again about whom they watch. */
+export const WATCH_REVIEW_DAYS = lasts('short', 0.6)
+/** Parts of the attention with which half of somebody's orders are checked. */
+export const WATCH_HALF = 1
+/** Skill, as a share, from which on a second look costs more good trades than it stops bad ones. */
+export const WATCH_TRUST = 0.6
+/** How far being strict or loose moves that skill. A strict officer trusts hardly anyone. */
+export const WATCH_STRICT = 0.4
+/** How much faster a trader learns with all the attention of a perfect officer. */
+export const WATCH_XP = 0.15
+/** A strict officer refuses what seems to bring less than this share of the order. A loose one lets the same loss pass. */
+export const RISK_STRICT_BAR = 0.01
+/** How long nobody may buy what was refused with a red stamp. */
+export const RISK_STAMP_DAYS = lasts('short')
+/** How many trades a fire axe closes at once. */
+export const RISK_AXE_TRADES = 3
 /** A trade has to be worse than idle money by this return before it is closed. */
 export const RISK_STOP_BAR = 0.05
 /** How far off an officer can be, compared with a trader's 0.6. They only look for danger. */

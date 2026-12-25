@@ -26,18 +26,18 @@ Staff, levels, who can be hired and what people want.
 
 ## Settings of a job
 
-One slider per job between two ways to work, such as backing the stars or sharing evenly. The desk leader and the analyst have one.
+One slider per job between two ways to work, such as backing the stars or sharing evenly. The desk leader, the analyst and the risk officer have one.
 
 - A setting is one entry in `JOB_SETTINGS` (`src/data/jobSettings.ts`): the role, a name, and for each end a name, a sentence and `leanings`. The view, the slider (`JobSetting`), the action `setJobSetting` and the save serve all jobs.
 - The value runs from -1 to 1 and is kept in `mandate.setting`. Missing means 0. So a job that gets a setting later works as before until the player moves it.
 - `getNature` adds it to what the person is drawn to by perks. So no stage asks for a setting by name, and perks, items and steps work together with every setting.
 - To remove it, delete the data file, the action, `mandate.setting`, `JobSetting` and `getSettingView`.
-- Not built yet: `modifiers` on an end, for a job where it is about numbers and not about a choice (a strict or loose risk officer). `getPersonModifiers` keeps its results by the list of perks, so the value then has to become part of that key.
+- Not built yet: `modifiers` on an end, for a job where it is about numbers and not about a choice (the risk officer did without it: `strict` is a leaning that the stage also reads as a number). `getPersonModifiers` keeps its results by the list of perks, so the value then has to become part of that key.
 - A way to trade, such as Sniper or Surfer, is a type in `TRADER_ARCHETYPES` with its `nature`. It needs no setting.
 
 ## Whom to help
 
-`chooseWhom` in `helping.ts` is for every job that helps others. The job says what help is worth with each person, how good they are and how much they get already. The leaning `stars` pulls toward the best and those who get a lot, and below 0 toward everyone else. The desk leader and the analyst use it, both through `reviewParts`, which thinks again about one part at a time. Work that is no person, such as digging, is one more candidate with its own `leans`.
+`chooseWhom` in `helping.ts` is for every job that helps others. The job says what help is worth with each person, how good they are and how much they get already. The leaning `stars` pulls toward the best and those who get a lot, and below 0 toward everyone else. The desk leader, the analyst and the risk officer use it, all through `reviewParts`, which thinks again about one part at a time. Work that is no person, such as digging, is one more candidate with its own `leans`.
 
 ## Levels
 

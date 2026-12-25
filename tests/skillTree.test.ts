@@ -84,8 +84,10 @@ const ONLY_FOR: Readonly<Partial<Record<keyof PersonModifiers, readonly string[]
   cleaningMult: ['officeManager'],
   insightMult: ['hrManager', 'hiring'],
   backingMult: ['deskLeader'],
-  coachingMult: ['deskLeader', 'analyst'],
-  reviewMult: ['deskLeader', 'analyst'],
+  coachingMult: ['deskLeader', 'analyst', 'riskOfficer'],
+  reviewMult: ['deskLeader', 'analyst', 'riskOfficer'],
+  watchMult: ['riskOfficer'],
+  crisisMult: ['riskOfficer'],
   bondMult: ['analyst'],
   digMult: ['analyst'],
 }

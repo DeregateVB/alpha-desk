@@ -20,6 +20,10 @@ export interface PersonModifiers {
   researchMult: number
   /** How much a risk officer worries about large and wild positions. */
   cautionMult: number
+  /** How many of the orders a risk officer checks, with the same attention. */
+  watchMult: number
+  /** How much better a risk officer is while the market falls. */
+  crisisMult: number
   /** How long nobody may buy again what a risk officer closed. */
   stopDaysMult: number
   /** What each cleaner gets done under an office manager. */
@@ -40,9 +44,9 @@ export interface PersonModifiers {
   insightMult: number
   /** How much money a desk leader moves with their attention. */
   backingMult: number
-  /** How much traders learn from the attention of a desk leader or an analyst. */
+  /** How much traders learn from the attention of a desk leader, an analyst or a risk officer. */
   coachingMult: number
-  /** How often a desk leader or an analyst thinks again about whom they help. */
+  /** How often a desk leader, an analyst or a risk officer thinks again about whom they help. */
   reviewMult: number
   /** What it brings that an analyst and a trader know each other. */
   bondMult: number
@@ -73,7 +77,7 @@ export interface Perk {
   leanings?: Leanings
 }
 
-export type AbilityId = 'secondOrder' | 'onTheWire' | 'helpingHands' | 'overreaches'
+export type AbilityId = 'secondOrder' | 'onTheWire' | 'helpingHands' | 'overreaches' | 'redStamp' | 'fireAxe'
 
 /** From the usual to the rarest. `src/data/rarities.ts` says what each means. */
 export type Rarity = 'common' | 'uncommon' | 'rare' | 'epic' | 'legendary' | 'mythical'
