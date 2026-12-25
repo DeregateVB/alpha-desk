@@ -105,6 +105,7 @@ export function hydrateAutomation(
       id: rule.id,
       accountId: toAccountId(rule.accountId, accounts),
       enabled: rule.enabled === true,
+      ...(rule.isFixed === true && { isFixed: true as const }),
       priority: toNumber(rule.priority, Infinity),
       lastTriggeredTick: toPastTick(rule.lastTriggeredTick),
       // Can lie ahead of now, when the rule acted on a forecast.

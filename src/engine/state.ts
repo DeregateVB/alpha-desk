@@ -26,6 +26,7 @@ import { createKnowledge } from './knowledge'
 import { createInsight } from './insight'
 import { createScouting } from './scouting'
 import { createDeals } from './deals'
+import { createEngineering } from './engineering'
 import { createMoments } from './moments'
 import { createTips } from './tips'
 
@@ -70,6 +71,7 @@ export function createInitialState(seed: number = Date.now()): GameState {
     firmPath: createFirmPath(),
     clients: createClients(seed),
     deals: createDeals(seed),
+    engineering: createEngineering(seed),
     startup: null,
     hiddenRoads: [],
     focus: createFocus(seed),

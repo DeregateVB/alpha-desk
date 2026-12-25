@@ -282,7 +282,7 @@ function choose(
   const amount = getOrderAmount(state, picked.choice.order)
   const { assetId, action } = getSubject(picked.choice)
   const { fee, slippage } = getRoundTripCosts(amount, view.mods)
-  const check = checkOrder(next, account.id, plan.value - getSlip(trader, amount), amount, {
+  const check = checkOrder(next, account.id, plan.value - getSlip(trader, amount, view.mods), amount, {
     assetId,
     side: action === 'buy' ? -1 : 1,
     // A sale only comes later, so nothing is saved by not doing it now.

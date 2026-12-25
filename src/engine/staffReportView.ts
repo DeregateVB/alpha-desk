@@ -12,6 +12,8 @@ import { getBacking, getCoachingOf, getDeskLeader, getDeskTraders } from './back
 import { findJobOf } from './clients'
 import { getClientManager, getClientSize, getDeal } from './clientTime'
 import { getDealmaker } from './deals'
+import { getEngineer } from './engineering'
+import { getEngineerFacts } from './engineerView'
 import { getTraderBudget } from './desk'
 import { getCleaningCosts, getCleaningGain, getOfficeManager } from './housekeeping'
 import { getHrManager } from './insight'
@@ -67,6 +69,7 @@ const HIT_LABELS = [
   { task: 'backTraders', label: 'Trades where their split paid off', result: 'Result of the split' },
   { task: 'limitRisk', label: 'Trades they stopped that would have lost money', result: 'Result of stopping trades' },
   { task: 'makeDeals', label: 'Deals that made money', result: 'Closed and open deals' },
+  { task: 'tuneRules', label: 'Orders they held back that would have lost money', result: 'Cheaper trades and orders held back' },
   { task: 'findClients', label: 'Clients who paid', result: 'Pay of clients, less the wages of your traders meanwhile' },
 ] as const
 
@@ -88,7 +91,7 @@ function judgeMoney(state: GameState, member: StaffMember, report: WorkReport): 
   const { recent } = report
   const { brought, paid, days } = recent
   if (findJobOf(state, member.id)) return say('Works for a client', 'muted', 'What the client pays is on the Clients page.')
-  if (days < REPORT_MIN_DAYS || report.right + report.wrong < MIN_REPORT_CALLS) {
+  if (days < REPORT_MIN_DAYS || (report.right + report.wrong < MIN_REPORT_CALLS && !canDo(member, 'runMachines'))) {
     return say('Too early to say', 'muted', 'A few results more, and it will show.')
   }
   const isFund = member.accountId === FUND_ID
@@ -169,6 +172,7 @@ function getMoneyReport(state: GameState, member: StaffMember, report: WorkRepor
     facts: [
       ...(canDo(member, 'limitRisk') ? getRiskFacts(state, member) : []),
       ...(canDo(member, 'makeDeals') ? getDealFacts(state) : []),
+      ...(canDo(member, 'runMachines') ? getEngineerFacts(state) : []),
       ...(canDo(member, 'findClients') ? getClientFacts(state, member) : []),
       ...(canDo(member, 'coachTraders') ? getLeaderFacts(state, member) : []),
     ],
@@ -233,6 +237,7 @@ const POSTS = [
   { task: 'backTraders', find: getDeskLeader },
   { task: 'runOffice', find: getOfficeManager },
   { task: 'makeDeals', find: getDealmaker },
+  { task: 'runMachines', find: getEngineer },
   { task: 'findClients', find: getClientManager },
   { task: 'meetPeople', find: getHrManager },
 ] as const

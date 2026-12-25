@@ -62,6 +62,13 @@ export const STAFF_TYPES: Readonly<Record<string, StaffType> & Record<StaffRole,
     worse: 'Small teams, where there is nobody to choose from.',
     tasks: ['backTraders', 'coachTraders'],
   },
+  systemsEngineer: {
+    name: 'Systems engineer',
+    place: 'office',
+    better: 'Firms with many trades, clumsy traders or many rules of the house.',
+    worse: 'Small firms with a few strong traders and no rules.',
+    tasks: ['runMachines', 'tuneRules'],
+  },
   dealmaker: {
     name: 'Dealmaker',
     place: 'office',
@@ -216,6 +223,18 @@ export const STAFF_TASKS: Readonly<Record<StaffTaskId, StaffTask>> = {
     name: 'Coach traders',
     description: 'Whoever gets their attention learns faster.',
     feeds: 'levels',
+    isSpecial: true,
+  },
+  runMachines: {
+    name: 'Run the machines',
+    description: 'Machines place the orders of everyone, so each trade costs less.',
+    feeds: 'costs of every trade',
+    isSpecial: true,
+  },
+  tuneRules: {
+    name: 'Look after your rules',
+    description: 'Holds back orders of your rules that look like a mistake, and tries out other numbers.',
+    feeds: 'rules of the house',
     isSpecial: true,
   },
   makeDeals: {

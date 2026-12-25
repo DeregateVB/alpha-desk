@@ -45,6 +45,7 @@ const WORDS = {
   advice: { title: 'Their time goes to', away: 'Until they are back, nobody gets their help.' },
   officeTime: { title: 'Looks after', away: 'Until they are back, nobody gets their help.' },
   dealTime: { title: 'Their time goes to', away: 'Until they are back, sellers wait and nobody looks for new deals.' },
+  engineerTime: { title: 'Their time goes to', away: 'Until they are back, the machines only run at half speed and nobody tries out new numbers.' },
   clientTime: { title: 'Their time goes to', away: 'Until they are back, clients trust you a little less each day and come by chance.' },
   hrTime: { title: 'Their time goes to', away: 'Until they are back, nobody gets their help and new people come by chance.' },
   watching: { title: 'Checks the orders of', away: 'Until they are back, nobody checks any orders.' },

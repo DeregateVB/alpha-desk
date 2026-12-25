@@ -20,6 +20,8 @@ import { getModifiers } from '../modifiers'
 import { compareTries, findTry, isSureResult, isUsed } from '../ruleResults'
 import { canDo } from '../staffTasks'
 import type { RuleTargetGroups } from './choices'
+import type { RuleCareView } from '../engineerView'
+import { getRuleCareView } from '../engineerView'
 import { findAssetOption, getAssignmentKey, getAssignmentOptions } from './choices'
 
 /** Rules of the house. */
@@ -60,6 +62,8 @@ export interface RuleView {
   result: RuleResultView | null
   /** Other settings that were tried before, the best first. */
   earlier: RuleTryView[]
+  /** What a systems engineer does with it. Null without one. */
+  care: RuleCareView | null
 }
 
 /**
@@ -274,6 +278,7 @@ function getRuleView(
     runs: rule.runs,
     result: current && isUsed(current, results) ? getResultView(state, current) : null,
     earlier,
+    care: getRuleCareView(state, rule),
   }
 }
 

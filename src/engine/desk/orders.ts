@@ -17,6 +17,7 @@ import { buyAsset, sellLot } from '../actions'
 import { noteContribution } from '../influence'
 import { getContactGain } from '../knowledge'
 import { reviewTrade } from '../mistakes'
+import { getModifiers } from '../modifiers'
 import { getCriticalGain, rollMoment } from '../moments'
 import { getSurprise } from '../moves'
 import { getSelfKnowledge } from '../opinions'
@@ -104,7 +105,7 @@ function paySlip(
 ): GameState {
   const account = getAccount(state, accountId)
   if (!account) return state
-  const slip = Math.min(Math.max(0, account.cash), getSlip(trader, amount))
+  const slip = Math.min(Math.max(0, account.cash), getSlip(trader, amount, getModifiers(state)))
   return slip > 0 ? setAccount(state, { ...account, cash: account.cash - slip }) : state
 }
 

@@ -274,7 +274,9 @@ export function getTraderStyle(trader: StaffMember): TraderStyle {
 }
 
 /** What a clumsy order of this size costs. */
-export const getSlip = (trader: StaffMember, amount: number): number =>
+/** Without `mods`, what they would lose alone. */
+export const getSlip = (trader: StaffMember, amount: number, mods?: Pick<GameModifiers, 'clumsyMult'>): number =>
   amount *
+  (mods?.clumsyMult ?? 1) *
   readCurve(ORDER_SLIP, (trader.skills.execution ?? trader.skills.negotiation ?? MIN_SKILL) * getOutput(trader)) *
   getPersonModifiers(trader).slipMult

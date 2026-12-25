@@ -64,6 +64,18 @@ export const ABILITIES: Readonly<Record<AbilityId, { name: string; description: 
     name: 'Invitation',
     description: 'Owners of companies without a stock talk to nobody else, and start with a lower price.',
   },
+  secondScreen: {
+    name: 'Second screen',
+    description: 'Tries out other numbers for two rules at the same time.',
+  },
+  blueprint: {
+    name: 'Blueprint',
+    description: 'Rules have a number for each mood of the market: further away when prices jump more, closer when they are calm.',
+  },
+  redSwitch: {
+    name: 'Big red switch',
+    description: 'When the machines break down, they and all rules stop at once. Nothing costs extra and nothing is forgotten, but no rule helps either.',
+  },
   luckyCoin: {
     name: 'Lucky coin',
     description: 'Every second deal that goes wrong, they get out before it gets worse.',

@@ -35,6 +35,8 @@ export interface AutomationRule extends RuleSettings {
   /** Whose cash and shares the rule trades with. */
   accountId: AccountId
   enabled: boolean
+  /** Nobody but the player changes its number. */
+  isFixed?: true
   /** 1 runs first. Always the position in the list, plus 1. */
   priority: number
   lastTriggeredTick: number | null

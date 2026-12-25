@@ -5,7 +5,7 @@ import type { FeatId, Perk, SkillPlan } from './perks'
 
 /** The people in the office, and what is known about them. */
 
-export type StaffRole = 'trader' | 'analyst' | 'riskOfficer' | 'officeManager' | 'hrManager' | 'deskLeader' | 'clientManager' | 'dealmaker'
+export type StaffRole = 'trader' | 'analyst' | 'riskOfficer' | 'officeManager' | 'hrManager' | 'deskLeader' | 'clientManager' | 'dealmaker' | 'systemsEngineer'
 
 export type StaffSkill =
   | 'execution'
@@ -24,6 +24,7 @@ export type StaffSkill =
   | 'leadership'
   | 'charm'
   | 'negotiation'
+  | 'systems'
 
 /** Exactly the skills that the role lists, from `MIN_SKILL` to `MAX_SKILL`. */
 export type StaffSkills = Partial<Record<StaffSkill, number>>
@@ -127,6 +128,8 @@ export type StaffTaskId =
   | 'sendTraders'
   | 'makeDeals'
   | 'openDoors'
+  | 'runMachines'
+  | 'tuneRules'
   | 'meetWorkers'
   | 'bookTrucks'
   | 'nextLevel'

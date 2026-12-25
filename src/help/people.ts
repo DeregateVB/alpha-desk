@@ -34,6 +34,15 @@ import {
   DEAL_TALK_DAYS,
   DEAL_TALKS,
   EARLY_KEEP_DAYS,
+  CARE_DAYS,
+  ENGINEER_REVIEW_DAYS,
+  HOLD_DAYS,
+  MACHINE_FEES,
+  MACHINE_ORDERS,
+  OUTAGE_DAYS,
+  OUTAGE_COSTS,
+  TEST_DAYS,
+  TUNE_RANGE,
   LARGE_DISCOUNT,
   CLIENT_BIG_ASK,
   CLIENT_DEAL,
@@ -84,7 +93,7 @@ import { POTENTIAL_RANKS } from '../data/potentialRanks'
 import { RARITIES } from '../data/rarities'
 import { ROLES } from '../data/roles'
 import { TRADER_ARCHETYPES } from '../data/traders'
-import { ADVICE_ATTENTION, JUDGMENT_ERROR, LEADER_ATTENTION, NOTICE_CHANCE, POTENTIAL_ERROR, RISK_LIMIT, TALENT_SPEED, TEMPTATION, WATCH_ATTENTION, HR_ATTENTION, OFFICE_ATTENTION, CLIENT_ATTENTION, DEAL_ATTENTION } from '../data/skillCurves'
+import { ADVICE_ATTENTION, JUDGMENT_ERROR, LEADER_ATTENTION, NOTICE_CHANCE, POTENTIAL_ERROR, RISK_LIMIT, TALENT_SPEED, TEMPTATION, WATCH_ATTENTION, HR_ATTENTION, OFFICE_ATTENTION, CLIENT_ATTENTION, DEAL_ATTENTION, ENGINEER_ATTENTION } from '../data/skillCurves'
 import { LINE_LEVELS } from '../data/skillLines'
 import { SKILL_LABELS, SKILL_NOTES } from '../data/staff'
 import { SKILL_RANKS } from '../data/skillRanks'
@@ -342,6 +351,46 @@ export const PEOPLE = {
     ],
     tab: 'staff',
     related: ['hrManager', 'recruits', 'potential'],
+  },
+  systemsEngineer: {
+    title: 'Systems engineer',
+    needs: 'role:systemsEngineer',
+    short: 'Makes every trade cheaper, holds back bad orders of your rules and tries out other numbers for them. One is enough.',
+    sums: [
+      `Perfect machines take up to ${percent(MACHINE_FEES)} off fees and slippage, and up to ${percent(MACHINE_ORDERS)} off what clumsy orders cost.`,
+      `A program that knows its rule looks at an order before it goes out. If it looks like a mistake, it waits ${formatDays(HOLD_DAYS)}, and the rule asks again.`,
+      'A program sees what your traders see. Whoever wrote it decides how well it judges.',
+      ...getSpecials('systemsEngineer'),
+    ],
+    more: ['The first ones apply once a few people work for you.'],
+    list: getSkills('systemsEngineer'),
+    tab: 'staff',
+    related: ['engineerTime', 'ruleTuning', 'automation'],
+  },
+  engineerTime: {
+    title: 'Time of a systems engineer',
+    needs: 'feature:systemsEngineers',
+    short: 'A systems engineer divides their time between the machines and your rules. You say whether they should be careful or aggressive.',
+    sums: [
+      `Has ${ENGINEER_ATTENTION[0]?.[1]} parts of time at level 1, and up to ${ENGINEER_ATTENTION.at(-1)?.[1]} with experience. They think again about one part every ${formatDays(ENGINEER_REVIEW_DAYS)}.`,
+      `A program needs about ${formatDays(CARE_DAYS)} to get to know a rule, and forgets a little with every new number.`,
+      `Aggressive ones run the machines at their limit. Now and then these break down: for ${formatDays(OUTAGE_DAYS)} fees and slippage are ${percent(OUTAGE_COSTS - 1)} higher, and programs forget half of what they know.`,
+    ],
+    tab: 'staff',
+    related: ['systemsEngineer', 'ruleTuning'],
+  },
+  ruleTuning: {
+    title: 'Other numbers for a rule',
+    needs: 'feature:systemsEngineers',
+    short: 'A systems engineer tries out other numbers for real, and keeps what did better. You can forbid it for each rule.',
+    sums: [
+      `They try one step up or down for about ${formatDays(TEST_DAYS)}, and never go below ${percent(1 / TUNE_RANGE)} or above ${percent(TUNE_RANGE)} of your number.`,
+      'They compare what the orders did in the same time. With few orders that is partly luck, so a new number can also be worse.',
+      'If the mood of the market changes meanwhile, the try does not count.',
+      'If you type another number, they start again from yours.',
+    ],
+    tab: 'automation',
+    related: ['systemsEngineer', 'ruleResult', 'automation'],
   },
   dealmaker: {
     title: 'Dealmaker',

@@ -79,6 +79,8 @@ export const FIRM_POINTS: readonly MapPoint[] = [
       fix: 'Make the rules deep enough that a great setup earns about 20 to 30% more than a normal one, with good defaults for everyone else.',
     },
   },
+  { no: '1.4.17', topic: 'ruleTuning', feature: 'systemsEngineers', is: 'game', wish: true, tab: 'automation' },
+  { no: '1.4.18', name: 'Programs that look first', is: 'game', wish: true, feature: 'systemsEngineers', text: 'An order of a rule that looks like a mistake waits. How well that works is up to your systems engineer.' },
   { no: '1.4.6', name: 'Combined conditions', is: 'idea', text: 'For example: buy after a fall, but only in good times.' },
   { no: '1.4.7', name: 'Rules for each mood of the market', is: 'idea', text: 'A careful set for downturns and a bold one for good times.' },
   { no: '1.4.8', name: 'Target mix', is: 'idea', text: 'Set 60, 30 and 10%, and the firm keeps it that way.' },
@@ -128,6 +130,10 @@ export const FIRM_POINTS: readonly MapPoint[] = [
   { no: '1.9.3', name: 'Real reasons to sell', is: 'game', wish: true, text: 'Somebody with too many shares, who lost a lot, who fears for the company, or who owns a part of one without a stock.' },
   { no: '1.9.4', name: 'Deals that you say yes to', is: 'idea', text: 'Very large ones that the dealmaker brings to you first.' },
   { no: '1.9.5', name: 'Whole companies', is: 'idea', text: 'The dealmaker prepares a takeover for your company.' },
+
+  { no: '1.10', topic: 'systemsEngineer', is: 'game', wish: true, feature: 'systemsEngineers', tab: 'staff' },
+  { no: '1.10.1', topic: 'engineerTime', is: 'game', wish: true },
+  { no: '1.10.2', name: 'Machines that trade alone', is: 'idea', text: 'Machines of your own that look for tiny differences in price, next to your traders.' },
 
   {
     no: '1.7', topic: 'gems', is: 'game', wish: true, feature: 'hiddenGems', tab: 'market',

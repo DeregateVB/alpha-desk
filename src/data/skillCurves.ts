@@ -357,6 +357,14 @@ export const DEAL_ATTENTION: SkillCurve = [
   [99, 10],
 ]
 
+/** Into how many parts a systems engineer divides their time, by level. */
+export const ENGINEER_ATTENTION: SkillCurve = [
+  [1, 4],
+  [30, 6],
+  [60, 8],
+  [99, 10],
+]
+
 /** Into how many parts a client manager divides their time, by level. */
 export const CLIENT_ATTENTION: SkillCurve = [
   [1, 4],
