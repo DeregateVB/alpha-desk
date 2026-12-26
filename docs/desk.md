@@ -76,7 +76,10 @@ Peter's rule: one place shows which shares the firm owns and who holds them, lik
 - `getHome` is how much at home they feel, and pulls as the leaning `calling`. A wish of the player or a dream turns it down (`CALLING_ASIDE`), or nobody could be nudged. Whoever goes deep also thinks years ahead (`getForesight`), because newcomers in a field are behind for a long time.
 - An expert depends on how the industry is doing (`fieldClimate.ts`): the moves of its companies by all causes except the market, next to other industries. Money handled (`getExpertBook`) and calls from contacts follow it. More money in all times made experts better in every industry, also in the worst, so the usual effect is 0.
 - What they give up is the rest of the market. While somebody is on loan, the client decides, so many traders of a firm with clients never settle.
-- `industry-experts` compares generalists, newcomers and experts for all industries within one world. RESULTS
+- `industry-experts` compares generalists, newcomers and experts for all industries within one world. On 2026-12-26, 32 games of 4 years: experts against generalists -0.2% ± 0.8% a year, in the 3 best industries +2.8% ± 1.1%, in the 3 worst -2.6% ± 1.0%, and newcomers 2.3% ± 0.5% behind experts. So settling pays by where, and leaving a bad industry for the whole market is what a player can win.
+- The stations from 50 hours on were grown without knowledge of industries, and most of their traders are on loan. Look only at the traders of the firm's own account there.
+- Whole firms with and without the switch earn the same (5 hours: 8.4% ± 1.2% against 7.8% ± 1.8% a year in 32 games; 15 and 100 hours: only 4 games each) and do not crowd more into one stock. After about 1.5 hours of play 35% to 50% of a young firm's own traders are experts. Not tested: firms after 200 hours, and games of many hours.
+- Memories pull at which stock somebody buys and never at the choice of a focus, so the two do not add up.
 - To remove it, delete `experts.ts`, `fieldClimate.ts`, `calling`, the switch, the topic, the scenario and what the compiler then finds.
 - Not built yet: analysts as experts, clients who ask for one, a title or a perk for a legend of an industry, and traders who avoid an industry because a colleague is there already.
 

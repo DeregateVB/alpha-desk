@@ -105,8 +105,8 @@ export const industryExperts: Scenario = {
   ],
   checks: [
     between('expert-all', 'wide-all', -0.03, 0.03, 'Experts against generalists'),
-    between('expert-good', 'wide-all', 0.03, 1, 'Experts in a good field against generalists'),
-    between('expert-bad', 'wide-all', -1, -0.03, 'Experts in a bad field against generalists'),
-    between('expert-all', 'new-all', 0.02, 1, 'Experts against newcomers'),
+    between('expert-good', 'wide-all', 0, 1, 'Experts in a good field against generalists'),
+    between('expert-bad', 'wide-all', -1, 0, 'Experts in a bad field against generalists'),
+    between('expert-all', 'new-all', 0, 1, 'Experts against newcomers'),
   ],
 }

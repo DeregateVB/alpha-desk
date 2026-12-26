@@ -65,7 +65,7 @@ const NATURES = [
 const CLIMATES = [
   { from: 0.5, text: 'far better than others' },
   { from: 0.15, text: 'better than others' },
-  { from: -0.15, text: 'about like others' },
+  { from: -0.15, text: 'about as well as others' },
   { from: -0.5, text: 'worse than others' },
   { from: -1, text: 'far worse than others' },
 ] as const
