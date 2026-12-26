@@ -151,9 +151,9 @@ function Stat({ stat }: { stat: StatView }) {
             </span>
             <span className="shrink-0 font-semibold tabular-nums">{stat.isLocked ? 'Not yet' : formatStat(stat)}</span>
           </div>
-          {says && <p className="mt-0.5 pl-4 text-xs text-muted">{says}</p>}
         </summary>
         <dl className="mb-3 ml-4 flex flex-col gap-1.5 border-l border-line pl-3 text-xs tabular-nums">
+          {says && <p className="text-muted">{says}</p>}
           {!stat.isLocked && (
             <Row label={stat.startLabel} note={stat.startNote}>{formatStat({ ...stat, value: start })}</Row>
           )}

@@ -34,7 +34,10 @@ Tabs, layout, the overview, the briefing, hints and the wiki.
 - A person is one card with `PARTS`: the staff in `StaffCard.tsx`, a job of a factory in `FactoryPeople.tsx`, a subsidiary with its CEO in `SubsidiariesTab.tsx`. A new part is one entry there. On a wide screen (`WIDE_SCREEN` in `layout.ts`) the trades move into a third column.
 - Inside a card, use container queries such as `@3xl:`, because the same card is narrow on a phone and wide on a monitor.
 - `Open...` components, such as `OpenSkillTree`, are for a page of their own, and the ones without it fold up inside a card that has much else.
-- `<Explain id="...">` is a longer explanation in a tab. It is open at first, and stays closed once the player closed it.
+- Peter's rule: no more words on a screen than needed, with every text and number still within reach. So facts stay visible, and everything else is a tap away:
+  - `<Explain id="...">` is a longer explanation in a tab, closed until the player opens it. It stays as the player left it.
+  - `<About name={...}>` (`Box.tsx`) hides the story of a thing behind its name: items, perks, gear, offices, candidates. `<Why>` does the same for the reasons of a part.
+  - A stat tells what it means when its row is opened.
 - `useKept` keeps view-only state in the browser, such as a filter. It is no part of the save, so nothing that the game needs may go there.
 - Filters of the Hire page are one field of `CandidateFilter` each. What can be picked follows from the people in the list (`getFilterOptions`), so new types and perks show up by themselves.
 - `--header-height` is what the header covers. Use it for anything that stays in view below it.

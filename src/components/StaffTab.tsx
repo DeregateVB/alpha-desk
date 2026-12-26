@@ -30,6 +30,7 @@ import { TeamsPage } from './TeamsPage'
 import { Term } from './Term'
 import { Traits } from './Traits'
 import { TrialPanel } from './TrialPanel'
+import { About, Why } from './Box'
 
 interface PageProps {
   view: StaffTabView
@@ -194,10 +195,14 @@ function TeamSummary({ view }: { view: StaffTabView }) {
         <Fact label="Costs paid by dividends" help="coverage">{formatMoney(view.paidFromDividends)}</Fact>
         <Fact label="Costs paid by cash">{formatMoney(view.paidFromCash)}</Fact>
       </dl>
-      <p className="mt-3 max-w-prose text-xs text-muted">
-        Salaries, rent and gear upkeep come out of your dividends before anything else gets them.
-        Cash pays only what dividends cannot. A bigger office seats more people.
-      </p>
+      <div className="mt-3 max-w-prose">
+        <Why>
+          <p>
+            Salaries, rent and gear upkeep come out of your dividends before anything else gets them.
+            Cash pays only what dividends cannot. A bigger office seats more people.
+          </p>
+        </Why>
+      </div>
       {view.members.length > 0 && (
         <dl className="mt-3 flex flex-wrap gap-x-8 gap-y-3 border-t border-line pt-3 tabular-nums">
           {view.bonuses.map((bonus) => (
@@ -222,11 +227,10 @@ function Candidate({ candidate }: { candidate: CandidateView }) {
       <div className="flex items-start gap-3">
         <Sprite id={candidate.spriteId} size={48} />
         <div className="min-w-0 grow">
-          <div className="font-semibold">{candidate.name}</div>
+          <About name={<div className="font-semibold">{candidate.name}</div>}>{candidate.description}</About>
           <div className="text-xs text-muted">
             <Term id={getTopic(candidate.role)?.id}>{candidate.title}</Term>
           </div>
-          <div className="mt-1 text-xs text-muted">{candidate.description}</div>
           {candidate.leavesInDays !== null && (
             <div className="mt-1 text-xs text-muted tabular-nums">
               {candidate.past ?? 'New recruit'}, takes another job in {formatDays(candidate.leavesInDays)}
