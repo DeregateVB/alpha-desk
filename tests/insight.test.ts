@@ -117,8 +117,9 @@ test('a save with talks in it loads, and the talks go on', () => {
   if (!state) throw new Error('No save')
   expect(state.insight).toMatchObject(savedTalks.insight)
   expect(Object.keys(state.insight.opinions).length).toBeGreaterThan(5)
-  const [id = ''] = Object.keys(state.insight.opinions)
-  expect(getInsight(pass(state, 200), id)).toBeGreaterThan(getInsight(state, id))
+  // Whom they talk to is up to them, so nobody in particular has to be next.
+  const later = pass(state, 200)
+  expect(Object.keys(state.insight.opinions).some((id) => getInsight(later, id) > getInsight(state, id))).toBe(true)
 })
 
 test('what is known survives a reload, and an old team has no secrets', () => {

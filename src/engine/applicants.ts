@@ -11,7 +11,7 @@ import {
 } from '../data/config'
 import { FIRST_NAMES, LAST_NAMES } from '../data/recruits'
 import { STAFF_CANDIDATES } from '../data/staff'
-import { INTERN_STORIES, INTERNS } from '../data/traders'
+import { FIRST_CHOICES_PER_TYPE, INTERN_STORIES, INTERNS } from '../data/traders'
 import type { GameState, StaffCandidate, StaffSkill, StaffSkills } from '../types/game'
 import { createRolls, hashText } from './rng'
 import { drawTraits, getTraitPriceMult } from './traits'
@@ -64,9 +64,19 @@ function createApplicant(model: StaffCandidate, seed: number, number: number, le
   }
 }
 
+/** Who of the interns asks for the first job in this game: a few of each type. The others look for a job like anybody else. */
+function pickFirstChoices(seed: number): readonly StaffCandidate[] {
+  const getTurn = ({ id }: StaffCandidate) => hashText(`first-${id}-${seed}`)
+  return INTERNS.filter((intern) => {
+    const before = INTERNS.filter(({ archetypeId }) => archetypeId === intern.archetypeId).filter((other) => getTurn(other) < getTurn(intern))
+    return before.length < FIRST_CHOICES_PER_TYPE
+  })
+}
+
 function createApplicants(seed: number): readonly StaffCandidate[] {
-  // One of the interns can always get further than most, but none of them to the top. The game does not say who.
-  const decent = INTERNS[hashText(`decent-${seed}`) % INTERNS.length]
+  const firstChoices = pickFirstChoices(seed)
+  // One of them can always get further than most, but none of them to the top. The game does not say who.
+  const decent = firstChoices[hashText(`decent-${seed}`) % firstChoices.length]
   return STAFF_CANDIDATES.flatMap((model) =>
     Array.from({ length: APPLICANTS_PER_GRADE }, (_, i) =>
       createApplicant(
@@ -89,11 +99,11 @@ export function getApplicants({ seed }: Pick<GameState, 'seed'>): readonly Staff
   return last.people
 }
 
-const isIntern = (id: string): boolean => INTERNS.some((intern) => intern.id === getModelId(id))
-
 /** Who offers to be the first person of a new firm. */
-export const getInterns = (state: Pick<GameState, 'seed'>): StaffCandidate[] =>
-  getApplicants(state).filter(({ id }) => isIntern(id))
+export const getInterns = (state: Pick<GameState, 'seed'>): StaffCandidate[] => {
+  const models = new Set(pickFirstChoices(state.seed).map(({ id }) => id))
+  return getApplicants(state).filter(({ id }) => models.has(getModelId(id)))
+}
 
 /** What an intern tells about themselves. Only for the first day, so it is no part of the person. */
 export function getStory({ id }: Pick<StaffCandidate, 'id'>): string {

@@ -1,5 +1,12 @@
 import type { StaffArchetype, StaffCandidate } from '../types/game'
 
+/** What makes someone a day trader, from the first day on. */
+const DAY_TRADER_NATURE: StaffArchetype['nature'] = {
+  modifiers: { lookMult: 0.15, outputMult: 0.88, slipMult: 2, positionShareMult: 0.6, burnoutRateMult: 1.4 },
+  leanings: { hold: -0.4 },
+  ability: 'onTheWire',
+}
+
 /**
  * Append to add content. Never rename or remove an id that has shipped:
  * saves refer to people and archetypes by id.
@@ -12,8 +19,25 @@ export const TRADER_ARCHETYPES: readonly StaffArchetype[] = [
     description: 'Asks for almost nothing, knows almost nothing, and wants to learn.',
     spriteId: 'staff-junior-trader',
     primarySkill: 'execution',
-    isFirstJob: true,
+    firstJob: {
+      heading: 'Takes their time',
+      text: 'Studies a stock before buying it, then holds on for minutes. Few trades, and each one counts. Calmer to watch, and tires slowly.',
+    },
     bookLimit: 24_000,
+  },
+  {
+    id: 'day-trading-intern',
+    role: 'trader',
+    name: 'Day Trading Intern',
+    description: 'Wants to be in and out before anyone else has noticed. Has quick hands and a lot to learn.',
+    spriteId: 'staff-junior-trader',
+    primarySkill: 'execution',
+    firstJob: {
+      heading: 'Trades fast',
+      text: 'Jumps on every bit of news and is soon out again. Many small trades, so there is always something to see. Each trade costs a little, and they tire sooner.',
+    },
+    bookLimit: 19_000,
+    nature: DAY_TRADER_NATURE,
   },
   {
     id: 'junior-trader',
@@ -50,11 +74,7 @@ export const TRADER_ARCHETYPES: readonly StaffArchetype[] = [
     spriteId: 'staff-junior-trader',
     primarySkill: 'execution',
     bookLimit: 24_000,
-    nature: {
-      modifiers: { lookMult: 0.15, outputMult: 0.88, slipMult: 2, positionShareMult: 0.6, burnoutRateMult: 1.4 },
-      leanings: { hold: -0.4 },
-      ability: 'onTheWire',
-    },
+    nature: DAY_TRADER_NATURE,
   },
 ]
 
@@ -96,7 +116,32 @@ export const INTERNS: readonly StaffCandidate[] = [
     potential: { limit: 62, guessAt: 0.5 },
     traits: ['sceptic'],
   },
+  {
+    id: 'intern-suri-okafor',
+    role: 'trader',
+    archetypeId: 'day-trading-intern',
+    name: 'Suri Okafor',
+    skills: { execution: 36, macroSense: 22, riskControl: 12, quant: 14 },
+    hireCost: 0,
+    salaryPerMinute: 4,
+    potential: { limit: 62, guessAt: 0.5 },
+    traits: ['night-owl'],
+  },
+  {
+    id: 'intern-felix-brandt',
+    role: 'trader',
+    archetypeId: 'day-trading-intern',
+    name: 'Felix Brandt',
+    skills: { execution: 32, macroSense: 12, riskControl: 28, quant: 12 },
+    hireCost: 0,
+    salaryPerMinute: 4,
+    potential: { limit: 62, guessAt: 0.5 },
+    traits: ['steady'],
+  },
 ]
+
+/** How many of each type ask for the first job. If there are more models, chance picks who comes to the desk. */
+export const FIRST_CHOICES_PER_TYPE = 2
 
 /** What they tell on the first day, one of these by chance. It fits what they are good at. */
 export const INTERN_STORIES: Readonly<Record<string, readonly string[]>> = {
@@ -114,6 +159,16 @@ export const INTERN_STORIES: Readonly<Record<string, readonly string[]>> = {
     'Wrote a price tracker for used bikes at school. Trusts numbers more than people.',
     'Plays chess at night and remembers every game.',
     'Predicted the weather for the whole village. Was right more often than the radio.',
+  ],
+  'intern-suri-okafor': [
+    'Sold concert tickets outside the arena. Knew the right price a minute before everyone else.',
+    'Answers messages before the phone has stopped ringing. Cannot sit still when something happens.',
+    'Worked at the fish market, where everything has to be gone by noon.',
+  ],
+  'intern-felix-brandt': [
+    'Played table tennis for the city. Decides fast, and forgets a lost point at once.',
+    'Rode as a bike courier for two years. Always quick, and never had a crash.',
+    'Traded cards in every school break. Small wins, and home with more than before.',
   ],
 }
 

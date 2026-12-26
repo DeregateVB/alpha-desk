@@ -19,37 +19,55 @@ export function FirstHire({ snapshot }: { snapshot: GameSnapshot }) {
       <h2 id="first-hire" className="text-lg font-semibold">Who gets the desk?</h2>
       <p className="mt-1 max-w-prose text-xs text-muted">
         Your firm does not trade by itself. The people who work for it do, and they decide on
-        their own what to buy and sell. These three would start right away. They will make
-        mistakes, and learn from them.
+        their own what to buy and sell. Pick a way to trade that you would like to watch, then a
+        person. They all start right away, make mistakes, and learn from them. You can hire the
+        other kind later.
         {view.sharesWorth >= 1 &&
           ` Shares worth ${formatWholeMoney(view.sharesWorth)} wait for somebody to look after them.`}
       </p>
-      <ul className="mt-4 grid gap-4 md:grid-cols-3">
-        {view.interns.map((intern) => (
-          <li key={intern.id} className="flex flex-col rounded border border-line bg-raised p-4">
-            <div className="flex items-center gap-3">
-              <Sprite id={intern.spriteId} size={48} />
-              <div>
-                <h3 className="font-semibold">{intern.name}</h3>
-                <div className="text-xs text-muted tabular-nums">
-                  {intern.title}, {formatMinuteRate(intern.salaryPerMinute)} {PER}
-                </div>
-              </div>
-            </div>
-            <p className="mt-3 grow text-xs">{intern.story}</p>
-            <SkillBars skills={intern.skills} />
-            <Traits traits={intern.traits} />
-            <Potential guess={intern.potential} />
-            <button
-              type="button"
-              onClick={() => gameStore.dispatch((s) => hireStaff(s, intern.id))}
-              className="mt-4 rounded border border-amber px-3 py-2 text-xs text-amber hover:bg-panel"
-            >
-              Give {intern.name.split(' ')[0]} the desk
-            </button>
-          </li>
+      {/* On a phone the second kind is far below the first, so nobody should miss it. */}
+      <div className="mt-3 flex gap-2 text-xs lg:hidden">
+        {view.types.map(({ id, heading }) => (
+          <a key={id} href={`#first-${id}`} className="grow rounded border border-line px-3 py-2 text-center text-amber">
+            {heading} ↓
+          </a>
         ))}
-      </ul>
+      </div>
+      <div className="mt-4 grid gap-6 lg:grid-cols-2">
+        {view.types.map((type) => (
+          <section key={type.id} aria-labelledby={`first-${type.id}`} className="flex flex-col">
+            <h3 id={`first-${type.id}`} className="scroll-mt-40 font-semibold text-amber">{type.heading}</h3>
+            <p className="mt-1 text-xs">{type.text}</p>
+            <ul className="mt-3 grid grow gap-3 sm:grid-cols-2">
+              {type.people.map((intern) => (
+                <li key={intern.id} className="flex flex-col rounded border border-line bg-raised p-4">
+                  <div className="flex items-center gap-3">
+                    <Sprite id={intern.spriteId} size={48} />
+                    <div>
+                      <h4 className="font-semibold">{intern.name}</h4>
+                      <div className="text-xs text-muted tabular-nums">
+                        {intern.title}, {formatMinuteRate(intern.salaryPerMinute)} {PER}
+                      </div>
+                    </div>
+                  </div>
+                  <p className="mt-3 text-xs">{intern.story}</p>
+                  <SkillBars skills={intern.skills} />
+                  <Traits traits={intern.traits} />
+                  <Potential guess={intern.potential} />
+                  <div className="grow" />
+                  <button
+                    type="button"
+                    onClick={() => gameStore.dispatch((s) => hireStaff(s, intern.id))}
+                    className="mt-4 rounded border border-amber px-3 py-2 text-xs text-amber hover:bg-panel"
+                  >
+                    Give {intern.name.split(' ')[0]} the desk
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ))}
+      </div>
     </section>
   )
 }
