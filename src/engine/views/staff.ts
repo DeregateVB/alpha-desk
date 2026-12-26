@@ -22,6 +22,7 @@ import type { CoursesView } from '../courses'
 import { getCoursesView } from '../courses'
 import { getTraderStyle } from '../desk'
 import { canTeach, getRewards, getTeaching, getXpToNextLevel } from '../experience'
+import { getExpertView, type ExpertView } from '../experts'
 import { getFocusReason, hasFocus } from '../focus'
 import type { TeamworkView } from '../influence'
 import { getTeamwork } from '../influence'
@@ -208,6 +209,8 @@ export interface FocusView {
   isOnLoan: boolean
   /** The industries they know best, first. */
   knows: KnownField[]
+  /** Null for those who cannot become experts. */
+  expert: ExpertView | null
 }
 
 function getFocusView(state: GameState, member: StaffMember): FocusView | null {
@@ -221,6 +224,7 @@ function getFocusView(state: GameState, member: StaffMember): FocusView | null {
     wishKey: plan?.wish ? getAssignmentKey(plan.wish) : null,
     isOnLoan: findJobOf(state, member.id) !== undefined,
     knows: getKnownFields(state, member).slice(0, KNOWN_FIELDS_SHOWN),
+    expert: getExpertView(state, member),
   }
 }
 

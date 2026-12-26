@@ -1,9 +1,8 @@
-import { EXPERT_BOOK, EXPERT_FIRST_FEELING, EXPERT_FROM, EXPERT_NATURE } from '../data/config'
+import { EXPERT_BOOK_CLIMATE, EXPERT_FIRST_FEELING, EXPERT_FROM, EXPERT_NATURE, EXPERT_PATIENCE, EXPERT_WIDE, FOCUS_FORESIGHT_DAYS } from '../data/config'
+import { SECTORS } from '../data/sectors'
 import type { GameState, StaffAssignment, StaffMember } from '../types/game'
-import type { Leanings } from './decision'
-import { getKnownShare } from './knowledge'
-import { getMarket } from './listings'
-import { getPositions } from './positions'
+import { getClimate } from './fieldClimate'
+import { getKnownFields, getKnownShare } from './knowledge'
 import { hashText, nextUniform } from './rng'
 import { isFeatureOn } from './switches'
 
@@ -21,58 +20,68 @@ export function getDepth({ id, role }: Pick<StaffMember, 'id' | 'role'>): number
   return least + (most - least) * nextUniform(hashText(`depth:${id}`)).value
 }
 
-export const getCalling = (member: StaffMember): Leanings => {
-  const depth = getDepth(member)
-  return depth === 0 ? {} : { calling: depth }
+/** The industry that has always interested a trader most. It never changes, and differs from person to person. */
+export function getFavourite({ id }: Pick<StaffMember, 'id'>): string {
+  const pull = ({ id: sector }: { id: string }) => nextUniform(hashText(`likes:${id}:${sector}`)).value
+  return SECTORS.reduce((most, sector) => (pull(sector) > pull(most) ? sector : most)).id
 }
 
-/** From 0 to 1: how much at home somebody would feel with an assignment. */
-export function createHomeReader(state: GameState, member: StaffMember): (assignment: StaffAssignment) => number {
-  if (getDepth(member) === 0) return () => 0
-  const held = new Map<string, number>()
-  let all = 0
-  for (const { assetId, shares } of getPositions(state, member)) {
-    const def = getMarket(state).byId.get(assetId)
-    if (!def) continue
-    const worth = shares * (state.assets[assetId]?.price ?? 0)
-    all += worth
-    held.set(def.sector, (held.get(def.sector) ?? 0) + worth)
-  }
-  // Whoever knows no industry yet feels drawn to the one where their money already is.
-  return (assignment) =>
-    assignment.scope === 'sector'
-      ? Math.max(getKnownShare(state, member.id, assignment.sector), all > 0 ? (EXPERT_FIRST_FEELING * (held.get(assignment.sector) ?? 0)) / all : 0)
-      : 0
+/** Up to 1: how much at home somebody feels with an assignment. Knowing a field counts, and at first what always interested them. */
+export function getHome(state: GameState, member: StaffMember, assignment: StaffAssignment): number {
+  if (getDepth(member) === 0) return 0
+  // The whole market is the opposite of a home, which is what those who like variety look for.
+  if (assignment.scope === 'macro') return -EXPERT_WIDE
+  if (assignment.scope === 'ticker') return 0
+  return Math.max(getKnownShare(state, member.id, assignment.sector), assignment.sector === getFavourite(member) ? EXPERT_FIRST_FEELING : 0)
 }
 
-/** How much more money somebody handles well in an industry that they know. 1 for everybody else. */
+/** How many days people think ahead when they ask themselves how well they would know a field. Whoever goes deep thinks of years. */
+export const getForesight = (member: StaffMember): number =>
+  FOCUS_FORESIGHT_DAYS * (1 + EXPERT_PATIENCE * Math.max(0, getDepth(member)))
+
+/** How much more or less money somebody handles well in an industry that they know, by how it is doing. 1 for everybody else. */
 export function getExpertBook(state: GameState, { id, role, assignment }: StaffMember, ahead = 0): number {
   if (role !== 'trader' || assignment.scope !== 'sector' || !isFeatureOn('industryExperts')) return 1
-  return 1 + EXPERT_BOOK * getKnownShare(state, id, assignment.sector, ahead)
+  return 1 + EXPERT_BOOK_CLIMATE * getClimate(state, assignment.sector) * getKnownShare(state, id, assignment.sector, ahead)
 }
 
 export interface ExpertView {
-  /** The industry they are an expert in and work in. Null for everybody else. */
+  /** What they are an expert in, even while they work on something else. Null for everybody else. */
   field: string | null
-  /** How much more money they handle there now, as a share. */
+  isThere: boolean
+  /** How much more money they handle now because they know the industry they work in, as a share. Below 0 in bad times. */
   moreMoney: number
+  /** How that industry is doing. Null for those who don't work in one. */
+  climate: string | null
   nature: string
 }
 
 const NATURES = [
-  { from: 0.35, text: 'Wants to know one industry really well' },
-  { from: 0, text: 'Happy with one industry or with many' },
-  { from: -1, text: 'Likes a bit of everything' },
+  { from: 0.35, getText: (field: string) => `Wants to know one industry really well, and always liked ${field}` },
+  { from: 0, getText: (field: string) => `Happy with one industry or many, and likes ${field} best` },
+  { from: -1, getText: () => 'Likes a bit of everything' },
+] as const
+
+const CLIMATES = [
+  { from: 0.5, text: 'far better than others' },
+  { from: 0.15, text: 'better than others' },
+  { from: -0.15, text: 'about like others' },
+  { from: -0.5, text: 'worse than others' },
+  { from: -1, text: 'far worse than others' },
 ] as const
 
 export function getExpertView(state: GameState, member: StaffMember): ExpertView | null {
   if (member.role !== 'trader' || !isFeatureOn('industryExperts')) return null
   const { assignment } = member
-  const depth = getDepth(member)
-  const isExpert = assignment.scope === 'sector' && getKnownShare(state, member.id, assignment.sector) >= EXPERT_FROM
+  const [best] = getKnownFields(state, member)
+  const field = best && best.share >= EXPERT_FROM ? best.field : null
+  const sector = assignment.scope === 'sector' ? assignment.sector : null
+  const climate = sector === null ? null : getClimate(state, sector)
   return {
-    field: isExpert ? assignment.sector : null,
+    field,
+    isThere: field !== null && field === sector,
     moreMoney: getExpertBook(state, member) - 1,
-    nature: NATURES.find(({ from }) => depth >= from)?.text ?? NATURES[2].text,
+    climate: climate === null ? null : (CLIMATES.find(({ from }) => climate >= from)?.text ?? null),
+    nature: NATURES.find(({ from }) => getDepth(member) >= from)?.getText(getFavourite(member)) ?? '',
   }
 }

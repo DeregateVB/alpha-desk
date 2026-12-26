@@ -55,7 +55,7 @@ Peter's rule: one place shows which shares the firm owns and who holds them, lik
 - `assignStaff` holds someone on one thing for good. Only tests and the balance tool use it.
 - The `focus` scenario compares the choice with staying on one thing. Over 12 years, good traders and specialists choose about as well as the whole market. Weak and average ones stay about 3% a year behind it, because they notice fewer fields, fall for hype and leave an industry before they know it well.
 - To remove it, delete `focus.ts`, its slice, stage, action and scenario, `asked`, and the box on the card.
-- Not built yet: character that pulls at the choice, and somebody who divides the market between people.
+- Character pulls at the choice of traders, see "Industry experts". Not built yet: the same for analysts, and somebody who divides the market between people.
 
 ## Knowledge of industries
 
@@ -68,6 +68,16 @@ Peter's rule: one place shows which shares the firm owns and who holds them, lik
 - The `knowledge` scenario checks that an expert keeps up with the whole market, but does not run away from it.
 - To remove it, delete `knowledge.ts`, `src/data/knowledge.ts`, the slice, the stage, the AFK step, the scenario, the topic, `contact` on `DeskTrade` and what the compiler then finds.
 - Not built yet: recruits who bring knowledge along, teaching it to a student, hidden gems and early news that count it (`getScoutSkill`, `getNewsSkill`), news about a new rank (`KNOWLEDGE_RANKS`), and clients who ask for an expert.
+
+## Industry experts
+
+- Traders drift by their own choice towards an industry. By nature somebody goes deep or likes variety (`getDepth`), and has one industry that always interested them (`getFavourite`), which spreads people over the market instead of all going where most stocks are. Both follow from the id, so nothing is saved.
+- `getHome` is how much at home they feel, and pulls as the leaning `calling`. A wish of the player or a dream turns it down (`CALLING_ASIDE`), or nobody could be nudged. Whoever goes deep also thinks years ahead (`getForesight`), because newcomers in a field are behind for a long time.
+- An expert depends on how the industry is doing (`fieldClimate.ts`): the moves of its companies by all causes except the market, next to other industries. Money handled (`getExpertBook`) and calls from contacts follow it. More money in all times made experts better in every industry, also in the worst, so the usual effect is 0.
+- What they give up is the rest of the market. While somebody is on loan, the client decides, so many traders of a firm with clients never settle.
+- `industry-experts` compares generalists, newcomers and experts for all industries within one world. RESULTS
+- To remove it, delete `experts.ts`, `fieldClimate.ts`, `calling`, the switch, the topic, the scenario and what the compiler then finds.
+- Not built yet: analysts as experts, clients who ask for one, a title or a perk for a legend of an industry, and traders who avoid an industry because a colleague is there already.
 
 ## Desk leader
 

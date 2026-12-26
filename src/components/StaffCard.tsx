@@ -385,6 +385,7 @@ function Focus({ member, focus, options }: Pick<StaffCardProps, 'member' | 'opti
         </span>
       </div>
       <Knowledge fields={focus.knows} />
+      {focus.expert && <Expert expert={focus.expert} />}
       {!focus.isOnLoan && (
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
           <label htmlFor={id} className="w-28 shrink-0 text-muted">You would like</label>
@@ -423,6 +424,25 @@ function Knowledge({ fields }: { fields: FocusView['knows'] }) {
           </li>
         ))}
       </ul>
+    </div>
+  )
+}
+
+/** Who is an expert in what, what that brings right now, and what they are like. */
+function Expert({ expert: { field, isThere, moreMoney, climate, nature } }: { expert: NonNullable<FocusView['expert']> }) {
+  return (
+    <div className="flex gap-x-3">
+      <span className="w-28 shrink-0 text-muted"><Term id="experts">By nature</Term></span>
+      <div className="flex flex-col gap-1">
+        {field && <span className="font-semibold">Expert in {field}{!isThere && ', but works on something else now'}</span>}
+        <span>{nature}.</span>
+        {climate && (
+          <span className="text-muted">
+            The industry does {climate}
+            {Math.abs(moreMoney) >= 0.005 && `, so they handle ${formatPercent(Math.abs(moreMoney), 0)} ${moreMoney > 0 ? 'more' : 'less'} money there`}.
+          </span>
+        )}
+      </div>
     </div>
   )
 }
