@@ -25,10 +25,18 @@ export function FirstHire({ snapshot }: { snapshot: GameSnapshot }) {
         {view.sharesWorth >= 1 &&
           ` Shares worth ${formatWholeMoney(view.sharesWorth)} wait for somebody to look after them.`}
       </p>
+      {/* On a phone the second kind is far below the first, so nobody should miss it. */}
+      <div className="mt-3 flex gap-2 text-xs lg:hidden">
+        {view.types.map(({ id, heading }) => (
+          <a key={id} href={`#first-${id}`} className="grow rounded border border-line px-3 py-2 text-center text-amber">
+            {heading} ↓
+          </a>
+        ))}
+      </div>
       <div className="mt-4 grid gap-6 lg:grid-cols-2">
         {view.types.map((type) => (
           <section key={type.id} aria-labelledby={`first-${type.id}`} className="flex flex-col">
-            <h3 id={`first-${type.id}`} className="font-semibold text-amber">{type.heading}</h3>
+            <h3 id={`first-${type.id}`} className="scroll-mt-40 font-semibold text-amber">{type.heading}</h3>
             <p className="mt-1 text-xs">{type.text}</p>
             <ul className="mt-3 grid grow gap-3 sm:grid-cols-2">
               {type.people.map((intern) => (
@@ -42,10 +50,11 @@ export function FirstHire({ snapshot }: { snapshot: GameSnapshot }) {
                       </div>
                     </div>
                   </div>
-                  <p className="mt-3 grow text-xs">{intern.story}</p>
+                  <p className="mt-3 text-xs">{intern.story}</p>
                   <SkillBars skills={intern.skills} />
                   <Traits traits={intern.traits} />
                   <Potential guess={intern.potential} />
+                  <div className="grow" />
                   <button
                     type="button"
                     onClick={() => gameStore.dispatch((s) => hireStaff(s, intern.id))}
