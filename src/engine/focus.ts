@@ -4,6 +4,7 @@ import {
   DESK_HURDLE,
   DESK_HYPE_SCALE,
   DAYS_PER_YEAR,
+  FOCUS_CALLING,
   FOCUS_DAYS,
   FOCUS_DREAM,
   FOCUS_FORESIGHT_DAYS,
@@ -38,6 +39,7 @@ import { getAdviceAttention, getAdviceFactor, getAdviceQuality, getBestSplit } f
 import { findJobOf } from './clients'
 import { decide, type Option } from './decision'
 import { getPositionShare, getResearchStrength, getTraderBudget } from './desk'
+import { createHomeReader, getCalling, getExpertBook } from './experts'
 import { getPictured } from './eyes'
 import { getFieldBonus, type FieldBonus } from './knowledge'
 import { getDreamMatch, getGoalLeanings } from './lifeGoals'
@@ -73,6 +75,7 @@ export function createFocus(seed: number): FocusState {
 const REASONS: Readonly<Record<string, string>> = {
   asked: 'Because you asked for it',
   dream: 'It is what they want from life',
+  calling: 'They feel at home there',
   temptation: 'Everybody talks about it',
   skill: 'It fits their skills best',
   chances: 'They see more to gain there',
@@ -135,7 +138,11 @@ const getCovered = (state: GameState, assignment: StaffAssignment): AssetDefinit
 
 const trader: FocusJudge = {
   getStake: ({ state }, member) => getTraderBudget(state, member).limit,
-  getAppeal: ({ state, getOutlook }, member, stake) => {
+  getAppeal: ({ state, getOutlook }, member, today) => {
+    // Whoever knows a field handles more money there, if there is more.
+    const { limit, handles, allowed } = getTraderBudget(state, member)
+    const book = getExpertBook(state, member, FOCUS_FORESIGHT_DAYS) / getExpertBook(state, member)
+    const stake = today > 0 ? Math.max(limit, Math.min(allowed, handles * book)) : 0
     // Nobody can follow more, so a larger market is no better.
     const covered = getWatchlist(state, member)
     const known = covered.map((def) => getFieldBonus(state, member, def.sector, FOCUS_FORESIGHT_DAYS))
@@ -260,6 +267,7 @@ function getOptions(
   if (stake <= 0) return []
   const now = judge.getAppeal(desk, member, stake)
   const positions = getPositions(state, member)
+  const getHome = createHomeReader(state, member)
   return getIdeas(state, member, wish)
     .filter((assignment) => !isSame(assignment, member.assignment))
     .map((assignment) => {
@@ -291,6 +299,7 @@ function getOptions(
               (getWishMatch(state, wish, assignment) - getWishMatch(state, wish, member.assignment)),
           }),
           dream: FOCUS_DREAM * (getDreamMatch(state, member.id, assignment) - getDreamMatch(state, member.id, member.assignment)),
+          calling: FOCUS_CALLING * (getHome(assignment) - getHome(member.assignment)),
         },
       }
     })
@@ -329,7 +338,7 @@ export function chooseFocus(state: GameState): GameState {
       rngState,
       getOptions(desk, member, judge, wish),
       getEffectiveness(member) * MAX_SKILL,
-      { ...getGoalLeanings(now, id), ...(wish && { asked: 1 }) },
+      { ...getGoalLeanings(now, id), ...getCalling(member), ...(wish && { asked: 1 }) },
     )
     // Not the same day for everyone, or the whole firm would move at once.
     const roll = nextUniform(afterChoice)
