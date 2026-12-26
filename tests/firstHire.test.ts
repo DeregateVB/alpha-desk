@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import { DESK_LOG_LENGTH } from '../src/data/config'
-import { STAFF_CANDIDATES } from '../src/data/staff'
+import { ARCHETYPES_BY_ID, STAFF_CANDIDATES } from '../src/data/staff'
 import { INTERNS } from '../src/data/traders'
 import { DECENT_LIMIT, FIRST_PEOPLE_LIMIT, MAX_SKILL } from '../src/data/config'
 import { getApplicants, getInterns, getModelId, getStory } from '../src/engine/applicants'
@@ -32,9 +32,18 @@ const withOldShares = (): GameState => unwrap(buyAsset(createInitialState(3), 'k
 test('a new firm is offered its interns until somebody works for it', () => {
   const state = createInitialState(1)
   const intern = getIntern(state)
-  expect(getFirstHireView(state)?.interns.map(({ id }) => id)).toEqual(getInterns(state).map(({ id }) => id))
-  expect(getInterns(state)).toHaveLength(INTERNS.length)
+  expect(getFirstHireView(state)?.types.flatMap(({ people }) => people.map(({ id }) => id))).toEqual(getInterns(state).map(({ id }) => id))
   expect(getFirstHireView(unwrap(hireStaff(state, intern.id)))).toBeNull()
+})
+
+test('every game offers two people for each way to trade, and nobody is left out for good', () => {
+  const seen = new Set<string>()
+  for (let seed = 1; seed <= 40; seed++) {
+    const types = getFirstHireView(createInitialState(seed))?.types ?? []
+    expect(types.map(({ people }) => people.length)).toEqual([2, 2])
+    for (const { people } of types) for (const { id } of people) seen.add(getModelId(id))
+  }
+  expect(seen.size).toBe(INTERNS.length)
 })
 
 test('a firm without any money still finds an intern', () => {
@@ -52,7 +61,7 @@ test('an intern makes the first trades without the player', () => {
 test('recruits who come and go are never interns', { tags: 'slow' }, () => {
   const state = runDays(createInitialState(1), 200)
   expect(state.recruits.pool.length).toBeGreaterThan(0)
-  expect(state.recruits.pool.some(({ person }) => person.archetypeId === 'intern' || isIntern(person.id))).toBe(false)
+  expect(state.recruits.pool.some(({ person }) => ARCHETYPES_BY_ID.get(person.archetypeId)?.firstJob || isIntern(person.id))).toBe(false)
 })
 
 test('nobody touches old shares while nobody works, and the first trader sells them later', { tags: 'slow' }, () => {

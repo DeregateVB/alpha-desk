@@ -287,6 +287,7 @@ export const PEOPLE = {
       'A day trader reads the news every second and jumps on small stories too. That is why they are often in and out again before others have decided.',
       'Being fast has its price. They judge each trade less carefully, lose more by clumsy orders, get tired sooner and cannot handle as much money.',
       'So a weak day trader loses money, and a good one earns about as much for each dollar as the others.',
+      'Your first person can be one or the other. A new firm gets two of each to choose from.',
     ],
     list: {
       title: 'All types',

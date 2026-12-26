@@ -119,8 +119,9 @@ describe('both firms', () => {
   })
 
   test('whoever is let go can start next door', () => {
+    // The founder may also pick somebody else, so this is a game in which they do not.
     const star = { ...createPerson('trader', 'ann', 85), level: 30 }
-    let state = withCash(addHunter(start(), star, 'worked', 2_000), 100_000)
+    let state = withCash(addHunter(start(8), star, 'worked', 2_000), 100_000)
     for (let i = 0; i < 4 && !getRival(state).ties.ann; i++) state = nextLook({ ...state, rivals: { ...state.rivals, hunters: state.rivals.hunters.map((hunter) => ({ ...hunter, untilTick: Infinity })) } })
     const rival = getRival(state)
     expect(rival.firm.staff.find(({ id }) => id === 'ann')?.level).toBe(30)
