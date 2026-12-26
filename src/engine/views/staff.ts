@@ -11,6 +11,7 @@ import type { AttentionView, SettingView } from '../backingView'
 import { getAdviceView } from '../adviceView'
 import { getClientTimeView } from '../clientTimeView'
 import { getDealTimeView } from '../dealView'
+import { getMemoriesView, type MemoriesView } from '../memories'
 import { getLifeGoalView, type LifeGoalView } from '../lifeGoalView'
 import { getEngineerTimeView, getProgramView, type ProgramView } from '../engineerView'
 import { getDeskRoomView } from './rooms'
@@ -133,6 +134,8 @@ export interface StaffView {
   program: ProgramView | null
   /** What they want from life. Null for jobs without goals. */
   lifeGoal: LifeGoalView | null
+  /** Stocks that they cannot forget. Null without any. */
+  memories: MemoriesView | null
   room: ReturnType<typeof getDeskRoomView>
   /** Whom they helped, and who helped them. */
   teamwork: TeamworkView[]
@@ -395,6 +398,7 @@ function getStaffView(state: GameState, member: StaffMember): StaffView {
     supported: getSupportedByView(state, member),
     program: getProgramView(state, member),
     lifeGoal: getLifeGoalView(state, member),
+    memories: getMemoriesView(state, member),
     room: getDeskRoomView(state, member),
     cared: getCaredByView(state, member),
     teamwork: getTeamwork(state, member.id),

@@ -138,6 +138,7 @@ What each file is for. Search it instead of reading it: `grep -i "scout" docs/fi
 | `src/engine/rng.ts` | Seeded random numbers |
 | `src/engine/decision.ts` | How skill turns options into a choice |
 | `src/engine/thinking.ts`, `opinions.ts` | How a person thinks something through, for any job, and what a trader makes of an asset |
+| `src/engine/memories.ts` | The big wins and losses that traders remember, how they fade, and how they pull at decisions |
 | `src/engine/mistakes.ts` | What traders got wrong in a trade, whether they see it, and what that teaches them |
 | `src/engine/chains.ts` | What follows for a stock from prices of goods that are still on their way |
 | `src/engine/curve.ts` | Reads a skill curve |

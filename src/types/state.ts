@@ -5,7 +5,7 @@ import type { AccountId, Accounts, RescueState, SavingsPlan } from './account'
 import type { AutomationState } from './automation'
 import type { BossesState } from './bosses'
 import type { CompanyId, CompanyState, GoodsState, TradeContract } from './company'
-import type { AttentionState, BackingState, DeskState, InfluenceLink, MistakesState, ProofState, RiskState, StaffReportsState } from './desk'
+import type { AttentionState, BackingState, DeskState, InfluenceLink, MemoriesState, MistakesState, ProofState, RiskState, StaffReportsState } from './desk'
 import type { EventChoicesState, EventsState, JournalEntry, MomentsState, TipsState } from './events'
 import type { DealsState } from './deals'
 import type { EngineeringState } from './engineering'
@@ -79,6 +79,7 @@ export interface GameState {
   attention: AttentionState
   /** What traders learned from trades that were a mistake. */
   mistakes: MistakesState
+  memories: MemoriesState
   /** How far the trading firm has come. */
   firmPath: FirmPathState
   /** People who give the firm money to invest for a while. */

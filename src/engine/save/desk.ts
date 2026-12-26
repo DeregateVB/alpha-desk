@@ -1,6 +1,6 @@
 import { LIFE_GOALS_BY_ID } from '../../data/lifeGoals'
-import type { LifeGoalId } from '../../types/game'
-import { DESK_LOG_LENGTH, LOOK_DAYS, TICKS_PER_DAY } from '../../data/config'
+import type { LifeGoalId, MemoriesState, StockMemory, TradeMemory } from '../../types/game'
+import { DESK_LOG_LENGTH, LOOK_DAYS, MEMORIES_KEPT, TICKS_PER_DAY } from '../../data/config'
 import { CONTRIBUTIONS } from '../../data/contributions'
 import { MISTAKES } from '../../data/mistakes'
 import { PERKS_BY_ID } from '../../data/perks'
@@ -229,14 +229,34 @@ export function hydrateMistakes(raw: unknown, staff: readonly StaffMember[]): Mi
   )
 }
 
+/** A stock that is gone from the market does no harm, and is forgotten in time. */
+export function hydrateMemories(raw: unknown, tick: number, staff: readonly StaffMember[]): MemoriesState {
+  const saved = toRecord(raw)
+  return Object.fromEntries(
+    staff.flatMap(({ id }) => {
+      const list = Object.hasOwn(saved, id) ? saved[id] : null
+      const mine = (Array.isArray(list) ? list : []).flatMap((entry): StockMemory[] => {
+        const { assetId, gain, strength, tick: at } = toRecord(entry)
+        const size = Math.min(1, toNumber(strength, 0, 0))
+        return typeof assetId === 'string' && size > 0 && toNumber(gain, 0) !== 0
+          ? [{ assetId, gain: toNumber(gain, 0), strength: size, tick: Math.min(tick, toNumber(at, tick, 0)) }]
+          : []
+      })
+      return mine.length > 0 ? [[id, mine.slice(0, MEMORIES_KEPT)]] : []
+    }),
+  )
+}
+
 function hydrateMistake(raw: unknown): Mistake | null {
   const { matter, isLearned } = toRecord(raw)
   return typeof matter === 'string' && Object.hasOwn(MISTAKES, matter) ? { matter, isLearned: isLearned === true } : null
 }
 
+const hydrateTradeMemory = ({ gain, name }: Record<string, unknown>): TradeMemory => ({ gain: toNumber(gain, 0), ...(typeof name === 'string' && { name }) })
+
 /** Null if it is not complete, because half a thought would tell something wrong. */
 function hydrateThought(raw: unknown): TradeThought | null {
-  const { price, signals, expected, believed, tempted, trap, nature, goalId, read, knows, sure, chain } = toRecord(raw)
+  const { price, signals, expected, believed, tempted, trap, nature, goalId, memory, read, knows, sure, chain } = toRecord(raw)
   const numbers = [price, expected, believed, tempted].map((value) => toNumber(value, NaN))
   const [at, truth, guess, fooled] = numbers
   if (at === undefined || truth === undefined || guess === undefined || fooled === undefined) return null
@@ -264,6 +284,7 @@ function hydrateThought(raw: unknown): TradeThought | null {
     }),
     ...(typeof nature === 'string' && nature in LEANING_WORDS && { nature: nature as keyof typeof LEANING_WORDS }),
     ...(typeof goalId === 'string' && LIFE_GOALS_BY_ID.has(goalId) && { goalId: goalId as LifeGoalId }),
+    ...(toNumber(toRecord(memory).gain, 0) !== 0 && { memory: hydrateTradeMemory(toRecord(memory)) }),
     ...(goods.length > 0 && { chain: { links: goods, isSold: isSold === true } }),
   }
 }

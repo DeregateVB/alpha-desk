@@ -245,6 +245,24 @@ export const DOUBT_TO_SELL = 0.08
 export const DOUBT_TO_BUY = 0.3
 /** A move of this size since then is news, and nobody doubts any more. */
 export const NEWS_MOVE = 0.05
+/** After this time a memory of a stock is half as strong. */
+export const MEMORY_HALF_DAYS = lasts('long', 1)
+/** Return of a trade that nobody forgets for a long time. Smaller ones from `BIG_WIN` and `BIG_LOSS` on leave less. */
+export const MEMORY_FULL = { win: 0.4, loss: 0.25 } as const
+/** Whatever is weaker than this is forgotten. */
+export const MEMORY_GONE = 0.1
+/** How many stocks somebody remembers at a time. */
+export const MEMORIES_KEPT = 5
+/** The leaning of the strongest memory, for a usual person without any skill. */
+export const MEMORY_PULL = 1
+/** The part of it that other stocks of the same industry get. */
+export const MEMORY_INDUSTRY = 0.3
+/** How much people take things to heart, from those who let go easily to those who never do. */
+export const MEMORY_HEART = { least: 0.5, most: 1.5 } as const
+/** How much a full leaning of their character changes it. */
+export const MEMORY_CHARACTER = 0.5
+/** The part of it that top risk control leaves behind. */
+export const MEMORY_CALM = 0.7
 /** Who finds nothing worth the money searches again after this. */
 export const LOOK_AGAIN_DAYS = lasts('short', 0.3)
 /** How often traders check for news that cannot wait, and how large the move has to be. */

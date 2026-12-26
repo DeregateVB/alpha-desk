@@ -77,6 +77,7 @@ export function createInitialState(seed: number = Date.now()): GameState {
     backing: createBacking(seed),
     attention: createAttention(seed),
     mistakes: {},
+    memories: {},
     firmPath: createFirmPath(),
     clients: createClients(seed),
     deals: createDeals(seed),
