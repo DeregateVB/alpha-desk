@@ -280,7 +280,7 @@ export function runRobot(job: RobotJob): RobotResult {
         const plain = JSON.parse(JSON.stringify(state)) as GameState
         const clean = ({ afk: _a, briefing: _b, ...rest }: GameState) => rest
         const now = isSame(clean(plain), clean(loaded))
-        if (now) blame(`loading changes ${now.split(' ')[0]?.replace(/\d+/g, '#')}: ${now}`, day)
+        if (now) blame(`loading changes ${now.split('.').slice(1, 3).join('.').split(' ')[0]}: ${now}`, day)
         if (luck() < 0.3) {
           let away = act.startAfk(state)
           if (away.ok) {
