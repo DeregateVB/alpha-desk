@@ -29,6 +29,7 @@ import { gameStore } from '../engine/store'
 import { getTopic } from '../help'
 import { useMediaQuery } from '../hooks/useMediaQuery'
 import { AssetOptions } from './AssetOptions'
+import { Box, Why } from './Box'
 import { ConfirmButton } from './ConfirmButton'
 import { Teamwork } from './Contributions'
 import { Courses } from './Courses'
@@ -227,50 +228,68 @@ function Header({ member, onOpenReport }: { member: StaffView; onOpenReport: () 
 
 /** What they do now, how it goes, and what the player can set. */
 function Work({ member, options }: StaffCardProps) {
+  const { desk, focus, setting, helps, program, supported, room, cared, lifeGoal, memories } = member
+  const hasWork = desk?.look || focus || setting || helps || program || supported || room || cared
   return (
     <div className="@container">
-      <div className="grid items-start gap-x-8 gap-y-4 @3xl:grid-cols-2">
+      <div className="grid items-start gap-4 @3xl:grid-cols-2">
+        {hasWork && (
+          <Box title="Work">
+            {desk?.look && <Look look={desk.look} />}
+            {focus && <Focus member={member} focus={focus} options={options} />}
+            {setting && <JobSetting staffId={member.id} setting={setting} />}
+            {helps && <AttentionList view={helps} />}
+            {program && <ProgrammedBy program={program} />}
+            {supported && <SupportedBy supported={supported} />}
+            {room && <SitsIn {...room} />}
+            {cared && <CaredBy cared={cared} />}
+          </Box>
+        )}
         <div className="flex flex-col gap-4">
-          {member.desk?.look && <Look look={member.desk.look} />}
-          {member.focus && <Focus member={member} focus={member.focus} options={options} />}
-          {member.lifeGoal && <LifeGoal staffId={member.id} name={member.name} view={member.lifeGoal} />}
-          {member.memories && <Memories view={member.memories} />}
-          {member.desk && <TraderDesk member={member} desk={member.desk} />}
-          {member.setting && <JobSetting staffId={member.id} setting={member.setting} />}
-          {member.helps && <AttentionList view={member.helps} />}
-          {member.program && <ProgrammedBy program={member.program} />}
-          {member.supported && <SupportedBy supported={member.supported} />}
-          {member.room && <SitsIn {...member.room} />}
-          {member.cared && <CaredBy cared={member.cared} />}
-        </div>
-        <div className="flex flex-col gap-4">
-          <div className="flex flex-col gap-1.5">
-            <Meter
-              label="XP"
-              help="level"
-              share={member.xpShare ?? 1}
-              text={member.xpShare === null ? 'Max' : undefined}
-            />
-            <Meter label="Morale" help="morale" share={member.morale} tone="up" />
-            <Meter label="Burnout" help="burnout" share={member.burnout} tone={member.burnoutWarning ? 'down' : 'muted'} />
-          </div>
-          {member.breakAt && (
-            <div className="flex flex-wrap items-end gap-x-3 gap-y-1 text-xs">
-              <NumberField
-                field={member.breakAt}
-                onCommit={(percent) => gameStore.dispatch((s) => setBreakAt(s, member.id, percent / 100))}
+          <Box title="Condition">
+            <div className="flex flex-col gap-1.5">
+              <Meter
+                label="XP"
+                help="level"
+                share={member.xpShare ?? 1}
+                text={member.xpShare === null ? 'Max' : undefined}
               />
-              <span className="leading-8 text-muted"><Term id="breaks">burnout</Term>, then comes back alone</span>
-              {member.breakAt.isOwn && (
-                <button
-                  type="button"
-                  onClick={() => gameStore.dispatch((s) => setBreakAt(s, null, (member.breakAt?.value ?? 0) / 100))}
-                  className="leading-8 text-muted underline underline-offset-2 hover:text-text"
-                >
-                  Use for everyone
-                </button>
-              )}
+              <Meter label="Morale" help="morale" share={member.morale} tone="up" />
+              <Meter label="Burnout" help="burnout" share={member.burnout} tone={member.burnoutWarning ? 'down' : 'muted'} />
             </div>
+            {member.breakAt && (
+              <div className="flex flex-wrap items-end gap-x-3 gap-y-1 text-xs">
+                <NumberField
+                  field={member.breakAt}
+                  onCommit={(percent) => gameStore.dispatch((s) => setBreakAt(s, member.id, percent / 100))}
+                />
+                <span className="leading-8 text-muted"><Term id="breaks">burnout</Term>, then comes back alone</span>
+                {member.breakAt.isOwn && (
+                  <button
+                    type="button"
+                    onClick={() => gameStore.dispatch((s) => setBreakAt(s, null, (member.breakAt?.value ?? 0) / 100))}
+                    className="leading-8 text-muted underline underline-offset-2 hover:text-text"
+                  >
+                    Use for everyone
+                  </button>
+                )}
+              </div>
+            )}
+          </Box>
+          {lifeGoal && (
+            <Box title="Goal">
+              <LifeGoal staffId={member.id} name={member.name} view={lifeGoal} />
+            </Box>
+          )}
+          {desk && (
+            <Box title="Money">
+              <TraderDesk member={member} desk={desk} />
+            </Box>
+          )}
+          {memories && (
+            <Box>
+              <Memories view={memories} />
+            </Box>
           )}
         </div>
       </div>
@@ -374,33 +393,37 @@ function Focus({ member, focus, options }: Pick<StaffCardProps, 'member' | 'opti
     const wish = findAssetOption(options, key)?.assignment ?? null
     gameStore.dispatch((s) => suggestFocus(s, member.id, wish))
   }
+  const reason = !focus.isOnLoan && focus.days !== null ? focus.reason : null
+  const climate = focus.expert?.climate ? focus.expert : null
+  const next = focus.knows.filter((known) => known.next)
+  const hasPulls = Boolean(focus.expert || focus.dream || focus.knows.length > 0)
   return (
-    <div className="flex flex-col gap-2 text-xs">
-      <div className="flex gap-x-3">
-        <span className="w-28 shrink-0 text-muted"><Term id="assignment">Works on</Term></span>
-        <span>
-          <span className="font-semibold">{focus.label}</span>
-          {focus.isOnLoan && <span className="text-muted">, as the client asked</span>}
-          {!focus.isOnLoan && focus.reason && focus.days !== null && (
-            <span className="text-muted">, for {formatDays(focus.days)}. {focus.reason}.</span>
-          )}
-          {focus.expert?.climate && <Climate field={focus.label} expert={focus.expert} />}
-        </span>
-      </div>
-      {(focus.expert || focus.dream || focus.knows.length > 0) && (
-        <p className="text-muted">They choose this themselves. These pull at the choice, so they need not agree:</p>
-      )}
+    <div className="@container flex flex-col gap-3 text-xs">
+      <Row label={<Term id="assignment">Works on</Term>}>
+        <span className="font-semibold">{focus.label}</span>
+        {focus.isOnLoan && <span className="text-muted">, as the client asked</span>}
+        {reason && focus.days !== null && <span className="text-muted">, for {formatDays(focus.days)}</span>}
+      </Row>
       {focus.expert && <Expert expert={focus.expert} />}
       {focus.dream && (
-        <div className="flex gap-x-3">
-          <span className="w-28 shrink-0 text-muted"><Term id="lifeGoals">Dreams of</Term></span>
-          <span>Knowing everything about {focus.dream}, their goal in life.</span>
-        </div>
+        <Row label={<Term id="lifeGoals">Dreams of</Term>}>Knowing everything about {focus.dream}, their goal in life.</Row>
       )}
       <Knowledge fields={focus.knows} />
+      {(reason || climate || hasPulls) && (
+        <Why>
+          {reason && <p>{reason}.</p>}
+          {climate && <Climate field={focus.label} expert={climate} />}
+          {hasPulls && <p>They choose this themselves. What they like, dream of and know pulls at the choice, so these need not agree.</p>}
+          {next.map(({ field, next }) => next && (
+            <p key={field}>
+              {field}: next in {formatDays(next.days)}, {next.rank.toLowerCase()}.
+            </p>
+          ))}
+        </Why>
+      )}
       {!focus.isOnLoan && (
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-          <label htmlFor={id} className="w-28 shrink-0 text-muted">You would like</label>
+          <label htmlFor={id} className="shrink-0 text-muted @md:w-28">You would like</label>
           <select
             id={id}
             value={focus.wishKey ?? ''}
@@ -419,24 +442,30 @@ function Focus({ member, focus, options }: Pick<StaffCardProps, 'member' | 'opti
   )
 }
 
+/** A label with what it says, below it where there is little room and beside it where there is more. */
+function Row({ label, children }: { label: ReactNode; children: ReactNode }) {
+  return (
+    <div className="flex flex-col gap-0.5 @md:flex-row @md:gap-x-3">
+      <span className="shrink-0 text-muted @md:w-28">{label}</span>
+      <div className="min-w-0">{children}</div>
+    </div>
+  )
+}
+
 /** The industries that someone has got to know by working there. */
 function Knowledge({ fields }: { fields: FocusView['knows'] }) {
   if (fields.length === 0) return null
   return (
-    <div className="flex gap-x-3">
-      <span className="w-28 shrink-0 text-muted"><Term id="knowledge">Knows from work</Term></span>
+    <Row label={<Term id="knowledge">Knows from work</Term>}>
       <ul className="flex flex-col gap-1">
-        {fields.map(({ field, share, rank, next }) => (
+        {fields.map(({ field, share, rank }) => (
           <li key={field}>
             {field} <span className="tabular-nums">{formatPercent(share, 0)}</span>
             <span className="text-muted">, {rank.charAt(0).toLowerCase() + rank.slice(1)}</span>
-            {next && (
-              <span className="text-muted">. Next in {formatDays(next.days)}: {next.rank.toLowerCase()}</span>
-            )}
           </li>
         ))}
       </ul>
-    </div>
+    </Row>
   )
 }
 
@@ -453,13 +482,12 @@ function Climate({ field, expert: { climate, moreMoney } }: { field: string; exp
 /** Who is an expert in what, and what they are like. */
 function Expert({ expert: { field, isThere, nature } }: { expert: NonNullable<FocusView['expert']> }) {
   return (
-    <div className="flex gap-x-3">
-      <span className="w-28 shrink-0 text-muted"><Term id="experts">Likes by nature</Term></span>
+    <Row label={<Term id="experts">Likes by nature</Term>}>
       <div className="flex flex-col gap-1">
         {field && <span className="font-semibold">Expert in {field}{!isThere && ', but works on something else now'}</span>}
         <span>{nature}.</span>
       </div>
-    </div>
+    </Row>
   )
 }
 
@@ -467,10 +495,7 @@ function Expert({ expert: { field, isThere, nature } }: { expert: NonNullable<Fo
 function TraderDesk({ member, desk }: { member: StaffView; desk: TraderDeskView }) {
   return (
     <div className="flex flex-col gap-3 text-xs">
-      <p>
-        <span className="font-semibold"><Term id="style">{desk.style.name}</Term>.</span>{' '}
-        <span className="text-muted">{desk.style.description}</span>
-      </p>
+      <p className="font-semibold"><Term id="style">{desk.style.name}</Term></p>
       <div className="flex flex-wrap items-end gap-x-3 gap-y-1">
         <NumberField
           field={desk.budget}
@@ -506,6 +531,9 @@ function TraderDesk({ member, desk }: { member: StaffView; desk: TraderDeskView 
       {desk.backed && <BackedBy backed={desk.backed} />}
       {desk.advised && <AdvisedBy advised={desk.advised} />}
       {desk.watched && <WatchedBy watched={desk.watched} />}
+      <Why>
+        <p>{desk.style.description}</p>
+      </Why>
     </div>
   )
 }

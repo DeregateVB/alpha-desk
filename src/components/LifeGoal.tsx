@@ -2,6 +2,7 @@ import { supportGoal } from '../engine/actions'
 import type { LifeGoalView } from '../engine/lifeGoalView'
 import { gameStore } from '../engine/store'
 import type { GoalSupport } from '../types/game'
+import { Why } from './Box'
 import { formatAgo, formatDays, formatPercent, formatSigned, formatWholeMoney } from './format'
 import { hint } from './hints'
 import { Meter } from './Meter'
@@ -46,7 +47,6 @@ export function LifeGoal({ staffId, name, view: { now, reached, toPoint, past } 
           </p>
           <Meter label="Progress" share={now.share} text={describeProgress(now)} tone="amber" />
           <p className="text-muted">
-            {now.effect}{' '}
             {now.forgetDays === null ? `${now.target === null ? 'Decided' : 'Gives up'} in ${formatDays(now.daysLeft)}.` : `Forgets about it in ${formatDays(now.forgetDays)}.`}
           </p>
           <div className="flex flex-wrap gap-2" role="group" aria-label={`What you think of the goal of ${name}`}>
@@ -68,6 +68,9 @@ export function LifeGoal({ staffId, name, view: { now, reached, toPoint, past } 
               )
             })}
           </div>
+          <Why>
+            <p>{now.effect}</p>
+          </Why>
         </>
       ) : (
         <p className="text-muted">Thinks about what they <Term id="lifeGoals">want from life</Term>.</p>
