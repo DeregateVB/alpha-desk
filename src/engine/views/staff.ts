@@ -262,7 +262,8 @@ export function getStaffTabView(state: GameState): StaffTabView {
 }
 
 export interface FirstHireView {
-  interns: (Omit<CandidateView, 'leavesInDays'> & { story: string })[]
+  /** One group for each way to trade. */
+  types: { id: string; heading: string; text: string; people: (Omit<CandidateView, 'leavesInDays'> & { story: string })[] }[]
   /** Shares from before that wait for somebody. */
   sharesWorth: number
 }
@@ -271,11 +272,14 @@ export interface FirstHireView {
 export function getFirstHireView(state: GameState): FirstHireView | null {
   if (state.staff.length > 0) return null
   const { firm } = state.accounts
+  const interns = getInterns(state)
   return {
-    interns: getInterns(state).map((intern) => ({
-      ...getCandidateView(state, intern, firm.cash, true),
-      story: getStory(intern),
-    })),
+    types: [...ARCHETYPES_BY_ID.values()].flatMap(({ id, firstJob }) => {
+      const people = interns
+        .filter(({ archetypeId }) => archetypeId === id)
+        .map((intern) => ({ ...getCandidateView(state, intern, firm.cash, true), story: getStory(intern) }))
+      return firstJob && people.length > 0 ? [{ id, ...firstJob, people }] : []
+    }),
     sharesWorth: getAccountWorth(state, firm) - firm.cash + firm.upkeep.unpaid,
   }
 }

@@ -41,7 +41,7 @@ import { drawTraits, findStarTrait, getKnownTraits, getTraitPriceMult, getTraitS
  * own random numbers, so they never change what happens on the market.
  */
 
-const ARCHETYPES = [...ARCHETYPES_BY_ID.values()].filter(({ isFirstJob }) => !isFirstJob)
+const ARCHETYPES = [...ARCHETYPES_BY_ID.values()].filter(({ firstJob }) => !firstJob)
 
 /** Decides everything about one new person, the hidden parts included. */
 function createRecruit(
