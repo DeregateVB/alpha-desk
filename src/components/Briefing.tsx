@@ -13,6 +13,8 @@ const HEADING = 'mb-2 text-xs text-muted'
 export function Briefing({ snapshot, world }: { snapshot: GameSnapshot; world: WorldId }) {
   const view = getBriefingView(snapshot.state, world)
   if (!view) return null
+  const own = view.highlights.filter(({ isOwnPeople }) => isOwnPeople)
+  const rest = view.highlights.filter(({ isOwnPeople }) => !isOwnPeople)
   return (
     <section aria-label="Briefing" className="mb-3 rounded border border-line bg-panel px-4 py-3 text-sm">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
@@ -24,19 +26,28 @@ export function Briefing({ snapshot, world }: { snapshot: GameSnapshot; world: W
       </div>
       <div className="mt-3 grid gap-x-8 gap-y-5 md:grid-cols-2">
         <Results view={view} />
-        <div>
-          <h3 className={HEADING}>What happened</h3>
-          {view.highlights.length === 0 && <p>Nothing special.</p>}
-          <ul className="space-y-1.5">
-            {view.highlights.map(({ key, text, tone }) => (
-              <li key={key}>
-                <NewsTone tone={tone} isStory>{text}</NewsTone>
-              </li>
-            ))}
-          </ul>
+        <div className="flex flex-col gap-4">
+          {own.length > 0 && <Happened title="Your people" highlights={own} />}
+          <Happened title={own.length > 0 ? 'Everything else' : 'What happened'} highlights={rest} />
         </div>
       </div>
     </section>
+  )
+}
+
+function Happened({ title, highlights }: { title: string; highlights: BriefingView['highlights'] }) {
+  return (
+    <div>
+      <h3 className={HEADING}>{title}</h3>
+      {highlights.length === 0 && <p>Nothing special.</p>}
+      <ul className="space-y-1.5">
+        {highlights.map(({ key, text, tone }) => (
+          <li key={key}>
+            <NewsTone tone={tone} isStory>{text}</NewsTone>
+          </li>
+        ))}
+      </ul>
+    </div>
   )
 }
 
