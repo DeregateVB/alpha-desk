@@ -124,7 +124,8 @@ function movePrice(state: GameState, def: AssetDefinition, shares: number): Game
   const impact = getOrderImpact(shares, getFloat(def))
   if (!asset || impact === 1) return state
   const price = clampPrice(def, asset.price * impact)
-  return { ...state, assets: { ...state.assets, [def.id]: { ...asset, price } } }
+  const moves = { ...asset.moves, orders: (asset.moves.orders ?? 0) + Math.log(price / asset.price) }
+  return { ...state, assets: { ...state.assets, [def.id]: { ...asset, price, moves } } }
 }
 
 /** What happens to the dividends of an account: more of the same shares, or cash. */
