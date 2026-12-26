@@ -50,6 +50,7 @@ import { logistics } from './logistics'
 import { skillLines } from './skillLines'
 import { knowledge } from './knowledge'
 import { industryExperts } from './industryExperts'
+import { memories } from './memories'
 import { levels } from './levels'
 import { marketShare } from './marketShare'
 import { longGame } from './longGame'
@@ -163,6 +164,7 @@ export const SCENARIOS: readonly Scenario[] = [
   focus,
   knowledge,
   industryExperts,
+  memories,
   funds,
   hedgeFund,
   hiddenGems,

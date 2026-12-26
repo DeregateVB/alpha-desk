@@ -73,6 +73,8 @@ export interface TradeThought {
   nature?: LeaningId
   /** The goal in life that drew them there, if it was not their nature. */
   goalId?: LifeGoalId
+  /** What it reminded them of, if anything. */
+  memory?: TradeMemory
   /** What they followed, if they thought of `chains`. */
   chain?: ThoughtChain
 }
@@ -241,6 +243,26 @@ export interface StaffReportsState {
 
 /** How often someone learned from each kind of mistake. By person id and `MISTAKES` id. */
 export type MistakesState = Record<string, Record<string, number>>
+
+/** A trade with a stock that somebody cannot forget. See `memories.ts`. */
+export interface StockMemory {
+  assetId: AssetId
+  /** 0.2 = made 20% with it. */
+  gain: number
+  /** From 0 to 1, on the day it happened. */
+  strength: number
+  tick: number
+}
+
+/** What a stock reminded somebody of when they traded it. */
+export interface TradeMemory {
+  gain: number
+  /** Another company of the industry. Missing if it was the stock itself. */
+  name?: string
+}
+
+/** By person id, the strongest first. */
+export type MemoriesState = Record<string, readonly StockMemory[]>
 
 /** The attention that somebody gets from a helper, such as a desk leader or an analyst. */
 export interface Backing {

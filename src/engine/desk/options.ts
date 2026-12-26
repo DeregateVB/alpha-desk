@@ -18,6 +18,7 @@ import type { Option } from '../decision'
 import { getOwed } from '../fund'
 import { getMarket } from '../listings'
 import type { Market } from '../listings'
+import { getMemoryLeans } from '../memories'
 import { getFreeHolding } from '../positions'
 import { getNature } from '../person'
 import { getInvestable } from '../reserve'
@@ -99,7 +100,7 @@ const findPurchases: OrderSource = (view) => {
         tempted: amount * opinion.tempted,
         alone: toWorth(alone.believed - doubt),
       },
-      leans: { bold: 1, ...getTasteLeans(state, nature, def, getMove(view, def)) },
+      leans: { bold: 1, ...getTasteLeans(state, nature, def, getMove(view, def)), ...getMemoryLeans(state, trader, def, 1) },
       scale: amount * DESK_JUDGMENT_SCALE,
       skill: insight.skill,
       alone: insight.alone,
@@ -176,7 +177,7 @@ function getSales(view: TraderView, getDoubt: (def: AssetDefinition, position: D
         tempted: -amount * opinion.tempted,
         alone: amount * (bar.believed - alone.believed - doubt) - costs,
       },
-      leans: { hold: -1, comeback: -getLoss(position, amount), run: -getWin(position, amount) },
+      leans: { hold: -1, comeback: -getLoss(position, amount), run: -getWin(position, amount), ...getMemoryLeans(state, view.trader, def, -1) },
       scale: amount * DESK_JUDGMENT_SCALE,
       skill: insight.skill,
       alone: insight.alone,

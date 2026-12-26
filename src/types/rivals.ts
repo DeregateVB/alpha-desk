@@ -19,6 +19,7 @@ export type FirmSlice =
   | 'backing'
   | 'attention'
   | 'mistakes'
+  | 'memories'
   | 'focus'
   | 'knowledge'
   | 'insight'

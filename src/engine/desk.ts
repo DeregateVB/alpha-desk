@@ -23,6 +23,7 @@ import {
 } from './desk/trader'
 import type { OrderPlan, OrderSource, TraderView } from './desk/trader'
 import { findDecidingGoal, getDrive } from './lifeGoals'
+import { getRemembered } from './memories'
 import { getMarket } from './listings'
 import { endLook, getLook, getSuddenMove, isWatchingNews, startLook } from './looks'
 import { getModifiers } from './modifiers'
@@ -117,6 +118,7 @@ function writeDown(view: TraderView, def: AssetDefinition, action: 'buy' | 'sell
   // Whoever sells is fooled by a fall, and whoever buys by a rise.
   const isFooled = action === 'buy' ? tempted > 0 : tempted < 0
   const chain = def.kind === 'stock' && read[CHAINS] ? getChain(view.state, def) : null
+  const memory = getRemembered(view.state, view.trader, def)
   return {
     price: priceOf(view.state, def.id),
     signals: Object.fromEntries(Object.entries(outlook.parts).filter(([, move]) => move !== 0)),
@@ -127,6 +129,7 @@ function writeDown(view: TraderView, def: AssetDefinition, action: 'buy' | 'sell
     read,
     knows,
     sure,
+    ...(memory && { memory }),
     ...(chain && { chain }),
   }
 }

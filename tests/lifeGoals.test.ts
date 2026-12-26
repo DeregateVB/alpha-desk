@@ -5,7 +5,7 @@ import { LIFE_GOALS } from '../src/data/lifeGoals'
 import { STOCKS } from '../src/data/assets'
 import { supportGoal } from '../src/engine/actions'
 import { getBreakAt } from '../src/engine/staffMember'
-import { bringsPoint, getDrive, getExtraWork, getGoalMood, getLifeGoal } from '../src/engine/lifeGoals'
+import { bringsPoint, getDrive, getGoalLeanings, getExtraWork, getGoalMood, getLifeGoal } from '../src/engine/lifeGoals'
 import { LIFE_GOAL_KINDS } from '../src/engine/lifeGoalKinds'
 import { runLifeGoals } from '../src/engine/lifeGoalStage'
 import { getLifeGoalView } from '../src/engine/lifeGoalView'
@@ -118,6 +118,6 @@ test('without the feature nobody is pulled anywhere', () => {
   setSwitchedOff(['lifeGoal:bigWin'])
   expect(getLifeGoal(state, ID)).toBeNull()
   setSwitchedOff(['feature:lifeGoals'])
-  expect(getDrive(state, ann)).toEqual({})
+  expect(getGoalLeanings(state, ID)).toEqual({})
   expect(getLifeGoalView(state, ann)).toBeNull()
 })

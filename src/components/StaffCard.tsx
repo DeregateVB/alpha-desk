@@ -39,6 +39,7 @@ import { Growth } from './Growth'
 import { AdvisedBy, AttentionList, BackedBy, CaredBy, JobSetting, ProgrammedBy, SitsIn, SupportedBy, WatchedBy } from './Attention'
 import { WIDE_SCREEN } from './layout'
 import { LifeGoal } from './LifeGoal'
+import { Memories } from './Memories'
 import { Meter } from './Meter'
 import { NumberField } from './NumberField'
 import { OpenPersonalItems } from './PersonalItems'
@@ -232,6 +233,7 @@ function Work({ member, options }: StaffCardProps) {
         <div className="flex flex-col gap-4">
           {member.desk?.look && <Look look={member.desk.look} />}
           {member.lifeGoal && <LifeGoal staffId={member.id} name={member.name} view={member.lifeGoal} />}
+          {member.memories && <Memories view={member.memories} />}
           {member.focus && <Focus member={member} focus={member.focus} options={options} />}
           {member.desk && <TraderDesk member={member} desk={member.desk} />}
           {member.setting && <JobSetting staffId={member.id} setting={member.setting} />}

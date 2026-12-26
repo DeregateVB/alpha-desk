@@ -71,6 +71,11 @@ export const LEANING_WORDS: Readonly<
     more: { trait: 'Does what you ask', reason: 'You asked for it' },
     less: { trait: 'Does the opposite', reason: 'You asked for it' },
   },
+  // What happened to them with a stock, never a character. See `memories.ts`.
+  memory: {
+    more: { trait: 'Goes back to what made them rich', reason: 'It was good to me before' },
+    less: { trait: 'Stays away from what hurt them', reason: 'It had cost me a lot before' },
+  },
   bold: {
     more: { trait: 'Takes risks', reason: 'It was a chance I had to take' },
     less: { trait: 'Is careful', reason: 'It was the safe choice' },

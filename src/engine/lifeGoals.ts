@@ -37,9 +37,12 @@ export function getGoalLeanings(state: Pick<GameState, 'lifeGoals'>, staffId: st
   return Object.fromEntries(Object.entries(current.definition.leanings).map(([id, amount]) => [id, amount * strength]))
 }
 
-/** Everything that pulls at someone at work: their nature and what they want from life. */
+/** What a stock did to them pulls at everybody. How much is in the option (`memories.ts`). */
+const MEMORY: Leanings = { memory: 1 }
+
+/** Everything that pulls at someone at work: their nature, what they want from life and what they remember. */
 export const getDrive = (state: Pick<GameState, 'lifeGoals'>, member: StaffMember): Leanings =>
-  addLeanings(getNature(member), getGoalLeanings(state, member.id))
+  addLeanings(getNature(member), getGoalLeanings(state, member.id), MEMORY)
 
 /** The goal that made the difference if a leaning decided something. Undefined if it was their nature. */
 export function findDecidingGoal(state: Pick<GameState, 'lifeGoals'>, member: StaffMember, leaning: LeaningId): LifeGoalId | undefined {
