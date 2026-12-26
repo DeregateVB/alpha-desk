@@ -12,9 +12,11 @@ test('more skill makes clearly more money', { tags: 'slow', timeout: 600_000 }, 
   // Not 10: the balance tool shows that it still loses about as much as 1.
   const skills = [1, 20, 30, 50, 70, 99]
   const totals = skills.map(() => 0)
-  const seeds = 6
+  // Natures and industries differ, so few games leave too much to chance.
+  const seeds = 16
   for (let seed = 1; seed <= seeds; seed++) {
-    let state = withStaff(seed * 101, ...skills.map((s) => ({ ...createPerson('trader', `t${s}`, s, `a${s}`), level: 30 })))
+    // Somebody else each time, because what people like by nature follows from who they are.
+    let state = withStaff(seed * 101, ...skills.map((s) => ({ ...createPerson('trader', `t${seed}-${s}`, s, `a${s}`), level: 30 })))
     for (const s of skills) state = withAccount(state, `a${s}`, 15_000)
     state = runDays(state, 4 * DAYS_PER_YEAR)
     skills.forEach((s, i) => (totals[i] = (totals[i] ?? 0) + getWorth(state, `a${s}`) / 15_000 / seeds))
