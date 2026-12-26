@@ -38,6 +38,7 @@ Tabs, layout, the overview, the briefing, hints and the wiki.
   - `<Explain id="...">` is a longer explanation in a tab, closed until the player opens it. It stays as the player left it.
   - `<About name={...}>` (`Box.tsx`) hides the story of a thing behind its name: items, perks, gear, offices, candidates. `<Why>` does the same for the reasons of a part.
   - A stat tells what it means when its row is opened.
+  - A long list, such as what you hold of a news story, shows its sum first.
 - `useKept` keeps view-only state in the browser, such as a filter. It is no part of the save, so nothing that the game needs may go there.
 - Filters of the Hire page are one field of `CandidateFilter` each. What can be picked follows from the people in the list (`getFilterOptions`), so new types and perks show up by themselves.
 - `--header-height` is what the header covers. Use it for anything that stays in view below it.
