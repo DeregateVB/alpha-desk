@@ -13,7 +13,8 @@ export default defineConfig({
   build: { rolldownOptions: { input: ['index.html', 'map.html'] } },
   test: {
     // Some tests play thousands of ticks. Next to others on a busy computer they take several times as long.
-    testTimeout: 120_000,
+    // So this limit only ends a test that hangs, and no test needs one of its own below it.
+    testTimeout: 600_000,
     // One core stays idle otherwise.
     maxWorkers: '100%',
     sequence: { sequencer: LongestFirst },

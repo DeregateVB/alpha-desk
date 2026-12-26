@@ -15,7 +15,7 @@ const YEARS = 0.05
 export const testScenarios = (part: number) =>
   test.each(SCENARIOS.filter((_, i) => i % SCENARIO_PARTS === part - 1).map((scenario) => [scenario.id, scenario] as const))(
     '%s runs and reports',
-    { tags: 'slow', timeout: 400_000 },
+    { tags: 'slow' },
     (_, scenario) => {
       const played = planJobs(scenario, 1, YEARS).map(runJob)
       expect(played).toHaveLength(scenario.variants.length)

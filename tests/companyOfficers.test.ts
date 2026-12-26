@@ -43,7 +43,7 @@ function runWithOfficer(skill: number, budgetAnnual: number, years = 2): number 
   return total
 }
 
-test('better officers earn the company clearly more', { tags: 'slow', timeout: 600_000 }, () => {
+test('better officers earn the company clearly more', { tags: 'slow' }, () => {
   const profits = [1, 20, 50, 99].map((skill) => runWithOfficer(skill, 100_000))
   profits.slice(1).forEach((profit, i) => expect(profit).toBeGreaterThan(profits[i] ?? 0))
 })

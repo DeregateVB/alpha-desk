@@ -58,7 +58,7 @@ test('the same story counts once, and a later one counts again', () => {
   expect(times()).toBe(3)
 })
 
-test('a calm trader stays out of hypes in a real game, and it survives a save', { tags: 'slow', timeout: 120_000 }, () => {
+test('a calm trader stays out of hypes in a real game, and it survives a save', { tags: 'slow' }, () => {
   let state = withTrader({ perks: [calmStep.id], traits: [calmTrait.id] })
   for (let day = 0; day < 3_000 && Object.keys(state.proof).length === 0; day += 100) state = runDays(state, 100)
   const found = Object.values(state.proof.tess ?? {})

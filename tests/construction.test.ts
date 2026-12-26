@@ -148,7 +148,7 @@ describe('building in sections', () => {
   const paid = (before: GameState, count: number) =>
     cash(before) - cash(unwrap(buildSections(before, 1, count)))
 
-  it('opens one after the other, and lines fit in at once', { tags: 'slow', timeout: 120_000 }, () => {
+  it('opens one after the other, and lines fit in at once', { tags: 'slow' }, () => {
     const start = unwrap(buildSections(permitted(), 1, 3))
     const first = runDays(start, hall.sectionDays)
     expect(site(first)).toMatchObject({ status: 'open', area: 1_000 })

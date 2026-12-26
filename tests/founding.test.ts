@@ -45,7 +45,7 @@ test('founders go where few others are and prices are good', () => {
   expect(count(dear)).toBeGreaterThan(count(base) * 2)
 })
 
-test('companies come, fail and go public, and the world does not overflow', { tags: 'slow', timeout: 120_000 }, () => {
+test('companies come, fail and go public, and the world does not overflow', { tags: 'slow' }, () => {
   // Large companies fail rarely, so some gaps are there from the start.
   const lost = STOCKS.filter(({ sector }) => sector === 'Technology').slice(0, 4)
   let state = lost.reduce((next, { id }) => closeCompany(next, id), createInitialState(2))

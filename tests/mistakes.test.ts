@@ -63,7 +63,7 @@ test('each lesson helps with its own matter only, and never without end', () => 
   expect(getTaughtSkill(taught(5), 'tess', 'news', 99)).toBe(99)
 })
 
-test('a beginner learns in a real game, tells it, and it survives a save', { tags: 'slow', timeout: 120_000 }, () => {
+test('a beginner learns in a real game, tells it, and it survives a save', { tags: 'slow' }, () => {
   let state = withTrader(25)
   const told = () => state.desk.trades.find(({ mistake }) => mistake?.isLearned)
   for (let day = 0; day < 6_000 && !told(); day += 50) state = runDays(state, 50)

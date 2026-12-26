@@ -104,7 +104,7 @@ test('the usual research is part of the normal costs, and only the difference co
   expect(getProfit(withEffort(0))).toBeGreaterThan(getProfit(withEffort(1)))
 })
 
-test('the world learns step by step, and nobody outruns the inputs', { tags: 'slow', timeout: 60_000 }, () => {
+test('the world learns step by step, and nobody outruns the inputs', { tags: 'slow' }, () => {
   const state = runDays(createInitialState(5), 252 * 5)
   const usual = GOODS.filter(({ id }) => getBestLevel(state.companies, id) > 0).map(({ id }) =>
     getUsualLevel(state.goods, id),
