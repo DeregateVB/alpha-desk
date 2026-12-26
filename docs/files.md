@@ -198,6 +198,8 @@ What each file is for. Search it instead of reading it: `grep -i "scout" docs/fi
 | `scripts/ready.js`, `scripts/land.js` | `npm run ready` checks a branch before the merge, `npm run land` puts it online. `shared.js` has what both need |
 | `tests/slowTests.test.ts` | Checks what slow tests can see, because `ready.js` leaves them out if none of it changed |
 | `balance/stations.ts`, `stations/` | Trading firms after 5 to 200 hours, as the start of a test |
+| `balance/rules.ts` | What must be true at every moment of every game |
+| `balance/robot.ts` | Presses every button at random and looks after the rules, for `--robot` |
 | `balance/testPlayers.ts` | The careless, the relaxed and the min-maxing player |
 | `balance/health.ts` | What `--health` looks for |
 | `balance/fingerprint.ts` | The fixed games behind `npm run fingerprint` |

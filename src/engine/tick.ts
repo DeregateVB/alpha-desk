@@ -79,7 +79,7 @@ export type TickStage = (state: GameState, dt: number, mods: GameModifiers) => G
 const partOf = (id: FeatureId, stage: TickStage): TickStage => whenOn(id, stage, (state) => state)
 
 /** Order matters. Each stage sees the result of the stages before it. */
-const STAGES: readonly TickStage[] = [
+export const STAGES: readonly TickStage[] = [
   updateMacro,
   partOf('events', processEvents),
   partOf('eventChoices', runEventChoices),

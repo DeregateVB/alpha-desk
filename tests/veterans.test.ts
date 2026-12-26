@@ -1,7 +1,9 @@
 import { describe, expect, test } from 'vitest'
 import { TICKS_PER_DAY } from '../src/data/config'
 import { TEAM_PLACES } from '../src/data/teams'
-import { appointChief, closeTeam, giveToTeam, openTeam, type ActionResult } from '../src/engine/actions'
+import { appointChief, closeTeam, giveToTeam, openTeam, takeCourse, type ActionResult } from '../src/engine/actions'
+import { setAccount } from '../src/engine/accounts'
+import { runCourses } from '../src/engine/courses'
 import { migrateSave } from '../src/engine/save'
 import { getStaffSlots } from '../src/engine/office'
 import { getChief } from '../src/engine/teams'
@@ -45,6 +47,20 @@ describe('a trader who becomes a chief', () => {
     const again = unwrap(appointChief(unwrap(appointChief(led, 1, 'chief')), 1, 'ann'))
     expect(find(again, 'ann').skills).toEqual(ann.skills)
     expect(find(again, 'ann').level).toBe(ann.level)
+  })
+  test('gets a course for leading done, also with the old job back, and a save keeps it', () => {
+    // The team pays.
+    const rich = setAccount(led, { ...led.accounts[ann.accountId]!, cash: 1e6 })
+    const paid = unwrap(takeCourse(rich, 'ann', 'evening-class', 'judgment'))
+    const back = unwrap(appointChief(paid, 1, 'chief'))
+    const study = find(back, 'ann').study
+    expect(study?.skill).toBe('judgment')
+    const loaded = migrateSave(JSON.parse(JSON.stringify(back)))!
+    expect(find(loaded, 'ann').study).toEqual(study)
+    const done = find(runCourses({ ...loaded, tick: Math.ceil((study?.endsTick ?? 0) / TICKS_PER_DAY) * TICKS_PER_DAY }), 'ann')
+    expect(done.study).toBeUndefined()
+    expect(done.skills).toEqual(find(back, 'ann').skills)
+    expect(done.otherJob?.skills.judgment).toBeGreaterThan(ann.skills.judgment ?? 0)
   })
   test('comes back when the team closes', () => {
     expect(find(unwrap(closeTeam(led, 1)), 'ann').role).toBe('trader')
