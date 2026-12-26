@@ -232,9 +232,9 @@ function Work({ member, options }: StaffCardProps) {
       <div className="grid items-start gap-x-8 gap-y-4 @3xl:grid-cols-2">
         <div className="flex flex-col gap-4">
           {member.desk?.look && <Look look={member.desk.look} />}
+          {member.focus && <Focus member={member} focus={member.focus} options={options} />}
           {member.lifeGoal && <LifeGoal staffId={member.id} name={member.name} view={member.lifeGoal} />}
           {member.memories && <Memories view={member.memories} />}
-          {member.focus && <Focus member={member} focus={member.focus} options={options} />}
           {member.desk && <TraderDesk member={member} desk={member.desk} />}
           {member.setting && <JobSetting staffId={member.id} setting={member.setting} />}
           {member.helps && <AttentionList view={member.helps} />}
@@ -376,18 +376,28 @@ function Focus({ member, focus, options }: Pick<StaffCardProps, 'member' | 'opti
   }
   return (
     <div className="flex flex-col gap-2 text-xs">
-      <div className="flex flex-wrap gap-x-3 gap-y-1">
+      <div className="flex gap-x-3">
         <span className="w-28 shrink-0 text-muted"><Term id="assignment">Works on</Term></span>
         <span>
-          {focus.label}
+          <span className="font-semibold">{focus.label}</span>
           {focus.isOnLoan && <span className="text-muted">, as the client asked</span>}
           {!focus.isOnLoan && focus.reason && focus.days !== null && (
             <span className="text-muted">, for {formatDays(focus.days)}. {focus.reason}.</span>
           )}
+          {focus.expert?.climate && <Climate field={focus.label} expert={focus.expert} />}
         </span>
       </div>
-      <Knowledge fields={focus.knows} />
+      {(focus.expert || focus.dream || focus.knows.length > 0) && (
+        <p className="text-muted">They choose this themselves. These pull at the choice, so they need not agree:</p>
+      )}
       {focus.expert && <Expert expert={focus.expert} />}
+      {focus.dream && (
+        <div className="flex gap-x-3">
+          <span className="w-28 shrink-0 text-muted"><Term id="lifeGoals">Dreams of</Term></span>
+          <span>Knowing everything about {focus.dream}, their goal in life.</span>
+        </div>
+      )}
+      <Knowledge fields={focus.knows} />
       {!focus.isOnLoan && (
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
           <label htmlFor={id} className="w-28 shrink-0 text-muted">You would like</label>
@@ -414,7 +424,7 @@ function Knowledge({ fields }: { fields: FocusView['knows'] }) {
   if (fields.length === 0) return null
   return (
     <div className="flex gap-x-3">
-      <span className="w-28 shrink-0 text-muted"><Term id="knowledge">Knows</Term></span>
+      <span className="w-28 shrink-0 text-muted"><Term id="knowledge">Knows from work</Term></span>
       <ul className="flex flex-col gap-1">
         {fields.map(({ field, share, rank, next }) => (
           <li key={field}>
@@ -430,20 +440,24 @@ function Knowledge({ fields }: { fields: FocusView['knows'] }) {
   )
 }
 
-/** Who is an expert in what, what that brings right now, and what they are like. */
-function Expert({ expert: { field, isThere, moreMoney, climate, nature } }: { expert: NonNullable<FocusView['expert']> }) {
+/** How the industry that they work in is doing, and what that does to what they handle. */
+function Climate({ field, expert: { climate, moreMoney } }: { field: string; expert: NonNullable<FocusView['expert']> }) {
+  return (
+    <span className="block text-muted">
+      {field} does {climate}
+      {Math.abs(moreMoney) >= 0.005 && `, so they handle ${formatPercent(Math.abs(moreMoney), 0)} ${moreMoney > 0 ? 'more' : 'less'} money there`}.
+    </span>
+  )
+}
+
+/** Who is an expert in what, and what they are like. */
+function Expert({ expert: { field, isThere, nature } }: { expert: NonNullable<FocusView['expert']> }) {
   return (
     <div className="flex gap-x-3">
-      <span className="w-28 shrink-0 text-muted"><Term id="experts">By nature</Term></span>
+      <span className="w-28 shrink-0 text-muted"><Term id="experts">Likes by nature</Term></span>
       <div className="flex flex-col gap-1">
         {field && <span className="font-semibold">Expert in {field}{!isThere && ', but works on something else now'}</span>}
         <span>{nature}.</span>
-        {climate && (
-          <span className="text-muted">
-            The industry does {climate}
-            {Math.abs(moreMoney) >= 0.005 && `, so they handle ${formatPercent(Math.abs(moreMoney), 0)} ${moreMoney > 0 ? 'more' : 'less'} money there`}.
-          </span>
-        )}
       </div>
     </div>
   )

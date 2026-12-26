@@ -1,6 +1,6 @@
 import {
   GOAL_BIG_WIN,
-  GOAL_FIELD_SLOWER,
+  GOAL_FIELD_SLOWER, GOAL_FIELD_LIKED,
   GOAL_FIELD_START_DAYS,
   GOAL_MONEY_DAYS,
   GOAL_MONEY_STRETCH,
@@ -24,6 +24,7 @@ import { ROLES } from '../data/roles'
 import type { DeskTrade, GameState, LifeGoal, LifeGoalId, StaffMember, StaffSkill, Team } from '../types/game'
 import { getCourseGain, getCourseProblem, startCourse } from './courses'
 import { canTeach, cleanLessons, getTeaching } from './experience'
+import { getDepth, getFavourite } from './experts'
 import { getMarket } from './listings'
 import { getNature } from './person'
 import { createRolls } from './rng'
@@ -127,10 +128,12 @@ export const LIFE_GOAL_KINDS: Readonly<Record<LifeGoalId, LifeGoalKind>> = {
     find: ({ state, member }) => {
       if (!isFeatureOn('fieldKnowledge') || !isFeatureOn('ownFocus')) return null
       const taste = createRolls(`dream-${member.id}`)
+      // Who has a favourite by nature usually dreams of it, but not always.
+      const liked = isFeatureOn('industryExperts') && getDepth(member) >= 0 ? getFavourite(member) : null
       const [best] = ASSET_SECTORS.map((sector) => {
         const share = getShare(state.knowledge[member.id]?.[sector] ?? 0)
         const next = KNOWLEDGE_RANKS.find(({ from }) => from >= FIRST_RANK && from > share)
-        return { sector, share, target: next?.from, likes: taste() }
+        return { sector, share, target: next?.from, likes: taste() + (sector === liked ? GOAL_FIELD_LIKED : 0) }
       })
         // Some industries hold a single fund, and nobody dreams of that.
         .filter(({ sector, target }) => target && getMarket(state).assets.filter((def) => def.sector === sector).length > 1)
