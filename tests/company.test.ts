@@ -61,7 +61,7 @@ test('every company makes a good that exists', () => {
   for (const def of STOCKS) expect(GOODS_BY_ID.has(def.company.productId), def.id).toBe(true)
 })
 
-test('dearer oil spreads to power, transport and what is made with them, then fades', { tags: 'slow', timeout: 180_000 }, () => {
+test('dearer oil spreads to power, transport and what is made with them, then fades', { tags: 'slow' }, () => {
   // The same game with and without the shock, so chance cancels out.
   const start = createInitialState(3)
   const shock = startEvent(start, 'oil-shock', { reach: 'sector', sector: 'Energy' })
@@ -76,7 +76,7 @@ test('dearer oil spreads to power, transport and what is made with them, then fa
   expect(Math.abs(rise('oil', lasts('medium', 0.6)))).toBeLessThan(0.01)
 })
 
-test('prices of goods stay near normal for a long time', { tags: 'slow', timeout: 120_000 }, () => {
+test('prices of goods stay near normal for a long time', { tags: 'slow' }, () => {
   let state = createInitialState(11)
   const logs: number[] = []
   for (let month = 0; month < 120; month++) {
@@ -152,7 +152,7 @@ test('the workers limit the output, and trained ones get more done', () => {
   })
 })
 
-test('a training budget is spent on courses and nothing else', { tags: 'slow', timeout: 60_000 }, () => {
+test('a training budget is spent on courses and nothing else', { tags: 'slow' }, () => {
   const base = makeCompany('machines')
   const count = Math.round(getWorkersNeeded(base))
   // Who loses orders trains fewer people, so one game alone says little.

@@ -30,6 +30,17 @@ body {
   outline-offset: 2px;
 }
 
+/* A menu is as wide as its longest option, and would push a whole page past the edge of a phone. */
+@layer base {
+  select {
+    max-width: 100%;
+  }
+
+  .grid > * {
+    min-width: 0;
+  }
+}
+
 button:not(:disabled) {
   cursor: pointer;
 }

@@ -25,3 +25,4 @@ export const playJourney = (job: { id: string; hours: number; off?: readonly str
   return playCompanyJourney(job)
 }
 export { FINGERPRINT_IDS, takeFingerprint } from './fingerprint'
+export { formatRobots, planRobots, runRobot } from './robot'

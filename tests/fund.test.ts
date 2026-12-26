@@ -185,7 +185,7 @@ test('closing gives investors their money and the firm its team', () => {
   expect(closed.accounts.firm.cash).toBe(invested.accounts.firm.cash)
 })
 
-test('a fund that investors have left closes by itself', { tags: 'slow', timeout: 180_000 }, () => {
+test('a fund that investors have left closes by itself', { tags: 'slow' }, () => {
   const opened = open()
   const account = opened.accounts[FUND_ID]
   if (!account) throw new Error('No account')

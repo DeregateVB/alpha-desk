@@ -180,7 +180,7 @@ test('more buyers raise the price and the orders of one product only', () => {
   expect(read(rich)).toBeGreaterThan(read(poor))
 })
 
-test('a shortage ends by itself', { tags: 'slow', timeout: 60_000 }, () => {
+test('a shortage ends by itself', { tags: 'slow' }, () => {
   // Events and makers that close can keep one going for a while, so one game says little.
   const seeds = [1, 2, 3, 4, 5, 6]
   const measure = (days: number) =>

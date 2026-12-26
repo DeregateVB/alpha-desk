@@ -111,7 +111,7 @@ test('an account without money cannot fall back on the firm', () => {
   expect(state.accounts.second?.upkeep.unpaid).toBeGreaterThan(0)
 })
 
-test('an event hits its sector, lasts and lowers the business for good', { tags: 'slow', timeout: 180_000 }, () => {
+test('an event hits its sector, lasts and lowers the business for good', { tags: 'slow' }, () => {
   const hit = (s: GameState) => startEvent(s, 'sector-slump', { reach: 'sector', sector: 'Energy' })
   // Both stocks are read from the same games, because these take long.
   const average = (change: (state: GameState) => GameState) => {

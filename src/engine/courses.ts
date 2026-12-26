@@ -56,8 +56,12 @@ export function runCourses(state: GameState): GameState {
     const course = COURSES_BY_ID.get(study.courseId)
     const free = { ...member, study: undefined }
     if (!course) return free
-    const value = learn(member, course, study.skill)
-    const gain = Math.round(value - (member.skills[study.skill] ?? 0))
+    // Whoever changed the job meanwhile learned it for the other one.
+    const isForOtherJob = member.otherJob !== undefined && !ROLES[member.role].skills.includes(study.skill)
+    const learner = isForOtherJob ? { ...member, ...member.otherJob } : member
+    const value = learn(learner, course, study.skill)
+    const skills = { ...learner.skills, [study.skill]: value }
+    const gain = Math.round(value - (learner.skills[study.skill] ?? 0))
     next = record(next, {
       kind: 'courseDone',
       subjectId: member.id,
@@ -66,7 +70,7 @@ export function runCourses(state: GameState): GameState {
     return {
       ...free,
       courses: [...(member.courses ?? []), course.id],
-      skills: { ...member.skills, [study.skill]: value },
+      ...(isForOtherJob && member.otherJob ? { otherJob: { ...member.otherJob, skills } } : { skills }),
     }
   })
   return { ...next, staff }

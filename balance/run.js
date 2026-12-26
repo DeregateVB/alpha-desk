@@ -26,6 +26,9 @@ const HELP = `Usage: npm run balance -- [scenario ...] [options]
                 Much cheaper than testing them one after the other.
   --at <hours>  With --together: starts from the trading firm after 5, 15, 50, 100 or 200 hours.
   --health      Plays those firms with three kinds of players and prints only what is strange.
+  --robot       Presses every button at random while firms of all ages play, and prints which rules of
+                balance/rules.ts broke, where money came from and how often things happened.
+  --pace <n>    With --robot: buttons per market day. 0.5 if it is missing, 0 only plays normally.
   --minutes <n> Minutes of play per game of --health. 5 if it is missing.
   --stations    Makes those firms again, after a change of how fast a firm grows. Takes a quarter of an
                 hour, so run it in the background. Name some, such as firm-050h-1, to make only those.
@@ -47,10 +50,11 @@ else await work()
 
 /** Plays one game after the other, for as long as the main thread sends some. */
 async function work() {
-  const { checkHealth, makeStation, playJourney, runJob, takeFingerprint } = await import(workerData.bundle)
+  const { checkHealth, makeStation, playJourney, runJob, runRobot, takeFingerprint } = await import(workerData.bundle)
   const play = (job) => {
     if (job.journey) return playJourney(job.journey)
     if (job.fingerprint) return takeFingerprint(job.fingerprint)
+    if (job.robot) return runRobot(job.robot)
     if (job.station) return makeStation(job.station)
     return job.health ? checkHealth(job.health) : runJob(job)
   }
@@ -64,7 +68,7 @@ async function main() {
   const { bundle } = now
   const {
     CHAPTERS, FINGERPRINT_IDS, JOURNEY_IDS, MOST_TOGETHER, SCENARIOS, SCRATCH, STATION_HOURS, STATION_IDS,
-    SWITCH_KEYS, findScenario, formatHealth, formatTogether, getOpenVariants, getTogetherId, planHealth, planJobs, formatReport,
+    SWITCH_KEYS, findScenario, formatHealth, formatRobots, formatTogether, getOpenVariants, getTogetherId, planHealth, planJobs, planRobots, formatReport,
   } = await import(bundle)
   if (values.list) {
     for (const { id, question } of [...SCENARIOS, ...SCRATCH]) console.log(`${id.padEnd(10)} ${question}`)
@@ -109,6 +113,13 @@ async function main() {
   if (values.health) {
     const jobs = planHealth(readNumber('minutes', values.minutes) ?? 5, off).map((health) => ({ health }))
     console.log(formatHealth(await pool.run(jobs)))
+    return pool.close()
+  }
+  if (values.robot) {
+    const jobs = planRobots(readNumber('minutes', values.minutes) ?? 5, readNumber('games', values.games) ?? 2, Number(values.pace ?? 0.5))
+    const source = readFileSync(`${ROOT}src/engine/tick.ts`, 'utf8').split('const STAGES')[1].split('\n]')[0]
+    const stages = [...source.matchAll(/^  (?:partOf\('\w+', )?(\w+)\)?,/gm)].map(([, name]) => name)
+    console.log(formatRobots(await pool.run(jobs.map((robot) => ({ robot }))), stages))
     return pool.close()
   }
   if (values.journey) {
@@ -171,6 +182,8 @@ function readArguments() {
         against: { type: 'string' },
         at: { type: 'string' },
         health: { type: 'boolean' },
+        robot: { type: 'boolean' },
+        pace: { type: 'string' },
         minutes: { type: 'string' },
         stations: { type: 'boolean' },
         list: { type: 'boolean' },

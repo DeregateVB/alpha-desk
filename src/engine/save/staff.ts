@@ -90,9 +90,9 @@ export function hydrateMandate(raw: unknown, usualShare: number): StaffMandate {
 }
 
 /** A course that is gone from the game, or for something that this job does not need, is dropped. */
-function hydrateStudy(raw: unknown, role: StaffRole): StudyState | undefined {
+function hydrateStudy(raw: unknown, roles: readonly StaffRole[]): StudyState | undefined {
   const { courseId, skill, endsTick } = toRecord(raw)
-  const known = ROLES[role].skills.find((id) => id === skill)
+  const known = roles.flatMap((role) => ROLES[role].skills).find((id) => id === skill)
   if (typeof courseId !== 'string' || !COURSES_BY_ID.has(courseId) || !known) return undefined
   return { courseId, skill: known, endsTick: toNumber(endsTick, 0, 0) }
 }
@@ -188,16 +188,17 @@ export function hydrateStaff(raw: unknown, accounts: Accounts, market: Market): 
     if (!candidate || staff.has(candidate.id)) continue
     const fresh = createStaffMember(candidate)
     const record = toRecord(saved.record)
+    const otherJob = hydrateOtherJob(saved.otherJob)
     staff.set(fresh.id, complete<StaffMember>({
       id: fresh.id,
       name: fresh.name,
       accountId: toAccountId(saved.accountId, accounts),
       ...hydrateJob(saved, fresh),
       giftedPoints: toNumber(saved.giftedPoints, 0, 0) || undefined,
-      otherJob: hydrateOtherJob(saved.otherJob),
+      otherJob,
       traits: readTraits(saved.traits, candidate),
       feats: hydrateFeats(saved.feats),
-      study: hydrateStudy(saved.study, fresh.role),
+      study: hydrateStudy(saved.study, [fresh.role, ...(otherJob ? [otherJob.role] : [])]),
       courses: Array.isArray(saved.courses) ? saved.courses.filter((id): id is string => typeof id === 'string' && COURSES_BY_ID.has(id)) : undefined,
       studentId: typeof saved.studentId === 'string' ? saved.studentId : null,
       salaryPerMinute: toNumber(saved.salaryPerMinute, fresh.salaryPerMinute, 0),

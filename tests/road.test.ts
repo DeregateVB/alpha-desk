@@ -48,7 +48,7 @@ test.each([['firm', FIRM_ROAD], ['company', COMPANY_ROAD]] as const)('every step
   }
 })
 
-test('the road leads from an empty garage to the first goods of the hall, and ends there', { tags: 'slow', timeout: 180_000 }, () => {
+test('the road leads from an empty garage to the first goods of the hall, and ends there', { tags: 'slow' }, () => {
   const start = createInitialState(4)
   expect(getRoadView(start, 'company')).toMatchObject({ now: { id: 'start' }, then: { id: 'first-order' }, number: 1 })
   expect(at(garage())).toBe('first-order')

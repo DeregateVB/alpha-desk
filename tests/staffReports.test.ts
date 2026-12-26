@@ -111,7 +111,7 @@ test('a second person for the same post is not needed', () => {
   expect(read(state, 'best')?.verdict.text).not.toBe('Not needed now')
 })
 
-test('it only watches a real game, adds up, and survives a save', { tags: 'slow', timeout: 120_000 }, () => {
+test('it only watches a real game, adds up, and survives a save', { tags: 'slow' }, () => {
   const start = withPeople(createPerson('trader', 20), createPerson('analyst'), createPerson('riskOfficer'))
   let days = 1_200
   let state = runDays(start, days)

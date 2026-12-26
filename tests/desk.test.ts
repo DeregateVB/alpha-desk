@@ -156,7 +156,7 @@ test('signals can be taken away or added one by one', () => {
   expect(more.best).toBe('rumour')
 })
 
-test('a trader reads and trades by their level', { tags: 'slow', timeout: 120_000 }, () => {
+test('a trader reads and trades by their level', { tags: 'slow' }, () => {
   // Short enough that the trade list still holds every trade.
   const trade = (skill: number) => {
     const start = withStaff(3, createPerson('trader', 'tess', skill))
@@ -245,7 +245,7 @@ test('a reserve survives a reload, and a broken or missing one is replaced', () 
   }
 })
 
-test('a trader stops at the money they handle, or gets worse with more', { tags: 'slow', timeout: 120_000 }, () => {
+test('a trader stops at the money they handle, or gets worse with more', { tags: 'slow' }, () => {
   const trader = { ...createPerson('trader', 'tess', 10), mandate: { budgetShare: 1 } }
   // More than a beginner can handle.
   const cash = 20_000
@@ -290,7 +290,7 @@ test('nobody can follow a whole large market, but an industry fits', () => {
   }
 })
 
-test('every trade tells why it was made, from what was true at that moment', { tags: 'slow', timeout: 60_000 }, () => {
+test('every trade tells why it was made, from what was true at that moment', { tags: 'slow' }, () => {
   const state = runDays(withStaff(3, createPerson('trader', 'tess', 20)), 700)
   const bought = state.desk.trades.filter(({ actionType }) => actionType === 'buy')
   const sold = state.desk.trades.filter(({ opened }) => opened)
@@ -314,7 +314,7 @@ test('every trade tells why it was made, from what was true at that moment', { t
   expect(migrateSave(JSON.parse(JSON.stringify(state)))?.desk).toEqual(state.desk)
 })
 
-test('a day trader trades much faster than anybody else', { tags: 'slow', timeout: 60_000 }, () => {
+test('a day trader trades much faster than anybody else', { tags: 'slow' }, () => {
   const count = (archetypeId: string) => {
     const state = runDays(withStaff(3, { ...createPerson('trader', 'tess', 60), archetypeId }), 200)
     return state.staff[0]?.record.closedTrades ?? 0
@@ -322,7 +322,7 @@ test('a day trader trades much faster than anybody else', { tags: 'slow', timeou
   expect(count('day-trader')).toBeGreaterThan(3 * Math.max(1, count('junior-trader')))
 })
 
-test('people who hold on let go of a loss later, and say so when it decided a sale', { tags: 'slow', timeout: 60_000 }, () => {
+test('people who hold on let go of a loss later, and say so when it decided a sale', { tags: 'slow' }, () => {
   const bought = runDays(withStaff(3, createPerson('trader', 'tess', 50)), 120)
   const fallen = {
     ...bought,

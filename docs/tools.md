@@ -30,6 +30,13 @@ Balance tool, changelog, map and the desktop app.
 
 **Health check.** `npm run balance -- --health` plays all of them with all three players and prints only what is strange, such as an industry that dies out, traders who all own the same stock, a long time with nothing new, or a save that changes when it is loaded. Run it once before the merge of anything that changes the market, the desk or people. A new thing to look for is one entry in `HEALTH_CHECKS`.
 
+**Robot.** `npm run balance -- --robot` presses every button of the trading firm at random while firms of all ages play on, with bankruptcies, mergers and empty accounts in between. It prints which of the `GAME_RULES` in `balance/rules.ts` broke, such as money below zero or somebody in two places, what each stage of the tick and each button did to the money of the firm, and how often everything came up. "Never" is a reason to look. Run it before the merge of a new system or a new button.
+
+- A new button is one line in `BUTTONS` of `balance/robot.ts`, and something that must always be true is one entry in `GAME_RULES`.
+- `--pace 0` presses nothing, so it only shows how often things happen in normal play. `--minutes` and `--games` make it longer. Two minutes of play take about a minute.
+- `tests/rules.test.ts` is the short version. The company of the player is not in it yet, and neither is a robot for the screens.
+- To remove it, delete the two files, the test and `robot` in `run.js` and `index.ts`.
+
 **It stops when the answer is certain.** A scenario looks after every 4 games per variant and plays on only for the variants of checks that more games could still change. So a report can say "4 to 24 games". `--games` turns that off. Looking several times finds something by chance more often, so stopping needs more certainty than a verdict (`SURE` in `checks.ts`). A check of your own joins by setting `isSure`.
 
 **Journeys.** `--journey firm`, `--journey players`, `--journey gear` or an industry leaves out what takes long to compute, so many hours are played within a minute.

@@ -118,7 +118,7 @@ test('the thoughts behind a trade survive a reload, and older ones stay readable
   expect(reload(old)).toEqual(old)
 })
 
-test('a trader without free money gives up a trade for something better', { tags: 'slow', timeout: 120_000 }, () => {
+test('a trader without free money gives up a trade for something better', { tags: 'slow' }, () => {
   // Not every market offers something better in time.
   let swaps = 0
   for (const seed of [4, 1, 3]) {

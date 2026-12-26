@@ -45,7 +45,7 @@ function createFirm(): GameState {
   )
 }
 
-test('people and prices treat the own company exactly like that of a stranger', { tags: 'slow', timeout: 120_000 }, () => {
+test('people and prices treat the own company exactly like that of a stranger', { tags: 'slow' }, () => {
   // Without news, the slow traders may never touch a stock that is worth its price.
   let state = startEvent(createFirm(), 'takeover-bid', { reach: 'company', assetId: ID })
   let trades = 0
