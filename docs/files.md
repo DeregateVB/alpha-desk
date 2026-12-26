@@ -203,3 +203,4 @@ What each file is for. Search it instead of reading it: `grep -i "scout" docs/fi
 | `balance/fingerprint.ts` | The fixed games behind `npm run fingerprint` |
 | `tests/scenarios.ts`, `sequencer.ts` | Runs each balance scenario once, and which test files start first |
 | `src/engine/houseMoney.ts` | How much rules may invest without a trader |
+**`src/components/Box.tsx`** A titled block of a page, and the "Why?" that hides explanations.

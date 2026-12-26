@@ -29,6 +29,7 @@ Tabs, layout, the overview, the briefing, hints and the wiki.
 - Every tab and page in `TABS` says in `about` what it is for. "Find" shows it. No hint on the tabs themselves: it covered the page after each click.
 - Rows of subtabs and of parts wrap (`LOOKS`), so all of them are in view, because nobody looks for what is out of sight. The main tabs scroll sideways, with "Find" beside them for the rest.
 - Widths: `wide:` (1600 px) has a third column, `huge:` (2240 px, a monitor of 27 inches) more in each. Never write `min-[1600px]:`, because Tailwind sorts pixels before its own sizes in rem, so `lg:` would win.
+- A page about one thing with many facts is split into `Box`es with a heading, and explanations go under `Why` (`Box.tsx`). Facts stay outside. So far only the Work part of a person.
 - `ListDetail` is a short list with the details beside it. A phone shows one of the two, with a way back. The row holds the numbers that people compare, usually as a `<Row>`. A long list goes through `cutList`.
 - A person is one card with `PARTS`: the staff in `StaffCard.tsx`, a job of a factory in `FactoryPeople.tsx`, a subsidiary with its CEO in `SubsidiariesTab.tsx`. A new part is one entry there. On a wide screen (`WIDE_SCREEN` in `layout.ts`) the trades move into a third column.
 - Inside a card, use container queries such as `@3xl:`, because the same card is narrow on a phone and wide on a monitor.
