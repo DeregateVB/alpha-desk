@@ -54,13 +54,16 @@ export function computeEtfPrice(
 
 /**
  * What can move a price: `earnings` is the way to what investors think it is worth,
- * and the rest is the market, the sector, chance and the forces.
+ * and the rest is the market, the sector, chance and the forces. `orders` are added by whoever trades.
  */
-export type MoveCause = 'earnings' | 'market' | 'sector' | 'chance' | ForceSourceId
+export type MoveCause = 'earnings' | 'market' | 'sector' | 'chance' | 'orders' | ForceSourceId
 
 const MOVE_FADE = Math.exp(-1 / (PRICE_MOVES_DAYS * TICKS_PER_DAY))
 
-type OwnCause = Exclude<MoveCause, ForceSourceId>
+type OwnCause = Exclude<MoveCause, ForceSourceId | 'orders'>
+
+/** Smaller moves by orders are forgotten, so that a stock nobody trades any more carries none. */
+const LEAST_ORDERS = 1e-5
 
 function rememberMoves(
   before: Readonly<Record<string, number>>,
@@ -75,6 +78,8 @@ function rememberMoves(
     sector: fade('sector') + now.sector,
     chance: fade('chance') + now.chance,
   }
+  const orders = fade('orders')
+  if (Math.abs(orders) > LEAST_ORDERS) moves.orders = orders
   for (const id of FORCE_SOURCE_IDS) moves[id] = fade(id) + (drifts[id] ?? 0) * years
   return moves
 }

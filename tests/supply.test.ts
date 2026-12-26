@@ -12,6 +12,7 @@ import { getFactoryView } from '../src/engine/factoryView'
 import { getDemand } from '../src/engine/growth'
 import { getExpectedValue } from '../src/engine/investors'
 import { getMarket } from '../src/engine/listings'
+import { getPriceReasons } from '../src/engine/moves'
 import { migrateSave } from '../src/engine/save'
 import { createInitialState } from '../src/engine/state'
 import { getAvailableShares, getFloat, getHeldShare, getSharesWithinReach } from '../src/engine/supply'
@@ -76,7 +77,12 @@ test('buying lifts the price, and selling again takes it back without a gain', (
   const half = Math.floor(getFloat(get(state)) / 2)
   const held = unwrap(buyAsset(state, ID, half))
   expect(priceOf(held) / priceOf(state)).toBeCloseTo(Math.exp(SCARCITY / 2), 3)
+  // Whoever looks at the price sees why it moved.
+  const reason = { cause: 'orders', change: expect.closeTo(Math.expm1(SCARCITY / 2), 2) }
+  expect(getPriceReasons(held, ID)).toContainEqual(expect.objectContaining(reason))
+  expect(getPriceReasons(runDays(held, 1), ID).some(({ cause }) => cause === 'orders')).toBe(true)
   const back = unwrap(sellAsset(held, ID, 'max'))
+  expect(getPriceReasons(back, ID).some(({ cause }) => cause === 'orders')).toBe(false)
   expect(priceOf(back)).toBeCloseTo(priceOf(state), 6)
   expect(back.accounts.firm.cash).toBeLessThan(state.accounts.firm.cash)
 
