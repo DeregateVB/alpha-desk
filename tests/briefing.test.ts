@@ -100,7 +100,9 @@ describe('what it says', () => {
     }
     state = record(state, { kind: 'stakeLost', subjectId: 'x', label: 'X went bankrupt' })
     const { highlights } = view(state)
-    expect(highlights).toHaveLength(BRIEFING_HIGHLIGHTS)
+    // Own people have their own room, so six of them leave the lost stake its place.
+    expect(highlights.filter(({ isOwnPeople }) => isOwnPeople)).toHaveLength(BRIEFING_HIGHLIGHTS)
+    expect(highlights).toHaveLength(BRIEFING_HIGHLIGHTS + 1)
     expect(highlights[0]?.text).toBe('X went bankrupt')
     expect(highlights.some(({ text }) => text.includes('Old') || text.includes('report'))).toBe(false)
   })

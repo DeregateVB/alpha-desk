@@ -8,6 +8,7 @@ import {
 } from '../engine/news'
 import type { GameSnapshot } from '../engine/store'
 import { Explain } from './Explain'
+import { getPeopleNews, type PeopleNote } from '../engine/briefingView'
 import { formatAgo, formatDays, formatMoney } from './format'
 import { NewsTone } from './NewsTone'
 import type { Navigation } from './screens'
@@ -21,19 +22,28 @@ interface NewsTabProps {
 
 export function NewsTab({ snapshot, navigation }: NewsTabProps) {
   const { state } = snapshot
+  const isFirm = navigation.world === 'firm'
   return (
     <TabPages
       tabId="news"
       snapshot={snapshot}
       navigation={navigation}
       pages={{
-        now: () => <CurrentNews active={getActiveNews(state)} />,
+        now: () => (
+          <>
+            {isFirm && <PeopleNews notes={getPeopleNews(state).slice(0, PEOPLE_SHOWN_NOW)} />}
+            <CurrentNews active={getActiveNews(state)} />
+          </>
+        ),
         early: () => <EarlyNewsList early={getEarlyNews(state)} />,
-        past: () => <PastNewsPage past={getPastNews(state)} />,
+        past: () => <PastNewsPage past={getPastNews(state)} people={isFirm ? getPeopleNews(state) : []} />,
       }}
     />
   )
 }
+
+/** On the first page only the latest, so that the running stories stay in view. */
+const PEOPLE_SHOWN_NOW = 5
 
 /** Next to each other where there is room. */
 const CARDS = 'grid items-start gap-3 lg:grid-cols-2 wide:grid-cols-3'
@@ -57,12 +67,39 @@ function CurrentNews({ active }: { active: readonly ActiveNews[] }) {
   )
 }
 
-function PastNewsPage({ past }: { past: readonly PastNews[] }) {
-  if (past.length === 0) return <p className="text-sm text-muted">No earlier news yet.</p>
+/** What happened to the player's own people, above and apart from the market's news. */
+function PeopleNews({ notes }: { notes: readonly PeopleNote[] }) {
+  if (notes.length === 0) return null
   return (
-    <div className="gap-x-10 lg:columns-2 wide:columns-3">
-      <PastNewsList past={past} />
-    </div>
+    <section aria-label="Your people" className="mb-4 rounded border border-amber/50 bg-panel px-4 py-3 text-sm">
+      <h3 className="mb-1 font-semibold text-amber">Your people</h3>
+      <ul className="gap-x-10 lg:columns-2">
+        {notes.map(({ key, text, tone, daysAgo }) => (
+          <li key={key} className="flex break-inside-avoid items-baseline gap-3 py-1">
+            <span className="grow">
+              <NewsTone tone={tone} isStory>{text}</NewsTone>
+            </span>
+            <span className="text-xs whitespace-nowrap text-muted tabular-nums">{formatAgo(daysAgo)}</span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}
+
+function PastNewsPage({ past, people }: { past: readonly PastNews[]; people: readonly PeopleNote[] }) {
+  // What is told about own people is not told a second time below.
+  const told = new Set(people.map(({ newsKey }) => newsKey))
+  const market = past.filter(({ key }) => !told.has(key))
+  return (
+    <>
+      <PeopleNews notes={people} />
+      {people.length > 0 && <h3 className="text-sm font-semibold">The market</h3>}
+      {market.length === 0 && <p className="text-sm text-muted">No earlier news yet.</p>}
+      <div className="gap-x-10 lg:columns-2 wide:columns-3">
+        <PastNewsList past={market} />
+      </div>
+    </>
   )
 }
 
