@@ -38,6 +38,7 @@ export const FEATURES = {
   hedgeFund: { name: 'Hedge fund', whenOff: 'No fund can be opened. An open one pays no fees and nobody joins or leaves.' },
   ownFocus: { name: 'Own focus', whenOff: 'People stay with what they work on.' },
   fieldKnowledge: { name: 'Knowledge of industries', whenOff: 'Nobody gets to know an industry, and what they know does nothing.' },
+  industryExperts: { name: 'Industry experts', whenOff: 'Nobody is drawn to the industry they know best, and experts handle no more money there.' },
   memories: { name: 'Memories of stocks', whenOff: 'Nobody remembers a big win or loss, and what they remember does nothing.' },
   mistakes: { name: 'Learning from mistakes', whenOff: 'Nobody learns from a bad trade, and what they learned does nothing.' },
   teams: { name: 'Extra teams', whenOff: 'No team can be opened. A running one trades on, but its chief hires nobody and no money goes to or fro.' },

@@ -10,6 +10,7 @@ import {
 import { KNOWLEDGE_RANKS } from '../data/knowledge'
 import { ROLES } from '../data/roles'
 import type { AssetDefinition, GameState, KnowledgeState, StaffAssignment, StaffMember } from '../types/game'
+import { getContactClimate } from './fieldClimate'
 import { getMarket } from './listings'
 import { hashText, nextUniform } from './rng'
 import { getEffectiveness, isWorking } from './staffMember'
@@ -40,6 +41,10 @@ const getDays = (state: GameState, staffId: string, field: string): number =>
 
 /** From 0 to 1. The first days teach the most, and there is always a little more to learn. */
 const toShare = (days: number): number => days / (days + KNOWLEDGE_DAYS)
+
+/** How much of a field somebody knows, from 0 to 1, whatever they work on now. `ahead` as in `getFieldBonus`, for days in it. */
+export const getKnownShare = (state: GameState, staffId: string, field: string, ahead = 0): number =>
+  isFeatureOn('fieldKnowledge') ? toShare(getDays(state, staffId, field) + ahead) : 0
 
 /** Once per market day, also while the player is away. People who left take theirs along. */
 export function learnFields(state: GameState): GameState {
@@ -77,7 +82,7 @@ export function getFieldBonus(state: GameState, { id, assignment }: StaffMember,
   if (!isFeatureOn('fieldKnowledge')) return NOTHING
   const days = getDays(state, id, field) + ahead * KNOWLEDGE_TEACHES[assignment.scope]
   const share = toShare(days) * KNOWLEDGE_USE[assignment.scope]
-  return share > 0 ? { skill: KNOWLEDGE_SKILL * share, contacts: KNOWLEDGE_CONTACT_CHANCE * share } : NOTHING
+  return share > 0 ? { skill: KNOWLEDGE_SKILL * share, contacts: KNOWLEDGE_CONTACT_CHANCE * share * getContactClimate(state, field) } : NOTHING
 }
 
 /**

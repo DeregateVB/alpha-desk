@@ -128,6 +128,10 @@ export const LEANING_WORDS: Readonly<
     more: { trait: 'Trusts nobody', reason: 'Nobody is above the rules' },
     less: { trait: 'Gives people room', reason: 'They know what they are doing' },
   },
+  calling: {
+    more: { trait: 'Wants to know one industry really well', reason: 'I feel at home there' },
+    less: { trait: 'Likes a bit of everything', reason: 'I wanted to see something else' },
+  },
   bigClients: {
     more: { trait: 'Loves the big names', reason: 'Wants the big ones' },
     less: { trait: 'Likes small clients', reason: 'Every small client counts' },

@@ -49,6 +49,7 @@ import { keyPeople } from './keyPeople'
 import { logistics } from './logistics'
 import { skillLines } from './skillLines'
 import { knowledge } from './knowledge'
+import { industryExperts } from './industryExperts'
 import { memories } from './memories'
 import { levels } from './levels'
 import { marketShare } from './marketShare'
@@ -162,6 +163,7 @@ export const SCENARIOS: readonly Scenario[] = [
   companyPace,
   focus,
   knowledge,
+  industryExperts,
   memories,
   funds,
   hedgeFund,

@@ -17,6 +17,7 @@ import { getAdviceFactor } from '../advice'
 import { getBackingEffects, weigh } from '../backing'
 import { readCurve } from '../curve'
 import type { Option } from '../decision'
+import { getExpertBook } from '../experts'
 import { getOwed } from '../fund'
 import { getHandledMoney, getMostMoney } from '../handledMoney'
 import { getFieldBonus } from '../knowledge'
@@ -156,7 +157,7 @@ export interface TraderBudget {
 
 export function getTraderBudget(state: GameState, trader: StaffMember): TraderBudget {
   const { weight, book } = getBackingEffects(state, trader)
-  const handles = getHandledMoney(trader) * book * getProgramEffects(state, trader).book * getModifiers(state).bookLimitMult
+  const handles = getHandledMoney(trader) * book * getProgramEffects(state, trader).book * getExpertBook(state, trader) * getModifiers(state).bookLimitMult
   const invested = getPositions(state, trader).reduce(
     (sum, { assetId, shares }) => sum + shares * priceOf(state, assetId),
     0,
@@ -199,7 +200,7 @@ export const getDeskCapacity = (state: GameState, accountId: AccountId): number 
   getModifiers(state).bookLimitMult *
   state.staff
     .filter((member) => canDo(member, 'trade') && member.accountId === accountId)
-    .reduce((sum, trader) => sum + getHandledMoney(trader) * getBackingEffects(state, trader).book * getProgramEffects(state, trader).book, 0)
+    .reduce((sum, trader) => sum + getHandledMoney(trader) * getBackingEffects(state, trader).book * getProgramEffects(state, trader).book * getExpertBook(state, trader), 0)
 
 /** The largest part of the budget that goes into one of so many assets. */
 export function getPositionShare(trader: StaffMember, assetCount: number): number {

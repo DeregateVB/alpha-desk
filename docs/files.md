@@ -23,6 +23,8 @@ What each file is for. Search it instead of reading it: `grep -i "scout" docs/fi
 | `src/engine/finder.ts` | "Find": the list of all places, and the search for people, stocks and words |
 | `src/engine/focus.ts` | What traders and analysts work on, which they choose themselves |
 | `src/engine/advice.ts`, `adviceStage.ts`, `adviceView.ts` | What analysts do with their time: whom they help and how much they dig, how they decide it, and derived values |
+| `src/engine/experts.ts` | Traders who settle in the industry they know best: their nature, their favourite industry, and what being an expert brings |
+| `src/engine/fieldClimate.ts` | How well an industry is doing next to the others |
 | `src/engine/knowledge.ts` | How well people know the industries they work in, and what that brings |
 | `src/engine/signals.ts` | What there is to know about an asset before trading it |
 | `src/engine/positions.ts` | Which shares a trader looks after, and which are the player's |

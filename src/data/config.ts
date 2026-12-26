@@ -1357,6 +1357,28 @@ export const KNOWLEDGE_SKILL = 0.2
 export const KNOWLEDGE_CONTACT_CHANCE = 0.4
 export const KNOWLEDGE_CONTACT_DISCOUNT = 0.045
 
+// Traders who settle in the industry they know best
+/** How much the industry they know best pulls at their choice of a focus. Compare `FOCUS_WISH`. */
+export const FOCUS_CALLING = 11
+/** What is left of it once the player asked for something, or while they follow a dream. So a wish still counts. */
+export const CALLING_ASIDE = 0.25
+/** From liking variety to going deep. More people go deep than not. */
+export const EXPERT_NATURE = { least: -0.6, most: 1 } as const
+/** How much at home somebody feels in the industry that always interested them, before they know it. */
+export const EXPERT_FIRST_FEELING = 0.5
+/** How far from a home the whole market is. It drives some away, and others like it for that. */
+export const EXPERT_WIDE = 0.3
+/** How many times further ahead somebody thinks who goes as deep as anyone can. */
+export const EXPERT_PATIENCE = 9
+/** How much more money somebody who knows everything about an industry handles well there in the best times. In the worst it is as much less. */
+export const EXPERT_BOOK_CLIMATE = 0.45
+/** How far the companies of an industry have to run ahead of the others until its times could not be better. 0.06 = 6%. */
+export const CLIMATE_FULL = 0.06
+/** How much more often contacts call in the best times, and how much less in the worst. */
+export const CLIMATE_CONTACTS = 1
+/** From here on they are called an expert. The same as the rank in `KNOWLEDGE_RANKS`. */
+export const EXPERT_FROM = 0.7
+
 // Bonuses. How they stack is in `stacking.ts`.
 /** Bonuses never raise a chance or a share of people above this. */
 export const MAX_CHANCE = 0.9
