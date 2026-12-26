@@ -10,6 +10,7 @@ const MOVE_LABELS: Record<MoveCause, string> = {
   market: 'Whole market',
   sector: 'Sector',
   chance: 'Ordinary trading',
+  orders: 'Orders by trading firms',
   regime: 'Market mood',
   events: 'News',
   merger: 'A company wants to buy it',

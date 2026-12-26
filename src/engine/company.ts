@@ -105,9 +105,9 @@ function remember(profits: Remembered, goods: GoodsState, company: CompanyState,
 export const getLastingProfit = ({ goods }: Pick<GameState, 'goods'>, company: CompanyState): number =>
   remember(lastingProfits, goods, company, () => getResults({ goods }, withoutAnswer(company), GOOD_PRICE_PERSISTENCE).profitAnnual)
 
-/** Per year, with every good at its normal price. How wanted its quality is counts. */
+/** Per year, with every good at its normal price and without a decision about an event. How wanted its quality is counts. */
 export const getPlainProfit = ({ goods }: Pick<GameState, 'goods'>, company: CompanyState): number =>
-  remember(plainProfits, goods, company, () => getResults({ goods }, company, 0).profitAnnual)
+  remember(plainProfits, goods, company, () => getResults({ goods }, withoutAnswer(company), 0).profitAnnual)
 
 /** What is left of the money that a company can lose before it closes. 1 = all of it. */
 export const getReserves = ({ lossDays }: CompanyState): number =>

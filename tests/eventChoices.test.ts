@@ -5,7 +5,7 @@ import { EVENT_CHOICES } from '../src/data/eventChoices'
 import type { WorldId } from '../src/data/tabs'
 import { answerEvent } from '../src/engine/actions'
 import { beginAfk, getAfkIncome } from '../src/engine/afk'
-import { getLastingProfit, getResults } from '../src/engine/company'
+import { getLastingProfit, getPlainProfit, getResults } from '../src/engine/company'
 import { getAnswerView, getQuestionView } from '../src/engine/eventChoiceView'
 import { createEventsState, startEvent } from '../src/engine/events'
 import { getMainCompany } from '../src/engine/factory'
@@ -114,6 +114,8 @@ test('raised prices earn more, but investors do not count on them', () => {
   const { eventAnswer: _none, ...usual } = company
   expect(getResults(after, company).profitAnnual).toBeGreaterThan(getResults(after, usual).profitAnnual)
   expect(getLastingProfit(after, company)).toBe(getLastingProfit(after, usual))
+  // Reports leave it out too, or the price would fall by what the company earns more.
+  expect(getPlainProfit(after, company)).toBe(getPlainProfit(after, usual))
   expect(company.demandAnnual).toBeLessThan(getMain(state).company.demandAnnual)
   expect(runDays(after, 3).eventChoices.open.company?.brought).toBeGreaterThan(0)
 })

@@ -1,6 +1,7 @@
 import { CLIMATE_CONTACTS, CLIMATE_FULL } from '../data/config'
 import type { GameState } from '../types/game'
 import { getMarket } from './listings'
+import type { MoveCause } from './market'
 import { rememberWhile } from './remember'
 import { isFeatureOn } from './switches'
 
@@ -10,11 +11,14 @@ import { isFeatureOn } from './switches'
  * depends on it: people there have something to offer in good times, and worries of their own in bad ones.
  */
 
+/** What says nothing about the industry itself. */
+const OTHER_CAUSES: readonly string[] = ['market', 'orders'] satisfies MoveCause[]
+
 const getClimates = rememberWhile((state: GameState): ReadonlyMap<string, number> => {
   const sums = new Map<string, { sum: number; count: number }>()
   for (const { id, sector } of getMarket(state).stocks) {
     let own = 0
-    for (const [cause, move] of Object.entries(state.assets[id]?.moves ?? {})) if (cause !== 'market') own += move
+    for (const [cause, move] of Object.entries(state.assets[id]?.moves ?? {})) if (!OTHER_CAUSES.includes(cause)) own += move
     const { sum, count } = sums.get(sector) ?? { sum: 0, count: 0 }
     sums.set(sector, { sum: sum + own, count: count + 1 })
   }
