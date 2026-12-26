@@ -12,6 +12,7 @@ import { getAdviceView } from '../adviceView'
 import { getClientTimeView } from '../clientTimeView'
 import { getDealTimeView } from '../dealView'
 import { getMemoriesView, type MemoriesView } from '../memories'
+import { getLifeGoal } from '../lifeGoals'
 import { getLifeGoalView, type LifeGoalView } from '../lifeGoalView'
 import { getEngineerTimeView, getProgramView, type ProgramView } from '../engineerView'
 import { getDeskRoomView } from './rooms'
@@ -214,12 +215,15 @@ export interface FocusView {
   knows: KnownField[]
   /** Null for those who cannot become experts. */
   expert: ExpertView | null
+  /** The industry that their goal in life is about. Null without such a goal. */
+  dream: string | null
 }
 
 function getFocusView(state: GameState, member: StaffMember): FocusView | null {
   if (!hasFocus(member)) return null
   const plan = state.focus.plans[member.id]
   const reason = plan ? getFocusReason(plan) : null
+  const goal = getLifeGoal(state, member.id)
   return {
     label: getAssignmentLabel(state, member.assignment),
     reason,
@@ -228,6 +232,7 @@ function getFocusView(state: GameState, member: StaffMember): FocusView | null {
     isOnLoan: findJobOf(state, member.id) !== undefined,
     knows: getKnownFields(state, member).slice(0, KNOWN_FIELDS_SHOWN),
     expert: getExpertView(state, member),
+    dream: goal?.goal.goalId === 'expert' ? goal.goal.aboutName : null,
   }
 }
 
