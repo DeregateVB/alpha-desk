@@ -139,12 +139,12 @@ const getCovered = (state: GameState, assignment: StaffAssignment): AssetDefinit
 
 const trader: FocusJudge = {
   getStake: ({ state }, member) => getTraderBudget(state, member).limit,
-  getAppeal: ({ state, getOutlook }, member, today) => {
+  getAppeal: ({ state, getOutlook }, member, usual) => {
     const ahead = getForesight(member)
     // Whoever knows a field handles more money there, if there is more.
     const { limit, handles, allowed } = getTraderBudget(state, member)
     const book = getExpertBook(state, member, ahead) / getExpertBook(state, member)
-    const stake = today > 0 ? Math.max(limit, Math.min(allowed, handles * book)) : 0
+    const stake = usual > 0 ? Math.max(limit, Math.min(allowed, handles * book)) : 0
     // Nobody can follow more, so a larger market is no better.
     const covered = getWatchlist(state, member)
     const known = covered.map((def) => getFieldBonus(state, member, def.sector, ahead))
