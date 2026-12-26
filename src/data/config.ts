@@ -1713,6 +1713,8 @@ export const FOCUS_DREAM = 5
 /** Time to get into the industry of their dreams, and what they need there next to somebody who never leaves it. */
 export const GOAL_FIELD_START_DAYS = lasts('long', 0.5)
 export const GOAL_FIELD_SLOWER = 1.5
+/** How much the industry that someone likes by nature weighs in choosing a dream, next to a random 0 to 1. At 0.6 it wins about 7 times in 10. */
+export const GOAL_FIELD_LIKED = 0.6
 export const GOALS_REMEMBERED = 8
 
 // Rival firms -----------------------------------------------------------------
