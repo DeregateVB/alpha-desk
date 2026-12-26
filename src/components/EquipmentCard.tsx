@@ -8,6 +8,7 @@ import { hint } from './hints'
 import { SaveFor } from './SaveFor'
 import { Sprite } from './Sprite'
 import { Term } from './Term'
+import { About } from './Box'
 
 const BUTTON =
   'rounded border border-line px-3 py-1.5 text-xs hover:bg-raised disabled:opacity-50 disabled:hover:bg-transparent'
@@ -22,12 +23,13 @@ export function EquipmentCard({ item }: { item: EquipmentView }) {
       <div className="flex items-start gap-3">
         <Sprite id={item.spriteId} state={item.installed ? 'active' : 'idle'} size={56} />
         <div className="min-w-0 grow">
-          <h3 className="font-semibold">{item.kind?.name ?? item.name}</h3>
+          <About name={<h3 className="font-semibold">{item.kind?.name ?? item.name}</h3>}>
+            {item.kind?.description ?? item.description}
+          </About>
           <div className="text-xs text-muted">
             {item.kind && `${item.name}, `}
             {owned ? `Level ${item.level} of ${item.maxLevel}, ${slots}` : slots}
           </div>
-          <div className="mt-1 text-xs text-muted">{item.kind?.description ?? item.description}</div>
         </div>
         {owned && (
           <div className={`shrink-0 text-xs ${item.installed ? 'text-up' : 'text-muted'}`}>
@@ -118,8 +120,7 @@ function Directions({ item }: { item: EquipmentView }) {
         {item.directions.map(({ id, name, description, next, top }) => (
           <li key={id} className="flex flex-col gap-2 rounded border border-line p-3">
             <div>
-              <div className="font-semibold">{name}</div>
-              <div className="text-xs text-muted">{description}</div>
+              <About name={<div className="font-semibold">{name}</div>}>{description}</About>
             </div>
             <Level title={`Level ${next.level}`} upkeep={next.upkeepPerMinute} bonuses={next.bonuses} />
             <div className="text-muted">

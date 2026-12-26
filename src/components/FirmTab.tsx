@@ -10,6 +10,7 @@ import { RivalsPage } from './RivalsPage'
 import type { Navigation } from './screens'
 import { Section } from './Section'
 import { TabPages } from './TabPages'
+import { About } from './Box'
 
 const PANEL = 'rounded border border-line bg-panel p-4 text-sm'
 
@@ -85,15 +86,11 @@ function Stage({ path: { stage, number, next, reputation } }: { path: FirmPathVi
       <div className="grid gap-4 lg:grid-cols-2">
         <div className={PANEL}>
           <div className="text-xs text-muted">Stage {number}</div>
-          <h3 className="text-lg font-semibold">{stage.name}</h3>
-          <p className="mt-1 text-xs text-muted">{stage.description}</p>
+          <About name={<h3 className="text-lg font-semibold">{stage.name}</h3>}>{stage.description}</About>
           <dl className="mt-4 flex flex-col gap-3">
             <Fact label="Your job">{stage.job}</Fact>
             <Fact label="Reputation" help="reputation">
               {reputation}
-              <span className="ml-2 text-xs font-normal text-muted">
-                Milestones bring it, and it never goes away. Better known firms get richer clients.
-              </span>
             </Fact>
           </dl>
         </div>
@@ -132,9 +129,12 @@ function Milestones({ path: { upcoming, reached } }: { path: FirmPathView }) {
         ))}
       </ul>
       {reached.length > 0 && (
-        <p className="mt-3 text-xs text-muted">
-          Reached: {reached.map(({ name }) => name).join(', ')}
-        </p>
+        <details className="mt-3 text-xs text-muted">
+          <summary className="w-fit cursor-pointer underline underline-offset-2 hover:text-text">
+            Reached: {reached.length}
+          </summary>
+          <p className="mt-1">{reached.map(({ name }) => name).join(', ')}</p>
+        </details>
       )}
     </Section>
   )

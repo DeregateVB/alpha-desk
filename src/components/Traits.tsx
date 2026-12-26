@@ -2,6 +2,7 @@ import type { TraitsView } from '../engine/selectors'
 import { BonusList } from './BonusList'
 import { RARITY_COLORS } from './rarityColors'
 import { Term } from './Term'
+import { About } from './Box'
 
 /** The perks that a person was born with, as far as the player knows them. */
 export function Traits({ traits: { traits, known, opinion } }: { traits: TraitsView }) {
@@ -23,8 +24,9 @@ function TraitList({ traits }: Pick<TraitsView, 'traits'>) {
     <ul aria-label="Perks" className="flex flex-col gap-2">
       {traits.map((trait) => (
         <li key={trait.id} className={`border-l-2 pl-3 ${RARITY_COLORS[trait.rarity]}`}>
-          <span className="font-semibold">{trait.name}</span>{' '}
-          <span className="text-muted"><Term id="perks">{trait.rarityName}</Term>. {trait.description}</span>
+          <About name={<><span className="font-semibold">{trait.name}</span>{' '}<span className="text-muted">{trait.rarityName}</span></>}>
+            <p>{trait.description} <Term id="perks">About perks</Term></p>
+          </About>
           <div className="text-text">
             {trait.isIdle ? 'Does nothing in this job' : <BonusList bonuses={trait.bonuses} />}
           </div>

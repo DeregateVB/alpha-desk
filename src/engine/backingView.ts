@@ -97,6 +97,6 @@ export function getSettingView({ role, mandate }: Pick<StaffMember, 'role' | 'ma
   if (!setting) return null
   const value = mandate.setting ?? 0
   const description =
-    value === 0 ? 'They decide alone. Move it to either side if you want something else.' : (value > 0 ? setting.more : setting.less).description
+    value === 0 ? 'They decide alone.' : (value > 0 ? setting.more : setting.less).description
   return { name: setting.name, value, less: setting.less.name, more: setting.more.name, description }
 }

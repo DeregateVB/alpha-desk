@@ -29,6 +29,7 @@ import { Sprite } from './Sprite'
 import { TabPages } from './TabPages'
 import { TabStrip } from './TabStrip'
 import { Term } from './Term'
+import { About } from './Box'
 
 interface OfficeTabProps {
   snapshot: GameSnapshot
@@ -158,8 +159,7 @@ function CurrentOffice({ view }: { view: OfficeTabView }) {
         <div className="flex items-start gap-4">
           <Sprite id={current.spriteId} size={112} />
           <div className="flex min-w-0 flex-col gap-2">
-            <h3 className="text-base font-semibold">{current.name}</h3>
-            <p className="text-xs text-muted">{current.description}</p>
+            <About name={<h3 className="text-base font-semibold">{current.name}</h3>}>{current.description}</About>
             <BonusList bonuses={current.bonuses} />
           </div>
         </div>
@@ -183,12 +183,11 @@ function CurrentOffice({ view }: { view: OfficeTabView }) {
             share={view.cleanliness}
             tone={view.cleanliness < 0.5 ? 'down' : 'up'}
           />
-          <p className="mt-1 text-xs text-muted">
-            {view.hasOfficeManager
-              ? `Your office manager employs ${view.cleaners} ${view.cleaners === 1 ? 'cleaner' : 'cleaners'}.`
-              : 'People tidy up themselves, which works in a small team. An office manager hires cleaners.'}{' '}
-            In a clean office people burn out more slowly and are happier.
-          </p>
+          {view.hasOfficeManager && (
+            <p className="mt-1 text-xs text-muted">
+              Your office manager employs {view.cleaners} {view.cleaners === 1 ? 'cleaner' : 'cleaners'}.
+            </p>
+          )}
         </div>
         <SlotBar slots={slots} installed={installed} />
         {downgrade && <Downgrade downgrade={downgrade} />}

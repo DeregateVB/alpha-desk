@@ -18,6 +18,7 @@ import { SkillBars } from './SkillBars'
 import { Sprite } from './Sprite'
 import { TeamRanking } from './TeamRanking'
 import { Term } from './Term'
+import { About } from './Box'
 
 const PANEL = 'rounded border border-line bg-panel p-4 text-sm'
 const BUTTON =
@@ -93,8 +94,8 @@ function Opening({ offer }: { offer: NonNullable<TeamsView['offer']> }) {
   return (
     <Section title="Open an extra team" help="teams">
       <div className={PANEL}>
-        <h3 className="font-semibold">{place.name}</h3>
-        <p className="text-xs text-muted">{place.building}, {place.city}. {place.description}</p>
+        <About name={<h3 className="font-semibold">{place.name}</h3>}>{place.description}</About>
+        <p className="text-xs text-muted">{place.building}, {place.city}</p>
         <dl className="mt-3 flex flex-wrap gap-x-8 gap-y-3 tabular-nums">
           <Fact label="Price">{formatWholeMoney(place.cost)}</Fact>
           <Fact label={`Rent ${PER}, paid by the team`}>{formatMinuteRate(place.rentPerMinute)}</Fact>

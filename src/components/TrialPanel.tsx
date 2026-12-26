@@ -27,7 +27,7 @@ export function TrialPanel({ view }: { view: TrialView }) {
         <OnTrial current={view.current} />
       ) : (
         <p className="mt-1 max-w-prose text-xs text-muted">
-          The chair is free. Pick somebody below and try them out before you hire them.
+          The chair is free. Pick somebody below to try them out.
         </p>
       )}
     </section>

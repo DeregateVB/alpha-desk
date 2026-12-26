@@ -5,6 +5,7 @@ import type { CashReserve as Reserve } from '../types/game'
 import { formatMoney } from './format'
 import { NumberField } from './NumberField'
 import { Term } from './Term'
+import { Why } from './Box'
 
 const UNITS: readonly { unit: Reserve['unit']; label: string }[] = [
   { unit: 'percent', label: '% of cash and trades' },
@@ -36,10 +37,14 @@ export function CashReserve({ view }: { view: ReserveView }) {
           {formatMoney(kept)} of {formatMoney(target)} kept, {formatMoney(investable)} <Term id="reserve">free to invest</Term>
         </p>
       </div>
-      <p className="mt-2 max-w-prose text-xs text-muted">
-        Traders and rules never buy with the reserve. It is there for upgrades, new people and
-        wages. Income and sales fill it up again, and nothing is sold early for it.
-      </p>
+      <div className="mt-2 max-w-prose">
+        <Why>
+          <p>
+            Traders and rules never buy with the reserve. It is there for upgrades, new people and
+            wages. Income and sales fill it up again, and nothing is sold early for it.
+          </p>
+        </Why>
+      </div>
       <label className="mt-3 flex items-center gap-2 text-xs">
         <input
           type="checkbox"

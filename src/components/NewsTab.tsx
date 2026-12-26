@@ -48,6 +48,9 @@ const PEOPLE_SHOWN_NOW = 5
 /** Next to each other where there is room. */
 const CARDS = 'grid items-start gap-3 lg:grid-cols-2 wide:grid-cols-3'
 
+/** So many stocks of a story are listed without a tap. */
+const HELD_SHOWN = 3
+
 function CurrentNews({ active }: { active: readonly ActiveNews[] }) {
   return (
     <>
@@ -195,12 +198,29 @@ export function NewsCard({ news }: { news: ActiveNews }) {
           {verdict}
         </p>
       ))}
-      {news.held.length > 0 && (
-        <p className="mt-2 text-xs tabular-nums">
-          <span className="text-muted">You hold: </span>
-          {news.held.map(({ ticker, value }) => `${ticker} ${formatMoney(value)}`).join(', ')}
-        </p>
-      )}
+      {news.held.length > 0 && <Held held={news.held} />}
     </li>
+  )
+}
+
+/** What the player owns of a story. A long list shows its sum, with every stock behind a tap. */
+function Held({ held }: { held: readonly { ticker: string; value: number }[] }) {
+  const list = held.map(({ ticker, value }) => `${ticker} ${formatMoney(value)}`).join(', ')
+  if (held.length <= HELD_SHOWN) {
+    return (
+      <p className="mt-2 text-xs tabular-nums">
+        <span className="text-muted">You hold: </span>
+        {list}
+      </p>
+    )
+  }
+  return (
+    <details className="mt-2 text-xs tabular-nums">
+      <summary className="w-fit cursor-pointer">
+        <span className="text-muted">You hold: </span>
+        {formatMoney(held.reduce((sum, { value }) => sum + value, 0))} in {held.length} stocks
+      </summary>
+      <p className="mt-1">{list}</p>
+    </details>
   )
 }

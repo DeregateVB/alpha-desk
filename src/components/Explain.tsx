@@ -7,9 +7,9 @@ interface ExplainProps {
   children: ReactNode
 }
 
-/** How a part of the game works. Open at first, and closed for good once the player closes it. */
+/** How a part of the game works. Closed until the player opens it, and it stays as the player left it. */
 export function Explain({ id, children }: ExplainProps) {
-  const [isOpen, setOpen] = useKept<boolean>(`explain:${id}`, true)
+  const [isOpen, setOpen] = useKept<boolean>(`explain:${id}`, false)
   return (
     <div className="mb-3 text-xs text-muted">
       <button

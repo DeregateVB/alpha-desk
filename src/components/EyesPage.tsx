@@ -9,6 +9,7 @@ import { Fact } from './Fact'
 import { formatDays, formatMinuteRate, formatSigned, formatWholeMoney, PER } from './format'
 import { SaveFor } from './SaveFor'
 import { Term } from './Term'
+import { About } from './Box'
 
 const BUTTON =
   'rounded border border-line px-3 py-1.5 text-xs tabular-nums hover:bg-raised disabled:opacity-50 disabled:hover:bg-transparent'
@@ -39,8 +40,7 @@ function Source({ source }: { source: EyeSourceView }) {
   return (
     <section aria-label={name} className="flex flex-col gap-4 rounded border border-line bg-panel p-4 text-sm">
       <div>
-        <h2 className="text-base font-semibold">{name}</h2>
-        <p className="mt-1 text-xs text-muted">{description}</p>
+        <About name={<h2 className="text-base font-semibold">{name}</h2>}>{description}</About>
         <p className="mt-1 text-xs text-muted">Best read by traders with a lot of {skill.toLowerCase()}.</p>
       </div>
       {owned && (
@@ -171,8 +171,7 @@ function Next({ source: { id, name, next, owned } }: { source: EyeSourceView }) 
   const { level, name: levelName, description, cost, fields, reports, upkeepPerMinute, canBuy } = next
   return (
     <div className="border-t border-line pt-3">
-      <h3 className="font-semibold">{owned ? `Next: ${levelName}` : levelName}</h3>
-      <p className="mt-1 text-xs text-muted">{description}</p>
+      <About name={<h3 className="font-semibold">{owned ? `Next: ${levelName}` : levelName}</h3>}>{description}</About>
       <dl className="mt-2 grid grid-cols-2 gap-x-6 gap-y-1 text-xs tabular-nums">
         <Fact label="Industries at once">{fields}</Fact>
         <Fact label="Looks ahead">{formatDays(reports * REPORT_INTERVAL_DAYS)}</Fact>

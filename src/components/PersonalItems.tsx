@@ -2,6 +2,7 @@ import type { ItemView, ItemsView } from '../engine/selectors'
 import { BonusList } from './BonusList'
 import { RARITY_COLORS } from './rarityColors'
 import { hint, topicHint } from './hints'
+import { About } from './Box'
 
 interface PersonalItemsProps {
   /** Whose items they are. */
@@ -67,11 +68,9 @@ function Item({ name, item, isFull, onToggle }: ItemProps) {
   return (
     <li className="flex items-start justify-between gap-3 border-b border-line py-2">
       <div className={`border-l-2 pl-3 ${RARITY_COLORS[item.rarity]} ${item.status === 'locked' ? 'opacity-70' : ''}`}>
-        <div>
-          <span className="font-semibold">{item.name}</span>{' '}
-          <span className="text-muted">{item.rarityName}</span>
-        </div>
-        <p className="mb-1 text-muted">{item.description}</p>
+        <About name={<><span className="font-semibold">{item.name}</span>{' '}<span className="text-muted">{item.rarityName}</span></>}>
+          <p className="mb-1">{item.description}</p>
+        </About>
         {item.ability && <p className="mb-1 text-text">{item.ability}</p>}
         <BonusList bonuses={item.bonuses} />
       </div>
