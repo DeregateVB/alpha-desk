@@ -7,7 +7,7 @@ import { getMarket } from './listings'
 import { hydrateAccounts, hydrateSavings } from './save/accounts'
 import { hydrateBosses } from './save/bosses'
 import { hydrateCompanies } from './save/companies'
-import { hydrateAttention, hydrateBacking, hydrateDesk, hydrateInfluence, hydrateMistakes, hydrateProof, hydrateRisk, hydrateStaffReports } from './save/desk'
+import { hydrateAttention, hydrateBacking, hydrateDesk, hydrateInfluence, hydrateMemories, hydrateMistakes, hydrateProof, hydrateRisk, hydrateStaffReports } from './save/desk'
 import { hydrateEventChoices, hydrateEvents, hydrateJournal, hydrateTips } from './save/events'
 import {
   hydrateClients,
@@ -91,6 +91,7 @@ function hydrate(save: RawRecord): GameState {
     backing: hydrateBacking(save.backing, tick, defaults.backing, accounts, staff),
     attention: hydrateAttention(save.attention, tick, defaults.attention, staff),
     mistakes: hydrateMistakes(save.mistakes, staff),
+    memories: hydrateMemories(save.memories, tick, staff),
     scouting: hydrateScouting(save.scouting, tick, defaults.scouting, companies),
     insight: hydrateInsight(save.insight, defaults.insight, staff),
     stakes,

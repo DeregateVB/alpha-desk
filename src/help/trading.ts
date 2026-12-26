@@ -3,6 +3,8 @@ import { SKILL_LABELS } from '../data/staff'
 import { HISTORY_SPAN, PER_LONG, formatDays, formatPercent } from '../components/format'
 import { BOSS_POSTS } from '../data/bosses'
 import {
+  BIG_LOSS,
+  BIG_WIN,
   BOARD_TRIAL_TICKS,
   BOSS_GUESS_SCALE,
   INQUIRY_DAYS,
@@ -19,6 +21,11 @@ import {
   EVENT_LEAD_DAYS,
   FIRST_LOOK_SHARE,
   LOOK_DAYS,
+  MEMORIES_KEPT,
+  MEMORY_CALM,
+  MEMORY_FULL,
+  MEMORY_HALF_DAYS,
+  MEMORY_INDUSTRY,
   MISTAKE_HALF,
   MISTAKE_SKILL,
   MISTAKE_TRAP,
@@ -325,6 +332,24 @@ export const TRADING = {
     tab: 'staff',
     needs: 'feature:mistakes',
     related: ['opinions', 'thoughts', 'stats'],
+  },
+  memories: {
+    title: 'Memories of stocks',
+    short: 'A trader remembers the stocks that hurt them or made them rich, and it pulls at what they do with them later.',
+    more: [
+      'After a big loss, a stock looks worse to them than it is. After a big win, they like to go back to it. Other companies of the same industry remind them of it, too. A clear chance still wins.',
+      'Some people take it to heart, and others let go easily. Whoever takes risks dreams of wins, and whoever hates losses keeps them in mind.',
+      'What they remember is on their card. The story of a trade says when they remembered something, and when it was what decided.',
+    ],
+    sums: [
+      `A gain of ${percent(BIG_WIN)} or a loss of ${percent(BIG_LOSS)} stays in mind, and the larger it was, the stronger. ${percent(MEMORY_FULL.win)} and ${percent(MEMORY_FULL.loss)} leave the most.`,
+      `After ${formatDays(MEMORY_HALF_DAYS)} it is half as strong. Nobody remembers more than ${MEMORIES_KEPT} stocks at a time.`,
+      `Other stocks of the industry get ${percent(MEMORY_INDUSTRY)} of the pull.`,
+      `Top risk control takes ${percent(MEMORY_CALM)} of the pull away.`,
+    ],
+    tab: 'staff',
+    needs: 'feature:memories',
+    related: ['thoughts', 'mistakes', 'decisions'],
   },
   style: {
     title: 'Trading style',

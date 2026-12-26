@@ -2,7 +2,7 @@ import { DESK_HORIZON_DAYS, DESK_HURDLE } from '../data/config'
 import { MISTAKES } from '../data/mistakes'
 import { LIFE_GOALS_BY_ID } from '../data/lifeGoals'
 import { LEANING_WORDS } from '../data/wishes'
-import type { AccountId, AssetId, DeskPosition, DeskTrade, GameState, Mistake, ThoughtChain, TradeThought } from '../types/game'
+import type { AccountId, AssetId, DeskPosition, DeskTrade, GameState, Mistake, ThoughtChain, TradeMemory, TradeThought } from '../types/game'
 import { FIRM_ID } from './accounts'
 import { getThoughts, getTraderStyle, HYPE, RUMOUR } from './desk'
 import { getGoodName } from './goods'
@@ -102,6 +102,11 @@ const describeChain = ({ links, isSold }: ThoughtChain): string => {
   return text.charAt(0).toUpperCase() + text.slice(1)
 }
 
+const describeMemory = ({ gain, name }: TradeMemory): StoryPart => ({
+  text: `${gain > 0 ? 'Made good money' : 'Lost money'} with ${name ? `${name}, of the same industry` : 'it before'}`,
+  change: gain,
+})
+
 /** `isOver`: the player may now hear what the trader could not know, and how far off they were. */
 function tell(thought: TradeThought, side: Side, isOver: boolean): StoryLine[] {
   const sign = side === 'buy' ? 1 : -1
@@ -123,6 +128,7 @@ function tell(thought: TradeThought, side: Side, isOver: boolean): StoryLine[] {
     { label: 'Thought too simply', parts: isOver ? findMisread(thought) : [] },
     { label: 'Thought ahead', parts: thought.chain ? [{ text: describeChain(thought.chain), change: null }] : [] },
     { label: 'Fell for', parts: isTrapped ? [{ text: trap, change: thought.tempted }] : [] },
+    { label: 'Remembered', parts: thought.memory ? [describeMemory(thought.memory)] : [] },
     { label: 'What decided it', parts: nature ? [{ text: goal ? `${nature}, because of a goal in life: ${goal.toLowerCase()}` : nature, change: null }] : [] },
     { label: 'Expected', parts: [{ text: isTooLittle ? 'Too little to keep it' : '', change: thought.believed }] },
     { label: 'How sure', parts: thought.sure === undefined ? [] : [{ text: describeSureness(thought, isOver), change: null }] },
@@ -190,6 +196,7 @@ const NOW: Readonly<Record<string, string>> = {
   'Spoke for it': 'Speaks for it',
   'Spoke against it': 'Speaks against it',
   'Fell for': 'Impressed by',
+  Remembered: 'Remembers',
   Expected: 'Expects',
 }
 

@@ -15,6 +15,7 @@ import { hasFreeItemSlot, isInUse, putAway, putToUse } from '../items'
 import { record } from '../journal'
 import { changeKeyPerson, getKeyPersonIn } from '../keyPeople'
 import { getMarket } from '../listings'
+import { forgetMemories } from '../memories'
 import { forgetMistakes } from '../mistakes'
 import { countSeatedStaff, getStaffSlots, OFFICE_ACCOUNTS } from '../office'
 import { releasePositions } from '../positions'
@@ -66,7 +67,7 @@ export function fireStaff(state: GameState, staffId: string): ActionResult {
   const free = job ? finishJob(state, job, 0) : state
   const team = cleanLessons(free.staff.filter(({ id }) => id !== staffId))
   const next = addHunter(releasePositions(forgetHelp({ ...free, staff: team }, staffId), staffId), free.staff.find(({ id }) => id === staffId) ?? member, 'worked')
-  return ok(record(forgetRun(forgetMistakes(forgetProof(forgetInfluence(next, staffId), staffId), staffId), staffId), { kind: 'left', subjectId: member.id, label: member.name }))
+  return ok(record(forgetRun(forgetMemories(forgetMistakes(forgetProof(forgetInfluence(next, staffId), staffId), staffId), staffId), staffId), { kind: 'left', subjectId: member.id, label: member.name }))
 }
 
 /**

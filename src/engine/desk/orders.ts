@@ -17,6 +17,7 @@ import { buyAsset, sellLot } from '../actions'
 import { getEngineer } from '../engineering'
 import { noteContribution } from '../influence'
 import { getContactGain } from '../knowledge'
+import { noteMemory } from '../memories'
 import { reviewTrade } from '../mistakes'
 import { getModifiers } from '../modifiers'
 import { getCriticalGain, rollMoment } from '../moments'
@@ -222,7 +223,8 @@ export function closePosition(
   const closed = { ...next, desk: { ...next.desk, positions: next.desk.positions.filter((p) => p !== position) } }
   const { state: reviewed, mistake } = reviewTrade(closed, position, total - costBasis, getSelfKnowledge(trader))
   return logTrade(
-    noteSale(reviewed, trader.id, assetId),
+    // Shares that nobody looked after were never theirs.
+    noteSale(reason === LEFTOVER ? reviewed : noteMemory(reviewed, position, total - costBasis), trader.id, assetId),
     trader,
     { assetId, actionType: 'sell', shares, total, reason, profit: total - costBasis, parts, ...(critical > 0 && { critical }), ...(thought && { thought }), ...(mistake && { mistake }), ...getEnding(state, position, gross, costs) },
   )
@@ -310,7 +312,7 @@ export function settlePositions(
     const trader = state.staff.find(({ id }) => id === traderId)
     if (!trader) continue
     const { state: reviewed, mistake } = reviewTrade(next, position, total - costBasis, getSelfKnowledge(trader))
-    next = logTrade(reviewed, trader, {
+    next = logTrade(noteMemory(reviewed, position, total - costBasis), trader, {
       assetId,
       actionType: 'sell',
       shares,

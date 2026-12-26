@@ -64,6 +64,7 @@ export const FIRM_POINTS: readonly MapPoint[] = [
   { no: '1.3.17', topic: 'look', is: 'game', wish: true },
   { no: '1.3.18', topic: 'opinions', is: 'game', wish: true, tab: 'market' },
   { no: '1.3.19', topic: 'mistakes', is: 'game', wish: true, feature: 'mistakes' },
+  { no: '1.3.21', topic: 'memories', is: 'game', feature: 'memories' },
   { no: '1.3.20', topic: 'chains', is: 'game', wish: true, tab: 'market' },
 
   { no: '1.4', topic: 'automation', is: 'game', wish: true, feature: 'automation', tab: 'automation' },
