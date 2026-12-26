@@ -85,7 +85,7 @@ test('a trader without a budget buys nothing', () => {
 })
 
 test('the player cannot sell the shares of a trader, and keeps them when the trader leaves', () => {
-  let state = runDays(withStaff(3, createPerson('trader', 'tess', 50)), 20)
+  let state = runDays(withStaff(3, createPerson('trader', 'tess', 50)), 40)
   const position = state.desk.positions[0]
   if (!position) throw new Error('Nothing bought')
   const { assetId } = position
