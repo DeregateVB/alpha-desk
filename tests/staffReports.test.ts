@@ -124,14 +124,17 @@ test('it only watches a real game, adds up, and survives a save', { tags: 'slow'
   expect(waiting.length).toBeGreaterThan(0)
   expect(migrateSave(JSON.parse(JSON.stringify(state)))?.staffReports).toEqual(state.staffReports)
 
-  setSwitchedOff(['feature:reportCards'])
-  // The firm next door counts for itself. How much its people want to earn in life follows from their own reports.
+  // How much people want to earn in life follows from their reports, and a goal can decide a trade. So both games go without goals.
+  setSwitchedOff(['feature:lifeGoals'])
+  const counted = runDays(start, days)
+  setSwitchedOff(['feature:lifeGoals', 'feature:reportCards'])
+  // The firm next door counts for itself.
   const drop = ({ staffReports: _own, rivals, ...rest }: GameState) => ({
     ...rest,
-    rivals: { ...rivals, list: rivals.list.map(({ firm: { staffReports: _theirs, lifeGoals: _goals, ...firm }, ...rival }) => ({ ...rival, firm })) },
+    rivals: { ...rivals, list: rivals.list.map(({ firm: { staffReports: _theirs, ...firm }, ...rival }) => ({ ...rival, firm })) },
   })
   const without = drop(runDays(start, days))
-  const withReports = drop(state)
+  const withReports = drop(counted)
   expect(without).toEqual(withReports)
   setSwitchedOff()
 

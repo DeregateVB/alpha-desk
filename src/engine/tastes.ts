@@ -10,7 +10,7 @@ import { rememberWhile } from './remember'
  * is one more word in `LeaningId` with its entry here.
  */
 
-const SIZES = ['small', 'middle', 'big'] as const satisfies readonly LeaningId[]
+const KINDS = ['small', 'middle', 'big', 'funds'] as const satisfies readonly LeaningId[]
 
 /** From 0 for the smallest company on the market to 1 for the largest. */
 const getSizeRanks = rememberWhile((state: GameState): ReadonlyMap<AssetId, number> => {
@@ -22,10 +22,10 @@ const getSizeRanks = rememberWhile((state: GameState): ReadonlyMap<AssetId, numb
   return new Map(sizes.map(([id], i) => [id, sizes.length > 1 ? i / (sizes.length - 1) : 0.5]))
 })
 
-/** How small, middling or big a company is, each from 0 to 1. Nothing for a fund. */
+/** How small, middling or big a company is, each from 0 to 1, or that it is a fund. */
 export function getSizeLeans(state: GameState, { id }: Pick<AssetDefinition, 'id'>): Leanings {
   const rank = getSizeRanks(state).get(id)
-  if (rank === undefined) return {}
+  if (rank === undefined) return { funds: 1 }
   const side = 2 * rank - 1
   return { small: Math.max(0, -side), middle: 1 - Math.abs(side), big: Math.max(0, side) }
 }
@@ -44,10 +44,10 @@ export function getTasteLeans(state: GameState, leanings: Leanings, def: Pick<As
   }
 }
 
-export const likesSizes = (leanings: Leanings): boolean => SIZES.some((id) => leanings[id])
+export const likesSizes = (leanings: Leanings): boolean => KINDS.some((id) => leanings[id])
 
 /** How much sooner somebody gets to know a company that they like. 1 without a taste. */
 export function getInterest(state: GameState, leanings: Leanings, def: Pick<AssetDefinition, 'id'>): number {
   const leans = getSizeLeans(state, def)
-  return TASTE_WATCH ** SIZES.reduce((sum, id) => sum + (leanings[id] ?? 0) * (leans[id] ?? 0), 0)
+  return TASTE_WATCH ** KINDS.reduce((sum, id) => sum + (leanings[id] ?? 0) * (leans[id] ?? 0), 0)
 }

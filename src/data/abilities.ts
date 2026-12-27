@@ -16,6 +16,10 @@ export const ABILITIES: Readonly<Record<AbilityId, { name: string; description: 
     name: 'On the wire',
     description: 'Reads the news every second, and trades on small stories that others think about first.',
   },
+  byModel: {
+    name: 'By model',
+    description: 'No stock is ever personal. Neither an old win or loss nor a price that has fallen changes what they do.',
+  },
   overreaches: {
     name: 'Never too much',
     description: 'Invests all of a client\'s money, also what is too much for them, and makes more mistakes with it.',

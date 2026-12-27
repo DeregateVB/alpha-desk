@@ -2,7 +2,7 @@ import { expect, test } from 'vitest'
 import { DESK_LOG_LENGTH } from '../src/data/config'
 import { ARCHETYPES_BY_ID, STAFF_CANDIDATES } from '../src/data/staff'
 import { INTERNS } from '../src/data/traders'
-import { DECENT_LIMIT, FIRST_PEOPLE_LIMIT, MAX_SKILL } from '../src/data/config'
+import { APPLICANT_STAY_TICKS, DECENT_LIMIT, FIRST_PEOPLE_LIMIT, MAX_SKILL } from '../src/data/config'
 import { getApplicants, getInterns, getModelId, getStory } from '../src/engine/applicants'
 import { migrateSave } from '../src/engine/save'
 import { setAccount } from '../src/engine/accounts'
@@ -10,6 +10,7 @@ import { addAutomationRule, buyAsset, hireStaff, type ActionResult } from '../sr
 import { getFreeHolding } from '../src/engine/positions'
 import { getSourceModifiers } from '../src/engine/modifiers'
 import { getFirstHireView } from '../src/engine/selectors'
+import { getJobSeekers } from '../src/engine/recruits'
 import { createStaffMember } from '../src/engine/staffMember'
 import { createInitialState } from '../src/engine/state'
 import type { GameState } from '../src/types/game'
@@ -102,7 +103,7 @@ test('every game has other people, and one intern can always get further, but no
   const games = Array.from({ length: 40 }, (_, seed) => createInitialState(seed + 1))
   const [one, two] = games
   if (!one || !two) throw new Error('No games')
-  expect(getApplicants(one)).toEqual(getApplicants({ seed: one.seed }))
+  expect(getApplicants(one)).toEqual(getApplicants({ seed: one.seed, tick: one.tick }))
   const known = new Set(getApplicants(one).map(({ id }) => id))
   expect(getApplicants(two).some(({ id }) => known.has(id))).toBe(false)
   expect(new Set(games.map((game) => getIntern(game).name)).size).toBeGreaterThan(30)
@@ -129,4 +130,22 @@ test('whoever was hired stays the same person after loading', () => {
   expect(loaded?.staff).toEqual(hired.staff)
   expect(loaded?.staff[0]).toMatchObject({ id: intern.id, name: intern.name, skills: intern.skills, traits: intern.traits })
   expect(hireStaff(hired, intern.id).ok).toBe(false)
+})
+
+test('whoever nobody hires moves on, and somebody else of the same kind comes', () => {
+  const state = createInitialState(7)
+  const later = { ...state, tick: 2 * APPLICANT_STAY_TICKS }
+  const [before, after] = [getApplicants(state), getApplicants(later)]
+  expect(after.map(({ id }) => getModelId(id))).toEqual(before.map(({ id }) => getModelId(id)))
+  expect(after.some(({ id }) => before.some((person) => person.id === id))).toBe(false)
+  // Whoever works for the firm stays the same person, and nobody new of their kind comes.
+  const hired = before.find(({ hireCost }) => hireCost > 0)
+  if (!hired) throw new Error('nobody to hire')
+  const seekers = getJobSeekers({ ...later, staff: [createStaffMember(hired)] }).map(({ person }) => getModelId(person.id))
+  expect(seekers).not.toContain(getModelId(hired.id))
+})
+
+test('names hardly ever repeat', () => {
+  const names = [1, 2, 3, 4, 5].flatMap((seed) => getApplicants(createInitialState(seed)).map(({ name }) => name))
+  expect(new Set(names).size).toBeGreaterThan(names.length * 0.97)
 })

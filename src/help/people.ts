@@ -282,12 +282,13 @@ export const PEOPLE = {
   traderTypes: {
     title: 'Types of traders',
     needs: 'feature:staffNatures',
-    short: 'Most traders study a stock before they buy. A day trader does not, and makes many small, quick trades.',
+    short: 'Each type trades in a way of its own. Look at how large, how many and how long their trades are.',
     more: [
-      'A day trader reads the news every second and jumps on small stories too. That is why they are often in and out again before others have decided.',
-      'Being fast has its price. They judge each trade less carefully, lose more by clumsy orders, get tired sooner and cannot handle as much money.',
-      'So a weak day trader loses money, and a good one earns about as much for each dollar as the others.',
-      'Your first person can be one or the other. A new firm gets two of each to choose from.',
+      'A day trader reads the news every second and is soon out again. They lose more by clumsy orders, tire sooner and handle less money, so only a good one is worth it.',
+      'A macro trader makes a few large trades and holds them long, often in funds and big companies. When the market falls, they buy little and small and sell sooner. They know little about single companies.',
+      'A quant trader spreads the money over many small trades. They buy what the numbers call cheap, take gains early and do not care about stories, so good news passes them by.',
+      'A junior trader has no fixed habits. Perks, items and skills decide what becomes of them.',
+      'Mixed types help each other: one is strong where another is blind. Your first person is either calm or a day trader.',
     ],
     list: {
       title: 'All types',

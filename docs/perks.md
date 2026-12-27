@@ -55,7 +55,7 @@ What a perk of any kind (trait, skill step, item) can be made of. A new perk is 
 | Block | What it does | Where the list is |
 |---|---|---|
 | `modifiers` | A number that is always better or worse. `studyMult` is how closely somebody studies | `PersonModifiers` |
-| `leanings` | What they are drawn to, never a ban. `rising` and `fallen` for prices, `run` for letting gains run, `small`, `middle` and `big` for companies | `LeaningId`, words in `LEANING_WORDS` |
+| `leanings` | What they are drawn to, never a ban. `rising` and `fallen` for prices, `run` for letting gains run, `small`, `middle` and `big` for companies, `funds` for index funds | `LeaningId`, words in `LEANING_WORDS` |
 | `sees` | Points of skill for one signal only, also below 0 | `SIGNALS` |
 | `ability` | Something that nobody else can do. `addsToWinners`, `smallOrders` | `abilities.ts` |
 | `parts` | Any of `modifiers`, `leanings` and `sees`, but only `when` a moment is there | `SITUATIONS` for the words, `READERS` in `situations.ts` |

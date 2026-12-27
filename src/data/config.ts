@@ -946,9 +946,11 @@ export const GRADE_SKILL_SPREAD = 5
 export const GRADE_WAGE_PER_SKILL = 0.04
 /** How many people like each model in `STAFF_CANDIDATES` look for a job in the office in one game. */
 export const APPLICANTS_PER_GRADE = 1
+/** Until somebody else of the same kind looks for a job instead. */
+export const APPLICANT_STAY_TICKS = lastsTicks('long', 0.5)
 /** How far they can be off from their model: each skill, and how far they can grow. */
-export const APPLICANT_SKILL_SPREAD = 6
-export const APPLICANT_LIMIT_SPREAD = 8
+export const APPLICANT_SKILL_SPREAD = 10
+export const APPLICANT_LIMIT_SPREAD = 12
 /** What one point of skill above the model adds to price and wage. 0.03 = 3%. */
 export const APPLICANT_PRICE_PER_SKILL = 0.03
 /** Everyone has at least this much to learn. */

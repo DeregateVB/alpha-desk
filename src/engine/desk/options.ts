@@ -68,6 +68,7 @@ const findPurchases: OrderSource = (view) => {
   const getRoom = getRoomReader(state, account.id)
   const nature = getNature(trader)
   const canAdd = hasAbility(trader, 'addsToWinners')
+  const isByModel = hasAbility(trader, 'byModel')
 
   return covered.flatMap((def) => {
     if (view.isAsked && !view.isAsked(def, 'buy')) return []
@@ -100,7 +101,7 @@ const findPurchases: OrderSource = (view) => {
         tempted: amount * opinion.tempted,
         alone: toWorth(alone.believed - doubt),
       },
-      leans: { bold: 1, ...getTasteLeans(state, nature, def, getMove(view, def)), ...getMemoryLeans(state, trader, def, 1) },
+      leans: { bold: 1, ...getTasteLeans(state, nature, def, getMove(view, def)), ...(isByModel ? {} : getMemoryLeans(state, trader, def, 1)) },
       scale: amount * DESK_JUDGMENT_SCALE,
       skill: insight.skill,
       alone: insight.alone,
@@ -155,6 +156,7 @@ function getSales(view: TraderView, getDoubt: (def: AssetDefinition, position: D
     : view.positions
   if (positions.length === 0) return []
   const bar = getBar(view)
+  const isByModel = hasAbility(view.trader, 'byModel')
   return positions.flatMap((position) => {
     const def = byId.get(position.assetId)
     if (!def) return []
@@ -177,7 +179,7 @@ function getSales(view: TraderView, getDoubt: (def: AssetDefinition, position: D
         tempted: -amount * opinion.tempted,
         alone: amount * (bar.believed - alone.believed - doubt) - costs,
       },
-      leans: { hold: -1, comeback: -getLoss(position, amount), run: -getWin(position, amount), ...getMemoryLeans(state, view.trader, def, -1) },
+      leans: { hold: -1, run: -getWin(position, amount), ...(isByModel ? {} : { comeback: -getLoss(position, amount), ...getMemoryLeans(state, view.trader, def, -1) }) },
       scale: amount * DESK_JUDGMENT_SCALE,
       skill: insight.skill,
       alone: insight.alone,
