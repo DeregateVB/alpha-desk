@@ -122,7 +122,7 @@ export interface PerkPart {
   sees?: Sees
 }
 
-export type AbilityId = 'secondOrder' | 'onTheWire' | 'helpingHands' | 'overreaches' | 'redStamp' | 'fireAxe' | 'addressBook' | 'armchair' | 'schoolReport' | 'wallPlanner' | 'bunchOfKeys' | 'businessCards' | 'guestBook' | 'chessClock' | 'invitation' | 'luckyCoin' | 'secondScreen' | 'blueprint' | 'redSwitch' | 'addsToWinners' | 'smallOrders'
+export type AbilityId = 'secondOrder' | 'onTheWire' | 'helpingHands' | 'overreaches' | 'redStamp' | 'fireAxe' | 'addressBook' | 'armchair' | 'schoolReport' | 'wallPlanner' | 'bunchOfKeys' | 'businessCards' | 'guestBook' | 'chessClock' | 'invitation' | 'luckyCoin' | 'secondScreen' | 'blueprint' | 'redSwitch' | 'byModel' | 'addsToWinners' | 'smallOrders'
 
 /** From the usual to the rarest. `src/data/rarities.ts` says what each means. */
 export type Rarity = 'common' | 'uncommon' | 'rare' | 'epic' | 'legendary' | 'mythical'

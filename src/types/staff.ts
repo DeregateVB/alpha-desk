@@ -72,7 +72,7 @@ export interface StaffArchetype {
   /** Traders only: money that a good one handles well at level 1. Skill and level count on top. */
   bookLimit?: number
   /** What makes this type work in another way than the others. It counts like a perk that nobody can lose. */
-  nature?: Pick<Perk, 'modifiers' | 'leanings' | 'ability'>
+  nature?: Pick<Perk, 'modifiers' | 'leanings' | 'sees' | 'parts' | 'ability'>
 }
 
 export interface StaffCandidate {

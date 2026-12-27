@@ -8,6 +8,31 @@ const DAY_TRADER_NATURE: StaffArchetype['nature'] = {
 }
 
 /**
+ * Lives by the mood of the whole market: few, large and long trades, often funds and big companies, while
+ * things go well, and mostly cash while they do not. Knows little about a single company.
+ */
+const MACRO_TRADER_NATURE: StaffArchetype['nature'] = {
+  modifiers: { lookMult: 1.5, positionShareMult: 1.4, burnoutRateMult: 0.85 },
+  leanings: { funds: 1.6, big: 0.4, hold: 0.5 },
+  sees: { market: 25, chains: 15, value: -8, reports: -8, news: -8 },
+  parts: [
+    { when: 'marketUp', leanings: { bold: 0.4 } },
+    { when: 'marketDown', modifiers: { positionShareMult: 0.5 }, leanings: { bold: -0.6, hold: -0.9 } },
+  ],
+}
+
+/**
+ * Lives by numbers: many small trades side by side, whatever the model calls cheap, and out again once the
+ * gain is there. No stock is ever personal, and stories mean nothing to them.
+ */
+const QUANT_TRADER_NATURE: StaffArchetype['nature'] = {
+  modifiers: { lookMult: 0.5, positionShareMult: 0.4, temptationMult: 0.3 },
+  leanings: { run: -0.5 },
+  sees: { value: 12, reports: 8, news: -25, tips: -20, market: -8 },
+  ability: 'byModel',
+}
+
+/**
  * Append to add content. Never rename or remove an id that has shipped:
  * saves refer to people and archetypes by id.
  */
@@ -43,7 +68,7 @@ export const TRADER_ARCHETYPES: readonly StaffArchetype[] = [
     id: 'junior-trader',
     role: 'trader',
     name: 'Junior Trader',
-    description: 'Clean order entry. Best on a single ticker.',
+    description: 'An all-rounder without fixed habits. Best on a single stock.',
     spriteId: 'staff-junior-trader',
     primarySkill: 'execution',
     bookLimit: 30_000,
@@ -52,19 +77,21 @@ export const TRADER_ARCHETYPES: readonly StaffArchetype[] = [
     id: 'macro-trader',
     role: 'trader',
     name: 'Macro Trader',
-    description: 'Reads the big picture. Best on the whole portfolio.',
+    description: 'Bets on the mood of the whole market: a few large trades, held long, often funds and big companies. Goes into cash when the market falls. Weak on single companies.',
     spriteId: 'staff-macro-trader',
     primarySkill: 'macroSense',
     bookLimit: 40_000,
+    nature: MACRO_TRADER_NATURE,
   },
   {
     id: 'quant-trader',
     role: 'trader',
     name: 'Quant Trader',
-    description: 'Trades by model. Solid on any assignment.',
+    description: 'Trades by model: many small trades side by side, bought when cheap and sold once the gain is there. Never falls in love with a stock, but is blind to news.',
     spriteId: 'staff-quant-trader',
     primarySkill: 'quant',
     bookLimit: 46_000,
+    nature: QUANT_TRADER_NATURE,
   },
   {
     id: 'day-trader',

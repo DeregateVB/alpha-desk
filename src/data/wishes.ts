@@ -112,6 +112,10 @@ export const LEANING_WORDS: Readonly<
     more: { trait: 'Likes big companies', reason: 'Everyone knows this name' },
     less: { trait: 'Avoids big companies', reason: 'It is too big for me' },
   },
+  funds: {
+    more: { trait: 'Likes funds', reason: 'I buy the whole market, not one name' },
+    less: { trait: 'Avoids funds', reason: 'I would rather pick myself' },
+  },
   comeback: {
     more: { trait: 'Holds on to what has fallen', reason: 'It has to come back' },
     less: { trait: 'Sells as soon as something falls', reason: 'Could not watch it fall any longer' },

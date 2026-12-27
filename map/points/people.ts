@@ -62,6 +62,7 @@ export const PEOPLE_POINTS: readonly MapPoint[] = [
   { no: '3.2.19', topic: 'situations', is: 'game', wish: true, feature: 'situations' },
   { no: '3.2.20', name: 'Hundreds of perks, personalities and items', is: 'building', wish: true, text: 'The building blocks are done: what a perk does, and when. New ones follow in groups.' },
   { no: '3.2.21', name: 'A taste for small, middle or big companies', is: 'game', wish: true, text: 'Traders and analysts who like one kind follow more of them. It is never a ban.' },
+  { no: '3.2.22', name: 'Every type of trader trades differently', is: 'game', wish: true, text: 'Macro traders make few, large and long trades and hold back when the market falls. Quant traders spread many small ones and ignore the news. Day traders are fast.' },
   { no: '3.2.10', name: 'Perks for patience', is: 'game', wish: true, text: 'Someone patient waits longer for the right moment. Someone with diamond hands holds on even while a price falls, and hopes that it comes back.' },
   { no: '3.2.11', name: 'Other people in every game', is: 'game', wish: true, text: 'Important people are made up anew when you start: name, skill and perks, and for leaders also their character. This goes for the trading firm and your company.' },
   { no: '3.2.12', name: 'Hidden gems', is: 'game', wish: true, text: 'A few beginners have it in them to become masters. They learn faster than others, and one day everyone sees it.' },
