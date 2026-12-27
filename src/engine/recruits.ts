@@ -22,7 +22,7 @@ import { ROLES } from '../data/roles'
 import { ARCHETYPES_BY_ID } from '../data/staff'
 import type { AccountId, GameState, Recruit, RecruitsState, StaffCandidate, StaffRole, StaffSkills } from '../types/game'
 import { FIRM_ID, getMainStaff } from './accounts'
-import { getApplicants } from './applicants'
+import { findWaiting } from './applicants'
 import { startCounting } from './briefing'
 import { decide, type Option } from './decision'
 import { record } from './journal'
@@ -195,7 +195,7 @@ export function inviteBest(state: GameState, picks: number): { state: GameState;
 
 export interface JobSeeker {
   person: StaffCandidate
-  /** Null for people who wait forever. */
+  /** Null for those of `applicants.ts`, who are in no hurry. */
   leavesTick: number | null
 }
 
@@ -208,7 +208,7 @@ export function getJobSeekers(state: GameState): JobSeeker[] {
   const hired = new Set(state.staff.map(({ id }) => id))
   return [
     ...hunters.map((hunter) => ({ person: getHunterAsCandidate(hunter), leavesTick: hunter.untilTick })),
-    ...getApplicants(state).filter(({ id }) => !gone.has(id)).map((person) => ({ person, leavesTick: null })),
+    ...findWaiting(state, [...gone, ...hired]).map((person) => ({ person, leavesTick: null })),
     ...(isFeatureOn('recruits') ? state.recruits.pool : []),
   ].filter(({ person }) => !hired.has(person.id) && isOn('role', person.role) && isNeeded(person, state.staff))
 }

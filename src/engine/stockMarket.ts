@@ -319,8 +319,22 @@ const removeListing: LeavingStep = (state, { assetId }) => {
   }
 }
 
+/** A stock that is gone can never be bought back. */
+function forgetSales(state: GameState, assetId: AssetId): GameState {
+  if (!Object.values(state.desk.sold).some((own) => own[assetId])) return state
+  const sold = Object.fromEntries(
+    Object.entries(state.desk.sold).flatMap(([traderId, own]) => {
+      const kept = Object.entries(own).filter(([id]) => id !== assetId)
+      return kept.length > 0 ? [[traderId, Object.fromEntries(kept)] as const] : []
+    }),
+  )
+  return { ...state, desk: { ...state.desk, sold } }
+}
+
+const settleSales: LeavingStep = (state, { assetId }) => forgetSales(state, assetId)
+
 /** What a stock leaves behind in any trading firm. */
-const FIRM_STEPS: readonly LeavingStep[] = [settleDesk, settleAccounts, settleStaff, settleEvents]
+const FIRM_STEPS: readonly LeavingStep[] = [settleDesk, settleAccounts, settleStaff, settleEvents, settleSales]
 
 /** Rivals own shares too, and get what everybody gets. */
 const settleRivals: LeavingStep = (state, leaving) => {
@@ -335,6 +349,7 @@ const settleRivals: LeavingStep = (state, leaving) => {
 /** A system that holds or watches stocks needs one step here. Desk before accounts. */
 const LEAVING_STEPS: readonly LeavingStep[] = [
   settleDesk,
+  settleSales,
   settleAccounts,
   settleFunds,
   settleStaff,

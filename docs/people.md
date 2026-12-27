@@ -75,7 +75,9 @@ Something to decide from the first minutes on: money and tiredness now, for a sk
 - What skill is called is only words: `TRADER_STYLES` for traders, and `SKILL_RANKS` for all others.
 - `POTENTIAL_RANKS` are only labels, from F to S. Append or move one at any time.
 - A price must never follow from the potential, or it gives it away. It follows from the skills that everyone can see.
-- `getJobSeekers` lists everyone who can be hired: those of `applicants.ts`, who wait forever, and `state.recruits`, who find another job after a while.
+- `getJobSeekers` lists everyone who can be hired: those of `applicants.ts` and `state.recruits`, who find another job after a while.
+- There is always one applicant of each model. After `APPLICANT_STAY_TICKS` it is another person, which follows from the time, so nothing is saved. While somebody of a model works anywhere, nobody new of it comes (`findWaiting`), or waiting alone would bring any number of the best people. Interns are the exception, so that no firm gets stuck.
+- Names are picked from `FIRST_NAMES` and `LAST_NAMES` in `src/data/recruits.ts`, about 90,000 mixes. Appending is safe: whoever was hired is saved with their name.
 - Peter's rule: nobody important is the same in two games. `STAFF_CANDIDATES` only holds models. `applicants.ts` makes up someone like each of them from `state.seed` and a number: name, skills, potential and born traits. So nothing is saved, and whoever was hired keeps what they were. `APPLICANTS_PER_GRADE` is how many there are of each. More of them make a rich firm stronger, so check the balance.
 - One of the first interns can always grow to `DECENT_LIMIT`, further than most, and the game does not say who.
 - In tests and the balance tool, `hireLike` of `balance/grades.ts` hires whoever is like a model, and `hireModel` makes them exactly like it.

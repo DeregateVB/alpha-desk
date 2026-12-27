@@ -85,4 +85,10 @@ export const CLIENT_NAMES: readonly string[] = [
   'Aldermoor', 'Brask', 'Corvin', 'Dahlquist', 'Emberley', 'Fenwick', 'Garrow', 'Hollis',
   'Ivarsen', 'Jessop', 'Kestrel', 'Lindqvist', 'Marlowe', 'Nettlefold', 'Oakes', 'Pellegrin',
   'Quill', 'Rosendahl', 'Stavros', 'Thornbury', 'Umber', 'Vandermeer', 'Wexley', 'Zeller',
+  'Ashcombe', 'Bellwether', 'Blackmere', 'Bramford', 'Calloway', 'Carrow', 'Cavendish', 'Colborne',
+  'Dunmore', 'Eastlake', 'Elsinore', 'Farrow', 'Fairbairn', 'Glenister', 'Greycourt', 'Hallström',
+  'Harcastle', 'Highmoor', 'Holbeck', 'Ilves', 'Karras', 'Kingsley', 'Lachlan', 'Langford',
+  'Lorimer', 'Mayhew', 'Merriweather', 'Montclair', 'Northcott', 'Orlov', 'Ormond', 'Pemberton',
+  'Pryce', 'Ravenel', 'Redgrave', 'Rookwood', 'Saltmarsh', 'Sedgwick', 'Silverton', 'Sterling',
+  'Tennant', 'Tremaine', 'Valcourt', 'Verne', 'Wetherby', 'Winslow', 'Wrenfield', 'Yarrow',
 ]

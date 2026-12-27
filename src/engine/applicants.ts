@@ -3,6 +3,7 @@ import {
   APPLICANT_LIMIT_SPREAD,
   APPLICANT_PRICE_PER_SKILL,
   APPLICANT_SKILL_SPREAD,
+  APPLICANT_STAY_TICKS,
   DECENT_LIMIT,
   FIRST_PEOPLE_LIMIT,
   LEAST_GROWTH,
@@ -17,10 +18,11 @@ import { createRolls, hashText } from './rng'
 import { drawTraits, getTraitPriceMult } from './traits'
 
 /**
- * The people who look for a job in the office from the first day on and wait forever. The data
+ * The people who look for a job in the office from the first day on. The data
  * only has models: what someone of this kind can do and costs. Who comes follows from the seed
  * of the game, so every game has others and nothing about them is saved. Recruits, who come and
- * go, are in `recruits.ts`.
+ * go, are in `recruits.ts`. There is always one of each model, but now and then somebody else:
+ * whoever nobody hires finds another job after a while.
  */
 
 /** Between the id of a model and the number of a person. */
@@ -73,34 +75,53 @@ function pickFirstChoices(seed: number): readonly StaffCandidate[] {
   })
 }
 
-function createApplicants(seed: number): readonly StaffCandidate[] {
+/** How many people of this model have moved on. Each model has a rhythm of its own, so they do not all change at once. */
+const getTurns = ({ id }: StaffCandidate, seed: number, tick: number): number =>
+  Math.max(0, Math.floor((tick - (hashText(`turn-${id}-${seed}`) % APPLICANT_STAY_TICKS)) / APPLICANT_STAY_TICKS))
+
+/** Everyone who is there is made up once and kept until they move on. */
+let last: { seed: number; tick: number; turns: readonly number[]; people: readonly StaffCandidate[] } | null = null
+
+/** Everyone who looks for a job now, also those who work for the player by now. */
+export function getApplicants({ seed, tick }: Pick<GameState, 'seed' | 'tick'>): readonly StaffCandidate[] {
+  if (last?.seed === seed && last.tick === tick) return last.people
+  const before = last?.seed === seed ? last : null
+  const turns = STAFF_CANDIDATES.map((model) => getTurns(model, seed, tick))
+  if (before && turns.every((turn, i) => turn === before.turns[i])) {
+    last = { ...before, tick }
+    return before.people
+  }
   const firstChoices = pickFirstChoices(seed)
   // One of them can always get further than most, but none of them to the top. The game does not say who.
   const decent = firstChoices[hashText(`decent-${seed}`) % firstChoices.length]
-  return STAFF_CANDIDATES.flatMap((model) =>
+  const people = STAFF_CANDIDATES.flatMap((model, m) =>
     Array.from({ length: APPLICANTS_PER_GRADE }, (_, i) =>
       createApplicant(
         model,
         seed,
-        i + 1,
+        (turns[m] ?? 0) * APPLICANTS_PER_GRADE + i + 1,
         i === 0 && model.id === decent?.id ? DECENT_LIMIT : 0,
         INTERNS.includes(model) ? FIRST_PEOPLE_LIMIT : MAX_SKILL,
       ),
     ),
   )
+  last = { seed, tick, turns, people }
+  return people
 }
 
-/** They never change during a game, and are asked for all the time. */
-let last: { seed: number; people: readonly StaffCandidate[] } | null = null
-
-/** Everyone who looks for a job from the start, also those who work for the player by now. */
-export function getApplicants({ seed }: Pick<GameState, 'seed'>): readonly StaffCandidate[] {
-  if (last?.seed !== seed) last = { seed, people: createApplicants(seed) }
-  return last.people
+/**
+ * Nobody new of a model comes while one of them works somewhere, or time alone would bring any
+ * number of the best people. Interns are the exception, so that a firm can always start again.
+ */
+export function findWaiting(state: Pick<GameState, 'seed' | 'tick'>, taken: Iterable<string>): StaffCandidate[] {
+  const ids = new Set(taken)
+  const models = new Set([...ids].filter((id) => id.includes(NUMBER_SIGN)).map(getModelId))
+  for (const { id } of INTERNS) models.delete(id)
+  return getApplicants(state).filter(({ id }) => !ids.has(id) && !models.has(getModelId(id)))
 }
 
 /** Who offers to be the first person of a new firm. */
-export const getInterns = (state: Pick<GameState, 'seed'>): StaffCandidate[] => {
+export const getInterns = (state: Pick<GameState, 'seed' | 'tick'>): StaffCandidate[] => {
   const models = new Set(pickFirstChoices(state.seed).map(({ id }) => id))
   return getApplicants(state).filter(({ id }) => models.has(getModelId(id)))
 }
