@@ -1,0 +1,144 @@
+# Effect registry
+
+Every key that a perk, item, gear or office can change, who reads it, and what is not wired. Taken from the code at commit `434baeb` (2026-12-27). The code wins where the two differ. Paths without a folder are in `src/engine/`.
+
+How bonuses stack is in [engine](engine.md), "Modifier pipeline", and what a perk can be made of in [perks](perks.md), "Building blocks". Look a key up before you use it: `grep -rn "watchMult" src/engine src/data`.
+
+## Scopes
+
+| Scope | Type | Combined in | Counts for | Comes from |
+|---|---|---|---|---|
+| Firm | `GameModifiers` | `getModifiers`, `modifiers.ts` | The whole trading firm | `MODIFIER_SOURCES`: `staff`, `office`, `equipment`, `closeTeam`, `eventChoice`, `machines` |
+| Person | `PersonModifiers` | `getPersonModifiers`, `person.ts` | One person | `modifiers` of a perk and of its `parts` |
+| Factory | `FactoryModifiers` | `getPlantModifiers` and `getFactoryModifiers`, `keyPeople.ts` | One plant, or the average of all | `factoryModifiers` of a perk, regions, the leader of the region |
+| Subsidiary | `CompanyModifiers` | `getManagementModifiers`, `management.ts` | One subsidiary | `companyModifiers` of a perk |
+| Site | `SiteUpgrade['effects']`: `mood`, `dirtMult`, `lineUpkeepMult` | `getUpgradeEffects`, `conditions.ts` | The lines of a site | `src/data/siteUpgrades.ts` |
+| Room | `RoomBonus`: `output`, `book`, `tiring`, `xp` | `getPlaceEffect`, `rooms.ts` | Whoever sits there | `src/data/rooms.ts` |
+
+- `firmModifiers` count only for people at work in the main team. Extra teams keep theirs to themselves (`getMainStaff`).
+- `parts` count only for the staff of the office, because `updateSituations` looks at nobody else.
+
+## Caps
+
+- `stackModifiers` in `stacking.ts` has no upper cap. Gains add up, cuts divide, and no factor reaches 0. A factor of 0 or less is ignored.
+- `capChance` stops a chance at `MAX_CHANCE`, 0.9. It is used in `tips.ts`, `watching.ts`, `departments.ts`, `startup.ts`, `moments.ts` and `desk/trader.ts` (research).
+- `mostChange` in `src/data/rarities.ts` is the most that one personal item may change a number: common 0.2, uncommon 0.25, rare 0.3, epic 0.4, legendary 0.5, mythical 0.6.
+- `addLeanings` keeps each leaning between -1 and 1.
+- Caps of single keys are in the tables. "None" means only the stacking rule holds.
+
+## Firm keys
+
+`macroLeadTimeTicks` and `moraleOffset` are plain sums (`OFFSET_KEYS`). All others are factors.
+
+| Key | Read by | Cap |
+|---|---|---|
+| `slippageMult` | `trading.ts` | None |
+| `feeMult` | `trading.ts`, `dividends.ts` (cost of funds) | None |
+| `clumsyMult` | `getSlip` in `desk/trader.ts` | None |
+| `dividendYieldMult` | `dividends.ts` | None |
+| `bookLimitMult` | `backing.ts`, `desk/trader.ts` | None |
+| `traderXpMult` | `staff.ts`, by `xpModifier` of the role | None |
+| `analystXpMult` | `staff.ts`, by `xpModifier` of the role | None |
+| `burnoutRateMult` | `staff.ts` | None |
+| `moraleOffset` | `staff.ts` | None on the key |
+| `macroLeadTimeTicks` | `getRegimeForecast` in `macro.ts`, for signals, rules and the market page | None |
+| `automationTickSpeedMult` | `automation.ts` | None |
+
+## Person keys
+
+The jobs are those whose work reads the key.
+
+| Key | Job | Read by | Cap |
+|---|---|---|---|
+| `outputMult` | All staff | `getOutput` in `staffMember.ts` | None |
+| `xpMult` | All staff, factory, subsidiaries | `staff.ts`, `keyPeople.ts` | None |
+| `burnoutRateMult` | All staff | `staff.ts` | None |
+| `salaryMult` | All staff, factory, subsidiaries | `person.ts`, `keyPeople.ts` | None |
+| `momentMult` | All staff | `experience.ts` | `MAX_CHANCE` in `moments.ts` |
+| `teachingMult` | All staff | `experience.ts` | None |
+| `macroFocusMult`, `sectorFocusMult`, `tickerFocusMult` | All staff, but posts only ever work on `macro` | `getEffectiveness` in `staffMember.ts`, by the name of the scope | None |
+| `bookLimitMult` | Trader, dealmaker | `handledMoney.ts` | None |
+| `positionShareMult` | Trader | `desk/trader.ts` | Share of 1 |
+| `temptationMult` | Trader, desk leader | `opinions.ts`, `focus.ts`, `watchingStage.ts`, `backingStage.ts` | None |
+| `slipMult` | Trader | `desk/trader.ts` | None |
+| `lookMult` | Trader | `looks.ts` | None |
+| `studyMult` | Trader | `opinions.ts` | None on the key |
+| `researchMult` | Analyst | `desk/trader.ts`, `scouting.ts` | `MAX_CHANCE`, for scouting `MAX_SKILL` |
+| `newsMult` | Analyst | `tips.ts` | `MAX_SKILL` |
+| `scoutMult` | Analyst | `scouting.ts` | `MAX_SKILL` |
+| `bondMult` | Analyst | `advice.ts` | None |
+| `digMult` | Analyst | `advice.ts` | None |
+| `coachingMult` | Analyst, risk officer, HR manager, desk leader | `advice.ts`, `watching.ts`, `hrTime.ts`, `backing.ts` | None |
+| `reviewMult` | Analyst, risk officer, desk leader | `advice.ts`, `watching.ts`, `backing.ts` | Once a day at most |
+| `cautionMult` | Risk officer | `riskOffice.ts` | None |
+| `stopDaysMult` | Risk officer | `riskOffice.ts` | None |
+| `watchMult` | Risk officer | `watching.ts` | `MAX_CHANCE` |
+| `crisisMult` | Risk officer | `riskOffice.ts` | `MAX_SKILL` |
+| `cleaningMult` | Office manager | `housekeeping.ts` | Cleanliness of 1 |
+| `hostMult` | Office manager | `officeTime.ts` | None on the key |
+| `breakMult` | Office manager | `officeTime.ts` | None |
+| `rentMult` | Office manager | `officeTime.ts` | Rent never below 0 |
+| `inviteMult` | HR manager | `hrTime.ts` | At least one person |
+| `insightMult` | HR manager, `hiring` in the factory | `insight.ts` | `INSIGHT_FULL_DAYS` |
+| `backingMult` | Desk leader | `backing.ts` | None on the key |
+| `findDealMult` | Dealmaker | `deals.ts` | Chance of 1 |
+| `earlyDealMult` | Dealmaker | `deals.ts` | Chance of 1 |
+| `haggleMult` | Dealmaker | `deals.ts` | 0.3 off the price |
+| `machineMult` | Systems engineer | `engineering.ts`, `programs.ts` | 1 for the machines |
+| `careMult` | Systems engineer | `engineering.ts` | None on the key |
+| `testMult` | Systems engineer | `engineering.ts`, `engineerStage.ts` | At least one day per test |
+| `meetMult` | Client manager | `clientTime.ts` | None |
+| `dealMult` | Client manager | `clientTime.ts` | None |
+| `patienceMult` | Client manager | `clientTime.ts` | 0.9 |
+
+## Factory and subsidiary keys
+
+| Factory key | Read by |
+|---|---|
+| `workMult`, `lineOutputMult`, `lineUpkeepMult`, `siteUpkeepMult`, `keySalaryMult` | `factory.ts` |
+| `growthMult` | `growth.ts` |
+| `wordOfMouthMult` | `factoryStage.ts` |
+| `buildTimeMult` | `construction.ts`, at least one day |
+| `sideJobMult` | `plants.ts`, kept within the range of skills |
+| `workerWageMult`, `trainedOutputMult` | `workforce.ts` |
+| `hireCostMult`, `coursePriceMult` | `departments.ts` |
+| `trainedHiresMult` | `departments.ts`, `MAX_CHANCE` |
+| `freightNeedMult` | `freight.ts` |
+| `researchPriceMult`, `catchUpPriceMult` | `research.ts` |
+
+| Subsidiary key | Read by |
+|---|---|
+| `costMult`, `teamWageMult` | `management.ts` |
+| `teamSkillMult` | `management.ts`, `MAX_SKILL` |
+| `growthMult` | `growth.ts` |
+| `researchPriceMult` | `research.ts` |
+| `supplyMult` | `subsidiaries.ts` |
+
+## Other blocks of a perk
+
+- **Abilities** (`AbilityId`, words in `src/data/abilities.ts`): all 22 are on at least one perk, and a stage asks for each with `hasAbility`.
+- **Moments** (`SituationId`): all 9 have a reader in `situations.ts` and are used by a perk.
+- **Feats** (`FeatId`): all 22 are used by a personal item.
+- **`sees`**: skill points for one entry of `SIGNALS` in `signals.ts`: `value`, `reports`, `market`, `news`, `tips`, `chains`, `bankruptcy`, `contracts`, `people`, `income`. Only `opinions.ts` reads them, and only for traders.
+- **Leanings that a perk uses today**: `bold`, `run`, `hold`, `comeback`, `rising`, `fallen`, `funds`, `small`, `middle`, `big`, `stars`, `digging`, `strict`, `output`, `talents`, `bigClients`. The rest of `LeaningId` comes from elsewhere, such as wishes, goals in life, regions and memories.
+
+## Not wired
+
+No key of the four modifier types is dead: each has a reader in the engine, and no perk gives a job a personal key that its work ignores.
+
+Does nothing although a perk has it:
+
+- `sees` for analysts. The traits `small-is-beautiful` (`reports: 6`) and `household-names` (`market: 6`) in `src/data/traits.ts` are for traders and analysts, but no code reads `sees` of an analyst. Their taste for a size of company does work.
+
+Wired, but nothing in the content uses it:
+
+- `clumsyMult`: only the machines of the systems engineer change it. No perk, gear or office does.
+- `sees` for `people` and `income`: no perk has them.
+- `dormant` in `BONUS_INFO` (`views/bonuses.ts`): the screens can mark a bonus as "(later)", but no entry sets it.
+
+Limited on purpose:
+
+- `traderXpMult` and `analystXpMult` help only traders and analysts. The other seven jobs have `xpModifier: null` in `src/data/roles.ts`.
+- `riskAnalysis`, `composure`, `organization`, `judgment`, `leadership`, `charm`, `negotiation` and `systems` are empty in `SKILL_BUFFS` (`src/data/staff.ts`). They count in the work of their job and not as a bonus for the firm.
+
+What is planned but not built is under "Not built yet" in each file of `docs/`.
