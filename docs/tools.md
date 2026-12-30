@@ -37,6 +37,14 @@ Balance tool, changelog, map and the desktop app.
 - `tests/rules.test.ts` is the short version. The company of the player is not in it yet, and neither is a robot for the screens.
 - To remove it, delete the two files, the test and `robot` in `run.js` and `index.ts`.
 
+**Audit.** `npm run balance -- --audit [station or file ...] [--minutes n]` plays a firm on and says why its money moves or rests: where the idle cash is stuck, what each trader did every day and why they left things out, how large orders are and what cut them, what the inverse fund holds, who looks for a job, and how long decisions take. A file is a save as the game gives it, packed or not. So when Peter sends one, start here.
+
+- It listens to the desk (`desk/passes.ts`) while the real game runs, so it can never disagree with it. `PassCode` says what a day of a trader came to, and `SkipCode` why one thing was left out.
+- A new question is one entry in `PARTS`. A new reason is one more code, noted where the desk decides, never worked out a second time.
+- Nothing in the game may read the codes. `tests/passes.test.ts` checks that listening changes nothing.
+- To remove it, delete the two files, the test, `audit` in `run.js` and `index.ts`, `note` on `TraderView`, and what the compiler then finds.
+- Not built yet: the same for analysts, posts and chiefs, automation rules, and a view of it in the dev console.
+
 **It stops when the answer is certain.** A scenario looks after every 4 games per variant and plays on only for the variants of checks that more games could still change. So a report can say "4 to 24 games". `--games` turns that off. Looking several times finds something by chance more often, so stopping needs more certainty than a verdict (`SURE` in `checks.ts`). A check of your own joins by setting `isSure`.
 
 **Journeys.** `--journey firm`, `--journey players`, `--journey gear` or an industry leaves out what takes long to compute, so many hours are played within a minute.

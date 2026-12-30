@@ -136,6 +136,15 @@ Wired, but nothing in the content uses it:
 - `sees` for `people` and `income`: no perk has them.
 - `dormant` in `BONUS_INFO` (`views/bonuses.ts`): the screens can mark a bonus as "(later)", but no entry sets it.
 
+Where each would be wired, for a later batch (checked on 2026-12-30, nothing changed):
+
+| Gap | Where it stops | Smallest way to close it |
+|---|---|---|
+| `sees` for analysts | `getOpinion` in `opinions.ts` is the only reader, and it only gets traders. The bonuses of a perk (`getPartBonuses` in `views/bonuses.ts`) list it for analysts too, so the player is promised something that does nothing. The stats page shows it only for traders. | Data: take `analyst` out of `roles` of the two traits, or split them. Wiring: a clue skill per signal in `getInsightReader` (`desk/trader.ts`), which today passes on one number for the whole asset. The second changes the balance of every desk with an analyst. |
+| `clumsyMult` | Read in `getSlip`, set only by `getMachineModifiers` in `engineering.ts`. | Data only: an item, gear kind or office with `clumsyMult`. It stacks by itself, and `BONUS_INFO` already has its label. |
+| `sees` for `people`, `income` | The signals exist and are read. | Data only: a trait or item for traders. |
+| `dormant`, "(later)" | `BONUS_INFO` has no entry with it, and `StaffTab`, `OfficeTab` and `BonusList` each draw the mark themselves. | Set it on an entry whose system is not there yet, or delete the field and its three readers. It counts per key and not per job, so it cannot mark `sees` for analysts only. |
+
 Limited on purpose:
 
 - `traderXpMult` and `analystXpMult` help only traders and analysts. The other seven jobs have `xpModifier: null` in `src/data/roles.ts`.

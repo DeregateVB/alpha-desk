@@ -12,7 +12,7 @@ What each file is for. Search it instead of reading it: `grep -i "scout" docs/fi
 | `src/engine/tick.ts` | Runs the stages in order |
 | `src/engine/market.ts`, `dividends.ts`, `staff.ts`, `upkeep.ts` | Working stages |
 | `src/engine/realTime.ts` | Turns market time into the real time that the player sees |
-| `src/engine/desk/` | What a trader knows (`trader.ts`), could do (`options.ts`), and how it is carried out (`orders.ts`) |
+| `src/engine/desk/` | What a trader knows (`trader.ts`), could do (`options.ts`), how it is carried out (`orders.ts`), and short codes for why they did something or nothing (`passes.ts`), which only tools read |
 | `src/engine/desk.ts` | Trades that traders make on their own, called by `processStaff` |
 | `src/engine/secondThoughts.ts` | How much a trader hesitates to sell what they just bought, or to buy back what they just sold |
 | `src/engine/looks.ts` | How long a trader studies something before they decide |
@@ -206,6 +206,7 @@ What each file is for. Search it instead of reading it: `grep -i "scout" docs/fi
 | `balance/robot.ts` | Presses every button at random and looks after the rules, for `--robot` |
 | `balance/testPlayers.ts` | The careless, the relaxed and the min-maxing player |
 | `balance/health.ts` | What `--health` looks for |
+| `balance/audit.ts` | Why money rests, order sizes, the inverse fund, people who look for a job and the pace, for `--audit` |
 | `balance/fingerprint.ts` | The fixed games behind `npm run fingerprint` |
 | `tests/scenarios.ts`, `sequencer.ts` | Runs each balance scenario once, and which test files start first |
 | `src/engine/houseMoney.ts` | How much rules may invest without a trader |

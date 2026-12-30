@@ -22,6 +22,8 @@ import {
   STOPPED,
 } from './desk/trader'
 import type { OrderPlan, OrderSource, TraderView } from './desk/trader'
+import { explainLeft, isHeard, notePass } from './desk/passes'
+import type { PassCode, SkipNote } from './desk/passes'
 import { findDecidingGoal, getDrive } from './lifeGoals'
 import { getRemembered } from './memories'
 import { getMarket } from './listings'
@@ -64,6 +66,11 @@ export function runDesk(state: GameState): GameState {
     const account = getAccount(state, m.accountId)
     return canDo(m, 'trade') && (isWorking(m) || (account && mustRaiseCash(state, account)))
   })
+  if (isHeard()) {
+    for (const m of state.staff) {
+      if (canDo(m, 'trade') && !traders.includes(m)) notePass({ tick: state.tick, traderId: m.id, accountId: m.accountId, code: 'resting', subject: null, amount: 0, limit: 0, skips: [] })
+    }
+  }
   if (traders.length === 0) return state
   // The actions price orders with fresh modifiers, so the plans do too.
   const mods = getModifiers(state)
@@ -168,28 +175,56 @@ function runTrader(
   const look = getLook(state, trader.id)
   const isStudying = look !== undefined && state.tick < look.untilTick
   const hearsNews = isWatchingNews(state, trader)
-  if (!mustSell && isStudying && !hearsNews) return state
+  const skips: SkipNote[] = []
+  let view: TraderView | null = null
+  const note = (code: PassCode, plan: OrderPlan | null = null) =>
+    isHeard() &&
+    notePass({ tick: state.tick, traderId: trader.id, accountId: account.id, code, subject: plan && getSubject(plan), amount: plan ? getOrderAmount(state, plan.order) : 0, limit: view?.budget.limit ?? 0, skips })
+  if (!mustSell && isStudying && !hearsNews) {
+    note('studying')
+    return state
+  }
 
-  const view = createView(state, trader, account, mods, getOutlook)
-  if (mustSell) return choose(state, view, findPayoutSales, { isChecked: false }).state
+  view = createView(state, trader, account, mods, getOutlook)
+  if (mustSell) {
+    const { state: next, code, plan } = choose(state, view, findPayoutSales, { isChecked: false })
+    note(code, plan)
+    return next
+  }
   if (hearsNews) {
     const find: OrderSource = (seen) => findOrders({ ...seen, isAsked: (def, action) => isSudden(getNews(def), action, seen.trader) })
-    const { state: next, isPlaced } = choose(state, view, find)
+    const { state: next, isPlaced, code, plan } = choose(state, view, find)
+    if (isPlaced || code === 'refused') note(code, plan)
     if (isPlaced) return endLook(next, trader.id)
-    if (isStudying) return next
+    if (isStudying) {
+      if (code !== 'refused') note('studying')
+      return next
+    }
     state = next
   }
 
   if (look?.subject) {
     // What spoke for it may be gone by now, or somebody else was faster.
-    return endLook(choose(state, { ...view, isStudied: true }, findOnly(look.subject)).state, trader.id)
+    const find = findOnly(look.subject)
+    const studied = { ...view, isStudied: true }
+    const { state: next, code, plan } = choose(state, studied, find)
+    if (isHeard()) {
+      const options = find({ ...studied, note: (skip) => skips.push(skip) })
+      if (code === 'dropped') explainLeft(skips, options, getDrive(state, trader))
+    }
+    note(code, plan)
+    return endLook(next, trader.id)
   }
 
   const { budget } = view
+  const drive = getDrive(state, trader)
   const reassigned = findReassigned(trader, view.positions, getMarket(state))
+  const options = reassigned ? [] : findOrders(isHeard() ? { ...view, note: (skip) => skips.push(skip) } : view)
   const { rngState, picked } = reassigned
     ? { rngState: state.rngState, picked: null }
-    : decide(state.rngState, findOrders(view), getOwnSkill(view.trader), getDrive(state, trader))
+    : decide(state.rngState, options, getOwnSkill(view.trader), drive)
+  if (!picked) explainLeft(skips, options, drive)
+  note(reassigned ? 'traded' : picked ? 'look' : 'nothing', reassigned ?? picked?.choice)
   const next = reassigned
     ? placeOrder(state, trader, reassigned)
     : noteSearch({ ...state, rngState }, state.rngState, view, picked)
@@ -214,7 +249,7 @@ function getOutcome({ state, getTraps }: TraderView, picked: Decision<OrderPlan>
 
 /** The same choice with the same luck, but without what one perk makes them fall for or like. */
 function decideWithout(rngState: number, view: TraderView, perkId: string, find: OrderSource) {
-  const other = { ...view, trader: withoutPerk(view.trader, perkId) }
+  const other = { ...view, trader: withoutPerk(view.trader, perkId), note: undefined }
   return { ...decide(rngState, find(other), getOwnSkill(view.trader), getDrive(view.state, other.trader)), other }
 }
 
@@ -270,20 +305,22 @@ function choose(
   view: TraderView,
   find: OrderSource,
   { isChecked = true } = {},
-): { state: GameState; isPlaced: boolean } {
+): { state: GameState; isPlaced: boolean; code: PassCode; plan: OrderPlan | null } {
   const options = find(view)
-  if (options.length === 0) return { state, isPlaced: false }
+  if (options.length === 0) return { state, isPlaced: false, code: 'gone', plan: null }
   const { trader, account } = view
   const { rngState, picked } = decide(state.rngState, options, getOwnSkill(trader), getDrive(state, trader))
   const next = { ...state, rngState }
-  const note = (after: GameState, isPlaced: boolean) => ({
-    state: noteDecision(after, state.rngState, view, picked, find, isPlaced),
-    isPlaced,
+  const note = (after: GameState, code: PassCode) => ({
+    state: noteDecision(after, state.rngState, view, picked, find, code === 'traded'),
+    isPlaced: code === 'traded',
+    code,
+    plan: picked?.choice ?? null,
   })
-  if (!picked) return isChecked ? note(next, false) : { state: next, isPlaced: false }
+  if (!picked) return isChecked ? note(next, 'dropped') : { state: next, isPlaced: false, code: 'dropped', plan: null }
   const plan = options.find(({ choice }) => choice === picked.choice)
   // Whoever has to raise cash has no choice, so there is nothing to explain.
-  if (!plan || !isChecked) return { state: placeOrder(next, trader, picked.choice, picked.help), isPlaced: true }
+  if (!plan || !isChecked) return { state: placeOrder(next, trader, picked.choice, picked.help), isPlaced: true, code: 'traded', plan: picked.choice }
   const amount = getOrderAmount(state, picked.choice.order)
   const { assetId, action } = getSubject(picked.choice)
   const { fee, slippage } = getRoundTripCosts(amount, view.mods)
@@ -293,6 +330,6 @@ function choose(
     // A sale only comes later, so nothing is saved by not doing it now.
     costs: action === 'buy' ? fee + slippage : 0,
   }, trader.id)
-  if (check.isRefused) return note(check.state, false)
-  return note(placeOrder(check.state, trader, picked.choice, picked.help, getThought(view, plan.choice, picked.reason)), true)
+  if (check.isRefused) return note(check.state, 'refused')
+  return note(placeOrder(check.state, trader, picked.choice, picked.help, getThought(view, plan.choice, picked.reason)), 'traded')
 }

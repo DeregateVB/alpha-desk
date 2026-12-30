@@ -101,7 +101,7 @@ export function judge(
 }
 
 /** What each leaning adds to an option, in the unit of its worth. */
-function getPulls(leans: Leanings, leanings: Leanings, scale: number): [LeaningId, number][] {
+export function getPulls(leans: Leanings, leanings: Leanings, scale: number): [LeaningId, number][] {
   return (Object.entries(leans) as [LeaningId, number][]).map(([id, amount]) => [
     id,
     LEANING_STRENGTH * amount * (leanings[id] ?? 0) * scale,
