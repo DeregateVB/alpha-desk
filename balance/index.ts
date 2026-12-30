@@ -26,3 +26,5 @@ export const playJourney = (job: { id: string; hours: number; off?: readonly str
 }
 export { FINGERPRINT_IDS, takeFingerprint } from './fingerprint'
 export { formatRobots, planRobots, runRobot } from './robot'
+export { runAudit } from './audit'
+export { unpackSave } from '../src/engine/saveText'

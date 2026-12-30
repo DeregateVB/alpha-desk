@@ -7,6 +7,7 @@ import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { appendFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { availableParallelism, tmpdir } from 'node:os'
+import { basename } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { parseArgs } from 'node:util'
 import { gzipSync } from 'node:zlib'
@@ -29,7 +30,9 @@ const HELP = `Usage: npm run balance -- [scenario ...] [options]
   --robot       Presses every button at random while firms of all ages play, and prints which rules of
                 balance/rules.ts broke, where money came from and how often things happened.
   --pace <n>    With --robot: buttons per market day. 0.5 if it is missing, 0 only plays normally.
-  --minutes <n> Minutes of play per game of --health. 5 if it is missing.
+  --minutes <n> Minutes of play per game of --health, --robot or --audit. 5 if it is missing.
+  --audit       Says why money rests: skip and hold reasons, order sizes, the inverse fund, people who
+                look for a job and the pace. Name stations or files with a save. All stations without one.
   --stations    Makes those firms again, after a change of how fast a firm grows. Takes a quarter of an
                 hour, so run it in the background. Name some, such as firm-050h-1, to make only those.
   --against <commit>
@@ -50,10 +53,11 @@ else await work()
 
 /** Plays one game after the other, for as long as the main thread sends some. */
 async function work() {
-  const { checkHealth, makeStation, playJourney, runJob, runRobot, takeFingerprint } = await import(workerData.bundle)
+  const { checkHealth, makeStation, playJourney, runAudit, runJob, runRobot, takeFingerprint } = await import(workerData.bundle)
   const play = (job) => {
     if (job.journey) return playJourney(job.journey)
     if (job.fingerprint) return takeFingerprint(job.fingerprint)
+    if (job.audit) return runAudit(job.audit)
     if (job.robot) return runRobot(job.robot)
     if (job.station) return makeStation(job.station)
     return job.health ? checkHealth(job.health) : runJob(job)
@@ -68,14 +72,14 @@ async function main() {
   const { bundle } = now
   const {
     CHAPTERS, FINGERPRINT_IDS, JOURNEY_IDS, MOST_TOGETHER, SCENARIOS, SCRATCH, STATION_HOURS, STATION_IDS,
-    SWITCH_KEYS, findScenario, formatHealth, formatRobots, formatTogether, getOpenVariants, getTogetherId, planHealth, planJobs, planRobots, formatReport,
+    SWITCH_KEYS, findScenario, formatHealth, formatRobots, formatTogether, getOpenVariants, getTogetherId, planHealth, planJobs, planRobots, formatReport, unpackSave,
   } = await import(bundle)
   if (values.list) {
     for (const { id, question } of [...SCENARIOS, ...SCRATCH]) console.log(`${id.padEnd(10)} ${question}`)
     return
   }
   const all = [...SCENARIOS, ...SCRATCH]
-  const known = values.stations ? STATION_IDS : values.journey ? JOURNEY_IDS : all.map(({ id }) => id)
+  const known = values.audit ? [...STATION_IDS, ...positionals.filter((path) => existsSync(path))] : values.stations ? STATION_IDS : values.journey ? JOURNEY_IDS : all.map(({ id }) => id)
   const unknown = positionals.filter((id) => !known.includes(id))
   if (unknown.length > 0) stop(`Unknown name: ${unknown.join(', ')}. Known: ${known.join(', ')}`)
   const readKeys = (text) => {
@@ -113,6 +117,20 @@ async function main() {
   if (values.health) {
     const jobs = planHealth(readNumber('minutes', values.minutes) ?? 5, off).map((health) => ({ health }))
     console.log(formatHealth(await pool.run(jobs)))
+    return pool.close()
+  }
+  if (values.audit) {
+    const minutes = readNumber('minutes', values.minutes) ?? 5
+    const wanted = positionals.length > 0 ? positionals : STATION_IDS
+    const jobs = await Promise.all(
+      wanted.map(async (id) => {
+        if (STATION_IDS.includes(id)) return { audit: { id, minutes } }
+        const text = await unpackSave(readFileSync(id, 'utf8'))
+        return text ? { audit: { id: basename(id), text, minutes } } : stop(`${id} is not a whole save.`)
+      }),
+    )
+    const texts = new Map((await pool.run(jobs)).map(({ id, text }) => [id, text]))
+    console.log(jobs.map(({ audit }) => texts.get(audit.id)).join('\n\n'))
     return pool.close()
   }
   if (values.robot) {
@@ -181,6 +199,7 @@ function readArguments() {
         together: { type: 'string' },
         against: { type: 'string' },
         at: { type: 'string' },
+        audit: { type: 'boolean' },
         health: { type: 'boolean' },
         robot: { type: 'boolean' },
         pace: { type: 'string' },

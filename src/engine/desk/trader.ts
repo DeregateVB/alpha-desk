@@ -36,6 +36,7 @@ import { capChance } from '../stacking'
 import { covers, getEffectiveness, getOutput, isWorking } from '../staffMember'
 import { canDo } from '../staffTasks'
 import type { Opinion, Trap } from '../thinking'
+import type { SkipNote } from './passes'
 
 /** What one trader has and knows when they decide: money, colleagues, traps, and what they think of an asset. */
 
@@ -65,6 +66,8 @@ export interface TraderView {
   isStudied: boolean
   /** The only orders that matter now. Without it, all do. Thinking costs the most time in the game, so sources skip the rest first. */
   isAsked?: (def: AssetDefinition, action: 'buy' | 'sell') => boolean
+  /** For tools that want to know why something was left out. It never changes a choice. */
+  note?: ((skip: SkipNote) => void) | undefined
 }
 
 interface Insight {

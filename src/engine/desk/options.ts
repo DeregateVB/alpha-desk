@@ -29,6 +29,7 @@ import { getFloat, getSharesWithinReach } from '../supply'
 import { getTasteLeans } from '../tastes'
 import { getRoundTripCosts, getSharesFor, quoteSell } from '../trading'
 import { getWatchlist } from '../watchlist'
+import { getSkipCode, type SkipCode } from './passes'
 import type { OrderPlan, OrderSource, TraderView } from './trader'
 import {
   formOpinion,
@@ -58,13 +59,19 @@ const getMove = (view: TraderView, def: AssetDefinition): number =>
 const findPurchases: OrderSource = (view) => {
   const { state, mods, trader, account, positions, budget } = view
   // Wages and investors who leave come before new shares.
-  if (account.upkeep.unpaid > 0 || getOwed(state, account.id) > 0) return []
+  if (account.upkeep.unpaid > 0 || getOwed(state, account.id) > 0) {
+    view.note?.({ side: 'buy', assetId: null, code: 'owes' })
+    return []
+  }
   const covered = getWatchlist(state, trader)
   const positionShare = getPositionShare(trader, covered.length)
   // What a clumsy order costs has to be there as well, or the last cash would buy without it.
   const cash = getInvestable(state, account).cash / (1 + getSlip(trader, 1, mods))
   const free = Math.min(budget.limit - budget.invested, cash)
-  if (free < MIN_DESK_ORDER) return []
+  if (free < MIN_DESK_ORDER) {
+    view.note?.({ side: 'buy', assetId: null, code: budget.limit - budget.invested < MIN_DESK_ORDER ? 'budgetFull' : 'noCash' })
+    return []
+  }
   const getRoom = getRoomReader(state, account.id)
   const nature = getNature(trader)
   const canAdd = hasAbility(trader, 'addsToWinners')
@@ -72,24 +79,35 @@ const findPurchases: OrderSource = (view) => {
 
   return covered.flatMap((def) => {
     if (view.isAsked && !view.isAsked(def, 'buy')) return []
+    const skip = (code: SkipCode): [] => {
+      view.note?.({ side: 'buy', assetId: def.id, code })
+      return []
+    }
     const own = positions.find((position) => position.assetId === def.id)
-    if (own && !(canAdd && getGain(own, own.shares * priceOf(state, def.id)) >= ADD_MIN_GAIN)) return []
-    if (isStopped(state, account.id, def.id)) return []
+    if (own && !(canAdd && getGain(own, own.shares * priceOf(state, def.id)) >= ADD_MIN_GAIN)) return skip('owned')
+    if (isStopped(state, account.id, def.id)) return skip('stopped')
     const price = priceOf(state, def.id)
     const { insight, outlook, opinion, alone } = formOpinion(view, def)
     const wanted = getWantedMoney(view, opinion, positionShare)
     // What is in it already counts, so nobody adds without end.
     const left = own ? wanted * ADD_MOST - own.shares * price : wanted
-    const allowed = Math.min(left, free, getRoom(def))
-    if (allowed < MIN_DESK_ORDER) return []
+    const room = getRoom(def)
+    const allowed = Math.min(left, free, room)
+    if (allowed < MIN_DESK_ORDER) return skip(room < MIN_DESK_ORDER ? 'riskLimit' : 'tooSmall')
     const shares = Math.floor(
       Math.min(getSharesWithinReach(state, def), getSharesFor(price, allowed, mods, getFloat(def))),
     )
-    if (!Number.isFinite(shares) || shares < 1) return []
+    if (!Number.isFinite(shares) || shares < 1) return skip('noShares')
     const amount = shares * price
     const { fee, slippage } = getRoundTripCosts(amount, mods)
     const doubt = getDoubtToBuy(state, trader, def)
     const toWorth = (move: number) => amount * (move - DESK_HURDLE) - fee - slippage
+    if (view.note) {
+      // Whole shares and fees make every order a little smaller, which is no cut.
+      const cut = amount + price < 0.95 * allowed ? 'supply' : allowed >= left ? undefined : room < free ? 'risk' : 'money'
+      const code = getSkipCode(opinion.believed - DESK_HURDLE, opinion.believed - doubt - DESK_HURDLE, toWorth(opinion.believed - doubt))
+      view.note({ side: 'buy', assetId: def.id, code, ...(cut && { cut }) })
+    }
     return {
       choice: {
         order: { kind: 'buy', def, shares, research: insight.research },
@@ -168,6 +186,8 @@ function getSales(view: TraderView, getDoubt: (def: AssetDefinition, position: D
     // With no better idea, whoever sells what they still like only lets it go.
     const isLiked = opinion.believed >= DESK_HURDLE
     const isSwap = isLiked && bar.believed > opinion.believed
+    const lead = bar.believed - opinion.believed
+    view.note?.({ side: 'sell', assetId: def.id, code: getSkipCode(lead, lead - doubt, amount * (lead - doubt) - costs) })
     return {
       choice: {
         order: { kind: 'sell', position, research: insight.research },
@@ -217,7 +237,7 @@ const findLeftovers: OrderSource = (view) => {
       },
     ]
   })
-  return getSales({ ...view, positions: leftovers }, () => 0).map((option) => ({
+  return getSales({ ...view, positions: leftovers, note: undefined }, () => 0).map((option) => ({
     ...option,
     choice: { ...option.choice, reason: LEFTOVER },
   }))
