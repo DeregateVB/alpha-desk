@@ -195,6 +195,10 @@ What each file is for. Search it instead of reading it: `grep -i "scout" docs/fi
 | `src/components/` | UI. `Sprite.tsx` is the only way to show a game image |
 | `balance/together.ts` | Tests many switches in the same games, for `--together` |
 | `balance/findScenario.ts` | Finds a scenario by id, those in `balance/scratch/` included |
+| `docs/BATCH_PLAN.md` | Peter's plan of batches, pasted in by Peter |
+| `docs/EFFECT_REGISTRY.md` | Every bonus key, who reads it, its caps, and what is not wired |
+| `docs/SCHEMA_SNAPSHOT.md` | Fields of the main types and how a save is loaded |
+| `ai-context/` | Where the work stands, for the next session. Never part of the game |
 | `scripts/ready.js`, `scripts/land.js` | `npm run ready` checks a branch before the merge, `npm run land` puts it online. `shared.js` has what both need |
 | `tests/slowTests.test.ts` | Checks what slow tests can see, because `ready.js` leaves them out if none of it changed |
 | `balance/stations.ts`, `stations/` | Trading firms after 5 to 200 hours, as the start of a test |

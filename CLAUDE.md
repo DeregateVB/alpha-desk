@@ -45,6 +45,9 @@ This file is all that every session has to know. The rest is in `docs/`, one fil
 | [desk](docs/desk.md) | Traders, what they work on, posts in the office, seats, gear, house rules |
 | [firm-path](docs/firm-path.md) | Stages of the trading firm, clients, the hedge fund |
 | [tools](docs/tools.md) | Balance scenarios, changelog, map, desktop app |
+| [batch plan](docs/BATCH_PLAN.md) | A batch from Peter's plan. Where it stands is in `ai-context/development-state.md` |
+| [effects](docs/EFFECT_REGISTRY.md) | A perk, item or bonus: every key, who reads it, caps, gaps |
+| [schema](docs/SCHEMA_SNAPSHOT.md) | The fields of people, perks, items, offices and saves |
 
 Two more are for searching and not for reading. Each entry is one line or one paragraph:
 
@@ -87,7 +90,7 @@ Peter's rule: this is a long-term idle game, like NGU Idle, Trimps or Evolve Idl
 4. **One tick pipeline.** Anything that happens over time is a stage in `src/engine/tick.ts`. No other timers may change the game.
 5. **Changes by the player are actions.** They live in `src/engine/actions/`, validate their input, and return `{ ok, state }` or `{ ok, error }`.
 6. **Saves are versioned.** Old saves must always load.
-7. **Money stays in its account.** A stage or action names the account it works on. The only cash that goes from one to another is the hedge fund's fees, by `payFees`, what clients pay, by `finishJob`, and the money of extra teams, by `giveMoney`. In AFK mode the fund stands still, so `fromFund` brings the firm its usual fees instead.
+7. **Money stays in its account.** A stage or action names the account it works on. The only cash that goes from one to another is the hedge fund's fees, by `payFees`, what clients pay, by `finishJob`, and the money of extra teams, by `giveMoney`. Prefer these helpers. A transfer that none of them fits may be a new action, if `docs/money.md` says why; the firm and the company still share no money. In AFK mode the fund stands still, so `fromFund` brings the firm its usual fees instead.
 8. **Staff decide through `decision.ts`.** A person's choice is made by `decide`, then carried out with a normal action.
 
 Engine functions are pure: they return a new state and never mutate the one they get. `src/engine/` never imports from React or `src/components/`. `GameState` is plain JSON (no `Map`, `Date`, class or function). Use the seeded generator in `src/engine/rng.ts` inside ticks, never `Math.random()`.
@@ -114,8 +117,9 @@ Engine functions are pure: they return a new state and never mutate the one they
 - For a change that must not change the game, `npm run fingerprint` comes first.
 - Add a file to the changelog if the player will notice the change.
 - Bring `map/points/` up to date: what is new, what is finished and what is gone.
+- An internal batch that only diagnoses updates just the docs it touches. Map, changelog and readme polish can wait; note it in `ai-context/development-state.md`.
 - To merge, commit everything, run `npm run ready`, then `npm run land`. They print what to do if something is in the way, such as a `main` that moved or a deployment that failed. If production is broken, fix that before anything else.
 - Check the balance of whatever changes numbers.
-- Keep balance changes apart from engine changes.
+- Keep balance changes apart from engine changes. A bugfix may bring the smallest tuning that it needs to be verified; name it in the pull request.
 - Never commit `node_modules`, `dist`, `.env` or secrets. Commit `package-lock.json`.
 - Never force-push `main`.
