@@ -15,7 +15,7 @@ import {
 } from '../data/config'
 import type { GameState, StaffCandidate, StaffMember, StaffRole, Team } from '../types/game'
 import { stepUp, takeCourse } from './actions'
-import { FIRM_ID, getAccount, setAccount } from './accounts'
+import { getAccount, setAccount } from './accounts'
 import { dismiss, findCourses, getMissingRole, meetPeople } from './chiefChoices'
 import { decide, type Leanings, type Reason } from './decision'
 import { chooseForJob, type Applicant } from './hiring'
@@ -33,11 +33,13 @@ import {
   getChiefCharacter,
   getChiefLeanings,
   getPersonWorth,
-  getSeats,
+  getHiring,
+  getSeatLimit,
   getSpendLimit,
   getTeamPeople,
   getTeamProfit,
   getTeamWorth,
+  giveMoney,
   tell,
 } from './teams'
 import { getLeadSkill, getVeteranProblem, isKeen } from './veterans'
@@ -83,15 +85,6 @@ export function moveTeamMoney(state: GameState, team: Team): GameState {
   const free = firm.upkeep.unpaid > 0 ? 0 : getInvestable(next, firm).cash
   const given = missing > 0 ? Math.min(missing, free) : -Math.min(-missing, Math.max(0, cash))
   return given === 0 ? next : giveMoney(next, team, given)
-}
-
-/** Below 0 it goes back to the firm. */
-export function giveMoney(state: GameState, team: Team, amount: number): GameState {
-  const account = getAccount(state, team.accountId)
-  const firm = getAccount(state, FIRM_ID)
-  if (!account || !firm) return state
-  const moved = setAccount(setAccount(state, { ...firm, cash: firm.cash - amount }), { ...account, cash: account.cash + amount })
-  return changeTeam(moved, team.id, (t) => ({ ...t, given: t.given + amount }))
 }
 
 // Offers from elsewhere -----------------------------------------------------------------
@@ -227,7 +220,9 @@ function review(state: GameState, team: Team): GameState {
   if (!chief) return findSuccessor(planned, team)
   if (!isWorking(chief)) return planned
   const people = getTeamPeople(planned, team).filter(({ id }) => id !== chief.id)
-  if (people.length + 1 < getSeats(team)) return fillSeat(planned, team, chief, people)
+  // Then every seat is up to the player, and the chief has more time to teach.
+  if (getHiring(team).isByPlayer) return teach(planned, team, chief, people)
+  if (people.length + 1 < getSeatLimit(team)) return fillSeat(planned, team, chief, people)
   const what = roll(planned)
   if (what.value < 0.5) return teach(what.state, team, chief, people)
   const who = roll(what.state)

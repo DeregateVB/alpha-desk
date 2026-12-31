@@ -1,7 +1,7 @@
 import { afterEach, expect, test } from 'vitest'
 import { createGame, createTestPerson, unwrap, withStaff } from '../balance/setups'
 import { TICKS_PER_DAY } from '../src/data/config'
-import { OFFICE_TIERS } from '../src/data/offices'
+import { OFFICES, OFFICE_TIERS } from '../src/data/offices'
 import { ROOMS, ROOMS_BY_ID } from '../src/data/rooms'
 import { buildRoom, downgradeOffice, swapRooms, upgradeOffice } from '../src/engine/actions'
 import { getHandledMoney } from '../src/engine/handledMoney'
@@ -43,7 +43,7 @@ test('rooms touch by a wall and not by a corner, and not around the edge', () =>
 })
 
 test('every floor plan fills its rows with known rooms and does not seat the whole team', () => {
-  for (const { plan, staffSlots } of OFFICE_TIERS) {
+  for (const { plan, staffSlots } of OFFICES) {
     if (!plan) continue
     expect(plan.rooms.length % plan.columns).toBe(0)
     expect(plan.rooms.every((id) => ROOMS_BY_ID.has(id))).toBe(true)

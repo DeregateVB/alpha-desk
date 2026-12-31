@@ -92,7 +92,7 @@ One paragraph per kind of thing. Search it instead of reading it: `grep -i "^\*\
 
 **Room.** Append to `ROOMS` in `src/data/rooms.ts`. It needs a reason to be beside something and a reason not to be. A new kind of effect is a key in `RoomBonus`, a line in `getPlaceEffect` and `getPlaceWorth`, and one place that reads `member.room`. A building gets rooms by a `plan` in `OFFICE_TIERS`.
 
-**Office or equipment.** Append to `OFFICE_TIERS` (cheapest first) or `EQUIPMENT` with its `modifiers` and a price from `goalPrice`, and add its sprite. Never rename or delete a shipped id. Do not give an item only dormant bonuses, because buying it would do nothing. A direction is one more entry in `kinds` of its item: it has to give something up, and `--journey gear` shows whether some team wants it.
+**Office or equipment.** A step of the road goes into `OFFICE_TIERS` (cheapest first), and an office beside it into `OFFICE_CHOICES` with the `besideId` of its neighbour. Gear goes into the file of its theme in `src/data/gear/`, with `common` and `direction` for the prices and an entry of `GEAR_THEMES`. Both need `modifiers`. Add the sprite in `src/data/gearSprites.ts`. Never rename or delete a shipped id. Do not give an item only dormant bonuses, because buying it would do nothing. A direction is one more entry in `kinds` of its item: it has to give something up, and `--journey gear` shows whether some team wants it.
 
 **Automation rule.** Append a ready-made rule to `RULE_TEMPLATES` in `src/data/automation.ts`. For a new trigger, extend `RuleTriggerType`, describe it in `TRIGGERS` and measure it in `readTrigger`. For a new way to size orders, extend `RuleSizingMode`, `SIZING_MODES` and `sizeBuy` or `sizeSell`. Never rename a shipped trigger or sizing mode.
 

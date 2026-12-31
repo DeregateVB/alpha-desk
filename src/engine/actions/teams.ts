@@ -14,7 +14,7 @@ import { getJobSeekers, startWork } from '../recruits'
 import { getUsualPlan } from '../skillTree'
 import { canDo } from '../staffTasks'
 import { isFeatureOn } from '../switches'
-import { changeTeam, findTeam, getChief, getSeats, getTeamPeople, isPlaceOpen, tell } from '../teams'
+import { changeTeam, findTeam, getChief, getSeatLimit, getSeats, getTeamPeople, isPlaceOpen, tell } from '../teams'
 import { isOnTrial, ON_TRIAL } from '../trial'
 import { becomeChief, getVeteranProblem, isKeen, isVeteran, stopLeading } from '../veterans'
 import { ON_LOAN, sellUnmanaged } from './firm'
@@ -24,13 +24,13 @@ import { fireStaff } from './staff'
 
 /** Extra teams: what the player decides about them. Everything else is up to the chief. */
 
-const NO_TEAM = 'This team is gone.'
-const NO_SEAT = 'Every seat of your main team is taken.'
+export const NO_TEAM = 'This team is gone.'
+export const NO_SEAT = 'Every seat of your main team is taken.'
 
-const getTeam = (state: GameState, teamId: number): Team | undefined => state.teams.list.find(({ id }) => id === teamId)
+export const getTeam = (state: GameState, teamId: number): Team | undefined => state.teams.list.find(({ id }) => id === teamId)
 
 /** Lets somebody work for another account of the house. Their shares stay behind, and an extra team sells them. */
-function changeSide(state: GameState, staffId: string, accountId: AccountId): ActionResult {
+export function changeSide(state: GameState, staffId: string, accountId: AccountId): ActionResult {
   const member = state.staff.find(({ id }) => id === staffId)
   if (!member) return fail('Nobody by that name works here.')
   if (findJobOf(state, staffId)) return fail(ON_LOAN)
@@ -112,7 +112,7 @@ export function stepUp(state: GameState, teamId: number, staffId: string): Actio
  * A chief who is replaced goes to the main team if there is a seat. A former trader or analyst
  * has the old job again, and would also take a free seat in the same team. Without a seat they leave.
  */
-function releaseChief(state: GameState, team: Team, canStay: boolean): ActionResult {
+export function releaseChief(state: GameState, team: Team, canStay: boolean): ActionResult {
   const chief = getChief(state, team)
   if (!chief) return ok(state)
   const back = stopLeading(chief)
@@ -205,7 +205,7 @@ export function giveToTeam(state: GameState, staffId: string, teamId: number): A
   if (!team) return fail(NO_TEAM)
   if (!member || member.accountId !== FIRM_ID) return fail('Pick somebody of your main team.')
   if (!canDo(member, 'trade') && !canDo(member, 'advise')) return fail('An extra team needs traders and analysts.')
-  if (getTeamPeople(state, team).length >= getSeats(team)) return fail('Every seat of this team is taken.')
+  if (getTeamPeople(state, team).length >= getSeatLimit(team)) return fail('Every seat of this team is taken.')
   const moved = changeSide(state, staffId, team.accountId)
   return moved.ok ? ok(tell(moved.state, teamId, { kind: 'fromMain', name: member.name })) : moved
 }

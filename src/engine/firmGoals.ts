@@ -5,7 +5,7 @@ import { FIRM_ID } from './accounts'
 import { getNextEyeLevel, getOwnedEye } from './eyes'
 import { getFundOffer } from './fund'
 import type { GoalKindDefinition } from './goalKinds'
-import { getGearLevels, getNextOfficeTier, getOwned, getOwnedLevel } from './office'
+import { getGearLevels, getOfficeMoves, getOwned, getOwnedLevel } from './office'
 import { getJobSeekers } from './recruits'
 import { isFeatureOn } from './switches'
 
@@ -19,10 +19,10 @@ const forFirm = (read: Read): GoalKindDefinition => ({
 })
 
 export const FIRM_GOALS = {
-  /** Office. One step at a time, as when buying it by hand. */
+  /** Office. One step at a time, or another one at the same price, as when buying it by hand. */
   office: forFirm((state, [tierId]) => {
-    const next = getNextOfficeTier(state)
-    return next?.id === tierId && next ? { label: `Move to the ${next.name}`, cost: next.cost } : null
+    const move = getOfficeMoves(state).find(({ tier }) => tier.id === tierId)
+    return move && move.price > 0 ? { label: `Move to the ${move.tier.name}`, cost: move.price } : null
   }),
   /** Item, level and direction, so that it is done once this level is bought. */
   gear: forFirm((state, [itemId, level, kindId]) => {

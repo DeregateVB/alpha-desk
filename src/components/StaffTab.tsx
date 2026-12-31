@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { hireStaff, holdRecruit, startTrial } from '../engine/actions'
+import { hireStaff, hireToTeam, holdRecruit, pinRecruit, startTrial } from '../engine/actions'
 import { filterCandidates, fitToOptions, getAskedSkills, getFilterOptions, NO_FILTER } from '../engine/candidateFilter'
 import {
   getStaffTabView,
@@ -17,6 +17,7 @@ import { DeskTrades } from './DeskTrades'
 import { Fact } from './Fact'
 import { formatBonus, formatDays, formatMinuteRate, formatMoney, formatSigned, formatWholeMoney, PER } from './format'
 import { hint } from './hints'
+import { HiringBoard } from './HiringBoard'
 import { ListDetail } from './ListDetail'
 import { Potential } from './Potential'
 import { SaveFor } from './SaveFor'
@@ -131,6 +132,7 @@ function Hire({ view, pickedId, onPick }: PageProps) {
   return (
     <div className="flex flex-col gap-3">
       {view.trial && <TrialPanel view={view.trial} />}
+      {view.hiringBoard && <HiringBoard view={view.hiringBoard} />}
       <TabStrip label="Jobs" look="part" tabs={roles} open={open} onOpen={openRole} />
       {everyone.length > 0 && (
         <CandidateFilters
@@ -179,7 +181,7 @@ function CandidateRow({ candidate, skill }: { candidate: CandidateView; skill: s
         </span>
         {candidate.past && <span className="block text-amber">{candidate.past}</span>}
         {candidate.leavesInDays !== null && (
-          <span className="block text-muted tabular-nums">Leaves in {formatDays(candidate.leavesInDays)}</span>
+          <span className="block text-muted tabular-nums">{candidate.isPinned && 'Pinned. '}Leaves in {formatDays(candidate.leavesInDays)}</span>
         )}
       </span>
     </span>
@@ -274,6 +276,32 @@ function Candidate({ candidate }: { candidate: CandidateView }) {
               Ask to wait
             </button>
           )}
+          {candidate.isPinned !== null && (
+            <button
+              type="button"
+              aria-pressed={candidate.isPinned}
+              aria-label={`Pin ${candidate.name}`}
+              onClick={() => gameStore.dispatch((s) => pinRecruit(s, candidate.id, !candidate.isPinned))}
+              className="mt-1 ml-1 rounded border border-line px-3 py-1.5 text-xs hover:bg-raised aria-pressed:border-amber aria-pressed:text-amber"
+              {...hint('An ad for new people leaves them on the list. They still take another job on time.')}
+            >
+              {candidate.isPinned ? 'Pinned' : 'Pin'}
+            </button>
+          )}
+          {candidate.teams.map(({ id, name, problem }) => (
+            <div key={id}>
+              <button
+                type="button"
+                disabled={problem !== null}
+                aria-label={`Hire ${candidate.name} for ${name}`}
+                onClick={() => gameStore.dispatch((s) => hireToTeam(s, candidate.id, id))}
+                className="mt-1 max-w-48 rounded border border-line px-3 py-1.5 text-xs hover:bg-raised disabled:text-muted disabled:opacity-60 disabled:hover:bg-transparent"
+                {...hint(problem ?? 'They need no seat in your main office. The team pays, and your firm adds what is missing. The chief decides about them from then on.')}
+              >
+                Hire for {name}
+              </button>
+            </div>
+          ))}
         </div>
       </div>
       <Traits traits={candidate.traits} />

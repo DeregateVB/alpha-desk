@@ -1,5 +1,4 @@
 import { TABS, WORLDS, type Destination, type PageDefinition, type PageId, type RevealId, type TabDefinition, type TabId, type WorldId } from '../data/tabs'
-import { OFFICE_TIERS } from '../data/offices'
 import type { GameState } from '../types/game'
 import { hasClients } from './clients'
 import { getDepotAccounts } from './depot'
@@ -8,6 +7,7 @@ import { getFloorPlan } from './rooms'
 import { canScout } from './scouting'
 import { canDo } from './staffTasks'
 import { isFeatureOn } from './switches'
+import { getOfficeStep } from './office'
 import { isPlaceOpen } from './teams'
 import { TEAM_PLACES } from '../data/teams'
 import type { FeatureId } from '../data/features'
@@ -29,7 +29,7 @@ const REVEALS: Readonly<Record<RevealId, (state: GameState) => boolean>> = {
   scout: ({ staff, scouting, stakes }) => staff.some(canScout) || scouting.finds.length + stakes.length > 0,
   clients: hasClients,
   deals: ({ staff, deals }) => isFeatureOn('dealmakers') && (deals.held.length + deals.done > 0 || staff.some((person) => canDo(person, 'makeDeals'))),
-  firstOffice: (state) => state.fund !== null || state.office.tierId !== OFFICE_TIERS[0].id,
+  firstOffice: (state) => state.fund !== null || getOfficeStep(state) > 0,
   rooms: (state) => getFloorPlan(state) !== null,
   teams: (state) => state.teams.list.length > 0 || TEAM_PLACES.some((place) => isPlaceOpen(state, place)),
   firstTeam: ({ teams }) => teams.list.length > 0,

@@ -45,7 +45,8 @@ import { getBrought } from '../staffReports'
 import { canDo } from '../staffTasks'
 import { isFeatureOn } from '../switches'
 import { getTrialFee, getTrialProblem, hasTrialChair, isOnTrial } from '../trial'
-import { isManaged } from '../teams'
+import { getHiringBoard, type HiringBoardView } from './hiringBoard'
+import { getAccountName, isManaged, getTeamHireProblem } from '../teams'
 import { getAccountWorth } from '../worth'
 import { getTrialView, type TrialView } from './trial'
 import type { RuleField } from './automation'
@@ -77,6 +78,10 @@ export interface CandidateView {
   leavesInDays: number | null
   /** The HR manager can ask them to wait, for so many days more. Null if nobody can. */
   hold: { manager: string; days: number; problem: string | null } | null
+  /** Whether an ad leaves them on the list. Null for people whom no ad replaces. */
+  isPinned: boolean | null
+  /** Extra teams that they could start in, and why not now. */
+  teams: { id: number; name: string; problem: string | null }[]
   hireCost: number
   salaryPerMinute: number
   canHire: boolean
@@ -185,6 +190,8 @@ export interface StaffTabView {
   trial: TrialView | null
   assignmentOptions: readonly AssetOptionGroup[]
   candidates: CandidateView[]
+  /** Null while it is switched off. */
+  hiringBoard: HiringBoardView | null
   slots: number
   /** People who need a seat in the office. Extra teams have their own. */
   seated: number
@@ -248,11 +255,14 @@ export function getStaffTabView(state: GameState): StaffTabView {
   return {
     members,
     trial: getTrialView(state, members),
+    hiringBoard: getHiringBoard(state),
     assignmentOptions: getAssignmentOptions(state),
     candidates: getJobSeekers(state)
       .map(({ person, leavesTick }) => ({
         ...getCandidateView(state, person, state.accounts.firm.cash, seated < slots),
         hold: getHoldView(state, person.id),
+        isPinned: getPinned(state, person.id),
+        teams: getTeamChoices(state, person),
         leavesInDays: leavesTick && Math.max(1, Math.ceil((leavesTick - state.tick) / TICKS_PER_DAY)),
       }))
       .sort((a, b) => a.hireCost - b.hireCost),
@@ -271,7 +281,7 @@ export function getStaffTabView(state: GameState): StaffTabView {
 
 export interface FirstHireView {
   /** One group for each way to trade. */
-  types: { id: string; heading: string; text: string; people: (Omit<CandidateView, 'leavesInDays' | 'hold'> & { story: string })[] }[]
+  types: { id: string; heading: string; text: string; people: (Omit<CandidateView, 'leavesInDays' | 'hold' | 'isPinned' | 'teams'> & { story: string })[] }[]
   /** Shares from before that wait for somebody. */
   sharesWorth: number
 }
@@ -292,6 +302,16 @@ export function getFirstHireView(state: GameState): FirstHireView | null {
   }
 }
 
+function getPinned(state: GameState, id: string): boolean | null {
+  const recruit = state.recruits.pool.find(({ person }) => person.id === id)
+  return recruit && isFeatureOn('hiringPool') ? (recruit.isPinned ?? false) : null
+}
+
+const getTeamChoices = (state: GameState, person: StaffCandidate): CandidateView['teams'] =>
+  isFeatureOn('teamHiring') && (canDo(person, 'trade') || canDo(person, 'advise'))
+    ? state.teams.list.map((team) => ({ id: team.id, name: getAccountName(state, team.accountId), problem: getTeamHireProblem(state, team, person) }))
+    : []
+
 function getHoldView(state: GameState, id: string): CandidateView['hold'] {
   const hold = getRecruitHold(state, id)
   return hold && { manager: hold.manager.name, days: hold.days, problem: hold.problem }
@@ -308,7 +328,7 @@ function getCandidateView(
   candidate: StaffCandidate,
   cash: number,
   hasSeat: boolean,
-): Omit<CandidateView, 'leavesInDays' | 'hold'> {
+): Omit<CandidateView, 'leavesInDays' | 'hold' | 'isPinned' | 'teams'> {
   const archetype = ARCHETYPES_BY_ID.get(candidate.archetypeId)
   let blockedReason: string | null = null
   if (!hasSeat) blockedReason = 'No free seat'

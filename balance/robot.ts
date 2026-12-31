@@ -1,4 +1,4 @@
-import { TICK_DT, TICKS_PER_DAY } from '../src/data/config'
+import { TEAM_SPEND_CHOICES, TICK_DT, TICKS_PER_DAY } from '../src/data/config'
 import { RULE_TEMPLATES } from '../src/data/automation'
 import { COURSES } from '../src/data/courses'
 import { EQUIPMENT } from '../src/data/equipment'
@@ -8,6 +8,7 @@ import { EYE_SOURCES } from '../src/data/eyes'
 import { GEAR_WISHES } from '../src/data/gearShopping'
 import { ASSETS } from '../src/data/assets'
 import { CLIENT_PROMISES } from '../src/data/regulars'
+import { OFFICES } from '../src/data/offices'
 import { ROLES } from '../src/data/roles'
 import { ROOMS } from '../src/data/rooms'
 import { TEAM_PLACES } from '../src/data/teams'
@@ -22,7 +23,7 @@ import { migrateSave } from '../src/engine/save'
 import { getOwnBranches } from '../src/engine/skillTree'
 import { runTick, STAGES } from '../src/engine/tick'
 import { getAccountWorth, getFirmWorth } from '../src/engine/worth'
-import type { GameState, StaffMember } from '../src/types/game'
+import type { GameState, StaffMember, StaffRole } from '../src/types/game'
 import { dollars } from './format'
 import { readRules } from './rules'
 import { getStationId, loadStation, STATION_HOURS } from './stations'
@@ -99,6 +100,7 @@ export const BUTTONS: Readonly<Record<string, { often: number; press: Press }>> 
   endTrial: { often: 0.6, press: (s) => act.endTrial(s) },
   setTrialInvites: { often: 0.3, press: (s, pick) => act.setTrialInvites(s, pick([null, 'anyone' as const, 'trader' as const, 'analyst' as const]) ?? null) },
   upgradeOffice: { often: 1, press: (s) => act.upgradeOffice(s) },
+  moveOffice: { often: 1, press: (s, pick) => act.moveOffice(s, pick(OFFICES)?.id ?? '') },
   downgradeOffice: { often: 0.7, press: (s) => act.downgradeOffice(s) },
   takeRescueLoan: { often: 0.3, press: (s) => act.takeRescueLoan(s) },
   buyEquipment: { often: 3, press: (s, pick) => { const e = pick(EQUIPMENT); return e ? act.buyEquipment(s, e.id, pick([undefined, ...(e.kinds ?? []).map(({ id }) => id)])) : null } },
@@ -128,6 +130,13 @@ export const BUTTONS: Readonly<Record<string, { often: number; press: Press }>> 
   setTeamShare: { often: 0.5, press: (s, pick, luck) => { const t = pick(s.teams.list); return t ? act.setTeamShare(s, t.id, luck() * 0.5) : null } },
   takeFromTeam: { often: 1, press: withOne((s, m) => act.takeFromTeam(s, m.id)) },
   giveToTeam: { often: 1.5, press: withOne((s, m, pick) => { const t = pick(s.teams.list); return t ? act.giveToTeam(s, m.id, t.id) : null }) },
+  setTeamHiring: { often: 0.5, press: (s, pick, luck) => { const t = pick(s.teams.list); return t ? act.setTeamHiring(s, t.id, { ...(luck() < 0.3 && { isByPlayer: true as const }), spendShare: pick(TEAM_SPEND_CHOICES) ?? 0.05, mostPeople: 1 + Math.floor(luck() * 6) }) : null } },
+  hireToTeam: { often: 2, press: (s, pick) => { const t = pick(s.teams.list); const c = pick(getJobSeekers(s)); return t && c ? act.hireToTeam(s, c.person.id, t.id) : null } },
+  reassignChief: { often: 0.5, press: (s, pick) => { const t = pick(s.teams.list); return t ? act.reassignChief(s, t.id, pick([null, ...s.teams.list.map(({ id }) => id)]) ?? null) : null } },
+  refreshRecruits: { often: 0.5, press: (s) => act.refreshRecruits(s) },
+  holdRecruit: { often: 1, press: (s, pick) => { const r = pick(s.recruits.pool); return r ? act.holdRecruit(s, r.person.id) : null } },
+  pinRecruit: { often: 1, press: (s, pick, luck) => { const r = pick(s.recruits.pool); return r ? act.pinRecruit(s, r.person.id, luck() < 0.7) : null } },
+  scoutRecruits: { often: 0.5, press: (s, pick) => act.scoutRecruits(s, pick([null, ...(Object.keys(ROLES) as StaffRole[])]) ?? null) },
   closeTeam: { often: 0.3, press: (s, pick) => { const t = pick(s.teams.list); return t ? act.closeTeam(s, t.id) : null } },
   supportGoal: { often: 1.5, press: withOne((s, m, pick) => act.supportGoal(s, m.id, pick([null, 'back' as const, 'aside' as const]) ?? null)) },
   addAutomationRule: { often: 1, press: (s, pick) => act.addAutomationRule(s, pick(RULE_TEMPLATES)?.id ?? '') },

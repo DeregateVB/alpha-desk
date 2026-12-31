@@ -1,5 +1,5 @@
 import { COURSES } from '../data/courses'
-import { RECRUIT_HOLD_DAYS, RECRUIT_HOLDS } from '../data/recruits'
+import { OPEN_DAY_DAYS, OPEN_DAY_GUESTS, RECRUIT_AD, RECRUIT_HOLD_DAYS, RECRUIT_HOLDS, RECRUIT_PINS, RECRUIT_SUPPLY, SCOUT_CHANCE } from '../data/recruits'
 import { ROOMS } from '../data/rooms'
 import { describeRoom } from '../engine/views/rooms'
 import { formatBonus, formatDays, formatPercent, formatWholeMoney } from '../components/format'
@@ -594,7 +594,27 @@ export const PEOPLE = {
     more: ['With an HR manager, more promising people come.', 'The price follows from what everyone can see. So someone cheap can still have a lot of potential.'],
     needs: 'feature:recruits',
     tab: 'staff',
-    related: ['recruitHold', 'trial', 'potential', 'perks', 'hrManager'],
+    related: ['hiringPool', 'recruitHold', 'trial', 'potential', 'perks', 'hrManager'],
+  },
+  hiringPool: {
+    title: 'New people and ads',
+    needs: 'feature:hiringPool',
+    short: 'The better the name of your firm, the more people look for a job there, and the more they can do already.',
+    more: [
+      'On open days a few people come by who only stay until the next one.',
+      'If nobody fits, an ad brings new people at once. Whoever you pin, and whoever waits for you, stays on the list.',
+      'An HR manager can look for one job first. That takes a little longer, and somebody great with another job can still come.',
+    ],
+    sums: [
+      `A known firm has up to ${RECRUIT_SUPPLY.places} more recruits at a time, who can do ${RECRUIT_SUPPLY.skill.min} to ${RECRUIT_SUPPLY.skill.max} points more when they come. How far they can grow stays the same.`,
+      `An open day is every ${formatDays(OPEN_DAY_DAYS)}, with up to ${OPEN_DAY_GUESTS} guests.`,
+      `One ad can run every ${formatDays(RECRUIT_AD.days)}. It costs more for a firm with a better name.`,
+      `You can pin ${RECRUIT_PINS.alone} of them, and up to ${RECRUIT_PINS.best} with a very good HR manager.`,
+      `If the HR manager looks for one job, ${formatPercent(SCOUT_CHANCE.min, 0)} to ${formatPercent(SCOUT_CHANCE.max, 0)} of the people they meet do it, by their skill.`,
+    ],
+    tab: 'staff',
+    page: 'hire',
+    related: ['recruits', 'recruitHold', 'hrManager'],
   },
   recruitHold: {
     title: 'Asking recruits to wait',

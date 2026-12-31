@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { MAX_COMPANY_NAME_LENGTH } from '../data/config'
-import { appointChief, closeTeam, giveToTeam, openTeam, setTeamShare, setTeamWish, takeFromTeam } from '../engine/actions'
+import { appointChief, closeTeam, giveToTeam, openTeam, reassignChief, setTeamHiring, setTeamShare, setTeamWish, takeFromTeam } from '../engine/actions'
 import { gameStore } from '../engine/store'
 import { getRankingView } from '../engine/teamRanking'
 import { CHIEF_GROUPS, getTeamsView, type ChiefOption, type TeamPersonView, type TeamsView, type TeamView } from '../engine/teamsView'
@@ -162,6 +162,7 @@ function TeamBox({ team, hasMainSeat, navigation }: { team: TeamView; hasMainSea
             <Fact label="Place">{team.place.name}</Fact>
           </dl>
           <MoneyShare team={team} />
+          {team.hiring && <Hiring team={team} hiring={team.hiring} />}
         </div>
         <div className="grid items-start gap-4 lg:grid-cols-2">
           <Chief team={team} navigation={navigation} />
@@ -209,6 +210,39 @@ function MoneyShare({ team }: { team: TeamView }) {
       <span className="tabular-nums">{formatPercent(share, 0)} of all the money of your firm</span>
       <span className="text-muted">Cash above that goes back to the firm. Nobody has to sell for it.</span>
     </label>
+  )
+}
+
+function Hiring({ team, hiring }: { team: TeamView; hiring: NonNullable<TeamView['hiring']> }) {
+  const { isByPlayer, spendShare, spendChoices, mostPeople } = hiring
+  const change = (next: { isByPlayer?: boolean; spendShare?: number; mostPeople?: number }) => {
+    const { isByPlayer: byPlayer, ...rest } = { isByPlayer, spendShare, mostPeople, ...next }
+    gameStore.dispatch((s) => setTeamHiring(s, team.id, { ...rest, ...(byPlayer && { isByPlayer: true }) }))
+  }
+  return (
+    <div className="mt-3 flex flex-wrap items-center gap-x-6 gap-y-3 border-t border-line pt-3 text-xs">
+      <div className="flex flex-wrap items-center gap-2">
+        <Term id="teamHiring">Hiring</Term>
+        <button type="button" aria-pressed={!isByPlayer} onClick={() => change({ isByPlayer: false })} className={BUTTON}>By the chief</button>
+        <button type="button" aria-pressed={isByPlayer} onClick={() => change({ isByPlayer: true })} className={BUTTON}>Only by you</button>
+      </div>
+      <label className="flex items-center gap-2">
+        People, with the chief
+        <select value={mostPeople} onChange={(event) => change({ mostPeople: Number(event.target.value) })} className={FIELD}>
+          {Array.from({ length: team.place.seats }, (_, i) => i + 1).map((count) => <option key={count} value={count}>{count}</option>)}
+        </select>
+      </label>
+      {isByPlayer ? (
+        <span className="text-muted">Hire for this team on the page Hire. The chief only teaches.</span>
+      ) : (
+        <label className="flex items-center gap-2">
+          One person may cost
+          <select value={spendShare} onChange={(event) => change({ spendShare: Number(event.target.value) })} className={FIELD}>
+            {spendChoices.map((share) => <option key={share} value={share}>{formatPercent(share, 0)} of its money</option>)}
+          </select>
+        </label>
+      )}
+    </div>
   )
 }
 
@@ -260,11 +294,19 @@ function Story({ team }: { team: TeamView }) {
     <div className={PANEL}>
       <h3 className="mb-2 font-semibold">What happened</h3>
       <ul className="flex flex-col gap-2 text-xs">
-        {shown.map(({ key, text, reason, daysAgo, tone }) => (
+        {shown.map(({ key, text, reason, daysAgo, tone, parts }) => (
           <li key={key} className="flex justify-between gap-3">
             <span>
               <span className={tone === 'mixed' ? '' : TONES[tone]}>{text}</span>
               {reason && <span className="block text-muted">“{reason}.”</span>}
+              {parts.length > 0 && (
+                <details className="text-muted">
+                  <summary className="cursor-pointer">Who and why</summary>
+                  <ul className="mt-1 flex flex-col gap-1">
+                    {parts.map((part) => <li key={part.key}>{part.text}{part.reason && `. “${part.reason}.”`}</li>)}
+                  </ul>
+                </details>
+              )}
             </span>
             <span className="shrink-0 text-muted tabular-nums">{formatAgo(daysAgo)}</span>
           </li>
@@ -355,6 +397,18 @@ function Changes({ team }: { team: TeamView }) {
         </div>
         <ChiefNote chief={chief} />
       </div>
+      {team.chiefMoves.length > 0 && (
+        <div>
+          <div className="mb-1 text-muted">Send the chief somewhere else</div>
+          <div className="flex flex-wrap gap-2">
+            {team.chiefMoves.map(({ teamId, label, problem }) => (
+              <button key={label} type="button" disabled={problem !== null} title={problem ?? undefined} onClick={() => gameStore.dispatch((s) => reassignChief(s, team.id, teamId))} className={BUTTON}>
+                {label}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
       <ConfirmButton label={`Close ${team.name}`} onConfirm={() => gameStore.dispatch((s) => closeTeam(s, team.id))} className={BUTTON}>
         Close the team
       </ConfirmButton>

@@ -1,9 +1,9 @@
-import { MAX_SKILL, TEAM_MOST_SHARE, TICKS_PER_DAY, VETERAN_LEVELS } from '../data/config'
+import { MAX_SKILL, TEAM_MOST_SHARE, TEAM_SPEND_CHOICES, TEAM_SPEND_SHARE, TEAM_STORY_DAYS, TICKS_PER_DAY, VETERAN_LEVELS } from '../data/config'
 import { getSkillRank } from '../data/skillRanks'
 import { ARCHETYPES_BY_ID } from '../data/staff'
 import { TEAM_EVENTS, TEAM_PLACES } from '../data/teams'
 import { TEAM_WISHES } from '../data/wishes'
-import type { GameState, StaffCandidate, StaffMember, Team, TeamPlace, WishDefinition } from '../types/game'
+import type { GameState, StaffCandidate, StaffMember, Team, TeamEvent, TeamPlace, WishDefinition } from '../types/game'
 import { getAccount, getMainStaff, isTeamAccount } from './accounts'
 import { describeCharacter, getDeservedTrust, getTrustReasons, getWish } from './minds'
 import { countSeatedStaff, getStaffSlots } from './office'
@@ -12,7 +12,8 @@ import { getJobSeekers } from './recruits'
 import { getEffectiveness } from './staffMember'
 import { getBrought } from './staffReports'
 import { canDo } from './staffTasks'
-import { getAccountName, getBestSkill, getChief, getChiefCharacter, getSeats, getTeamPeople, getTeamProfit, getTeamWorth, isPlaceOpen } from './teams'
+import { isFeatureOn } from './switches'
+import { getAccountName, getBestSkill, getChief, getChiefCharacter, getHiring, getSeatLimit, getSeats, getTeamPeople, getTeamProfit, getTeamWorth, isPlaceOpen } from './teams'
 import { getLeadGuess, getVeteranProblem, isKeen } from './veterans'
 import { getPotentialView, getSkillViews, type PotentialView, type SkillView } from './views/person'
 
@@ -55,6 +56,20 @@ export interface TeamPersonView {
   offerDays: number | null
 }
 
+interface StoryPart {
+  key: string
+  text: string
+  reason: string | null
+}
+
+/** One thing that happened, or several of the same kind within a while. */
+export interface TeamStoryLine extends StoryPart {
+  daysAgo: number
+  tone: 'up' | 'down' | 'mixed'
+  /** All of them one by one. Empty for a single thing. */
+  parts: StoryPart[]
+}
+
 export interface TeamView {
   id: number
   name: string
@@ -68,7 +83,11 @@ export interface TeamView {
   /** The one of the chief is among them. */
   seats: { taken: number; all: number }
   money: { worth: number; unused: number; profit: number; toChief: number; share: number; mostShare: number }
-  story: { key: string; daysAgo: number; text: string; reason: string | null; tone: 'up' | 'down' | 'mixed' }[]
+  story: TeamStoryLine[]
+  /** What the player lets the chief do about people. Null while that is switched off. */
+  hiring: { isByPlayer: boolean; spendShare: number; spendChoices: readonly number[]; mostPeople: number } | null
+  /** Where the chief could go. Empty while that is switched off, or without a chief. */
+  chiefMoves: { teamId: number | null; label: string; problem: string | null }[]
   /** Whom the player could give to the team. */
   givable: { id: string; name: string }[]
 }
@@ -152,6 +171,49 @@ function getPersonView(state: GameState, team: Team, member: StaffMember): TeamP
   }
 }
 
+/** Newest first. Several of the same kind are one line where the newest of them was, so the rest is not buried. */
+export function getStory(log: readonly TeamEvent[], tick: number): TeamStoryLine[] {
+  const batches: TeamEvent[][] = []
+  for (const event of log) {
+    const batch = TEAM_EVENTS[event.kind].many && batches.find(([newest]) => newest?.kind === event.kind && newest.tick - event.tick <= TEAM_STORY_DAYS * TICKS_PER_DAY)
+    if (batch) batch.push(event)
+    else batches.push([event])
+  }
+  const number = new Map(log.map((event, index) => [event, log.length - index]))
+  const describeOne = (event: TeamEvent): StoryPart => ({
+    key: `${event.tick}:${number.get(event)}:${event.name}`,
+    text: TEAM_EVENTS[event.kind].text(event),
+    reason: event.reason ?? null,
+  })
+  return batches.flatMap((batch): TeamStoryLine[] => {
+    const [newest] = batch
+    if (!newest) return []
+    const { tone, many } = TEAM_EVENTS[newest.kind]
+    const line = { ...describeOne(newest), tone, daysAgo: Math.floor((tick - newest.tick) / TICKS_PER_DAY) }
+    return batch.length > 1 && many
+      ? [{ ...line, text: many(batch.length), reason: null, parts: batch.map(describeOne) }]
+      : [{ ...line, parts: [] }]
+  })
+}
+
+function getHiringView(team: Team): TeamView['hiring'] {
+  if (!isFeatureOn('teamHiring')) return null
+  const { isByPlayer = false, spendShare = TEAM_SPEND_SHARE } = getHiring(team)
+  return { isByPlayer, spendShare, spendChoices: TEAM_SPEND_CHOICES, mostPeople: getSeatLimit(team) }
+}
+
+function getChiefMoves(state: GameState, team: Team): TeamView['chiefMoves'] {
+  if (!isFeatureOn('teamHiring') || !getChief(state, team)) return []
+  const others = state.teams.list.filter(({ id }) => id !== team.id).map((other) => {
+    const chief = getChief(state, other)
+    const name = getAccountName(state, other.accountId)
+    const isFull = !chief && getTeamPeople(state, other).length >= getSeats(other)
+    return { teamId: other.id, label: chief ? `Swap with ${chief.name} of ${name}` : `Send to ${name}`, problem: isFull ? 'No free seat there' : null }
+  })
+  const hasSeat = countSeatedStaff(state) < getStaffSlots(state)
+  return [{ teamId: null, label: 'Back to your main team', problem: hasSeat ? null : 'Your main team has no free seat' }, ...others]
+}
+
 function getTeamView(state: GameState, team: Team, place: TeamPlace, chiefs: ChiefOption[]): TeamView {
   const account = getAccount(state, team.accountId)
   const chief = getChief(state, team)
@@ -191,14 +253,10 @@ function getTeamView(state: GameState, team: Team, place: TeamPlace, chiefs: Chi
       share: team.share,
       mostShare: TEAM_MOST_SHARE,
     },
-    story: team.log.map((event, index) => ({
-      key: `${event.tick}:${team.log.length - index}:${event.name}`,
-      daysAgo: Math.floor((state.tick - event.tick) / TICKS_PER_DAY),
-      text: TEAM_EVENTS[event.kind].text(event),
-      reason: event.reason ?? null,
-      tone: TEAM_EVENTS[event.kind].tone,
-    })),
-    givable: people.length < getSeats(team)
+    story: getStory(team.log, state.tick),
+    hiring: getHiringView(team),
+    chiefMoves: getChiefMoves(state, team),
+    givable: people.length < getSeatLimit(team)
       ? getMainStaff(state.staff).filter((member) => canDo(member, 'trade') || canDo(member, 'advise')).map(({ id, name }) => ({ id, name }))
       : [],
   }

@@ -3,6 +3,7 @@
  * here can be changed or deleted at any time without touching a save.
  */
 
+import { levelPrice } from './money'
 import { lasts } from './pace'
 
 export const FIRST_NAMES: readonly string[] = [
@@ -78,6 +79,30 @@ export const RECRUIT_STAY_DAYS = { min: 180, max: 360 } as const
 export const RECRUIT_HOLD_DAYS = { min: lasts('medium', 0.5), max: lasts('medium', 2) } as const
 /** How many can be asked to wait at the same time. Each of them takes the place of somebody new. */
 export const RECRUIT_HOLDS = 2
+
+/**
+ * A firm with a name gets more and better people. `half` is the reputation at which half of it
+ * is reached, so there is always a little more to gain. `skill` is what people can do more when
+ * they come, and `places` how many more look for a job at the same time. How far somebody can
+ * grow stays the same, so a great talent is as rare as before.
+ */
+export const RECRUIT_SUPPLY = { half: 40, skill: { min: 10, max: 20 }, places: 4 } as const
+/** Every so many market days some people only come by for a while, and make room for the next ones. */
+export const OPEN_DAY_DAYS = lasts('medium', 1.5)
+/** The most who come by, for a firm with the best name. */
+export const OPEN_DAY_GUESTS = 3
+
+/** An ad brings new people at once. The price is for a firm without a name, and `perGrowth` is added for the best. */
+export const RECRUIT_AD = { price: levelPrice(0, 'first', 'short', 1), perGrowth: 9, days: lasts('medium', 1.5) } as const
+/** How many people an ad leaves alone, without and with the best HR manager. */
+export const RECRUIT_PINS = { alone: 1, best: 4 } as const
+
+/** Looking for one job first: how likely each person whom the HR manager meets does it, by skill. */
+export const SCOUT_CHANCE = { min: 0.4, max: 0.9 } as const
+/** New people come this much later, because the HR manager looks in fewer places. */
+export const SCOUT_SLOWER = 1.25
+/** How much somebody of that job counts more to the manager, in points of skill. */
+export const SCOUT_VALUE = 15
 
 /** Skills on arrival, drawn evenly between the two. */
 export const RECRUIT_PRIMARY_SKILL = { min: 24, max: 50 } as const

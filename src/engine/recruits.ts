@@ -19,6 +19,7 @@ import {
   RECRUIT_PRIMARY_SKILL,
   RECRUIT_SALARY,
   RECRUIT_STAY_DAYS,
+  SCOUT_VALUE,
 } from '../data/recruits'
 import { ROLES } from '../data/roles'
 import { ARCHETYPES_BY_ID } from '../data/staff'
@@ -27,6 +28,7 @@ import { FIRM_ID, getMainStaff } from './accounts'
 import { findWaiting } from './applicants'
 import { startCounting } from './briefing'
 import { decide, type Option } from './decision'
+import { getFirmSearch, getGuests, getNextOpenDay, getSkillLift, getSupplyGrowth, isOpenDay, type FirmSearch } from './hiringPool'
 import { record } from './journal'
 import { nextUniform } from './rng'
 import { getHunterAsCandidate, getHunters, removeHunter } from './rivals'
@@ -34,7 +36,7 @@ import { noteInvited } from './staffReports'
 import { getFirstPlan } from './skillTree'
 import { createStaffMember, getEffectiveness, isWorking } from './staffMember'
 import { isFeatureOn, isOn } from './switches'
-import { getSearch, type Search } from './hrTime'
+import { getSearch } from './hrTime'
 import { drawTraits, findStarTrait, getKnownTraits, getTraitPriceMult, getTraitStayMult, getTraitsWorth } from './traits'
 
 /**
@@ -53,6 +55,8 @@ function createRecruit(
   archetypes = ARCHETYPES,
   best: { min: number; max: number } = RECRUIT_PRIMARY_SKILL,
   id = `recruit-${number}`,
+  /** How far the supply has grown, see `hiringPool.ts`. */
+  growth = 0,
 ) {
   const roll = (): number => {
     const next = nextUniform(rngState)
@@ -64,7 +68,9 @@ function createRecruit(
   const pick = <T>(list: readonly T[]): T => list[Math.floor(roll() * list.length)] as T
 
   const archetype = pick(archetypes)
-  const primary = between(best)
+  const share = roll()
+  const born = between(best, share)
+  const primary = Math.min(MAX_SKILL - RECRUIT_GROWTH.min, born + getSkillLift(growth, share))
   const skills: StaffSkills = {}
   for (const skill of ROLES[archetype.role].skills) {
     // Nobody is better at a side skill than at their own job.
@@ -74,8 +80,8 @@ function createRecruit(
   const priceAt = ({ base, perSkill, exponent }: typeof RECRUIT_HIRE_COST | typeof RECRUIT_SALARY) =>
     base + perSkill * (primary / 50) ** exponent
 
-  const born = drawTraits(rngState, archetype.role)
-  rngState = born.rngState
+  const drawn = drawTraits(rngState, archetype.role)
+  rngState = drawn.rngState
 
   const person: StaffCandidate = {
     id,
@@ -83,13 +89,14 @@ function createRecruit(
     archetypeId: archetype.id,
     name: `${pick(FIRST_NAMES)} ${pick(LAST_NAMES)}`,
     skills,
-    hireCost: Math.round((priceAt(RECRUIT_HIRE_COST) * getTraitPriceMult({ id, traits: born.traits })) / 50) * 50,
+    hireCost: Math.round((priceAt(RECRUIT_HIRE_COST) * getTraitPriceMult({ id, traits: drawn.traits })) / 50) * 50,
     salaryPerMinute: Math.round(priceAt(RECRUIT_SALARY)),
     potential: {
-      limit: Math.min(MAX_SKILL, primary + between(RECRUIT_GROWTH, roll() ** RECRUIT_GROWTH_RARITY)),
+      // A better start is no greater talent.
+      limit: Math.min(MAX_SKILL, Math.max(primary + RECRUIT_GROWTH.min, born + between(RECRUIT_GROWTH, roll() ** RECRUIT_GROWTH_RARITY))),
       guessAt: roll(),
     },
-    traits: born.traits,
+    traits: drawn.traits,
   }
   const stayDays = Math.round(between(RECRUIT_STAY_DAYS) * getTraitStayMult(person))
   const recruit: Recruit = { person, leavesTick: tick + stayDays * TICKS_PER_DAY }
@@ -103,20 +110,26 @@ export function meetPerson(rngState: number, id: string, role: StaffRole, best?:
 }
 
 /** How a new game finds its first people. */
-const BY_CHANCE: Search = { manager: undefined, picks: 1, arrivalDays: RECRUIT_ARRIVAL_DAYS, poolSize: RECRUIT_POOL_SIZE }
+const BY_CHANCE: FirmSearch = { manager: undefined, picks: 1, arrivalDays: RECRUIT_ARRIVAL_DAYS, poolSize: RECRUIT_POOL_SIZE, growth: 0, scout: null }
 
 /**
  * Without an HR manager whoever happens to come by applies. With one, several people ask,
  * and the manager invites the one with the most in them, as far as they can tell.
  */
-function findRecruit(recruits: RecruitsState, tick: number, staff: GameState['staff'], { manager: inviter, picks }: Search) {
-  const first = createRecruit(recruits.rngState, recruits.nextNumber, tick)
+function findRecruit(recruits: RecruitsState, tick: number, staff: GameState['staff'], { manager: inviter, picks, growth, scout }: FirmSearch) {
+  const meet = (rngState: number) => {
+    if (!scout) return createRecruit(rngState, recruits.nextNumber, tick, undefined, undefined, undefined, growth)
+    const luck = nextUniform(rngState)
+    const asked = luck.value < scout.chance ? ARCHETYPES.filter(({ role }) => role === scout.role) : []
+    return createRecruit(luck.rngState, recruits.nextNumber, tick, asked.length > 0 ? asked : undefined, undefined, undefined, growth)
+  }
+  const first = meet(recruits.rngState)
   if (!inviter) return first
   let { rngState } = first
   const options = Array.from({ length: picks }, (_, i): Option<Recruit> => {
-    const next = i === 0 ? first : createRecruit(rngState, recruits.nextNumber, tick)
+    const next = i === 0 ? first : meet(rngState)
     rngState = next.rngState
-    return { choice: next.recruit, value: getPromise(next.recruit.person, staff), scale: INVITE_SCALE }
+    return { choice: next.recruit, value: getPromise(next.recruit.person, staff) + (next.recruit.person.role === scout?.role ? SCOUT_VALUE : 0), scale: INVITE_SCALE }
   })
   const { picked, rngState: after } = decide(rngState, options, getEffectiveness(inviter) * MAX_SKILL)
   return { rngState: after, recruit: picked?.choice ?? first.recruit }
@@ -138,6 +151,7 @@ export function getPromise(person: StaffCandidate, staff: GameState['staff']): n
 function addRecruit(recruits: RecruitsState, tick: number, staff: GameState['staff'] = [], search = BY_CHANCE): RecruitsState {
   const { rngState, recruit } = findRecruit(recruits, tick, staff, search)
   return {
+    ...recruits,
     rngState,
     nextNumber: recruits.nextNumber + 1,
     nextArrivalTick: tick + Math.round(search.arrivalDays * TICKS_PER_DAY),
@@ -158,26 +172,40 @@ export function createRecruits(seed: number, tick: number): RecruitsState {
   return recruits
 }
 
+/** Somebody new joins the pool. A guest only stays until the next open day, and nobody else waits longer for it. */
+function welcome(state: GameState, search: FirmSearch, isGuest = false): GameState {
+  const { nextArrivalTick } = state.recruits
+  let recruits = addRecruit(state.recruits, state.tick, state.staff, search)
+  const added = recruits.pool.at(-1)
+  if (!added) return state
+  if (isGuest) recruits = { ...recruits, nextArrivalTick, pool: [...recruits.pool.slice(0, -1), { ...added, leavesTick: getNextOpenDay(state.tick) }] }
+  const { person } = added
+  const next = { ...state, recruits }
+  const noted = search.manager ? noteInvited(next, person.id, search.manager.id) : next
+  const star = findStarTrait(person)
+  return star ? record(noted, { kind: 'starRecruit', subjectId: person.id, label: `${person.name} is looking for a job: ${star.name}` }) : noted
+}
+
+/** An ad: everybody makes room for new people at once, except for those who should stay. The caller pays. */
+export function replaceRecruits(state: GameState): GameState {
+  const { nextArrivalTick, pool } = state.recruits
+  const search = getFirmSearch(state)
+  let next: GameState = { ...state, recruits: { ...state.recruits, pool: pool.filter(({ isPinned, isHeld }) => isPinned || isHeld) } }
+  while (next.recruits.pool.length < search.poolSize) next = welcome(next, search)
+  return { ...next, recruits: { ...next.recruits, nextArrivalTick } }
+}
+
 /** Once per market day: people who found another job leave, and new ones arrive. */
 export function updateRecruits(state: GameState): GameState {
   if (state.tick % TICKS_PER_DAY !== 0) return state
   let { recruits } = state
   const pool = recruits.pool.filter(({ leavesTick }) => leavesTick > state.tick)
   if (pool.length < recruits.pool.length) recruits = { ...recruits, pool }
-  const search = getSearch(state)
-  if (pool.length < search.poolSize && state.tick >= recruits.nextArrivalTick) {
-    recruits = addRecruit(recruits, state.tick, state.staff, search)
-    const person = recruits.pool.at(-1)?.person
-    const inviter = search.manager
-    const next = { ...state, recruits }
-    const noted = person && inviter ? noteInvited(next, person.id, inviter.id) : next
-    const star = person && findStarTrait(person)
-    if (star) {
-      const label = `${person.name} is looking for a job: ${star.name}`
-      return record(noted, { kind: 'starRecruit', subjectId: person.id, label })
-    }
-    return noted
+  const search = getFirmSearch(state)
+  if (isOpenDay(state.tick) && getGuests(search.growth) > 0) {
+    return Array.from({ length: getGuests(search.growth) }).reduce<GameState>((next) => welcome(next, search, true), { ...state, recruits })
   }
+  if (pool.length < search.poolSize && state.tick >= recruits.nextArrivalTick) return welcome({ ...state, recruits }, search)
   return recruits === state.recruits ? state : { ...state, recruits }
 }
 
@@ -185,7 +213,7 @@ export function updateRecruits(state: GameState): GameState {
 export function inviteBest(state: GameState, picks: number): { state: GameState; person: StaffCandidate } {
   let { rngState, nextNumber } = state.recruits
   const met = Array.from({ length: Math.max(1, picks) }, () => {
-    const { recruit, rngState: after } = createRecruit(rngState, nextNumber, state.tick)
+    const { recruit, rngState: after } = createRecruit(rngState, nextNumber, state.tick, undefined, undefined, undefined, getSupplyGrowth(state))
     rngState = after
     return recruit
   })
@@ -248,7 +276,7 @@ export function removeRecruit(state: GameState, id: string): GameState {
   if (pool.length === state.recruits.pool.length) return state
   const nextArrivalTick = Math.max(
     state.recruits.nextArrivalTick,
-    state.tick + Math.round(getSearch(state).arrivalDays * TICKS_PER_DAY),
+    state.tick + Math.round(getFirmSearch(state).arrivalDays * TICKS_PER_DAY),
   )
   return { ...state, recruits: { ...state.recruits, pool, nextArrivalTick } }
 }

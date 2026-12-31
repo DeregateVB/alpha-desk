@@ -2,15 +2,16 @@ import { CHIEF_CHARACTER, INSIGHT_FULL_DAYS, INVITE_TRAIT_VALUE, MAX_SKILL, TEAM
 import { OFFICE_TIERS } from '../data/offices'
 import { ROLES } from '../data/roles'
 import { MAIN_TEAM_NAME, TEAM_PLACES_BY_ID } from '../data/teams'
-import type { AccountId, GameState, StaffCandidate, StaffMember, StaffSkill, Team, TeamEvent, TeamPlace, TeamsState } from '../types/game'
-import { FIRM_ID, getAccount } from './accounts'
+import type { AccountId, GameState, StaffCandidate, StaffMember, StaffSkill, Team, TeamEvent, TeamHiring, TeamPlace, TeamsState } from '../types/game'
+import { FIRM_ID, getAccount, setAccount } from './accounts'
 import { addLeanings, type Leanings } from './decision'
 import { getLeanings } from './minds'
-import { getOfficeTier } from './office'
+import { getOfficeStep } from './office'
 import { getGoalLeanings } from './lifeGoals'
 import { getNature } from './person'
 import { createRolls } from './rng'
 import { canDo } from './staffTasks'
+import { isFeatureOn } from './switches'
 import { getKnownTraits, getTraitsWorth } from './traits'
 import { getAccountWorth } from './worth'
 
@@ -50,9 +51,16 @@ export const isManaged = ({ teams }: Pick<GameState, 'teams'>, { id, accountId }
 
 /** Whether the firm is large enough for it. */
 export const isPlaceOpen = (state: GameState, { fromOffice }: TeamPlace): boolean =>
-  OFFICE_TIERS.indexOf(getOfficeTier(state)) >= OFFICE_TIERS.findIndex(({ id }) => id === fromOffice)
+  getOfficeStep(state) >= OFFICE_TIERS.findIndex(({ id }) => id === fromOffice)
 
 export const getSeats = ({ placeId }: Pick<Team, 'placeId'>): number => TEAM_PLACES_BY_ID.get(placeId)?.seats ?? 0
+
+/** What the player set about hiring there. Empty while that is switched off. */
+export const getHiring = ({ hiring }: Pick<Team, 'hiring'>): TeamHiring => (isFeatureOn('teamHiring') ? hiring : undefined) ?? {}
+
+/** How many people the team may have, the chief included. */
+export const getSeatLimit = (team: Pick<Team, 'placeId' | 'hiring'>): number =>
+  Math.min(getSeats(team), getHiring(team).mostPeople ?? Infinity)
 
 export function getTeamRent(state: Pick<GameState, 'teams'>, accountId: AccountId): number {
   const team = findTeam(state, accountId)
@@ -70,8 +78,28 @@ export function getTeamWorth(state: GameState, { accountId }: Pick<Team, 'accoun
 export const getTeamProfit = (state: GameState, team: Team): number => getTeamWorth(state, team) - team.given
 
 /** The most that the chief pays at once, for one person or with another `share` for something else. */
-export const getSpendLimit = (state: GameState, team: Team, share = TEAM_SPEND_SHARE): number =>
+export const getSpendLimit = (state: GameState, team: Team, share = getHiring(team).spendShare ?? TEAM_SPEND_SHARE): number =>
   Math.min(getAccount(state, team.accountId)?.cash ?? 0, getTeamWorth(state, team) * share)
+
+/** Money between the firm and a team. Below 0 it goes back to the firm. Nothing else may move it. */
+export function giveMoney(state: GameState, team: Team, amount: number): GameState {
+  const account = getAccount(state, team.accountId)
+  const firm = getAccount(state, FIRM_ID)
+  if (!account || !firm) return state
+  const moved = setAccount(setAccount(state, { ...firm, cash: firm.cash - amount }), { ...account, cash: account.cash + amount })
+  return changeTeam(moved, team.id, (t) => ({ ...t, given: t.given + amount }))
+}
+
+/** What the firm has to add so that the team can pay this. */
+export const getGap = (state: GameState, { accountId }: Pick<Team, 'accountId'>, cost: number): number =>
+  Math.max(0, cost - Math.max(0, getAccount(state, accountId)?.cash ?? 0))
+
+/** Why somebody who looks for a job cannot be hired straight into a team. Null if they can. */
+export function getTeamHireProblem(state: GameState, team: Team, person: Pick<StaffCandidate, 'role' | 'hireCost'>): string | null {
+  if (!canDo(person, 'trade') && !canDo(person, 'advise')) return 'An extra team needs traders and analysts.'
+  if (getTeamPeople(state, team).length >= getSeatLimit(team)) return 'Every seat of this team is taken.'
+  return getGap(state, team, person.hireCost) > state.accounts.firm.cash ? 'Not enough cash' : null
+}
 
 // Minds ---------------------------------------------------------------------------------
 

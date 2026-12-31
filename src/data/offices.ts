@@ -3,8 +3,8 @@ import { lastsTicks } from './pace'
 import type { OfficeTier } from '../types/game'
 
 /**
- * Cheapest first: the player moves up one tier at a time, and a new game starts
- * in the first. Never rename or remove an id that has shipped.
+ * The road of the firm, cheapest first: one step after the other, and a new game starts in the
+ * first. What stands beside it is in `OFFICE_CHOICES`. Never rename or remove an id that has shipped.
  */
 export const OFFICE_TIERS: readonly [OfficeTier, ...OfficeTier[]] = [
   {
@@ -113,3 +113,145 @@ export const OFFICE_TIERS: readonly [OfficeTier, ...OfficeTier[]] = [
     },
   },
 ]
+
+/**
+ * Offices beside the road. Each belongs to the step of the office in `besideId` and leads on to the
+ * same next step. At the same price it has to be better at something and worse at something else.
+ * A dearer one is a bridge to the next step.
+ */
+export const OFFICE_CHOICES: readonly OfficeTier[] = [
+  {
+    id: 'annex-loft',
+    name: 'Garage / Annex Loft',
+    description: 'More sockets than chairs. Few people fit in here, but a lot of machines.',
+    spriteId: 'office-annex-loft',
+    besideId: 'co-working-suite',
+    cost: goalPrice('first', 'long'),
+    rentPerMinute: 45,
+    staffSlots: 3,
+    equipmentSlots: 6,
+  },
+  {
+    id: 'research-den',
+    name: 'Research Den',
+    description: 'Books up to the ceiling. Analysts learn fast here, but nobody built it for quick orders.',
+    spriteId: 'office-research-den',
+    besideId: 'boutique-city-office',
+    cost: goalPrice('small', 'long'),
+    rentPerMinute: 135,
+    staffSlots: 5,
+    equipmentSlots: 7,
+    modifiers: { slippageMult: 1.05, traderXpMult: 1.1, analystXpMult: 1.35, burnoutRateMult: 0.95 },
+  },
+  {
+    id: 'prime-execution-hub',
+    name: 'Prime Execution Hub',
+    description: 'Next door to the exchange. Orders and rules are faster than anywhere else, and nobody sits down for lunch.',
+    spriteId: 'office-prime-execution-hub',
+    besideId: 'institutional-trading-floor',
+    cost: goalPrice('large', 'long', 2),
+    rentPerMinute: 540,
+    staffSlots: 10,
+    equipmentSlots: 11,
+    modifiers: {
+      slippageMult: 0.68,
+      feeMult: 0.82,
+      traderXpMult: 1.15,
+      analystXpMult: 1.05,
+      burnoutRateMult: 1.05,
+      macroLeadTimeTicks: lastsTicks('short', 0.3),
+      automationTickSpeedMult: 1.45,
+    },
+  },
+  {
+    id: 'midtown-exchange-floor',
+    name: 'Midtown Exchange Floor',
+    description: 'Half a block in the middle of town. The first building with rooms to plan, long before a tower of your own.',
+    spriteId: 'office-midtown-exchange-floor',
+    besideId: 'institutional-trading-floor',
+    // Seven times the trading floor, on the way to a tower that costs 25 times as much.
+    cost: 7 * goalPrice('large', 'long', 2),
+    rentPerMinute: 3_800,
+    staffSlots: 16,
+    equipmentSlots: 11,
+    modifiers: {
+      bookLimitMult: 1.5,
+      slippageMult: 0.76,
+      feeMult: 0.8,
+      traderXpMult: 1.28,
+      analystXpMult: 1.28,
+      burnoutRateMult: 0.83,
+      macroLeadTimeTicks: lastsTicks('short', 0.6),
+      automationTickSpeedMult: 1.3,
+    },
+    plan: {
+      columns: 2,
+      rooms: ['trading-floor', 'lounge', 'research-room', 'quiet-offices'],
+      roomCost: goalPrice('large', 'medium', 2),
+    },
+  },
+  {
+    id: 'quant-campus',
+    name: 'Quant Campus',
+    description: 'Lawns, labs and a library. People learn more and there is room for every machine, but brokers give no discount for lawns.',
+    spriteId: 'office-quant-campus',
+    besideId: 'finance-tower',
+    cost: goalPrice('giant', 'veryLong', 0.5),
+    rentPerMinute: 16_500,
+    staffSlots: 18,
+    equipmentSlots: 14,
+    modifiers: {
+      bookLimitMult: 2.7,
+      slippageMult: 0.72,
+      feeMult: 0.85,
+      traderXpMult: 1.55,
+      analystXpMult: 1.75,
+      burnoutRateMult: 0.8,
+      macroLeadTimeTicks: lastsTicks('short', 0.8),
+      automationTickSpeedMult: 1.5,
+    },
+    plan: {
+      columns: 4,
+      rooms: [
+        'research-room', 'library', 'quiet-offices', 'training-room',
+        'quiet-offices', 'lounge', 'research-room', 'quiet-offices',
+      ],
+      roomCost: goalPrice('giant', 'medium'),
+    },
+  },
+  {
+    id: 'sovereign-citadel',
+    name: 'Sovereign Citadel / Orbital Hub',
+    description: 'A state of its own, with a hatch to the sky. Nothing has more places for gear and rooms, and nothing is as wild or as dear.',
+    spriteId: 'office-sovereign-citadel',
+    besideId: 'global-headquarters',
+    cost: goalPrice('colossal', 'veryLong', 0.5),
+    rentPerMinute: 620_000,
+    staffSlots: 32,
+    equipmentSlots: 16,
+    modifiers: {
+      bookLimitMult: 30,
+      slippageMult: 0.5,
+      feeMult: 0.65,
+      clumsyMult: 1.15,
+      traderXpMult: 1.8,
+      analystXpMult: 1.8,
+      burnoutRateMult: 0.95,
+      macroLeadTimeTicks: lastsTicks('short', 0.8),
+      automationTickSpeedMult: 1.9,
+    },
+    plan: {
+      columns: 4,
+      rooms: [
+        'trading-floor', 'lounge', 'quiet-offices', 'library',
+        'research-room', 'training-room', 'research-room', 'quiet-offices',
+        'trading-floor', 'lounge', 'screen-wall', 'quiet-offices',
+        'quiet-offices', 'library', 'trading-floor', 'training-room',
+      ],
+      roomCost: goalPrice('colossal', 'medium'),
+    },
+  },
+]
+
+/** Every office there is, cheapest first. */
+export const OFFICES: readonly OfficeTier[] = [...OFFICE_TIERS, ...OFFICE_CHOICES].sort((a, b) => a.cost - b.cost)

@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import { EQUIPMENT } from '../src/data/equipment'
-import { OFFICE_TIERS } from '../src/data/offices'
+import { OFFICES, OFFICE_TIERS } from '../src/data/offices'
 import { PERKS } from '../src/data/perks'
 import { SITE_UPGRADES } from '../src/data/siteUpgrades'
 import { getKeySalary } from '../src/engine/keyPeople'
@@ -77,7 +77,7 @@ test('every factor in the data can be stacked', () => {
     ...PERKS.flatMap(({ id, modifiers, firmModifiers, factoryModifiers, companyModifiers }) =>
       [modifiers, firmModifiers, factoryModifiers, companyModifiers].map((entry) => ({ id, entry })),
     ),
-    ...OFFICE_TIERS.map(({ id, modifiers }) => ({ id, entry: modifiers })),
+    ...OFFICES.map(({ id, modifiers }) => ({ id, entry: modifiers })),
     ...EQUIPMENT.flatMap(({ id, levels, kinds = [] }) =>
       [...levels, ...kinds.flatMap((kind) => kind.levels)].map(({ modifiers }) => ({ id, entry: modifiers }))),
     ...SITE_UPGRADES.map(({ id, effects }) => ({ id, entry: effects })),

@@ -50,12 +50,16 @@ test('it fills the slots with common levels and leaves the directions to the pla
 })
 
 test('what the player wants first is bought first more often', () => {
+  const teaches = (id?: string) => {
+    const { traderXpMult, analystXpMult } = EQUIPMENT.find((item) => item.id === id)?.levels[0]?.modifiers ?? {}
+    return traderXpMult !== undefined || analystXpMult !== undefined
+  }
   const countLearning = (wishId: string) =>
     Array.from({ length: 60 }, (_, i) => {
       const state = allow(withCash(1e7), wishId)
       const housekeeping = { ...state.office.housekeeping, rngState: 7919 * (i + 1) }
       return shop({ ...state, office: { ...state.office, housekeeping } }, 1).office.shopping?.last?.itemId
-    }).filter((id) => id === 'trading-terminal' || id === 'research-server').length
+    }).filter(teaches).length
   const [wanted, not] = [countLearning('learning'), countLearning('rest')]
   expect(wanted, `${wanted} against ${not} of 60`).toBeGreaterThan(not + 10)
 })

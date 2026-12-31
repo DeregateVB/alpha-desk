@@ -4,11 +4,10 @@ import type { GameState, GearShopping, OfficeState } from '../../types/game'
 import { setAccount } from '../accounts'
 import { record } from '../journal'
 import {
-  countTooMany,
   getFittingGear,
   getGearLevels,
   getNextOfficeTier,
-  getOfficeRefund,
+  getOfficeMoves,
   getOwned,
   getOwnedLevel,
   getPreviousOfficeTier,
@@ -23,37 +22,32 @@ import { fail, OFF, ok, payFromFirm } from './shared'
 
 /** The office and its gear. */
 
-/** Moves up one tier. Staff and equipment move along. */
-export function upgradeOffice(state: GameState): ActionResult {
-  const next = getNextOfficeTier(state)
-  if (!next) return fail('You already have the best office.')
-  const paid = payFromFirm(state, next.cost, `Not enough cash for the ${next.name}.`)
+/**
+ * Moves to another office: one step up or down, or to one at the same price. On the way down and to
+ * the side, part of the old price comes back. Gear without a slot goes to storage. Nobody is sent
+ * away: the player decides who leaves first.
+ */
+export function moveOffice(state: GameState, tierId: string): ActionResult {
+  const move = getOfficeMoves(state).find(({ tier }) => tier.id === tierId)
+  if (!move) return fail('Your firm cannot move there from here.')
+  const { tier, price, tooMany } = move
+  if (tooMany > 0) return fail(`The ${tier.name} has too few seats. ${tooMany} of your team must leave first.`)
+  const paid = payFromFirm(state, price, `Not enough cash for the ${tier.name}.`)
   if (!paid.ok) return paid
-  const moved = { ...paid.state, office: { ...state.office, tierId: next.id } }
-  return ok(record(moved, { kind: 'officeMoved', subjectId: next.id, label: next.name }))
+  const moved = { ...paid.state, office: { ...state.office, tierId: tier.id, installedIds: getFittingGear(state, tier) } }
+  return ok(record(moved, { kind: 'officeMoved', subjectId: tier.id, label: tier.name }))
 }
 
-/**
- * Moves down one tier and returns part of the price. Gear without a slot goes to
- * storage. Nobody is sent away: the player decides who leaves first.
- */
+/** Moves one step up the road. Staff and equipment move along. */
+export function upgradeOffice(state: GameState): ActionResult {
+  const next = getNextOfficeTier(state)
+  return next ? moveOffice(state, next.id) : fail('You already have the best office.')
+}
+
+/** Moves one step back down the road and returns part of the price. */
 export function downgradeOffice(state: GameState): ActionResult {
   const previous = getPreviousOfficeTier(state)
-  if (!previous) return fail('This is already the smallest office.')
-  const tooMany = countTooMany(state, previous)
-  if (tooMany > 0) {
-    return fail(`The ${previous.name} has too few seats. ${tooMany} of your team must leave first.`)
-  }
-  const { firm } = state.accounts
-  const moved = {
-    ...setAccount(state, { ...firm, cash: firm.cash + getOfficeRefund(state) }),
-    office: {
-      ...state.office,
-      tierId: previous.id,
-      installedIds: getFittingGear(state, previous),
-    },
-  }
-  return ok(record(moved, { kind: 'officeMoved', subjectId: previous.id, label: previous.name }))
+  return previous ? moveOffice(state, previous.id) : fail('This is already the smallest office.')
 }
 
 /** The way back for a firm that has nothing left. */

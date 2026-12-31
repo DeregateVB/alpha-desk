@@ -15,6 +15,8 @@ export interface OfficeTier {
   staffSlots: number
   equipmentSlots: number
   modifiers?: Partial<GameModifiers>
+  /** Id of the office on the road whose step it shares. Missing for the road itself. */
+  besideId?: string
   /** Only a large building has rooms that the player can plan. */
   plan?: FloorPlan
 }
@@ -45,6 +47,8 @@ export interface EquipmentItem {
   name: string
   description: string
   spriteId: string
+  /** An entry of `GEAR_THEMES`. */
+  theme: string
   /** Office slots taken while installed, at every level. */
   slots: number
   /** Level 1 first. */

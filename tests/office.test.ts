@@ -6,7 +6,7 @@ import { setAccount } from '../src/engine/accounts'
 import { STAFF_CANDIDATES } from '../src/data/staff'
 import { buyEquipment, downgradeOffice, fireStaff, leaveEquipmentKind, upgradeOffice, type ActionResult } from '../src/engine/actions'
 import { getDeskCapacity } from '../src/engine/desk'
-import { BASE_MODIFIERS } from '../src/engine/modifiers'
+import { BASE_MODIFIERS, OFFSET_KEYS } from '../src/engine/modifiers'
 import { getInstalledLevels, getSlotUsage } from '../src/engine/office'
 import { migrateSave } from '../src/engine/save'
 import { readGoal } from '../src/engine/savings'
@@ -84,7 +84,7 @@ describe('directions of gear', () => {
 
   test('every direction gives something up, and none is better at everything', () => {
     for (const { kinds = [] } of EQUIPMENT) {
-      const tops = kinds.map(({ levels }) => stackModifiers(BASE_MODIFIERS, [levels.at(-1)?.modifiers ?? {}]))
+      const tops = kinds.map(({ levels }) => stackModifiers(BASE_MODIFIERS, [levels.at(-1)?.modifiers ?? {}], OFFSET_KEYS))
       for (const top of tops) {
         for (const other of tops.filter((o) => o !== top)) {
           const isBetter = BONUS_INFO.some(({ key, isLessBetter }) => (isLessBetter ? top[key] < other[key] : top[key] > other[key]))

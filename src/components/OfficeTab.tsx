@@ -1,9 +1,11 @@
 import { useState, type ReactNode } from 'react'
-import { downgradeOffice, upgradeOffice } from '../engine/actions'
+import { GEAR_THEMES } from '../data/equipment'
+import { downgradeOffice, moveOffice, upgradeOffice } from '../engine/actions'
 import {
   getOfficeTabView,
   type BonusRow,
   type EquipmentView,
+  type OfficeChoiceView,
   type OfficeDowngradeView,
   type OfficeTabView,
   type OfficeTierView,
@@ -54,6 +56,7 @@ export function OfficeTab({ snapshot, navigation }: OfficeTabProps) {
         office: () => (
           <div className="flex flex-col gap-6">
             <CurrentOffice view={view} />
+            {view.choices.length > 0 && <Choices choices={view.choices} />}
             <Offices tiers={view.tiers} />
           </div>
         ),
@@ -76,7 +79,48 @@ export function OfficeTab({ snapshot, navigation }: OfficeTabProps) {
   )
 }
 
-/** All of them, folded up, because only the next one can be bought. */
+/** Offices beside the road. Each is better at one thing and worse at another. */
+function Choices({ choices }: { choices: readonly OfficeChoiceView[] }) {
+  return (
+    <Section title="Or something different" help="officeChoices">
+      <ul className="grid gap-4 md:grid-cols-2">
+        {choices.map(({ tier, price, canMove, blockedReason, toStorage, upkeepPerMinute }) => (
+          <li key={tier.id} className="flex flex-col gap-3 rounded border border-line bg-panel p-4 text-sm">
+            <div className="flex items-start gap-3">
+              <Sprite id={tier.spriteId} size={56} />
+              <About name={<h3 className="font-semibold">{tier.name}</h3>}>{tier.description}</About>
+            </div>
+            <dl className="flex flex-wrap gap-x-6 gap-y-3 tabular-nums">
+              <Fact label="Staff seats">{tier.staffSlots}</Fact>
+              <Fact label="Gear slots">{tier.equipmentSlots}</Fact>
+              <Fact label={`Rent ${PER}`}>{formatMinuteRate(tier.rentPerMinute)}</Fact>
+            </dl>
+            <BonusList bonuses={tier.bonuses} />
+            <p className="text-xs text-muted tabular-nums">
+              After the move, running costs are {formatMinuteRate(upkeepPerMinute)} {PER}.
+              {toStorage > 0 && ` ${toStorage} of your gear would go to storage.`}
+            </p>
+            <div className="mt-auto flex flex-wrap items-center gap-3">
+              {canMove && (
+                <ConfirmButton
+                  label={`Move to the ${tier.name} for ${formatMoney(price)}`}
+                  onConfirm={() => gameStore.dispatch((s) => moveOffice(s, tier.id))}
+                  className="rounded border border-line px-3 py-1.5 text-xs tabular-nums hover:bg-raised"
+                >
+                  Move for {formatMoney(price)}
+                </ConfirmButton>
+              )}
+              <SaveFor world="firm" kind="office" args={[tier.id]} label={tier.name} />
+              {blockedReason && <span className="text-xs text-muted tabular-nums">{formatMoney(price)}. {blockedReason}</span>}
+            </div>
+          </li>
+        ))}
+      </ul>
+    </Section>
+  )
+}
+
+/** All of them, folded up, because only a few can be bought now. */
 function Offices({ tiers }: { tiers: readonly OfficeTierView[] }) {
   return (
     <details className="rounded border border-line bg-panel text-sm">
@@ -99,8 +143,10 @@ const GEAR_VIEWS: readonly { id: string; label: string; shows: (item: EquipmentV
 
 function Gear({ view }: { view: OfficeTabView }) {
   const [viewId, setViewId] = useState('all')
+  const [themeId, setThemeId] = useState('all')
   const shows = GEAR_VIEWS.find(({ id }) => id === viewId)?.shows ?? (() => true)
-  const items = view.equipment.filter(shows)
+  const ofTheme = view.equipment.filter(({ theme }) => themeId === 'all' || theme === themeId)
+  const items = ofTheme.filter(shows)
   return (
     <>
       <Explain id="gear">
@@ -110,9 +156,16 @@ function Gear({ view }: { view: OfficeTabView }) {
       <TabStrip
         label="Gear"
         look="part"
-        tabs={GEAR_VIEWS.map(({ id, label, shows: fits }) => ({ id, label: `${label} (${view.equipment.filter(fits).length})` }))}
+        tabs={GEAR_VIEWS.map(({ id, label, shows: fits }) => ({ id, label: `${label} (${ofTheme.filter(fits).length})` }))}
         open={viewId}
         onOpen={setViewId}
+      />
+      <TabStrip
+        label="What it is for"
+        look="part"
+        tabs={[{ id: 'all', name: 'Everything' }, ...GEAR_THEMES].map(({ id, name }) => ({ id, label: name }))}
+        open={themeId}
+        onOpen={setThemeId}
       />
       {items.length === 0 && <p className="mt-4 text-sm text-muted">Nothing here.</p>}
       <ul className="mt-4 grid gap-4 md:grid-cols-2 lg:grid-cols-3 wide:grid-cols-4">
@@ -359,6 +412,7 @@ const TIER_STATUS: Readonly<Record<OfficeTierView['status'], string>> = {
   past: 'Smaller',
   current: 'You are here',
   next: 'Next',
+  choice: 'Possible now',
   later: '',
 }
 

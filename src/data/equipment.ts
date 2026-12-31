@@ -1,9 +1,23 @@
+import { EXECUTION_GEAR } from './gear/execution'
+import { OFFBEAT_GEAR } from './gear/offbeat'
+import { PEOPLE_GEAR } from './gear/people'
+import { RESEARCH_GEAR } from './gear/research'
+import { RISK_GEAR } from './gear/risk'
 import { levelPrice } from './money'
 import { lastsTicks } from './pace'
 import type { EquipmentItem } from '../types/game'
 
+/** What gear is for, to find it in a long list. It changes nothing in the game. */
+export const GEAR_THEMES: readonly { id: string; name: string }[] = [
+  { id: 'trading', name: 'Trading' },
+  { id: 'research', name: 'Research' },
+  { id: 'people', name: 'People' },
+  { id: 'risk', name: 'Risk' },
+  { id: 'world', name: 'Offbeat' },
+]
+
 /**
- * Append to add content. Never rename or remove an id that has shipped. Each
+ * Append to add content: the first items are here, and all others in `gear/`, one file per theme. Never rename or remove an id that has shipped. Each
  * level states its full effect and upkeep, not the change from the level before.
  *
  * After the common levels an item goes one of several ways (`kinds`). Each gives up something for
@@ -16,6 +30,7 @@ export const EQUIPMENT: readonly EquipmentItem[] = [
     name: 'Espresso Machine',
     description: 'Staff burn out more slowly.',
     spriteId: 'equipment-espresso-machine',
+    theme: 'people',
     slots: 1,
     levels: [
       { cost: levelPrice(0, 'first', 'short', 3), upkeepPerMinute: 2, modifiers: { burnoutRateMult: 0.92 } },
@@ -50,6 +65,7 @@ export const EQUIPMENT: readonly EquipmentItem[] = [
     name: 'Dual Monitors',
     description: 'Cleaner order entry, less slippage.',
     spriteId: 'equipment-dual-monitors',
+    theme: 'trading',
     slots: 1,
     levels: [
       { cost: levelPrice(0, 'first', 'medium', 0.5), upkeepPerMinute: 1, modifiers: { slippageMult: 0.85 } },
@@ -84,6 +100,7 @@ export const EQUIPMENT: readonly EquipmentItem[] = [
     name: 'Ergonomic Desks',
     description: 'Healthy backs. Much slower burnout.',
     spriteId: 'equipment-ergonomic-desks',
+    theme: 'people',
     slots: 1,
     levels: [
       { cost: levelPrice(0, 'first', 'medium'), upkeepPerMinute: 2, modifiers: { burnoutRateMult: 0.86 } },
@@ -118,6 +135,7 @@ export const EQUIPMENT: readonly EquipmentItem[] = [
     name: 'Trading Terminals',
     description: 'Pro order routing. Traders pay less and learn faster.',
     spriteId: 'equipment-trading-terminal',
+    theme: 'trading',
     slots: 1,
     levels: [
       {
@@ -164,6 +182,7 @@ export const EQUIPMENT: readonly EquipmentItem[] = [
     name: 'Research Servers',
     description: 'Analysts learn faster, and automation runs faster.',
     spriteId: 'equipment-research-server',
+    theme: 'research',
     slots: 2,
     levels: [
       {
@@ -210,6 +229,7 @@ export const EQUIPMENT: readonly EquipmentItem[] = [
     name: 'Risk Suite',
     description: 'Better broker terms, calmer staff and earlier macro warnings.',
     spriteId: 'equipment-risk-suite',
+    theme: 'risk',
     slots: 2,
     levels: [
       {
@@ -251,6 +271,11 @@ export const EQUIPMENT: readonly EquipmentItem[] = [
       },
     ],
   },
+  ...EXECUTION_GEAR,
+  ...RESEARCH_GEAR,
+  ...PEOPLE_GEAR,
+  ...RISK_GEAR,
+  ...OFFBEAT_GEAR,
 ]
 
 export const EQUIPMENT_BY_ID: ReadonlyMap<string, EquipmentItem> = new Map(

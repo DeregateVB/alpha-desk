@@ -1,7 +1,7 @@
 import { AUTOMATION_LOG_LENGTH, MAX_AUTOMATION_RULES } from '../../data/config'
 import { EQUIPMENT_BY_ID } from '../../data/equipment'
 import { GEAR_BUDGETS, GEAR_WISHES } from '../../data/gearShopping'
-import { OFFICE_TIERS } from '../../data/offices'
+import { OFFICES, OFFICE_TIERS } from '../../data/offices'
 import type {
   Accounts,
   AutomationLogEntry,
@@ -28,7 +28,7 @@ export function hydrateOffice(raw: unknown, defaults: OfficeState): OfficeState 
   const saved = toRecord(raw)
   const housekeeping = toRecord(saved.housekeeping)
   const usual = defaults.housekeeping
-  const tier = OFFICE_TIERS.find((t) => t.id === saved.tierId) ?? OFFICE_TIERS[0]
+  const tier = OFFICES.find((t) => t.id === saved.tierId) ?? OFFICE_TIERS[0]
 
   const owned = new Map<string, OwnedEquipment>()
   for (const entry of Array.isArray(saved.owned) ? saved.owned : []) {

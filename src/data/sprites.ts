@@ -1,4 +1,5 @@
 import type { SpriteDefinition } from '../types/sprites'
+import { OFFICE_AND_GEAR_SPRITES } from './gearSprites'
 import { SECTORS } from './sectors'
 import { LISTED_STOCKS } from './stocks'
 
@@ -377,6 +378,7 @@ export const SPRITES: readonly SpriteDefinition[] = [
     },
     pixelated: true,
   },
+  ...OFFICE_AND_GEAR_SPRITES,
 ]
 
 export const SPRITES_BY_ID: ReadonlyMap<string, SpriteDefinition> = new Map(
