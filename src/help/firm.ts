@@ -34,7 +34,7 @@ import {
   HUNTER_DAYS,
   RIVAL_LARGEST_OFFICE,
   TEAM_COURSE_SHARE,
-  TEAM_SPEND_SHARE,
+  TEAM_SPEND_CHOICES, TEAM_SPEND_SHARE,
   TEAM_TAKE_TRUST,
 } from '../data/config'
 import { CLIENT_TYPES } from '../data/clients'
@@ -42,7 +42,7 @@ import { CLIENT_NATURES, CLIENT_PROMISES } from '../data/regulars'
 import { getCircleRoom } from '../engine/regulars'
 import { EQUIPMENT } from '../data/equipment'
 import { FIRM_MILESTONES, FIRM_STAGES } from '../data/firmStages'
-import { OFFICE_TIERS } from '../data/offices'
+import { OFFICES, OFFICE_TIERS } from '../data/offices'
 import { getReputation } from '../engine/firmPath'
 import { OTHERS_BOOK_BY_LEVEL } from '../data/skillCurves'
 import { onlyOn } from '../engine/switches'
@@ -168,13 +168,28 @@ export const FIRM = {
     list: {
       title: 'All offices',
       entries: () =>
-        OFFICE_TIERS.map(({ name, staffSlots, equipmentSlots, rentPerMinute }) => ({
+        OFFICES.map(({ name, staffSlots, equipmentSlots, rentPerMinute }) => ({
           name,
           text: `${staffSlots} seats, ${equipmentSlots} slots for gear, ${formatWholeMoney(rentPerMinute)} rent ${PER_LONG}`,
         })),
     },
     tab: 'office',
-    related: ['gear', 'runningCosts', 'cleanliness'],
+    related: ['officeChoices', 'gear', 'runningCosts', 'cleanliness'],
+  },
+  officeChoices: {
+    title: 'Offices beside the road',
+    needs: 'feature:officeChoices',
+    short: 'Next to most offices there is another one at the same price that is better at one thing and worse at another.',
+    more: [
+      'You always choose between the next office, a different one of your own step, and the way back down.',
+      'One of them is a bridge: it stands between two steps that are far apart, so that there is something to save for on the way.',
+    ],
+    sums: [
+      `If you change to an office of the same step, ${percent(OFFICE_REFUND_SHARE)} of the price of the old one is taken off.`,
+      'Gear that finds no slot goes to storage. If the new office has fewer seats than your team needs, you cannot move.',
+    ],
+    tab: 'office',
+    related: ['office', 'gear', 'rooms'],
   },
   gear: {
     title: 'Gear',
@@ -274,7 +289,25 @@ export const FIRM = {
     ],
     tab: 'staff',
     page: 'teams',
-    related: ['wishes', 'deskLeader', 'veteranChiefs', 'teamRanking'],
+    related: ['teamHiring', 'wishes', 'deskLeader', 'veteranChiefs', 'teamRanking'],
+  },
+  teamHiring: {
+    title: 'Hiring for an extra team',
+    needs: 'feature:teamHiring',
+    short: 'The chief hires alone. You can set limits, take over the hiring, or add somebody yourself.',
+    more: [
+      'On the page Hire you can send a trader or analyst straight into a team. They need no seat in your main office.',
+      'The chief decides about them from then on, unless only you hire. Then the chief leads and teaches, and nobody loses the seat.',
+      'A chief can go back to your main team, or change places with the chief of another team. Trust has to grow again there.',
+    ],
+    sums: [
+      `One person may cost ${TEAM_SPEND_CHOICES.map((share) => percent(share)).join(', ')} of the money of the team. ${percent(TEAM_SPEND_SHARE)} is usual.`,
+      'If you hire, the team pays with its own cash first, and your firm adds what is missing.',
+      'If you allow fewer people than work there, nobody has to go. The chief only fills no more seats.',
+    ],
+    tab: 'staff',
+    page: 'teams',
+    related: ['teams', 'recruits', 'veteranChiefs'],
   },
   teamRanking: {
     title: 'Ranking of the teams',

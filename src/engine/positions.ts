@@ -62,6 +62,7 @@ export const releasePositions = (state: GameState, traderId: string): GameState 
   desk: {
     ...state.desk,
     looks: Object.fromEntries(Object.entries(state.desk.looks).filter(([id]) => id !== traderId)),
+    ...(state.desk.sideLooks && { sideLooks: Object.fromEntries(Object.entries(state.desk.sideLooks).filter(([id]) => id !== traderId)) }),
     positions: state.desk.positions.filter((position) => position.traderId !== traderId),
     sold: Object.fromEntries(Object.entries(state.desk.sold).filter(([id]) => id !== traderId)),
     turnedDown: Object.fromEntries(Object.entries(state.desk.turnedDown).filter(([id]) => id !== traderId)),

@@ -1,6 +1,6 @@
 import { LIFE_GOALS_BY_ID } from '../../data/lifeGoals'
 import type { LifeGoalId, MemoriesState, StockMemory, TradeMemory } from '../../types/game'
-import { DESK_LOG_LENGTH, LOOK_DAYS, MEMORIES_KEPT, TICKS_PER_DAY } from '../../data/config'
+import { DESK_LOG_LENGTH, LOOK_DAYS, MEMORIES_KEPT, MOST_THOUGHTS, TICKS_PER_DAY } from '../../data/config'
 import { CONTRIBUTIONS } from '../../data/contributions'
 import { MISTAKES } from '../../data/mistakes'
 import { PERKS_BY_ID } from '../../data/perks'
@@ -357,15 +357,23 @@ export function hydrateDesk(
       },
     ]
   })
-  const looks: Record<string, DeskLook> = {}
-  for (const { id } of staff) {
-    const { subject, untilTick } = toRecord(toRecord(saved.looks)[id])
-    if (typeof untilTick !== 'number') continue
+  const readLook = (raw: unknown): DeskLook | null => {
+    const { subject, untilTick } = toRecord(raw)
+    if (typeof untilTick !== 'number') return null
     const { assetId, action } = toRecord(subject)
     const isKnown = typeof assetId === 'string' && byId.has(assetId) && (action === 'buy' || action === 'sell')
     // Nobody studies anything for longer than that, whatever the save says.
     const latest = tick + 2 * LOOK_DAYS * TICKS_PER_DAY
-    looks[id] = { subject: isKnown ? { assetId, action } : null, untilTick: Math.min(latest, toNumber(untilTick, tick, 0)) }
+    return { subject: isKnown ? { assetId, action } : null, untilTick: Math.min(latest, toNumber(untilTick, tick, 0)) }
+  }
+  const looks: Record<string, DeskLook> = {}
+  const sideLooks: Record<string, DeskLook[]> = {}
+  for (const { id } of staff) {
+    const look = readLook(toRecord(saved.looks)[id])
+    if (look) looks[id] = look
+    const side = toRecord(saved.sideLooks)[id]
+    const others = (Array.isArray(side) ? side : []).flatMap((raw) => readLook(raw) ?? []).slice(0, MOST_THOUGHTS - 1)
+    if (others.length > 0) sideLooks[id] = others
   }
   const runs: Record<string, TradeRun> = {}
   for (const { id } of staff) {
@@ -389,7 +397,7 @@ export function hydrateDesk(
     const since = toRecord(saved.quiet)[id]
     if (typeof since === 'number') quiet[id] = toPastTick(since)
   }
-  return { looks, runs, positions, sold: readWords(saved.sold), turnedDown: readWords(saved.turnedDown), quiet, trades: trades.slice(0, DESK_LOG_LENGTH) }
+  return { looks, ...(Object.keys(sideLooks).length > 0 && { sideLooks }), runs, positions, sold: readWords(saved.sold), turnedDown: readWords(saved.turnedDown), quiet, trades: trades.slice(0, DESK_LOG_LENGTH) }
 }
 
 /** Stops of unknown accounts or assets are dropped. */

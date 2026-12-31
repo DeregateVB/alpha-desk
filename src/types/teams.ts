@@ -20,7 +20,7 @@ export interface TeamPlace {
 }
 
 /** What happened in a team. The words are in `src/data/teams.ts`. */
-export type TeamEventKind = 'opened' | 'chief' | 'joined' | 'replaced' | 'course' | 'offer' | 'stayed' | 'left' | 'star' | 'toMain' | 'awayToLead' | 'steppedBack' | 'fromMain'
+export type TeamEventKind = 'opened' | 'chief' | 'joined' | 'replaced' | 'course' | 'offer' | 'stayed' | 'left' | 'star' | 'toMain' | 'awayToLead' | 'steppedBack' | 'fromMain' | 'hired' | 'chiefGone'
 
 export interface TeamEvent {
   tick: number
@@ -41,6 +41,16 @@ export interface TeamOffer {
   pull: number
 }
 
+/** What the player lets the chief do about people. What is missing follows the usual rules. */
+export interface TeamHiring {
+  /** Only the player fills and changes seats. The chief still leads and teaches. */
+  isByPlayer?: true
+  /** The most that one person may cost, as a share of the money of the team. */
+  spendShare?: number
+  /** People in the team, the chief included. Never more than there are seats. */
+  mostPeople?: number
+}
+
 export interface Team {
   id: number
   /** The money of the team. Everybody in the team works for this account, the chief included. */
@@ -52,6 +62,8 @@ export interface Team {
   mind: Mind
   /** Part of all the money of the firm that the team may have. 0 to 1. */
   share: number
+  /** Missing: the chief decides alone. */
+  hiring?: TeamHiring
   /** What the firm gave, less what came back. */
   given: number
   /** The most it ever earned. The chief gets a part of what is above it. */

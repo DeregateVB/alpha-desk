@@ -1,6 +1,6 @@
-import { RANK_ROUNDS, TEAM_LOG_LENGTH, TEAM_MOST_SHARE, TEAM_USUAL_SHARE } from '../../data/config'
+import { RANK_ROUNDS, TEAM_SPEND_CHOICES, TEAM_LOG_LENGTH, TEAM_MOST_SHARE, TEAM_USUAL_SHARE } from '../../data/config'
 import { TEAM_EVENTS, TEAM_PLACES_BY_ID } from '../../data/teams'
-import type { Accounts, GameState, RankingState, Team, TeamEvent, TeamEventKind, TeamOffer, TeamRound, TeamScore, TeamsState } from '../../types/game'
+import type { Accounts, GameState, RankingState, Team, TeamEvent, TeamEventKind, TeamHiring, TeamOffer, TeamRound, TeamScore, TeamsState } from '../../types/game'
 import { FIRM_ID, getTeamAccountId, isTeamAccount } from '../accounts'
 import { getAccountWorth } from '../worth'
 import { hydrateMind } from './people'
@@ -22,6 +22,17 @@ function hydrateEvent(raw: unknown): TeamEvent[] {
   })]
 }
 
+/** Undefined if there is nothing in it that this version knows. */
+function hydrateHiring(raw: unknown, seats: number): TeamHiring | undefined {
+  const { isByPlayer, spendShare, mostPeople } = toRecord(raw)
+  const hiring: TeamHiring = {
+    ...(isByPlayer === true && { isByPlayer }),
+    ...(typeof spendShare === 'number' && TEAM_SPEND_CHOICES.includes(spendShare) && { spendShare }),
+    ...(typeof mostPeople === 'number' && Number.isInteger(mostPeople) && mostPeople >= 1 && mostPeople < seats && { mostPeople }),
+  }
+  return Object.keys(hiring).length > 0 ? hiring : undefined
+}
+
 /** A team whose place or money is gone is dropped, and `returnFromTeams` brings back what it had. */
 export function hydrateTeams(raw: unknown, tick: number, fresh: TeamsState, accounts: Accounts): TeamsState {
   const saved = toRecord(raw)
@@ -31,6 +42,7 @@ export function hydrateTeams(raw: unknown, tick: number, fresh: TeamsState, acco
     const accountId = getTeamAccountId(id)
     const { placeId } = entry
     if (id < 1 || typeof placeId !== 'string' || !TEAM_PLACES_BY_ID.has(placeId) || !Object.hasOwn(accounts, accountId)) continue
+    const hiring = hydrateHiring(entry.hiring, TEAM_PLACES_BY_ID.get(placeId)?.seats ?? 0)
     list.set(id, {
       id,
       accountId,
@@ -39,6 +51,7 @@ export function hydrateTeams(raw: unknown, tick: number, fresh: TeamsState, acco
       chiefId: typeof entry.chiefId === 'string' ? entry.chiefId : null,
       mind: hydrateMind(toRecord(entry.mind)),
       share: Math.min(TEAM_MOST_SHARE, toNumber(entry.share, TEAM_USUAL_SHARE, 0)),
+      ...(hiring && { hiring }),
       given: toNumber(entry.given, 0),
       bestProfit: toNumber(entry.bestProfit, 0, 0),
       paidToChief: toNumber(entry.paidToChief, 0, 0),

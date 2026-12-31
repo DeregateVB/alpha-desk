@@ -84,7 +84,12 @@ Something to decide from the first minutes on: money and tiredness now, for a sk
 - Recruits have their own random numbers in `state.recruits.rngState`, so changing them never changes the market.
 - Names, skills, prices and the length of a stay are in `src/data/recruits.ts`. Change them at any time.
 - **Asking somebody to wait** (`holdRecruit`, rules in `getRecruitHold`): an HR manager at work gets a recruit to stay `RECRUIT_HOLD_DAYS` longer, by skill. Once for each, and `RECRUIT_HOLDS` at a time. The price is the place in the pool, which nobody new can take meanwhile, so asking everybody makes the search worse. Only for the recruits of the pool: applicants wait anyway, and people from next door are in the hands of `rivals.ts`. It is saved as `isHeld`. To remove it, delete the action, `getRecruitHold`, `isHeld`, `hold` in the view, the button, the feature and the topic. Not built yet: HR who asks somebody by themselves, a recruit who says no, and applicants or people from next door.
-- Not built yet: a talent for another role (another field next to `limit`), and big moments such as a crash that show more of somebody (a call of `watch`).
+- **The pool grows with the firm** (feature `hiringPool`, `hiringPool.ts`). Reputation / (reputation + `RECRUIT_SUPPLY.half`) says how far. It brings up to `places` more recruits at a time, who can do `skill` points more when they come. The limit does not rise, so a great talent stays rare, and a firm without a name sees exactly what it saw before.
+- Every `OPEN_DAY_DAYS` a known firm has guests who leave when the next ones come. That follows from the tick, so nothing is saved.
+- `refreshRecruits` pays an ad: everybody goes who is neither pinned (`pinRecruit`) nor held, and the places are filled at once. The break between two ads (`nextRefreshTick`) and the price keep it from being the way to roll for stars. Pins do not stop anybody from taking another job. That is what holding is for.
+- `scoutRecruits` lets the HR manager look for one job first. It is a chance by skill and never a filter, and costs time (`SCOUT_SLOWER`).
+- To remove it, delete `hiringPool.ts`, `views/hiringBoard.ts`, `HiringBoard.tsx`, the three actions, the constants and the feature, and let `recruits.ts` ask `getSearch` again.
+- Not built yet: open days for one job, an ad for one job, and people who come because of the name of somebody who works here. A talent for another role (another field next to `limit`), and big moments such as a crash that show more of somebody (a call of `watch`).
 
 ## Trial
 

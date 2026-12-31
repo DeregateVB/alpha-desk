@@ -1,11 +1,10 @@
 import { TICKS_PER_DAY } from '../data/config'
 import { FIRM_MILESTONES, FIRM_STAGES } from '../data/firmStages'
 import { FRIEND_TRUST } from '../data/regulars'
-import { OFFICE_TIERS } from '../data/offices'
 import type { FirmGoal, FirmPathState, FirmStage, GameState, GoalId } from '../types/game'
 import { getFundWorth } from './fund'
 import { record } from './journal'
-import { countSeatedStaff, getOfficeTier } from './office'
+import { countSeatedStaff, getOfficeStep } from './office'
 import { getRescueDebt } from './rescue'
 import { getFirmWorth } from './worth'
 
@@ -39,7 +38,7 @@ export const GOALS: Readonly<Record<GoalId, GoalDefinition>> = {
   office: {
     label: 'Office',
     kind: 'count',
-    read: (state) => OFFICE_TIERS.indexOf(getOfficeTier(state)) + 1,
+    read: (state) => getOfficeStep(state) + 1,
   },
   reputation: { label: 'Reputation', kind: 'count', read: getReputation },
   clientsServed: { label: 'Happy clients', kind: 'count', read: ({ clients }) => clients.served },

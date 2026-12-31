@@ -104,6 +104,8 @@ export interface Recruit {
   leavesTick: number
   /** The HR manager asked them to wait. Nobody lets themselves be asked twice. */
   isHeld?: true
+  /** The player wants to keep them on the list when an ad brings new people. They still leave on time. */
+  isPinned?: true
 }
 
 export interface RecruitsState {
@@ -113,6 +115,10 @@ export interface RecruitsState {
   nextNumber: number
   nextArrivalTick: number
   pool: Recruit[]
+  /** The next ad can run from then on. */
+  nextRefreshTick?: number
+  /** The job that the HR manager looks for first. */
+  scoutFor?: StaffRole
 }
 
 /** Somebody who works here for a while before the player decides. */

@@ -1,4 +1,5 @@
 import { TICKS_PER_DAY } from '../src/data/config'
+import { RECRUIT_PINS } from '../src/data/recruits'
 import { ROLES } from '../src/data/roles'
 import { getClientAccountId, isClientAccount, isTeamAccount } from '../src/engine/accounts'
 import { getMarket } from '../src/engine/listings'
@@ -144,6 +145,7 @@ export const GAME_RULES: readonly GameRule[] = [
         ...say('a client whose trader is not there', jobs.filter(({ staffId, accountId }) => members.get(staffId)?.accountId !== accountId).map(({ staffId }) => staffId)),
         ...say('works for an account that is gone', state.staff.filter(({ accountId }) => !state.accounts[accountId]).map(({ id, accountId }) => `${id} ${accountId}`)),
         ...say('with a client without a job there', state.staff.filter(({ id, accountId }) => isClientAccount(accountId) && !loaned.has(id)).map(({ id }) => id)),
+        ...say('more pinned people than allowed', state.recruits.pool.filter(({ isPinned }) => isPinned).length > RECRUIT_PINS.best ? ['recruits'] : []),
         ...say('more people than seats in a team', state.teams.list.filter((team) => getTeamPeople(state, team).length > getSeats(team)).map(({ accountId }) => accountId)),
         ...say('two chiefs in one team', state.teams.list.filter((team) => getTeamPeople(state, team).filter(({ role }) => role === 'deskLeader').length > 1).map(({ accountId }) => accountId)),
       ]
@@ -208,7 +210,7 @@ export const GAME_RULES: readonly GameRule[] = [
         ...gone('focus', Object.keys(state.focus.plans)),
         ...gone('attention', Object.keys(state.attention.people)),
         ...gone('proof', Object.keys(state.proof)),
-        ...gone('thoughts', Object.keys(state.desk.looks)),
+        ...gone('thoughts', [...Object.keys(state.desk.looks), ...Object.keys(state.desk.sideLooks ?? {})]),
         ...gone('runs', Object.keys(state.desk.runs)),
         ...gone('sold stocks', Object.keys(state.desk.sold)),
         ...gone('inquiries', Object.keys(state.inquiries.work)),

@@ -16,7 +16,7 @@ import { COURSES } from '../src/data/courses'
 import { CLIENT_TYPES } from '../src/data/clients'
 import { FIRM_MILESTONES, FIRM_STAGES } from '../src/data/firmStages'
 import { MINES } from '../src/data/mines'
-import { OFFICE_TIERS } from '../src/data/offices'
+import { OFFICES } from '../src/data/offices'
 import { PERKS } from '../src/data/perks'
 import { REGIMES } from '../src/data/regimes'
 import { ROLES } from '../src/data/roles'
@@ -128,7 +128,7 @@ const REGISTRIES: Record<string, readonly string[]> = {
   'staff candidates': getIds(STAFF_CANDIDATES),
   perks: getIds(PERKS),
   'skill branches': [...Object.values(SKILL_TREES).flatMap(({ branches }) => getIds(branches)), ...getIds(SKILL_LINES)],
-  'office tiers': getIds(OFFICE_TIERS),
+  'office tiers': getIds(OFFICES),
   'places for teams': getIds(TEAM_PLACES),
   'wishes for chiefs': getIds(TEAM_WISHES),
   equipment: getIds(EQUIPMENT),

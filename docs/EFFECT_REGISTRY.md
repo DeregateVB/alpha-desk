@@ -34,8 +34,8 @@ How bonuses stack is in [engine](engine.md), "Modifier pipeline", and what a per
 |---|---|---|
 | `slippageMult` | `trading.ts` | None |
 | `feeMult` | `trading.ts`, `dividends.ts` (cost of funds) | None |
-| `clumsyMult` | `getSlip` in `desk/trader.ts` | None |
-| `dividendYieldMult` | `dividends.ts` | None |
+| `clumsyMult` | `getSlip` in `desk/trader.ts`. Set by machines, gear such as the Iceberg Slicer, and the Sovereign Citadel | None |
+| `dividendYieldMult` | `dividends.ts`. Kept small on gear (at most 1.03) until there are dividend traders | None |
 | `bookLimitMult` | `backing.ts`, `desk/trader.ts` | None |
 | `traderXpMult` | `staff.ts`, by `xpModifier` of the role | None |
 | `analystXpMult` | `staff.ts`, by `xpModifier` of the role | None |
@@ -132,7 +132,6 @@ Does nothing although a perk has it:
 
 Wired, but nothing in the content uses it:
 
-- `clumsyMult`: only the machines of the systems engineer change it. No perk, gear or office does.
 - `sees` for `people` and `income`: no perk has them.
 - `dormant` in `BONUS_INFO` (`views/bonuses.ts`): the screens can mark a bonus as "(later)", but no entry sets it.
 
@@ -141,9 +140,19 @@ Where each would be wired, for a later batch (checked on 2026-12-30, nothing cha
 | Gap | Where it stops | Smallest way to close it |
 |---|---|---|
 | `sees` for analysts | `getOpinion` in `opinions.ts` is the only reader, and it only gets traders. The bonuses of a perk (`getPartBonuses` in `views/bonuses.ts`) list it for analysts too, so the player is promised something that does nothing. The stats page shows it only for traders. | Data: take `analyst` out of `roles` of the two traits, or split them. Wiring: a clue skill per signal in `getInsightReader` (`desk/trader.ts`), which today passes on one number for the whole asset. The second changes the balance of every desk with an analyst. |
-| `clumsyMult` | Read in `getSlip`, set only by `getMachineModifiers` in `engineering.ts`. | Data only: an item, gear kind or office with `clumsyMult`. It stacks by itself, and `BONUS_INFO` already has its label. |
 | `sees` for `people`, `income` | The signals exist and are read. | Data only: a trait or item for traders. |
 | `dormant`, "(later)" | `BONUS_INFO` has no entry with it, and `StaffTab`, `OfficeTab` and `BonusList` each draw the mark themselves. | Set it on an entry whose system is not there yet, or delete the field and its three readers. It counts per key and not per job, so it cannot mark `sees` for analysts only. |
+
+Proposed in Batch C and not built. The gear and offices have real effects of other keys instead, so nothing in the shop is a dead number:
+
+| Proposed key | Asked for by | What it does now | What it would need |
+|---|---|---|---|
+| `eventLeadMult` | Patent Troll Radar | More `macroLeadTimeTicks` | A key in `GameModifiers`, and a reader where analysts hear news early (`tips`) |
+| `scoutMult` for the firm | Research Den | Analyst XP only | Today only a person has a key for it. `scouting` would have to read a firm key as well |
+| Effects that wait for a moment, on gear | Stress-Test Dome (shocks), Kill-Switch Console (drawdowns), Tail-Risk Rig (crashes), Contrarian Feed (hype), Auction Clock (late tape), Patent Ledger (research stocks) | The same effect all the time, and smaller | `parts` with a `when` exist for perks (`situations.ts`). Gear would need the same step before `getModifiers` |
+| `reserveFloor` | Prime Direct | High upkeep | The reserve is a setting of the player (`reserve.ts`). Gear would have to raise its smallest value |
+| `dirtMult` | Clubhouse Bar | High upkeep | A reader in the cleanliness of `housekeeping.ts` |
+| Volatility of a building | Sovereign Citadel | `clumsyMult` above 1 | Nothing in the engine means it. It would first have to be said what it is |
 
 Limited on purpose:
 

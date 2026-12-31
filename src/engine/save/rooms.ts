@@ -1,4 +1,4 @@
-import { OFFICE_TIERS } from '../../data/offices'
+import { OFFICES } from '../../data/offices'
 import { ROOMS_BY_ID } from '../../data/rooms'
 import type { DeskPlace, RoomEffect, RoomsState, StaffMember } from '../../types/game'
 import { complete, isRecord, toNumber, toRecord } from './raw'
@@ -7,7 +7,7 @@ import { complete, isRecord, toNumber, toRecord } from './raw'
 export function hydrateRooms(raw: unknown, tick: number, defaults: RoomsState, staff: readonly StaffMember[]): RoomsState {
   const saved = toRecord(raw)
   const plans: RoomsState['plans'] = {}
-  for (const { id, plan } of OFFICE_TIERS) {
+  for (const { id, plan } of OFFICES) {
     const rooms = toRecord(saved.plans)[id]
     if (!plan || !Array.isArray(rooms)) continue
     plans[id] = plan.rooms.map((usual, place) => (ROOMS_BY_ID.has(String(rooms[place])) ? String(rooms[place]) : usual))

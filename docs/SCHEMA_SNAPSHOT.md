@@ -67,13 +67,13 @@ interface PersonalItem extends Perk { kind: 'item'; rarity: Rarity; isUnique?: b
 
 ## Offices
 
-`src/types/office.ts` and `src/types/rooms.ts`. Registries: `OFFICE_TIERS` in `src/data/offices.ts`, `EQUIPMENT` in `src/data/equipment.ts`, `ROOMS` in `src/data/rooms.ts`.
+`src/types/office.ts` and `src/types/rooms.ts`. Registries: `OFFICES` in `src/data/offices.ts` (all 12: the road `OFFICE_TIERS` and `OFFICE_CHOICES` beside it), `EQUIPMENT` in `src/data/equipment.ts` (28 items, most of them in `src/data/gear/`), `ROOMS` in `src/data/rooms.ts`.
 
 ```ts
-interface OfficeTier { id: string; name: string; description: string; spriteId: string; cost: number; rentPerMinute: number; staffSlots: number; equipmentSlots: number; modifiers?: Partial<GameModifiers>; plan?: FloorPlan }
+interface OfficeTier { id: string; name: string; description: string; spriteId: string; cost: number; rentPerMinute: number; staffSlots: number; equipmentSlots: number; modifiers?: Partial<GameModifiers>; plan?: FloorPlan; besideId?: string }
 interface EquipmentLevel { cost: number; upkeepPerMinute: number; modifiers: Partial<GameModifiers> }
 interface EquipmentKind { id: string; name: string; description: string; levels: readonly [EquipmentLevel, ...EquipmentLevel[]] }
-interface EquipmentItem { id: string; name: string; description: string; spriteId: string; slots: number; levels: readonly [EquipmentLevel, ...EquipmentLevel[]]; kinds?: readonly EquipmentKind[] }
+interface EquipmentItem { id: string; name: string; description: string; spriteId: string; theme: string; slots: number; levels: readonly [EquipmentLevel, ...EquipmentLevel[]]; kinds?: readonly EquipmentKind[] }
 interface OwnedEquipment { itemId: string; level: number; kindId?: string }
 interface OfficeState { tierId: string; owned: OwnedEquipment[]; installedIds: string[]; housekeeping: HousekeepingState; seats: SeatPair[]; shopping?: GearShopping }
 interface GearShopping { share: number; wishId: string; last?: { itemId: string; level: number; tick: number } }
@@ -112,4 +112,5 @@ A save is `GameState` (`src/types/state.ts`) as plain JSON. Its slices: `saveVer
 | 8 | Skill points wait for the player, unused usual plans are dropped |
 | 9 | Clients bring what the firm can handle, so old offers are dropped |
 
-- Added without a new version, because a save without them only starts empty: `desk.turnedDown`, `desk.quiet` and `bar` on a position (`save/desk.ts`), `isHeld` on a recruit (`save/staff.ts`).
+- Added without a new version, because a save without them only starts empty: `desk.turnedDown`, `desk.quiet` and `bar` on a position (`save/desk.ts`), `isHeld` and `isPinned` on a recruit, `recruits.nextRefreshTick` and `recruits.scoutFor` (`save/staff.ts`), `hiring` on an extra team (`save/teams.ts`), and `desk.sideLooks`, which only exists with `THOUGHTS_AT_ONCE` above 1.
+- An older version of the game that reads a newer save puts a firm from an office it does not know into the first one, and drops gear that it does not know.

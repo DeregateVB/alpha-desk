@@ -1,6 +1,6 @@
 import { EQUIPMENT_RESALE_SHARE, OFFICE_REFUND_SHARE } from '../data/config'
 import { EQUIPMENT_BY_ID } from '../data/equipment'
-import { OFFICE_TIERS } from '../data/offices'
+import { OFFICES, OFFICE_TIERS } from '../data/offices'
 import type {
   AccountId,
   EquipmentItem,
@@ -15,23 +15,57 @@ import { isFeatureOn, isOn } from './switches'
 
 /** Facts about the office and its gear, shared by stages, actions, modifiers and UI. */
 
-export function getOfficeTier(state: GameState): OfficeTier {
-  return OFFICE_TIERS.find((tier) => tier.id === state.office.tierId) ?? OFFICE_TIERS[0]
+export function getOfficeTier(state: Pick<GameState, 'office'>): OfficeTier {
+  return OFFICES.find((tier) => tier.id === state.office.tierId) ?? OFFICE_TIERS[0]
 }
 
-/** Null in the best office. */
+/** How far up the road an office is, from 0. One beside the road has the step of its neighbour. */
+export const getStepOf = ({ id, besideId = id }: OfficeTier): number =>
+  Math.max(0, OFFICE_TIERS.findIndex((tier) => tier.id === besideId))
+
+export const getOfficeStep = (state: Pick<GameState, 'office'>): number => getStepOf(getOfficeTier(state))
+
+/** The next step of the road. Null on the last one. */
 export function getNextOfficeTier(state: GameState): OfficeTier | null {
-  return OFFICE_TIERS[OFFICE_TIERS.indexOf(getOfficeTier(state)) + 1] ?? null
+  return OFFICE_TIERS[getOfficeStep(state) + 1] ?? null
 }
 
-/** Null in the first office. */
+/** The way back down the road. A bridge leads back to the office it stands beside. Null in the first office. */
 export function getPreviousOfficeTier(state: GameState): OfficeTier | null {
-  return OFFICE_TIERS[OFFICE_TIERS.indexOf(getOfficeTier(state)) - 1] ?? null
+  const current = getOfficeTier(state)
+  const step = getStepOf(current)
+  const beside = OFFICE_TIERS[step]
+  return (beside && beside.cost < current.cost ? beside : OFFICE_TIERS[step - 1]) ?? null
 }
 
-/** Cash that comes back for the current office when moving to a smaller one. */
+/** Cash that comes back for the current office when moving to a smaller one, or to another at the same price. */
 export const getOfficeRefund = (state: GameState): number =>
   getOfficeTier(state).cost * OFFICE_REFUND_SHARE
+
+export interface OfficeMove {
+  tier: OfficeTier
+  kind: 'up' | 'side' | 'down'
+  /** What the player pays, less what comes back for the old office. Below 0 for a way down. */
+  price: number
+  /** People who would have to go first. */
+  tooMany: number
+}
+
+/** Where the firm could move now: one step up, one step down, or to another office of the same step. */
+export function getOfficeMoves(state: GameState): OfficeMove[] {
+  const current = getOfficeTier(state)
+  const step = getStepOf(current)
+  const refund = getOfficeRefund(state)
+  const open = isFeatureOn('officeChoices') ? OFFICES : OFFICE_TIERS
+  return open.filter((tier) => tier !== current && Math.abs(getStepOf(tier) - step) <= 1).flatMap((tier): OfficeMove[] => {
+    const kind = tier.cost > current.cost ? 'up' : tier.cost < current.cost ? 'down' : 'side'
+    // Nothing comes back for the old office on the way up.
+    const price = kind === 'up' ? tier.cost : kind === 'side' ? tier.cost - refund : -refund
+    // A team that was too large before may still move up.
+    const tooMany = tier.staffSlots < current.staffSlots ? countTooMany(state, tier) : 0
+    return [{ tier, kind, price, tooMany }]
+  })
+}
 
 /** People who must go before the team fits into an office. */
 export const countTooMany = (state: GameState, tier: OfficeTier): number =>

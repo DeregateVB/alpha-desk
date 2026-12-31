@@ -11,7 +11,7 @@ import { applyForPermit, buildSections, buyLines, buySiteUpgrade, setSiteProduct
 import { hireKeyPerson, hireManager } from './factoryPeople'
 import { openFund } from './firm'
 import { applyForMine, foundLogisticsFirm, openMine } from './materials'
-import { buyEquipment, upgradeOffice } from './office'
+import { buyEquipment, moveOffice } from './office'
 import type { ActionResult } from './shared'
 import { fail, OFF, ok } from './shared'
 import { buyEye } from './eyes'
@@ -30,7 +30,7 @@ export function setReserve(state: GameState, accountId: AccountId, reserve: Cash
 
 /** How each kind of `GOAL_KINDS` is bought. */
 const GOAL_ACTIONS: Record<GoalKindId, (state: GameState, args: readonly GoalArg[]) => ActionResult> = {
-  office: upgradeOffice,
+  office: (state, [tierId]) => moveOffice(state, String(tierId)),
   gear: (state, [itemId, , kindId]) => buyEquipment(state, String(itemId), typeof kindId === 'string' ? kindId : undefined),
   eye: (state: GameState, [sourceId]: readonly GoalArg[]) => buyEye(state, String(sourceId)),
   colleague: (state, [personId]) => hireStaff(state, String(personId)),

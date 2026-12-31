@@ -142,10 +142,10 @@ export function hydrateRecruits(raw: unknown, tick: number, seed: number): Recru
   if (!isRecord(raw)) return createRecruits(seed, tick)
   const pool = new Map<string, Recruit>()
   for (const entry of Array.isArray(raw.pool) ? raw.pool : []) {
-    const { person, leavesTick, isHeld } = toRecord(entry)
+    const { person, leavesTick, isHeld, isPinned } = toRecord(entry)
     const candidate = hydrateCandidate(person)
     if (!candidate || CANDIDATES_BY_ID.has(candidate.id)) continue
-    pool.set(candidate.id, { person: candidate, leavesTick: toNumber(leavesTick, tick, 0), ...(isHeld === true && { isHeld }) })
+    pool.set(candidate.id, { person: candidate, leavesTick: toNumber(leavesTick, tick, 0), ...(isHeld === true && { isHeld }), ...(isPinned === true && { isPinned }) })
   }
   return {
     rngState: toNumber(raw.rngState, seed) >>> 0,
@@ -153,6 +153,8 @@ export function hydrateRecruits(raw: unknown, tick: number, seed: number): Recru
     nextNumber: Math.floor(toNumber(raw.nextNumber, tick + 1, 1)),
     nextArrivalTick: toNumber(raw.nextArrivalTick, tick, 0),
     pool: [...pool.values()],
+    ...(typeof raw.nextRefreshTick === 'number' && Number.isFinite(raw.nextRefreshTick) && { nextRefreshTick: raw.nextRefreshTick }),
+    ...(typeof raw.scoutFor === 'string' && Object.hasOwn(ROLES, raw.scoutFor) && { scoutFor: raw.scoutFor as StaffRole }),
   }
 }
 

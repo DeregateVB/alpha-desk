@@ -231,6 +231,15 @@ export const MIN_DESK_ORDER = 100
 export const USUAL_WATCHLIST = 60
 /** After how many market days a trader decides anew whether to follow an asset. */
 export const WATCHLIST_DAYS = lasts('medium', 0.5)
+/**
+ * How many things a trader studies at the same time. 1 is the game as it is: the hook is there,
+ * but nobody uses it yet. More needs a balance check first, see `docs/desk.md`.
+ */
+export const THOUGHTS_AT_ONCE: number = 1
+/** Nobody ever studies more than this, whatever is asked for. */
+export const MOST_THOUGHTS = 3
+/** All extra decisions of the whole firm on one market day, so that a large firm stays fast. */
+export const EXTRA_THOUGHTS_PER_DAY = 12
 /** How long a trader studies something before the order, by `LOOK_PATIENCE`. */
 export const LOOK_DAYS = lasts('short', 0.6)
 /** With all their money idle it takes only this part of it, so that a new firm gets going. */
@@ -1634,6 +1643,10 @@ export const TEAM_MOST_SHARE = 0.5
  * With more for courses, a team paid more for them than its people could ever bring.
  */
 export const TEAM_SPEND_SHARE = 0.05
+/** What the player can allow a chief to pay for one person instead, as a share of the money of the team. */
+export const TEAM_SPEND_CHOICES: readonly number[] = [0.02, 0.05, 0.1, 0.25]
+/** News of the same kind within this many days is one line in the story of a team. */
+export const TEAM_STORY_DAYS = lasts('medium', 1.5)
 export const TEAM_COURSE_SHARE = 0.01
 /** Part of new gains that the chief keeps. */
 export const CHIEF_GAIN_SHARE = 0.1

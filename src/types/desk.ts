@@ -180,6 +180,8 @@ export interface LastWord {
 export interface DeskState {
   /** By trader. Whoever has none starts one on the next day. */
   looks: Readonly<Record<string, DeskLook>>
+  /** What traders study beside that. Only with `THOUGHTS_AT_ONCE` above 1. */
+  sideLooks?: Readonly<Record<string, readonly DeskLook[]>>
   /** By trader. */
   runs: Readonly<Record<string, TradeRun>>
   positions: DeskPosition[]

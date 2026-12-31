@@ -12,7 +12,7 @@ What each file is for. Search it instead of reading it: `grep -i "scout" docs/fi
 | `src/engine/tick.ts` | Runs the stages in order |
 | `src/engine/market.ts`, `dividends.ts`, `staff.ts`, `upkeep.ts` | Working stages |
 | `src/engine/realTime.ts` | Turns market time into the real time that the player sees |
-| `src/engine/desk/` | What a trader knows (`trader.ts`), could do (`options.ts`), how it is carried out (`orders.ts`), and short codes for why they did something or nothing (`passes.ts`), which only tools read |
+| `src/engine/desk/` | What a trader knows (`trader.ts`), could do (`options.ts`), how it is carried out (`orders.ts`), the hook for several thoughts at once, which is off (`sideLooks.ts`), and short codes for why they did something or nothing (`passes.ts`), which only tools read |
 | `src/engine/desk.ts` | Trades that traders make on their own, called by `processStaff` |
 | `src/engine/secondThoughts.ts` | How much a trader hesitates to sell what they just bought, to buy back what they just sold, or to study again what they just left, and when they settle for less |
 | `src/engine/looks.ts` | How long a trader studies something before they decide |
@@ -41,7 +41,9 @@ What each file is for. Search it instead of reading it: `grep -i "scout" docs/fi
 | `src/engine/rooms.ts`, `roomStage.ts` | Rooms of large buildings: what is beside what, what a place does, and how people pick a desk. The rooms are in `src/data/rooms.ts` |
 | `src/engine/eyes.ts`, `eyeStage.ts` | Pictures from above: what a source sees of a company, and what it brought. Sources and levels are in `src/data/eyes.ts` |
 | `src/components/numberStyle.ts` | How large numbers are written, which the player picks in the menu |
-| `src/engine/office.ts` | Facts about the office and gear: seats, slots, levels, resale |
+| `src/engine/office.ts` | Facts about the office and gear: seats, slots, levels, resale, and where the firm could move |
+| `src/data/gear/` | Gear by theme. `levels.ts` turns steps into levels with prices |
+| `src/data/gearSprites.ts` | Pictures of the gear there, and of the offices beside the road |
 | `src/engine/accounts.ts` | Separate pots of money |
 | `src/engine/reserve.ts` | Cash that traders and rules leave alone |
 | `src/engine/savings.ts`, `savingsStage.ts`, `savingsView.ts` | What the player saves for, buying it, and derived values |
@@ -161,6 +163,7 @@ What each file is for. Search it instead of reading it: `grep -i "scout" docs/fi
 | `src/engine/insight.ts` | How well the player knows each person, and who finds out more |
 | `src/engine/potential.ts` | How far a person can grow, and what others may guess of it |
 | `src/engine/applicants.ts` | Who looks for a job in the office from the start, made up anew in each game |
+| `src/engine/hiringPool.ts` | What the name of the firm and the HR manager change about recruits: supply, open days, ads, pins, looking for one job |
 | `src/engine/recruits.ts` | Who can be hired now, and the recruits who come and go |
 | `src/engine/trial.ts`, `trialStage.ts` | People who work here on trial: who it is, until when, and whom the firm invites by itself |
 | `src/engine/candidateFilter.ts` | Which people who look for a job the player wants to see, and in which order |
@@ -176,7 +179,7 @@ What each file is for. Search it instead of reading it: `grep -i "scout" docs/fi
 | `src/engine/automationRule.ts` | Checks and facts of one rule, shared by actions, saves and UI |
 | `src/engine/modifiers.ts` | Combines all bonuses |
 | `src/engine/stacking.ts` | How bonuses of one kind stack, for every pipeline |
-| `src/engine/actions/` | What the player can do, one file per part. `shared.ts` holds what several need |
+| `src/engine/actions/` | What the player can do, one file per part. `teamHiring.ts` is about whom an extra team gets, and `shared.ts` holds what several need |
 | `src/engine/actions.ts`, `trading.ts` | Passes all actions on, so import from there, and trade pricing |
 | `src/engine/state.ts`, `save.ts` | New game, and loading and storing one |
 | `src/engine/save/` | How each part of a save is read and checked, one file per part. `migrations.ts` holds the steps from older versions |

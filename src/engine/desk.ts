@@ -22,6 +22,7 @@ import {
   STOPPED,
 } from './desk/trader'
 import type { OrderPlan, OrderSource, TraderView } from './desk/trader'
+import { createSpare, getSideThoughts, runSideLooks } from './desk/sideLooks'
 import { explainLeft, isHeard, notePass } from './desk/passes'
 import type { PassCode, SkipNote } from './desk/passes'
 import { findDecidingGoal, getDrive } from './lifeGoals'
@@ -86,9 +87,13 @@ export function runDesk(state: GameState): GameState {
   )
   // Risk officers go first, so that a trader cannot sell and buy around them.
   for (const [accountId, { getOutlook }] of outlooks) state = runRiskOfficer(state, accountId, mods, getOutlook)
+  const hasSide = getSideThoughts() > 0
+  const spare = createSpare()
   return traders.reduce((next, trader) => {
     const known = outlooks.get(trader.accountId)
-    return known ? runTrader(next, trader, mods, known) : next
+    if (!known) return next
+    const after = runTrader(next, trader, mods, known)
+    return hasSide ? runSideLooks(after, trader, spare, (now) => runTrader(now, trader, mods, known, true)) : after
   }, state)
 }
 
@@ -167,15 +172,18 @@ function runTrader(
   trader: StaffMember,
   mods: GameModifiers,
   { getOutlook, getNews }: { getOutlook: TraderView['getOutlook']; getNews: TraderView['getOutlook'] },
+  /** Whether this is about something they study beside the first thing. */
+  isSide = false,
 ): GameState {
   const account = getAccount(state, trader.accountId)
   if (!account) return state
   const mustSell = mustRaiseCash(state, account)
   // A colleague may have raised enough by now.
   if (!mustSell && !isWorking(trader)) return state
+  if (isSide && mustSell) return state
   const look = getLook(state, trader.id)
   const isStudying = look !== undefined && state.tick < look.untilTick
-  const hearsNews = isWatchingNews(state, trader)
+  const hearsNews = !isSide && isWatchingNews(state, trader)
   const skips: SkipNote[] = []
   let view: TraderView | null = null
   const note = (code: PassCode, plan: OrderPlan | null = null) =>

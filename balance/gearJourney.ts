@@ -55,10 +55,9 @@ function createFirm(learned: number): GameState {
   return state
 }
 
-/** Installed on top of each other without a look at slots, so that every item gets the same chance. */
-const withGear = (state: GameState, owned: OwnedEquipment[]): GameState => ({
+const withGear = (state: GameState, owned: readonly OwnedEquipment[]): GameState => ({
   ...state,
-  office: { ...state.office, owned, installedIds: owned.map(({ itemId }) => itemId) },
+  office: { ...state.office, owned: [...owned], installedIds: owned.map(({ itemId }) => itemId) },
 })
 
 /** Dollars of all hours together, running costs of the gear taken off. */
@@ -72,60 +71,99 @@ function play(start: GameState, hours: number): number {
   return earned - getUpkeepBreakdown(state).equipment * hours * 60
 }
 
+/** One way to own an item in full: common, or one of its directions. */
+interface Way {
+  owned: OwnedEquipment
+  slots: number
+  name: string
+}
+
 const COMMON: readonly OwnedEquipment[] = EQUIPMENT.map(({ id, levels }) => ({ itemId: id, level: levels.length }))
 
-/** Every way to pick a direction for each item. */
-const BUILDS: readonly OwnedEquipment[][] = EQUIPMENT.reduce<OwnedEquipment[][]>(
-  (builds, { id, levels, kinds = [] }) =>
-    builds.flatMap((build) =>
-      kinds.length === 0
-        ? [[...build, { itemId: id, level: levels.length }]]
-        : kinds.map((kind) => [...build, { itemId: id, level: levels.length + kind.levels.length, kindId: kind.id }]),
-    ),
-  [[]],
+const WAYS: readonly Way[] = EQUIPMENT.flatMap(({ id, name, slots, levels, kinds = [] }) =>
+  kinds.length === 0
+    ? [{ owned: { itemId: id, level: levels.length }, slots, name }]
+    : kinds.map((kind) => ({
+        owned: { itemId: id, level: levels.length + kind.levels.length, kindId: kind.id },
+        slots,
+        name: kind.name,
+      })),
 )
 
-const KIND_NAMES = new Map(EQUIPMENT.flatMap(({ kinds = [] }) => kinds.map(({ id, name }): [string, string] => [id, name])))
-const nameBuild = (build: readonly OwnedEquipment[]): string =>
-  build.flatMap(({ kindId }) => KIND_NAMES.get(kindId ?? '') ?? []).join(', ')
+/** Room of an institutional trading floor. */
+const SLOTS = 10
+
+/** So many ways are tried for the slots, the best alone for their size first. All of them would take an hour. */
+const TRIED = 10
+
+/** Fills the slots one by one with whatever adds the most for each slot. With `sign` -1, the least. */
+function fill(getMore: (owned: OwnedEquipment[]) => number, sign: 1 | -1): { picked: Way[]; more: number } {
+  const tried = WAYS.map((way) => ({ way, value: (sign * getMore([way.owned])) / way.slots }))
+    .sort((a, b) => b.value - a.value)
+    .slice(0, TRIED)
+    .map(({ way }) => way)
+  let picked: Way[] = []
+  let more = 0
+  for (;;) {
+    const free = SLOTS - picked.reduce((sum, { slots }) => sum + slots, 0)
+    const best = tried.filter((way) => way.slots <= free && !picked.some(({ owned }) => owned.itemId === way.owned.itemId))
+      .map((way) => ({ way, more: getMore([...picked, way].map(({ owned }) => owned)) }))
+      .sort((a, b) => sign * ((b.more - more) / b.way.slots - (a.more - more) / a.way.slots))[0]
+    if (!best) return { picked, more }
+    picked = [...picked, best.way]
+    more = best.more
+  }
+}
 
 const formatTable = (head: string[], rows: string[][]): string =>
   [head, head.map(() => '---'), ...rows].map((row) => `| ${row.join(' | ')} |`).join('\n')
 
 /**
- * Good balance: the best build differs from firm to firm, is clearly better than the worst, and
- * each direction is in the best build of some firm.
+ * Good balance: the best gear differs from firm to firm, is clearly better than the worst, and
+ * no item is always in it. Gear for slippage, fees and rules shows nothing here, because there is
+ * no market. The scenario `gear-kinds` plays on the real one.
  */
 export function playGearJourney(hours: number, off: readonly string[] = []): string {
   setSwitchedOff([...SWITCHED_OFF, ...off])
   const firms = FIRMS.map(({ name, learned }) => {
     const people = createFirm(learned)
-    const usual = play(withGear(people, [...COMMON]), hours)
-    const compare = (owned: OwnedEquipment[]) => play(withGear(people, owned), hours) / usual - 1
-    const builds = BUILDS.map((build) => ({ build, more: compare(build) })).sort((a, b) => b.more - a.more)
-    return { name: `${name}, level ${people.staff[0]?.level}, ${dollars(usual / hours)} an hour`, compare, builds }
+    const without = play(people, hours)
+    const known = new Map<string, number>()
+    const compare = (owned: OwnedEquipment[]) => {
+      const key = JSON.stringify(owned)
+      const more = known.get(key) ?? play(withGear(people, owned), hours) / without - 1
+      known.set(key, more)
+      return more
+    }
+    return {
+      name: `${name}, level ${people.staff[0]?.level}, ${dollars(without / hours)} an hour`,
+      compare,
+      best: fill(compare, 1),
+      worst: fill(compare, -1),
+    }
   })
-  const alone = EQUIPMENT.flatMap(({ id, name, levels, kinds = [] }) =>
-    kinds.map((kind) => {
-      const picked = { itemId: id, level: levels.length + kind.levels.length, kindId: kind.id }
-      const owned = COMMON.map((other) => (other.itemId === id ? picked : other))
-      const cost = kind.levels.reduce((sum, level) => sum + level.cost, 0)
-      return [`${name}: ${kind.name}`, dollars(cost), ...firms.map(({ compare }) => percent(compare(owned)))]
-    }),
-  )
-  const whole = firms.map(({ name, builds }) => {
-    const [best, worst, middle] = [builds[0], builds.at(-1), builds[Math.floor(builds.length / 2)]]
-    if (!best || !worst || !middle) return [name]
-    return [name, percent(best.more), nameBuild(best.build), percent(middle.more), percent(worst.more), nameBuild(worst.build)]
+  const alone = EQUIPMENT.flatMap(({ name, levels, kinds = [] }, i) => {
+    const common = COMMON[i]
+    if (!common) return []
+    const kindRows = kinds.map((kind) => ({
+      label: `${name}: ${kind.name}`,
+      owned: { ...common, level: levels.length + kind.levels.length, kindId: kind.id },
+      cost: kind.levels.reduce((sum, level) => sum + level.cost, 0),
+    }))
+    return [{ label: name, owned: common, cost: levels.reduce((sum, level) => sum + level.cost, 0) }, ...kindRows].map(
+      ({ label, owned, cost }) => [label, dollars(cost), ...firms.map(({ compare }) => percent(compare([owned])))],
+    )
   })
+  const nameAll = (picked: readonly Way[]) => picked.map(({ name }) => name).join(', ')
+  const whole = firms.map(({ name, best, worst }) => [name, percent(best.more), nameAll(best.picked), percent(worst.more), nameAll(worst.picked)])
   return [
-    `## Directions of gear, over ${hours} hours`,
+    `## Gear, over ${hours} hours`,
     '',
-    'How much more the firm earns than with the last common levels.',
+    'How much more the firm earns than without any gear, upkeep taken off.',
     '',
-    formatTable(['One direction', 'Costs', ...firms.map(({ name }) => name)], alone),
+    formatTable(['One item alone', 'Costs', ...firms.map(({ name }) => name)], alone),
     '',
-    formatTable(['All items', 'Best', 'What it is', 'Middle', 'Worst', 'What it is'], whole),
+    formatTable([`${SLOTS} slots`, 'Best', 'What it is', 'Worst', 'What it is'], whole),
     '',
   ].join('\n')
 }

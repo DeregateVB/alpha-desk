@@ -17,7 +17,7 @@ export const GEAR_WISHES: readonly GearWish[] = [
   { id: 'value', name: 'The most for the money', likes: [] },
   { id: 'rest', name: 'Rest and good mood', likes: ['burnoutRateMult', 'moraleOffset'] },
   { id: 'learning', name: 'Learning faster', likes: ['traderXpMult', 'analystXpMult'] },
-  { id: 'trading', name: 'Cheaper and larger trades', likes: ['slippageMult', 'feeMult', 'bookLimitMult'] },
+  { id: 'trading', name: 'Cheaper and larger trades', likes: ['slippageMult', 'clumsyMult', 'feeMult', 'bookLimitMult'] },
 ]
 
 /** Parts of the free cash that one purchase may cost. */
@@ -30,7 +30,9 @@ export const GEAR_EFFECT_SIGNS: Readonly<Partial<Record<keyof GameModifiers, 1 |
   traderXpMult: 1,
   analystXpMult: 1,
   slippageMult: -1,
+  clumsyMult: -1,
   feeMult: -1,
   bookLimitMult: 1,
   automationTickSpeedMult: 1,
+  dividendYieldMult: 1,
 }

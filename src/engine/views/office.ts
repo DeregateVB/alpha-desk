@@ -1,7 +1,7 @@
 import { TICKS_PER_DAY } from '../../data/config'
 import { EQUIPMENT, EQUIPMENT_BY_ID } from '../../data/equipment'
 import { GEAR_BUDGETS, GEAR_WISHES, type GearWish } from '../../data/gearShopping'
-import { OFFICE_TIERS } from '../../data/offices'
+import { OFFICES, OFFICE_TIERS } from '../../data/offices'
 import type { EquipmentItem, EquipmentLevel, FloorPlan, GameState, OfficeTier, SlotUsage } from '../../types/game'
 import { FIRM_ID } from '../accounts'
 import { getSpendable } from '../reserve'
@@ -13,8 +13,10 @@ import {
   getFittingGear,
   getGearLevels,
   getNextOfficeTier,
+  getOfficeMoves,
   getOfficeRefund,
   getOfficeTier,
+  getStepOf,
   getOwned,
   getPreviousOfficeTier,
   getResaleValue,
@@ -46,7 +48,21 @@ export interface OfficeTierView {
   /** Null without rooms to plan. */
   plan: FloorPlan | null
   bonuses: BonusView[]
-  status: 'past' | 'current' | 'next' | 'later'
+  /** `choice`: the player could move there now, but it is not the next step of the road. */
+  status: 'past' | 'current' | 'next' | 'choice' | 'later'
+}
+
+/** An office beside the road that the player could move to now. */
+export interface OfficeChoiceView {
+  tier: OfficeTierView
+  /** Of the move. Below 0: this much comes back. */
+  price: number
+  canMove: boolean
+  blockedReason: string | null
+  /** Pieces of gear that lose their slot. */
+  toStorage: number
+  /** Running costs if the player moved now. */
+  upkeepPerMinute: number
 }
 
 export interface OfficeUpgradeView {
@@ -75,6 +91,8 @@ export interface EquipmentView {
   description: string
   spriteId: string
   slots: number
+  /** An entry of `GEAR_THEMES`. */
+  theme: string
   /** 0 when not owned. */
   level: number
   maxLevel: number
@@ -125,6 +143,8 @@ export interface OfficeTabView {
   upgrade: OfficeUpgradeView | null
   /** Null in the first office. */
   downgrade: OfficeDowngradeView | null
+  /** Every other move there is now. */
+  choices: OfficeChoiceView[]
   seats: SlotUsage
   slots: SlotUsage
   /** 0 to 1. */
@@ -180,14 +200,16 @@ function getGearShoppingView(state: GameState): GearShoppingView | null {
 export function getOfficeTabView(state: GameState): OfficeTabView {
   const hud = getHudView(state)
   const slots = getSlotUsage(state)
-  const currentIndex = OFFICE_TIERS.indexOf(getOfficeTier(state))
-  const tiers = OFFICE_TIERS.map((tier, index) => getTierView(tier, index - currentIndex))
+  const current = getOfficeTier(state)
+  const choices = getChoices(state)
+  const tiers = (isFeatureOn('officeChoices') ? OFFICES : OFFICE_TIERS).map((tier) => getTierView(tier, getStatus(state, tier)))
   const equipment = onlyOn('equipment', EQUIPMENT).map((item) => getEquipmentView(state, item, slots))
   return {
-    current: getTierView(getOfficeTier(state), 0),
+    current: getTierView(current, 'current'),
     tiers,
     upgrade: getUpgradeView(state),
     downgrade: getDowngradeView(state),
+    choices,
     seats: { used: countSeatedStaff(state), total: getStaffSlots(state) },
     slots,
     cleanliness: state.office.housekeeping.cleanliness,
@@ -223,11 +245,40 @@ function getSeating(state: GameState): SeatView[] {
   })
 }
 
-function getTierView(tier: OfficeTier, offset: number): OfficeTierView {
+function getStatus(state: GameState, tier: OfficeTier): OfficeTierView['status'] {
+  const current = getOfficeTier(state)
+  if (tier.id === current.id) return 'current'
+  if (tier.id === getNextOfficeTier(state)?.id) return 'next'
+  const offset = getStepOf(tier) - getStepOf(current)
+  if (offset < 0) return 'past'
+  return offset > 1 ? 'later' : 'choice'
+}
+
+function getChoices(state: GameState): OfficeChoiceView[] {
+  const others = [getNextOfficeTier(state)?.id, getPreviousOfficeTier(state)?.id]
+  return getOfficeMoves(state)
+    .filter(({ tier, kind }) => kind !== 'down' && !others.includes(tier.id))
+    .map(({ tier, price, tooMany }) => {
+      const installedIds = getFittingGear(state, tier)
+      const blockedReason =
+        tooMany > 0
+          ? `${tooMany} of your team must leave first. It has ${tier.staffSlots} seats.`
+          : state.accounts.firm.cash < price
+            ? 'Not enough cash'
+            : null
+      return {
+        tier: getTierView(tier, 'choice'),
+        price,
+        canMove: blockedReason === null,
+        blockedReason,
+        toStorage: state.office.installedIds.length - installedIds.length,
+        upkeepPerMinute: getUpkeepBreakdown({ ...state, office: { ...state.office, tierId: tier.id, installedIds } }).total,
+      }
+    })
+}
+
+function getTierView(tier: OfficeTier, status: OfficeTierView['status']): OfficeTierView {
   const { modifiers, plan = null, ...rest } = tier
-  let status: OfficeTierView['status'] = offset < 0 ? 'past' : 'later'
-  if (offset === 0) status = 'current'
-  if (offset === 1) status = 'next'
   return { ...rest, plan: isFeatureOn('rooms') ? plan : null, bonuses: getBonusViews(modifiers ?? {}), status }
 }
 
@@ -288,6 +339,7 @@ function getEquipmentView(state: GameState, item: EquipmentItem, slots: SlotUsag
     description: item.description,
     spriteId: item.spriteId,
     slots: item.slots,
+    theme: item.theme,
     level,
     maxLevel: item.levels.length + (kinds[0]?.levels.length ?? 0),
     installed: isInstalled(state, item.id),
