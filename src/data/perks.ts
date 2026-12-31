@@ -1,4 +1,5 @@
 import type { Perk } from '../types/game'
+import { HONOUR_PERKS } from './honours'
 import { PERSONAL_ITEMS } from './items'
 import { SKILL_LINES } from './skillLines'
 import { SKILL_STEPS } from './skillTrees'
@@ -19,6 +20,7 @@ export const PERKS: readonly Perk[] = [
   ...SKILL_LINES.flatMap(({ steps }) => steps.map((step): Perk => ({ ...step, kind: 'line' }))),
   ...PERSONAL_ITEMS,
   ...TRAITS,
+  ...HONOUR_PERKS,
 ]
 
 export const PERKS_BY_ID: ReadonlyMap<string, Perk> = new Map(

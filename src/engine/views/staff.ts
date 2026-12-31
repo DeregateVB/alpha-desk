@@ -56,8 +56,8 @@ import type { AssetOptionGroup } from './choices'
 import { getAssignmentKey, getAssignmentLabel, getAssignmentOptions } from './choices'
 import type { ReserveView, TraderDeskView, TradeView } from './desk'
 import { getReserveView, getTraderDeskView, getTradeView, toPercent } from './desk'
-import type { ItemsView, PotentialView, SkillTreeView, SkillView, TraitsView } from './person'
-import { getItemsView, getPotentialView, getSkillTreeView, getSkillViews, getTraitsView } from './person'
+import type { ItemsView, PotentialView, SkillTreeView, SkillView, TraitView, TraitsView } from './person'
+import { getHonourViews, getItemsView, getPotentialView, getSkillTreeView, getSkillViews, getTraitsView } from './person'
 
 /** The people in the office, and who can be hired. */
 
@@ -112,6 +112,8 @@ export interface StaffView {
   growth: GrowthView
   skills: SkillView[]
   traits: TraitsView
+  /** Title perks and books earned at work. */
+  honours: TraitView[]
   potential: PotentialView | null
   morale: number
   burnout: number
@@ -415,6 +417,7 @@ function getStaffView(state: GameState, member: StaffMember): StaffView {
     growth: getGrowthView(state, shown),
     skills: getSkillViews(member),
     traits: getTraitsView(state, member),
+    honours: getHonourViews(member),
     potential: getPotentialView(state, member.id, member),
     morale: member.morale,
     burnout: member.burnout,

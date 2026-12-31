@@ -48,6 +48,14 @@ The player calls them perks. In the code, a perk is anything that changes how a 
 - People from before traits existed draw them from their id, so nobody is left without.
 - To remove them, delete `src/data/traits.ts`, `traits.ts`, `Traits.tsx`, the three scenarios, the `traits` fields and the `starRecruit` journal kind.
 
+## Title perks and skill books
+
+- Both are in `src/data/batchE/` and are earned like items: `needs` names feat counts, and `office`, `mythicalItem` and `starRoster` add what a count cannot say. `grantHonours` in `src/engine/honours.ts` runs with the items, once per market day, for the office staff only.
+- What is earned is an id in `perks`, so saves need nothing new. A title is a plain perk. A book opens a branch for its owner: its own two steps, a second skill line (`unlocksLine`), or a line drawn from the person's id (`extraLine`).
+- The player sees no condition before it is met. The card shows what was earned under "Titles and books".
+- To remove them, delete `src/data/honours.ts`, `batchE/books.ts`, `batchE/titles.ts`, `honours.ts` in the engine, `getBookBranches`, `HonourNeeds`, `TitlePerk`, `SkillBook`, the two journal kinds and the two switches.
+- Not built yet: honours for factory people and CEOs, a book that lies in the office until somebody is told to read it, and pictures.
+
 ## Building blocks
 
 What a perk of any kind (trait, skill step, item) can be made of. A new perk is one entry in a list, and a new block is one entry in the list of that block.
@@ -79,7 +87,7 @@ What a perk of any kind (trait, skill step, item) can be made of. A new perk is 
 - `ability` lets a person do something that no number can say. `ABILITIES` names it, and the stage that carries it out asks `hasAbility`. It never names the item, so traits and skill steps can have abilities too.
 - Levels open places for items in use (`itemSlots` in `LEVEL_REWARDS`). A new item fills a free place by itself, and `toggleItem` or `toggleKeyItem` lets the player change that.
 - Items belong to the person and leave with them. Nobody can pass them on, or hiring and firing would collect them.
-- Every item has a downside. A rarer one may bring more, and the rarest only pay off for a master, because it takes years to earn them. The `personal-items` scenario checks those of traders, and `factory-items` those of the people in a factory. The others in the office have no such check yet.
+- Most items only help. A downside appears where it fits the story. A rarer one may bring more, and the rarest take very long to earn. The 270 of Batch E are in `src/data/batchE/items.ts`, 30 for each office job; their balance has no scenario yet. The `personal-items` scenario checks those of traders, and `factory-items` those of the people in a factory. The others in the office have no such check yet.
 - To remove them, delete `src/data/items.ts`, `items.ts`, `PersonalItems.tsx`, the stage, the two actions, the scenario, `ItemsView`, `itemSlots`, `BIG_WIN`, `BIG_LOSS`, `FULL_DELIVERY`, `CLEAN_PLANT`, and `items` and `feats` on `StaffMember` and `KeyPerson`.
 - Not built yet: items for CEOs (call `giveItems` for them, as `awardInFactory` does), items that get better with use (a list of goals instead of one), a sprite per item, a `JournalKind` for news about a new item, and swapping by a plan.
 

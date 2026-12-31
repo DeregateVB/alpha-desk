@@ -148,6 +148,8 @@ const HIGHLIGHT_KINDS: readonly {
   { kind: 'gemShown', isOwnPeople: true, read: tellFoundOut('up') },
   { kind: 'talentShown', isOwnPeople: true, read: tellFoundOut('up') },
   { kind: 'talentFound', isOwnPeople: true, world: 'company', read: ({ label }) => ({ text: label, tone: 'up' }) },
+  { kind: 'titleEarned', world: 'firm', read: ({ label }) => ({ text: `A title was earned. ${label}`, tone: 'up' }) },
+  { kind: 'bookFound', world: 'firm', read: ({ label }) => ({ text: `A book turned up. ${label}`, tone: 'up' }) },
   { kind: 'flawShown', isOwnPeople: true, read: tellFoundOut('down') },
   { kind: 'stageReached', world: 'firm', read: ({ label }) => ({ text: `Your firm is now a ${label.toLowerCase()}`, tone: 'up' }) },
   { kind: 'clientLeft', world: 'firm', read: ({ label }) => ({ text: `A client was not happy: ${label}`, tone: 'down' }) },

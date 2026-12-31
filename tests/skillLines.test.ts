@@ -56,8 +56,10 @@ test('a found line is news, a branch to learn, and stays after a reload', () => 
   const [member] = state.staff
   const line = member && findLine(member)
   if (!member || !line) throw new Error('No line')
+  // Books that have turned up join the plan too.
+  const planned = member.skillPlan.filter((id) => !id.startsWith('book-'))
   expect(canFindLine(member)).toBe(false)
-  expect(member.skillPlan).toEqual(['trader-discipline', line.id])
+  expect(planned).toEqual(['trader-discipline', line.id])
   expect(state.journal.filter(({ kind }) => kind === 'lineFound')).toHaveLength(1)
   expect(getOwnBranches(member)).toContain(line)
   const fresh = { ...state, staff: [{ ...member, level: 20, perks: [], skillPlan: [] }] }

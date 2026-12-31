@@ -4,7 +4,7 @@ import { SKILL_TREES } from '../data/skillTrees'
 import type { GameState, Learner, SkillBranch, SkillPlan, SkillStep, SkillTree, StaffMember, StaffRole } from '../types/game'
 import { getPointsAt } from './experience'
 import { hashText } from './rng'
-import { findLine } from './skillLines'
+import { findLine, getBookBranches } from './skillLines'
 
 /**
  * Skill points and what can be learned with them. Works for staff and
@@ -16,18 +16,21 @@ import { findLine } from './skillLines'
  * through `followPlan`. A CEO in a subsidiary would only need a plan.
  */
 
+/** What the branches of a person follow from. */
+type Branching = Pick<Learner, 'role' | 'line'> & Partial<Pick<Learner, 'id' | 'perks'>>
+
 const NO_TREE: SkillTree = { branches: [] }
 
 export const getSkillTree = (role: string): SkillTree => (Object.hasOwn(SKILL_TREES, role) ? SKILL_TREES[role] : undefined) ?? NO_TREE
 
 /** The tree of the job, and the line that the person has found in themselves. */
-export const getOwnBranches = (person: Pick<Learner, 'role' | 'line'>): readonly SkillBranch[] => {
+export const getOwnBranches = (person: Branching): readonly SkillBranch[] => {
   const line = findLine(person)
   const { branches } = getSkillTree(person.role)
-  return line ? [...branches, line] : branches
+  return [...(line ? [...branches, line] : branches), ...getBookBranches(person)]
 }
 
-export const findBranch = (person: Pick<Learner, 'role' | 'line'>, branchId: string): SkillBranch | undefined =>
+export const findBranch = (person: Branching, branchId: string): SkillBranch | undefined =>
   getOwnBranches(person).find(({ id }) => id === branchId)
 
 /** The steps of a branch in the order they are learned. A stage with several steps is a choice. */
@@ -98,7 +101,7 @@ export const forgetBranch = <T extends Learner>(member: T, branch: SkillBranch):
 })
 
 /** Takes unknown input, because saves are checked with it too. */
-export const cleanPlan = (raw: unknown, person: Pick<Learner, 'role' | 'line'>): SkillPlan =>
+export const cleanPlan = (raw: unknown, person: Branching): SkillPlan =>
   [...new Set(Array.isArray(raw) ? raw : [])].filter(
     (id): id is string => typeof id === 'string' && findBranch(person, id) !== undefined,
   )

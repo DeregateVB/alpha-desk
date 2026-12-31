@@ -1,3 +1,4 @@
+import { SKILL_BOOKS, TITLES } from '../data/honours'
 import { ABILITIES } from '../data/abilities'
 import { ETFS } from '../data/assets'
 import { CLIENT_TYPES } from '../data/clients'
@@ -75,6 +76,8 @@ export const SWITCH_GROUPS: readonly SwitchGroup[] = [
   { kind: 'perk', label: 'Personal items', entries: PERSONAL_ITEMS },
   { kind: 'perk', label: 'Born perks', entries: TRAITS },
   { kind: 'perk', label: 'Skill steps', entries: SKILL_STEPS },
+  { kind: 'perk', label: 'Title perks', entries: TITLES },
+  { kind: 'perk', label: 'Skill books', entries: SKILL_BOOKS },
   {
     kind: 'ability',
     label: 'Special abilities',

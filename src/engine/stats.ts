@@ -811,6 +811,8 @@ export const PERK_KINDS: Readonly<Record<Perk['kind'], string>> = {
   item: 'Item',
   trait: 'Perk',
   type: 'Type',
+  title: 'Title',
+  book: 'Book',
 }
 
 const withPerson = (scene: Scene, change: Partial<StaffMember>): Scene => {

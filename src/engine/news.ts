@@ -189,6 +189,8 @@ const NEWS_KINDS: Partial<
   rivalOpened: () => ({ targetName: 'Next door', tone: 'mixed' }),
   gemShown: () => ({ targetName: 'What people are really like', tone: 'up' }),
   talentShown: () => ({ targetName: 'What people are really like', tone: 'up' }),
+  titleEarned: () => ({ targetName: 'A new title', tone: 'up' }),
+  bookFound: () => ({ targetName: 'A new book', tone: 'up' }),
   talentFound: () => ({ targetName: 'A chance for your team', tone: 'up' }),
   flawShown: () => ({ targetName: 'What people are really like', tone: 'down' }),
   listed: ({ targetId }, state) => ({ targetName: getNameOfId(state, targetId), tone: 'up' }),

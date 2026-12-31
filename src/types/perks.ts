@@ -93,7 +93,7 @@ export interface PersonModifiers {
 export interface Perk {
   id: string
   /** `type` is what everyone of an archetype has. */
-  kind: 'skill' | 'line' | 'item' | 'trait' | 'type'
+  kind: 'skill' | 'line' | 'item' | 'trait' | 'type' | 'title' | 'book'
   name: string
   description: string
   modifiers: Partial<PersonModifiers>
@@ -132,7 +132,7 @@ export type AbilityId = 'secondOrder' | 'onTheWire' | 'helpingHands' | 'overreac
 export type Rarity = 'common' | 'uncommon' | 'rare' | 'epic' | 'legendary' | 'mythical'
 
 /** From worst to best. `TRAIT_RARITIES` says what each means. */
-export type TraitRarity = 'flaw' | Extract<Rarity, 'common' | 'rare' | 'legendary' | 'mythical'>
+export type TraitRarity = 'flaw' | Rarity
 
 /** Static registry entry: something a person is born with. */
 export interface Trait extends Perk {
@@ -236,4 +236,36 @@ export interface Learner {
   skillPlan: SkillPlan
   /** Id of the skill line they have found in themselves. Null or missing until then. */
   line?: string | null
+}
+
+/** What has to be true before somebody gets a title or finds a book. Counted once per market day. */
+export interface HonourNeeds {
+  /** Feat counts that must be reached, all of them. */
+  needs: Partial<Record<FeatId, number>>
+  /** The firm is in this office or a larger one. */
+  office?: string
+  /** They have a mythical item. */
+  mythicalItem?: boolean
+  /** Five or more people of the firm were born legendary or blessed. */
+  starRoster?: boolean
+}
+
+/** Earned at work, never rolled on hire. Hidden until it is earned, and then it stays. */
+export interface TitlePerk extends Perk, HonourNeeds {
+  kind: 'title'
+  rarity: Rarity
+  roles: readonly string[]
+}
+
+/** A tome that somebody comes across. It opens a branch that only they can learn. */
+export interface SkillBook extends Perk, HonourNeeds {
+  kind: 'book'
+  rarity: Rarity
+  roles: readonly string[]
+  /** The steps of its own small line. Empty if it opens something else. */
+  steps: readonly SkillStep[]
+  /** Opens this skill line as a second one. */
+  unlocksLine?: string
+  /** Opens one more line, another one for each person. */
+  extraLine?: boolean
 }

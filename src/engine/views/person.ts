@@ -1,3 +1,4 @@
+import { HONOURS_BY_ID } from '../../data/honours'
 import { ABILITIES } from '../../data/abilities'
 import { CLEAR_OPINION, MAX_SKILL } from '../../data/config'
 import { ITEMS_BY_ID } from '../../data/items'
@@ -25,7 +26,7 @@ import { getPotentialGuess, getPotentialRank, getPotentialShare } from '../poten
 import { canFindLine, findLine } from '../skillLines'
 import {
   getNextSteps,
-  getOwnBranches,
+  getOwnBranches, getSkillTree,
   getPointsIn,
   getSkillPoints,
   getStages,
@@ -69,6 +70,8 @@ export interface SkillBranchView {
   description: string
   /** Set for the line that this person has found. */
   rarityName: string | null
+  /** Of their job, found in themselves, or out of a book. */
+  group: 'job' | 'line' | 'book'
   /** In the order they are learned. A stage with several steps is a choice between them. */
   stages: SkillStepView[][]
   /** Null while nothing in it has been learned. */
@@ -109,6 +112,7 @@ export function getSkillTreeView(
 ): SkillTreeView {
   const { free, total } = getSkillPoints(member)
   const line = findLine(member)
+  const tree = getSkillTree(member.role).branches
   return {
     pointsFree: free,
     pointsTotal: total,
@@ -124,6 +128,7 @@ export function getSkillTreeView(
         name: branch.name,
         description: branch.description,
         rarityName: line?.id === branch.id ? TRAIT_RARITIES[line.rarity].name : null,
+        group: line?.id === branch.id ? ('line' as const) : tree.includes(branch) ? ('job' as const) : ('book' as const),
         resetCost,
         canReset: resetCost !== null && resetCost <= cash,
         stages: getStages(branch).map((stage) => {
@@ -214,6 +219,22 @@ export const getTraitsView = (state: GameState, person: Born): TraitsView => ({
   known: getPossibleTraits(person.role).length > 0 ? getInsightShare(state, person.id) : 1,
   opinion: getOpinionText(state, person.id),
 })
+
+/** Title perks and books that a person has earned, in the order they came. */
+export const getHonourViews = ({ role, perks }: Pick<Learner, 'role' | 'perks'>): TraitView[] =>
+  perks.flatMap((id) => {
+    const honour = HONOURS_BY_ID.get(id)
+    if (!honour) return []
+    return [{
+      id,
+      name: honour.name,
+      description: honour.description,
+      rarity: honour.rarity,
+      rarityName: `${honour.kind === 'title' ? 'Title' : 'Book'}, ${RARITIES[honour.rarity].name.toLowerCase()}`,
+      isIdle: !honour.roles.includes(role),
+      bonuses: getPerkBonuses(honour),
+    }]
+  })
 
 const getTraitViews = (person: Born, days: number): TraitView[] =>
   getKnownTraits(person, days).map((trait) => ({

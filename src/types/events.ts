@@ -124,6 +124,8 @@ export type JournalKind =
   | 'trialOver'
   | 'starRecruit'
   | 'talentShown'
+  | 'titleEarned'
+  | 'bookFound'
   | 'gemShown'
   | 'talentFound'
   | 'flawShown'

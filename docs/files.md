@@ -170,6 +170,9 @@ What each file is for. Search it instead of reading it: `grep -i "scout" docs/fi
 | `src/engine/candidateFilter.ts` | Which people who look for a job the player wants to see, and in which order |
 | `src/engine/abilities.ts` | What a perk lets a person do that others cannot |
 | `src/engine/items.ts` | Personal items: what is counted for each person, and which items they have and use |
+| `src/engine/honours.ts` | Title perks and skill books: what somebody has newly earned, once per market day |
+| `src/data/batchE/` | The lists of Batch E: born perks, items, skill lines, books and titles |
+| `src/data/honours.ts` | The registry of titles and books. The lists are in `src/data/batchE/` |
 | `src/engine/experience.ts`, `moments.ts` | What a level needs and brings, teaching, and rare special moments at work |
 | `src/engine/courses.ts` | Courses that the firm pays for, and what they teach |
 | `src/engine/skillTree.ts` | Skill points, learning, resets and plans |

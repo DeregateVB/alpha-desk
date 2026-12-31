@@ -1,8 +1,8 @@
+import { useState } from 'react'
 import type { ItemView, ItemsView } from '../engine/selectors'
 import { BonusList } from './BonusList'
 import { RARITY_COLORS } from './rarityColors'
 import { hint, topicHint } from './hints'
-import { About } from './Box'
 
 interface PersonalItemsProps {
   /** Whose items they are. */
@@ -45,14 +45,72 @@ function Slots({ view: { inUse, slots, nextSlotLevel } }: { view: ItemsView }) {
   )
 }
 
+const FILTERS = [
+  { id: 'earned', label: 'Earned', has: (item: ItemView) => item.status !== 'locked' },
+  { id: 'next', label: 'Closest', has: (item: ItemView) => item.status === 'locked' },
+  { id: 'all', label: 'All', has: () => true },
+] as const
+
+/** How many of the closest ones are worth a look. */
+const CLOSEST = 8
+
+const share = ({ count, goal }: ItemView): number => count / goal
+
 function ItemList({ name, view, onToggle }: PersonalItemsProps) {
   const isFull = view.inUse.length >= view.slots
+  const [picked, setPicked] = useState<(typeof FILTERS)[number]['id']>()
+  const [rarity, setRarity] = useState('')
+  const filter = picked ?? (view.items.some((item) => item.status !== 'locked') ? 'earned' : 'next')
+  const rarities = [...new Set(view.items.map((item) => item.rarity))]
+  const wanted = FILTERS.find(({ id }) => id === filter) ?? FILTERS[0]
+  let items = view.items.filter((item) => wanted.has(item) && (rarity === '' || item.rarity === rarity))
+  if (filter === 'next') items = items.sort((a, b) => share(b) - share(a)).slice(0, CLOSEST)
+  const inUse = view.items.filter((item) => item.status === 'inUse')
   return (
-    <div className="@container">
-      <ul className="grid gap-x-8 rounded border border-line px-3 @3xl:grid-cols-2">
-        {view.items.map((item) => (
+    <div className="flex flex-col gap-2">
+      <ul aria-label={`Items that ${name} uses`} className="flex flex-wrap gap-2">
+        {Array.from({ length: view.slots }, (_, i) => inUse[i]).map((item, i) => (
+          <li key={item?.id ?? i}>
+            {item ? (
+              <button
+                type="button"
+                {...hint('Put it away')}
+                aria-label={`Put away ${item.name} of ${name}`}
+                onClick={() => onToggle(item.id)}
+                className={`rounded border px-2 py-1 hover:bg-raised ${RARITY_COLORS[item.rarity]}`}
+              >
+                {item.name} ×
+              </button>
+            ) : (
+              <span className="inline-block rounded border border-dashed border-line px-2 py-1 text-muted">Empty place</span>
+            )}
+          </li>
+        ))}
+      </ul>
+      <div className="flex flex-wrap items-center gap-2">
+        {FILTERS.map(({ id, label, has }) => (
+          <button
+            key={id}
+            type="button"
+            aria-pressed={id === filter}
+            onClick={() => setPicked(id)}
+            className={`rounded border px-2 py-1 hover:bg-raised ${id === filter ? 'border-amber text-amber' : 'border-line'}`}
+          >
+            {label} ({id === 'next' ? Math.min(CLOSEST, view.items.filter(has).length) : view.items.filter(has).length})
+          </button>
+        ))}
+        <select aria-label="Rarity" value={rarity} onChange={(event) => setRarity(event.target.value)} className="rounded border border-line bg-raised px-2 py-1">
+          <option value="">Every rarity</option>
+          {rarities.map((id) => (
+            <option key={id} value={id}>{id[0]?.toUpperCase()}{id.slice(1)}</option>
+          ))}
+        </select>
+      </div>
+      <ul className="rounded border border-line px-3">
+        {items.map((item) => (
           <Item key={item.id} name={name} item={item} isFull={isFull} onToggle={onToggle} />
         ))}
+        {items.length === 0 && <li className="py-2 text-muted">Nothing here yet.</li>}
       </ul>
     </div>
   )
@@ -63,20 +121,26 @@ interface ItemProps extends Pick<PersonalItemsProps, 'name' | 'onToggle'> {
   isFull: boolean
 }
 
+/** One line each. Opening it moves only what is below it. */
 function Item({ name, item, isFull, onToggle }: ItemProps) {
   const inUse = item.status === 'inUse'
   return (
-    <li className="flex items-start justify-between gap-3 border-b border-line py-2">
-      <div className={`border-l-2 pl-3 ${RARITY_COLORS[item.rarity]} ${item.status === 'locked' ? 'opacity-70' : ''}`}>
-        <About name={<><span className="font-semibold">{item.name}</span>{' '}<span className="text-muted">{item.rarityName}</span></>}>
-          <p className="mb-1">{item.description}</p>
-        </About>
-        {item.ability && <p className="mb-1 text-text">{item.ability}</p>}
-        <BonusList bonuses={item.bonuses} />
-      </div>
+    <li className="flex items-start justify-between gap-3 border-b border-line py-1 last:border-b-0">
+      <details className={`min-w-0 flex-1 border-l-2 pl-3 ${RARITY_COLORS[item.rarity]} ${item.status === 'locked' ? 'opacity-70' : ''}`}>
+        <summary className="cursor-pointer py-1 hover:bg-raised">
+          <span className="font-semibold">{item.name}</span>{' '}
+          <span className="text-muted">{item.rarityName}</span>
+        </summary>
+        <div className="pb-1 text-text">
+          <p className="mb-1 text-muted">{item.description}</p>
+          {item.status === 'locked' && <p className="mb-1">{item.task}: {item.goal.toLocaleString('en-US')}</p>}
+          {item.ability && <p className="mb-1">{item.ability}</p>}
+          <BonusList bonuses={item.bonuses} />
+        </div>
+      </details>
       {item.status === 'locked' ? (
-        <span className="w-28 shrink-0 text-right text-muted">
-          {item.task}: <span className="tabular-nums">{item.count.toLocaleString('en-US')} of {item.goal.toLocaleString('en-US')}</span>
+        <span className="shrink-0 py-1 tabular-nums text-muted">
+          {item.count.toLocaleString('en-US')} of {item.goal.toLocaleString('en-US')}
         </span>
       ) : (
         <button

@@ -3,6 +3,7 @@
 Rule: English only across UI, code, docs, logs, and prompts. Respect `CLAUDE.md` (including trading-firm vs. company money isolation) and `SAVE_VERSION` 9 compatibility unless a migration is strictly required. One PR per batch. Verify once at the end of the active batch. Standing shorthand: treat user references to skills, XP, personality traits, perks, and items as an interconnected bundle for long-term (hundreds-of-hours) idle progression.
 
 ## Active Batch
+Batch E is active. Batch D is completed (PR #191).
 ### Batch E: Rarity & Variance Expansion (Items, Traits, Skill Lines/Books, Title Perks & UI)
 - Import and wire the four attached Batch E catalogs against `EFFECT_REGISTRY.md` and `SCHEMA_SNAPSHOT.md`:
   - `batch_e_personal_items.md` (270 personal items — 30 per `StaffRole`, expanded `mostChange` caps).

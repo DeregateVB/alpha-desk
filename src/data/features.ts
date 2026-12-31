@@ -18,6 +18,8 @@ export const FEATURES = {
   hiringPool: { name: 'Growing pool of recruits', whenOff: 'The name of the firm brings nobody. No open days, and nobody can be pinned, looked for by job or replaced with an ad.' },
   recruitHold: { name: 'Asking recruits to wait', whenOff: 'Nobody can be asked to wait. Whoever waits already stays as long as they said.' },
   trials: { name: 'People on trial', whenOff: 'Nobody starts on trial. Whoever is on trial stays until you decide.' },
+  titles: { name: 'Title perks', whenOff: 'Nobody earns titles, and those earned do nothing.' },
+  skillBooks: { name: 'Skill books', whenOff: 'Nobody finds books, and what was learned from one does nothing.' },
   items: { name: 'Personal items', whenOff: 'Nobody earns items, and those in use do nothing.' },
   traits: { name: 'Born perks', whenOff: 'What people were born with does nothing.' },
   staffNatures: { name: 'Nature of a type', whenOff: 'A day trader is only a trader with less money to handle.' },
