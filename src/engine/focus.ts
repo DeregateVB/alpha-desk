@@ -36,6 +36,7 @@ import type {
   StaffMember,
   StaffRole,
 } from '../types/game'
+import { getHelpDesk } from './accounts'
 import { getAdviceAttention, getAdviceFactor, getAdviceQuality, getBestSplit } from './advice'
 import { findJobOf } from './clients'
 import { decide, type Leanings, type Option } from './decision'
@@ -187,14 +188,14 @@ const trader: FocusJudge = {
 const analyst: FocusJudge = {
   getStake: ({ state, getClient }, { accountId }) =>
     state.staff
-      .filter((m) => canDo(m, 'trade') && m.accountId === accountId)
+      .filter((m) => canDo(m, 'trade') && getHelpDesk(m.accountId) === accountId)
       .reduce((sum, m) => sum + getClient(m).limit, 0),
   getAppeal: ({ state, getClient }, member, stake) => {
     const getStrength = rememberEach((sector: string) => getResearchStrength(state, member, sector, FOCUS_FORESIGHT_DAYS))
     // What help at full strength would bring with each trader.
     const worths: number[] = []
     for (const m of state.staff) {
-      if (!canDo(m, 'trade') || m.accountId !== member.accountId) continue
+      if (!canDo(m, 'trade') || getHelpDesk(m.accountId) !== member.accountId) continue
       const { covered, limit } = getClient(m)
       const quality = getAdviceQuality(state, member, m.id)
       let help = 0

@@ -59,6 +59,8 @@ One rule sets it for everybody: `LOOK_DAYS` x skill x `lookMult` x program x hur
 
 ## For later batches
 
+**Batch B took up 1, 2, 6 and 7** (see `development-state.md`). The numbers above are from before it.
+
 Ideas only, each through a layer that exists. Peter decides.
 
 1. Carry the program, or a part of it, to a client: `getProgramEffects`.

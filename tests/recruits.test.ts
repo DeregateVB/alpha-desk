@@ -1,4 +1,4 @@
-import { expect, test } from 'vitest'
+import { describe, expect, test } from 'vitest'
 import { createTestPerson, withStaff } from '../balance/setups'
 import {
   MAX_SKILL,
@@ -6,9 +6,9 @@ import {
   PRIMARY_SKILL_GAIN_PER_LEVEL,
   TICKS_PER_DAY,
 } from '../src/data/config'
-import { RECRUIT_GROWTH, RECRUIT_POOL_SIZE, RECRUIT_STAY_DAYS } from '../src/data/recruits'
+import { RECRUIT_GROWTH, RECRUIT_HOLD_DAYS, RECRUIT_HOLDS, RECRUIT_POOL_SIZE, RECRUIT_STAY_DAYS } from '../src/data/recruits'
 import { STAFF_CANDIDATES } from '../src/data/staff'
-import { hireStaff } from '../src/engine/actions'
+import { hireStaff, holdRecruit } from '../src/engine/actions'
 import { getKnownTraits } from '../src/engine/traits'
 import { getSkillGain } from '../src/engine/experience'
 import { getPotentialGuess, growSkill } from '../src/engine/potential'
@@ -139,4 +139,53 @@ test('an HR manager invites people who can become more, and a good one does it b
   expect(best).toBeGreaterThan(weak)
   // Great people must stay something to look for.
   expect(best).toBeLessThan(alone + 20)
+})
+
+describe('asking a recruit to wait', () => {
+  const hr = (skill: number) => createTestPerson('hrManager', skill)
+  const first = (state: GameState) => state.recruits.pool[0]!
+  const hold = (state: GameState, id = first(state).person.id) => {
+    const result = holdRecruit(state, id)
+    if (!result.ok) throw new Error(result.error)
+    return result.state
+  }
+
+  test('needs an HR manager at work, and a better one gets more time', () => {
+    const alone = withStaff(createInitialState(4), createTestPerson('trader', 50))
+    expect(holdRecruit(alone, first(alone).person.id).ok).toBe(false)
+    const waits = [10, 90].map((skill) => {
+      const state = withStaff(createInitialState(4), hr(skill))
+      return (first(hold(state)).leavesTick - first(state).leavesTick) / TICKS_PER_DAY
+    })
+    expect(waits[0]).toBeGreaterThanOrEqual(RECRUIT_HOLD_DAYS.min)
+    expect(waits[1]).toBeGreaterThan(waits[0]!)
+    expect(waits[1]).toBeLessThanOrEqual(RECRUIT_HOLD_DAYS.max)
+    const resting = withStaff(createInitialState(4), { ...hr(50), resting: true })
+    expect(holdRecruit(resting, first(resting).person.id).ok).toBe(false)
+  })
+
+  test('works once for each, for a few at a time, and they stay and leave as they said', () => {
+    const start = withStaff(createInitialState(4), hr(50))
+    const ids = start.recruits.pool.map(({ person }) => person.id)
+    const held = ids.slice(0, RECRUIT_HOLDS).reduce(hold, start)
+    expect(held.recruits.pool).toHaveLength(ids.length)
+    expect(holdRecruit(held, ids[0]!)).toMatchObject({ ok: false })
+    expect(holdRecruit(held, ids[RECRUIT_HOLDS]!)).toMatchObject({ ok: false })
+    expect(holdRecruit(held, 'nobody')).toMatchObject({ ok: false })
+    const isThere = (state: GameState) => state.recruits.pool.some(({ person }) => person.id === ids[0])
+    const usual = (first(start).leavesTick - start.tick) / TICKS_PER_DAY
+    expect(isThere(passDays(start, usual))).toBe(false)
+    expect(isThere(passDays(held, usual))).toBe(true)
+    expect(isThere(passDays(held, usual + RECRUIT_HOLD_DAYS.max))).toBe(false)
+    expect(getStaffTabView(held).candidates.find(({ id }) => id === ids[0])?.hold?.problem).toBeTruthy()
+  })
+
+  test('is kept in a save of the same version, and an old one has nobody who waits', () => {
+    const held = hold(withStaff(createInitialState(4), hr(50)))
+    const saved = JSON.parse(JSON.stringify(held))
+    expect(saved.saveVersion).toBe(9)
+    expect(migrateSave(saved)?.recruits.pool).toEqual(held.recruits.pool)
+    delete saved.recruits.pool[0].isHeld
+    expect(migrateSave(saved)?.recruits.pool[0]).not.toHaveProperty('isHeld')
+  })
 })

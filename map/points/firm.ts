@@ -62,6 +62,7 @@ export const FIRM_POINTS: readonly MapPoint[] = [
   { no: '1.3.15', name: 'Large orders in small parts', is: 'idea', text: 'Moves the price less, so large firms can still trade small companies.' },
   { no: '1.3.16', topic: 'thoughts', is: 'game', wish: true },
   { no: '1.3.17', topic: 'look', is: 'game', wish: true },
+  { no: '1.3.23', topic: 'turnedDown', is: 'game', wish: true, feature: 'turnedDown' },
   { no: '1.3.18', topic: 'opinions', is: 'game', wish: true, tab: 'market' },
   { no: '1.3.19', topic: 'mistakes', is: 'game', wish: true, feature: 'mistakes' },
   { no: '1.3.21', topic: 'memories', is: 'game', feature: 'memories' },
@@ -107,6 +108,7 @@ export const FIRM_POINTS: readonly MapPoint[] = [
   { no: '1.5.4', topic: 'clientManager', is: 'game', wish: true, feature: 'clientManagers' },
   { no: '1.5.5', name: 'Clients that fit the firm', is: 'game', wish: true, text: 'The first clients bring little money. More comes once your best trader can handle more of it.' },
   { no: '1.5.7', topic: 'clientTime', is: 'game', wish: true, feature: 'clientManagers' },
+  { no: '1.5.10', topic: 'clientSupport', is: 'game', wish: true, feature: 'clientSupport' },
   { no: '1.5.6', name: 'Thanked for losing less', is: 'game', wish: true, text: 'Losing less than a falling market earns thanks and a good name, but no pay.' },
 
   {

@@ -13,7 +13,7 @@ import type {
 } from '../../types/game'
 import { hasAbility } from '../abilities'
 import { getAccount } from '../accounts'
-import { getAdviceFactor } from '../advice'
+import { getAdviceFactor, getAdvisers } from '../advice'
 import { getBackingEffects, weigh } from '../backing'
 import { readCurve } from '../curve'
 import type { Option } from '../decision'
@@ -33,7 +33,7 @@ import { getSeatResearch } from '../seating'
 import type { Outlook } from '../signals'
 import { getHype, getRumour } from '../signals'
 import { capChance } from '../stacking'
-import { covers, getEffectiveness, getOutput, isWorking } from '../staffMember'
+import { covers, getEffectiveness, getOutput } from '../staffMember'
 import { canDo } from '../staffTasks'
 import type { Opinion, Trap } from '../thinking'
 import type { SkipNote } from './passes'
@@ -41,7 +41,7 @@ import type { SkipNote } from './passes'
 /** What one trader has and knows when they decide: money, colleagues, traps, and what they think of an asset. */
 
 export type Order =
-  | { kind: 'buy'; def: AssetDefinition; shares: number; research: DeskPosition['research'] }
+  | { kind: 'buy'; def: AssetDefinition; shares: number; research: DeskPosition['research']; bar?: number }
   | { kind: 'sell'; position: DeskPosition; research?: DeskPosition['research'] }
 
 export interface OrderPlan {
@@ -236,9 +236,7 @@ export const getResearchStrength = (
 export function getInsightReader(state: GameState, trader: StaffMember): TraderView['getInsight'] {
   const usual = getEffectiveness(trader)
   const toSkill = (value: number) => Math.min(MAX_SKILL, Math.max(MIN_SKILL, value * MAX_SKILL))
-  const analysts = state.staff.filter(
-    (m) => canDo(m, 'advise') && m.accountId === trader.accountId && isWorking(m),
-  )
+  const analysts = getAdvisers(state, trader)
   return rememberEach((def) => {
     const own = usual + getFieldBonus(state, trader, def.sector).skill
     const [best] = analysts

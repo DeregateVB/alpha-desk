@@ -5,7 +5,10 @@ import {
   DESK_HURDLE,
   DESK_HYPE_SCALE,
   DESK_JUDGMENT_SCALE,
+  LEANING_STRENGTH,
   MIN_DESK_ORDER,
+  QUIET_EASE,
+  QUIET_SIZE,
   RUN_GAIN,
   SWAP_FREE_SHARE,
   SWAP_TRUST,
@@ -16,6 +19,7 @@ import { hasAbility } from '../abilities'
 import { isTradedBy } from '../automationRule'
 import type { Option } from '../decision'
 import { getOwed } from '../fund'
+import { getDrive } from '../lifeGoals'
 import { getMarket } from '../listings'
 import type { Market } from '../listings'
 import { getMemoryLeans } from '../memories'
@@ -23,7 +27,7 @@ import { getFreeHolding } from '../positions'
 import { getNature } from '../person'
 import { getInvestable } from '../reserve'
 import { getRoomReader, isStopped } from '../riskOffice'
-import { getDoubtToBuy, getDoubtToSell } from '../secondThoughts'
+import { getDoubtToBuy, getDoubtToSell, getDoubtToStudy, getRestless } from '../secondThoughts'
 import { covers } from '../staffMember'
 import { getFloat, getSharesWithinReach } from '../supply'
 import { getTasteLeans } from '../tastes'
@@ -55,6 +59,10 @@ import {
 const getMove = (view: TraderView, def: AssetDefinition): number =>
   (view.getTraps(def).find(({ id }) => id === HYPE)?.value ?? 0) / DESK_HYPE_SCALE
 
+/** What makes them hesitate to buy. What they have left before only counts until they look closer. */
+const getDoubt = ({ state, trader, isStudied }: TraderView, def: AssetDefinition): number =>
+  getDoubtToBuy(state, trader, def) + (isStudied ? 0 : getDoubtToStudy(state, trader, def))
+
 /** Opens a position in anything the trader follows and does not hold yet. A few people also add to one that is winning. */
 const findPurchases: OrderSource = (view) => {
   const { state, mods, trader, account, positions, budget } = view
@@ -74,6 +82,9 @@ const findPurchases: OrderSource = (view) => {
   }
   const getRoom = getRoomReader(state, account.id)
   const nature = getNature(trader)
+  // Whoever has found nothing for long gives up a part of the hurdle and of their caution.
+  const ease = QUIET_EASE * getRestless(state, trader.id, 1 - budget.invested / budget.limit)
+  const caution = ease > 0 ? Math.max(0, -(getDrive(state, trader).bold ?? 0)) * LEANING_STRENGTH * DESK_JUDGMENT_SCALE : 0
   const canAdd = hasAbility(trader, 'addsToWinners')
   const isByModel = hasAbility(trader, 'byModel')
 
@@ -88,7 +99,11 @@ const findPurchases: OrderSource = (view) => {
     if (isStopped(state, account.id, def.id)) return skip('stopped')
     const price = priceOf(state, def.id)
     const { insight, outlook, opinion, alone } = formOpinion(view, def)
-    const wanted = getWantedMoney(view, opinion, positionShare)
+    const doubt = getDoubt(view, def)
+    // A trade that they would leave on any other day, so only a small one.
+    const isSettling = ease > 0 && !own && opinion.believed - doubt <= DESK_HURDLE + caution
+    const bar = isSettling ? DESK_HURDLE * (1 - ease) : DESK_HURDLE
+    const wanted = getWantedMoney(view, opinion, positionShare) * (isSettling ? QUIET_SIZE : 1)
     // What is in it already counts, so nobody adds without end.
     const left = own ? wanted * ADD_MOST - own.shares * price : wanted
     const room = getRoom(def)
@@ -100,17 +115,16 @@ const findPurchases: OrderSource = (view) => {
     if (!Number.isFinite(shares) || shares < 1) return skip('noShares')
     const amount = shares * price
     const { fee, slippage } = getRoundTripCosts(amount, mods)
-    const doubt = getDoubtToBuy(state, trader, def)
-    const toWorth = (move: number) => amount * (move - DESK_HURDLE) - fee - slippage
+    const toWorth = (move: number) => amount * (move - bar) - fee - slippage
     if (view.note) {
       // Whole shares and fees make every order a little smaller, which is no cut.
       const cut = amount + price < 0.95 * allowed ? 'supply' : allowed >= left ? undefined : room < free ? 'risk' : 'money'
-      const code = getSkipCode(opinion.believed - DESK_HURDLE, opinion.believed - doubt - DESK_HURDLE, toWorth(opinion.believed - doubt))
+      const code = getSkipCode(opinion.believed - bar, opinion.believed - doubt - bar, toWorth(opinion.believed - doubt))
       view.note({ side: 'buy', assetId: def.id, code, ...(cut && { cut }) })
     }
     return {
       choice: {
-        order: { kind: 'buy', def, shares, research: insight.research },
+        order: { kind: 'buy', def, shares, research: insight.research, ...(isSettling && { bar }) },
         reason: getOwnReason(view, def, opinion, 1, HUNCH),
       },
       value: toWorth(outlook.expected),
@@ -119,7 +133,7 @@ const findPurchases: OrderSource = (view) => {
         tempted: amount * opinion.tempted,
         alone: toWorth(alone.believed - doubt),
       },
-      leans: { bold: 1, ...getTasteLeans(state, nature, def, getMove(view, def)), ...(isByModel ? {} : getMemoryLeans(state, trader, def, 1)) },
+      leans: { bold: isSettling ? 1 - ease : 1, ...getTasteLeans(state, nature, def, getMove(view, def)), ...(isByModel ? {} : getMemoryLeans(state, trader, def, 1)) },
       scale: amount * DESK_JUDGMENT_SCALE,
       skill: insight.skill,
       alone: insight.alone,
@@ -142,7 +156,7 @@ function getBar(view: TraderView): Bar {
   if (free > budget.limit * SWAP_FREE_SHARE) return usual
   const best = getWatchlist(state, trader).reduce((most, def) => {
     if (positions.some(({ assetId }) => assetId === def.id) || isStopped(state, account.id, def.id)) return most
-    const believed = formOpinion(view, def).opinion.believed - getDoubtToBuy(state, trader, def)
+    const believed = formOpinion(view, def).opinion.believed - getDoubt(view, def)
     return believed > most.believed ? { believed, expected: view.getOutlook(def).expected } : most
   }, usual)
   // Only a part of it, because the better idea may be gone by then.
@@ -173,7 +187,7 @@ function getSales(view: TraderView, getDoubt: (def: AssetDefinition, position: D
       })
     : view.positions
   if (positions.length === 0) return []
-  const bar = getBar(view)
+  const usual = getBar(view)
   const isByModel = hasAbility(view.trader, 'byModel')
   return positions.flatMap((position) => {
     const def = byId.get(position.assetId)
@@ -184,7 +198,9 @@ function getSales(view: TraderView, getDoubt: (def: AssetDefinition, position: D
     const costs =
       amount - quoteSell(priceOf(state, def.id), position.shares, mods, getFloat(def)).total
     // With no better idea, whoever sells what they still like only lets it go.
-    const isLiked = opinion.believed >= DESK_HURDLE
+    const isLiked = opinion.believed >= (position.bar ?? DESK_HURDLE)
+    // Whoever settled for less does not regret it at once, but still leaves for a better idea.
+    const bar = position.bar !== undefined && usual.believed <= DESK_HURDLE ? { believed: position.bar, expected: position.bar } : usual
     const isSwap = isLiked && bar.believed > opinion.believed
     const lead = bar.believed - opinion.believed
     view.note?.({ side: 'sell', assetId: def.id, code: getSkipCode(lead, lead - doubt, amount * (lead - doubt) - costs) })

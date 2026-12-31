@@ -20,7 +20,7 @@ import {
 import { TRIGGERS } from '../data/automation'
 import type { AttentionPlan, AutomationRule, EngineeringState, GameModifiers, GameState, RuleCare, RuleTest, StaffMember } from '../types/game'
 import { hasAbility } from './abilities'
-import { FIRM_ID, getAccount } from './accounts'
+import { FIRM_ID, getAccount, getHelpDesk } from './accounts'
 import { updateAutomationRuleThreshold } from './actions/automation'
 import { isInTarget } from './automationRule'
 import { decide } from './decision'
@@ -255,7 +255,8 @@ function writePrograms(state: GameState, engineer: StaffMember | undefined): Gam
   return change(state, { rules: Object.fromEntries(rules) })
 }
 
-const isTraderOfFirm = (member: StaffMember): boolean => canDo(member, 'trade') && member.accountId === FIRM_ID
+/** Also with a client, because the program goes along. */
+const isTraderOfFirm = (member: StaffMember): boolean => canDo(member, 'trade') && getHelpDesk(member.accountId) === FIRM_ID
 
 /** Programs for traders. They take longer than those for rules, because people are harder to understand. */
 function writeForTraders(state: GameState, engineer: StaffMember | undefined): GameState {
@@ -307,11 +308,11 @@ function getMachineWorth(state: GameState): number {
 /** What a perfect program would bring with a trader in a market year, by what it would do for them. */
 function getTraderWorth(state: GameState, engineer: StaffMember, trader: StaffMember, idle: number): number {
   const effects = getEffectsOf(engineer, 1)
-  const { book } = effects
+  const { book } = trader.accountId === FIRM_ID ? effects : { book: 1 }
   const handles = getHandledMoney(trader)
   const invested = state.desk.positions.reduce((sum, { traderId, costBasis }) => (traderId === trader.id ? sum + costBasis : sum), 0)
   // Room that there is no money for saves time instead.
-  const look = getStudyTime(effects, { limit: invested + idle, handles: handles * book })
+  const look = getStudyTime({ ...effects, book }, { limit: invested + idle, handles: handles * book })
   return PROGRAM_WORTH * getEffectiveness(trader) * (Math.min(idle, (book - 1) * handles) + SPEED_GAIN * (1 - look) * invested)
 }
 

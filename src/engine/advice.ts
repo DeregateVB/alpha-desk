@@ -10,7 +10,8 @@ import {
   USUAL_DIGGING,
 } from '../data/config'
 import { ADVICE_ATTENTION } from '../data/skillCurves'
-import type { AttentionState, GameState, StaffMember } from '../types/game'
+import type { AccountId, AttentionState, GameState, StaffMember } from '../types/game'
+import { getHelpDesk } from './accounts'
 import { readCurve } from './curve'
 import type { Parts } from './helping'
 import { getPersonModifiers } from './person'
@@ -48,10 +49,13 @@ export const getAdviceReviewDays = (analyst: StaffMember): number =>
 
 const countTraders = (state: GameState, accountId: string): number => countAllTraders(state.staff).get(accountId) ?? 0
 
-/** By their account. */
+/** By the account whose analysts help them. */
 const countAllTraders = rememberWhile((staff: readonly StaffMember[]) => {
   const counts = new Map<string, number>()
-  for (const member of staff) if (canDo(member, 'trade')) counts.set(member.accountId, (counts.get(member.accountId) ?? 0) + 1)
+  for (const { accountId } of staff.filter((member) => canDo(member, 'trade'))) {
+    const desk = getHelpDesk(accountId)
+    counts.set(desk, (counts.get(desk) ?? 0) + 1)
+  }
   return counts
 })
 
@@ -106,7 +110,11 @@ export function getAdviceLessons(state: GameState, trader: StaffMember): number 
 
 /** Analysts at work who can help a trader. */
 export const getAdvisers = (state: GameState, { accountId }: Pick<StaffMember, 'accountId'>): readonly StaffMember[] =>
-  getAllAdvisers(state.staff).get(accountId) ?? []
+  getAllAdvisers(state.staff).get(getHelpDesk(accountId)) ?? []
+
+/** Traders whom the analysts of an account can help, also those with a client. */
+export const getAdvisedTraders = (state: Pick<GameState, 'staff'>, accountId: AccountId): StaffMember[] =>
+  state.staff.filter((member) => canDo(member, 'trade') && getHelpDesk(member.accountId) === accountId)
 
 /** By their account. Every trader asks in every tick. */
 const getAllAdvisers = rememberWhile((staff: readonly StaffMember[]) => {

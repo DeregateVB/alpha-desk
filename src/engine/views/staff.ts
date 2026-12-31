@@ -35,7 +35,7 @@ import { getModifiers } from '../modifiers'
 import { getMomentChance, MOMENT_IDS } from '../moments'
 import { countSeatedStaff, getStaffSlots } from '../office'
 import { getSalary } from '../person'
-import { getJobSeekers } from '../recruits'
+import { getJobSeekers, getRecruitHold } from '../recruits'
 import { getHunters } from '../rivals'
 import { canLearn, getResetCost } from '../skillTree'
 import { getBreakAt, getEffectiveness, isWorking } from '../staffMember'
@@ -75,6 +75,8 @@ export interface CandidateView {
   past: string | null
   /** Market days until they take another job. Null if they never do. */
   leavesInDays: number | null
+  /** The HR manager can ask them to wait, for so many days more. Null if nobody can. */
+  hold: { manager: string; days: number; problem: string | null } | null
   hireCost: number
   salaryPerMinute: number
   canHire: boolean
@@ -250,6 +252,7 @@ export function getStaffTabView(state: GameState): StaffTabView {
     candidates: getJobSeekers(state)
       .map(({ person, leavesTick }) => ({
         ...getCandidateView(state, person, state.accounts.firm.cash, seated < slots),
+        hold: getHoldView(state, person.id),
         leavesInDays: leavesTick && Math.max(1, Math.ceil((leavesTick - state.tick) / TICKS_PER_DAY)),
       }))
       .sort((a, b) => a.hireCost - b.hireCost),
@@ -268,7 +271,7 @@ export function getStaffTabView(state: GameState): StaffTabView {
 
 export interface FirstHireView {
   /** One group for each way to trade. */
-  types: { id: string; heading: string; text: string; people: (Omit<CandidateView, 'leavesInDays'> & { story: string })[] }[]
+  types: { id: string; heading: string; text: string; people: (Omit<CandidateView, 'leavesInDays' | 'hold'> & { story: string })[] }[]
   /** Shares from before that wait for somebody. */
   sharesWorth: number
 }
@@ -289,6 +292,11 @@ export function getFirstHireView(state: GameState): FirstHireView | null {
   }
 }
 
+function getHoldView(state: GameState, id: string): CandidateView['hold'] {
+  const hold = getRecruitHold(state, id)
+  return hold && { manager: hold.manager.name, days: hold.days, problem: hold.problem }
+}
+
 function getPast(state: GameState, id: string): string | null {
   const hunter = getHunters(state).find(({ member }) => member.id === id)
   if (!hunter) return null
@@ -300,7 +308,7 @@ function getCandidateView(
   candidate: StaffCandidate,
   cash: number,
   hasSeat: boolean,
-): Omit<CandidateView, 'leavesInDays'> {
+): Omit<CandidateView, 'leavesInDays' | 'hold'> {
   const archetype = ARCHETYPES_BY_ID.get(candidate.archetypeId)
   let blockedReason: string | null = null
   if (!hasSeat) blockedReason = 'No free seat'

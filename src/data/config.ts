@@ -243,6 +243,16 @@ export const SECOND_THOUGHT_DAYS = lasts('short', 2)
 export const DOUBT_TO_SELL = 0.08
 /** The same for buying back what they have just sold, which looks more like a mistake. */
 export const DOUBT_TO_BUY = 0.3
+/** For how long somebody remembers that they studied something and left it. By then they think anew. */
+export const TURNED_DOWN_DAYS = OPINION_DAYS
+/** How much more a first impression of it has to promise before they study it again, as a share of the price. */
+export const DOUBT_AFTER_NO = 0.3
+/** Whoever finds no trade for this long starts to settle for less, and does so fully after the second time. */
+export const QUIET_DAYS = { from: lasts('short', 2), full: lasts('medium', 0.5) } as const
+/** The part of the hurdle and of their caution that they give up then. */
+export const QUIET_EASE = 0.5
+/** What such a trade is, as a part of what they would put into a good one. */
+export const QUIET_SIZE = 0.5
 /** A move of this size since then is news, and nobody doubts any more. */
 export const NEWS_MOVE = 0.05
 /** After this time a memory of a stock is half as strong. */

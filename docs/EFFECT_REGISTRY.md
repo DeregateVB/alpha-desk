@@ -61,7 +61,7 @@ The jobs are those whose work reads the key.
 | `positionShareMult` | Trader | `desk/trader.ts` | Share of 1 |
 | `temptationMult` | Trader, desk leader | `opinions.ts`, `focus.ts`, `watchingStage.ts`, `backingStage.ts` | None |
 | `slipMult` | Trader | `desk/trader.ts` | None |
-| `lookMult` | Trader | `looks.ts` | None |
+| `lookMult` | Trader | `looks.ts`: a look, and the wait after an empty search | None. For the wait, `IMPRESSION_DAYS` to `LOOK_AGAIN_DAYS` |
 | `studyMult` | Trader | `opinions.ts` | None on the key |
 | `researchMult` | Analyst | `desk/trader.ts`, `scouting.ts` | `MAX_CHANCE`, for scouting `MAX_SKILL` |
 | `newsMult` | Analyst | `tips.ts` | `MAX_SKILL` |

@@ -12,6 +12,8 @@ import {
   RECRUIT_GROWTH,
   RECRUIT_GROWTH_RARITY,
   RECRUIT_HIRE_COST,
+  RECRUIT_HOLD_DAYS,
+  RECRUIT_HOLDS,
   RECRUIT_OTHER_SKILL,
   RECRUIT_POOL_SIZE,
   RECRUIT_PRIMARY_SKILL,
@@ -20,7 +22,7 @@ import {
 } from '../data/recruits'
 import { ROLES } from '../data/roles'
 import { ARCHETYPES_BY_ID } from '../data/staff'
-import type { AccountId, GameState, Recruit, RecruitsState, StaffCandidate, StaffRole, StaffSkills } from '../types/game'
+import type { AccountId, GameState, Recruit, RecruitsState, StaffCandidate, StaffMember, StaffRole, StaffSkills } from '../types/game'
 import { FIRM_ID, getMainStaff } from './accounts'
 import { findWaiting } from './applicants'
 import { startCounting } from './briefing'
@@ -30,7 +32,7 @@ import { nextUniform } from './rng'
 import { getHunterAsCandidate, getHunters, removeHunter } from './rivals'
 import { noteInvited } from './staffReports'
 import { getFirstPlan } from './skillTree'
-import { createStaffMember, getEffectiveness } from './staffMember'
+import { createStaffMember, getEffectiveness, isWorking } from './staffMember'
 import { isFeatureOn, isOn } from './switches'
 import { getSearch, type Search } from './hrTime'
 import { drawTraits, findStarTrait, getKnownTraits, getTraitPriceMult, getTraitStayMult, getTraitsWorth } from './traits'
@@ -211,6 +213,33 @@ export function getJobSeekers(state: GameState): JobSeeker[] {
     ...findWaiting(state, [...gone, ...hired]).map((person) => ({ person, leavesTick: null })),
     ...(isFeatureOn('recruits') ? state.recruits.pool : []),
   ].filter(({ person }) => !hired.has(person.id) && isOn('role', person.role) && isNeeded(person, state.staff))
+}
+
+export interface RecruitHold {
+  /** Who would ask them. */
+  manager: StaffMember
+  /** Days that they would wait longer. */
+  days: number
+  /** Why it is not possible now. */
+  problem: string | null
+}
+
+/** Whether the HR manager can ask somebody to wait. Null without one, and for everybody who is in no hurry. */
+export function getRecruitHold(state: GameState, id: string): RecruitHold | null {
+  const { manager } = getSearch(state)
+  const recruit = state.recruits.pool.find(({ person }) => person.id === id)
+  if (!manager || !recruit || !isFeatureOn('recruits') || !isFeatureOn('recruitHold')) return null
+  const { min, max } = RECRUIT_HOLD_DAYS
+  const days = Math.round(min + (max - min) * Math.min(1, getEffectiveness(manager)))
+  const held = state.recruits.pool.filter(({ isHeld }) => isHeld).length
+  const problem = recruit.isHeld
+    ? 'Waits for you already.'
+    : !isWorking(manager)
+      ? `${manager.name} is resting.`
+      : held >= RECRUIT_HOLDS
+        ? `${held} people wait for you already.`
+        : null
+  return { manager, days, problem }
 }
 
 /** Takes someone who was hired out of the pool. Their place is filled later. */

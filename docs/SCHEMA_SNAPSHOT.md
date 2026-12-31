@@ -111,3 +111,5 @@ A save is `GameState` (`src/types/state.ts`) as plain JSON. Its slices: `saveVer
 | 7 | One dividend switch per account, a skill plan for everyone |
 | 8 | Skill points wait for the player, unused usual plans are dropped |
 | 9 | Clients bring what the firm can handle, so old offers are dropped |
+
+- Added without a new version, because a save without them only starts empty: `desk.turnedDown`, `desk.quiet` and `bar` on a position (`save/desk.ts`), `isHeld` on a recruit (`save/staff.ts`).
