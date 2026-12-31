@@ -73,8 +73,11 @@ test('a trader studies something first, and trades about once a minute', { tags:
   expect(looked).toBeGreaterThan(minutes * 60 * 0.9)
   expect(trades / minutes).toBeGreaterThan(0.4)
   expect(trades / minutes).toBeLessThan(2.5)
-  expect(getLookView(state, 'tess')?.daysLeft).toBeGreaterThan(0)
-  expect(unwrap(fireStaff(state, 'tess')).desk.looks).toEqual({})
+  // On some days they have just finished with something.
+  let busy = state
+  for (let day = 0; day < 20 && !getLookView(busy, 'tess'); day++) busy = runDays(busy, 1)
+  expect(getLookView(busy, 'tess')?.daysLeft).toBeGreaterThan(0)
+  expect(unwrap(fireStaff(busy, 'tess')).desk.looks).toEqual({})
 })
 
 test('a trader without a budget buys nothing', () => {
@@ -113,8 +116,9 @@ test('a trader leaves the shares that a new assignment does not cover', { tags: 
   if (!sector) throw new Error('They hold everything')
   const assigned = unwrap(assignStaff(start, 'tess', { scope: 'sector', sector }))
   const state = runDays(assigned, start.desk.positions.length * lasts('short'))
-  for (const { assetId } of state.desk.positions) {
-    expect(ASSETS_BY_ID.get(assetId)?.sector).toBe(sector)
+  for (const { assetId, isAway } of state.desk.positions) {
+    // While the new one has nothing, they may try something outside on purpose.
+    if (!isAway) expect(ASSETS_BY_ID.get(assetId)?.sector).toBe(sector)
   }
   expect(state.desk.trades.some((trade) => trade.reason === 'reassigned')).toBe(true)
 })
@@ -168,7 +172,7 @@ test('a trader reads and trades by their level', { tags: 'slow' }, () => {
     if (!trader) throw new Error('Nobody')
     const { closedTrades, goodTrades, tradingCosts } = trader.record
     expect(closedTrades).toBe(state.desk.trades.filter((t) => t.actionType === 'sell').length)
-    expect(goodTrades).toBe(state.desk.trades.filter((t) => (t.profit ?? 0) > 0).length)
+    expect(goodTrades).toBe(state.desk.trades.filter((t) => (t.profit ?? 0) + (t.income ?? 0) > 0).length)
     const traded = state.desk.trades.reduce((sum, { total }) => sum + total, 0)
     return { style: getTraderStyle(trader).name, costShare: tradingCosts / traded }
   }
