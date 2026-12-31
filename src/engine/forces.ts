@@ -1,5 +1,6 @@
 import type { GameState, StockDefinition } from '../types/game'
 import { eventForces } from './events'
+import { guidanceForces } from './guidance'
 import { getRegime } from './macro'
 import { mergerForces } from './mergers'
 
@@ -32,8 +33,10 @@ const regimeForces: ForceSource = (state) => {
 /** Plug in anything else that pushes a stock here. Scarce shares are part of the expected value. */
 const FORCE_SOURCES = {
   regime: regimeForces,
-  events: eventForces,
-  merger: mergerForces,
+  // Asked by name, because files that need each other may still be loading here.
+  events: (state) => eventForces(state),
+  merger: (state) => mergerForces(state),
+  guidance: (state) => guidanceForces(state),
 } satisfies Record<string, ForceSource>
 
 export type ForceSourceId = keyof typeof FORCE_SOURCES

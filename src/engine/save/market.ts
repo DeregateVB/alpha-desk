@@ -1,11 +1,12 @@
 import { ETFS } from '../../data/assets'
-import { HISTORY_LENGTH, MAX_QUALITY, TICKS_PER_DAY } from '../../data/config'
+import { GUIDANCE_LIMIT, HISTORY_LENGTH, MAX_QUALITY, MOST_BOUGHT_BACK, TICKS_PER_DAY } from '../../data/config'
 import { GOODS_BY_ID } from '../../data/goods'
 import { REGIMES_BY_ID } from '../../data/regimes'
 import { SECTORS } from '../../data/sectors'
 import type {
   AssetId,
   AssetState,
+  CatalystKind,
   Constituent,
   GameState,
   GoodQuality,
@@ -79,7 +80,11 @@ export function hydrateListings(raw: unknown): ListingsState {
     // An empty fund is one that lost its last stock.
     if (constituents.length > 0 || entries.length === 0) funds[id] = constituents
   }
-  return { added, removed, funds }
+  const boughtBack: NonNullable<ListingsState['boughtBack']> = {}
+  for (const [id, part] of Object.entries(toRecord(saved.boughtBack))) {
+    if (byId.get(id)?.kind === 'stock' && toNumber(part, 0, 0) > 0) boughtBack[id] = Math.min(MOST_BOUGHT_BACK, Number(part))
+  }
+  return { added, removed, funds, ...(isRecord(saved.boughtBack) && { boughtBack }) }
 }
 
 function isSoundListing(listing: StockListing): boolean {
@@ -150,12 +155,17 @@ function hydrateQuality({ usual, margin, record, pressure }: RawRecord): GoodQua
   }
 }
 
+const clampGuidance = (value: number): number => Math.min(GUIDANCE_LIMIT, Math.max(-GUIDANCE_LIMIT, value))
+
+const CATALYSTS: readonly CatalystKind[] = ['beat', 'miss', 'guidanceUp', 'guidanceCut', 'buyback', 'rumour', 'deal']
+const isCatalyst = (value: unknown): value is CatalystKind => CATALYSTS.some((kind) => kind === value)
+
 /** A stock without a sound report is seen as it is until the next one. */
 export function hydrateReports(raw: unknown, now: number, { stocks }: Market): GameState['reports'] {
   const saved = toRecord(raw)
   const reports: GameState['reports'] = {}
   for (const { id } of stocks) {
-    const { tick, revenueAnnual, profitAnnual, troubleAnnual, growthAnnual, reserves } = toRecord(saved[id])
+    const { tick, revenueAnnual, profitAnnual, troubleAnnual, growthAnnual, reserves, guidance, guidanceDelta, surpriseBps, catalystKind } = toRecord(saved[id])
     const numbers = [tick, revenueAnnual, profitAnnual, growthAnnual]
     if (!numbers.every((n) => Number.isFinite(n)) || Number(tick) > now) continue
     reports[id] = {
@@ -165,6 +175,11 @@ export function hydrateReports(raw: unknown, now: number, { stocks }: Market): G
       troubleAnnual: toNumber(troubleAnnual, 0, 0),
       growthAnnual: Number(growthAnnual),
       reserves: Math.min(1, Math.max(0, toNumber(reserves, 1))),
+      // Reports from before companies said anything about the future have none of these.
+      ...(Number.isFinite(guidance) && { guidance: clampGuidance(Number(guidance)) }),
+      ...(Number.isFinite(guidanceDelta) && { guidanceDelta: Number(guidanceDelta) }),
+      ...(Number.isFinite(surpriseBps) && { surpriseBps: Number(surpriseBps) }),
+      ...(isCatalyst(catalystKind) && { catalystKind }),
     }
   }
   return reports
@@ -185,11 +200,11 @@ export function bringBuyers(goods: GoodsState, rawCompanies: unknown, { stocks }
 export function hydrateMergers(raw: unknown, { byId }: Market): Merger[] {
   const isStock = (id: unknown): id is string => typeof id === 'string' && byId.get(id)?.kind === 'stock'
   return (Array.isArray(raw) ? raw : []).flatMap((entry): Merger[] => {
-    const { reasonId, buyerId, targetId, pay, amount, closesTick } = toRecord(entry)
+    const { reasonId, buyerId, targetId, pay, amount, isRumour, closesTick } = toRecord(entry)
     if (!isStock(buyerId) || !isStock(targetId) || buyerId === targetId) return []
     if (typeof reasonId !== 'string' || (pay !== 'cash' && pay !== 'shares')) return []
     if (toNumber(amount, 0) <= 0) return []
-    return [{ reasonId, buyerId, targetId, pay, amount: Number(amount), closesTick: toNumber(closesTick, 0, 0) }]
+    return [{ reasonId, buyerId, targetId, pay, amount: Number(amount), ...(isRumour === true && { isRumour: true as const }), closesTick: toNumber(closesTick, 0, 0) }]
   })
 }
 

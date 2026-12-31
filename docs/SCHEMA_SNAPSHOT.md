@@ -110,6 +110,18 @@ interface RoomsState { plans: Record<string, string[]>; desks: Record<string, De
 interface DeskPlace { place: number; sinceTick: number }
 ```
 
+## Market
+
+```ts
+interface StockListing { /* as before */ tags?: readonly string[]; hqRegion?: string }
+interface TagDefinition { id: string; name: string; text: string; goods?: readonly string[]; fits?: (listing) => boolean }
+type CapTier = 'micro' | 'mid' | 'mega'            // getCapTier(state, id), never saved
+type DealState = 'none' | 'rumor' | 'pending'      // getDealState(state, id), never saved
+type SpilloverScope = 'tag' | 'sector' | 'fund' | 'market'  // getSpilloverScope(state, assignment, def), never saved
+type CatalystKind = 'beat' | 'miss' | 'guidanceUp' | 'guidanceCut' | 'buyback' | 'rumour' | 'deal'
+interface ChronicleEntry { kind: string; label: string; tick: number }
+```
+
 ## Save
 
 A save is `GameState` (`src/types/state.ts`) as plain JSON. Its slices: `saveVersion`, `tick`, `rngState`, `seed`, `speed`, `listings`, `assets`, `goods`, `companies`, `reports`, `accounts`, `savings`, `staff`, `recruits`, `trials`, `teams`, `ranking`, `rivals`, `lifeGoals`, `skillPlans`, `newLearnAlone`, `breakAt?`, `rescue`, `fund`, `desk`, `options`, `influence`, `proof`, `staffReports`, `backing`, `attention`, `mistakes`, `memories`, `firmPath`, `clients`, `deals`, `engineering`, `startup`, `focus`, `knowledge`, `scouting`, `insight`, `stakes`, `mergers`, `trade`, `bosses`, `risk`, `office`, `rooms`, `eyes`, `depot`, `inquiries`, `macro`, `events`, `eventChoices`, `tips`, `moments`, `journal`, `automation`, `briefing`, `hiddenRoads`, `testGame?`, `afk`.
@@ -133,4 +145,5 @@ A save is `GameState` (`src/types/state.ts`) as plain JSON. Its slices: `saveVer
 | 9 | Clients bring what the firm can handle, so old offers are dropped |
 
 - Added without a new version, because a save without them only starts empty: `desk.turnedDown`, `desk.quiet` and `bar` on a position (`save/desk.ts`), `isHeld` and `isPinned` on a recruit, `recruits.nextRefreshTick` and `recruits.scoutFor` (`save/staff.ts`), `hiring` on an extra team (`save/teams.ts`), and `desk.sideLooks`, which only exists once somebody studies more than one thing. From Batch D: `options` (an older save starts with none), `isAway` and `income` on a position, `option` and `income` on a trade, `option` on the subject of a look, and `dividends` on the record of a person.
+- From Batch G, all optional and without a new version: `listings.boughtBack` (part of its shares that each company bought back), `guidance`, `guidanceDelta`, `surpriseBps` and `catalystKind` on a report, `isRumour` on a merger, `chronicle` on a company, `peers` and `crowd` on the thought behind a trade. Stocks that an older save does not know join it with their companies and buyers (`catchUpNewStocks`, `bringBuyers`), as after every larger list before. Ids of spin-offs start with `spun-`.
 - An older version of the game that reads a newer save puts a firm from an office it does not know into the first one, and drops gear that it does not know.

@@ -10,14 +10,15 @@ Rule: English only across UI, code, docs, logs, and prompts. Respect `CLAUDE.md`
 - **Tiered tick & watchlist math (Vercel-safe perf):** Enforce 3-tier cadence — **Hot** (open positions + active `sideLooks` / `THOUGHTS_AT_ONCE`), **Warm** (staggered ~60-name watchlist gated by `breadthMult` & `channelMult`), and **Cold** (decimated macro drift/churn pass) — reusing scratch buffers and keeping background-tab work minimal.
 - **Corporate actions & catalysts:** Add `surpriseBps`/`catalystKind` (earnings surprises), float-reducing buybacks, `guidanceDelta` (guidance cuts), and `dealStatus` (`none` | `rumor` | `pending`) M&A flags.
 - **Verification:** Run typecheck, build, balance/health/perf checks, and the full test suite once at the end of Batch G.
+- **Status:** Built, first stage of the target sizes: 16 sectors with 299 stocks, 13 to 27 per sector. Where it stands is in `ai-context/development-state.md`.
 
 ## Backlog / Queue
 ### Batch H: Macro Regimes, Credit/Short Signals, IPOs & Mandates
 - Add rate/credit cycles, bond-vs-equity rotation affecting Dividend and Options Traders, short-interest/crowding telemetry, IPO/allocation queues, and optional desk mandates/tournaments.
 
 ## Completed / History
-### Batch F (PR #193+, merged)
-- Early/mid-game pacing, potential curves, balance/hook cleanup, and perf hygiene (`SAVE_VERSION` 9).
+### Batch F (PR #193, merged)
+- Early/mid-game pacing, potential curves, balance/hook cleanup, and perf hygiene (`SAVE_VERSION` 9, 1,982 tests passed).
 ### Batch E (PR #192, merged)
 - Added Batch E registries under `src/data/batchE/` plus `honours.ts`, Skill Tree/Items grouping & filters, and `breadthMult`/`channelMult`/dividend-taste wiring (`SAVE_VERSION` 9, 1,974 tests passed).
 ### Batch D (PR #191, merged)

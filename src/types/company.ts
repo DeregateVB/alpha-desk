@@ -179,6 +179,13 @@ export interface OriginDefinition {
  * work the same. How much detail one has depends only on what is filled in, and
  * whatever is missing runs normally. Its figures are in `engine/company.ts`.
  */
+/** One turning point of a company, as the news told it. */
+export interface ChronicleEntry {
+  kind: string
+  label: string
+  tick: number
+}
+
 export interface CompanyState {
   name: string
   /** Another company, `PLAYER_ID`, or null when it is independent. */
@@ -207,6 +214,8 @@ export interface CompanyState {
   brand?: BrandState
   /** How it came to be. Missing: nobody knows. */
   origin?: CompanyOrigin
+  /** Its last turning points, the newest first. Missing: none since the start. */
+  chronicle?: ChronicleEntry[]
   /** What its contracts with other companies do to it. Missing: it has none. */
   trade?: CompanyTrade
   /** Costs per year that do not depend on sales. Missing: they are part of the margin. */

@@ -1,6 +1,7 @@
+import { BOUGHT_BACK_LEFT, MOST_BOUGHT_BACK } from '../data/config'
 import { ASSETS_BY_ID, ETFS, STOCKS } from '../data/assets'
 import { createMembers } from '../data/funds'
-import { listStock } from '../data/stocks'
+import { listStock } from '../data/listStock'
 import type {
   AssetDefinition,
   AssetId,
@@ -36,8 +37,8 @@ const markets = new WeakMap<ListingsState, Market>()
 export function getMarket({ listings }: HasListings): Market {
   const known = markets.get(listings)
   if (known) return known
-  const { added, removed, funds } = listings
-  const stocks = [
+  const { added, removed, funds, boughtBack } = listings
+  const all: StockDefinition[] = [
     ...STOCKS.filter(({ id }) => !Object.hasOwn(removed, id)),
     ...added.map((listing) => ({
       ...listStock(listing),
@@ -45,6 +46,7 @@ export function getMarket({ listings }: HasListings): Market {
       spriteId: `sector-${listing.sector}`,
     })),
   ]
+  const stocks = boughtBack ? all.map((def) => withoutBoughtBack(def, boughtBack[def.id])) : all
   const byStockId = new Map(stocks.map((def) => [def.id, def]))
   const etfs = ETFS.map((def) => {
     const constituents = funds[def.id] ?? getStartingMembers(def, removed)
@@ -58,6 +60,29 @@ export function getMarket({ listings }: HasListings): Market {
   const market = { stocks, etfs, assets, byId: new Map(assets.map((def) => [def.id, def])) }
   markets.set(listings, market)
   return market
+}
+
+/** The same company in fewer shares. Its base price stays, and `getValueOfProfit` shares the profit among fewer. */
+function withoutBoughtBack(def: StockDefinition, part: number | undefined): StockDefinition {
+  if (!part) return def
+  const { company } = def
+  return { ...def, boughtBack: part, company: { ...company, sharesOutstanding: company.sharesOutstanding * (1 - part) } }
+}
+
+/** The more a company has bought back already, the less it can go on. */
+export function buyBack<T extends HasListings>(state: T, id: AssetId, part: number): T {
+  const { boughtBack = {} } = state.listings
+  const before = boughtBack[id] ?? 0
+  const now = before + (1 - before) * part * Math.max(0, 1 - before / MOST_BOUGHT_BACK)
+  return { ...state, listings: { ...state.listings, boughtBack: { ...boughtBack, [id]: Math.min(MOST_BOUGHT_BACK, now) } } }
+}
+
+/** Pay in shares brings new ones, so little by little a company has as many as before. */
+export function issueShares<T extends HasListings>(state: T): T {
+  const { boughtBack } = state.listings
+  if (!boughtBack || Object.keys(boughtBack).length === 0) return state
+  const left = Object.entries(boughtBack).flatMap(([id, part]) => (part * BOUGHT_BACK_LEFT >= 0.001 ? [[id, part * BOUGHT_BACK_LEFT] as const] : []))
+  return { ...state, listings: { ...state.listings, boughtBack: Object.fromEntries(left) } }
 }
 
 /** A fund that is new to a save may name stocks that were gone before it came. */

@@ -21,6 +21,11 @@ What each file is for. Search it instead of reading it: `grep -i "scout" docs/fi
 | `src/engine/moves.ts` | What moved a price lately, funds included |
 | `src/engine/handledMoney.ts` | How much money a trader handles well, for the firm and for others |
 | `src/engine/watchlist.ts` | Which assets a trader follows closely enough to buy, and which outside their field once it has nothing for them |
+| `src/engine/peers.ts` | How a stock looks next to its rivals, and doubts about crowded ones |
+| `src/engine/tags.ts` | Tags of companies and fields, and how far from home a purchase is (`src/data/tags.ts`) |
+| `src/engine/homes.ts` | Home cities of companies and people (`src/data/homeRegions.ts`) |
+| `src/data/listStock.ts` | Turns a line of a stock list into a stock |
+| `src/data/stockLists/newIndustries.ts` | The 120 stocks of the six newest industries |
 | `src/engine/finder.ts` | "Find": the list of all places, and the search for people, stocks and words |
 | `src/engine/focus.ts` | What traders and analysts work on, which they choose themselves |
 | `src/engine/advice.ts`, `adviceStage.ts`, `adviceView.ts` | What analysts do with their time: whom they help and how much they dig, how they decide it, and derived values |
@@ -84,11 +89,14 @@ What each file is for. Search it instead of reading it: `grep -i "scout" docs/fi
 | `src/data/teams.ts` | Places for extra teams, the jobs in one, and the words of their story |
 | `src/engine/hiring.ts` | How anybody in charge fills a job. For any kind of boss |
 | `src/engine/mergers.ts` | Listed companies that buy each other: reasons (`src/data/mergers.ts`), offers, and how two become one |
+| `src/engine/spinOffs.ts` | A listed company gives a part of itself its own stock, and what that does to everybody who holds it |
+| `src/engine/catalysts.ts` | The strongest public reason for a stock to move right now |
 | `src/engine/trade.ts` | Contracts between companies: signing, late deliveries, broken contracts and who gets the orders |
 | `src/engine/tradeContracts.ts` | Facts about those contracts: needs, offers, why a supplier fails (`TRADE_TROUBLES`), and what they do to results |
 | `src/engine/founding.ts` | Companies that the game founds, and when they go public |
 | `src/engine/origins.ts` | The backstories of new companies (`src/data/origins.ts`), and what each one changes |
 | `src/engine/investors.ts` | Reports, public figures and what investors expect |
+| `src/engine/guidance.ts` | The outlook of a company in its report, as something that pushes the price |
 | `src/engine/companyEffects.ts` | Combines everything that makes a company run better or worse |
 | `src/engine/startup.ts`, `startupStage.ts`, `startupView.ts`, `helpers.ts` | The garage and the workshop, before the player's company has a factory: what it can make, what happens each day, derived values, and who offers to help |
 | `src/engine/road.ts`, `firmRoad.ts`, `companyRoad.ts` | The next goal for beginners, and the steps of each world |

@@ -55,4 +55,15 @@ export const SECTORS: readonly SectorDefinition[] = [
     color: '#f0d264',
     iconPath: 'M12 12v9M8 21h8M8.5 15.5a5 5 0 1 1 7 0M5.5 18a9 9 0 1 1 13 0',
   },
+  {
+    id: 'Semiconductors',
+    volatility: 0.17,
+    color: '#8fe0c8',
+    iconPath: 'M8 8h8v8H8zM4 4h16v16H4zM12 4v4M12 16v4M4 12h4M16 12h4',
+  },
+  { id: 'Power Grid', volatility: 0.13, color: '#e8e27a', iconPath: 'M8 21l4-18 4 18M6 9h12M7 14h10M9.5 14L15 21M14.5 14L9 21' },
+  { id: 'Logistics', volatility: 0.1, color: '#e0a07a', iconPath: 'M3 7h11v9H3zM14 10h4l3 3v3h-7M7 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4M17 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4' },
+  { id: 'Biotech', volatility: 0.17, color: '#e58ad8', iconPath: 'M7 3c0 6 10 6 10 12v6M17 3c0 6-10 6-10 12v6M8 6h8M8 18h8M10 12h4' },
+  { id: 'Aerospace', volatility: 0.11, color: '#9db4d6', iconPath: 'M12 3v18M12 9L3 14v2l9-3 9 3v-2zM12 18l-3 2v1h6v-1z' },
+  { id: 'Staples', volatility: 0.06, color: '#c5d38a', iconPath: 'M7 9h10v12H7zM9 9V6h6v3M10 3h4v3M7 14h10' },
 ]

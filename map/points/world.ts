@@ -24,6 +24,17 @@ export const WORLD_POINTS: readonly MapPoint[] = [
   { no: '4.1.16', topic: 'companyContracts', is: 'game', wish: true, feature: 'trade' },
   { no: '4.1.17', name: 'People read contracts', is: 'game', wish: true, text: 'Skilled traders notice that a company is about to lose a customer, and sell before the price falls. Analysts help them.' },
   { no: '4.1.18', topic: 'bosses', is: 'game', wish: true, feature: 'bosses' },
+  { no: '4.1.20', name: 'Sixteen industries', is: 'game', wish: true, text: 'Chips, power grids, freight, biotech, aerospace and staples came on top, with 120 more companies. Steps towards 500 stocks and more can follow.' },
+  { no: '4.1.21', topic: 'spinOffs', is: 'game', wish: true, feature: 'spinOffs' },
+  { no: '4.1.22', topic: 'dealTalk', is: 'game', wish: true, feature: 'dealRumours' },
+  { no: '4.1.23', topic: 'catalysts', is: 'game', wish: true, feature: 'catalysts' },
+  { no: '4.1.24', topic: 'peers', is: 'game', wish: true, feature: 'peers' },
+  { no: '4.1.25', topic: 'crowding', is: 'game', wish: true, feature: 'crowding' },
+  { no: '4.1.26', topic: 'homeCities', is: 'game', wish: true, feature: 'homeCities' },
+  { no: '4.1.28', topic: 'neighbours', is: 'game', feature: 'neighbours' },
+  { no: '4.1.29', topic: 'watchTurns', is: 'game', feature: 'watchTurns' },
+  { no: '4.1.30', topic: 'coldPrices', is: 'game', feature: 'coldPrices' },
+  { no: '4.1.27', name: 'More stocks in steps', is: 'idea', text: 'Up to 35 to 65 in each industry, once the desk stays fast with them.' },
   { no: '4.1.19', topic: 'verdicts', is: 'game', wish: true, feature: 'inquiries', tab: 'companies' },
 
   {

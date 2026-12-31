@@ -51,6 +51,10 @@ export type SkipCode =
   | 'opinion'
   /** Second thoughts after a trade of the opposite kind. */
   | 'doubt'
+  /** Rivals of the company look better. */
+  | 'peers'
+  /** Trading firms hold too much of it already. */
+  | 'crowded'
   /** Fees and the price of a large order eat it up. */
   | 'costs'
   /** Worth it to them, but it goes against their character or what they are drawn to. */

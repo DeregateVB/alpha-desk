@@ -1,4 +1,4 @@
-import { AWAY_DAYS, AWAY_MOST, MAX_SKILL, PICTURE_WATCH, TICKS_PER_DAY, VERDICT_WATCH, WATCHLIST_DAYS } from '../data/config'
+import { AWAY_DAYS, AWAY_MOST, AWAY_NEAR, CLOSE_LOOKS, MAX_SKILL, PICTURE_WATCH, TICKS_PER_DAY, VERDICT_WATCH, WATCHLIST_DAYS } from '../data/config'
 import { AWAY_WATCH, WATCH_BY_LEVEL, WATCHLIST_SIZE } from '../data/skillCurves'
 import type { AssetDefinition, GameState, StaffMember } from '../types/game'
 import { isClientAccount } from './accounts'
@@ -10,6 +10,7 @@ import { getNature, getPersonModifiers } from './person'
 import { hashText, nextUniform } from './rng'
 import { covers, getEffectiveness } from './staffMember'
 import { isFeatureOn, isOn } from './switches'
+import { getSpilloverScope } from './tags'
 import { getInterest, hasInterests } from './tastes'
 
 /** How many they can follow of a large market. */
@@ -35,12 +36,25 @@ export function looksAway(state: GameState, { id, accountId, assignment }: Staff
   )
 }
 
+/** Companies that have something in common with their field come to mind first, then funds, then all others. */
+function getNearness(state: GameState, { assignment }: StaffMember, def: AssetDefinition): number {
+  const scope = getSpilloverScope(state, assignment, def)
+  return scope === 'market' ? 1 : AWAY_NEAR[scope]
+}
+
 /** Stocks that they follow then. A few of the whole market, others with time. */
 function getAwayList(state: GameState, trader: StaffMember): AssetDefinition[] {
   if (!looksAway(state, trader)) return []
-  const outside = getMarket(state).stocks.filter((def) => !covers(trader.assignment, def))
-  const chance = readCurve(AWAY_WATCH, getEffectiveness(trader) * MAX_SKILL) / Math.max(1, outside.length)
-  return outside.filter(createLot(state, `away:${trader.id}:`, () => chance))
+  const isNearFirst = isFeatureOn('neighbours')
+  const outside = (isNearFirst ? getMarket(state).assets : getMarket(state).stocks).filter(
+    (def) => !covers(trader.assignment, def) && (def.kind === 'stock' || isOn('fund', def.id)),
+  )
+  const size = readCurve(AWAY_WATCH, getEffectiveness(trader) * MAX_SKILL)
+  if (!isNearFirst) return outside.filter(createLot(state, `away:${trader.id}:`, () => size / Math.max(1, outside.length)))
+  // What is near says which ones they see, and never how many.
+  const near = new Map(outside.map((def) => [def.id, getNearness(state, trader, def)]))
+  const total = [...near.values()].reduce((sum, value) => sum + value, 0)
+  return outside.filter(createLot(state, `away:${trader.id}:`, ({ id }) => (size * (near.get(id) ?? 0)) / Math.max(1, total)))
 }
 
 /** Each asset is looked at anew on a day of its own, so a list changes bit by bit. */
@@ -65,6 +79,25 @@ function createLot(state: GameState, key: string, getChance: (def: AssetDefiniti
 export function getWatchlist(state: GameState, trader: StaffMember): AssetDefinition[] {
   const away = getAwayList(state, trader)
   return away.length > 0 ? [...getFieldList(state, trader), ...away] : getFieldList(state, trader)
+}
+
+/** How many stocks somebody can really look at on one day. */
+export const getCloseLooks = (trader: StaffMember): number => {
+  const { breadthMult, channelMult } = getPersonModifiers(trader)
+  return Math.max(1, Math.round(CLOSE_LOOKS * breadthMult * channelMult))
+}
+
+/**
+ * The part of the watchlist that is on their screens today. A long list takes turns, so every stock
+ * on it is seen within a few days, and not all people look at the same ones on the same day.
+ */
+export function getTodaysList(state: GameState, trader: StaffMember, list: readonly AssetDefinition[]): readonly AssetDefinition[] {
+  const most = getCloseLooks(trader)
+  if (list.length <= most || !isFeatureOn('watchTurns')) return list
+  const turns = Math.ceil(list.length / most)
+  const turn = Math.floor(state.tick / TICKS_PER_DAY) % turns
+  const own = hashText(`turn:${trader.id}:`)
+  return list.filter(({ id }) => hashText(id, own) % turns === turn)
 }
 
 function getFieldList(state: GameState, trader: StaffMember): AssetDefinition[] {

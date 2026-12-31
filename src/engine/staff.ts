@@ -15,6 +15,7 @@ import {
   SKILL_GAIN_PER_LEVEL,
   STAFF_XP_PER_SECOND,
 } from '../data/config'
+import { getGuidanceStress } from './guidance'
 import { ROLES } from '../data/roles'
 import { ARCHETYPES_BY_ID } from '../data/staff'
 import type { GameModifiers, GameState, StaffMember } from '../types/game'
@@ -163,7 +164,7 @@ function stepBurnout(state: GameState, member: StaffMember, dt: number, mods: Ga
     const rested = { ...member, burnout, burnedOut: member.burnedOut && burnout > BURNOUT_RETURN_LEVEL }
     return member.onBreak ? { ...rested, onBreak: burnout > BREAK_RETURN_LEVEL || undefined } : rested
   }
-  const burnout = Math.min(1, member.burnout + getBurnoutRate(member, mods) * dt)
+  const burnout = Math.min(1, member.burnout + getBurnoutRate(member, mods) * getGuidanceStress(state, member.id) * dt)
   if (burnout >= 1) return { ...member, burnout, burnedOut: true }
   const isWaiting = rules.isPlanned && burnout < PLANNED_BREAK_END && isColleagueAway(state, member)
   return burnout >= Math.min(1, getBreakAt(state, member) + getExtraWork(state, member.id)) && !isWaiting ? { ...member, burnout, onBreak: true } : { ...member, burnout }

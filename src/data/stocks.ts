@@ -1,40 +1,12 @@
-import type { StockDefinition, StockListing } from '../types/game'
+import type { StockDefinition } from '../types/game'
+import { listStock } from './listStock'
+import { NEW_INDUSTRY_STOCKS } from './stockLists/newIndustries'
 
 /**
  * The stock list. Append a line to add a stock: its logo follows from its
  * sector, and prices, traders and rules pick it up by themselves. Never rename
  * or remove an id that has shipped, because saves refer to it.
  */
-
-const BILLION = 1_000_000_000
-const PAYOUT_INTERVAL_TICKS = 1260
-
-export function listStock(listing: StockListing): StockDefinition {
-  const { id, ticker, name, sector, basePrice, netMargin, volatility, beta } = listing
-  const marketCap = listing.marketCapBn * BILLION
-  return {
-    id,
-    ticker,
-    name,
-    kind: 'stock',
-    sector,
-    spriteId: `asset-${id}`,
-    price: listing.price ?? basePrice,
-    basePrice,
-    volatility,
-    beta,
-    ...(listing.floatShare !== undefined && { floatShare: listing.floatShare }),
-    company: {
-      productId: listing.product,
-      sharesOutstanding: marketCap / basePrice,
-      revenueAnnual: marketCap / listing.priceEarnings / netMargin,
-      netMargin,
-    },
-    expenseRatioAnnual: 0,
-    dividendYieldAnnual: listing.dividendYield,
-    payoutIntervalTicks: PAYOUT_INTERVAL_TICKS,
-  }
-}
 
 export const LISTED_STOCKS: readonly StockDefinition[] = [
   // Technology
@@ -234,4 +206,5 @@ export const LISTED_STOCKS: readonly StockDefinition[] = [
   listStock({ id: 'espo', ticker: 'ESPO', name: 'Arenacast Esports', sector: 'Communication', product: 'media', basePrice: 14, marketCapBn: 0.9, priceEarnings: 50, netMargin: 0.04, volatility: 0.64, beta: 1.35, dividendYield: 0 }),
   listStock({ id: 'book', ticker: 'BOOK', name: 'Bookmill Publishing', sector: 'Communication', product: 'media', basePrice: 38, marketCapBn: 3.5, priceEarnings: 13, netMargin: 0.1, volatility: 0.24, beta: 0.7, dividendYield: 0.038 }),
   listStock({ id: 'podc', ticker: 'PODC', name: 'Podhouse Audio', sector: 'Communication', product: 'media', basePrice: 10, marketCapBn: 0.5, priceEarnings: 36, netMargin: 0.04, volatility: 0.6, beta: 1.2, dividendYield: 0 }),
+  ...NEW_INDUSTRY_STOCKS,
 ]

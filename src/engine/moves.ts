@@ -14,6 +14,7 @@ const MOVE_LABELS: Record<MoveCause, string> = {
   regime: 'Market mood',
   events: 'News',
   merger: 'A company wants to buy it',
+  guidance: 'A lowered outlook',
 }
 /** Smaller moves are not worth a line. */
 const MIN_SHOWN_MOVE = 0.01

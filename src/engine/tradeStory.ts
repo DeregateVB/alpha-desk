@@ -129,6 +129,8 @@ function tell(thought: TradeThought, side: Side, isOver: boolean, option?: Optio
     { label: 'Never thought of', parts: isOver ? findMissed(thought) : [] },
     { label: 'Thought too simply', parts: isOver ? findMisread(thought) : [] },
     { label: 'Thought ahead', parts: thought.chain ? [{ text: describeChain(thought.chain), change: null }] : [] },
+    { label: 'Next to its rivals', parts: thought.peers ? [{ text: thought.peers > 0 ? 'Looked better than most of them' : 'Looked worse than most of them', change: null }] : [] },
+    { label: 'Crowded', parts: thought.crowd ? [{ text: `Trading firms held ${Math.round(thought.crowd * 100)}% of its shares`, change: null }] : [] },
     { label: 'Fell for', parts: isTrapped ? [{ text: trap, change: thought.tempted }] : [] },
     { label: 'Remembered', parts: thought.memory ? [describeMemory(thought.memory)] : [] },
     { label: 'What decided it', parts: nature ? [{ text: goal ? `${nature}, because of a goal in life: ${goal.toLowerCase()}` : nature, change: null }] : [] },

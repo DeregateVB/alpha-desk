@@ -14,12 +14,13 @@ import { getBackedByView } from '../backingView'
 import { getReasonLabel, getTraderBudget, getTraderStyle } from '../desk'
 import type { ContributionView } from '../influence'
 import { viewContributions } from '../influence'
-import { getAssetLabel } from '../listings'
+import { getAssetLabel, getMarket } from '../listings'
 import type { LookView } from '../looks'
 import { getLookView, getSideLookViews } from '../looks'
 import { getContractsOf, getContractWorth, getDaysLeft } from '../options'
 import { getPositions } from '../positions'
 import { getInvestable } from '../reserve'
+import { getSpilloverScope, type SpilloverScope } from '../tags'
 import type { TradeStory } from '../tradeStory'
 import { getContractStory, getPositionStory, getTradeStory } from '../tradeStory'
 import type { RuleField } from './automation'
@@ -73,6 +74,8 @@ export interface PositionView {
   income: number
   /** Bought outside their own field. */
   isAway: boolean
+  /** How far from it, in words. Null for their own field. */
+  spillover: string | null
   /** Why they bought it. Null if that was never noted. */
   story: TradeStory | null
 }
@@ -183,6 +186,13 @@ export function getReserveView(state: GameState, account: AccountState): Reserve
   }
 }
 
+const SPILLOVER_WORDS: Readonly<Record<SpilloverScope, string>> = {
+  tag: 'next to their field',
+  sector: 'in the same industry',
+  fund: 'a fund outside their field',
+  market: 'outside their field',
+}
+
 /** The same checks as the desk makes before it looks for anything to buy. */
 function getHoldUp(state: GameState, trader: StaffMember, room: number): string | null {
   const account = getAccount(state, trader.accountId)
@@ -199,7 +209,9 @@ export function getTraderDeskView(state: GameState, trader: StaffMember): Trader
     const { assetId, shares, costBasis, income = 0, isAway = false } = position
     const value = shares * (state.assets[assetId]?.price ?? 0)
     const story = getPositionStory(position)
-    return { assetId, ticker: getAssetLabel(state, assetId).ticker, value, result: value - costBasis, income, isAway, story }
+    const def = getMarket(state).byId.get(assetId)
+    const spillover = isAway && def ? SPILLOVER_WORDS[getSpilloverScope(state, trader.assignment, def)] : null
+    return { assetId, ticker: getAssetLabel(state, assetId).ticker, value, result: value - costBasis, income, isAway, spillover, story }
   })
   const contracts = getContractsOf(state, trader).map((contract): ContractView => {
     const value = getContractWorth(state, contract)

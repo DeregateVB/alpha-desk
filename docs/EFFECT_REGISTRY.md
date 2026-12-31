@@ -125,6 +125,19 @@ The jobs are those whose work reads the key.
 - **`sees`**: skill points for one entry of `SIGNALS` in `signals.ts`: `value`, `reports`, `market`, `news`, `tips`, `chains`, `bankruptcy`, `contracts`, `people`, `income`. Only `opinions.ts` reads them, and only for traders.
 - **Leanings that a perk uses today**: `bold`, `run`, `hold`, `comeback`, `rising`, `fallen`, `funds`, `small`, `middle`, `big`, `income`, `stars`, `digging`, `strict`, `output`, `talents`, `bigClients`. The rest of `LeaningId` comes from elsewhere, such as wishes, goals in life, regions and memories.
 
+## What the market reads from a person
+
+Batch G added no key. It gives two old ones a second reader: `breadthMult` and `channelMult` also raise how many stocks somebody looks at closely on one day (`getCloseLooks`, `CLOSE_LOOKS` = 60). The leaning `comeback` above 0 switches off the comparison with rivals for a stock that they lost money with (`getPeerView`).
+
+What pushes a stock is not in the modifier pipeline but in `FORCE_SOURCES` (`forces.ts`): `regime`, `events`, `merger` and, new, `guidance`. An event can have `buyback` in its effects.
+
+| Proposed in the spec | How it is built |
+|---|---|
+| `universeTargetCount` | `STOCKS.length`, and per industry `STOCK_ROOM` in `founding.ts` |
+| `history` of a company | `chronicle`, because `history` is the price |
+| `dealStatus` / `dealState` | `getDealState`, worked out from `state.mergers` |
+| Pairing of crowding with `slippageMult` and `bookLimitMult` | Not built. Both count as before, and crowding is a doubt of its own |
+
 ## Not wired
 
 No key of the four modifier types is dead: each has a reader in the engine, and no perk gives a job a personal key that its work ignores.

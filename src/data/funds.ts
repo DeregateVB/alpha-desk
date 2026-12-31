@@ -23,6 +23,12 @@ const SECTOR_TICKERS: Readonly<Record<string, string>> = {
   Utilities: 'ADUT',
   'Real Estate': 'ADRE',
   Communication: 'ADCO',
+  Semiconductors: 'ADSC',
+  'Power Grid': 'ADPG',
+  Logistics: 'ADLO',
+  Biotech: 'ADBI',
+  Aerospace: 'ADAE',
+  Staples: 'ADST',
 }
 
 const INDEX = 'Index ETF'

@@ -29,6 +29,7 @@ import { explainLeft, isHeard, notePass } from './desk/passes'
 import type { PassCode, SkipNote } from './desk/passes'
 import { findDecidingGoal, getDrive } from './lifeGoals'
 import { getRemembered } from './memories'
+import { getCrowdDoubt, getCrowdedShare, getPeerView } from './peers'
 import { getMarket } from './listings'
 import { endLook, getLook, getSuddenMove, isWatchingNews, startLook } from './looks'
 import { getModifiers } from './modifiers'
@@ -132,6 +133,9 @@ function getThought(view: TraderView, plan: OrderPlan, reason: Reason): TradeTho
   return { ...writeDown(view, def, action), nature: reason, ...(goalId && { goalId }) }
 }
 
+/** From here on, somebody clearly sees a stock as better or worse than its rivals. */
+const CLEAR_PEERS = 0.2
+
 function writeDown(view: TraderView, def: AssetDefinition, action: 'buy' | 'sell'): TradeThought {
   const { outlook, opinion } = formOpinion(view, def)
   const { believed, tempted, read, knows, sure } = opinion
@@ -139,6 +143,8 @@ function writeDown(view: TraderView, def: AssetDefinition, action: 'buy' | 'sell
   const isFooled = action === 'buy' ? tempted > 0 : tempted < 0
   const chain = def.kind === 'stock' && read[CHAINS] ? getChain(view.state, def) : null
   const memory = getRemembered(view.state, view.trader, def)
+  const peers = getPeerView(view.state, view.trader, def)
+  const crowd = getCrowdDoubt(view.state, def) > 0 ? getCrowdedShare(view.state, def) : 0
   return {
     price: priceOf(view.state, def.id),
     signals: Object.fromEntries(Object.entries(outlook.parts).filter(([, move]) => move !== 0)),
@@ -149,6 +155,8 @@ function writeDown(view: TraderView, def: AssetDefinition, action: 'buy' | 'sell
     read,
     knows,
     sure,
+    ...(Math.abs(peers) >= CLEAR_PEERS && { peers }),
+    ...(crowd > 0 && { crowd }),
     ...(memory && { memory }),
     ...(chain && { chain }),
   }

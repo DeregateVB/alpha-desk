@@ -260,7 +260,7 @@ const hydrateTradeMemory = ({ gain, name }: Record<string, unknown>): TradeMemor
 
 /** Null if it is not complete, because half a thought would tell something wrong. */
 export function hydrateThought(raw: unknown): TradeThought | null {
-  const { price, signals, expected, believed, tempted, trap, nature, goalId, memory, read, knows, sure, chain } = toRecord(raw)
+  const { price, signals, expected, believed, tempted, trap, nature, goalId, memory, read, knows, sure, chain, peers, crowd } = toRecord(raw)
   const numbers = [price, expected, believed, tempted].map((value) => toNumber(value, NaN))
   const [at, truth, guess, fooled] = numbers
   if (at === undefined || truth === undefined || guess === undefined || fooled === undefined) return null
@@ -289,6 +289,8 @@ export function hydrateThought(raw: unknown): TradeThought | null {
     ...(typeof nature === 'string' && nature in LEANING_WORDS && { nature: nature as keyof typeof LEANING_WORDS }),
     ...(typeof goalId === 'string' && LIFE_GOALS_BY_ID.has(goalId) && { goalId: goalId as LifeGoalId }),
     ...(toNumber(toRecord(memory).gain, 0) !== 0 && { memory: hydrateTradeMemory(toRecord(memory)) }),
+    ...(toNumber(peers, 0) !== 0 && { peers: Math.min(1, Math.max(-1, Number(peers))) }),
+    ...(toNumber(crowd, 0, 0) > 0 && { crowd: Math.min(1, Number(crowd)) }),
     ...(goods.length > 0 && { chain: { links: goods, isSold: isSold === true } }),
   }
 }

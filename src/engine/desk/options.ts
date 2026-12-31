@@ -24,6 +24,7 @@ import { getDrive } from '../lifeGoals'
 import { getMarket } from '../listings'
 import type { Market } from '../listings'
 import { getMemoryLeans } from '../memories'
+import { getCrowdDoubt, getPeerDoubt } from '../peers'
 import { getFreeHolding } from '../positions'
 import { getNature } from '../person'
 import { getInvestable } from '../reserve'
@@ -33,7 +34,7 @@ import { covers } from '../staffMember'
 import { getFloat, getSharesWithinReach } from '../supply'
 import { getIncomeLean, getTasteLeans } from '../tastes'
 import { getRoundTripCosts, getSharesFor, quoteSell } from '../trading'
-import { getMostAway, getWatchlist } from '../watchlist'
+import { getMostAway, getTodaysList, getWatchlist } from '../watchlist'
 import { findOptionPurchases, findOptionSales } from './optionOrders'
 import { getSkipCode, type SkipCode } from './passes'
 import type { OrderPlan, OrderSource, TraderView } from './trader'
@@ -63,7 +64,14 @@ const getMove = (view: TraderView, def: AssetDefinition): number =>
 
 /** What makes them hesitate to buy. What they have left before only counts until they look closer. */
 const getDoubt = ({ state, trader, isStudied }: TraderView, def: AssetDefinition): number =>
-  getDoubtToBuy(state, trader, def) + (isStudied ? 0 : getDoubtToStudy(state, trader, def))
+  getDoubtToBuy(state, trader, def) + (isStudied ? 0 : getDoubtToStudy(state, trader, def)) + getPeerDoubt(state, trader, def) + getCrowdDoubt(state, def)
+
+/** Which doubt it was, for tools. */
+function nameDoubt({ state, trader }: TraderView, def: AssetDefinition, code: SkipCode, left: number): SkipCode {
+  if (code !== 'doubt') return code
+  if (left + getCrowdDoubt(state, def) > 0) return 'crowded'
+  return left + getPeerDoubt(state, trader, def) > 0 ? 'peers' : code
+}
 
 /** Opens a position in anything the trader follows and does not hold yet. A few people also add to one that is winning. */
 const findPurchases: OrderSource = (view) => {
@@ -91,7 +99,9 @@ const findPurchases: OrderSource = (view) => {
   const canAdd = hasAbility(trader, 'addsToWinners')
   const isByModel = hasAbility(trader, 'byModel')
 
-  return covered.flatMap((def) => {
+  // Whoever studies something keeps it in sight, whatever else is on the screens today.
+  const seen = view.isAsked ? covered : getTodaysList(state, trader, covered)
+  return seen.flatMap((def) => {
     if (view.isAsked && !view.isAsked(def, 'buy')) return []
     const skip = (code: SkipCode): [] => {
       view.note?.({ side: 'buy', assetId: def.id, code })
@@ -125,7 +135,7 @@ const findPurchases: OrderSource = (view) => {
       // Whole shares and fees make every order a little smaller, which is no cut.
       const cut = amount + price < 0.95 * allowed ? 'supply' : allowed >= left ? undefined : room < free ? 'risk' : 'money'
       const code = getSkipCode(opinion.believed - bar, opinion.believed - doubt - bar, toWorth(opinion.believed - doubt))
-      view.note({ side: 'buy', assetId: def.id, code, ...(cut && { cut }) })
+      view.note({ side: 'buy', assetId: def.id, code: nameDoubt(view, def, code, opinion.believed - doubt - bar), ...(cut && { cut }) })
     }
     return {
       choice: {
@@ -159,7 +169,7 @@ function getBar(view: TraderView): Bar {
   const usual = { believed: DESK_HURDLE, expected: DESK_HURDLE }
   const free = Math.min(budget.limit - budget.invested, getInvestable(state, account).cash)
   if (free > budget.limit * SWAP_FREE_SHARE) return usual
-  const best = getWatchlist(state, trader).reduce((most, def) => {
+  const best = getTodaysList(state, trader, getWatchlist(state, trader)).reduce((most, def) => {
     if (positions.some(({ assetId }) => assetId === def.id) || isStopped(state, account.id, def.id)) return most
     const believed = formOpinion(view, def).opinion.believed - getDoubt(view, def)
     return believed > most.believed ? { believed, expected: view.getOutlook(def).expected } : most

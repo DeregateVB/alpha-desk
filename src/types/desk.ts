@@ -80,6 +80,10 @@ export interface TradeThought {
   nature?: LeaningId
   /** The goal in life that drew them there, if it was not their nature. */
   goalId?: LifeGoalId
+  /** From -1 to 1: how it looked next to its rivals. Missing: about the same. */
+  peers?: number
+  /** Part of the tradable shares that trading firms held then. Missing: too little to matter. */
+  crowd?: number
   /** What it reminded them of, if anything. */
   memory?: TradeMemory
   /** What they followed, if they thought of `chains`. */

@@ -28,6 +28,7 @@ The tick, the bonuses that everything shares, switches and speed.
 1. `runRegions`: leaders of regions trust the player more or less, once per market day, and now and then hire for vacant jobs and order lines and buildings
 1. `runTrade`: contracts between companies get signed, delivered and broken, once per market day
 1. `processBankruptcies`: closes companies that lost money for too long, once per market day
+1. `runSpinOffs`: a listed company gives a part of itself its own stock while the market misses one, at most once per market day
 1. `processFoundings`: new companies start, and good ones go public, once per market day
 1. `updateStakes`: stakes follow companies that went public or closed, once per market day
 1. `runScouting`: analysts bring companies that nobody knows, once per market day
@@ -110,6 +111,8 @@ Everything can be switched off without deleting it, to test the balance or becau
 - Not built yet: a switch for research, quality and stakes, which other systems lean on. A department can be switched off instead.
 
 ## Speed
+
+Measured on 2026-12-31 with Batch G, which has 299 stocks instead of 179 (`npm run fingerprint`, a second of play): 157 and 173 ms after 200 hours against 174 and 191 before, 118 ms against 125 after 100, 20 against 18 in a new game, and about a third more for a young firm (31 against 24), because there the companies weigh more than the people. Cold prices and long lists that take turns pay for the larger market. Working on the companies in shards was measured and left out: all their stages together take 1 to 6 ms per second of play. A hidden tab plays on at full speed and no longer draws the screen.
 
 Measured on 2026-12-24 with 312 companies and 180 stocks: a second of play takes 20 ms with 12 people and about 60 ms with 72, and the screens less than a tenth of one core. So there is a lot of room, and depth is worth more than speed for now. In a finished build in Chromium, no tab took more than 13% of a core.
 

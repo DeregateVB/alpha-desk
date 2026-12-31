@@ -1,4 +1,4 @@
-import { MAX_QUALITY, MAX_SKILL, MIN_SKILL } from '../../data/config'
+import { CHRONICLE_LENGTH, MAX_QUALITY, MAX_SKILL, MIN_SKILL } from '../../data/config'
 import { findOption } from '../../data/eventChoices'
 import { GOODS_BY_ID } from '../../data/goods'
 import { VISIT_KINDS } from '../../data/groupVisits'
@@ -7,6 +7,7 @@ import { MINES_BY_ID } from '../../data/mines'
 import { WORKER_TIERS } from '../../data/workers'
 import type {
   BrandState,
+  ChronicleEntry,
   CompanyId,
   CompanyLeader,
   CompanyState,
@@ -131,6 +132,7 @@ export function hydrateCompanies(raw: unknown, { stocks }: Market): Record<Compa
       trade: isRecord(trade) ? { lateAnnual: toNumber(trade.lateAnnual, 0), swing: toNumber(trade.swing, 0) } : undefined,
       brand: isRecord(brand) ? hydrateBrand(brand) : undefined,
       origin: hydrateOrigin(origin),
+      chronicle: hydrateChronicle(toRecord(entry).chronicle),
       claims: Array.isArray(claims) ? hydrateClaims(claims) : undefined,
       contracts: Array.isArray(contracts) ? hydrateContracts(contracts) : undefined,
       contractLimit:
@@ -149,6 +151,14 @@ function hydrateOrigin(raw: unknown): CompanyState['origin'] {
   const { id, founder, other, tick } = toRecord(raw)
   if (typeof id !== 'string' || typeof founder !== 'string') return undefined
   return { id, founder, ...(typeof other === 'string' && { other }), tick: toNumber(tick, 0, 0) }
+}
+
+function hydrateChronicle(raw: unknown): CompanyState['chronicle'] {
+  const entries = (Array.isArray(raw) ? raw : []).flatMap((entry): ChronicleEntry[] => {
+    const { kind, label, tick } = toRecord(entry)
+    return typeof kind === 'string' && typeof label === 'string' ? [{ kind, label, tick: toNumber(tick, 0, 0) }] : []
+  })
+  return entries.length > 0 ? entries.slice(0, CHRONICLE_LENGTH) : undefined
 }
 
 /** An option that is gone ends right away. */

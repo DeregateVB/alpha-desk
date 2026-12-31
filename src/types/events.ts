@@ -21,6 +21,8 @@ export interface EventEffect {
   /** Changes the business for good: what it can sell, and what it keeps of that. */
   revenueMult?: number
   marginMult?: number
+  /** Part of its own shares that a company buys and retires. The others are worth more then. */
+  buyback?: number
   /** Changes how well liked a company is. It comes back over time. */
   brandMult?: number
   /** Pushes prices of goods while the event lasts, whatever it hits. 1.2 = 20% up. */
@@ -137,9 +139,11 @@ export type JournalKind =
   | 'listed'
   | 'delisted'
   | 'bankrupt'
+  | 'mergerRumour'
   | 'mergerPlanned'
   | 'mergerFailed'
   | 'merged'
+  | 'spunOff'
   | 'contractLost'
   | 'contractWon'
   | 'founded'
