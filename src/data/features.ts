@@ -15,6 +15,7 @@ export const FEATURES = {
   newsAnalysts: { name: 'Early news and rumours', whenOff: 'Analysts hear nothing early, and nobody acts on old tips.' },
   hiddenGems: { name: 'Hidden gems', whenOff: 'Analysts find no unknown companies.' },
   recruits: { name: 'Recruits', whenOff: 'Only the people from the fixed list look for a job.' },
+  mentors: { name: 'Mentors', whenOff: 'Somebody who reached their limit teaches like anybody else of their level.' },
   hiringPool: { name: 'Growing pool of recruits', whenOff: 'The name of the firm brings nobody. No open days, and nobody can be pinned, looked for by job or replaced with an ad.' },
   recruitHold: { name: 'Asking recruits to wait', whenOff: 'Nobody can be asked to wait. Whoever waits already stays as long as they said.' },
   trials: { name: 'People on trial', whenOff: 'Nobody starts on trial. Whoever is on trial stays until you decide.' },

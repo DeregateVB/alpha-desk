@@ -1,3 +1,4 @@
+import { getHelpDesk, isClientAccount } from './accounts'
 import {
   DAYS_PER_YEAR,
   EVENT_LEAD_DAYS,
@@ -253,8 +254,10 @@ function spreadRumour(
 
 /** What the people of an account hear and the world does not know, one tip per story. */
 function getSecrets(state: GameState, accountId: AccountId): NewsTip[] {
+  // Whoever is on loan to a client still sits in the office, and hears what its analysts hear.
+  const desk = isClientAccount(accountId) ? getHelpDesk(accountId) : accountId
   const skills = new Map(
-    state.staff.filter((m) => m.accountId === accountId).map((m) => [m.id, getNewsSkill(m)]),
+    state.staff.filter((m) => m.accountId === desk).map((m) => [m.id, getNewsSkill(m)]),
   )
   const secrets = state.tips.tips
     .filter((tip) => !tip.isPublic && skills.has(tip.analystId))

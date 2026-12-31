@@ -73,6 +73,8 @@ Something to decide from the first minutes on: money and tiredness now, for a sk
 - The limit is hidden. The UI and everyone in the game read `getPotentialGuess`, which always holds the truth and gets narrower with time. `growSkill` is the only place that applies the limit.
 - Peter's rule: nobody sees at once who can become great. It takes hours (`POTENTIAL_FULL_DAYS`), counted in `insight.watched`, apart from the days in which hidden perks show. Whoever knows people makes it faster (`getPotentialTalkDays`), and names one rank (`judgePotential`), which can be wrong. That is always the same for two people, or asking again would find the truth.
 - Peter's rule: none of the first people of either world can reach the top (`FIRST_PEOPLE_LIMIT`).
+- Recruits of the pool follow a curve over the life of a firm: `getRecruitCeiling` caps the limit at `RECRUIT_CEILING.nameless` for a firm without a name, rising to no cap at `fullAt` supply growth. It touches the limit only. Perks, items and trees follow from levels, so early people get them all. With `hiringPool` off there is no cap. The people of extra teams (`meetPerson`) and the applicants of `applicants.ts` have no cap from it: their models and prices are the curve there.
+- Mentors (feature `mentors`): whoever reached their limit (`hasReachedLimit`) teaches from `MENTOR.level` on, at least by `MENTOR.teaching`. It costs the same share of their own work as any teaching. To remove it, delete `MENTOR`, the feature, the help topic and the line in `getTeaching`.
 - Talent sets how fast somebody learns (`TALENT_SPEED`), so the player can notice a gem before anyone says it. `growSkills` gives what a full skill cannot use to the others, or nobody would ever become a master: side skills alone only gain about 37 points in 99 levels. Someone with the limit 99 ends at 99 and about 88, and someone with 66 at 66 in everything.
 - The first time that everyone can see the top rank of somebody is news (`gemShown`).
 - What skill is called is only words: `TRADER_STYLES` for traders, and `SKILL_RANKS` for all others.
@@ -92,7 +94,7 @@ Something to decide from the first minutes on: money and tiredness now, for a sk
 - `refreshRecruits` pays an ad: everybody goes who is neither pinned (`pinRecruit`) nor held, and the places are filled at once. The break between two ads (`nextRefreshTick`) and the price keep it from being the way to roll for stars. Pins do not stop anybody from taking another job. That is what holding is for.
 - `scoutRecruits` lets the HR manager look for one job first. It is a chance by skill and never a filter, and costs time (`SCOUT_SLOWER`).
 - To remove it, delete `hiringPool.ts`, `views/hiringBoard.ts`, `HiringBoard.tsx`, the three actions, the constants and the feature, and let `recruits.ts` ask `getSearch` again.
-- Not built yet: open days for one job, an ad for one job, and people who come because of the name of somebody who works here. A talent for another role (another field next to `limit`), and big moments such as a crash that show more of somebody (a call of `watch`).
+- Star Magnet (`starMult`): a HR manager with it weighs born traits with `isNews` higher for recruits who come while they invite (`drawTraits`). Not built yet: open days for one job, an ad for one job, and people who come because of the name of somebody who works here. A talent for another role (another field next to `limit`), and big moments such as a crash that show more of somebody (a call of `watch`).
 
 ## Trial
 

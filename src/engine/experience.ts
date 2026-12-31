@@ -1,3 +1,6 @@
+import { isFeatureOn } from './switches'
+import { MENTOR } from '../data/experience'
+import { hasReachedLimit } from './potential'
 import {
   EARLY_POINT_LEVELS,
   LATE_POINT_INTERVAL,
@@ -97,7 +100,9 @@ export function getFeatXp(
 
 /** What this person's student's XP is multiplied by. 0 = cannot teach yet. */
 export function getTeaching(member: StaffMember): number {
-  const factor = Math.max(0, ...getOpen(member.role, member.level).map(({ teaching = 0 }) => teaching))
+  // Whoever has learned all they can turns to passing it on, early and well.
+  const mentor = isFeatureOn('mentors') && member.level >= MENTOR.level && hasReachedLimit(member) ? MENTOR.teaching : 0
+  const factor = Math.max(mentor, ...getOpen(member.role, member.level).map(({ teaching = 0 }) => teaching))
   // Only what is above normal grows, so that a poor teacher never slows anyone down.
   return factor === 0 ? 0 : 1 + (factor - 1) * getPersonModifiers(member).teachingMult
 }

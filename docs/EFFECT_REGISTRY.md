@@ -81,6 +81,7 @@ The jobs are those whose work reads the key.
 | `breakMult` | Office manager | `officeTime.ts` | None |
 | `rentMult` | Office manager | `officeTime.ts` | Rent never below 0 |
 | `inviteMult` | HR manager | `hrTime.ts` | At least one person |
+| `starMult` | HR manager | `recruits.ts` through `drawTraits` | None |
 | `insightMult` | HR manager, `hiring` in the factory | `insight.ts` | `INSIGHT_FULL_DAYS` |
 | `backingMult` | Desk leader | `backing.ts` | None on the key |
 | `findDealMult` | Dealmaker | `deals.ts` | Chance of 1 |
@@ -137,7 +138,7 @@ Wired, but nothing in the content uses it:
 - `sees` for `people`: no perk has it. `income` is used by types of traders only.
 - `breadthMult` is on the Split-Screen Monocle and Tape Whisperer III, `channelMult` on The second phone. No born perk or tree step has them.
 - The leaning `income` is also on Dividend Drifter II. Analysts who judge bosses do not read it.
-- Batch E: `sees` was left off everything that is not for traders, and every other number off the jobs that cannot use it. `Star magnet` does not yet change which perks recruits are born with.
+- Batch E: `sees` was left off everything that is not for traders, and every other number off the jobs that cannot use it. Star Magnet weighs rare born traits of recruits (`starMult`).
 - `dormant` in `BONUS_INFO` (`views/bonuses.ts`): the screens can mark a bonus as "(later)", but no entry sets it.
 
 Where each would be wired, for a later batch (checked on 2026-12-30, nothing changed):

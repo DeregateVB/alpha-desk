@@ -1,22 +1,23 @@
 # Development state
 
-Last update: 2026-12-31, on top of `main` after pull request 191.
+Last update: 2026-12-31, Batch F on top of pull request 192.
 
 ## Current active batch
 
-Batch E of `docs/BATCH_PLAN.md`, "Rarity & Variance Expansion". Done with the pull request that brings this file. Batch D is completed (pull request 191).
+Batch F of `docs/BATCH_PLAN.md`, done with the pull request that brings this file. Batch E is completed (pull request 192: registries in `src/data/batchE/`, `honours.ts`, `breadthMult`, `channelMult`, dividend taste; SAVE_VERSION 9, 1,974 tests).
 
-- From Peter's four catalogs: born perks, 270 items, 59 skill lines and 1 flaw, skill books and 50 titles, in `src/data/batchE/`. See `docs/perks.md`.
-- Born perks have two new rarities, uncommon and epic. The most an item may change a number was raised.
-- Title perks and skill books are new (features `titles`, `skillBooks`), see `docs/perks.md`.
-- The skill tree and the personal items have grouping and filters.
-- Carried over from Batch D and still open: `breadthMult` and `channelMult` are now on a few items and one line only, dividend taste on one line. The price of options is very sensitive to `OPTION_SELLER_SIGHT`, options over hundreds of hours and the new analysts are not measured, and options cannot be sold.
+- Recruit ceilings by the name of the firm, mentors, Star Magnet (`starMult`), see `docs/people.md`.
+- Client traders hear what the analysts of the office hear early. What analysts find out about bosses still stays with the account.
+- The trader card says why they buy nothing. The office shows how long the cash pays running costs.
+- `readCurve` is faster, with the same results. Perk bonuses were cached already (`person.ts`), so nothing was added there, and no background work was found worth cutting.
+- Audit: lines above their cap, counted per number added over all steps, are 11, by at most 0.04, and a test keeps it. `trader-types` (8 games): calls and puts give back $0.82 per dollar at skill 20 and $1.25 at 70. Quant traders hold 4.4 trades at once against 3.2 of a macro trader, where the check wants 2 more; within chance, left as it is.
+- Not measured: veteran item and title scaling in long runs, and what the recruit ceiling does over hundreds of hours.
 
 ## Open after Batch E
 
 - The balance of the new content is not measured piece by piece. Items and titles make a veteran clearly stronger.
 - Born perks of factory people and CEOs that were never saved are drawn anew from the longer lists, and have no uncommon or epic ones.
-- Eleven skill lines go a little above the cap of their rarity (up to 0.24 for common), as the catalog asked.
+- Some skill lines go a little above the cap of their rarity, as the catalog asked.
 
 ## Completed
 
@@ -65,4 +66,3 @@ On 2026-12-31, with the code of this pull request:
 ## Next steps
 
 1. Peter makes the next batch active in `docs/BATCH_PLAN.md`.
-2. The next session copies the active batch into this file and starts it.

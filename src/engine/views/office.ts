@@ -1,3 +1,4 @@
+import { formatDuration } from '../afk'
 import { TICKS_PER_DAY } from '../../data/config'
 import { EQUIPMENT, EQUIPMENT_BY_ID } from '../../data/equipment'
 import { GEAR_BUDGETS, GEAR_WISHES, type GearWish } from '../../data/gearShopping'
@@ -157,6 +158,8 @@ export interface OfficeTabView {
   installed: { id: string; name: string; slots: number }[]
   equipment: EquipmentView[]
   upkeep: UpkeepBreakdown
+  /** How long the cash pays what dividends do not. Null if they pay it all. */
+  cashLasts: string | null
   dividendsPerMinute: number
   overheadCoverage: number
   bonusRows: BonusRow[]
@@ -220,10 +223,15 @@ export function getOfficeTabView(state: GameState): OfficeTabView {
     installed: equipment.filter((item) => item.installed),
     equipment,
     upkeep: getUpkeepBreakdown(state),
+    cashLasts: getCashLasts(state, getUpkeepBreakdown(state).total - hud.dividendsPerMinute),
     dividendsPerMinute: hud.dividendsPerMinute,
     overheadCoverage: hud.overheadCoverage,
     bonusRows: getBonusRows(state),
   }
+}
+
+function getCashLasts(state: GameState, shortPerMinute: number): string | null {
+  return shortPerMinute > 0 ? formatDuration((Math.max(0, state.accounts.firm.cash) / shortPerMinute) * 60) : null
 }
 
 function getSeating(state: GameState): SeatView[] {

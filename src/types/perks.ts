@@ -72,6 +72,8 @@ export interface PersonModifiers {
   teachingMult: number
   /** How many people an HR manager meets before they invite one. */
   inviteMult: number
+  /** How much more often a recruit who comes is born with something that everybody talks about. */
+  starMult: number
   /** How much comes out when they talk to people. */
   insightMult: number
   /** How much money a desk leader moves with their attention. */

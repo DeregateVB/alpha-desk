@@ -1,4 +1,5 @@
 import { COURSES } from '../data/courses'
+import { MENTOR } from '../data/experience'
 import { OPEN_DAY_DAYS, OPEN_DAY_GUESTS, RECRUIT_AD, RECRUIT_HOLD_DAYS, RECRUIT_HOLDS, RECRUIT_PINS, RECRUIT_SUPPLY, SCOUT_CHANCE } from '../data/recruits'
 import { ROOMS } from '../data/rooms'
 import { describeRoom } from '../engine/views/rooms'
@@ -619,6 +620,8 @@ export const PEOPLE = {
     short: 'The better the name of your firm, the more people look for a job there, and the more they can do already.',
     more: [
       'On open days a few people come by who only stay until the next one.',
+      'A known firm also meets people who can grow further. A firm without a name meets nobody who can become a master.',
+      'An HR manager with the Star Magnet line brings more people who were born with something rare.',
       'If nobody fits, an ad brings new people at once. Whoever you pin, and whoever waits for you, stays on the list.',
       'An HR manager can look for one job first. That takes a little longer, and somebody great with another job can still come.',
     ],
@@ -822,7 +825,16 @@ export const PEOPLE = {
       'What changes the wage is never hidden.',
     ],
     tab: 'staff',
-    related: ['perks', 'hrManager', 'potential'],
+    related: ['perks', 'hrManager', 'potential', 'mentors'],
+  },
+  mentors: {
+    title: 'Mentors',
+    needs: 'feature:mentors',
+    short: 'Somebody who has learned all they can still has something to give: they teach a colleague of the same job.',
+    more: ['It costs them a part of their own work, so it is a choice.', 'The student learns faster, but does not get further than their own potential.'],
+    sums: [`From level ${MENTOR.level} on, somebody at their limit multiplies what their student learns by at least ${MENTOR.teaching}.`],
+    tab: 'staff',
+    related: ['potential', 'recruits'],
   },
   potential: {
     title: 'Potential',

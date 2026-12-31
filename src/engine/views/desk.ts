@@ -1,3 +1,6 @@
+import { MIN_DESK_ORDER } from '../../data/config'
+import { getAccount } from '../accounts'
+import { getOwed } from '../fund'
 import type { NumberRange } from '../../data/automation'
 import { TICKS_PER_DAY } from '../../data/config'
 import { ARCHETYPES_BY_ID } from '../../data/staff'
@@ -35,6 +38,8 @@ export interface TraderDeskView {
   limit: number
   /** Most that they handle well. */
   handles: number
+  /** Why they cannot buy anything now, or null. */
+  holdUp: string | null
   /** What the desk leader does for them. */
   backed: BackedByView | null
   /** What analysts do for them. */
@@ -178,6 +183,16 @@ export function getReserveView(state: GameState, account: AccountState): Reserve
   }
 }
 
+/** The same checks as the desk makes before it looks for anything to buy. */
+function getHoldUp(state: GameState, trader: StaffMember, room: number): string | null {
+  const account = getAccount(state, trader.accountId)
+  if (!account) return null
+  if (account.upkeep.unpaid > 0 || getOwed(state, account.id) > 0) return 'Buys nothing until unpaid wages and waiting investors are paid.'
+  if (room < MIN_DESK_ORDER) return 'Buys nothing: their budget is all invested. A sale or a higher share makes room.'
+  if (getInvestable(state, account).cash < MIN_DESK_ORDER) return 'Buys nothing: no cash is free. The rest is kept in reserve.'
+  return null
+}
+
 export function getTraderDeskView(state: GameState, trader: StaffMember): TraderDeskView {
   const { invested, limit, handles, allowed, focus } = getTraderBudget(state, trader)
   const positions = getPositions(state, trader).map((position) => {
@@ -215,6 +230,7 @@ export function getTraderDeskView(state: GameState, trader: StaffMember): Trader
     invested,
     limit,
     handles,
+    holdUp: getHoldUp(state, trader, limit - invested),
     backed: getBackedByView(state, trader),
     advised: getAdvisedByView(state, trader),
     watched: getWatchedByView(state, trader),

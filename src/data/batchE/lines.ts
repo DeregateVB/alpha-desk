@@ -430,9 +430,9 @@ export const BATCH_E_LINES: readonly SkillLine[] = [
     roles: ['hrManager'],
     description: 'Stars hear about this firm.',
     steps: [
-      step(1, { id: 'line-star-magnet-1', name: 'Star Magnet I', description: 'Stars hear about this firm.', modifiers: { insightMult: 1.132, inviteMult: 1.144 } }),
-      step(2, { id: 'line-star-magnet-2', name: 'Star Magnet II', description: 'A firmer hand at it.', modifiers: { insightMult: 1.132, inviteMult: 1.144 } }),
-      mastery({ id: 'line-star-magnet-3', name: 'Star Magnet III', description: 'Nobody does it better.', modifiers: { insightMult: 1.176, inviteMult: 1.192 } }),
+      step(1, { id: 'line-star-magnet-1', name: 'Star Magnet I', description: 'Stars hear about this firm.', modifiers: { insightMult: 1.132, inviteMult: 1.144, starMult: 1.2 } }),
+      step(2, { id: 'line-star-magnet-2', name: 'Star Magnet II', description: 'A firmer hand at it.', modifiers: { insightMult: 1.132, inviteMult: 1.144, starMult: 1.2 } }),
+      mastery({ id: 'line-star-magnet-3', name: 'Star Magnet III', description: 'Nobody does it better.', modifiers: { insightMult: 1.176, inviteMult: 1.192, starMult: 1.25 } }),
     ],
   },
   {

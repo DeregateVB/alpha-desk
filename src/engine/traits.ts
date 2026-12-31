@@ -32,7 +32,8 @@ export function pickBy<T>(roll: number, list: readonly T[], getWeight: (entry: T
 }
 
 /** Decides what a new person is born with: first how rare, then which one. */
-export function drawTraits(rngState: number, role: string): { rngState: number; traits: string[] } {
+/** `stars` weighs the rarities that everybody talks about. At 1 the same numbers come out. */
+export function drawTraits(rngState: number, role: string, stars = 1): { rngState: number; traits: string[] } {
   const roll = (): number => {
     const next = nextUniform(rngState)
     rngState = next.rngState
@@ -43,7 +44,7 @@ export function drawTraits(rngState: number, role: string): { rngState: number; 
   while (traits.length < count) {
     const open = getPossibleTraits(role).filter(({ theme }) => !traits.some((t) => t.theme === theme))
     const rarities = RARITIES.filter((rarity) => open.some((trait) => trait.rarity === rarity))
-    const rarity = pickBy(roll(), rarities, (id) => TRAIT_RARITIES[id].weight)
+    const rarity = pickBy(roll(), rarities, (id) => TRAIT_RARITIES[id].weight * (TRAIT_RARITIES[id].isNews ? stars : 1))
     const trait = pickBy(roll(), open.filter((t) => t.rarity === rarity), () => 1)
     if (!trait) break
     traits.push(trait)

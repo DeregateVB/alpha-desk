@@ -77,6 +77,7 @@ const PERSON_BONUS_LABELS: Readonly<Record<keyof PersonModifiers, string>> = {
   momentMult: 'Special moments',
   teachingMult: 'Help for a student',
   inviteMult: 'People met per invitation',
+  starMult: 'Recruits with a rare born trait',
   insightMult: 'Found out per talk',
   backingMult: 'Money for whom they back',
   watchMult: 'Orders checked',
