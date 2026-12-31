@@ -38,6 +38,8 @@ export interface DeskPosition {
   openedTick: number
   /** Whose research helped to pick it, and their share of the result. */
   research: { analystId: string; share: number; effect?: HelpEffect } | null
+  /** What they settled for if they bought it after a long time without a trade. Missing for all others. */
+  bar?: number
   /** Why it was bought. Missing for trades from before this was noted. */
   thought?: TradeThought
 }
@@ -169,6 +171,12 @@ export interface TradeRun {
   streak: number
 }
 
+/** When somebody made up their mind about something, and at which price. */
+export interface LastWord {
+  tick: number
+  price: number
+}
+
 export interface DeskState {
   /** By trader. Whoever has none starts one on the next day. */
   looks: Readonly<Record<string, DeskLook>>
@@ -176,7 +184,10 @@ export interface DeskState {
   runs: Readonly<Record<string, TradeRun>>
   positions: DeskPosition[]
   /** What each trader sold lately, by trader and asset. See `secondThoughts.ts`. */
-  sold: Readonly<Record<string, Readonly<Record<AssetId, { tick: number; price: number }>>>>
+  sold: Readonly<Record<string, Readonly<Record<AssetId, LastWord>>>>
+  /** What each trader studied and left lately, by trader and asset, and since when they find no trade. See `secondThoughts.ts`. */
+  turnedDown: Readonly<Record<string, Readonly<Record<AssetId, LastWord>>>>
+  quiet: Readonly<Record<string, number>>
   /** Newest first, up to `DESK_LOG_LENGTH`. */
   trades: DeskTrade[]
 }

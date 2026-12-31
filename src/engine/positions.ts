@@ -18,7 +18,7 @@ type HasPositions = { desk: Pick<DeskState, 'positions'> }
 /** Taking fractions apart leaves crumbs. Anything smaller is not a share. */
 export const SHARE_ROUNDING = 1e-9
 
-export const createDeskState = (): DeskState => ({ looks: {}, runs: {}, positions: [], sold: {}, trades: [] })
+export const createDeskState = (): DeskState => ({ looks: {}, runs: {}, positions: [], sold: {}, turnedDown: {}, quiet: {}, trades: [] })
 
 /**
  * Open trades of a trader with the money they work with now. Someone on loan to a client
@@ -64,5 +64,7 @@ export const releasePositions = (state: GameState, traderId: string): GameState 
     looks: Object.fromEntries(Object.entries(state.desk.looks).filter(([id]) => id !== traderId)),
     positions: state.desk.positions.filter((position) => position.traderId !== traderId),
     sold: Object.fromEntries(Object.entries(state.desk.sold).filter(([id]) => id !== traderId)),
+    turnedDown: Object.fromEntries(Object.entries(state.desk.turnedDown).filter(([id]) => id !== traderId)),
+    quiet: Object.fromEntries(Object.entries(state.desk.quiet).filter(([id]) => id !== traderId)),
   },
 })

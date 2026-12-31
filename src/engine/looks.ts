@@ -1,5 +1,6 @@
 import {
   FIRST_LOOK_SHARE,
+  IMPRESSION_DAYS,
   LOOK_AGAIN_DAYS,
   LOOK_DAYS,
   LOOK_SPREAD,
@@ -33,6 +34,13 @@ export function endLook(state: GameState, traderId: string): GameState {
 export const getLookDays = (trader: StaffMember, skill: number): number =>
   LOOK_DAYS * readCurve(LOOK_PATIENCE, skill) * getPersonModifiers(trader).lookMult * (hasAbility(trader, 'secondOrder') ? 0.5 : 1)
 
+/**
+ * How long somebody waits who found nothing. Fast people are back sooner, but never before
+ * their first impressions have changed, and slow ones wait no longer than anybody else.
+ */
+export const getLookAgainDays = (trader: StaffMember, skill: number, studyTime = 1): number =>
+  Math.min(LOOK_AGAIN_DAYS, Math.max(IMPRESSION_DAYS, (LOOK_AGAIN_DAYS * getLookDays(trader, skill) * studyTime) / LOOK_DAYS))
+
 /** `subject` is null when nothing looks good, so they wait a little and search again. */
 export function startLook(
   state: GameState,
@@ -45,7 +53,7 @@ export function startLook(
   studyTime = 1,
 ): GameState {
   const luck = nextUniform(state.rngState)
-  const usual = subject ? getLookDays(trader, skill) * studyTime : LOOK_AGAIN_DAYS
+  const usual = subject ? getLookDays(trader, skill) * studyTime : getLookAgainDays(trader, skill, studyTime)
   const hurry = subject?.action === 'sell' ? 1 : FIRST_LOOK_SHARE + (1 - FIRST_LOOK_SHARE) * Math.min(1, investedShare)
   const days = usual * hurry * (1 + LOOK_SPREAD * (2 * luck.value - 1))
   const look = { subject, untilTick: state.tick + Math.max(1, Math.round(days)) * TICKS_PER_DAY }

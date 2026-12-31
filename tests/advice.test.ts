@@ -107,3 +107,22 @@ test('a real game stays sound, and a save keeps who helps whom', () => {
   const broken = migrateSave({ ...JSON.parse(JSON.stringify(state)), attention: { people: { analyst: { parts: { gone: { units: 2 }, a: 'x' }, together: { gone: 4 } }, nobody: {} } } })!
   expect(broken.attention.people).toEqual({ analyst: { nextTick: 0, parts: {}, together: {} } })
 })
+
+test('an analyst of the firm also helps a trader who works for a client, but no other team', () => {
+  const analyst = createPerson('analyst', 60)
+  const at = (accountId: string) => {
+    const base = createOffice({ ...TRADERS[0]!, accountId }, TRADERS[1]!, analyst)
+    return think({ ...base, accounts: { ...base.accounts, [accountId]: { ...base.accounts.firm, id: accountId } } })
+  }
+  const help = (state: GameState) => {
+    const read = getInsightReader(state, find(state, 'a'))
+    return Math.max(...getMarket(state).assets.slice(0, 30).map((def) => read(def).skill - read(def).alone))
+  }
+  const client = at('client-1')
+  expect(units(client, 'analyst', 'a')).toBeGreaterThan(0)
+  expect(help(client)).toBeGreaterThan(0)
+  expect(getAdvisedByView(client, find(client, 'a'))?.names).toEqual(['analyst'])
+  expect(help(at('team-1'))).toBe(0)
+  setSwitchedOff(['feature:clientSupport'])
+  expect(help(at('client-1'))).toBe(0)
+})

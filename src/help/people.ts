@@ -1,4 +1,5 @@
 import { COURSES } from '../data/courses'
+import { RECRUIT_HOLD_DAYS, RECRUIT_HOLDS } from '../data/recruits'
 import { ROOMS } from '../data/rooms'
 import { describeRoom } from '../engine/views/rooms'
 import { formatBonus, formatDays, formatPercent, formatWholeMoney } from '../components/format'
@@ -593,7 +594,20 @@ export const PEOPLE = {
     more: ['With an HR manager, more promising people come.', 'The price follows from what everyone can see. So someone cheap can still have a lot of potential.'],
     needs: 'feature:recruits',
     tab: 'staff',
-    related: ['trial', 'potential', 'perks', 'hrManager'],
+    related: ['recruitHold', 'trial', 'potential', 'perks', 'hrManager'],
+  },
+  recruitHold: {
+    title: 'Asking recruits to wait',
+    needs: 'feature:recruitHold',
+    short: 'Your HR manager can ask somebody who would soon take another job to wait for you.',
+    more: ['Whoever waits keeps the place of somebody new, so ask only those who are worth it.'],
+    sums: [
+      `They stay ${formatDays(RECRUIT_HOLD_DAYS.min)} to ${formatDays(RECRUIT_HOLD_DAYS.max)} longer, by the skill of the HR manager. Nobody can be asked twice.`,
+      `${RECRUIT_HOLDS} people can wait for you at the same time.`,
+    ],
+    tab: 'staff',
+    page: 'hire',
+    related: ['recruits', 'hrManager', 'trial'],
   },
   reportCard: {
     title: 'Report card',

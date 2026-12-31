@@ -1,5 +1,6 @@
 import { STARTING_CASH } from '../data/config'
 import type { AccountId, AccountState, GameState } from '../types/game'
+import { isFeatureOn } from './switches'
 
 /** Facts about the separate pots of money, and the only way to change one. */
 
@@ -14,6 +15,11 @@ export const isClientAccount = (id: AccountId): boolean => id.startsWith(CLIENT_
 export const isMoneyOfOthers = (id: AccountId): boolean => id === FUND_ID || isClientAccount(id)
 /** Who pays the wages of the people who work for an account. */
 export const getEmployer = (id: AccountId): AccountId => (isClientAccount(id) ? FIRM_ID : id)
+/**
+ * Whose analysts and programs help somebody who works for this account. Whoever is on loan to a
+ * client still sits in the office. Only knowledge and time cross over, and never money.
+ */
+export const getHelpDesk = (id: AccountId): AccountId => (isFeatureOn('clientSupport') ? getEmployer(id) : id)
 
 const TEAM_PREFIX = 'team-'
 /** The account of an extra team. It is money of the firm that a chief works with. */

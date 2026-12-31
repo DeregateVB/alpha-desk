@@ -52,7 +52,7 @@ export interface ProgramView {
 export function getProgramView(state: GameState, member: StaffMember): ProgramView | null {
   const engineer = getEngineer(state)
   const effects = getProgramEffects(state, member)
-  if (!engineer || effects.book <= 1) return null
+  if (!engineer || (effects.book <= 1 && effects.look >= 1)) return null
   return { engineer: engineer.name, book: effects.book - 1, time: 1 - getStudyTime(effects, getTraderBudget(state, member)) }
 }
 

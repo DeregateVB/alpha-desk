@@ -83,6 +83,7 @@ Something to decide from the first minutes on: money and tiredness now, for a sk
 - In tests and the balance tool, `hireLike` of `balance/grades.ts` hires whoever is like a model, and `hireModel` makes them exactly like it.
 - Recruits have their own random numbers in `state.recruits.rngState`, so changing them never changes the market.
 - Names, skills, prices and the length of a stay are in `src/data/recruits.ts`. Change them at any time.
+- **Asking somebody to wait** (`holdRecruit`, rules in `getRecruitHold`): an HR manager at work gets a recruit to stay `RECRUIT_HOLD_DAYS` longer, by skill. Once for each, and `RECRUIT_HOLDS` at a time. The price is the place in the pool, which nobody new can take meanwhile, so asking everybody makes the search worse. Only for the recruits of the pool: applicants wait anyway, and people from next door are in the hands of `rivals.ts`. It is saved as `isHeld`. To remove it, delete the action, `getRecruitHold`, `isHeld`, `hold` in the view, the button, the feature and the topic. Not built yet: HR who asks somebody by themselves, a recruit who says no, and applicants or people from next door.
 - Not built yet: a talent for another role (another field next to `limit`), and big moments such as a crash that show more of somebody (a call of `watch`).
 
 ## Trial

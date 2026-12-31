@@ -102,6 +102,8 @@ export interface StaffPotential {
 export interface Recruit {
   person: StaffCandidate
   leavesTick: number
+  /** The HR manager asked them to wait. Nobody lets themselves be asked twice. */
+  isHeld?: true
 }
 
 export interface RecruitsState {

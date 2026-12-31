@@ -142,10 +142,10 @@ export function hydrateRecruits(raw: unknown, tick: number, seed: number): Recru
   if (!isRecord(raw)) return createRecruits(seed, tick)
   const pool = new Map<string, Recruit>()
   for (const entry of Array.isArray(raw.pool) ? raw.pool : []) {
-    const { person, leavesTick } = toRecord(entry)
+    const { person, leavesTick, isHeld } = toRecord(entry)
     const candidate = hydrateCandidate(person)
     if (!candidate || CANDIDATES_BY_ID.has(candidate.id)) continue
-    pool.set(candidate.id, { person: candidate, leavesTick: toNumber(leavesTick, tick, 0) })
+    pool.set(candidate.id, { person: candidate, leavesTick: toNumber(leavesTick, tick, 0), ...(isHeld === true && { isHeld }) })
   }
   return {
     rngState: toNumber(raw.rngState, seed) >>> 0,

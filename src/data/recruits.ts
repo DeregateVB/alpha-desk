@@ -3,6 +3,8 @@
  * here can be changed or deleted at any time without touching a save.
  */
 
+import { lasts } from './pace'
+
 export const FIRST_NAMES: readonly string[] = [
   'Alva', 'Bastian', 'Carmen', 'Dario', 'Elif', 'Femi', 'Greta', 'Hugo', 'Imani', 'Jonas', 'Keiko', 'Leandro',
   'Maren', 'Nils', 'Oksana', 'Pavel', 'Rania', 'Soren', 'Talia', 'Umar', 'Vera', 'Wanda', 'Xenia', 'Yusuf',
@@ -71,6 +73,11 @@ export const RECRUIT_POOL_SIZE = 4
 export const RECRUIT_ARRIVAL_DAYS = 30
 /** Market days until someone finds another job, drawn evenly between the two. */
 export const RECRUIT_STAY_DAYS = { min: 180, max: 360 } as const
+
+/** Days that somebody waits longer if the HR manager asks them to, by the skill of the manager. */
+export const RECRUIT_HOLD_DAYS = { min: lasts('medium', 0.5), max: lasts('medium', 2) } as const
+/** How many can be asked to wait at the same time. Each of them takes the place of somebody new. */
+export const RECRUIT_HOLDS = 2
 
 /** Skills on arrival, drawn evenly between the two. */
 export const RECRUIT_PRIMARY_SKILL = { min: 24, max: 50 } as const

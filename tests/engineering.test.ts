@@ -186,6 +186,20 @@ test('a program lets a trader handle more and be faster, and careful and bold on
   expect(getProgramEffects(state, T1)).toEqual({ book: 1, look: 1 })
 })
 
+test('a program saves time with a client too, and changes neither how much they handle nor whose money it is', () => {
+  const state = settled(engineer())
+  const away = { ...T1, accountId: 'client-1' }
+  expect(getProgramEffects(state, away)).toEqual({ book: 1, look: getProgramEffects(state, T1).look })
+  // It does not get worse while they are away.
+  const known = (next: GameState) => next.engineering.programs.t1 ?? 0
+  const onLoan = { ...state, staff: state.staff.map((member) => (member.id === 't1' ? away : member)) }
+  expect(known(day(onLoan))).toBeGreaterThanOrEqual(known(state) * 0.999)
+  expect(day(onLoan).accounts).toEqual(onLoan.accounts)
+  expect(getProgramEffects(state, { ...T1, accountId: 'team-1' })).toEqual({ book: 1, look: 1 })
+  setSwitchedOff(['feature:clientSupport'])
+  expect(getProgramEffects(state, away)).toEqual({ book: 1, look: 1 })
+})
+
 test('programs forget when the mood of the market changes, but not with a blueprint', () => {
   const inNewMood = (person: StaffMember) => {
     const state = settled(person)

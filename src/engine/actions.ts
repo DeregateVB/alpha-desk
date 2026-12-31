@@ -4,6 +4,7 @@
  */
 export * from './actions/trades'
 export * from './actions/staff'
+export * from './actions/recruits'
 export * from './actions/trial'
 export * from './actions/savings'
 export * from './actions/office'

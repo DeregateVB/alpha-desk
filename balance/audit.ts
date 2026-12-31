@@ -1,4 +1,4 @@
-import { DESK_HURDLE, LOOK_AGAIN_DAYS, LOOK_DAYS, OPINION_DAYS, TICK_DT, TICKS_PER_DAY, TICKS_PER_SECOND } from '../src/data/config'
+import { DESK_HURDLE, LOOK_DAYS, OPINION_DAYS, TICK_DT, TICKS_PER_DAY, TICKS_PER_SECOND } from '../src/data/config'
 import { LOOK_PATIENCE } from '../src/data/skillCurves'
 import { findWaiting, getApplicants } from '../src/engine/applicants'
 import { readCurve } from '../src/engine/curve'
@@ -6,7 +6,7 @@ import { getOwnSkill, getTraderBudget } from '../src/engine/desk'
 import { listenToPasses } from '../src/engine/desk/passes'
 import type { PassNote, SkipNote } from '../src/engine/desk/passes'
 import { getMarket } from '../src/engine/listings'
-import { getLookDays } from '../src/engine/looks'
+import { getLookAgainDays, getLookDays } from '../src/engine/looks'
 import { getPersonModifiers } from '../src/engine/person'
 import { getProgramEffects, getStudyTime } from '../src/engine/programs'
 import { getInvestable } from '../src/engine/reserve'
@@ -208,7 +208,7 @@ const PARTS: readonly Part[] = [
           const skill = getOwnSkill(trader)
           const program = getStudyTime(getProgramEffects(state, trader), getTraderBudget(state, trader))
           const per = (codes: readonly string[]) => (mine.filter(({ code }) => codes.includes(code)).length / minutes).toFixed(2)
-          return `${trader.archetypeId}: a look takes ${seconds(getLookDays(trader, skill) * program)} (usual ${seconds(LOOK_DAYS)}, skill x${readCurve(LOOK_PATIENCE, skill).toFixed(2)}, perks x${getPersonModifiers(trader).lookMult.toFixed(2)}, program x${program.toFixed(2)}), an empty search ${seconds(LOOK_AGAIN_DAYS)}. Per minute: ${per(['look', 'nothing'])} searches, ${per(['gone', 'dropped', 'refused', 'traded'])} decisions, ${per(['traded'])} trades`
+          return `${trader.archetypeId}: a look takes ${seconds(getLookDays(trader, skill) * program)} (usual ${seconds(LOOK_DAYS)}, skill x${readCurve(LOOK_PATIENCE, skill).toFixed(2)}, perks x${getPersonModifiers(trader).lookMult.toFixed(2)}, program x${program.toFixed(2)}), an empty search ${seconds(getLookAgainDays(trader, skill, program))}. Per minute: ${per(['look', 'nothing'])} searches, ${per(['gone', 'dropped', 'refused', 'traded'])} decisions, ${per(['traded'])} trades`
         }),
         ...state.clients.jobs.map(({ staffId, typeId, startTick, endsTick }) => {
           const trader = state.staff.find(({ id }) => id === staffId)

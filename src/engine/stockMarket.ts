@@ -321,14 +321,16 @@ const removeListing: LeavingStep = (state, { assetId }) => {
 
 /** A stock that is gone can never be bought back. */
 function forgetSales(state: GameState, assetId: AssetId): GameState {
-  if (!Object.values(state.desk.sold).some((own) => own[assetId])) return state
-  const sold = Object.fromEntries(
-    Object.entries(state.desk.sold).flatMap(([traderId, own]) => {
-      const kept = Object.entries(own).filter(([id]) => id !== assetId)
-      return kept.length > 0 ? [[traderId, Object.fromEntries(kept)] as const] : []
-    }),
-  )
-  return { ...state, desk: { ...state.desk, sold } }
+  const { sold, turnedDown } = state.desk
+  if (![sold, turnedDown].some((words) => Object.values(words).some((own) => own[assetId]))) return state
+  const forget = (words: typeof sold): typeof sold =>
+    Object.fromEntries(
+      Object.entries(words).flatMap(([traderId, own]) => {
+        const kept = Object.entries(own).filter(([id]) => id !== assetId)
+        return kept.length > 0 ? [[traderId, Object.fromEntries(kept)] as const] : []
+      }),
+    )
+  return { ...state, desk: { ...state.desk, sold: forget(sold), turnedDown: forget(turnedDown) } }
 }
 
 const settleSales: LeavingStep = (state, { assetId }) => forgetSales(state, assetId)

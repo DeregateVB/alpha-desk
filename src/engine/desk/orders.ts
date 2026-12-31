@@ -156,7 +156,7 @@ const addTo = (own: DeskPosition, more: DeskPosition): DeskPosition => ({
 function openPosition(
   state: GameState,
   trader: StaffMember,
-  { def, shares, research }: Extract<Order, { kind: 'buy' }>,
+  { def, shares, research, bar }: Extract<Order, { kind: 'buy' }>,
   reason: string,
   thought?: TradeThought,
 ): GameState {
@@ -179,6 +179,7 @@ function openPosition(
     costs: total + contact - amount,
     openedTick: state.tick,
     research,
+    ...(bar !== undefined && { bar }),
     ...(thought && { thought }),
   }
   const own = bought.desk.positions.find((p) => p.traderId === trader.id && p.accountId === accountId && p.assetId === def.id)

@@ -2,6 +2,7 @@ import { DIG_PULL, DIG_PULL_END, DIG_WORTH, MAX_SKILL, TICKS_PER_DAY } from '../
 import type { AttentionPlan, GameState, StaffMember } from '../types/game'
 import {
   DIGGING,
+  getAdvisedTraders,
   getAdviceAttention,
   getAdviceFactor,
   getAdviceQuality,
@@ -9,7 +10,6 @@ import {
   getAdvisers,
   getPartsWorth,
 } from './advice'
-import { getDeskTraders } from './backing'
 import { getResearchStrength, getTraderBudget } from './desk'
 import { reviewParts, type Candidate, type Parts } from './helping'
 import { getFieldBonus } from './knowledge'
@@ -62,7 +62,7 @@ function createGain(state: GameState, analyst: StaffMember, trader: StaffMember)
 }
 
 function review(state: GameState, analyst: StaffMember, before: AttentionPlan | undefined): GameState {
-  const traders = getDeskTraders(state, analyst.accountId)
+  const traders = getAdvisedTraders(state, analyst.accountId)
   const here = traders.filter(isWorking).map((trader) => ({ trader, getGain: createGain(state, analyst, trader) }))
   const attention = getAdviceAttention(analyst)
   const canDig = isFeatureOn('newsAnalysts') || isFeatureOn('hiddenGems')
@@ -118,7 +118,7 @@ function review(state: GameState, analyst: StaffMember, before: AttentionPlan | 
 function growTogether(state: GameState, analyst: StaffMember, plan: AttentionPlan): AttentionPlan {
   const together = { ...plan.together }
   const attention = getAdviceAttention(analyst)
-  for (const { id } of getDeskTraders(state, analyst.accountId).filter(isWorking)) {
+  for (const { id } of getAdvisedTraders(state, analyst.accountId).filter(isWorking)) {
     const units = plan.parts[id]?.units ?? 0
     if (units > 0) together[id] = (together[id] ?? 0) + units / attention
   }

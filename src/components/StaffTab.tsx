@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { hireStaff, startTrial } from '../engine/actions'
+import { hireStaff, holdRecruit, startTrial } from '../engine/actions'
 import { filterCandidates, fitToOptions, getAskedSkills, getFilterOptions, NO_FILTER } from '../engine/candidateFilter'
 import {
   getStaffTabView,
@@ -260,6 +260,18 @@ function Candidate({ candidate }: { candidate: CandidateView }) {
               {...hint(candidate.trial.problem ?? getTopic('trial')?.short)}
             >
               Try out {formatMoney(candidate.trial.fee)}
+            </button>
+          )}
+          {candidate.hold && (
+            <button
+              type="button"
+              disabled={candidate.hold.problem !== null}
+              aria-label={`Ask ${candidate.name} to wait`}
+              onClick={() => gameStore.dispatch((s) => holdRecruit(s, candidate.id))}
+              className="mt-1 rounded border border-line px-3 py-1.5 text-xs hover:bg-raised disabled:text-muted disabled:opacity-60 disabled:hover:bg-transparent"
+              {...hint(candidate.hold.problem ?? `${candidate.hold.manager} asks them to stay ${formatDays(candidate.hold.days)} longer. Meanwhile they take the place of somebody new.`)}
+            >
+              Ask to wait
             </button>
           )}
         </div>

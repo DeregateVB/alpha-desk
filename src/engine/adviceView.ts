@@ -1,8 +1,7 @@
 import { ADVICE_LIMIT, RESEARCH_MAX_BOOST } from '../data/config'
 import type { GameState, StaffMember } from '../types/game'
-import { DIGGING, getAdviceAttention, getAdviceFactor, getAdviceLessons, getAdvisers, getBond, getParts } from './advice'
+import { DIGGING, getAdvisedTraders, getAdviceAttention, getAdviceFactor, getAdviceLessons, getAdvisers, getBond, getParts } from './advice'
 import { ADVICE_REASONS, DIGGING_REASONS } from './adviceStage'
-import { getDeskTraders } from './backing'
 import type { AttentionView } from './backingView'
 import { getResearchStrength } from './desk'
 import { describeInquiry } from './inquiryView'
@@ -35,7 +34,7 @@ export function getAdviceView(state: GameState, member: StaffMember): AttentionV
   if (!canDo(member, 'advise') || !isFeatureOn('analystTime') || !state.attention.people[member.id]) return null
   const parts = getParts(state, member)
   const attention = getAdviceAttention(member)
-  const traders = getDeskTraders(state, member.accountId)
+  const traders = getAdvisedTraders(state, member.accountId)
     .map((trader) => {
       const part = parts[trader.id]
       const known = getBond(state, member.id, trader.id) >= WELL_KNOWN ? 'They know each other well' : null

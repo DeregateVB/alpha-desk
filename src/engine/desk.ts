@@ -30,6 +30,7 @@ import { getMarket } from './listings'
 import { endLook, getLook, getSuddenMove, isWatchingNews, startLook } from './looks'
 import { getModifiers } from './modifiers'
 import { getProgramEffects, getStudyTime } from './programs'
+import { noteQuiet, noteTurnedDown } from './secondThoughts'
 import type { Outcome } from './proof'
 import { findAvoided, findCaused, getDecidingPerks, noteProof, withoutPerk } from './proof'
 import { checkOrder, findStop, getRiskOfficer, reviewStops } from './riskOffice'
@@ -195,7 +196,7 @@ function runTrader(
     const find: OrderSource = (seen) => findOrders({ ...seen, isAsked: (def, action) => isSudden(getNews(def), action, seen.trader) })
     const { state: next, isPlaced, code, plan } = choose(state, view, find)
     if (isPlaced || code === 'refused') note(code, plan)
-    if (isPlaced) return endLook(next, trader.id)
+    if (isPlaced) return endLook(noteQuiet(next, trader.id, true), trader.id)
     if (isStudying) {
       if (code !== 'refused') note('studying')
       return next
@@ -213,7 +214,8 @@ function runTrader(
       if (code === 'dropped') explainLeft(skips, options, getDrive(state, trader))
     }
     note(code, plan)
-    return endLook(next, trader.id)
+    const left = code === 'dropped' && look.subject.action === 'buy' ? noteTurnedDown(next, trader.id, look.subject.assetId) : next
+    return endLook(noteQuiet(left, trader.id, code === 'traded'), trader.id)
   }
 
   const { budget } = view
@@ -227,7 +229,7 @@ function runTrader(
   note(reassigned ? 'traded' : picked ? 'look' : 'nothing', reassigned ?? picked?.choice)
   const next = reassigned
     ? placeOrder(state, trader, reassigned)
-    : noteSearch({ ...state, rngState }, state.rngState, view, picked)
+    : noteSearch(picked ? { ...state, rngState } : noteQuiet({ ...state, rngState }, trader.id, false), state.rngState, view, picked)
   return startLook(
     next,
     trader,

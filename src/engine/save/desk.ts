@@ -16,6 +16,7 @@ import type {
   DeskTrade,
   HelpEffect,
   InfluenceLink,
+  LastWord,
   ListingsState,
   Mistake,
   MistakesState,
@@ -322,6 +323,7 @@ export function hydrateDesk(
       costs: toNumber(rest.costs, 0, 0),
       openedTick: toPastTick(rest.openedTick),
       research: typeof analystId === 'string' ? { analystId, share: toShare(share, 0), ...(isHelpEffect(effect) && { effect }) } : null,
+      ...(typeof rest.bar === 'number' && rest.bar > 0 && { bar: rest.bar }),
       ...(thought && { thought }),
     })
   }
@@ -371,15 +373,23 @@ export function hydrateDesk(
     if (typeof run.tick !== 'number') continue
     runs[id] = { tick: toPastTick(run.tick), waited: toNumber(run.waited, 0, 0), streak: toNumber(run.streak, 0) }
   }
-  const sold: Record<string, Record<string, { tick: number; price: number }>> = {}
-  for (const { id } of staff) {
-    const own = Object.entries(toRecord(toRecord(saved.sold)[id])).flatMap(([assetId, entry]) => {
-      const { tick: soldTick, price } = toRecord(entry)
-      return byId.has(assetId) && typeof price === 'number' && price > 0 ? [[assetId, { tick: toPastTick(soldTick), price }] as const] : []
-    })
-    if (own.length > 0) sold[id] = Object.fromEntries(own)
+  const readWords = (saved: unknown) => {
+    const words: Record<string, Record<string, LastWord>> = {}
+    for (const { id } of staff) {
+      const own = Object.entries(toRecord(toRecord(saved)[id])).flatMap(([assetId, entry]) => {
+        const { tick: saidTick, price } = toRecord(entry)
+        return byId.has(assetId) && typeof price === 'number' && price > 0 ? [[assetId, { tick: toPastTick(saidTick), price }] as const] : []
+      })
+      if (own.length > 0) words[id] = Object.fromEntries(own)
+    }
+    return words
   }
-  return { looks, runs, positions, sold, trades: trades.slice(0, DESK_LOG_LENGTH) }
+  const quiet: Record<string, number> = {}
+  for (const { id } of staff) {
+    const since = toRecord(saved.quiet)[id]
+    if (typeof since === 'number') quiet[id] = toPastTick(since)
+  }
+  return { looks, runs, positions, sold: readWords(saved.sold), turnedDown: readWords(saved.turnedDown), quiet, trades: trades.slice(0, DESK_LOG_LENGTH) }
 }
 
 /** Stops of unknown accounts or assets are dropped. */

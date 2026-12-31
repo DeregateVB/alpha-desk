@@ -85,6 +85,18 @@ export const FIRM = {
     tab: 'firm',
     related: ['stages', 'clients'],
   },
+  clientSupport: {
+    title: 'Help for traders with clients',
+    needs: 'feature:clientSupport',
+    short: 'A trader who works for a client still sits in your office. Your analysts help them, and the program of your systems engineer saves them time.',
+    more: [
+      'An analyst divides their time between more traders then, so each of the others gets a little less.',
+      'The program makes them faster, but it does not let them handle more of the money of a client.',
+      'No money crosses over. The result stays with the client.',
+    ],
+    tab: 'firm',
+    related: ['clients', 'traderProgram', 'advice'],
+  },
   clients: {
     title: 'Clients',
     needs: 'feature:clients',

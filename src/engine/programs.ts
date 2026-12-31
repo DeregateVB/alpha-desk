@@ -1,6 +1,6 @@
 import { PROGRAM_BOLD, PROGRAM_BOOK, PROGRAM_MOST_SPEED, PROGRAM_SPEED } from '../data/config'
 import type { GameState, StaffMember } from '../types/game'
-import { FIRM_ID } from './accounts'
+import { FIRM_ID, getHelpDesk } from './accounts'
 import { getEngineer, isDown } from './engineering'
 import { getNature, getPersonModifiers } from './person'
 import { getEffectiveness, isWorking } from './staffMember'
@@ -39,14 +39,19 @@ export function getEffectsOf(engineer: StaffMember, known: number): ProgramEffec
   return { book: 1 + PROGRAM_BOOK * quality * (1 - PROGRAM_BOLD * bold), look: 1 - Math.min(PROGRAM_MOST_SPEED, speed) }
 }
 
-/** What a trader of the firm has from their program now. */
+/**
+ * What a trader of the firm has from their program now. With a client they only get the time that
+ * it saves, because the deadline runs there as well. How much of a client's money somebody handles
+ * stays a matter of their level.
+ */
 export function getProgramEffects(state: ProgramState, trader: Pick<StaffMember, 'id' | 'accountId'>): ProgramEffects {
   const known = getProgram(state, trader.id)
-  if (known <= 0 || trader.accountId !== FIRM_ID || isDown(state)) return NOTHING
+  if (known <= 0 || getHelpDesk(trader.accountId) !== FIRM_ID || isDown(state)) return NOTHING
   const engineer = getEngineer(state)
   if (!engineer) return NOTHING
   // Programs run on without them, but only as well as before if somebody is there.
-  return getEffectsOf(engineer, isWorking(engineer) ? known : known / 2)
+  const effects = getEffectsOf(engineer, isWorking(engineer) ? known : known / 2)
+  return trader.accountId === FIRM_ID ? effects : { ...effects, book: 1 }
 }
 
 /** What a trader could invest and what they handle, from `getTraderBudget`. */
