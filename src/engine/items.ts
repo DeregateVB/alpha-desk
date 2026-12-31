@@ -26,6 +26,8 @@ import { isDown } from './engineering'
 import { getCompanyEffects } from './companyEffects'
 import { getLessonShare, getFeatXp, getItemSlots, getXpFeats } from './experience'
 import { getMainCompany } from './factory'
+import { getHonourFeats, grantHonours } from './honours'
+import { record } from './journal'
 import { getKeyPeople, getSeats, setKeyPerson } from './keyPeople'
 import { isWorking } from './staffMember'
 import { onlyOn } from './switches'
@@ -233,15 +235,20 @@ function getTakenUniques(state: GameState): Set<string> {
 
 function awardStaff(state: GameState, taken: Set<string>): GameState {
   if (state.staff.length === 0) return state
+  const entries: Parameters<typeof record>[1][] = []
   const staff = state.staff.map((member) => {
-    const feats = countFeats(member, getXpFeats(member.role), ({ count }, before) =>
+    const feats = countFeats(member, [...getXpFeats(member.role), ...getHonourFeats(member.role)], ({ count }, before) =>
       count?.(state, member, before),
     )
     // At the top level there is nothing left to learn.
     const lesson = member.level < MAX_STAFF_LEVEL ? getFeatXp(member.role, member.feats, feats) * getLessonShare(member.level) : 0
-    return giveItems({ ...member, feats, xp: member.xp + lesson }, taken)
+    const { member: honoured, found } = grantHonours(state, giveItems({ ...member, feats, xp: member.xp + lesson }, taken))
+    for (const { id, kind, name } of found) {
+      entries.push({ kind: kind === 'book' ? 'bookFound' : 'titleEarned', subjectId: member.id, label: `${member.name}: ${name}`, targetId: id })
+    }
+    return honoured
   })
-  return { ...state, staff }
+  return entries.reduce(record, { ...state, staff })
 }
 
 /** For the player's company. Subsidiaries choose their own people, and nobody sees them. */

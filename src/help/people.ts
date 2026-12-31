@@ -797,6 +797,20 @@ export const PEOPLE = {
     },
     related: ['skillTree', 'items', 'hiddenSides'],
   },
+  titles: {
+    title: 'Titles',
+    needs: 'feature:titles',
+    short: 'Names that people earn at work. What it takes stays secret until somebody does it.',
+    more: ['A title stays for good, and its bonus adds to everything else. It needs no place like an item.'],
+    related: ['items', 'perks', 'skillBooks'],
+  },
+  skillBooks: {
+    title: 'Skill books',
+    needs: 'feature:skillBooks',
+    short: 'Books that people come across at work. Each opens a line that only they can learn.',
+    more: ['A book turns up after what somebody did or where the firm has moved. Its steps cost the same points as the rest of the tree.'],
+    related: ['skillTree', 'skillLine', 'titles'],
+  },
   hiddenSides: {
     title: 'How well you know someone',
     needs: 'feature:hiddenSides',

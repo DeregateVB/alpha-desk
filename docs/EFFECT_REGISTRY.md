@@ -22,7 +22,7 @@ How bonuses stack is in [engine](engine.md), "Modifier pipeline", and what a per
 
 - `stackModifiers` in `stacking.ts` has no upper cap. Gains add up, cuts divide, and no factor reaches 0. A factor of 0 or less is ignored.
 - `capChance` stops a chance at `MAX_CHANCE`, 0.9. It is used in `tips.ts`, `watching.ts`, `departments.ts`, `startup.ts`, `moments.ts` and `desk/trader.ts` (research).
-- `mostChange` in `src/data/rarities.ts` is the most that one personal item may change a number: common 0.2, uncommon 0.25, rare 0.3, epic 0.4, legendary 0.5, mythical 0.6.
+- `mostChange` in `src/data/rarities.ts` is the most that one personal item may change a number: common 0.2, uncommon 0.28, rare 0.38, epic 0.5, legendary 0.7, mythical 0.9. Only items are tested against it.
 - `addLeanings` keeps each leaning between -1 and 1.
 - Caps of single keys are in the tables. "None" means only the stacking rule holds.
 
@@ -135,8 +135,9 @@ Does nothing although a perk has it:
 Wired, but nothing in the content uses it:
 
 - `sees` for `people`: no perk has it. `income` is used by types of traders only.
-- `breadthMult` and `channelMult`: only types of traders have them (quant, macro, dividend). No trait, skill step or item does yet, because Batch D adds none of those.
-- The leaning `income`: only the dividend trader and the options trader have it. Analysts who judge bosses do not read it.
+- `breadthMult` is on the Split-Screen Monocle and Tape Whisperer III, `channelMult` on The second phone. No born perk or tree step has them.
+- The leaning `income` is also on Dividend Drifter II. Analysts who judge bosses do not read it.
+- Batch E: `sees` was left off everything that is not for traders, and every other number off the jobs that cannot use it. `Star magnet` does not yet change which perks recruits are born with.
 - `dormant` in `BONUS_INFO` (`views/bonuses.ts`): the screens can mark a bonus as "(later)", but no entry sets it.
 
 Where each would be wired, for a later batch (checked on 2026-12-30, nothing changed):

@@ -51,7 +51,7 @@ test('every role can have every rarity, and named people have traits of their ro
 })
 
 test('people get a few traits that do not contradict each other, and great ones are rare', () => {
-  const count: Record<TraitRarity, number> = { flaw: 0, common: 0, rare: 0, legendary: 0, mythical: 0 }
+  const count: Record<TraitRarity, number> = { flaw: 0, common: 0, uncommon: 0, rare: 0, epic: 0, legendary: 0, mythical: 0 }
   let rngState = 1
   let total = 0
   for (let i = 0; i < 20_000; i++) {
@@ -92,8 +92,8 @@ test('traits never change: not by a reset and not by a reload', () => {
 test('every job in a factory has traits of its own, and the CEO too', () => {
   for (const role of [MANAGER_SLOT, LEADER_ROLE, ...KEY_POSTS.map(({ id }) => id), 'ceo']) {
     const own = getPossibleTraits(role).filter(({ roles }) => roles && roles.length <= 2)
-    // Everyone in a factory shares one blessing.
-    const special = Object.keys(TRAIT_RARITIES).filter((rarity) => rarity !== 'mythical')
+    // Everyone in a factory shares one blessing, and the uncommon and epic perks are for the office only so far.
+    const special = Object.keys(TRAIT_RARITIES).filter((rarity) => !['mythical', 'uncommon', 'epic'].includes(rarity))
     expect(special.every((rarity) => own.some((trait) => trait.rarity === rarity)), role).toBe(true)
     for (const { factoryModifiers, companyModifiers } of own) {
       expect(role === 'ceo' ? companyModifiers : factoryModifiers).toBeDefined()

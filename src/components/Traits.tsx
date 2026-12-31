@@ -19,7 +19,7 @@ export function Traits({ traits: { traits, known, opinion } }: { traits: TraitsV
   )
 }
 
-function TraitList({ traits }: Pick<TraitsView, 'traits'>) {
+export function TraitList({ traits }: Pick<TraitsView, 'traits'>) {
   return (
     <ul aria-label="Perks" className="flex flex-col gap-2">
       {traits.map((trait) => (

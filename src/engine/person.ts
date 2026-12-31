@@ -64,6 +64,8 @@ const PERK_FEATURES: Readonly<Record<Perk['kind'], FeatureId>> = {
   item: 'items',
   trait: 'traits',
   type: 'staffNatures',
+  title: 'titles',
+  book: 'skillBooks',
 }
 
 type PerkOwner = Pick<Learner, 'traits' | 'perks'> & Partial<Pick<Learner, 'role'>> & Partial<Pick<StaffMember, 'archetypeId' | 'now'>>

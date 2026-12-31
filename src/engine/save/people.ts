@@ -2,7 +2,7 @@ import { MAX_SKILL, MIN_SKILL } from '../../data/config'
 import { PERKS_BY_ID } from '../../data/perks'
 import { ROLES } from '../../data/roles'
 import { WISHES_BY_ID } from '../../data/wishes'
-import type { GameState, Learner, Mind, SkillPlan, StaffPotential } from '../../types/game'
+import type { GameState, Mind, SkillPlan, StaffPotential } from '../../types/game'
 import { createMind } from '../minds'
 import { cleanPlan, getSkillTree, getUsualPlan } from '../skillTree'
 import { STEP_IDS } from './migrations'
@@ -31,7 +31,7 @@ export const hydratePerks = (raw: unknown): string[] =>
   )
 
 /** Empty when the player wants to decide. Missing for people from before everyone had a plan. */
-export const readPlan = (raw: unknown, person: Pick<Learner, 'role' | 'line'>): SkillPlan =>
+export const readPlan = (raw: unknown, person: Parameters<typeof cleanPlan>[1]): SkillPlan =>
   Array.isArray(raw) ? cleanPlan(raw, person) : getUsualPlan(person)
 
 export function hydrateSkillPlans(raw: unknown): GameState['skillPlans'] {

@@ -17,11 +17,11 @@ interface RarityInfo {
 /** To add a tier, add its word to `Rarity`, an entry here and a colour in `rarityColors.ts`. */
 export const RARITIES: Readonly<Record<Rarity, RarityInfo>> = {
   common: { name: 'Common', mostChange: 0.2 },
-  uncommon: { name: 'Uncommon', mostChange: 0.25 },
-  rare: { name: 'Rare', mostChange: 0.3 },
-  epic: { name: 'Epic', mostChange: 0.4 },
-  legendary: { name: 'Legendary', mostChange: 0.5 },
-  mythical: { name: 'Mythical', mostChange: 0.6 },
+  uncommon: { name: 'Uncommon', mostChange: 0.28 },
+  rare: { name: 'Rare', mostChange: 0.38 },
+  epic: { name: 'Epic', mostChange: 0.5 },
+  legendary: { name: 'Legendary', mostChange: 0.7 },
+  mythical: { name: 'Mythical', mostChange: 0.9 },
 }
 
 export const RARITY_IDS = Object.keys(RARITIES) as Rarity[]

@@ -164,6 +164,9 @@ export const PEOPLE_POINTS: readonly MapPoint[] = [
   { no: '3.6.16', name: 'Culture of the firm', is: 'idea', text: 'Grows out of whom you hire and what you reward.' },
   { no: '3.6.17', name: 'Diary of each person', is: 'idea', text: 'What they did, why, and if they were right.' },
 
+  { no: '3.6.18', name: 'Titles earned at work', is: 'game', wish: true, feature: 'titles', topic: 'titles', group: 'Title perks', text: 'Secret until somebody does what it takes.' },
+  { no: '3.6.19', name: 'Skill books', is: 'game', wish: true, feature: 'skillBooks', topic: 'skillBooks', group: 'Skill books', text: 'A book opens a line that only its finder can learn.' },
+
   { no: '3.7', topic: 'morale', is: 'game', wish: true },
   { no: '3.7.1', topic: 'burnout', is: 'game', wish: true },
   { no: '3.7.2', topic: 'breaks', is: 'game', wish: true, feature: 'breaks' },

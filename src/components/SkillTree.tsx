@@ -67,51 +67,88 @@ export function OpenSkillTree(props: SkillTreeProps) {
   const [picked, setPicked] = useState<string | null>()
   const stages = tree.branches.flatMap((branch) => branch.stages)
   const open = picked === undefined ? stages.find((stage) => stage.some((step) => step.canLearn))?.[0]?.id : picked
+  const [filter, setFilter] = useState<(typeof BRANCH_FILTERS)[number]['id']>('all')
+  const shown = tree.branches.filter(BRANCH_FILTERS.find(({ id }) => id === filter)?.has ?? (() => true))
+  const openBranch = shown.find((branch) => branch.stages.some((stage) => stage[0]?.id === open))
+  const shownStage = openBranch?.stages.find((stage) => stage[0]?.id === open)
   return (
     <div className="@container flex flex-col gap-3 text-xs">
       <p><Points tree={tree} /></p>
       <PlanSelect {...props} />
-      <ul className="divide-y divide-line rounded border border-line">
-        {tree.branches.map((branch) => (
-          <li key={branch.id} className="p-3">
-            <div className="grid items-start gap-x-4 gap-y-2 @2xl:grid-cols-[9rem_minmax(0,1fr)_auto]">
-              <h4 className="font-semibold @2xl:py-1.5">
-                {branch.name}
-                {branch.rarityName && (
-                  <span className="font-normal text-amber @2xl:block"> Found at work, {branch.rarityName.toLowerCase()}</span>
-                )}
-              </h4>
-              <ol className="flex flex-wrap items-center gap-y-2">
-                {branch.stages.map((stage, i) => (
-                  <li key={stage[0]?.id} className="flex items-center">
-                    {i > 0 && <span aria-hidden className="w-3 border-t border-line" />}
-                    <StageButton
-                      stage={stage}
-                      isOpen={stage[0]?.id === open}
-                      onToggle={() => setPicked(stage[0]?.id === open ? null : (stage[0]?.id ?? null))}
-                    />
-                  </li>
-                ))}
-              </ol>
-              <ResetButton name={name} branch={branch} onReset={onReset} />
-            </div>
-            {branch.stages.map((stage) => stage[0]?.id === open && (
-              <div key={open} className="mt-3 rounded bg-raised p-3">
-                <p className="mb-2 text-muted">{branch.description}</p>
-                <Stage {...props} branchId={branch.id} stage={stage} />
-              </div>
-            ))}
-          </li>
+      <div className="flex flex-wrap gap-2">
+        {BRANCH_FILTERS.map(({ id, label }) => (
+          <button
+            key={id}
+            type="button"
+            aria-pressed={id === filter}
+            onClick={() => setFilter(id)}
+            className={`${BUTTON} ${id === filter ? 'border-amber text-amber' : ''}`}
+          >
+            {label}
+          </button>
         ))}
-        {tree.hasHiddenLine && (
-          <li className="p-3 text-muted">
-            <HiddenLine name={name} />
-          </li>
-        )}
-      </ul>
+      </div>
+      {BRANCH_GROUPS.map(({ id: group, label }) => {
+        const branches = shown.filter((branch) => branch.group === group)
+        if (branches.length === 0) return null
+        return (
+          <section key={group} aria-label={label}>
+            <h4 className="mb-1 text-muted">{label}</h4>
+            <ul className="divide-y divide-line rounded border border-line">
+              {branches.map((branch) => (
+                <li key={branch.id} className="grid items-start gap-x-4 gap-y-2 p-3 @2xl:grid-cols-[9rem_minmax(0,1fr)_auto]">
+                  <h5 className="font-semibold @2xl:py-1.5">
+                    {branch.name}
+                    {branch.rarityName && (
+                      <span className="font-normal text-amber @2xl:block"> {branch.rarityName}</span>
+                    )}
+                  </h5>
+                  <ol className="flex flex-wrap items-center gap-y-2">
+                    {branch.stages.map((stage, i) => (
+                      <li key={stage[0]?.id} className="flex items-center">
+                        {i > 0 && <span aria-hidden className="w-3 border-t border-line" />}
+                        <StageButton
+                          stage={stage}
+                          isOpen={stage[0]?.id === open}
+                          onToggle={() => setPicked(stage[0]?.id === open ? null : (stage[0]?.id ?? null))}
+                        />
+                      </li>
+                    ))}
+                  </ol>
+                  <ResetButton name={name} branch={branch} onReset={onReset} />
+                </li>
+              ))}
+            </ul>
+          </section>
+        )
+      })}
+      {tree.hasHiddenLine && (
+        <p className="rounded border border-dashed border-line p-3 text-muted">
+          <HiddenLine name={name} />
+        </p>
+      )}
+      {/* Held at the bottom of the screen, so that no row moves when another step is picked. */}
+      {shownStage && openBranch && (
+        <div className="sticky bottom-0 max-h-[45vh] overflow-y-auto rounded border border-line bg-raised p-3">
+          <p className="mb-2"><span className="font-semibold">{openBranch.name}.</span> <span className="text-muted">{openBranch.description}</span></p>
+          <Stage {...props} branchId={openBranch.id} stage={shownStage} />
+        </div>
+      )}
     </div>
   )
 }
+
+const BRANCH_GROUPS = [
+  { id: 'job', label: 'Of the job' },
+  { id: 'line', label: 'Found at work' },
+  { id: 'book', label: 'From books' },
+] as const
+
+const BRANCH_FILTERS = [
+  { id: 'all', label: 'All', has: () => true },
+  { id: 'open', label: 'Can learn now', has: (branch: SkillBranchView) => branch.stages.flat().some((step) => step.canLearn) },
+  { id: 'begun', label: 'Begun', has: (branch: SkillBranchView) => branch.stages.flat().some((step) => step.status === 'learned') },
+] as const
 
 const STEP_LOOKS: Record<SkillStepView['status'], string> = {
   learned: 'text-amber',
@@ -259,7 +296,7 @@ function Branch({ name, branch, stats, onLearn, onReset }: BranchProps) {
           <h4 className="font-semibold">
             {branch.name}
             {branch.rarityName && (
-              <span className="font-normal text-amber"> Found at work, {branch.rarityName.toLowerCase()}</span>
+              <span className="font-normal text-amber"> {branch.group === 'book' ? 'Book' : 'Found at work'}, {branch.rarityName.toLowerCase()}</span>
             )}
           </h4>
           <p className="text-muted">{branch.description}</p>

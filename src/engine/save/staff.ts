@@ -169,7 +169,7 @@ function hydrateJob(saved: RawRecord, { role, archetypeId, skills }: Pick<StaffC
     potential: hydratePotential(saved.potential),
     ...cleanItems(saved.items, hydratePerks(saved.perks).filter((id) => fitsTree(id, role)), role, level),
     line,
-    skillPlan: readPlan(saved.skillPlan, { role, line }),
+    skillPlan: readPlan(saved.skillPlan, { id: typeof saved.id === 'string' ? saved.id : undefined, role, line, perks: hydratePerks(saved.perks) }),
     level,
     xp: toNumber(saved.xp, 0, 0),
     giftedPoints: toNumber(saved.giftedPoints, 0, 0) || undefined,

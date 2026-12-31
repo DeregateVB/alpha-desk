@@ -124,7 +124,8 @@ describe('start and end', () => {
     expect(unwrap(endAfk(runDays(away, AFK_BRIEFING_SECONDS - 1))).briefing.isOpen).toBe(false)
     const back = unwrap(endAfk(runDays(away, HOUR)))
     expect(back.afk.run).toBeNull()
-    expect(getBriefingView(back, 'firm')?.highlights[0]?.text).toContain('AFK for 1 h 0 min')
+    // A trader's memory of a big win may be told before it.
+    expect(getBriefingView(back, 'firm')?.highlights.map(({ text }) => text).join('\n')).toContain('AFK for 1 h 0 min')
     expect(runDays(back, 1).tick).toBe(away.tick + TICKS_PER_DAY)
   })
 

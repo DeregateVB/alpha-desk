@@ -1,6 +1,7 @@
+import { BOOKS_BY_ID, getBookBranch } from '../data/honours'
 import { LINE_LEVELS, SKILL_LINES } from '../data/skillLines'
 import { TRAIT_RARITIES } from '../data/traits'
-import type { Learner, SkillLine } from '../types/game'
+import type { Learner, SkillBranch, SkillLine } from '../types/game'
 import { hashText, nextUniform } from './rng'
 import { isFeatureOn } from './switches'
 import { pickBy } from './traits'
@@ -50,3 +51,22 @@ export function findOutLine<T extends Learner>(person: T): T {
 
 /** For saves: a line that is gone is forgotten, so the person finds another one. */
 export const readLine = (raw: unknown): string | null => (typeof raw === 'string' && LINES_BY_ID.has(raw) ? raw : null)
+
+/** What the books of a person open: small lines of their own, and second skill lines. */
+export function getBookBranches({ id, role, line, perks = [] }: Pick<Learner, 'role' | 'line'> & Partial<Pick<Learner, 'id' | 'perks'>>): SkillBranch[] {
+  const branches: SkillBranch[] = []
+  const add = (branch: SkillBranch | undefined): void => {
+    if (branch && branch.id !== line && !branches.some((known) => known.id === branch.id)) branches.push(branch)
+  }
+  for (const perk of perks) {
+    const book = BOOKS_BY_ID.get(perk)
+    if (!book?.roles.includes(role)) continue
+    if (book.steps.length > 0) add(getBookBranch(book))
+    if (book.unlocksLine) add(findLine({ role, line: book.unlocksLine }))
+    if (book.extraLine && id !== undefined) {
+      const open = SKILL_LINES.filter((other) => other.roles.includes(role) && other.id !== line)
+      add(pickBy(nextUniform(hashText(`line2:${role}:${id}`)).value, open, ({ rarity }) => TRAIT_RARITIES[rarity].weight))
+    }
+  }
+  return branches
+}

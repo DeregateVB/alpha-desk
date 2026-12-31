@@ -1,16 +1,22 @@
 # Development state
 
-Last update: 2026-12-31, on top of `main` at `705a5e6`.
+Last update: 2026-12-31, on top of `main` after pull request 191.
 
 ## Current active batch
 
-Batch D of `docs/BATCH_PLAN.md`, "Archetypes, Options/Dividend Tracks, Simultaneous Thoughts & Beyond-99 Growth". Done with the pull request that brings this file.
+Batch E of `docs/BATCH_PLAN.md`, "Rarity & Variance Expansion". Done with the pull request that brings this file. Batch D is completed (pull request 191).
 
-- **Traders**: Dividend Trader, Options Trader and Industry Specialist in `src/data/traders.ts`, with sharper macro and quant traders. **Analysts**: News Hound and Field Researcher in `src/data/analysts.ts`, and a nature for every old one. See `docs/people.md`.
-- **Calls and puts** (feature `options`): `src/engine/options.ts` and `src/engine/desk/optionOrders.ts`. See `docs/options.md`.
-- **Dividends** count for the trade that earned them (`src/engine/dividends.ts`, `income` on a position), and `record.dividends` counts them for the trader.
-- **A look outside the field** (feature `spillover`) and **several thoughts at once** (feature `sideThoughts`): `src/engine/watchlist.ts` and `src/engine/desk/sideLooks.ts`. See `docs/desk.md`.
-- **Levels**: 99 is mastery (`MASTER_LEVEL`) and no end, `MAX_STAFF_LEVEL` is 300. Gear helps veterans less (`LESSON_BY_LEVEL`). Nobody is ever free of mistakes. See `docs/people.md`.
+- From Peter's four catalogs: born perks, 270 items, 59 skill lines and 1 flaw, skill books and 50 titles, in `src/data/batchE/`. See `docs/perks.md`.
+- Born perks have two new rarities, uncommon and epic. The most an item may change a number was raised.
+- Title perks and skill books are new (features `titles`, `skillBooks`), see `docs/perks.md`.
+- The skill tree and the personal items have grouping and filters.
+- Carried over from Batch D and still open: `breadthMult` and `channelMult` are now on a few items and one line only, dividend taste on one line. The price of options is very sensitive to `OPTION_SELLER_SIGHT`, options over hundreds of hours and the new analysts are not measured, and options cannot be sold.
+
+## Open after Batch E
+
+- The balance of the new content is not measured piece by piece. Items and titles make a veteran clearly stronger.
+- Born perks of factory people and CEOs that were never saved are drawn anew from the longer lists, and have no uncommon or epic ones.
+- Eleven skill lines go a little above the cap of their rarity (up to 0.24 for common), as the catalog asked.
 
 ## Completed
 
@@ -18,7 +24,8 @@ Batch D of `docs/BATCH_PLAN.md`, "Archetypes, Options/Dividend Tracks, Simultane
 - Batch A (pull request 188), an audit without changes: [batch-a-findings.md](batch-a-findings.md).
 - Batch B (pull request 189).
 - Batch C (pull request 190).
-- Batch D.
+- Batch D (pull request 191).
+- Batch E.
 
 ## Open
 

@@ -7,7 +7,7 @@ import { BRANCH_LEVEL, createGame, createTestPerson, withStaff } from '../setups
 import type { Check, Scenario, Variant } from '../types'
 
 /** What a whole line may add per year. A rare one may be a reason to be happy. */
-const MOST: Readonly<Record<TraitRarity, number>> = { flaw: 0, common: 0.05, rare: 0.08, legendary: 0.15, mythical: 0.2 }
+const MOST: Readonly<Record<TraitRarity, number>> = { flaw: 0, common: 0.05, uncommon: 0.065, rare: 0.08, epic: 0.12, legendary: 0.15, mythical: 0.2 }
 /** Points in a line are missing elsewhere, but they must not make a person worse. */
 const LEAST = -0.03
 

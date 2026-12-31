@@ -9,7 +9,9 @@ import type { Check, Scenario, Variant } from '../types'
 const RANGE: Readonly<Record<TraitRarity, { min: number; max: number }>> = {
   flaw: { min: -0.08, max: 0.02 },
   common: { min: -0.03, max: 0.05 },
+  uncommon: { min: -0.03, max: 0.06 },
   rare: { min: -0.03, max: 0.08 },
+  epic: { min: -0.02, max: 0.12 },
   legendary: { min: 0, max: 0.15 },
   mythical: { min: 0, max: 0.2 },
 }

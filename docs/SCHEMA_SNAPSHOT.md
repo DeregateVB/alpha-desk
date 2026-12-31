@@ -49,11 +49,21 @@ interface Learner { id: string; role: string; level: number; giftedPoints?: numb
 type SituationId = 'marketUp' | 'marketDown' | 'waited' | 'winning' | 'losing' | 'fresh' | 'tired' | 'quiet' | 'crowded'
 type AbilityId = 'secondOrder' | 'onTheWire' | 'helpingHands' | 'overreaches' | 'redStamp' | 'fireAxe' | 'addressBook' | 'armchair' | 'schoolReport' | 'wallPlanner' | 'bunchOfKeys' | 'businessCards' | 'guestBook' | 'chessClock' | 'invitation' | 'luckyCoin' | 'secondScreen' | 'blueprint' | 'redSwitch' | 'byModel' | 'addsToWinners' | 'smallOrders' | 'tradesOptions'
 type Rarity = 'common' | 'uncommon' | 'rare' | 'epic' | 'legendary' | 'mythical'
-type TraitRarity = 'flaw' | Extract<Rarity, 'common' | 'rare' | 'legendary' | 'mythical'>
+type TraitRarity = 'flaw' | Rarity
 type Sees = Readonly<Record<string, number>>
-interface Perk { id: string; kind: 'skill' | 'line' | 'item' | 'trait' | 'type'; name: string; description: string; modifiers: Partial<PersonModifiers>; firmModifiers?: Partial<GameModifiers>; factoryModifiers?: Partial<FactoryModifiers>; companyModifiers?: Partial<CompanyModifiers>; ability?: AbilityId; leanings?: Leanings; sees?: Sees; parts?: readonly PerkPart[] }
+interface Perk { id: string; kind: 'skill' | 'line' | 'item' | 'trait' | 'type' | 'title' | 'book'; name: string; description: string; modifiers: Partial<PersonModifiers>; firmModifiers?: Partial<GameModifiers>; factoryModifiers?: Partial<FactoryModifiers>; companyModifiers?: Partial<CompanyModifiers>; ability?: AbilityId; leanings?: Leanings; sees?: Sees; parts?: readonly PerkPart[] }
 interface PerkPart { when: SituationId; modifiers?: Partial<PersonModifiers>; leanings?: Leanings; sees?: Sees }
 interface Trait extends Perk { kind: 'trait'; rarity: TraitRarity; theme: string; roles?: readonly string[]; isSecret?: true }
+```
+
+## Titles and books
+
+Registries `TITLES` and `SKILL_BOOKS` (`src/data/honours.ts`). Nothing of their own is saved: what is earned is an id in `perks`.
+
+```ts
+interface HonourNeeds { needs: Partial<Record<FeatId, number>>; office?: string; mythicalItem?: boolean; starRoster?: boolean }
+interface TitlePerk extends Perk, HonourNeeds { kind: 'title'; rarity: Rarity; roles: readonly string[] }
+interface SkillBook extends Perk, HonourNeeds { kind: 'book'; rarity: Rarity; roles: readonly string[]; steps: readonly SkillStep[]; unlocksLine?: string; extraLine?: boolean }
 ```
 
 ## Calls and puts

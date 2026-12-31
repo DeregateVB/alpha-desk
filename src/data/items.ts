@@ -1,14 +1,16 @@
+import { BATCH_E_ITEMS } from './batchE/items'
 import { OFFICE_JOBS } from './jobs'
 import type { PersonalItem } from '../types/game'
 
 /**
  * What people keep from their time at work. Nothing is drawn by chance: an item
- * is earned once its feat has been counted often enough. Each one has a downside,
- * so that leaving it in the drawer can be right.
+ * is earned once its feat has been counted often enough. Most of them only help;
+ * some have a downside that fits their story.
  *
  * Append new ones here. One can be deleted at any time.
  */
 export const PERSONAL_ITEMS: readonly PersonalItem[] = [
+  ...BATCH_E_ITEMS,
   {
     id: 'old-umbrella',
     kind: 'item',
@@ -398,19 +400,6 @@ export const PERSONAL_ITEMS: readonly PersonalItem[] = [
     feat: 'cleanDays',
     goal: 250,
     modifiers: { cleaningMult: 1.15, salaryMult: 1.15 },
-  },
-  {
-    id: 'second-phone',
-    kind: 'item',
-    rarity: 'mythical',
-    isUnique: true,
-    name: 'The second phone',
-    description: 'One in each hand, and both are ringing. Only a master of the trade can live like this.',
-    roles: ['trader'],
-    feat: 'closedTrades',
-    goal: 1_500,
-    modifiers: { salaryMult: 1.6 },
-    ability: 'secondOrder',
   },
   {
     id: 'empty-notebook',

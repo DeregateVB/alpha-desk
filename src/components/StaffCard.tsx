@@ -53,7 +53,7 @@ import { Sprite } from './Sprite'
 import { Stats } from './StatsWindow'
 import { TabStrip } from './TabStrip'
 import { Term } from './Term'
-import { Traits } from './Traits'
+import { TraitList, Traits } from './Traits'
 
 const STATUS: Readonly<Record<StaffStatus, { text: string; short: string; className: string }>> = {
   working: { text: 'Working', short: 'Working', className: 'text-up' },
@@ -347,6 +347,12 @@ function Person({ member }: { member: StaffView }) {
         </div>
         <div className="flex flex-col gap-4">
           <Traits traits={member.traits} />
+          {member.honours.length > 0 && (
+            <details className="mt-3 text-xs">
+              <summary className="cursor-pointer rounded py-1 font-semibold hover:bg-raised">Titles and books ({member.honours.length})</summary>
+              <div className="mt-2"><TraitList traits={member.honours} /></div>
+            </details>
+          )}
           <Growth
             name={member.name}
             view={member.growth}
