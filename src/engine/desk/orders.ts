@@ -47,6 +47,7 @@ import {
   RULE,
   RUMOUR,
   SPENT,
+  SQUEEZED,
   STOPPED,
   SWAPPED,
 } from './trader'
@@ -70,6 +71,7 @@ export function getReasonLabel({ reason, actionType, option }: DeskTrade): strin
   if (reason === DEAL_OVER) return 'The promised time was over'
   if (reason === ESCAPED) return 'Got out just in time'
   if (reason === EXPIRED) return 'Its time was up'
+  if (reason === SQUEEZED) return 'Getting out before a squeeze'
   if (reason === RULE) return 'A rule of the house'
   const signal = SIGNALS.find(({ id }) => id === reason)
   return (getDirection(actionType, option) === 'buy' ? signal?.buyReason : signal?.sellReason) ?? ''

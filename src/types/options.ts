@@ -30,11 +30,15 @@ export interface OptionContract {
   /** Whose research helped to pick it, and their share of the result. */
   research: { analystId: string; share: number } | null
   thought?: TradeThought
+  /** What the borrowed shares of a put have cost so far, taken from the account. */
+  borrowPaid?: number
+  /** What the account could not pay of that. It comes off the payout. */
+  borrowOwed?: number
 }
 
 export interface OptionsState {
   contracts: OptionContract[]
   nextId: number
   /** What the seller got from the firm and paid to it so far. */
-  seller: { premiums: number; payouts: number }
+  seller: { premiums: number; payouts: number; borrow?: number }
 }

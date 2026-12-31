@@ -120,6 +120,9 @@ export const ESCAPED = 'escaped'
 /** A call or put whose time was up. */
 export const EXPIRED = 'expired'
 
+/** A put given back because the stock is crowded and rising. */
+export const SQUEEZED = 'squeezed'
+
 type FormedOpinion = ReturnType<typeof thinkAbout>
 
 /** Buying, selling and swapping all ask for the same opinions. A view never changes, so neither do they. */

@@ -77,6 +77,10 @@ Peter's rule: everything gets a hint on hover and a page in the wiki that also t
 - The engine never imports from `src/help/`.
 - Not built yet: hints that open by themselves for new players (a list of topics, and what the player has seen), and topics that are hidden until the player gets that far (a check of the state next to `tab`).
 
+## Before and after
+
+Pointing at or opening a personal item, or pointing at or tapping a title or book, shows the stats that would change (`previewItem`, `previewHonour` in `engine/stats.ts`, shown by `Deltas`). An item with no free place shows nothing.
+
 ## News about own people
 
 The player's own people are told apart from the market: under "Your people" in the briefing and on the News tab of the firm (the latest few on the first page, all under past news). Which journal kinds belong there is the `isOwnPeople` flag in `HIGHLIGHT_KINDS` (`briefingView.ts`), the one list to add to. Each group of the briefing has its own room of `BRIEFING_HIGHLIGHTS`, so level ups and goals are no longer crowded out by company reports. Big wins and losses come from the memories of traders. Not built yet: becoming an expert, which no journal entry records.

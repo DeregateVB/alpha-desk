@@ -19,6 +19,7 @@ import {
   RISK_JUDGMENT_SCALE,
   SCOUT_INTERVAL_DAYS,
 } from '../data/config'
+import { toggleItem } from './actions/staff'
 import { MISTAKES } from '../data/mistakes'
 import { PERKS_BY_ID } from '../data/perks'
 import { CLUE_DEPTH, JUDGMENT_ERROR, NOTICE_CHANCE, SELF_KNOWLEDGE, TEMPTATION } from '../data/skillCurves'
@@ -928,12 +929,31 @@ export interface StatChange {
 }
 
 /** What a skill step would change now, before anybody pays for it. */
-export function previewStep(read: StatsReader, state: GameState, stepId: string): StatChange[] {
-  const before = new Map(read(state)?.stats.map((stat) => [stat.id, stat.value]))
-  return (read(state, [stepId])?.stats ?? []).flatMap((stat): StatChange[] => {
+export const previewStep = (read: StatsReader, state: GameState, stepId: string): StatChange[] =>
+  getStatChanges(read(state), read(state, [stepId]))
+
+/** The stats that differ between two looks at one person. */
+function getStatChanges(was: StatsView | null, becomes: StatsView | null): StatChange[] {
+  const before = new Map(was?.stats.map((stat) => [stat.id, stat.value]))
+  return (becomes?.stats ?? []).flatMap((stat): StatChange[] => {
     const from = before.get(stat.id) ?? 0
     return Math.abs(stat.value - from) < SMALLEST ? [] : [{ stat, from }]
   })
+}
+
+/** What putting an item to use, or away, would change. Nothing where there is no free place. */
+export function previewItem(state: GameState, staffId: string, itemId: string): StatChange[] {
+  const result = toggleItem(state, staffId, itemId)
+  return result.ok ? getStatChanges(getStatsView(state, staffId), getStatsView(result.state, staffId)) : []
+}
+
+/** What a title or a book gives: the stats without it and with it. */
+export function previewHonour(state: GameState, staffId: string, perkId: string): StatChange[] {
+  const without: GameState = {
+    ...state,
+    staff: state.staff.map((member) => (member.id === staffId ? { ...member, perks: member.perks.filter((id) => id !== perkId) } : member)),
+  }
+  return getStatChanges(getStatsView(without, staffId), getStatsView(state, staffId))
 }
 
 /** Reads a stat in every scene. Whatever changes from one to the next is due to the layer between them. */

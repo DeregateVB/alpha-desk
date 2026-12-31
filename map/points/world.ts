@@ -31,6 +31,8 @@ export const WORLD_POINTS: readonly MapPoint[] = [
   { no: '4.1.24', topic: 'peers', is: 'game', wish: true, feature: 'peers' },
   { no: '4.1.25', topic: 'crowding', is: 'game', wish: true, feature: 'crowding' },
   { no: '4.1.31', topic: 'creditRegime', is: 'game', feature: 'creditRegime' },
+  { no: '4.1.32', topic: 'shortBorrow', is: 'game', wish: true, feature: 'shortBorrow' },
+  { no: '4.1.33', topic: 'catalystIntel', is: 'game', wish: true, feature: 'catalystIntel' },
   { no: '4.1.26', topic: 'homeCities', is: 'game', wish: true, feature: 'homeCities' },
   { no: '4.1.28', topic: 'neighbours', is: 'game', feature: 'neighbours' },
   { no: '4.1.29', topic: 'watchTurns', is: 'game', feature: 'watchTurns' },

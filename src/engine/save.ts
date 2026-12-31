@@ -9,6 +9,7 @@ import { hydrateBosses } from './save/bosses'
 import { hydrateCompanies } from './save/companies'
 import { hydrateAttention, hydrateBacking, hydrateDesk, hydrateInfluence, hydrateMemories, hydrateMistakes, hydrateProof, hydrateRisk, hydrateStaffReports } from './save/desk'
 import { hydrateOptions } from './save/options'
+import { MANDATES } from '../data/mandates'
 import { hydrateEventChoices, hydrateEvents, hydrateJournal, hydrateTips } from './save/events'
 import {
   hydrateClients,
@@ -83,6 +84,7 @@ function hydrate(save: RawRecord): GameState {
     rescue: isRecord(save.rescue) ? { owed: toNumber(save.rescue.owed, 0, 0) } : null,
     fund: hydrateFund(save.fund, { tick, accounts, assets, companies, goods, listings, stakes }),
     desk: hydrateDesk(save.desk, tick, staff, accounts, listings),
+    mandate: MANDATES.some(({ id }) => id === save.mandate) ? String(save.mandate) : undefined,
     options: hydrateOptions(save.options, tick, accounts, market),
     focus: hydrateFocus(save.focus, tick, defaults.focus, staff, market),
     knowledge: hydrateKnowledge(save.knowledge, staff),

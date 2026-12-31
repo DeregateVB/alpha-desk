@@ -4,6 +4,7 @@ import {
   DESK_HORIZON_DAYS,
   MEAN_REVERSION_PER_YEAR,
   PICTURE_HARDNESS,
+  RUMOUR_TRUE,
   PRICE_NOISE,
   TICKS_PER_DAY,
   VERDICT_HARDNESS,
@@ -14,6 +15,9 @@ import { FIRM_ID } from './accounts'
 import { getNetYield } from './dividends'
 import { getReserves, getResults, getStockCompany, getValueOfProfit } from './company'
 import { getChainMove } from './chains'
+import { INTEL } from '../data/catalystIntel'
+import { getIntel, getOutlookPart } from './catalystIntel'
+import { getOffer } from './mergers'
 import { EYE_SOURCES } from '../data/eyes'
 import { getPicturedReports, glanceAtPictures, readPictures } from './eyes'
 import { getPendingEventMove, getWholeEventMove } from './events'
@@ -113,6 +117,34 @@ function throughStocks(
 const getSwingGain = ({ volatility }: StockDefinition) =>
   ((PRICE_NOISE * volatility) ** 2 * getClosedShare(2 * HORIZON_YEARS)) / (4 * MEAN_REVERSION_PER_YEAR)
 
+/** Whether an analyst of the account follows the outlook of this company, so that it is its own reason. */
+const readOutlook: Signal['read'] = (state, _mods, accountId) => {
+  const intel = getIntel(state, accountId)
+  return throughStocks(state, (def) => (intel(def) > 0 ? getOutlookPart(state, def) : 0))
+}
+
+/** Talk about a sale or a sale under way, as far as an analyst trusts it. */
+const readDeals: Signal['read'] = (state, _mods, accountId) => {
+  if (!isFeatureOn('mergers') || state.mergers.length === 0) return () => 0
+  const intel = getIntel(state, accountId)
+  return throughStocks(state, (def) => {
+    const merger = state.mergers.find(({ targetId }) => targetId === def.id)
+    const sure = merger ? intel(def) : 0
+    const price = state.assets[def.id]?.price ?? 0
+    const offer = merger && sure > 0 && price > 0 ? getOffer(state, merger) : 0
+    return offer > 0 ? sure * (merger?.isRumour ? RUMOUR_TRUE : 1) * Math.log(offer / price) : 0
+  })
+}
+
+const easeByIntel: Signal['read'] = (state, _mods, accountId) => {
+  const intel = getIntel(state, accountId)
+  const { byId } = getMarket(state)
+  return ({ id }) => {
+    const def = byId.get(id)
+    return def?.kind === 'stock' ? 1 - INTEL.easing * intel(def) : 1
+  }
+}
+
 /** A price that is off what investors expect comes back over time. */
 const readValue: Signal['read'] = (state) => {
   const readStock = (def: StockDefinition) => {
@@ -140,14 +172,17 @@ const glanceAtValue: Signal['read'] = (state) =>
  * The next report corrects what investors think. Whoever knows the company well sees
  * it coming, such as growth that is about to end.
  */
-const readReports: Signal['read'] = (state) =>
-  throughStocks(state, (def) => {
+const readReports: Signal['read'] = (state, _mods, accountId) => {
+  const intel = getIntel(state, accountId)
+  return throughStocks(state, (def) => {
     const yearsLeft = HORIZON_YEARS - getDaysToReport(state, def) / DAYS_PER_YEAR
     if (yearsLeft <= 0) return 0
     const now = clampPrice(def, getExpectedValue(state, def))
     const next = clampPrice(def, getExpectedValue(state, def, getNextReport(state, def)))
-    return Math.log(next / now) * getClosedShare(yearsLeft)
+    // The outlook is a reason of its own where an analyst follows it, so it does not count twice.
+    return Math.log(next / now) * getClosedShare(yearsLeft) - (intel(def) > 0 ? getOutlookPart(state, def) : 0)
   })
+}
 
 /** The mood of the market lifts or drags every stock. A shift counts once in sight. */
 const readMarket: Signal['read'] = (state, mods) => {
@@ -237,6 +272,8 @@ const readIncome: Signal['read'] = (_state, mods) => (def) => getNetYield(def, m
 export const SIGNALS: readonly Signal[] = [
   { id: 'value', buyReason: 'Looks cheap', sellReason: 'Looks expensive', skill: 'quant', hardness: 0.7, glance: glanceAtValue, read: readValue },
   { id: 'reports', buyReason: 'Expects a strong report', sellReason: 'Expects a weak report', isSecret: true, skill: 'quant', hardness: 1.8, read: readReports },
+  { id: 'outlook', buyReason: 'An analyst expects a raised outlook', sellReason: 'An analyst expects a lowered outlook', isSecret: true, skill: 'macroSense', hardness: INTEL.hardness.outlook, glance: () => () => 0, eased: easeByIntel, read: readOutlook },
+  { id: 'deals', buyReason: 'An analyst expects the sale', sellReason: 'An analyst doubts the sale', skill: 'riskControl', hardness: INTEL.hardness.deals, glance: () => () => 0, eased: easeByIntel, read: readDeals },
   { id: 'market', buyReason: 'Market is rising', sellReason: 'Market is falling', skill: 'macroSense', glance: glanceAtMarket, read: readMarket },
   { id: 'news', buyReason: 'Good news', sellReason: 'Bad news', isSudden: true, skill: 'execution', hardness: 0.2, glance: glanceAtNews, read: readNews },
   { id: 'tips', buyReason: 'Tip from an analyst', sellReason: 'Warning from an analyst', hardness: 0.2, read: readTips },

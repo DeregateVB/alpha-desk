@@ -124,4 +124,12 @@ Some large events ask the player one question per world: a falling or rising mar
 
 ## Credit and crowding
 
-`engine/credit.ts`, numbers in `data/mastery.ts`, switch `creditRegime`. The credit regime (`easing`, `neutral`, `tight`, `credit_stress`) follows from how far the market cycle is, so nothing is saved. It adds a small doubt for dividend traders (payers) and options traders (bets on a rise, and their share purchases). `getCrowdingIndex` and `getBorrowBps` show on a company page. Masters count a stock as crowded sooner. No price moves by any of it. Not built: a short seller, and borrow costs that anybody pays.
+`engine/credit.ts`, numbers in `data/mastery.ts`, switch `creditRegime`. The credit regime (`easing`, `neutral`, `tight`, `credit_stress`) follows from how far the market cycle is, so nothing is saved. It adds a small doubt for dividend traders (payers) and options traders (bets on a rise, and their share purchases). `getCrowdingIndex` and `getBorrowBps` show on a company page. Masters count a stock as crowded sooner. The cycle alone moves no price. Not built: a short seller.
+
+## Borrowed shares and squeezes
+
+`engine/shorting.ts`, numbers in `data/shorting.ts`, switch `shortBorrow`. A bet on a fall is a put. The seller covers it with borrowed shares, so the account that holds it pays `getBorrowBps` on the value of the shares once a day (`chargeBorrow`). What its cash cannot cover is owed and comes off the payout. The trade shows it as `borrowCost`. Weaker traders take smaller puts on crowded stocks (`getHedgeRoom`). A squeeze is a crowded stock whose price is above its recent average: it swings more (the force `squeeze`), able traders shy from new puts and give theirs back. It takes a very large firm, or rivals, to crowd a stock that much. To remove it: delete the two files, the stage, the force and the calls in `desk/optionOrders.ts`.
+
+## What analysts read early
+
+`engine/catalystIntel.ts`, numbers in `data/catalystIntel.ts`, switch `catalystIntel`. Only analysts of the same account. Two signals: `deals` (talk of a sale, or a sale under way, weighed by how sure the analyst is) and `outlook` (the part of the next report that comes from a changed outlook, taken off `reports` so that it counts once). A surer analyst makes traders think of both more often. Surer with more skill and mastery, and more for the analyst's own sector. Not built: a lead beyond the next report.

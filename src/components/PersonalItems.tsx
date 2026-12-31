@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import type { ItemView, ItemsView } from '../engine/selectors'
 import { BonusList } from './BonusList'
+import { Deltas } from './Deltas'
+import type { StatChange } from '../engine/stats'
 import { RARITY_COLORS } from './rarityColors'
 import { hint, topicHint } from './hints'
 
@@ -9,6 +11,8 @@ interface PersonalItemsProps {
   name: string
   view: ItemsView
   onToggle: (itemId: string) => void
+  /** What using an item, or putting it away, would change. Missing where nobody can say. */
+  preview?: (itemId: string) => StatChange[]
 }
 
 /** The items in a box that folds, for a card with much else on it. */
@@ -56,7 +60,7 @@ const CLOSEST = 8
 
 const share = ({ count, goal }: ItemView): number => count / goal
 
-function ItemList({ name, view, onToggle }: PersonalItemsProps) {
+function ItemList({ name, view, onToggle, preview }: PersonalItemsProps) {
   const isFull = view.inUse.length >= view.slots
   const [picked, setPicked] = useState<(typeof FILTERS)[number]['id']>()
   const [rarity, setRarity] = useState('')
@@ -108,7 +112,7 @@ function ItemList({ name, view, onToggle }: PersonalItemsProps) {
       </div>
       <ul className="rounded border border-line px-3">
         {items.map((item) => (
-          <Item key={item.id} name={name} item={item} isFull={isFull} onToggle={onToggle} />
+          <Item key={item.id} name={name} item={item} isFull={isFull} onToggle={onToggle} preview={preview} />
         ))}
         {items.length === 0 && <li className="py-2 text-muted">Nothing here yet.</li>}
       </ul>
@@ -116,17 +120,20 @@ function ItemList({ name, view, onToggle }: PersonalItemsProps) {
   )
 }
 
-interface ItemProps extends Pick<PersonalItemsProps, 'name' | 'onToggle'> {
+interface ItemProps extends Pick<PersonalItemsProps, 'name' | 'onToggle' | 'preview'> {
   item: ItemView
   isFull: boolean
 }
 
 /** One line each. Opening it moves only what is below it. */
-function Item({ name, item, isFull, onToggle }: ItemProps) {
+function Item({ name, item, isFull, onToggle, preview }: ItemProps) {
   const inUse = item.status === 'inUse'
+  // Read only once somebody looks, by pointing at it or opening it.
+  const [isLooked, setLooked] = useState(false)
+  const canShow = preview && item.status !== 'locked' && (inUse || !isFull)
   return (
-    <li className="flex items-start justify-between gap-3 border-b border-line py-1 last:border-b-0">
-      <details className={`min-w-0 flex-1 border-l-2 pl-3 ${RARITY_COLORS[item.rarity]} ${item.status === 'locked' ? 'opacity-70' : ''}`}>
+    <li onPointerEnter={() => setLooked(true)} className="group flex items-start justify-between gap-3 border-b border-line py-1 last:border-b-0">
+      <details onToggle={() => setLooked(true)} className={`min-w-0 flex-1 border-l-2 pl-3 ${RARITY_COLORS[item.rarity]} ${item.status === 'locked' ? 'opacity-70' : ''}`}>
         <summary className="cursor-pointer py-1 hover:bg-raised">
           <span className="font-semibold">{item.name}</span>{' '}
           <span className="text-muted">{item.rarityName}</span>
@@ -138,6 +145,12 @@ function Item({ name, item, isFull, onToggle }: ItemProps) {
           <BonusList bonuses={item.bonuses} />
         </div>
       </details>
+      {canShow && isLooked && (
+        <div className="hidden max-w-xs group-hover:block group-has-[details[open]]:block">
+          <span className="text-muted">{inUse ? 'Putting it away' : 'Using it'}</span>
+          <Deltas id={`${item.id}:${inUse}`} read={() => preview(item.id)} words={['now', 'then']} />
+        </div>
+      )}
       {item.status === 'locked' ? (
         <span className="shrink-0 py-1 tabular-nums text-muted">
           {item.count.toLocaleString('en-US')} of {item.goal.toLocaleString('en-US')}

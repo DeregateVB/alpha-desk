@@ -10,6 +10,7 @@ import { runRegulars } from './regularStage'
 import { runDepartments } from './departmentStage'
 import { processDividends } from './dividends'
 import { settleOptions } from './desk/optionOrders'
+import { chargeBorrow } from './shorting'
 import { processEvents } from './events'
 import { runEventChoices } from './eventChoiceStage'
 import { runFactories } from './factoryStage'
@@ -120,6 +121,7 @@ export const STAGES: readonly TickStage[] = [
   updateMarket,
   // Also on without the feature, so that contracts still run out.
   settleOptions,
+  chargeBorrow,
   processDividends,
   partOf('cleanliness', runHousekeeping),
   partOf('gearShopping', shopForGear),

@@ -1,4 +1,7 @@
+import { gameStore } from '../engine/store'
 import { getClientsView } from '../engine/clientsView'
+import { getMandatesView, type MandatesView } from '../engine/mandates'
+import { setMandate } from '../engine/actions/firm'
 import { getFirmPathView, type FirmPathView, type GoalView } from '../engine/firmPath'
 import type { GameSnapshot } from '../engine/store'
 import { ClientsPage } from './ClientsPage'
@@ -29,7 +32,12 @@ export function FirmTab({ snapshot, navigation }: FirmTabProps) {
       snapshot={snapshot}
       navigation={navigation}
       pages={{
-        goals: () => <Goals path={getFirmPathView(state)} />,
+        goals: () => (
+          <div className="flex flex-col gap-6">
+            <Goals path={getFirmPathView(state)} />
+            <Charters view={getMandatesView(state)} />
+          </div>
+        ),
         clients: () => {
           const view = getClientsView(state)
           return view ? (
@@ -52,6 +60,35 @@ const Goals = ({ path }: { path: FirmPathView }) => (
     <Milestones path={path} />
   </div>
 )
+
+/** The charter of the desk, and the place in line for new stocks. */
+function Charters({ view }: { view: MandatesView | null }) {
+  if (!view) return null
+  return (
+    <Section title="Charters of the desk" help="mandates">
+      <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        {view.offered.map(({ id, name, text, isChosen }) => (
+          <li key={id} className={PANEL}>
+            <div className="font-semibold">{name}</div>
+            <p className="mt-1 text-xs text-muted">{text}</p>
+            <button
+              type="button"
+              aria-pressed={isChosen}
+              onClick={() => gameStore.dispatch((s) => setMandate(s, isChosen ? null : id))}
+              className={`mt-2 rounded border px-2 py-1 text-xs hover:bg-raised ${isChosen ? 'border-amber text-amber' : 'border-line'}`}
+            >
+              {isChosen ? 'Chosen, click to drop' : 'Choose'}
+            </button>
+          </li>
+        ))}
+      </ul>
+      <p className="mt-3 text-xs text-muted">
+        {view.next && `Next charter: ${view.next.name}, with a trader of level ${view.next.level} and ${view.next.reputation} reputation. `}
+        Place in line for new stocks: {formatPercent(view.priority, 0)}.
+      </p>
+    </Section>
+  )
+}
 
 // The path ------------------------------------------------------------------------------
 

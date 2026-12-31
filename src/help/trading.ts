@@ -672,6 +672,35 @@ export const TRADING = {
     needs: 'feature:creditRegime',
     related: ['crowding'],
   },
+  shortBorrow: {
+    title: 'Borrowed shares and squeezes',
+    short: 'A bet on a fall costs money as long as it runs, and a crowded stock can squeeze it.',
+    more: [
+      'Whoever sells a put covers it with borrowed shares and hands the cost on. Your firm pays it as long as the put runs, and the trade shows what it came to.',
+      'Crowded stocks cost more to borrow, so weaker traders take smaller bets on their fall.',
+      'A stock that firms hold much of and that is rising swings more. Able traders then give their puts back.',
+    ],
+    needs: 'feature:shortBorrow',
+    related: ['options', 'crowding'],
+  },
+  catalystIntel: {
+    title: 'Analysts read deals and outlooks',
+    short: 'An analyst makes talk of a sale and a coming outlook easier to follow.',
+    more: ['The better the analyst, and more so for one who covers the sector, the more often traders think of it. The trade then says that an analyst expects it.'],
+    needs: 'feature:catalystIntel',
+    related: ['news'],
+  },
+  mandates: {
+    title: 'Charters and new stocks',
+    short: 'You can give the desk one charter, and a known firm is early in line for new stocks.',
+    more: [
+      'A charter makes some stocks look better or worse to the traders of the firm. It is a taste and never a ban.',
+      'Higher levels and more reputation open more charters. With more than three, they take turns on offer. The one you chose stays.',
+      'A stock that went public lately looks better to a firm with more reputation and higher levels.',
+    ],
+    needs: 'feature:mandates',
+    related: ['reputation'],
+  },
   homeCities: {
     title: 'Home cities',
     short: 'Every company and every person comes from somewhere.',

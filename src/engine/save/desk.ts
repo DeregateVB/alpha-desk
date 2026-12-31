@@ -336,7 +336,7 @@ export function hydrateDesk(
   }
 
   const trades = (Array.isArray(saved.trades) ? saved.trades : []).flatMap((entry): DeskTrade[] => {
-    const { traderId, traderName, assetId, actionType, reason, profit, critical, contact, parts, costs, cause, ...rest } = toRecord(entry)
+    const { traderId, traderName, assetId, actionType, reason, profit, critical, contact, parts, costs, borrowCost, cause, ...rest } = toRecord(entry)
     const thought = hydrateThought(rest.thought)
     const opened = hydrateThought(rest.opened)
     const mistake = hydrateMistake(rest.mistake)
@@ -357,6 +357,7 @@ export function hydrateDesk(
         ...(typeof contact === 'number' && { contact }),
         parts: hydrateParts(parts),
         ...(typeof costs === 'number' && { costs }),
+        ...(toNumber(borrowCost, 0, 0) > 0 && { borrowCost: toNumber(borrowCost, 0, 0) }),
         ...(typeof cause === 'string' && { cause }),
         ...(isOptionKind(rest.option) && { option: rest.option }),
         ...(toNumber(rest.income, 0, 0) > 0 && { income: toNumber(rest.income, 0, 0) }),

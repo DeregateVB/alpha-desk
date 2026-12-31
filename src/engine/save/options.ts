@@ -10,7 +10,7 @@ export function hydrateOptions(raw: unknown, tick: number, accounts: Accounts, {
   const seller = toRecord(saved.seller)
   const contracts: OptionContract[] = []
   for (const entry of Array.isArray(saved.contracts) ? saved.contracts : []) {
-    const { id, kind, traderId, accountId, assetId, strike, units, premium, costs, swing, growth, openedTick, endsTick, research, thought } = toRecord(entry)
+    const { id, kind, traderId, accountId, assetId, strike, units, premium, costs, swing, growth, openedTick, endsTick, research, thought, borrowPaid, borrowOwed } = toRecord(entry)
     const account = typeof accountId === 'string' ? accounts[accountId] : undefined
     const paid = toNumber(premium, 0, 0)
     if (!account) continue
@@ -31,6 +31,8 @@ export function hydrateOptions(raw: unknown, tick: number, accounts: Accounts, {
       units: count,
       premium: paid,
       costs: toNumber(costs, 0, 0),
+      ...(toNumber(borrowPaid, 0, 0) > 0 && { borrowPaid: toNumber(borrowPaid, 0, 0) }),
+      ...(toNumber(borrowOwed, 0, 0) > 0 && { borrowOwed: toNumber(borrowOwed, 0, 0) }),
       swing: Math.min(OPTION_SWING.most, toNumber(swing, OPTION_SWING.unknown, 0)),
       growth: Math.max(-1, Math.min(1, toNumber(growth, 0))),
       openedTick: Math.min(tick, toNumber(openedTick, tick, 0)),
@@ -42,6 +44,6 @@ export function hydrateOptions(raw: unknown, tick: number, accounts: Accounts, {
   return {
     contracts,
     nextId: Math.max(toNumber(saved.nextId, 1, 1), ...contracts.map(({ id }) => id + 1)),
-    seller: { premiums: toNumber(seller.premiums, 0, 0), payouts: toNumber(seller.payouts, 0, 0) },
+    seller: { premiums: toNumber(seller.premiums, 0, 0), payouts: toNumber(seller.payouts, 0, 0), ...(toNumber(seller.borrow, 0, 0) > 0 && { borrow: toNumber(seller.borrow, 0, 0) }) },
   }
 }

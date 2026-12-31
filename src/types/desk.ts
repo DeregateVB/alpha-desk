@@ -153,6 +153,8 @@ export interface DeskTrade {
   opened?: TradeThought & { tick: number }
   /** For a sale: fees and slippage of the whole trade. */
   costs?: number
+  /** For a sale of a put: what the borrowed shares cost, part of `costs`. */
+  borrowCost?: number
   /** For a sale: what helped or hurt most lately without anyone planning for it. */
   cause?: string
   /** For a sale: what they got wrong when they bought it, if it was no good idea. */
