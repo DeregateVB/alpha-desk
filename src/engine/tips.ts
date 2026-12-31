@@ -34,6 +34,7 @@ import {
   getWholeMove,
   isSameTarget,
 } from './events'
+import { getHomeEdge } from './homes'
 import { record } from './journal'
 import { rollMoment } from './moments'
 import { getMarket } from './listings'
@@ -193,7 +194,7 @@ function hearNews(
       if (!story.isPublic) {
         const luck = nextUniform(rngState)
         rngState = luck.rngState
-        if (luck.value >= chance) continue
+        if (luck.value >= capChance(chance * getHomeEdge(state, analyst, story.target))) continue
         const moment = rollMoment(next, analyst.id, 'firstHand')
         next = moment.state
         isFirstHand = moment.happens

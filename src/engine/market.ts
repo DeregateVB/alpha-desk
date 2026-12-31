@@ -1,4 +1,5 @@
 import {
+  COLD_TICKS,
   HISTORY_INTERVAL_TICKS,
   HISTORY_LENGTH,
   MARKET_VOLATILITY,
@@ -23,7 +24,8 @@ import type {
 import { FORCE_SOURCE_IDS, getForces, type ForceSourceId } from './forces'
 import { getExpectedValue } from './investors'
 import { getMarket, type Market } from './listings'
-import { nextGaussian } from './rng'
+import { forkRng, nextGaussian } from './rng'
+import { isFeatureOn } from './switches'
 
 /** Always returns a finite price between the asset's floor and ceiling. */
 export function clampPrice(def: AssetDefinition, price: number): number {
@@ -59,6 +61,7 @@ export function computeEtfPrice(
 export type MoveCause = 'earnings' | 'market' | 'sector' | 'chance' | 'orders' | ForceSourceId
 
 const MOVE_FADE = Math.exp(-1 / (PRICE_MOVES_DAYS * TICKS_PER_DAY))
+const COLD_FADE = MOVE_FADE ** COLD_TICKS
 
 type OwnCause = Exclude<MoveCause, ForceSourceId | 'orders'>
 
@@ -70,8 +73,9 @@ function rememberMoves(
   now: Readonly<Record<OwnCause, number>>,
   drifts: Readonly<Partial<Record<ForceSourceId, number>>>,
   years: number,
+  left: number,
 ): Record<string, number> {
-  const fade = (cause: MoveCause) => (before[cause] ?? 0) * MOVE_FADE
+  const fade = (cause: MoveCause) => (before[cause] ?? 0) * left
   const moves: Record<string, number> = {
     earnings: fade('earnings') + now.earnings,
     market: fade('market') + now.market,
@@ -94,18 +98,48 @@ const SECTOR_VOLATILITY: ReadonlyMap<string, number> = new Map(
   SECTORS.map((sector) => [sector.id, sector.volatility]),
 )
 
+/** Reused in every step instead of a new set each time. Only `findHot` fills it, and nobody keeps it. */
+const hot = new Set<AssetId>()
+
+/**
+ * What needs a price in every step: whatever somebody holds, studies or has a contract on, and
+ * companies that are in the news or part of a deal. All others can wait a quarter of a second.
+ */
+export function findHot(state: GameState): ReadonlySet<AssetId> {
+  hot.clear()
+  const addFirm = ({ accounts, desk, options }: Pick<GameState, 'accounts' | 'desk'> & { options?: GameState['options'] }) => {
+    for (const accountId in accounts) for (const id in accounts[accountId]?.holdings) hot.add(id)
+    for (const traderId in desk.looks) {
+      const subject = desk.looks[traderId]?.subject
+      if (subject) hot.add(subject.assetId)
+    }
+    for (const traderId in desk.sideLooks) for (const { subject } of desk.sideLooks[traderId] ?? []) if (subject) hot.add(subject.assetId)
+    for (const { assetId } of options?.contracts ?? []) hot.add(assetId)
+  }
+  addFirm(state)
+  for (const { firm } of state.rivals.list) addFirm(firm)
+  for (const { target } of state.events.active) if (target.reach === 'company') hot.add(target.assetId)
+  for (const { buyerId, targetId } of state.mergers) hot.add(buyerId).add(targetId)
+  return hot
+}
+
 /**
  * One step in log price toward what investors think the company is worth. On top
  * come forces with a cause, and a small part of chance: the sum of a move that all
  * stocks share, one that the sector shares and one of its own.
+ *
+ * Stocks that nobody holds or studies are cold: they take one larger step now and then, which
+ * leads to the same price. Whoever owns what never changes the luck of the rest of the world.
  */
 export function updateMarket(state: GameState, dt: number, _mods: GameModifiers): GameState {
   const assets: Record<AssetId, AssetState> = { ...state.assets }
   const sampleHistory = state.tick % HISTORY_INTERVAL_TICKS === 0
-  const years = dt / SECONDS_PER_YEAR
+  const isBeat = state.tick % COLD_TICKS === 0
+  const hotIds = isFeatureOn('coldPrices') ? findHot(state) : null
   const market = getMarket(state)
   const getStockForces = getForces(state)
-  let rngState = state.rngState
+  const fork = forkRng(state.rngState)
+  let rngState = fork.own
 
   const drawNoise = (): number => {
     const noise = nextGaussian(rngState)
@@ -126,6 +160,12 @@ export function updateMarket(state: GameState, dt: number, _mods: GameModifiers)
   for (const def of market.stocks) {
     const asset = assets[def.id]
     if (!asset) continue
+    const isCold = hotIds !== null && !hotIds.has(def.id)
+    if (isCold && !isBeat) {
+      if (sampleHistory) setPrice(def.id, asset, asset.price)
+      continue
+    }
+    const years = ((isCold ? COLD_TICKS : 1) * dt) / SECONDS_PER_YEAR
     const expected = clampPrice(def, getExpectedValue(state, def))
     const { driftAnnual, volatilityMult, drifts } = getStockForces(def)
     const swing = PRICE_NOISE * volatilityMult * Math.sqrt(years)
@@ -137,12 +177,12 @@ export function updateMarket(state: GameState, dt: number, _mods: GameModifiers)
     const change = earnings + market + sector + chance + driftAnnual * years
     const moves = { earnings, market, sector, chance }
     const price = clampPrice(def, asset.price * Math.exp(change))
-    setPrice(def.id, asset, price, rememberMoves(asset.moves, moves, drifts, years))
+    setPrice(def.id, asset, price, rememberMoves(asset.moves, moves, drifts, years, isCold ? COLD_FADE : MOVE_FADE))
   }
   for (const def of market.etfs) {
     const asset = assets[def.id]
-    if (asset) setPrice(def.id, asset, computeEtfPrice(def, assets, market.byId))
+    if (asset && (isBeat || sampleHistory || !hotIds || hotIds.has(def.id))) setPrice(def.id, asset, computeEtfPrice(def, assets, market.byId))
   }
 
-  return { ...state, assets, rngState }
+  return { ...state, assets, rngState: fork.rngState }
 }

@@ -55,6 +55,10 @@ export const FEATURES = {
   lifeGoals: { name: 'Goals in life', whenOff: 'Nobody wants anything from life. Traders and chiefs only follow their nature.' },
   sideThoughts: { name: 'Several thoughts at once', whenOff: 'Every trader studies one thing at a time, however good they are.' },
   spillover: { name: 'A look outside the field', whenOff: 'Whoever works on an industry or a stock never buys anything else, also if it has nothing for them.' },
+  neighbours: { name: 'Neighbours first', whenOff: 'Whoever looks outside their field sees all stocks alike, and no funds.' },
+  watchTurns: { name: 'Long lists take turns', whenOff: 'Traders look at their whole list all the time.' },
+  peers: { name: 'Compared with rivals', whenOff: 'Traders judge every stock on its own.' },
+  crowding: { name: 'Crowded stocks', whenOff: 'It does not bother traders how much of a stock trading firms hold.' },
   options: { name: 'Calls and puts', whenOff: 'Nobody buys calls or puts. Those that run go on until their time is up.' },
   turnedDown: { name: 'Doubts after a no', whenOff: 'Traders study again at once what they have just left, and whoever finds no trade never settles for less.' },
   clients: { name: 'Clients', whenOff: 'No new clients ask for a trader, and running jobs pause.' },
@@ -90,6 +94,11 @@ export const FEATURES = {
   mergers: { name: 'Mergers', whenOff: 'No listed company buys another one.' },
   trade: { name: 'Contracts between companies', whenOff: 'Every company buys and sells on the open market, and nobody can let another one down.' },
   bosses: { name: 'Bosses of listed companies', whenOff: 'A listed company has one unknown leader, who changes by chance. Its people stand still.' },
+  dealRumours: { name: 'Talk about deals', whenOff: 'A merger is announced without any talk before.' },
+  spinOffs: { name: 'Spin-offs', whenOff: 'No listed company gives a part of itself its own stock.' },
+  catalysts: { name: 'Outlooks and buybacks', whenOff: 'Reports say nothing about the future, and no company retires its own shares.' },
+  homeCities: { name: 'Home cities', whenOff: 'Analysts hear news from everywhere equally soon.' },
+  coldPrices: { name: 'Slower prices for others', whenOff: 'Every stock gets a new price in every step, also those that nobody holds or studies.' },
   founding: { name: 'New companies', whenOff: 'Nobody founds a company, and none goes public by itself.' },
 } as const satisfies Record<string, FeatureDefinition>
 

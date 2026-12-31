@@ -143,7 +143,8 @@ export class GameStore {
     if (now - this.lastInputAt >= BRIEFING_IDLE_SECONDS * 1000) {
       this.state = offerBriefing(this.state, this.lastInputTick)
     }
-    this.publish({})
+    // Nobody sees the screen of a hidden tab, so it is not drawn. The game itself goes on at full speed.
+    if (document.visibilityState !== 'hidden') this.publish({})
   }
 
   private publish(changes: Partial<Omit<GameSnapshot, 'state'>>): void {

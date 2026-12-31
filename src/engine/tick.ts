@@ -31,6 +31,7 @@ import { awardItems } from './items'
 import { updateMacro } from './macro'
 import { updateMarket } from './market'
 import { runMergers } from './mergers'
+import { runSpinOffs } from './spinOffs'
 import { runMaterials } from './materials'
 import { getModifiers } from './modifiers'
 import { updateProductMarkets } from './productMarkets'
@@ -105,6 +106,8 @@ export const STAGES: readonly TickStage[] = [
   partOf('trade', runTrade),
   processBankruptcies,
   partOf('mergers', runMergers),
+  // Before newcomers, because both fill the same gaps.
+  partOf('spinOffs', runSpinOffs),
   partOf('founding', processFoundings),
   updateStakes,
   // Also on without the feature, so that nothing is left with somebody who may not sell it.

@@ -5,7 +5,7 @@ A stock market and fund management idle game. Vite, React, TypeScript (strict), 
 ```
 npm run dev        # play locally. Add ?dev to the address for 2x and 5x speed and the switches
 npm run check      # types and quick tests, 3 minutes, while you work
-npm run ready      # before a merge: newest main, build, all tests that matter, up to 13 minutes
+npm run ready      # before a merge: newest main, build, all tests that matter, up to 20 minutes
 npm run land -- --title "feat: ..." --body <file>   # pull request, check, merge, online
 npm run fingerprint # 15 s. Same letters before and after = the game plays exactly the same
 npm run balance    # play many games without the screen and report on the balance

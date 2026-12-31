@@ -22,7 +22,8 @@ function findMerger(state: GameState): { state: GameState; merger: Merger } {
   for (let day = 0; day < 200 * DAYS_PER_YEAR; day++) {
     state = runMergers({ ...state, tick: state.tick + TICKS_PER_DAY }, TICK_DT, mods)
     const [merger] = state.mergers
-    if (merger) return { state, merger }
+    // Before that, people only talk about it.
+    if (merger && !merger.isRumour) return { state, merger }
   }
   throw new Error('No merger')
 }

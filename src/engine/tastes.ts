@@ -1,4 +1,4 @@
-import { INCOME_FULL, TASTE_WATCH, TREND_FULL } from '../data/config'
+import { CAP_TIERS, INCOME_FULL, TASTE_WATCH, TREND_FULL } from '../data/config'
 import type { AssetDefinition, AssetId, GameState } from '../types/game'
 import type { LeaningId, Leanings } from './decision'
 import { getMarket } from './listings'
@@ -21,6 +21,15 @@ const getSizeRanks = rememberWhile((state: GameState): ReadonlyMap<AssetId, numb
   sizes.sort(([, a], [, b]) => a - b)
   return new Map(sizes.map(([id], i) => [id, sizes.length > 1 ? i / (sizes.length - 1) : 0.5]))
 })
+
+export type CapTier = 'micro' | 'mid' | 'mega'
+
+/** Which group of companies it belongs to by its worth today. Null for a fund. */
+export function getCapTier(state: GameState, id: AssetId): CapTier | null {
+  const rank = getSizeRanks(state).get(id)
+  if (rank === undefined) return null
+  return rank < CAP_TIERS.micro ? 'micro' : rank < CAP_TIERS.mid ? 'mid' : 'mega'
+}
 
 /** How small, middling or big a company is, each from 0 to 1, or that it is a fund. */
 export function getSizeLeans(state: GameState, { id }: Pick<AssetDefinition, 'id'>): Leanings {

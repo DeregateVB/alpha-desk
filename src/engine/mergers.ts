@@ -10,6 +10,9 @@ import {
   MERGER_SWINGS,
   MERGER_TICKS,
   MERGER_TROUBLE,
+  RUMOUR_HOPE,
+  RUMOUR_TICKS,
+  RUMOUR_TRUE,
   TICKS_PER_DAY,
 } from '../data/config'
 import { MERGERS, MERGERS_BY_ID } from '../data/mergers'
@@ -17,6 +20,7 @@ import type {
   AssetId,
   CompanyId,
   CompanyState,
+  DealState,
   GameModifiers,
   GameState,
   Merger,
@@ -61,6 +65,16 @@ const IS_TRUE: Readonly<Record<MergerNeed, (state: GameState, buyer: Side, targe
 export const getOffer = (state: GameState, { buyerId, pay, amount }: Merger): number =>
   pay === 'cash' ? amount : amount * (state.assets[buyerId]?.price ?? 0)
 
+/** What is known about a deal that would end this stock, or that this company pays for. */
+export function getDealState({ mergers }: Pick<GameState, 'mergers'>, id: AssetId): DealState {
+  const merger = mergers.find(({ buyerId, targetId }) => buyerId === id || targetId === id)
+  return !merger ? 'none' : merger.isRumour ? 'rumor' : 'pending'
+}
+
+/** On a rumour alone, people pay only a part of what the offer would bring on top. */
+const getHoped = (offer: number, { reasonId, isRumour }: Merger): number =>
+  isRumour ? offer / (1 + (MERGERS_BY_ID.get(reasonId)?.premium ?? 0)) ** (1 - RUMOUR_HOPE) : offer
+
 /** Nobody sells below the offer any more, and nobody pays more. */
 export const mergerForces: ForceSource = (state) => {
   if (!isFeatureOn('mergers')) return () => []
@@ -68,9 +82,9 @@ export const mergerForces: ForceSource = (state) => {
   return ({ id }) => {
     const merger = offers.get(id)
     const price = state.assets[id]?.price
-    const offer = merger ? getOffer(state, merger) : 0
+    const offer = merger ? getHoped(getOffer(state, merger), merger) : 0
     if (!price || offer <= 0) return []
-    return [{ driftAnnual: MERGER_PULL * Math.log(offer / price), volatilityMult: MERGER_SWINGS }]
+    return [{ driftAnnual: MERGER_PULL * Math.log(offer / price), volatilityMult: merger?.isRumour ? 1 : MERGER_SWINGS }]
   }
 }
 
@@ -165,6 +179,21 @@ export function describeMerger(state: GameState, merger: Merger): string {
   return reason.replace('{buyer}', getName(state, merger.buyerId)).replace('{target}', getName(state, merger.targetId))
 }
 
+/** Somebody talks. Whether it is true shows only once it is over, so nobody can know before. */
+const spread = (state: GameState, merger: Merger): GameState =>
+  record({ ...state, mergers: [...state.mergers, { ...merger, isRumour: true, closesTick: state.tick + RUMOUR_TICKS }] }, {
+    kind: 'mergerRumour',
+    subjectId: merger.buyerId,
+    label: `People say that ${getName(state, merger.buyerId)} may buy it`,
+    targetId: merger.targetId,
+  })
+
+function settleRumour(state: GameState, { isRumour: _isRumour, ...merger }: Merger): GameState {
+  const roll = createRolls(`rumour-${state.seed}-${state.tick}-${merger.targetId}`)
+  if (roll() < RUMOUR_TRUE && canClose(state, merger)) return announce(state, { ...merger, closesTick: state.tick + MERGER_TICKS })
+  return record(state, { kind: 'mergerFailed', subjectId: merger.buyerId, label: 'Nothing came of the talk about a sale', targetId: merger.targetId })
+}
+
 function announce(state: GameState, merger: Merger): GameState {
   return record({ ...state, mergers: [...state.mergers, merger] }, {
     kind: 'mergerPlanned',
@@ -227,7 +256,7 @@ export function runMergers(state: GameState, _dt: number, _mods: GameModifiers):
   let next = state
   if (due.length > 0) {
     next = { ...next, mergers: state.mergers.filter((merger) => !due.includes(merger)) }
-    for (const merger of due) next = close(next, merger)
+    for (const merger of due) next = merger.isRumour ? settleRumour(next, merger) : close(next, merger)
   }
   // Numbers of their own, so a day without a deal changes nothing else in the world.
   const roll = createRolls(`merger-${next.seed}-${next.tick}`)
@@ -238,5 +267,5 @@ export function runMergers(state: GameState, _dt: number, _mods: GameModifiers):
   const chosen = deals.find(({ weight }) => (left -= weight) < 0)
   if (!chosen) return next
   const { weight: _weight, ...merger } = chosen
-  return announce(next, { ...merger, closesTick: next.tick + MERGER_TICKS })
+  return isFeatureOn('dealRumours') ? spread(next, { ...merger, closesTick: 0 }) : announce(next, { ...merger, closesTick: next.tick + MERGER_TICKS })
 }

@@ -308,7 +308,8 @@ function forgetOldest(removed: ListingsState['removed']): ListingsState['removed
 const removeListing: LeavingStep = (state, { assetId }) => {
   const { [assetId]: _gone, ...assets } = state.assets
   const def = getMarket(state).byId.get(assetId)
-  const { added, removed } = state.listings
+  const { added, removed, boughtBack } = state.listings
+  const { [assetId]: _shares, ...others } = boughtBack ?? {}
   return {
     ...state,
     assets,
@@ -319,6 +320,7 @@ const removeListing: LeavingStep = (state, { assetId }) => {
         ...removed,
         [assetId]: { ticker: def?.ticker ?? '', name: def?.name ?? '' },
       }),
+      ...(boughtBack && { boughtBack: others }),
     },
   }
 }
@@ -340,8 +342,7 @@ function forgetSales(state: GameState, assetId: AssetId): GameState {
 const settleSales: LeavingStep = (state, { assetId }) => forgetSales(state, assetId)
 
 /** What a stock leaves behind in any trading firm. */
-const FIRM_STEPS: readonly LeavingStep[] = [settleContracts,
-  settleDesk, settleAccounts, settleStaff, settleEvents, settleSales]
+const FIRM_STEPS: readonly LeavingStep[] = [settleContracts, settleDesk, settleAccounts, settleStaff, settleEvents, settleSales]
 
 /** Rivals own shares too, and get what everybody gets. */
 const settleRivals: LeavingStep = (state, leaving) => {
@@ -355,6 +356,7 @@ const settleRivals: LeavingStep = (state, leaving) => {
 
 /** A system that holds or watches stocks needs one step here. Desk before accounts. */
 const LEAVING_STEPS: readonly LeavingStep[] = [
+  settleContracts,
   settleDesk,
   settleSales,
   settleAccounts,

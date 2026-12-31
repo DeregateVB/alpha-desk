@@ -8,6 +8,7 @@ import {
   EVENT_PEAK,
   TICKS_PER_DAY,
   TICKS_PER_YEAR,
+  USUAL_WORLD,
 } from '../data/config'
 import { EVENTS } from '../data/events'
 import { SECTORS } from '../data/sectors'
@@ -27,7 +28,7 @@ import { changeBrand } from './brand'
 import { createCompany } from './company'
 import type { ForceSource } from './forces'
 import { record } from './journal'
-import { getMarket } from './listings'
+import { buyBack, getMarket } from './listings'
 import { nextUniform } from './rng'
 import { isFeatureOn, isOn } from './switches'
 
@@ -150,7 +151,9 @@ function changeCompanies(
       }
     }
   }
-  return { ...state, companies, goods: changeBuyers(state.goods, definition, event.strength) }
+  const next = { ...state, companies, goods: changeBuyers(state.goods, definition, event.strength) }
+  const bought = definition.effects.reduce((sum, { buyback = 0 }) => sum + buyback * event.strength, 0)
+  return bought > 0 && event.target.reach === 'company' && isFeatureOn('catalysts') ? buyBack(next, event.target.assetId, bought) : next
 }
 
 /** Buyers come or go at once. Prices, orders and new makers follow by themselves. */
@@ -184,6 +187,12 @@ function changeFigure(value: number, start: number, mult: number): number {
   return value * Math.exp(Math.sign(push) * Math.min(room, Math.abs(push) * share))
 }
 
+/** More stocks and industries bring as much more news, so each of them hears as much as before. */
+function getWorldScale(state: GameState, { reach, sectors }: GameEventDefinition): number {
+  if (sectors || reach === 'market') return 1
+  return reach === 'company' ? getMarket(state).stocks.length / USUAL_WORLD.stocks : SECTORS.length / USUAL_WORLD.sectors
+}
+
 /** Ends and starts what is due, then draws new events once per market day. */
 export function processEvents(state: GameState, _dt: number, _mods: GameModifiers): GameState {
   let next = startDue(endEvents(state))
@@ -193,7 +202,7 @@ export function processEvents(state: GameState, _dt: number, _mods: GameModifier
     if (definition.timesPerYear <= 0) continue
     const chance = nextUniform(next.rngState)
     next = { ...next, rngState: chance.rngState }
-    if (chance.value >= definition.timesPerYear / DAYS_PER_YEAR) continue
+    if (chance.value >= (definition.timesPerYear * getWorldScale(next, definition)) / DAYS_PER_YEAR) continue
     // After the draw, so that the luck of all others stays the same.
     if (!isOn('event', definition.id)) continue
 

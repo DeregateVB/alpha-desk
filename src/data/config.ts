@@ -1112,8 +1112,8 @@ export const FOUNDER_TALENT = 0.5
 
 // New companies.
 /** Founded per year in an empty world. It falls to 0 at `COMPANY_ROOM`. */
-export const FOUNDING_RATE = 60
-export const COMPANY_ROOM = 420
+export const FOUNDING_RATE = 86
+export const COMPANY_ROOM = 600
 /** Yearly sales of a new company, drawn evenly between the two. */
 export const FOUNDING_REVENUE: readonly [number, number] = [2_000_000, 6_000_000]
 /** Fixed costs, as shares of the profit that the first sales would bring. Above 1 = a loss. */
@@ -1133,7 +1133,7 @@ export const SPIN_OFF_SALES = 150_000_000
 /** Average makers of a good that founders always expect, so an empty market is not everything. */
 export const FOUNDING_CROWD = 3
 /** Small companies at the start of a game. The oldest are this many times as large as a new one. */
-export const STARTING_COMPANIES = 120
+export const STARTING_COMPANIES = 150
 export const STARTING_COMPANY_SPREAD = 60
 /** How much more founders like an industry when all of its stocks are gone. */
 export const FOUNDING_GAP_PULL = 30
@@ -1227,8 +1227,8 @@ export const LAST_RESERVES = 0.4
 
 // Mergers between listed companies.
 
-/** Deals per market year in the whole world. */
-export const MERGER_RATE = timesPerYear('medium', 2.5)
+/** Deals that people talk about per market year in the whole world. Not all of them come true. */
+export const MERGER_RATE = timesPerYear('medium', 1.05)
 /** From the news of a deal until it is done. */
 export const MERGER_TICKS = lastsTicks('short', 2)
 /** A buyer is worth at least this many times as much. */
@@ -1822,3 +1822,56 @@ export const ASK_AGAIN_DAYS = lasts('medium', 3)
 /** How often a rival notes how it does, and how many of these are kept. */
 export const RIVAL_NOTE_DAYS = lasts('medium', 0.5)
 export const RIVAL_HISTORY_LENGTH = 120
+
+// A larger and deeper market.
+
+/** The market that the rates of news and deals were made for. More stocks bring as much more news. */
+export const USUAL_WORLD = { stocks: 179, sectors: 10 }
+/** Part of all companies up to which one is small or middling. The rest are the largest. */
+export const CAP_TIERS = { micro: 0.6, mid: 0.88 }
+/** How much sooner or later analysts hear news of a company from their own city or from elsewhere. */
+export const HOME_NEWS = { home: 1.25, away: 0.95 }
+
+/** What the comparison with its rivals can add to or take from a stock in somebody's eyes. */
+export const PEER_DOUBT = 0.04
+/** How much of it is each part. They add up to 1. */
+export const PEER_PARTS = { value: 0.5, health: 0.3, momentum: 0.2 }
+/** From this part of all tradable shares in the hands of trading firms on, a stock feels crowded. */
+export const CROWDED_FROM = 0.08
+/** How much worse it looks once they hold `MOST_OF_FLOAT`. */
+export const CROWD_DOUBT = 0.12
+/** Whoever looks outside their field sees stocks with something in common so much sooner than others. */
+export const AWAY_NEAR = { tag: 6, sector: 3, fund: 1.5 }
+/** Stocks that a trader looks at closely on one day. The rest of a longer list gets its turn on the next. */
+export const CLOSE_LOOKS = 60
+
+/** Ticks between two prices of a stock that nobody holds or studies. */
+export const COLD_TICKS = 5
+
+// Spin-offs on the stock market.
+/** How often one happens per year for each missing stock, if somebody could do it. */
+export const SPIN_OFF_RATE = timesPerYear('short', 2)
+/** The part has to be this much of the company, at least and at most. */
+export const SPIN_OFF_PART = { least: 0.1, most: 0.45 }
+/** What a company with a single product gives up if it is a giant. */
+export const SPIN_OFF_GIANT = 0.2
+/** Turning points that the page of a company remembers. */
+export const CHRONICLE_LENGTH = 4
+
+// What companies say about the future, and deals that are only talked about.
+/** How much of the gap between what it could sell and what it sells a company promises, and the most, as growth per year. */
+export const GUIDANCE_PART = 0.2
+export const GUIDANCE_LIMIT = 0.1
+/** From this change of the outlook on, it is worth a word. */
+export const GUIDANCE_CUT = 0.02
+/** How long a lowered outlook makes a stock nervous, how much more it swings, and how it tires its traders. */
+export const GUIDANCE_DAYS = lasts('short', 0.5)
+export const GUIDANCE_SWINGS = 1.6
+export const GUIDANCE_STRESS = { each: 0.1, most: 0.3 }
+/** A rumour of a deal: how long it goes around, how often it is true, and how much of the offer people pay on it. */
+export const RUMOUR_TICKS = lastsTicks('short')
+export const RUMOUR_TRUE = 0.7
+export const RUMOUR_HOPE = 0.35
+/** The most of its shares that a company buys back, and what is left of that after each round of reports. */
+export const MOST_BOUGHT_BACK = 0.15
+export const BOUGHT_BACK_LEFT = 0.97

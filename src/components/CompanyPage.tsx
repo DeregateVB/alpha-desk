@@ -79,6 +79,7 @@ export function CompanyPageView({ page, onOpen }: SectionProps) {
           <Story story={page.story} />
         </div>
       )}
+      <Profile page={page} />
       {page.merger && <Deal merger={page.merger} />}
       <TabStrip label={entry.name} look="part" tabs={SECTIONS} open={open} onOpen={setSectionId} />
       <div className="pt-4">
@@ -99,8 +100,40 @@ const FORMATS: Record<CompanyFact['format'], (value: number) => string> = {
   points: (value) => String(Math.round(value)),
 }
 
+function Profile({ page: { profile, outlook, chronicle } }: Pick<SectionProps, 'page'>) {
+  return (
+    <div className="mb-4 max-w-2xl text-xs text-muted">
+      <p>
+        {profile.size} from <Term id="homeCities">{profile.home}</Term>
+        {profile.tags.map(({ name, text }) => (
+          <span key={name} className="ml-2 rounded border border-line px-1.5 py-0.5" {...hint(text)}>
+            {name}
+          </span>
+        ))}
+      </p>
+      {outlook && <p className="mt-2">{outlook}</p>}
+      {chronicle.length > 0 && (
+        <ul className="mt-2">
+          {chronicle.map(({ key, text, daysAgo }) => (
+            <li key={key}>
+              {text} · {formatAgo(daysAgo)}
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  )
+}
+
 function Deal({ merger }: { merger: MergerView }) {
-  const { text, buyer, target, worth, shares, daysLeft } = merger
+  const { text, buyer, target, worth, shares, daysLeft, isRumour } = merger
+  if (isRumour) {
+    return (
+      <p className="mb-4 max-w-2xl border-l-2 border-line pl-3 text-sm">
+        People say: {text} <span className="text-muted">Nobody knows if this <Term id="dealTalk">talk</Term> is true. It shows in {formatDays(daysLeft)}.</span>
+      </p>
+    )
+  }
   return (
     <div className="mb-4 max-w-2xl border-l-2 border-amber pl-3 text-sm">
       <p>

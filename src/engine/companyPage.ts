@@ -1,5 +1,6 @@
 import type {
   AssetId,
+  CatalystKind,
   CompanyId,
   CompanyState,
   GameState,
@@ -9,6 +10,11 @@ import type {
   TradeContract,
 } from '../types/game'
 import { TICKS_PER_DAY } from '../data/config'
+import { TAGS_BY_ID } from '../data/tags'
+import { getCatalyst } from './catalysts'
+import { getCompanyHome } from './homes'
+import { getTags } from './tags'
+import { getCapTier, type CapTier } from './tastes'
 import { viewBosses, type BossesView } from './bosses'
 import { getVerdictView, type VerdictView } from './inquiryView'
 import { getBrand } from './brand'
@@ -95,6 +101,12 @@ export interface CompanyPage {
   sectorRank: number
   /** Where it comes from. Null if nobody knows. */
   story: (CompanyStory & { daysAgo: number | null }) | null
+  /** What it has in common with others, and where it is at home. */
+  profile: ProfileView
+  /** What the last report said about the future, or null. */
+  outlook: string | null
+  /** Its last turning points, the newest first. */
+  chronicle: { key: string; text: string; daysAgo: number }[]
   /** A deal that this company is part of, on either side. */
   merger: MergerView | null
   /** What it gets from others, and what it promised to deliver, the largest first. */
@@ -109,8 +121,16 @@ export interface CompanyPage {
   position: { shares: number; value: number; unrealizedPnl: number } | null
 }
 
+export interface ProfileView {
+  size: string
+  tags: { name: string; text: string }[]
+  home: string
+}
+
 export interface MergerView {
   text: string
+  /** Nobody knows if it is true. */
+  isRumour: boolean
   /** Tickers. */
   buyer: string
   target: string
@@ -231,6 +251,13 @@ const FACTS: readonly FactSource[] = [
     read: (_figures, def) => def.company.sharesOutstanding,
   },
   {
+    id: 'boughtBack',
+    label: 'Bought back',
+    hint: 'Part of its own shares that it bought and retired. The others are worth more for it',
+    format: 'percent',
+    read: (_figures, def) => def.boughtBack ?? 0,
+  },
+  {
     id: 'volatility',
     label: 'Swings',
     hint: 'How jumpy the price is. Higher means larger moves, up or down',
@@ -313,6 +340,9 @@ export function getCompanyPage(state: GameState, id: AssetId): CompanyPage | nul
     sector,
     sectorRank: sector.findIndex((entry) => entry.id === id) + 1,
     story: viewStory(state, company),
+    profile: viewProfile(state, def),
+    outlook: viewOutlook(state, id),
+    chronicle: (company.chronicle ?? []).map(({ kind, label, tick }, i) => ({ key: `${tick}-${kind}-${i}`, text: label, daysAgo: Math.floor((state.tick - tick) / TICKS_PER_DAY) })),
     merger: viewMerger(state, id),
     contracts: viewContracts(state, id, company),
     bosses: viewBosses(state, company),
@@ -326,6 +356,32 @@ export function getCompanyPage(state: GameState, id: AssetId): CompanyPage | nul
   }
 }
 
+const SIZE_WORDS: Readonly<Record<CapTier, string>> = { micro: 'Small company', mid: 'Middling company', mega: 'One of the largest' }
+
+function viewProfile(state: GameState, def: StockDefinition): ProfileView {
+  const tier = getCapTier(state, def.id)
+  return {
+    size: tier ? SIZE_WORDS[tier] : '',
+    tags: getTags(def).flatMap((tag) => {
+      const known = TAGS_BY_ID.get(tag)
+      return known ? [{ name: known.name, text: known.text }] : []
+    }),
+    home: getCompanyHome(def).name,
+  }
+}
+
+const OUTLOOK_WORDS: Partial<Record<CatalystKind, string>> = {
+  guidanceUp: 'In its last report it expected more than before.',
+  guidanceCut: 'In its last report it expected less than before.',
+  beat: 'Its last report was better than people thought.',
+  miss: 'Its last report was worse than people thought.',
+}
+
+function viewOutlook(state: GameState, id: AssetId): string | null {
+  const kind = getCatalyst(state, id)
+  return (kind && OUTLOOK_WORDS[kind]) ?? null
+}
+
 function viewMerger(state: GameState, id: AssetId): MergerView | null {
   const merger = state.mergers.find(({ buyerId, targetId }) => buyerId === id || targetId === id)
   if (!merger || !isFeatureOn('mergers')) return null
@@ -333,6 +389,7 @@ function viewMerger(state: GameState, id: AssetId): MergerView | null {
   const [buyer, target] = [merger.buyerId, merger.targetId].map((stock) => byId.get(stock)?.ticker ?? '')
   return {
     text: describeMerger(state, merger),
+    isRumour: merger.isRumour === true,
     buyer: buyer ?? '',
     target: target ?? '',
     worth: getOffer(state, merger),

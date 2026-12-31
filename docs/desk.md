@@ -52,6 +52,20 @@ Measured on 2026-12-31 with traders on Communication, Utilities or Materials, 9 
 
 **Dividends of a trader.** `processDividends` notes on each trade what it has brought (`income`) and adds it up in `record.dividends`. It is told beside the result and is no part of `grossAlpha`: the account has the money already, and AFK mode pays dividends on its own, so it would count twice. A trade counts as a good one if the dividends made up for a small loss. Not built yet: report cards, desk leaders and rankings do not see it, so a dividend trader looks a little weaker there than they are.
 
+### Next to its rivals
+
+`peers.ts` ranks each stock within its industry and its tags, by public numbers: what it costs for what it earns (half), reserves and growth (30%), and its price lately (20%). `getPeerDoubt` adds up to 4% for or against it to what a trader believes. The real worth in the option stays, so it is an impression and no gift.
+
+- Weak traders hardly compare. The better somebody with a field of their own is, the more they compare by tags and not by the whole industry. Whoever watches everything only knows the industry.
+- Somebody whose nature is to win back losses (`comeback` above 0) does not listen to it for a stock that they lost money with.
+- `getCrowdDoubt` grows from 8% of the tradable shares in the hands of the firm and its rivals to the limit of 25%. The names of both for tools are `peers` and `crowded` (`SkipCode`), and the story of a trade shows them.
+- Not built: the health of the bosses in the comparison. Analysts already judge them (`inquiries.ts`).
+
+### Neighbours first, and long lists
+
+- Outside their field, people see companies that share a tag with it six times as easily, their own industry three times, and funds one and a half times (`AWAY_NEAR`). How many they follow stays the same. `getSpilloverScope` says which it was, and the card of the trader shows it.
+- Nobody looks closely at more than about `CLOSE_LOOKS` (60) stocks on one day, times `breadthMult` and `channelMult`. A longer list takes turns, by the person, the stock and the day (`getTodaysList`). Whatever somebody studies stays in sight, and the size of a trade follows from the whole list.
+
 ## Depot
 
 Peter's rule: one place shows which shares the firm owns and who holds them, like the depot of a broker. The player only looks there.

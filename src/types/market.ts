@@ -47,6 +47,8 @@ export interface StockDefinition extends AssetBase {
   kind: 'stock'
   /** Part of all shares that can be traded. Missing: all of them. */
   floatShare?: number
+  /** Part of its shares that it bought back. `sharesOutstanding` is without them. */
+  boughtBack?: number
   /** Starting price of a new game. */
   price: number
   /** Total annualised volatility, e.g. 0.3 = 30%, including market and sector. */
@@ -54,6 +56,10 @@ export interface StockDefinition extends AssetBase {
   /** How strongly it moves with the whole market. 1 = just like it. */
   beta: number
   company: ListedCompanyProfile
+  /** From `TAGS`, one or two. What it has in common with companies of other industries. */
+  tags?: readonly string[]
+  /** From `HOME_REGIONS`. Missing: it follows from the id, see `getHomeRegion`. */
+  hqRegion?: string
 }
 
 /**
@@ -82,6 +88,9 @@ export interface StockListing {
   beta: number
   dividendYield: number
   floatShare?: number
+  /** Only to say something else than `getUsualTags`. */
+  tags?: readonly string[]
+  hqRegion?: string
 }
 
 export interface FormerStock {
@@ -99,6 +108,8 @@ export interface ListingsState {
   removed: Record<AssetId, FormerStock>
   /** Funds that hold other stocks by now than at the start, with everything they hold since. */
   funds: Record<AssetId, Constituent[]>
+  /** Part of its shares that each company bought back. Missing: nobody did. */
+  boughtBack?: Record<AssetId, number>
 }
 
 /** Static registry entry. Its price and swings come from its constituents. */
@@ -179,8 +190,15 @@ export interface Merger {
   pay: 'cash' | 'shares'
   /** For each share: dollars, or shares of the buyer. */
   amount: number
+  /** People only talk about it. At `closesTick` it turns out true or not, and nobody knows before. */
+  isRumour?: true
   closesTick: number
 }
+
+/** What was new about a stock the last time that something was. */
+export type CatalystKind = 'beat' | 'miss' | 'guidanceUp' | 'guidanceCut' | 'buyback' | 'rumour' | 'deal'
+
+export type DealState = 'none' | 'rumor' | 'pending'
 
 /** What a company said in its last report. Investors know no more than this. */
 export interface CompanyReport {
@@ -194,6 +212,14 @@ export interface CompanyReport {
   reserves?: number
   /** Yearly growth of the revenue since the report before, as a log. 0.1 = about 10%. */
   growthAnnual: number
+  /** Growth per year that it expects on top, as a log, from orders that it could not fill yet. Missing: none. */
+  guidance?: number
+  /** How much of that is new since the report before. */
+  guidanceDelta?: number
+  /** How far the report was from what investors thought. 100 = the stock is worth 1% more. */
+  surpriseBps?: number
+  /** What the report was about. Missing: nothing new. */
+  catalystKind?: CatalystKind
 }
 
 /** Static registry entry: a mood of the whole market. */

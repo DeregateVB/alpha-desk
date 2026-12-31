@@ -204,9 +204,11 @@ const NEWS_KINDS: Partial<
   }),
   breakthrough: ({ targetId }, state) => ({ targetName: getNameOfId(state, targetId), tone: 'up' }),
   bankrupt: ({ targetId }, state) => ({ targetName: getNameOfId(state, targetId), tone: 'down' }),
+  mergerRumour: ({ targetId }, state) => ({ targetName: getNameOfId(state, targetId), tone: 'up' }),
   mergerPlanned: ({ targetId }, state) => ({ targetName: getNameOfId(state, targetId), tone: 'up' }),
   mergerFailed: ({ targetId }, state) => ({ targetName: getNameOfId(state, targetId), tone: 'down' }),
   merged: ({ targetId }, state) => ({ targetName: getNameOfId(state, targetId), tone: 'mixed' }),
+  spunOff: ({ targetId }, state) => ({ targetName: getNameOfId(state, targetId), tone: 'mixed' }),
   contractLost: ({ targetId }, state) => ({ targetName: getNameOfId(state, targetId), tone: 'down' }),
   contractWon: ({ targetId }, state) => ({ targetName: getNameOfId(state, targetId), tone: 'up' }),
   falseRumour: ({ targetId }, state) => ({

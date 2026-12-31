@@ -25,7 +25,7 @@ const withTrader = (seed: number, skill: number): GameState => ({
   ...createInitialState(seed),
   staff: [createTrader(skill)],
 })
-const SEEDS = Array.from({ length: 60 }, (_, i) => i + 1)
+const SEEDS = Array.from({ length: 120 }, (_, i) => i + 1)
 const market: StaffAssignment = { scope: 'macro' }
 const energy: StaffAssignment = { scope: 'sector', sector: 'Energy' }
 

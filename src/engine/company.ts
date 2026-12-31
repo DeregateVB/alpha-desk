@@ -126,4 +126,4 @@ export const getFairValue = (state: GameState, def: StockDefinition): number =>
 
 /** What one share is worth if the company earns this much per year. */
 export const getValueOfProfit = (def: StockDefinition, profitAnnual: number): number =>
-  def.basePrice * (profitAnnual / (def.company.revenueAnnual * def.company.netMargin))
+  (def.basePrice * (profitAnnual / (def.company.revenueAnnual * def.company.netMargin))) / (1 - (def.boughtBack ?? 0))

@@ -25,4 +25,10 @@ export const NAME_ENDS: Readonly<Record<string, readonly string[]>> & { other: r
   Utilities: ['Power', 'Utilities', 'Grid', 'Supply'],
   'Real Estate': ['Estates', 'Properties', 'Homes', 'Land'],
   Communication: ['Media', 'Networks', 'Telecom', 'Studios'],
+  Semiconductors: ['Micro', 'Devices', 'Silicon', 'Tooling'],
+  'Power Grid': ['Storage', 'Electric', 'Batteries', 'Transmission'],
+  Logistics: ['Logistics', 'Freight', 'Depots', 'Couriers'],
+  Biotech: ['Genetics', 'Bioworks', 'Therapeutics', 'Sciences'],
+  Aerospace: ['Aviation', 'Aerospace', 'Avionics', 'Defence'],
+  Staples: ['Foods', 'Pantry', 'Household', 'Provisions'],
 }

@@ -50,6 +50,22 @@ Once a day `growCompanies` compares what a company could sell with its revenue, 
 - Measured over 120 market years, 8 hours of play, in two worlds without a player: a deal about every 25 to 30 minutes, about half of them paid in shares, and still 179 to 181 stocks. The largest company did not grow beyond what it does without mergers. Few companies lose money at a time, so `rescue` has a large `weight`.
 - Companies with a factory or an owner stay out, because sites, contracts and people would have to move too. That would be the next step, together with offers for the player's own company, and analysts who expect a deal.
 
+**Rumours.** A deal starts as talk (`isRumour` on the merger, `dealRumours` in `FEATURES`). The price goes about a third of the way to the offer. After a minute it turns out true in 7 of 10 cases, by a roll that is only made then, so nobody in the game can know. `MERGER_RATE` counts the talks.
+
+## Spin-offs
+
+`spinOffs.ts`: a listed company gives a part of itself its own stock. It needs a missing stock in the industry of that part, so spin-offs never push the market above `STOCKS.length`. The part is a product with 10 to 45% of the sales, or a fifth of a giant with a single product. Companies with a factory or an owner, or in a deal, never do it.
+
+- Holders get new shares for each old one, and the old price falls by what the new stock is worth. Nobody wins or loses on that day, and the cost of the shares is shared in the same way. `splitFirm` does it for everything that a firm keeps: accounts, positions, what traders sold or left, calls and puts, and orders of rules. A new system that keeps a price or a number of shares needs a line there. Rivals go through the same function.
+- Funds that hold the parent hold both from then on. The next review sorts them.
+- The older story `spin-off` (`origins.ts`) is about small companies without a stock, and stays.
+- Money of a company never reaches `accounts.firm`: only shares change hands.
+- Measured on 2026-12-31 in four worlds without a player, about 1.5 hours of play each: always 296 to 301 stocks for a target of 299, 5 to 10 mergers, and after `SPIN_OFF_RATE` was raised 5 spin-offs next to 12 to 16 newcomers per world.
+
+## Turning points
+
+`chronicle` on a company keeps its last four turning points: listing, new boss, breakthrough, merger, spin-off. `record` in `journal.ts` writes it, from the kinds in `CHRONICLE_KINDS`, so no system has to think of it. It is on the page of the company. It is not called `history`, because `AssetState.history` is the price.
+
 ## Bosses of listed companies
 
 `runBosses` gives every listed company that is on its own a CEO and one person per entry in `BOSS_POSTS`. They are in `bosses` of the company, and `state.bosses` holds only people without a job. Background companies keep the one number in `leader`.

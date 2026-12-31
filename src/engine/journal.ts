@@ -1,4 +1,4 @@
-import { JOURNAL_LENGTH } from '../data/config'
+import { CHRONICLE_LENGTH, JOURNAL_LENGTH } from '../data/config'
 import type { GameState, JournalEntry, JournalKind } from '../types/game'
 
 /**
@@ -16,9 +16,11 @@ const WORLD_KINDS: ReadonlySet<JournalKind> = new Set([
   'listed',
   'delisted',
   'bankrupt',
+  'mergerRumour',
   'mergerPlanned',
   'mergerFailed',
   'merged',
+  'spunOff',
   'contractLost',
   'contractWon',
 ])
@@ -32,11 +34,21 @@ export function trimJournal(entries: readonly JournalEntry[]): JournalEntry[] {
   return entries.filter(({ kind }) => (isWorldNews(kind) ? ++world : ++own) <= JOURNAL_LENGTH)
 }
 
-/** Writes down a notable moment. */
+/** Turning points of the company that the news is about. */
+const CHRONICLE_KINDS: ReadonlySet<JournalKind> = new Set(['listed', 'leaderChanged', 'breakthrough', 'mergerFailed', 'merged', 'spunOff'])
+
+function remember(companies: GameState['companies'], { kind, label, tick, targetId }: JournalEntry): GameState['companies'] {
+  const company = targetId !== null && Object.hasOwn(companies, targetId) ? companies[targetId] : undefined
+  if (!company || targetId === null || !CHRONICLE_KINDS.has(kind)) return companies
+  const chronicle = [{ kind, label, tick }, ...(company.chronicle ?? [])].slice(0, CHRONICLE_LENGTH)
+  return { ...companies, [targetId]: { ...company, chronicle } }
+}
+
+/** Writes down a notable moment, also in the short history of the company that it is about. */
 export function record(
   state: GameState,
   entry: Omit<JournalEntry, 'tick' | 'targetId'> & { targetId?: string | null },
 ): GameState {
   const full: JournalEntry = { targetId: null, ...entry, tick: state.tick }
-  return { ...state, journal: trimJournal([full, ...state.journal]) }
+  return { ...state, companies: remember(state.companies, full), journal: trimJournal([full, ...state.journal]) }
 }

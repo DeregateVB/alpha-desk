@@ -135,9 +135,9 @@ test('an event hits its sector, lasts and lowers the business for good', { tags:
 
 test('random events come at about their rate', { tags: 'slow' }, () => {
   const state = runDays(createInitialState(3), 504)
-  // 100 expected in two years. The running one on the same company blocks a few.
-  expect(state.events.nextId).toBeGreaterThan(60)
-  expect(state.events.nextId).toBeLessThan(140)
+  // About 165 expected in two years. The running one on the same company blocks a few.
+  expect(state.events.nextId).toBeGreaterThan(110)
+  expect(state.events.nextId).toBeLessThan(220)
 })
 
 test('company figures agree with each other', () => {

@@ -16,7 +16,7 @@ export function OpenTrades({ positions, contracts = [] }: { positions: readonly 
                 <span className="font-semibold">{position.ticker}</span> {formatMoney(position.value)}{' '}
                 <span className={result.className}>{result.text}</span>
                 {position.income >= 1 && <span className="text-muted"> +{formatMoney(position.income)} dividends</span>}
-                {position.isAway && <span className="text-muted">, outside their field</span>}
+                {position.spillover && <span className="text-muted">, {position.spillover}</span>}
               </summary>
               {position.story && <TradeStory story={position.story} />}
             </details>

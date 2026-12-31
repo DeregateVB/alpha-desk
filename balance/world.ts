@@ -18,6 +18,7 @@ import { updateMacro } from '../src/engine/macro'
 import { clampPrice } from '../src/engine/market'
 import { runMaterials } from '../src/engine/materials'
 import { getOffer, runMergers } from '../src/engine/mergers'
+import { runSpinOffs } from '../src/engine/spinOffs'
 import { getModifiers } from '../src/engine/modifiers'
 import { updateProductMarkets } from '../src/engine/productMarkets'
 import { updateQuality } from '../src/engine/qualityMarket'
@@ -56,6 +57,7 @@ const STAGES: readonly TickStage[] = [
   whenOn('trade', runTrade, (state) => state),
   processBankruptcies,
   runMergers,
+  whenOn('spinOffs', runSpinOffs, (state) => state),
   processFoundings,
   publishReports,
   reviewFunds,
@@ -74,7 +76,7 @@ function withExpectedPrices(state: GameState): GameState {
   const assets = { ...state.assets }
   for (const def of getMarket(state).stocks) {
     const asset = assets[def.id]
-    const merger = state.mergers.find(({ targetId }) => targetId === def.id)
+    const merger = state.mergers.find(({ targetId, isRumour }) => targetId === def.id && !isRumour)
     const price = merger ? getOffer(state, merger) : getExpectedValue(state, def)
     if (asset) assets[def.id] = { ...asset, price: clampPrice(def, price) }
   }

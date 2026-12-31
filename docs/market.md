@@ -20,6 +20,35 @@ Prices, funds, events and news.
 - Peter's rule: no cheating. People trade the stock of the player's company only because it is worth it, so nothing that trades, advises or sets a price may ask who owns a company. The same goes for later paths: each must be a complete game alone, and what ties them together is the market. `tests/noCheating.test.ts` plays the same world with the player and with a stranger as owner, and both must go the same way.
 - To change a business for good, change `state.companies`. The price follows by itself.
 
+## Industries, tags and sizes
+
+- 16 industries in `src/data/sectors.ts` with 299 stocks. The six newest have their stocks in `src/data/stockLists/newIndustries.ts`. This is the first step of the plan (35 to 65 in each). The next one is another file in that folder and nothing else. Check the speed after it (`docs/engine.md`, "Speed").
+- `STOCKS.length` is the target of the market. Bankruptcies and mergers take stocks away, newcomers and spin-offs bring them back.
+- **Tags** (`src/data/tags.ts`) say what companies of different industries have in common. One or two follow from the product and the dividend, or `tags` in a listing says something else. They only serve to compare and to find relatives. Nobody is ever put to work on one, so `AssignmentScope` stays as it is.
+- **Size** (`getCapTier`: micro, mid, mega) follows from the rank by worth today: 60%, 28% and 12% of all stocks. Nothing is saved.
+- **Home cities** (`src/data/homeRegions.ts`, `engine/homes.ts`) follow from the id, or from `hqRegion`. Analysts hear news of companies from their own city 1.25 times as likely early, and 0.95 times of others.
+- News, mergers and founders were made for 179 stocks in 10 industries (`USUAL_WORLD`). `getWorldScale` brings as much more news as there are more stocks, so each stock hears as much as before. News of a fixed industry stays as it was.
+
+## Hot and cold stocks
+
+`updateMarket` gives a new price in every step only to what `findHot` names: whatever an account holds, somebody studies or has a contract on, in every firm, and companies in the news or in a deal. All others are cold and take one step of five times the length every `COLD_TICKS` (a quarter of a second). The swings of a longer step are larger by the root of its length, so the price goes the same way over time. Between two cold steps nothing about them is touched, and the objects stay the same.
+
+- The luck of prices is a fork of `rngState`, so what somebody holds never changes the luck of the rest.
+- A stock that turns hot or cold loses or gets a few steps, less than a quarter of a second of movement.
+- Warm is the list of a trader for one day, see "Long lists" in `docs/desk.md`.
+- To remove it: `coldPrices` in `FEATURES`, or take `findHot` out.
+
+## What gives a price a reason to move
+
+`getCatalyst(state, id)` names the strongest public reason: a deal, a rumour, a buyback or the last report. A new one is a word in `CatalystKind` and a line there.
+
+- **Surprise.** Each report keeps `surpriseBps`, how far it was from what investors thought, and `catalystKind`.
+- **Outlook.** `guidance` is what a company expects, a part of the real gap between what it could sell (`demandAnnual`) and what it sells. Investors add it to the growth they hope for. `guidanceDelta` is what is new about it. After a cut the stock swings more for half a minute, and whoever holds it tires a little faster (`getGuidanceStress`).
+- **Buybacks.** The event has `buyback` in its effect. `buyBack` writes the part into `listings.boughtBack`, and `getMarket` takes the shares out of `sharesOutstanding`, so the float gets smaller. `getValueOfProfit` shares the profit among fewer. There is an end at 15%, and with each round of reports 3% of it comes back as new shares.
+- **Deals.** See "Mergers" in `docs/companies.md`. `getDealState` is `none`, `rumor` or `pending`.
+
+All of this comes from numbers that the world already has. Skilled people notice an outlook before the report through the signal `reports`, as they do with everything in it.
+
 ## Market regimes
 
 - `REGIMES` in `src/data/regimes.ts` is a cycle: each regime names the next. It sets a drift and a volatility multiplier for all stocks, and how much all companies can sell.
