@@ -218,3 +218,4 @@ What each file is for. Search it instead of reading it: `grep -i "scout" docs/fi
 | `tests/scenarios.ts`, `sequencer.ts` | Runs each balance scenario once, and which test files start first |
 | `src/engine/houseMoney.ts` | How much rules may invest without a trader |
 **`src/components/Box.tsx`** A titled block of a page, and the "Why?" that hides explanations.
+`src/data/batchE/lineCaps.test.ts` keeps the known lines that go a little above the cap of their rarity, so that no new one creeps in.

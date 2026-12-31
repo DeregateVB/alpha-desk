@@ -537,6 +537,7 @@ function TraderDesk({ member, desk }: { member: StaffView; desk: TraderDeskView 
           </label>
         )}
       </div>
+      {desk.holdUp && <p className="text-amber">{desk.holdUp}</p>}
       {desk.backed && <BackedBy backed={desk.backed} />}
       {desk.advised && <AdvisedBy advised={desk.advised} />}
       {desk.watched && <WatchedBy watched={desk.watched} />}

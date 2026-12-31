@@ -31,6 +31,10 @@ export const withOneSkill = ({ skill, potential }: { skill: number; potential?: 
   potential,
 })
 
+/** Their best skill is at the limit, so learning brings them little more. Everybody can see that. */
+export const hasReachedLimit = ({ skills, potential }: Person): boolean =>
+  !!potential && Math.max(0, ...Object.values(skills).map((value) => value ?? 0)) >= potential.limit
+
 /** No skill grows past this. People without a potential have no limit of their own. */
 export const getSkillLimit = ({ potential }: Pick<Person, 'potential'>): number => potential?.limit ?? MAX_SKILL
 

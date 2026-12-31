@@ -321,3 +321,6 @@ export const FEAT_XP: readonly { feat: FeatId; xp: number; roles?: readonly Staf
   { feat: 'rightStops', xp: 30, roles: ['riskOfficer'] },
   { feat: 'cleanDays', xp: 0.25, roles: ['officeManager'] },
 ]
+
+/** Somebody who reached the limit of what they can become teaches from this level on, at least this well. */
+export const MENTOR = { level: 8, teaching: 1.8 } as const

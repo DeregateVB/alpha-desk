@@ -1,9 +1,10 @@
 import { MAX_SKILL, TICKS_PER_DAY } from '../data/config'
-import { OPEN_DAY_DAYS, OPEN_DAY_GUESTS, RECRUIT_AD, RECRUIT_PINS, RECRUIT_SUPPLY, SCOUT_CHANCE, SCOUT_SLOWER } from '../data/recruits'
+import { OPEN_DAY_DAYS, OPEN_DAY_GUESTS, RECRUIT_AD, RECRUIT_CEILING, RECRUIT_PINS, RECRUIT_SUPPLY, SCOUT_CHANCE, SCOUT_SLOWER } from '../data/recruits'
 import { ROLES } from '../data/roles'
 import type { GameState, StaffRole } from '../types/game'
 import { getMainStaff } from './accounts'
 import { getReputation } from './firmPath'
+import { getPersonModifiers } from './person'
 import { getSearch, type Search } from './hrTime'
 import { getEffectiveness } from './staffMember'
 import { isFeatureOn, isOn } from './switches'
@@ -17,6 +18,10 @@ import { isFeatureOn, isOn } from './switches'
 export interface FirmSearch extends Search {
   /** 0 for a firm that nobody knows, and never quite 1. */
   growth: number
+  /** The most that somebody of the pool can grow to. */
+  ceiling: number
+  /** How much more often a recruit is born with something that everybody talks about. */
+  stars: number
   /** What the HR manager looks for first, and how likely each person they meet does it. */
   scout: { role: StaffRole; chance: number } | null
 }
@@ -26,6 +31,13 @@ export function getSupplyGrowth(state: GameState): number {
   if (!isFeatureOn('hiringPool')) return 0
   const reputation = getReputation(state)
   return reputation / (reputation + RECRUIT_SUPPLY.half)
+}
+
+/** With the feature off nothing holds anybody back, as before. */
+export function getRecruitCeiling(growth: number): number {
+  if (!isFeatureOn('hiringPool')) return MAX_SKILL
+  const { nameless, fullAt } = RECRUIT_CEILING
+  return Math.round(nameless + (MAX_SKILL - nameless) * Math.min(1, growth / fullAt))
 }
 
 /** How the firm looks for new people now, with all that its name brings. */
@@ -38,6 +50,8 @@ export function getFirmSearch(state: GameState): FirmSearch {
   return {
     ...search,
     growth,
+    ceiling: getRecruitCeiling(growth),
+    stars: manager ? getPersonModifiers(manager).starMult : 1,
     poolSize: search.poolSize + Math.round(growth * RECRUIT_SUPPLY.places),
     arrivalDays: search.arrivalDays * (isScouting ? SCOUT_SLOWER : 1),
     scout: isScouting

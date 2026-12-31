@@ -28,7 +28,7 @@ import { FIRM_ID, getMainStaff } from './accounts'
 import { findWaiting } from './applicants'
 import { startCounting } from './briefing'
 import { decide, type Option } from './decision'
-import { getFirmSearch, getGuests, getNextOpenDay, getSkillLift, getSupplyGrowth, isOpenDay, type FirmSearch } from './hiringPool'
+import { getFirmSearch, getRecruitCeiling, getGuests, getNextOpenDay, getSkillLift, getSupplyGrowth, isOpenDay, type FirmSearch } from './hiringPool'
 import { record } from './journal'
 import { nextUniform } from './rng'
 import { getHunterAsCandidate, getHunters, removeHunter } from './rivals'
@@ -57,6 +57,7 @@ function createRecruit(
   id = `recruit-${number}`,
   /** How far the supply has grown, see `hiringPool.ts`. */
   growth = 0,
+  { ceiling = MAX_SKILL, stars = 1 }: { ceiling?: number; stars?: number } = {},
 ) {
   const roll = (): number => {
     const next = nextUniform(rngState)
@@ -80,7 +81,7 @@ function createRecruit(
   const priceAt = ({ base, perSkill, exponent }: typeof RECRUIT_HIRE_COST | typeof RECRUIT_SALARY) =>
     base + perSkill * (primary / 50) ** exponent
 
-  const drawn = drawTraits(rngState, archetype.role)
+  const drawn = drawTraits(rngState, archetype.role, stars)
   rngState = drawn.rngState
 
   const person: StaffCandidate = {
@@ -93,7 +94,8 @@ function createRecruit(
     salaryPerMinute: Math.round(priceAt(RECRUIT_SALARY)),
     potential: {
       // A better start is no greater talent.
-      limit: Math.min(MAX_SKILL, Math.max(primary + RECRUIT_GROWTH.min, born + between(RECRUIT_GROWTH, roll() ** RECRUIT_GROWTH_RARITY))),
+      // The ceiling never leaves somebody without room to grow.
+      limit: Math.min(MAX_SKILL, Math.max(primary + RECRUIT_GROWTH.min, Math.min(ceiling, born + between(RECRUIT_GROWTH, roll() ** RECRUIT_GROWTH_RARITY)))),
       guessAt: roll(),
     },
     traits: drawn.traits,
@@ -110,18 +112,18 @@ export function meetPerson(rngState: number, id: string, role: StaffRole, best?:
 }
 
 /** How a new game finds its first people. */
-const BY_CHANCE: FirmSearch = { manager: undefined, picks: 1, arrivalDays: RECRUIT_ARRIVAL_DAYS, poolSize: RECRUIT_POOL_SIZE, growth: 0, scout: null }
+const byChance = (): FirmSearch => ({ manager: undefined, picks: 1, arrivalDays: RECRUIT_ARRIVAL_DAYS, poolSize: RECRUIT_POOL_SIZE, growth: 0, ceiling: getRecruitCeiling(0), stars: 1, scout: null })
 
 /**
  * Without an HR manager whoever happens to come by applies. With one, several people ask,
  * and the manager invites the one with the most in them, as far as they can tell.
  */
-function findRecruit(recruits: RecruitsState, tick: number, staff: GameState['staff'], { manager: inviter, picks, growth, scout }: FirmSearch) {
+function findRecruit(recruits: RecruitsState, tick: number, staff: GameState['staff'], { manager: inviter, picks, growth, ceiling, stars, scout }: FirmSearch) {
   const meet = (rngState: number) => {
-    if (!scout) return createRecruit(rngState, recruits.nextNumber, tick, undefined, undefined, undefined, growth)
+    if (!scout) return createRecruit(rngState, recruits.nextNumber, tick, undefined, undefined, undefined, growth, { ceiling, stars })
     const luck = nextUniform(rngState)
     const asked = luck.value < scout.chance ? ARCHETYPES.filter(({ role }) => role === scout.role) : []
-    return createRecruit(luck.rngState, recruits.nextNumber, tick, asked.length > 0 ? asked : undefined, undefined, undefined, growth)
+    return createRecruit(luck.rngState, recruits.nextNumber, tick, asked.length > 0 ? asked : undefined, undefined, undefined, growth, { ceiling, stars })
   }
   const first = meet(recruits.rngState)
   if (!inviter) return first
@@ -148,7 +150,7 @@ export function getPromise(person: StaffCandidate, staff: GameState['staff']): n
   return (skill + (person.potential?.limit ?? skill)) / 2 + getTraitsWorth(traits) * INVITE_TRAIT_VALUE
 }
 
-function addRecruit(recruits: RecruitsState, tick: number, staff: GameState['staff'] = [], search = BY_CHANCE): RecruitsState {
+function addRecruit(recruits: RecruitsState, tick: number, staff: GameState['staff'] = [], search = byChance()): RecruitsState {
   const { rngState, recruit } = findRecruit(recruits, tick, staff, search)
   return {
     ...recruits,

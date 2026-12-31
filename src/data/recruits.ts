@@ -115,6 +115,13 @@ export const RECRUIT_OTHER_SKILL = { min: 10, max: 30 } as const
 export const RECRUIT_GROWTH = { min: 6, max: 54 } as const
 /** Above 1, little room to grow is common and a lot of it is rare. */
 export const RECRUIT_GROWTH_RARITY = 1.5
+/**
+ * How far a recruit of the pool can grow at most, by how far the supply of the firm has grown
+ * (`getSupplyGrowth`). A firm without a name meets nobody who can become a master. From
+ * `fullAt` on everything is possible. It touches the limit only: perks, items and trees are
+ * open to early people as to anybody.
+ */
+export const RECRUIT_CEILING = { nameless: 84, fullAt: 0.6 } as const
 
 /**
  * The price follows from the skill that everyone can see, so it never gives the

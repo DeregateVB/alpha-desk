@@ -344,6 +344,7 @@ function CostTable({ view }: { view: OfficeTabView }) {
           <CostRow label="Pictures from above" value={formatMoney(upkeep.pictures)} />
           <CostRow label="Total" value={formatMoney(upkeep.total)} strong />
           <CostRow label="Dividends" value={formatMinuteRate(view.dividendsPerMinute)} />
+          {view.cashLasts && <CostRow label="Cash pays the rest for" value={view.cashLasts} />}
           <CostRow
             label="Overhead coverage"
             value={
