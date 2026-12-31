@@ -1,49 +1,58 @@
 # Development state
 
-Last update: 2026-12-31, on top of `main` at `caa69b6`.
+Last update: 2026-12-31, on top of `main` at `705a5e6`.
 
 ## Current active batch
 
-Batch C of `docs/BATCH_PLAN.md`, "Offices, Forked Gear Catalog, Staff/Management Slots, Hiring Pool Refresh & Optional Concurrency Hooks". Done with the pull request that brings this file.
+Batch D of `docs/BATCH_PLAN.md`, "Archetypes, Options/Dividend Tracks, Simultaneous Thoughts & Beyond-99 Growth". Done with the pull request that brings this file.
 
-- **12 offices** (feature `officeChoices`): six beside the road, `OFFICE_CHOICES` in `src/data/offices.ts`, moves in `getOfficeMoves` and `moveOffice`. See `docs/desk.md`, "Office and equipment".
-- **28 pieces of gear**: 22 new ones in `src/data/gear/`, each with two directions and a theme.
-- **Hiring for the second desk** (feature `teamHiring`): `src/engine/actions/teamHiring.ts`. See `docs/firm-path.md`, "Extra teams".
-- **Pool of recruits** (feature `hiringPool`): `src/engine/hiringPool.ts`. See `docs/people.md`, "Potential and recruits".
-- **Several thoughts at once**: a hook, off. `THOUGHTS_AT_ONCE` in `src/data/config.ts`, `src/engine/desk/sideLooks.ts`.
+- **Traders**: Dividend Trader, Options Trader and Industry Specialist in `src/data/traders.ts`, with sharper macro and quant traders. **Analysts**: News Hound and Field Researcher in `src/data/analysts.ts`, and a nature for every old one. See `docs/people.md`.
+- **Calls and puts** (feature `options`): `src/engine/options.ts` and `src/engine/desk/optionOrders.ts`. See `docs/options.md`.
+- **Dividends** count for the trade that earned them (`src/engine/dividends.ts`, `income` on a position), and `record.dividends` counts them for the trader.
+- **A look outside the field** (feature `spillover`) and **several thoughts at once** (feature `sideThoughts`): `src/engine/watchlist.ts` and `src/engine/desk/sideLooks.ts`. See `docs/desk.md`.
+- **Levels**: 99 is mastery (`MASTER_LEVEL`) and no end, `MAX_STAFF_LEVEL` is 300. Gear helps veterans less (`LESSON_BY_LEVEL`). Nobody is ever free of mistakes. See `docs/people.md`.
 
 ## Completed
 
 - Working files for batches (pull request 187).
 - Batch A (pull request 188), an audit without changes: [batch-a-findings.md](batch-a-findings.md).
 - Batch B (pull request 189).
-- Batch C.
+- Batch C (pull request 190).
+- Batch D.
 
 ## Open
 
-- Keys that were proposed and not built, and what the gear does instead: `docs/EFFECT_REGISTRY.md`, "Not wired".
+- Calls and puts: selling them, protecting shares with them, and options for clients, teams and the fund. `getCollateral` is where a real margin account would start.
+- The price of options is very sensitive to `OPTION_SELLER_SIGHT`. Measure again after any change of what moves prices.
+- There is no short seller, and no new pictures for the new types.
+- Past level 99 there are small rewards at 110, 125, 150, 200, 250 and 300 (`src/data/experience.ts`). Titles and choices would go into the same list.
+- Firms with an options trader over hundreds of hours are not measured. Neither are the new analysts on the market.
+- Report cards do not show dividends yet, only the card of the trader does.
+- Keys that were proposed and not built: `docs/EFFECT_REGISTRY.md`, "Not wired".
 - There are no pictures for the new offices and gear. A badge stands for each, as for the old ones.
 - There is still one place for an extra team. Two chiefs who change places can only be seen in a test until there is a second one, and before that traders have to take turns (`docs/engine.md`, "Speed").
-- Not measured: what the thinking hook brings in money, and what a known firm gains from better recruits over many hours.
-- A rival firm only climbs the road and never picks an office beside it.
+- Not measured: what a known firm gains from better recruits over many hours.
+- A rival firm only climbs the road and never picks an office beside it. Its options traders only buy shares.
 - From Batch B: early news and what analysts find out about bosses stay with the account of the firm, doubts count for purchases only, and an order that the risk officer refused leaves no doubt.
 - The rest of the list in the findings of Batch A.
-- Not started, on purpose: Batch D (levels past 99, dividend traders).
 
 ## Save migration status
 
 - `SAVE_VERSION` stays 9 (`src/engine/state.ts`). No migration was needed.
-- New and optional in a save: `hiring` on a team, `isPinned` on a recruit, `recruits.nextRefreshTick`, `recruits.scoutFor`, `desk.sideLooks`. A save without them behaves as before.
-- New ids of offices and gear, and the new team events `hired` and `chiefGone`.
+- New and optional in a save: the slice `options`, `income` and `isAway` on a position, `option` and `income` on a trade in the log, `option` on what somebody studies, `record.dividends`. A save without them behaves as before.
+- New ids of archetypes and candidates. Levels above 99 load as they are, up to `MAX_STAFF_LEVEL`. A person of level 99 keeps their points of experience.
 
 ## Last checks
 
 On 2026-12-31, with the code of this pull request:
 
-- `npm run fingerprint`: with the growth of the pool and the 22 new items taken out for the test, all 34 saved games play exactly as before. So offices, teams, the hook and the rest change nothing for a player who does not use them.
-- `npm run balance -- --journey gear --hours 5` and `gear-kinds`: the numbers are in `docs/desk.md`. No new item is better alone than the best of the old ones.
-- `npm run balance -- --health`: the same two remarks as after Batch B, both about careless players.
-- `npm run balance -- --robot`: the new buttons break nothing. It still finds small differences after loading (the supplier of a trade, plans of the rival firm), which it also finds without this batch. One of a trader who studied a share that is gone showed up only in this run. The code that loads it follows the same rule as before.
+- `trader-types`, each type alone at skill 20 and 70: junior 0.9% and 8.9% a year, day -0.9% and 7.0%, macro 0.8% and 6.2%, quant 1.4% and 7.2%, dividend 1.6% and 4.9%, specialist on the whole market 1.4% and 9.9%. After the price of options was tuned, only the options trader was played again: 1.0% and 5.8%, next to 0.7% and 9.2% for a junior in the same games. One remark was there: a quant trader has fewer trades open than the check wants.
+- Calls and puts: skill 20 gets back $0.87 for each dollar, skill 70 $1.26.
+- Several thoughts at once and a look outside: numbers in `docs/desk.md`.
+- `--journey firm`, one fast game: the best trader is at level 37 after 45 hours, 52 after 100, 69 after 200, 83 after 300 and 105 after 500.
+- `--together sideThoughts,spillover,options` at 15 and 50 hours, 48 short games each: calls and puts bring a firm of 50 hours $105,309 (give or take $52,717) of $12.2M. The rest is within chance or tiny.
+- `npm run balance -- --health`: one remark, the known one about a careless player.
+- `npm run balance -- --robot`: nothing broke but the known small differences after loading. A bought call that lost an empty list was one of them and is fixed.
 - `npm run ready`: the result is in the pull request.
 
 ## Next steps

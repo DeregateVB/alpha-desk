@@ -3,7 +3,7 @@ import {
   KEY_SKILL_GAIN_PER_LEVEL,
   KEY_XP_PER_DAY,
   MANAGER_HIRE_COST,
-  MAX_STAFF_LEVEL,
+  MASTER_LEVEL,
 } from '../data/config'
 import { KEY_POSTS_BY_ID } from '../data/keyPeople'
 import { REGION_LEADERSHIP } from '../data/skillCurves'
@@ -233,7 +233,7 @@ export const getKeyXp = (person: KeyPerson): number => KEY_XP_PER_DAY * getPerso
 
 /** One day at work, or a share of it. A level brings skill, a point for the tree and a higher wage. */
 export function learnForADay(person: KeyPerson, share = 1): KeyPerson {
-  if (person.level >= MAX_STAFF_LEVEL) return followPlan(findOutLine(person))
+  if (person.level >= MASTER_LEVEL) return followPlan(findOutLine(person))
   const xp = person.xp + getKeyXp(person) * share
   const needed = getXpToNextLevel(person.level)
   if (xp < needed) return followPlan(findOutLine({ ...person, xp }))

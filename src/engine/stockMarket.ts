@@ -25,7 +25,7 @@ import { ASSETS_BY_ID } from '../data/assets'
 import type { ActionResult } from './actions'
 import { releaseBosses } from './bossStage'
 import { getLastingProfit, getResults } from './company'
-import { settlePositions, swapPositions } from './desk'
+import { settleOptionsOn, settlePositions, swapPositions } from './desk'
 import { getMainGood, getSector } from './goods'
 import { getPassingTrouble } from './companyEffects'
 import { getPassingCosts, getUsualPriceEarnings } from './investors'
@@ -137,6 +137,10 @@ type LeavingStep = (state: GameState, leaving: Leaving) => GameState
 /** Traders close their positions, so the result counts for them. */
 const settleDesk: LeavingStep = (state, { assetId, swap, getPayout }) =>
   swap ? swapPositions(state, assetId, swap) : settlePositions(state, assetId, getPayout)
+
+/** Calls and puts end with the stock, at what its shares are paid out with or exchanged for. */
+const settleContracts: LeavingStep = (state, { assetId, swap, getPayout }) =>
+  settleOptionsOn(state, assetId, swap ? () => state.assets[assetId]?.price ?? 0 : getPayout)
 
 /** Every account gets the payout for all its shares, and dividends earned so far. */
 const settleAccounts: LeavingStep = (state, { assetId, swap, getPayout }) => {
@@ -336,7 +340,8 @@ function forgetSales(state: GameState, assetId: AssetId): GameState {
 const settleSales: LeavingStep = (state, { assetId }) => forgetSales(state, assetId)
 
 /** What a stock leaves behind in any trading firm. */
-const FIRM_STEPS: readonly LeavingStep[] = [settleDesk, settleAccounts, settleStaff, settleEvents, settleSales]
+const FIRM_STEPS: readonly LeavingStep[] = [settleContracts,
+  settleDesk, settleAccounts, settleStaff, settleEvents, settleSales]
 
 /** Rivals own shares too, and get what everybody gets. */
 const settleRivals: LeavingStep = (state, leaving) => {

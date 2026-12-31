@@ -3,6 +3,7 @@ import type { AccountId } from './account'
 import type { GoodId } from './company'
 import type { LifeGoalId } from './lifeGoals'
 import type { AssetId } from './market'
+import type { OptionKind } from './options'
 
 /** The trading desk: positions, trades, what somebody thought, and who helped. */
 
@@ -40,6 +41,10 @@ export interface DeskPosition {
   research: { analystId: string; share: number; effect?: HelpEffect } | null
   /** What they settled for if they bought it after a long time without a trade. Missing for all others. */
   bar?: number
+  /** Bought outside their own field, because it had nothing for them. */
+  isAway?: boolean
+  /** Dividends that it has brought so far. */
+  income?: number
   /** Why it was bought. Missing for trades from before this was noted. */
   thought?: TradeThought
 }
@@ -121,6 +126,8 @@ export interface DeskTrade {
   traderName: string
   assetId: AssetId
   actionType: 'buy' | 'sell'
+  /** Set for calls and puts. `shares` are then the shares that it is about. */
+  option?: OptionKind
   shares: number
   /** Cash paid or received, costs included. */
   total: number
@@ -128,6 +135,8 @@ export interface DeskTrade {
   reason: string
   /** Result after costs. Null for a purchase. */
   profit: number | null
+  /** For a sale: dividends that came in meanwhile. Not part of the profit. */
+  income?: number
   /** What a critical trade brought on top. Part of the profit. */
   critical?: number
   /** What a contact in the industry took off the price. Only for a purchase. */
@@ -156,7 +165,7 @@ export interface Mistake {
 /** What a trader thinks about before the next order. */
 export interface DeskLook {
   /** Null when nothing looks good. */
-  subject: { assetId: AssetId; action: 'buy' | 'sell' } | null
+  subject: { assetId: AssetId; action: 'buy' | 'sell'; option?: OptionKind } | null
   /** They decide then. */
   untilTick: number
 }
@@ -180,7 +189,7 @@ export interface LastWord {
 export interface DeskState {
   /** By trader. Whoever has none starts one on the next day. */
   looks: Readonly<Record<string, DeskLook>>
-  /** What traders study beside that. Only with `THOUGHTS_AT_ONCE` above 1. */
+  /** What traders study beside that. See `desk/sideLooks.ts`. */
   sideLooks?: Readonly<Record<string, readonly DeskLook[]>>
   /** By trader. */
   runs: Readonly<Record<string, TradeRun>>

@@ -1,5 +1,7 @@
 import { expect, test } from 'vitest'
-import { EARLY_POINT_LEVELS, MAX_CHANCE, MAX_STAFF_LEVEL, TICKS_PER_DAY } from '../src/data/config'
+import { CLUE_DEPTH, JUDGMENT_ERROR, NOTICE_CHANCE, SELF_KNOWLEDGE, TEMPTATION } from '../src/data/skillCurves'
+import { readCurve } from '../src/engine/curve'
+import { EARLY_POINT_LEVELS, MASTER_LEVEL, MAX_CHANCE, MAX_STAFF_LEVEL, TICKS_PER_DAY } from '../src/data/config'
 import { FEAT_XP, LEVEL_REWARDS } from '../src/data/experience'
 import { ROLES } from '../src/data/roles'
 import { STAFF_CANDIDATES } from '../src/data/staff'
@@ -10,8 +12,7 @@ import {
   getPointsAt,
   getRaise,
   getRewards,
-  getXpToNextLevel,
-} from '../src/engine/experience'
+  getXpToNextLevel, getLessonShare, getXpHelp } from '../src/engine/experience'
 import { awardItems } from '../src/engine/items'
 import { getMomentChance, MOMENT_IDS, rollMoment } from '../src/engine/moments'
 import { getPersonModifiers } from '../src/engine/person'
@@ -71,6 +72,16 @@ test('wages rise by the same sum with every level', () => {
 test('a person at the top level still works, and no longer gains XP', () => {
   const state = runDays(withTeam(create('top', 'trader', { level: MAX_STAFF_LEVEL })), 5)
   expect(find(state, 'top')).toMatchObject({ level: MAX_STAFF_LEVEL, xp: 0 })
+})
+
+test('after 99 skills and points stay, and gear helps beginners much more than veterans', () => {
+  expect(getPointsAt(MAX_STAFF_LEVEL)).toBe(getPointsAt(MASTER_LEVEL))
+  const { skills } = find(runDays(withTeam(create('m', 'trader', { level: MASTER_LEVEL, xp: getXpToNextLevel(MASTER_LEVEL) })), 2), 'm')
+  const before = create('m', 'trader', {}).skills
+  for (const [id, value] of Object.entries(skills)) expect(value).toBeCloseTo(before[id as keyof typeof before] ?? 0, 0)
+  expect(getXpHelp(5, 6)).toBe(6)
+  expect(getXpHelp(MASTER_LEVEL, 6)).toBeLessThan(1.3)
+  for (let level = 1; level < MAX_STAFF_LEVEL; level++) expect(getLessonShare(level + 1)).toBeLessThanOrEqual(getLessonShare(level))
 })
 
 test('hard days teach more than waiting', () => {
@@ -158,4 +169,11 @@ test('saves keep lessons and drop those that are not possible', () => {
   const old = migrateSave(saveV4)
   expect(old?.moments.rngState).toBeGreaterThanOrEqual(0)
   for (const member of old?.staff ?? []) expect(getItemSlots(member.role, member.level)).toBeGreaterThan(0)
+})
+
+test('nobody is ever perfect, whatever their skill and level', () => {
+  const [error, depth, self, notice, hype] = [JUDGMENT_ERROR, CLUE_DEPTH, SELF_KNOWLEDGE, NOTICE_CHANCE, TEMPTATION].map((curve) => readCurve(curve, 99))
+  expect(error).toBeGreaterThan(0.02)
+  for (const share of [depth, self, notice]) expect(share).toBeLessThan(0.98)
+  expect(hype).toBeGreaterThan(0.01)
 })

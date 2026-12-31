@@ -1,6 +1,7 @@
 import {
   ADD_MIN_GAIN,
   ADD_MOST,
+  AWAY_SIZE,
   COMEBACK_LOSS,
   DESK_HURDLE,
   DESK_HYPE_SCALE,
@@ -30,9 +31,10 @@ import { getRoomReader, isStopped } from '../riskOffice'
 import { getDoubtToBuy, getDoubtToSell, getDoubtToStudy, getRestless } from '../secondThoughts'
 import { covers } from '../staffMember'
 import { getFloat, getSharesWithinReach } from '../supply'
-import { getTasteLeans } from '../tastes'
+import { getIncomeLean, getTasteLeans } from '../tastes'
 import { getRoundTripCosts, getSharesFor, quoteSell } from '../trading'
-import { getWatchlist } from '../watchlist'
+import { getMostAway, getWatchlist } from '../watchlist'
+import { findOptionPurchases, findOptionSales } from './optionOrders'
 import { getSkipCode, type SkipCode } from './passes'
 import type { OrderPlan, OrderSource, TraderView } from './trader'
 import {
@@ -72,7 +74,7 @@ const findPurchases: OrderSource = (view) => {
     return []
   }
   const covered = getWatchlist(state, trader)
-  const positionShare = getPositionShare(trader, covered.length)
+  const positionShare = getPositionShare(trader, covered.filter((def) => covers(trader.assignment, def)).length)
   // What a clumsy order costs has to be there as well, or the last cash would buy without it.
   const cash = getInvestable(state, account).cash / (1 + getSlip(trader, 1, mods))
   const free = Math.min(budget.limit - budget.invested, cash)
@@ -85,6 +87,7 @@ const findPurchases: OrderSource = (view) => {
   // Whoever has found nothing for long gives up a part of the hurdle and of their caution.
   const ease = QUIET_EASE * getRestless(state, trader.id, 1 - budget.invested / budget.limit)
   const caution = ease > 0 ? Math.max(0, -(getDrive(state, trader).bold ?? 0)) * LEANING_STRENGTH * DESK_JUDGMENT_SCALE : 0
+  const isAwayFull = positions.filter(({ isAway }) => isAway).length >= getMostAway(trader)
   const canAdd = hasAbility(trader, 'addsToWinners')
   const isByModel = hasAbility(trader, 'byModel')
 
@@ -97,13 +100,15 @@ const findPurchases: OrderSource = (view) => {
     const own = positions.find((position) => position.assetId === def.id)
     if (own && !(canAdd && getGain(own, own.shares * priceOf(state, def.id)) >= ADD_MIN_GAIN)) return skip('owned')
     if (isStopped(state, account.id, def.id)) return skip('stopped')
+    const isAway = !covers(trader.assignment, def)
+    if (isAway && !own && isAwayFull) return skip('budgetFull')
     const price = priceOf(state, def.id)
     const { insight, outlook, opinion, alone } = formOpinion(view, def)
     const doubt = getDoubt(view, def)
     // A trade that they would leave on any other day, so only a small one.
     const isSettling = ease > 0 && !own && opinion.believed - doubt <= DESK_HURDLE + caution
     const bar = isSettling ? DESK_HURDLE * (1 - ease) : DESK_HURDLE
-    const wanted = getWantedMoney(view, opinion, positionShare) * (isSettling ? QUIET_SIZE : 1)
+    const wanted = getWantedMoney(view, opinion, positionShare) * (isSettling ? QUIET_SIZE : 1) * (isAway ? AWAY_SIZE : 1)
     // What is in it already counts, so nobody adds without end.
     const left = own ? wanted * ADD_MOST - own.shares * price : wanted
     const room = getRoom(def)
@@ -124,7 +129,7 @@ const findPurchases: OrderSource = (view) => {
     }
     return {
       choice: {
-        order: { kind: 'buy', def, shares, research: insight.research, ...(isSettling && { bar }) },
+        order: { kind: 'buy', def, shares, research: insight.research, ...(isSettling && { bar }), ...(isAway && { isAway }) },
         reason: getOwnReason(view, def, opinion, 1, HUNCH),
       },
       value: toWorth(outlook.expected),
@@ -189,6 +194,7 @@ function getSales(view: TraderView, getDoubt: (def: AssetDefinition, position: D
   if (positions.length === 0) return []
   const usual = getBar(view)
   const isByModel = hasAbility(view.trader, 'byModel')
+  const likesIncome = !!getNature(view.trader).income
   return positions.flatMap((position) => {
     const def = byId.get(position.assetId)
     if (!def) return []
@@ -215,7 +221,7 @@ function getSales(view: TraderView, getDoubt: (def: AssetDefinition, position: D
         tempted: -amount * opinion.tempted,
         alone: amount * (bar.believed - alone.believed - doubt) - costs,
       },
-      leans: { hold: -1, run: -getWin(position, amount), ...(isByModel ? {} : { comeback: -getLoss(position, amount), ...getMemoryLeans(state, view.trader, def, -1) }) },
+      leans: { hold: -1, run: -getWin(position, amount), ...(likesIncome && { income: -getIncomeLean(def) }), ...(isByModel ? {} : { comeback: -getLoss(position, amount), ...getMemoryLeans(state, view.trader, def, -1) }) },
       scale: amount * DESK_JUDGMENT_SCALE,
       skill: insight.skill,
       alone: insight.alone,
@@ -259,8 +265,8 @@ const findLeftovers: OrderSource = (view) => {
   }))
 }
 
-/** Short selling, hedging or adding to a position would each be one more entry. */
-const ORDER_SOURCES: readonly OrderSource[] = [findPurchases, findSales, findLeftovers]
+/** Short selling or adding to a position would each be one more entry. */
+const ORDER_SOURCES: readonly OrderSource[] = [findPurchases, findSales, findLeftovers, findOptionPurchases, findOptionSales]
 
 /** Shares of a trader's new assignment come first, so the old ones have to go. */
 export function findReassigned(
@@ -268,9 +274,9 @@ export function findReassigned(
   positions: readonly DeskPosition[],
   { byId }: Market,
 ): OrderPlan | null {
-  const position = positions.find(({ assetId }) => {
+  const position = positions.find(({ assetId, isAway }) => {
     const def = byId.get(assetId)
-    return def && !covers(trader.assignment, def)
+    return def && !isAway && !covers(trader.assignment, def)
   })
   return position ? { order: { kind: 'sell', position }, reason: REASSIGNED } : null
 }
@@ -295,5 +301,5 @@ export const findOrders: OrderSource = (view) => ORDER_SOURCES.flatMap((source) 
 export const findOnly =
   (wanted: ReturnType<typeof getSubject>): OrderSource =>
   (view) =>
-    findOrders({ ...view, isStudied: true, isAsked: ({ id }, action) => id === wanted.assetId && action === wanted.action })
+    findOrders({ ...view, isStudied: true, isAsked: ({ id }, action, option) => id === wanted.assetId && action === wanted.action && option === wanted.option })
       .map((option) => ({ ...option, isKnown: true }))

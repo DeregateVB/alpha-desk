@@ -19,6 +19,7 @@ import type {
   LastWord,
   ListingsState,
   Mistake,
+  OptionKind,
   MistakesState,
   ProofCount,
   ProofState,
@@ -48,6 +49,8 @@ import { getFreeHolding, SHARE_ROUNDING } from '../positions'
 import { complete, toNumber, toRecord, toShare } from './raw'
 
 /** The trading desk, the risk officer and what is told about trades. */
+
+export const isOptionKind = (value: unknown): value is OptionKind => value === 'call' || value === 'put'
 
 const isHelpEffect = (value: unknown): value is HelpEffect =>
   value === 'found' || value === 'convinced' || value === 'agreed'
@@ -256,7 +259,7 @@ function hydrateMistake(raw: unknown): Mistake | null {
 const hydrateTradeMemory = ({ gain, name }: Record<string, unknown>): TradeMemory => ({ gain: toNumber(gain, 0), ...(typeof name === 'string' && { name }) })
 
 /** Null if it is not complete, because half a thought would tell something wrong. */
-function hydrateThought(raw: unknown): TradeThought | null {
+export function hydrateThought(raw: unknown): TradeThought | null {
   const { price, signals, expected, believed, tempted, trap, nature, goalId, memory, read, knows, sure, chain } = toRecord(raw)
   const numbers = [price, expected, believed, tempted].map((value) => toNumber(value, NaN))
   const [at, truth, guess, fooled] = numbers
@@ -324,6 +327,8 @@ export function hydrateDesk(
       openedTick: toPastTick(rest.openedTick),
       research: typeof analystId === 'string' ? { analystId, share: toShare(share, 0), ...(isHelpEffect(effect) && { effect }) } : null,
       ...(typeof rest.bar === 'number' && rest.bar > 0 && { bar: rest.bar }),
+      ...(rest.isAway === true && { isAway: true }),
+      ...(toNumber(rest.income, 0, 0) > 0 && { income: toNumber(rest.income, 0, 0) }),
       ...(thought && { thought }),
     })
   }
@@ -351,6 +356,8 @@ export function hydrateDesk(
         parts: hydrateParts(parts),
         ...(typeof costs === 'number' && { costs }),
         ...(typeof cause === 'string' && { cause }),
+        ...(isOptionKind(rest.option) && { option: rest.option }),
+        ...(toNumber(rest.income, 0, 0) > 0 && { income: toNumber(rest.income, 0, 0) }),
         ...(thought && { thought }),
         ...(mistake && { mistake }),
         ...(opened && { opened: { ...opened, tick: toPastTick(toRecord(rest.opened).tick) } }),
@@ -360,11 +367,11 @@ export function hydrateDesk(
   const readLook = (raw: unknown): DeskLook | null => {
     const { subject, untilTick } = toRecord(raw)
     if (typeof untilTick !== 'number') return null
-    const { assetId, action } = toRecord(subject)
+    const { assetId, action, option } = toRecord(subject)
     const isKnown = typeof assetId === 'string' && byId.has(assetId) && (action === 'buy' || action === 'sell')
     // Nobody studies anything for longer than that, whatever the save says.
     const latest = tick + 2 * LOOK_DAYS * TICKS_PER_DAY
-    return { subject: isKnown ? { assetId, action } : null, untilTick: Math.min(latest, toNumber(untilTick, tick, 0)) }
+    return { subject: isKnown ? { assetId, action, ...(isOptionKind(option) && { option }) } : null, untilTick: Math.min(latest, toNumber(untilTick, tick, 0)) }
   }
   const looks: Record<string, DeskLook> = {}
   const sideLooks: Record<string, DeskLook[]> = {}
@@ -397,7 +404,7 @@ export function hydrateDesk(
     const since = toRecord(saved.quiet)[id]
     if (typeof since === 'number') quiet[id] = toPastTick(since)
   }
-  return { looks, ...(Object.keys(sideLooks).length > 0 && { sideLooks }), runs, positions, sold: readWords(saved.sold), turnedDown: readWords(saved.turnedDown), quiet, trades: trades.slice(0, DESK_LOG_LENGTH) }
+  return { looks, ...(saved.sideLooks !== undefined && { sideLooks }), runs, positions, sold: readWords(saved.sold), turnedDown: readWords(saved.turnedDown), quiet, trades: trades.slice(0, DESK_LOG_LENGTH) }
 }
 
 /** Stops of unknown accounts or assets are dropped. */

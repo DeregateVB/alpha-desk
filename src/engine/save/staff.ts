@@ -220,6 +220,7 @@ export function hydrateStaff(raw: unknown, accounts: Accounts, market: Market): 
         closedTrades: toNumber(record.closedTrades, 0, 0),
         goodTrades: toNumber(record.goodTrades, 0, 0),
         salary: toNumber(record.salary, 0, 0),
+        ...(toNumber(record.dividends, 0, 0) > 0 && { dividends: toNumber(record.dividends, 0, 0) }),
       },
     }))
   }

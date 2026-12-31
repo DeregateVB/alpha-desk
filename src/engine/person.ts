@@ -38,6 +38,8 @@ export const BASE_PERSON_MODIFIERS: Readonly<PersonModifiers> = {
   patienceMult: 1,
   slipMult: 1,
   lookMult: 1,
+  breadthMult: 1,
+  channelMult: 1,
   studyMult: 1,
   newsMult: 1,
   scoutMult: 1,

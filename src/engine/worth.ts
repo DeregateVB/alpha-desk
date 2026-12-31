@@ -1,22 +1,23 @@
 import type { AccountState, GameState } from '../types/game'
 import { isTeamAccount } from './accounts'
+import { getOptionsWorth } from './options'
 import { getStakesWorth } from './stakes'
 
 /** What an account has. Not in `accounts.ts`, which must not need any other system. */
 
-/** Cash, shares and stakes, less overdue costs. */
+/** Cash, shares, stakes, calls and puts, less overdue costs. */
 export const getAccountWorth = (
-  state: Pick<GameState, 'assets' | 'companies' | 'goods' | 'listings' | 'stakes'>,
+  state: Pick<GameState, 'assets' | 'companies' | 'goods' | 'listings' | 'stakes' | 'options' | 'tick'>,
   { id: accountId, cash, holdings, upkeep }: AccountState,
 ): number =>
   Object.entries(holdings).reduce(
     (sum, [id, { shares }]) => sum + shares * (state.assets[id]?.price ?? 0),
-    cash + getStakesWorth(state, accountId) - upkeep.unpaid,
+    cash + getStakesWorth(state, accountId) + getOptionsWorth(state, accountId) - upkeep.unpaid,
   )
 
 /** The trading firm together with the money of its extra teams. */
 export const getFirmWorth = (
-  state: Pick<GameState, 'accounts' | 'assets' | 'companies' | 'goods' | 'listings' | 'stakes'>,
+  state: Pick<GameState, 'accounts' | 'assets' | 'companies' | 'goods' | 'listings' | 'stakes' | 'options' | 'tick'>,
 ): number =>
   Object.values(state.accounts).reduce(
     (sum, account) => (isTeamAccount(account.id) ? sum + getAccountWorth(state, account) : sum),

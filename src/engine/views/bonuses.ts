@@ -49,6 +49,8 @@ export const BONUS_INFO: readonly {
 const PERSON_BONUS_LABELS: Readonly<Record<keyof PersonModifiers, string>> = {
   outputMult: 'Output',
   studyMult: 'Care when studying',
+  breadthMult: 'Stocks they follow',
+  channelMult: 'Thoughts side by side',
   bookLimitMult: 'Money handled well',
   positionShareMult: 'Size per idea',
   temptationMult: 'Falls for hype',

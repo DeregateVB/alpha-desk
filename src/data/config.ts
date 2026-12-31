@@ -110,7 +110,13 @@ export const NEWS_LENGTH = 30
 export const MIN_SKILL = 1
 export const MAX_SKILL = 99
 /** The level of everyone in the game who learns, not only of the staff. */
-export const MAX_STAFF_LEVEL = 99
+export const MASTER_LEVEL = 99
+/**
+ * People of the trading firm go on after that. Skill points and skills end at `MASTER_LEVEL`, so what
+ * follows is only what curves by level and `LEVEL_REWARDS` say, in small steps. The next 26 levels take
+ * about as long as the first 99.
+ */
+export const MAX_STAFF_LEVEL = 300
 /** Return of a trade that counts as a big win or a big loss. */
 export const BIG_WIN = 0.13
 export const BIG_LOSS = 0.07
@@ -232,10 +238,10 @@ export const USUAL_WATCHLIST = 60
 /** After how many market days a trader decides anew whether to follow an asset. */
 export const WATCHLIST_DAYS = lasts('medium', 0.5)
 /**
- * How many things a trader studies at the same time. 1 is the game as it is: the hook is there,
- * but nobody uses it yet. More needs a balance check first, see `docs/desk.md`.
+ * Most things that a trader studies at the same time in this game. How many of them somebody
+ * manages follows from level, skill and `channelMult`. 1 switches it off for all.
  */
-export const THOUGHTS_AT_ONCE: number = 1
+export const THOUGHTS_AT_ONCE: number = 3
 /** Nobody ever studies more than this, whatever is asked for. */
 export const MOST_THOUGHTS = 3
 /** All extra decisions of the whole firm on one market day, so that a large firm stays fast. */
@@ -262,6 +268,12 @@ export const QUIET_DAYS = { from: lasts('short', 2), full: lasts('medium', 0.5) 
 export const QUIET_EASE = 0.5
 /** What such a trade is, as a part of what they would put into a good one. */
 export const QUIET_SIZE = 0.5
+/** How long their own field may have nothing for them until they also look at other stocks. That is about two searches in vain. */
+export const AWAY_DAYS = lasts('short', 0.5)
+/** What a trade outside their own field is, as a part of what they would put into one at home. */
+export const AWAY_SIZE = 0.6
+/** The most trades out there at a time, by skill from the worst to the best. */
+export const AWAY_MOST = { least: 1, best: 3 } as const
 /** A move of this size since then is news, and nobody doubts any more. */
 export const NEWS_MOVE = 0.05
 /** After this time a memory of a stock is half as strong. */
@@ -292,6 +304,32 @@ export const SMALL_SUDDEN_MOVE = 0.02
 /** A trade that has lost this much is all that `comeback` is about. Half of it counts half. */
 export const COMEBACK_LOSS = 0.05
 export const DESK_LOG_LENGTH = 40
+
+// Calls and puts. See `docs/options.md`.
+/** How long one runs. The same time that traders look ahead, so that their opinion is about its end. */
+export const OPTION_DAYS = DESK_HORIZON_DAYS
+/** The most that one pays, as a share of the strike. The seller puts this aside. */
+export const OPTION_MOST_PAID = 0.3
+/**
+ * The part of what will really move a price that the seller sees, over `DESK_HORIZON_DAYS`. Without it, everybody who knows
+ * that a cheap stock tends to rise would win against them. A trader has to judge better than that.
+ */
+export const OPTION_SELLER_SIGHT = 0.4
+/**
+ * How much a trader of skill 99 gives up of a view that goes against the seller, who expects the price to go the other way.
+ * Such bets look cheap, and most of them are mistakes of the buyer. Beginners fall for them, and good traders get suspicious.
+ */
+export const OPTION_SUSPICION = 0.95
+/** What the seller takes on top of the fair price, and takes off when they buy one back. */
+export const OPTION_MARGIN = 0.1
+/** How the seller guesses the swing of a price: a base for news and reports, and this much of its small steps. Measured over 180 days. */
+export const OPTION_SWING = { least: 0.09, weight: 1.4, most: 0.6, unknown: 0.2, points: 10 } as const
+/** Smaller expected moves are nothing for a call or put at first sight. */
+export const OPTION_MIN_MOVE = 0.06
+/** The usual premium, as a share of what a trader may invest. */
+export const OPTION_SIZE = 0.03
+/** The most in premiums: of the worth of the firm, of what a trader may invest, and in one company of the worth of the firm. And the most that the seller puts aside for this firm, of its worth. */
+export const OPTION_LIMITS = { firm: 0.1, trader: 0.15, company: 0.03, collateral: 0.4 } as const
 /** Market days in which the same hype, rumour or sale of one asset counts once as proof for a perk. */
 export const PROOF_SAME_DAYS = lasts('medium')
 /** What people of the firm bring lately is their average over about this many market days. */
@@ -1304,6 +1342,8 @@ export const TOO_SURE = 0.95
 export const TREND_FULL = 0.12
 /** How much likelier somebody follows a company that they like in full. */
 export const TASTE_WATCH = 6
+/** Dividends per year that are all somebody who likes them can wish for. */
+export const INCOME_FULL = 0.04
 /** A gain that is large enough for somebody who likes to let gains run, or to take them early, to feel it in full. */
 export const RUN_GAIN = 0.1
 /** Whoever adds to a winning trade waits for this gain, and has at most so many times the usual sum in it. */

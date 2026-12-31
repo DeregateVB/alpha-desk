@@ -1,4 +1,4 @@
-import { BIG_ORDER_LOG, MAX_SKILL, MAX_STAFF_LEVEL, MIN_SKILL, SECTION_AREA } from '../../data/config'
+import { BIG_ORDER_LOG, MAX_SKILL, MASTER_LEVEL, MIN_SKILL, SECTION_AREA } from '../../data/config'
 import { INDUSTRIES, INDUSTRIES_BY_ID } from '../../data/industries'
 import { KEY_POSTS, KEY_POSTS_BY_ID } from '../../data/keyPeople'
 import { REGIONS, REGIONS_BY_ID } from '../../data/regions'
@@ -228,7 +228,7 @@ export function hydrateKeyPeople(
 export function hydrateKeyPerson(raw: unknown, role: string): KeyPerson | null {
   const { id, name, traits, potential, skill, salaryAnnual, level, xp, perks, line, skillPlan, mind, items, feats } = toRecord(raw)
   if (typeof id !== 'string' || typeof name !== 'string') return null
-  const reached = Math.min(MAX_STAFF_LEVEL, Math.floor(toNumber(level, 1, 1)))
+  const reached = Math.min(MASTER_LEVEL, Math.floor(toNumber(level, 1, 1)))
   return {
     id,
     name,

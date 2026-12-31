@@ -1,6 +1,6 @@
 import {
   MAX_SKILL,
-  MAX_STAFF_LEVEL,
+  MASTER_LEVEL,
   RESEARCH_MAX_BOOST,
   ROOM_MOVE_WORTH,
   ROOM_REST_WORTH,
@@ -34,7 +34,7 @@ export function getPlaceWorth(state: GameState, member: StaffMember, place: numb
   const advises = canDo(member, 'advise')
   const rest = ROOM_REST_WORTH * (1 - tiring)
   // Nobody at the top has anything left to learn.
-  const lesson = ROOM_XP_WORTH * (xp - 1) * (1 - member.level / MAX_STAFF_LEVEL)
+  const lesson = ROOM_XP_WORTH * (xp - 1) * Math.max(0, 1 - member.level / MASTER_LEVEL)
   return output * (trades ? book : 1) + rest + lesson + (trades || advises ? getTipsWorth(state, member, place, plan.columns) : 0)
 }
 

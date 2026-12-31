@@ -217,7 +217,7 @@ export function hydrateFund(
 ): FundState | null {
   const account = state.accounts[FUND_ID]
   if (!account) return null
-  const fresh = createFund(state, Math.max(1, getAccountWorth(state, account)))
+  const fresh = createFund(state, Math.max(1, getAccountWorth({ ...state, options: null }, account)))
   const saved = toRecord(raw)
   const units = toNumber(saved.units, 0, 0)
   if (units === 0) return fresh

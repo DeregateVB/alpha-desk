@@ -24,7 +24,7 @@ import type {
 } from '../types/game'
 import { isDown } from './engineering'
 import { getCompanyEffects } from './companyEffects'
-import { getFeatXp, getItemSlots, getXpFeats } from './experience'
+import { getLessonShare, getFeatXp, getItemSlots, getXpFeats } from './experience'
 import { getMainCompany } from './factory'
 import { getKeyPeople, getSeats, setKeyPerson } from './keyPeople'
 import { isWorking } from './staffMember'
@@ -70,8 +70,9 @@ const isToday = (state: GameState, tick: number): boolean => tick > state.tick -
 
 /** Return of each trade that a trader closed today. */
 const getReturnsToday = (state: GameState, member: StaffMember): number[] =>
-  state.desk.trades.flatMap(({ tick, traderId, profit, total }) =>
-    traderId === member.id && profit !== null && total > profit && isToday(state, tick)
+  // A call or put wins or loses most of its price every time, so it is no feat.
+  state.desk.trades.flatMap(({ tick, traderId, profit, total, option }) =>
+    traderId === member.id && !option && profit !== null && total > profit && isToday(state, tick)
       ? profit / (total - profit)
       : [],
   )
@@ -237,7 +238,7 @@ function awardStaff(state: GameState, taken: Set<string>): GameState {
       count?.(state, member, before),
     )
     // At the top level there is nothing left to learn.
-    const lesson = member.level < MAX_STAFF_LEVEL ? getFeatXp(member.role, member.feats, feats) : 0
+    const lesson = member.level < MAX_STAFF_LEVEL ? getFeatXp(member.role, member.feats, feats) * getLessonShare(member.level) : 0
     return giveItems({ ...member, feats, xp: member.xp + lesson }, taken)
   })
   return { ...state, staff }

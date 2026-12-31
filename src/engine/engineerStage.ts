@@ -215,9 +215,10 @@ function countSavings(state: GameState, engineer: StaffMember, mods: GameModifie
   const machines = getMachineModifiers(state)
   if (!machines) return state
   const { feeMult = 1, slippageMult = 1, clumsyMult = 1 } = machines
-  const saved = state.desk.trades.reduce((sum, { tick, traderId, total }) => {
+  const saved = state.desk.trades.reduce((sum, { tick, traderId, total, option }) => {
     const trader = state.staff.find(({ id }) => id === traderId)
-    if (tick <= state.tick - TICKS_PER_DAY || trader?.accountId !== FIRM_ID) return sum
+    // The machines place orders for shares, not for calls and puts.
+    if (option || tick <= state.tick - TICKS_PER_DAY || trader?.accountId !== FIRM_ID) return sum
     const costs = BASE_FEE_RATE * mods.feeMult * (1 / feeMult - 1) + BASE_SLIPPAGE_RATE * mods.slippageMult * (1 / slippageMult - 1)
     return sum + total * costs + getSlip(trader, total, mods) * (1 / clumsyMult - 1)
   }, 0)

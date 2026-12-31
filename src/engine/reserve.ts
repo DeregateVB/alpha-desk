@@ -1,6 +1,7 @@
 import type { AccountId, AccountState, CashReserve, GameState } from '../types/game'
 import { FIRM_ID, getAccount } from './accounts'
 import { getPurse, type Purse } from './deals'
+import { getOptionsWorth } from './options'
 import { getHeldGoals, getSavingsTotal } from './savings'
 
 /**
@@ -42,7 +43,7 @@ const getInvestedByTraders = (state: GameState, accountId: AccountId): number =>
       position.accountId === accountId
         ? sum + position.shares * (state.assets[position.assetId]?.price ?? 0)
         : sum,
-    0,
+    getOptionsWorth(state, accountId),
   )
 
 export function getInvestable(state: GameState, account: AccountState): Investable {

@@ -6,6 +6,7 @@ import type { AutomationState } from './automation'
 import type { BossesState } from './bosses'
 import type { CompanyId, CompanyState, GoodsState, TradeContract } from './company'
 import type { AttentionState, BackingState, DeskState, InfluenceLink, MemoriesState, MistakesState, ProofState, RiskState, StaffReportsState } from './desk'
+import type { OptionsState } from './options'
 import type { EventChoicesState, EventsState, JournalEntry, MomentsState, TipsState } from './events'
 import type { DealsState } from './deals'
 import type { EngineeringState } from './engineering'
@@ -67,6 +68,8 @@ export interface GameState {
   /** The player's hedge fund. Its money is in the account `FUND_ID`. */
   fund: FundState | null
   desk: DeskState
+  /** Calls and puts that the firm has bought. Null for a firm that no seller deals with. */
+  options: OptionsState | null
   /** Who helped whom so far. */
   influence: InfluenceLink[]
   /** What the perks of people did in real decisions. */

@@ -3,6 +3,7 @@ import type { TabId, WorldId } from '../data/tabs'
 import type { GameState } from '../types/game'
 import { getMainCompany } from './factory'
 import { viewContributions, type ContributionView } from './influence'
+import { nameTraded } from './options'
 import { getAssetLabel } from './listings'
 import { isInWorld } from './worlds'
 
@@ -26,13 +27,13 @@ type HappeningSource = (state: GameState, sinceTick: number) => Happening[]
 
 const closedTrades: HappeningSource = (state, sinceTick) =>
   state.desk.trades.flatMap((trade): Happening[] => {
-    const { tick, traderId, traderName, assetId, profit, parts = [] } = trade
+    const { tick, traderId, traderName, assetId, profit, option, parts = [] } = trade
     if (profit === null || tick < sinceTick) return []
     return [
       {
-        key: `trade:${tick}:${traderId}:${assetId}`,
+        key: `trade:${tick}:${traderId}:${assetId}${option ?? ''}`,
         tick,
-        text: `${traderName} sold ${getAssetLabel(state, assetId).ticker}`,
+        text: `${traderName} sold ${nameTraded(getAssetLabel(state, assetId).ticker, option)}`,
         money: profit,
         parts: viewContributions(parts, traderName),
         tab: 'staff',

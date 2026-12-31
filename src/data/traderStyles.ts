@@ -17,5 +17,5 @@ export const TRADER_STYLES: readonly [TraderStyle, ...TraderStyle[]] = [
   { minSkill: 57, name: 'Sharp Eye', description: 'Notices what others read past, and rarely falls for hype.' },
   { minSkill: 69, name: 'Strategist', description: 'Thinks a few steps ahead, judges prices closely and misses little.' },
   { minSkill: 80, name: 'Ace', description: 'Is rarely wrong about what matters, and knows when to go big.' },
-  { minSkill: 90, name: 'Market Wizard', description: 'Sees almost every chance and is immune to hype. Others ask what they are doing.' },
+  { minSkill: 90, name: 'Market Wizard', description: 'Sees almost every chance and is hardly ever fooled. Others ask what they are doing.' },
 ]

@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest'
 import { createTestPerson, withStaff } from '../balance/setups'
 import {
   MAX_SKILL,
-  MAX_STAFF_LEVEL,
+  MASTER_LEVEL,
   PRIMARY_SKILL_GAIN_PER_LEVEL,
   TICKS_PER_DAY,
 } from '../src/data/config'
@@ -33,7 +33,7 @@ function passDays(state: GameState, days: number): GameState {
 
 test('everyone can reach their potential, and gems are rare', () => {
   let growth = 0
-  for (let level = 1; level < MAX_STAFF_LEVEL; level++) growth += getSkillGain(PRIMARY_SKILL_GAIN_PER_LEVEL, level)
+  for (let level = 1; level < MASTER_LEVEL; level++) growth += getSkillGain(PRIMARY_SKILL_GAIN_PER_LEVEL, level)
   expect(RECRUIT_GROWTH.max).toBeLessThanOrEqual(growth)
   for (const person of [...people, ...STAFF_CANDIDATES]) {
     const reachable = getBest(person) + growth

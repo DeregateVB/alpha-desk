@@ -1,4 +1,4 @@
-import { EXTRA_MONEY_SHARES, MAX_STAFF_LEVEL, TICKS_PER_DAY, VISITS_SHOWN } from '../data/config'
+import { EXTRA_MONEY_SHARES, MASTER_LEVEL, TICKS_PER_DAY, VISITS_SHOWN } from '../data/config'
 import { VISIT_KINDS } from '../data/groupVisits'
 import { KEY_POSTS_BY_ID } from '../data/keyPeople'
 import { MANAGEMENT_POSTS } from '../data/management'
@@ -313,7 +313,7 @@ const viewManager = (state: GameState, person: KeyPerson, cash: number, wageMult
   skill: person.skill,
   wageAnnual: getKeySalary(person) * wageMult,
   level: person.level,
-  progress: person.level < MAX_STAFF_LEVEL ? person.xp / getXpToNextLevel(person.level) : 1,
+  progress: person.level < MASTER_LEVEL ? person.xp / getXpToNextLevel(person.level) : 1,
   traits: getTraitsView(state, person),
   potential: getPotentialView(state, person.id, withOneSkill(person)),
   skillTree: getSkillTreeView(person, cash, (branch) => getKeyResetCost(person, branch)),

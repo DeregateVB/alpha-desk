@@ -101,6 +101,8 @@ import {
   SEAT_RESEARCH,
   SEAT_XP,
   SELF_CLEANING_TEAM,
+  MASTER_LEVEL,
+  MAX_STAFF_LEVEL,
   STAFF_XP_PER_SECOND,
   TEST_DAYS,
   TRIAL_DAYS,
@@ -126,8 +128,9 @@ import { LIFE_GOALS } from '../data/lifeGoals'
 import { POTENTIAL_RANKS } from '../data/potentialRanks'
 import { RARITIES } from '../data/rarities'
 import { ROLES } from '../data/roles'
+import { ANALYST_ARCHETYPES } from '../data/analysts'
 import { TRADER_ARCHETYPES } from '../data/traders'
-import { ADVICE_ATTENTION, JUDGMENT_ERROR, LEADER_ATTENTION, NOTICE_CHANCE, POTENTIAL_ERROR, RISK_LIMIT, TALENT_SPEED, TEMPTATION, WATCH_ATTENTION, HR_ATTENTION, OFFICE_ATTENTION, CLIENT_ATTENTION, DEAL_ATTENTION, ENGINEER_ATTENTION } from '../data/skillCurves'
+import { ADVICE_ATTENTION, JUDGMENT_ERROR, LEADER_ATTENTION, NOTICE_CHANCE, POTENTIAL_ERROR, RISK_LIMIT, TALENT_SPEED, TEMPTATION, WATCH_ATTENTION, HR_ATTENTION, OFFICE_ATTENTION, CLIENT_ATTENTION, DEAL_ATTENTION, ENGINEER_ATTENTION, LESSON_BY_LEVEL } from '../data/skillCurves'
 import { LINE_LEVELS } from '../data/skillLines'
 import { SKILL_LABELS, SKILL_NOTES } from '../data/staff'
 import { SKILL_RANKS } from '../data/skillRanks'
@@ -288,6 +291,9 @@ export const PEOPLE = {
       'A day trader reads the news every second and is soon out again. They lose more by clumsy orders, tire sooner and handle less money, so only a good one is worth it.',
       'A macro trader makes a few large trades and holds them long, often in funds and big companies. When the market falls, they buy little and small and sell sooner. They know little about single companies.',
       'A quant trader spreads the money over many small trades. They buy what the numbers call cheap, take gains early and do not care about stories, so good news passes them by.',
+      'A dividend trader buys what pays well and keeps it. The dividends come on top of the result of a trade, and the card counts them. They are late when news breaks.',
+      'An options trader bets on rises and falls with calls and puts. The only one who can earn when a price falls, and the one who loses most without skill.',
+      'An industry specialist beats others of the same skill in one industry, and is worse than them on the whole market.',
       'A junior trader has no fixed habits. Perks, items and skills decide what becomes of them.',
       'Mixed types help each other: one is strong where another is blind. Your first person is either calm or a day trader.',
     ],
@@ -296,7 +302,18 @@ export const PEOPLE = {
       entries: () => TRADER_ARCHETYPES.map(({ name, description }) => ({ name, text: description })),
     },
     tab: 'staff',
-    related: ['trader', 'desk', 'look'],
+    related: ['trader', 'desk', 'look', 'options', 'analystTypes'],
+  },
+  analystTypes: {
+    title: 'Types of analysts',
+    needs: 'feature:staffNatures',
+    short: 'Each type is good at another part of the work. No one is good at all of it, so two different ones bring more than two of a kind.',
+    list: {
+      title: 'All types',
+      entries: () => ANALYST_ARCHETYPES.map(({ name, description }) => ({ name, text: description })),
+    },
+    tab: 'staff',
+    related: ['traderTypes', 'assignment'],
   },
   analyst: {
     title: 'Analyst',
@@ -741,6 +758,8 @@ export const PEOPLE = {
       `Work brings ${STAFF_XP_PER_SECOND} XP each second, changed by bonuses. People who rest learn nothing.`,
       'What happens to them brings more. Hard times and bad losses teach the most.',
       'Each level takes more XP than the one before, and brings a little less skill. No skill can pass the potential.',
+      `Better gear, offices and lessons from trades help beginners in full, and veterans less and less: ${LESSON_BY_LEVEL.map(([level, value]) => `${percent(value)} at level ${level}`).join(', ')}.`,
+      `After level ${MASTER_LEVEL} skills and skill points stay as they are. Levels go on to ${MAX_STAFF_LEVEL} for people of the trading firm, very slowly. They still bring a wider view, more money to handle and new titles.`,
     ],
     tab: 'staff',
     related: ['skillTree', 'levelRewards', 'potential'],

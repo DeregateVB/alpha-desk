@@ -104,6 +104,7 @@ export function getSkipCode(worth: number, doubted: number, estimate: number): S
 export function explainLeft(skips: SkipNote[], options: readonly Option<OrderPlan>[], leanings: Leanings): void {
   for (const { choice, belief, leans = {}, scale } of options) {
     const { order } = choice
+    if (order.kind === 'open' || order.kind === 'close') continue
     const assetId = order.kind === 'buy' ? order.def.id : order.position.assetId
     const i = skips.findIndex((skip) => skip.code === 'wanted' && skip.side === order.kind && skip.assetId === assetId)
     const skip = skips[i]
