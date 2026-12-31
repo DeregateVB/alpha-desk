@@ -271,7 +271,8 @@ test('a trader stops at the money they handle, or gets worse with more', { tags:
     const open = state?.desk.positions.reduce((sum, { costs }) => sum + costs, 0) ?? 0
     return ((state?.staff[0]?.record.tradingCosts ?? 0) + open) / traded
   }
-  expect(more?.desk.positions.length).toBeGreaterThan(0)
+  // On the last day they may own nothing for a moment.
+  expect(more?.desk.trades.length).toBeGreaterThan(0)
   expect(getCosts(more)).toBeGreaterThan(getCosts(usual))
 })
 
