@@ -1,3 +1,5 @@
+import { BORROW_BPS } from '../data/mastery'
+import { getBorrowBps, getCrowdingIndex } from './credit'
 import type {
   AssetId,
   CatalystKind,
@@ -256,6 +258,20 @@ const FACTS: readonly FactSource[] = [
     hint: 'Part of its own shares that it bought and retired. The others are worth more for it',
     format: 'percent',
     read: (_figures, def) => def.boughtBack ?? 0,
+  },
+  {
+    id: 'crowding',
+    label: 'Crowding',
+    hint: 'How much of it trading firms already hold, next to the most they ever can. Much of it makes traders hesitate',
+    format: 'percent',
+    read: (_figures, def, state) => (isFeatureOn('crowding') ? getCrowdingIndex(state, def) : null),
+  },
+  {
+    id: 'borrowCost',
+    label: 'Cost to borrow',
+    hint: 'How much dearer than usual it would be to borrow a share. 1 = usual. Crowded stocks and tight money make it dearer. Nobody sells short yet',
+    format: 'ratio',
+    read: (_figures, def, state) => (isFeatureOn('creditRegime') ? getBorrowBps(state, def) / BORROW_BPS.base : null),
   },
   {
     id: 'volatility',

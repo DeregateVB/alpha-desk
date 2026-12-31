@@ -1,3 +1,4 @@
+import { getCreditDoubt } from '../credit'
 import {
   ADD_MIN_GAIN,
   ADD_MOST,
@@ -64,12 +65,12 @@ const getMove = (view: TraderView, def: AssetDefinition): number =>
 
 /** What makes them hesitate to buy. What they have left before only counts until they look closer. */
 const getDoubt = ({ state, trader, isStudied }: TraderView, def: AssetDefinition): number =>
-  getDoubtToBuy(state, trader, def) + (isStudied ? 0 : getDoubtToStudy(state, trader, def)) + getPeerDoubt(state, trader, def) + getCrowdDoubt(state, def)
+  getDoubtToBuy(state, trader, def) + (isStudied ? 0 : getDoubtToStudy(state, trader, def)) + getPeerDoubt(state, trader, def) + getCrowdDoubt(state, def, trader) + getCreditDoubt(state, trader, def)
 
 /** Which doubt it was, for tools. */
 function nameDoubt({ state, trader }: TraderView, def: AssetDefinition, code: SkipCode, left: number): SkipCode {
   if (code !== 'doubt') return code
-  if (left + getCrowdDoubt(state, def) > 0) return 'crowded'
+  if (left + getCrowdDoubt(state, def, trader) > 0) return 'crowded'
   return left + getPeerDoubt(state, trader, def) > 0 ? 'peers' : code
 }
 

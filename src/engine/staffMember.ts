@@ -1,3 +1,4 @@
+import { overflowStatCurve } from './mastery'
 import { ASSET_SECTORS } from '../data/assets'
 import {
   BURNOUT_OUTPUT_LOSS,
@@ -88,7 +89,7 @@ export function getOutput(member: StaffMember): number {
 export function getSkillEntries(member: StaffMember): [StaffSkill, number][] {
   return (Object.entries(member.skills) as [StaffSkill, number][]).map(([skill, value]) => [
     skill,
-    value / MAX_SKILL,
+    overflowStatCurve(value) / MAX_SKILL,
   ])
 }
 

@@ -1,3 +1,5 @@
+import { MASTERY_TEACHING } from '../data/mastery'
+import { getMasteryRank } from './mastery'
 import { isFeatureOn } from './switches'
 import { MENTOR } from '../data/experience'
 import { hasReachedLimit } from './potential'
@@ -102,7 +104,9 @@ export function getFeatXp(
 export function getTeaching(member: StaffMember): number {
   // Whoever has learned all they can turns to passing it on, early and well.
   const mentor = isFeatureOn('mentors') && member.level >= MENTOR.level && hasReachedLimit(member) ? MENTOR.teaching : 0
-  const factor = Math.max(mentor, ...getOpen(member.role, member.level).map(({ teaching = 0 }) => teaching))
+  const own = Math.max(mentor, ...getOpen(member.role, member.level).map(({ teaching = 0 }) => teaching))
+  // A master of their subject passes on more than the level alone says.
+  const factor = own === 0 ? 0 : own + MASTERY_TEACHING * getMasteryRank(member.skills)
   // Only what is above normal grows, so that a poor teacher never slows anyone down.
   return factor === 0 ? 0 : 1 + (factor - 1) * getPersonModifiers(member).teachingMult
 }

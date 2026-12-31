@@ -1,6 +1,8 @@
+import { EARLY_CROWD } from '../data/mastery'
+import { getMasteryRank } from './mastery'
 import { CROWD_DOUBT, CROWDED_FROM, MOST_OF_FLOAT, PEER_DOUBT, PEER_PARTS } from '../data/config'
 import type { AssetDefinition, AssetId, GameState, StaffMember, StockDefinition } from '../types/game'
-import { getHeldShares, getFloat } from './supply'
+import { getCrowdedShare } from './supply'
 import { getReport } from './investors'
 import { getMarket } from './listings'
 import { findMemory } from './memories'
@@ -108,20 +110,11 @@ export function getPeerView(state: GameState, trader: StaffMember, def: AssetDef
 /** Above 0 speaks against it. */
 export const getPeerDoubt = (state: GameState, trader: StaffMember, def: AssetDefinition): number => -PEER_DOUBT * getPeerView(state, trader, def)
 
-/** Part of the tradable shares that the firm and its rivals hold together. The desk of a rival is in the list itself. */
-export function getCrowdedShare(state: GameState, def: AssetDefinition): number {
-  if (def.kind !== 'stock') return 0
-  const own = state.staff[0]?.id
-  let held = getHeldShares(state, def.id)
-  for (const { firm } of state.rivals.list) {
-    if (own === undefined || firm.staff[0]?.id !== own) held += getHeldShares(firm, def.id)
-  }
-  return held / getFloat(def)
-}
-
 /** Getting out of a stock is hard if everybody wants to leave at once. A doubt that grows, and never a ban. */
-export function getCrowdDoubt(state: GameState, def: AssetDefinition): number {
+export function getCrowdDoubt(state: GameState, def: AssetDefinition, trader?: StaffMember): number {
   if (!isFeatureOn('crowding')) return 0
-  const over = getCrowdedShare(state, def) - CROWDED_FROM
-  return over <= 0 ? 0 : CROWD_DOUBT * Math.min(1, over / (MOST_OF_FLOAT - CROWDED_FROM))
+  // A master smells the squeeze while the stock is still less crowded.
+  const from = Math.max(EARLY_CROWD.atLeast, CROWDED_FROM - EARLY_CROWD.perRank * getMasteryRank(trader?.skills))
+  const over = getCrowdedShare(state, def) - from
+  return over <= 0 ? 0 : CROWD_DOUBT * Math.min(1, over / (MOST_OF_FLOAT - from))
 }

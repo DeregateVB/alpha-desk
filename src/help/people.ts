@@ -1,3 +1,5 @@
+import { MAX_STAT } from '../data/config'
+import { LEVEL_BAND_UNLOCKS, LEVEL_GATES, MASTERY_STEP } from '../data/mastery'
 import { COURSES } from '../data/courses'
 import { MENTOR } from '../data/experience'
 import { OPEN_DAY_DAYS, OPEN_DAY_GUESTS, RECRUIT_AD, RECRUIT_HOLD_DAYS, RECRUIT_HOLDS, RECRUIT_PINS, RECRUIT_SUPPLY, SCOUT_CHANCE } from '../data/recruits'
@@ -762,7 +764,7 @@ export const PEOPLE = {
       'What happens to them brings more. Hard times and bad losses teach the most.',
       'Each level takes more XP than the one before, and brings a little less skill. No skill can pass the potential.',
       `Better gear, offices and lessons from trades help beginners in full, and veterans less and less: ${LESSON_BY_LEVEL.map(([level, value]) => `${percent(value)} at level ${level}`).join(', ')}.`,
-      `After level ${MASTER_LEVEL} skills and skill points stay as they are. Levels go on to ${MAX_STAFF_LEVEL} for people of the trading firm, very slowly. They still bring a wider view, more money to handle and new titles.`,
+      `After level ${MASTER_LEVEL} skill points stay as they are, and skills grow on as mastery. Levels go on to ${MAX_STAFF_LEVEL} for people of the trading firm, very slowly. They still bring a wider view, more money to handle and new titles.`,
     ],
     tab: 'staff',
     related: ['skillTree', 'levelRewards', 'potential'],
@@ -781,6 +783,25 @@ export const PEOPLE = {
     },
     tab: 'staff',
     related: ['level', 'items'],
+  },
+  mastery: {
+    title: 'Mastery past 99',
+    needs: 'feature:mastery',
+    short: 'People of the trading firm keep growing after level 99, and their skills do too.',
+    more: [
+      'Past level 99 every level brings skill, and how far a skill can go rises with it. Above 99 a skill counts in the work a little more softly, and every rank of mastery brings closer study, a longer watch list and fewer clumsy orders.',
+      'From a skill of 200 some jobs add something of their own. Teachers with mastery teach better.',
+    ],
+    sums: [
+      `A rank every ${MASTERY_STEP} points past ${MAX_SKILL}. Skills go to ${MAX_STAT}.`,
+      `How far levels go, by the reputation of the firm: ${LEVEL_GATES.map(({ reputation, levelCap }) => `${levelCap} from ${reputation}`).join(', ')}.`,
+    ],
+    list: {
+      title: 'What levels open for traders',
+      entries: () => LEVEL_BAND_UNLOCKS.map(({ level, text }) => ({ name: `Level ${level}`, text: `${text.charAt(0).toUpperCase()}${text.slice(1)}.` })),
+    },
+    tab: 'staff',
+    related: ['level', 'levelRewards', 'potential'],
   },
   perks: {
     title: 'Perks',

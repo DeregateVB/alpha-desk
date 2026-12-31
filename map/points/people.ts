@@ -77,6 +77,7 @@ export const PEOPLE_POINTS: readonly MapPoint[] = [
   { no: '3.3', topic: 'skill', is: 'game', wish: true },
   { no: '3.3.1', topic: 'level', is: 'game', wish: true },
   { no: '3.3.2', topic: 'levelRewards', is: 'game', wish: true },
+  { no: '3.3.15', topic: 'mastery', is: 'game', wish: true, feature: 'mastery' },
   { no: '3.3.3', name: 'Special moments', is: 'game', wish: true, text: 'Critical trades and others. A level opens them, and skill makes them likelier.' },
   { no: '3.3.4', name: 'Hard days teach the most', is: 'game', wish: true, text: 'Big losses and downturns bring more experience than quiet days.' },
   {

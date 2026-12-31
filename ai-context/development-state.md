@@ -4,22 +4,19 @@ Last update: 2026-12-31, Batch G on top of pull request 193.
 
 ## Current active batch
 
-Batch G of `docs/BATCH_PLAN.md`, done with the pull request that brings this file. Batch F is completed (pull request 193, SAVE_VERSION 9, 1,982 tests).
+Batch H, done with the pull request that brings this file. SAVE_VERSION 10. Details: "Mastery past 99" in `docs/people.md`, "Credit and crowding" in `docs/market.md`.
 
-- 299 stocks in 16 industries instead of 179 in 10: `src/data/stockLists/newIndustries.ts`. This is the first stage. The plan names 35 to 65 per industry, and `listStock` rows are all that is needed for more; measure speed and supply (`trade.ts`) with each stage.
-- Tags, home cities and sizes (`tags.ts`, `homes.ts`, `getCapTier`) are read by people, and `AssignmentScope` has no new entry.
-- Traders compare with rivals (`peers.ts`), look at neighbours before the whole market, and doubt a stock that much of their desk's money is in already.
-- `spinOffs.ts`, deal rumours in `mergers.ts` (`getDealState`), buybacks that take shares away, outlooks in reports (`guidance.ts`), and a `chronicle` of four turning points per company.
-- Hot, warm and cold prices: `findHot`, `getCloseLooks`, `COLD_TICKS`. A hidden tab plays on and draws nothing.
-- Every part has a switch: neighbours, watchTurns, peers, crowding, dealRumours, spinOffs, catalysts, homeCities, coldPrices.
-- Bug found and fixed: calls and puts of the player's firm on a stock that left the market were never settled.
+## Open after Batch H
+
+- The balance of mastery over many hours is not measured. The numbers in `src/data/mastery.ts` are first picks.
+- The XP curve is unchanged: it was already one smooth curve.
+- Not built: mandates and allocation priority by level, analysts reading `surpriseBps` or deals earlier, a short seller.
 
 ## Open after Batch G
 
 - More stocks per industry, see above. Tickers of 2 to 4 letters and names are checked by the tests.
 - What each new switch is worth to a trader is not measured one by one.
 - Crowding counts only the money of one's own account, and has no tie to `slippageMult` and `bookLimitMult`.
-- Short interest and credit cycles belong to Batch H.
 
 ## Open after Batch F
 
@@ -64,7 +61,7 @@ Batch G of `docs/BATCH_PLAN.md`, done with the pull request that brings this fil
 
 ## Save migration status
 
-- `SAVE_VERSION` stays 9 (`src/engine/state.ts`). No migration was needed.
+- `SAVE_VERSION` is 10 (`src/engine/state.ts`). Version 9 saves load as they are.
 - From Batch G, optional as well: see "From Batch G" in `docs/SCHEMA_SNAPSHOT.md`.
 - New and optional in a save: the slice `options`, `income` and `isAway` on a position, `option` and `income` on a trade in the log, `option` on what somebody studies, `record.dividends`. A save without them behaves as before.
 - New ids of archetypes and candidates. Levels above 99 load as they are, up to `MAX_STAFF_LEVEL`. A person of level 99 keeps their points of experience.

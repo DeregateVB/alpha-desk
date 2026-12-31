@@ -1,3 +1,4 @@
+import { getUnlocked } from '../mastery'
 import { EXTRA_THOUGHTS_PER_DAY, MAX_SKILL, MOST_THOUGHTS, THOUGHTS_AT_ONCE } from '../../data/config'
 import { CHANNELS_BY_LEVEL, CHANNELS_BY_SKILL } from '../../data/skillCurves'
 import type { DeskLook, GameState, StaffMember } from '../../types/game'
@@ -13,11 +14,15 @@ import { isFeatureOn } from '../switches'
  * all of them. Big news and investors who leave stay with the first one.
  */
 
+/** The most that this person can manage. 1 in `THOUGHTS_AT_ONCE` switches it off for all. */
+const getThoughtCap = (trader: StaffMember): number =>
+  THOUGHTS_AT_ONCE <= 1 ? THOUGHTS_AT_ONCE : THOUGHTS_AT_ONCE + getUnlocked(trader.role, trader.level, 'thoughts')
+
 /** How many things somebody can think about at the same time. Whatever is too much for them does not count, so it is rounded down. */
 export const getThoughtsAtOnce = (trader: StaffMember): number =>
   isFeatureOn('sideThoughts')
     ? Math.min(
-        THOUGHTS_AT_ONCE,
+        getThoughtCap(trader),
         readCurve(CHANNELS_BY_LEVEL, trader.level) * readCurve(CHANNELS_BY_SKILL, getEffectiveness(trader) * MAX_SKILL) * getPersonModifiers(trader).channelMult,
       )
     : 1

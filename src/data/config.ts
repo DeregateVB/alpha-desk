@@ -109,14 +109,19 @@ export const NEWS_LENGTH = 30
 // Staff.
 export const MIN_SKILL = 1
 export const MAX_SKILL = 99
+/** Skills of the staff of the trading firm go on to here. Above `MAX_SKILL` they count softly, see `engine/mastery.ts`. */
+export const MAX_STAT = 300
+/** The eras of levels of the staff. A later era, or a higher cap, is one more row here. */
+export const ERA_LEVEL_CAPS = [
+  { name: 'Core', to: MAX_SKILL },
+  { name: 'Veteran', to: 199 },
+  { name: 'Master', to: 299 },
+  { name: 'Legend', to: 300 },
+] as const
 /** The level of everyone in the game who learns, not only of the staff. */
 export const MASTER_LEVEL = 99
-/**
- * People of the trading firm go on after that. Skill points and skills end at `MASTER_LEVEL`, so what
- * follows is only what curves by level and `LEVEL_REWARDS` say, in small steps. The next 26 levels take
- * about as long as the first 99.
- */
-export const MAX_STAFF_LEVEL = 300
+/** People of the trading firm go on after that: levels to the last era, and skills too, see `MAX_STAT`. */
+export const MAX_STAFF_LEVEL = ERA_LEVEL_CAPS[ERA_LEVEL_CAPS.length - 1]!.to
 /** Return of a trade that counts as a big win or a big loss. */
 export const BIG_WIN = 0.13
 export const BIG_LOSS = 0.07
@@ -243,7 +248,7 @@ export const WATCHLIST_DAYS = lasts('medium', 0.5)
  */
 export const THOUGHTS_AT_ONCE: number = 3
 /** Nobody ever studies more than this, whatever is asked for. */
-export const MOST_THOUGHTS = 3
+export const MOST_THOUGHTS = 4
 /** All extra decisions of the whole firm on one market day, so that a large firm stays fast. */
 export const EXTRA_THOUGHTS_PER_DAY = 12
 /** How long a trader studies something before the order, by `LOOK_PATIENCE`. */

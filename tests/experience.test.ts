@@ -74,11 +74,12 @@ test('a person at the top level still works, and no longer gains XP', () => {
   expect(find(state, 'top')).toMatchObject({ level: MAX_STAFF_LEVEL, xp: 0 })
 })
 
-test('after 99 skills and points stay, and gear helps beginners much more than veterans', () => {
+test('after 99 points stay, skills grow softly, and gear helps beginners much more than veterans', () => {
   expect(getPointsAt(MAX_STAFF_LEVEL)).toBe(getPointsAt(MASTER_LEVEL))
   const { skills } = find(runDays(withTeam(create('m', 'trader', { level: MASTER_LEVEL, xp: getXpToNextLevel(MASTER_LEVEL) })), 2), 'm')
   const before = create('m', 'trader', {}).skills
-  for (const [id, value] of Object.entries(skills)) expect(value).toBeCloseTo(before[id as keyof typeof before] ?? 0, 0)
+  // One level past 99 brings the mastery gain, see `mastery.test.ts`.
+  for (const [id, value] of Object.entries(skills)) expect(value).toBeGreaterThan(before[id as keyof typeof before] ?? 0)
   expect(getXpHelp(5, 6)).toBe(6)
   expect(getXpHelp(MASTER_LEVEL, 6)).toBeLessThan(1.3)
   for (let level = 1; level < MAX_STAFF_LEVEL; level++) expect(getLessonShare(level + 1)).toBeLessThanOrEqual(getLessonShare(level))

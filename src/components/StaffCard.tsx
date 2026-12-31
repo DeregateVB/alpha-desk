@@ -251,8 +251,9 @@ function Work({ member, options }: StaffCardProps) {
               <Meter
                 label="XP"
                 help="level"
+                note={member.band.note}
                 share={member.xpShare ?? 1}
-                text={member.xpShare === null ? 'Max' : undefined}
+                text={member.xpShare === null ? 'Max' : member.band.isWaiting ? 'Waits' : undefined}
               />
               <Meter label="Morale" help="morale" share={member.morale} tone="up" />
               <Meter label="Burnout" help="burnout" share={member.burnout} tone={member.burnoutWarning ? 'down' : 'muted'} />

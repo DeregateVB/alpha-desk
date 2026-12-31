@@ -1,3 +1,4 @@
+import { BORROW_BPS, CREDIT_REGIMES } from '../data/mastery'
 import { EYE_SOURCES } from '../data/eyes'
 import { SKILL_LABELS } from '../data/staff'
 import { HISTORY_SPAN, PER_LONG, formatDays, formatPercent } from '../components/format'
@@ -662,6 +663,14 @@ export const TRADING = {
     sums: [`It starts at ${formatPercent(CROWDED_FROM, 0)} of all shares that can be traded, and grows until ${formatPercent(MOST_OF_FLOAT, 0)}.`],
     needs: 'feature:crowding',
     related: ['peers', 'scarcity'],
+  },
+  creditRegime: {
+    title: 'Cheap and tight money',
+    short: 'Money gets cheaper and dearer as the market goes round its cycle.',
+    more: ['Dividend traders hesitate to buy payers when money is tight, and options traders to bet on a rise. It is a doubt and never a ban, and no price moves because of it.'],
+    sums: Object.values(CREDIT_REGIMES).map(({ name, borrowBps }) => `${name}: borrowing a share costs ${((BORROW_BPS.base + borrowBps) / BORROW_BPS.base).toFixed(1)} times the usual, more for crowded stocks.`),
+    needs: 'feature:creditRegime',
+    related: ['crowding'],
   },
   homeCities: {
     title: 'Home cities',

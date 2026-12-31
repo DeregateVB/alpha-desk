@@ -3,18 +3,15 @@
 Rule: English only across UI, code, docs, logs, and prompts. Respect `CLAUDE.md` (including trading-firm vs. company money isolation). One PR per batch. Verify once at the end of the active batch. Standing shorthand: treat user references to skills, XP, personality traits, perks, and items as an interconnected bundle for long-term (hundreds-of-hours) idle progression.
 
 ## Active Batch
-### Batch H: Unified RPG Progression, Post-99 Level & Stat Scaling & Unlocks
-- **Clean break (`SAVE_VERSION` 10):** Backward compatibility with `SAVE_VERSION` 9 is NOT required for Batch H only. Bump `SAVE_VERSION` cleanly to 10 and update `docs/SCHEMA_SNAPSHOT.md` instead of writing legacy hydration shims.
-- **De-mystify 99 (Levels & Stats):** Continuous RPG progression for both `MAX_STAFF_LEVEL` (1–300+, future-ready `ERA_LEVEL_CAPS`) and stats (`masteryRank`, `overflowStatCurve`, `roleMasteryAxis`).
-- **Concrete unlocks & modifiers:** Extend `LESSON_BY_LEVEL`, `WATCH_BY_LEVEL`, `CHANNELS_BY_LEVEL`, `THOUGHTS_AT_ONCE`, `sideLooks`, `getLessonShare`, `sees` fidelity, and `StaffCard` band-delta tooltips.
-- **Regime & save hygiene:** Wire `creditRegime`, `borrowBps`/`crowdingIndex`, and `bandPromotionGate`; keep `accounts.firm` isolated; guard `chronicle` / save-size growth from Batch G (~250 kB baseline) and keep the 11 over-cap skill-line test intact.
-- **Verification:** Run typecheck, build, fresh `SAVE_VERSION` 10 checks, and targeted progression tests once at the end.
+None. Batch H is done.
 
 ## Backlog / Queue
 ### Batch I (TBD)
 - Expand IPO/primary-market allocation queues, optional desk mandates/seasonal tournaments, industry depth follow-up (13–27 toward 35–65/sector), and per-switch ROI checks.
 
 ## Completed / History
+### Batch H (merged)
+- Levels and skills past 99 (`mastery`), level unlocks and reputation gate, credit regime, crowding and borrow cost, `SAVE_VERSION` 10 (version 9 games go on).
 ### Batch G (PR #194, merged)
 - 299 stocks across 16 industries, `tags`, `hqRegion`, `chronicle`, peers/spillover/crowding hooks, `spinOffs`, catalysts, options delist payout fix, 9 switches (`SAVE_VERSION` 9, 2,270 tests passed; ~250 kB larger saves noted).
 ### Batch F (PR #193, merged)

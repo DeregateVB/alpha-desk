@@ -1,3 +1,4 @@
+import { getMasteryBonuses, getMasteryRank, isApex } from './mastery'
 import { TEACHING_EFFORT } from '../data/config'
 import { PERKS_BY_ID } from '../data/perks'
 import { getSettingLeanings } from '../data/jobSettings'
@@ -69,7 +70,7 @@ const PERK_FEATURES: Readonly<Record<Perk['kind'], FeatureId>> = {
   book: 'skillBooks',
 }
 
-type PerkOwner = Pick<Learner, 'traits' | 'perks'> & Partial<Pick<Learner, 'role'>> & Partial<Pick<StaffMember, 'archetypeId' | 'now'>>
+type PerkOwner = Pick<Learner, 'traits' | 'perks'> & Partial<Pick<Learner, 'role'>> & Partial<Pick<StaffMember, 'archetypeId' | 'now' | 'skills'>>
 
 type ModifiedPerson = PerkOwner & Partial<Pick<StaffMember, 'studentId'>>
 
@@ -77,6 +78,8 @@ type ModifiedPerson = PerkOwner & Partial<Pick<StaffMember, 'studentId'>>
 interface Known extends Pick<ModifiedPerson, 'traits' | 'archetypeId' | 'now'> {
   switches: ReturnType<typeof getSwitches>
   list: Perk[]
+  rank: number
+  apex: boolean
   /** All that counts now: the perks, and those of their parts whose moment has come. */
   active: Omit<PerkPart, 'when'>[]
   sees: Sees
@@ -104,16 +107,21 @@ function addSees(parts: readonly Pick<PerkPart, 'sees'>[]): Sees {
   return sum ?? SEES_NOTHING
 }
 
-function recall({ traits, perks, archetypeId, now: moments }: PerkOwner): Known {
+function recall({ traits, perks, archetypeId, now: moments, skills, role }: PerkOwner): Known {
+  const rank = getMasteryRank(skills)
+  const apex = rank > 0 && isApex(skills)
   const last = known.get(perks)
   const switches = getSwitches()
-  if (last && last.switches === switches && last.traits === traits && last.archetypeId === archetypeId && last.now === moments) return last
+  if (last && last.switches === switches && last.traits === traits && last.archetypeId === archetypeId && last.now === moments && last.rank === rank && last.apex === apex) return last
   const list = [...(archetypeId === undefined ? [] : [getNatureId(archetypeId)]), ...(traits ?? []), ...perks].flatMap((id) => {
     const perk = PERKS_BY_ID.get(id)
     return perk && isOn('perk', id) && isFeatureOn(PERK_FEATURES[perk.kind]) ? perk : []
   })
-  const active = list.flatMap((perk) => [perk, ...(perk.parts?.filter(({ when }) => moments?.includes(when)) ?? [])])
-  const now = { traits, archetypeId, now: moments, switches, list, active, sees: addSees(active), modifiers: new Map() }
+  const active: Omit<PerkPart, 'when'>[] = [
+    ...list.flatMap((perk) => [perk, ...(perk.parts?.filter(({ when }) => moments?.includes(when)) ?? [])]),
+    ...getMasteryBonuses(rank, apex, archetypeId, role).map((modifiers) => ({ modifiers })),
+  ]
+  const now = { traits, archetypeId, now: moments, switches, list, rank, apex, active, sees: addSees(active), modifiers: new Map() }
   known.set(perks, now)
   return now
 }

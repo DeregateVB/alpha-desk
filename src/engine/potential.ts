@@ -1,7 +1,9 @@
+import { getMasteryRoom } from './mastery'
 import {
   FIRST_PEOPLE_LIMIT,
   KEY_GROWTH,
   MAX_SKILL,
+  MAX_STAT,
   MIN_SKILL,
   POTENTIAL_FULL_DAYS,
   POTENTIAL_GUESS_WIDTH,
@@ -23,6 +25,7 @@ import { isFeatureOn } from './switches'
 interface Person {
   skills: Readonly<Partial<Record<string, number>>>
   potential?: StaffPotential | null
+  level?: number
 }
 
 /** People in a factory have one skill, and the staff has several. */
@@ -36,10 +39,11 @@ export const hasReachedLimit = ({ skills, potential }: Person): boolean =>
   !!potential && Math.max(0, ...Object.values(skills).map((value) => value ?? 0)) >= potential.limit
 
 /** No skill grows past this. People without a potential have no limit of their own. */
-export const getSkillLimit = ({ potential }: Pick<Person, 'potential'>): number => potential?.limit ?? MAX_SKILL
+export const getSkillLimit = ({ potential, level }: Pick<Person, 'potential' | 'level'>): number =>
+  Math.min(MAX_STAT, (potential?.limit ?? MAX_SKILL) + getMasteryRoom(level ?? 1))
 
 /** A skill after it grew by `gain`. What someone already has is never taken away. */
-export const growSkill = (person: Pick<Person, 'potential'>, value: number, gain: number): number =>
+export const growSkill = (person: Pick<Person, 'potential' | 'level'>, value: number, gain: number): number =>
   Math.max(value, Math.min(getSkillLimit(person), value + gain))
 
 /** How much more than others somebody gets out of a level. */
@@ -51,7 +55,7 @@ export const getTalentSpeed = (person: Pick<Person, 'potential'>): number =>
  * parts, so somebody becomes complete with time and no level is ever wasted.
  */
 export function growSkills<T extends string>(
-  person: Pick<Person, 'potential'>,
+  person: Pick<Person, 'potential' | 'level'>,
   skills: Readonly<Partial<Record<T, number>>>,
   gains: Readonly<Partial<Record<T, number>>>,
 ): Partial<Record<T, number>> {

@@ -57,6 +57,18 @@ Levels run to 99 (`MASTER_LEVEL`) for everyone who learns: the staff, key people
 - To remove moments, delete `moments.ts`, its slice, the rewards and the calls. To remove teaching, delete `studentId` and what the compiler then finds.
 - Not built yet: rewards for key people and CEOs (`getRewards` takes a staff role), new kinds of trades or a second field of work by level, hard moments in which experience counts more than skill, a teacher who passes on a skill step, and news about a level (`LEVEL_REWARDS` and the journal's `levelUp`).
 
+## Mastery past 99
+
+For the staff of the trading firm. People of factories and subsidiaries (`KeyPerson`) stop at 99 as before. Numbers: `src/data/mastery.ts`. Code: `engine/mastery.ts`. Switch: `mastery`.
+
+- Levels go to 300 (`ERA_LEVEL_CAPS` in `config.ts`). From level 100 each level gives a fixed gain of skill (`MASTERY_GAIN`), and the born limit rises by one a level, so anybody gets past 99. Skills stop at `MAX_STAT` 300. A starting intern passes 100 somewhere after level 100.
+- In the work a skill above 99 counts softly (`overflowStatCurve`): 134 as 108, 200 as 117, 300 as 124. Code that limits to `MAX_SKILL` after that still does.
+- Every 20 points of the best skill are one rank. Ranks are bonuses in `getPersonModifiers`, never saved. From 200 the job adds `ROLE_MASTERY_AXIS`. Teachers gain per rank too.
+- `LEVEL_BAND_UNLOCKS`: longer lists, and one more thought at once from level 200 (at most `MOST_THOUGHTS` 4).
+- `LEVEL_GATES`: a firm without a name stops at level 199, then 299. Experience is kept.
+- To remove: the switch, then the two files and their callers.
+- Not built: mandates or allocation priority by level, analysts reading corporate actions earlier by name, mastery of factory people.
+
 ## Courses
 
 Something to decide from the first minutes on: money and tiredness now, for a skill that the player picks. Everything is in `courses.ts`, `src/data/courses.ts`, and `study` and `courses` on `StaffMember`.
