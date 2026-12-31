@@ -124,7 +124,9 @@ What each file is for. Search it instead of reading it: `grep -i "scout" docs/fi
 | `src/engine/departments.ts`, `departmentStage.ts`, `workforce.ts` | Officers who use a budget, when they decide, and workers as numbers |
 | `src/engine/listings.ts`, `stockMarket.ts` | What can be traded now, and how companies join and leave |
 | `src/engine/fundMembers.ts` | What the funds hold: who fits their rule by now |
-| `src/engine/supply.ts` | How many shares are left to buy, and what scarcity does to the price |
+| `src/engine/supply.ts` | How many shares are left to buy, how crowded a stock is, and what scarcity does to the price |
+| `src/engine/mastery.ts` | Skills and levels past 99: what they count for, ranks, unlocks and the gate by reputation |
+| `src/engine/credit.ts` | The credit cycle, crowding and what borrowing a stock would cost |
 | `src/engine/quality.ts`, `ownership.ts` | Facts about quality levels, and who owns a company |
 | `src/engine/qualityMarket.ts` | What every line makes, and which levels buyers want |
 | `src/engine/research.ts` | What a level of technology costs, and how much companies spend on it |

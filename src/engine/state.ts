@@ -39,7 +39,7 @@ import { createRanking } from './teamRanking'
 import { createTeams } from './teams'
 import { createTips } from './tips'
 
-export const SAVE_VERSION = 9
+export const SAVE_VERSION = 10
 
 /** A fresh game. Also supplies defaults for anything an older save lacks. */
 export function createInitialState(seed: number = Date.now()): GameState {

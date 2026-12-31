@@ -1,3 +1,4 @@
+import { getUnlocked } from './mastery'
 import { AWAY_DAYS, AWAY_MOST, AWAY_NEAR, CLOSE_LOOKS, MAX_SKILL, PICTURE_WATCH, TICKS_PER_DAY, VERDICT_WATCH, WATCHLIST_DAYS } from '../data/config'
 import { AWAY_WATCH, WATCH_BY_LEVEL, WATCHLIST_SIZE } from '../data/skillCurves'
 import type { AssetDefinition, GameState, StaffMember } from '../types/game'
@@ -15,7 +16,7 @@ import { getInterest, hasInterests } from './tastes'
 
 /** How many they can follow of a large market. */
 export const getWatchlistSize = (trader: StaffMember): number =>
-  readCurve(WATCHLIST_SIZE, getEffectiveness(trader) * MAX_SKILL) * readCurve(WATCH_BY_LEVEL, trader.level) * getPersonModifiers(trader).breadthMult
+  readCurve(WATCHLIST_SIZE, getEffectiveness(trader) * MAX_SKILL) * readCurve(WATCH_BY_LEVEL, trader.level) * getPersonModifiers(trader).breadthMult + getUnlocked(trader.role, trader.level, 'watchSlots')
 
 /** The most trades that somebody has outside their own field at a time. */
 export const getMostAway = (trader: StaffMember): number =>
@@ -49,7 +50,7 @@ function getAwayList(state: GameState, trader: StaffMember): AssetDefinition[] {
   const outside = (isNearFirst ? getMarket(state).assets : getMarket(state).stocks).filter(
     (def) => !covers(trader.assignment, def) && (def.kind === 'stock' || isOn('fund', def.id)),
   )
-  const size = readCurve(AWAY_WATCH, getEffectiveness(trader) * MAX_SKILL)
+  const size = readCurve(AWAY_WATCH, getEffectiveness(trader) * MAX_SKILL) + getUnlocked(trader.role, trader.level, 'abroadStocks')
   if (!isNearFirst) return outside.filter(createLot(state, `away:${trader.id}:`, () => size / Math.max(1, outside.length)))
   // What is near says which ones they see, and never how many.
   const near = new Map(outside.map((def) => [def.id, getNearness(state, trader, def)]))

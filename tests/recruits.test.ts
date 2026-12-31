@@ -1,3 +1,4 @@
+import { SAVE_VERSION } from '../src/engine/state'
 import { describe, expect, test } from 'vitest'
 import { createTestPerson, withStaff } from '../balance/setups'
 import {
@@ -183,7 +184,7 @@ describe('asking a recruit to wait', () => {
   test('is kept in a save of the same version, and an old one has nobody who waits', () => {
     const held = hold(withStaff(createInitialState(4), hr(50)))
     const saved = JSON.parse(JSON.stringify(held))
-    expect(saved.saveVersion).toBe(9)
+    expect(saved.saveVersion).toBe(SAVE_VERSION)
     expect(migrateSave(saved)?.recruits.pool).toEqual(held.recruits.pool)
     delete saved.recruits.pool[0].isHeld
     expect(migrateSave(saved)?.recruits.pool[0]).not.toHaveProperty('isHeld')

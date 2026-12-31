@@ -1,3 +1,4 @@
+import { getCreditDoubt } from '../credit'
 import {
   DESK_HORIZON_DAYS,
   DESK_HURDLE,
@@ -101,7 +102,7 @@ export const findOptionPurchases: OrderSource = (view) => {
       // A bet against what the seller expects looks cheap. The better somebody is, the less they trust that.
       const suspicion = sign * growth < 0 ? (OPTION_SUSPICION * insight.skill) / MAX_SKILL : 0
       const think = (believed: number) => toWorth(sign * (believed - growth) > 0 ? believed + (growth - believed) * suspicion : believed)
-      const doubt = view.isStudied ? 0 : sign * getDoubtToStudy(state, trader, def)
+      const doubt = (view.isStudied ? 0 : sign * getDoubtToStudy(state, trader, def)) + (sign > 0 ? getCreditDoubt(state, trader, def) : 0)
       return {
         choice: {
           order: { kind: 'open', def, option: kind, strike: price, units, premium, swing, growth, research: insight.research },

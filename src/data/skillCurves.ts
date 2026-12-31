@@ -81,6 +81,7 @@ export const WATCHLIST_SIZE: SkillCurve = [
   [50, 90],
   [70, 130],
   [99, 190],
+  [124, 220],
 ]
 
 /** The same by LEVEL, as a factor. Somebody with years of names in their head keeps an eye on more of them. */
@@ -101,6 +102,7 @@ export const CHANNELS_BY_LEVEL: SkillCurve = [
   [50, 2.2],
   [99, 2.8],
   [200, 3],
+  [300, 3.6],
 ]
 /** The same by skill, as a factor. */
 export const CHANNELS_BY_SKILL: SkillCurve = [
@@ -109,6 +111,7 @@ export const CHANNELS_BY_SKILL: SkillCurve = [
   [50, 0.85],
   [80, 1.1],
   [99, 1.2],
+  [124, 1.35],
 ]
 
 /** Stocks outside their own field that a trader follows while it has nothing for them, by skill. */
@@ -118,6 +121,7 @@ export const AWAY_WATCH: SkillCurve = [
   [50, 9],
   [70, 14],
   [99, 20],
+  [124, 25],
 ]
 /** What is left of their skill out there. A veteran knows how little they know, and still sees more. */
 export const AWAY_SKILL: SkillCurve = [
@@ -214,6 +218,8 @@ export const LESSON_BY_LEVEL: SkillCurve = [
   [40, 0.13],
   [60, 0.06],
   [99, 0.03],
+  [200, 0.02],
+  [300, 0.015],
 ]
 
 /**

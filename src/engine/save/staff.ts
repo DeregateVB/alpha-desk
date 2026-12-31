@@ -1,6 +1,6 @@
 import { SITUATIONS } from '../../data/situations'
 import { ASSET_SECTORS } from '../../data/assets'
-import { DEAL_SHARE, INSIGHT_FULL_DAYS, MAX_SKILL, MAX_STAFF_LEVEL, MIN_SKILL, POTENTIAL_FULL_DAYS } from '../../data/config'
+import { DEAL_SHARE, INSIGHT_FULL_DAYS, MAX_STAT, MAX_STAFF_LEVEL, MIN_SKILL, POTENTIAL_FULL_DAYS } from '../../data/config'
 import { COURSES_BY_ID } from '../../data/courses'
 import { ROLES } from '../../data/roles'
 import { ARCHETYPES_BY_ID, CANDIDATES_BY_ID } from '../../data/staff'
@@ -43,7 +43,7 @@ function hydrateSkills(raw: unknown, role: StaffRole, defaults: StaffSkills): St
   const skills: StaffSkills = {}
   for (const skill of ROLES[role].skills) {
     const value = toNumber(saved[skill], defaults[skill] ?? MIN_SKILL)
-    skills[skill] = Math.min(MAX_SKILL, Math.max(MIN_SKILL, value))
+    skills[skill] = Math.min(MAX_STAT, Math.max(MIN_SKILL, value))
   }
   return skills
 }

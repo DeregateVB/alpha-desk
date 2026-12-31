@@ -1,3 +1,4 @@
+import { SAVE_VERSION } from '../src/engine/state'
 import { afterEach, expect, test } from 'vitest'
 import { DESK_HURDLE, DOUBT_AFTER_NO, DOUBT_TO_BUY, IMPRESSION_DAYS, LOOK_AGAIN_DAYS, NEWS_MOVE, QUIET_DAYS, QUIET_EASE, SECOND_THOUGHT_DAYS, TICKS_PER_DAY, TURNED_DOWN_DAYS } from '../src/data/config'
 import { ASSETS_BY_ID } from '../src/data/assets'
@@ -122,7 +123,7 @@ test('fast traders look around again sooner, but not before their impressions ch
 test('a save keeps what was left, an old one starts without it, and the switch turns it off', () => {
   const quiet = noteQuiet(left, trader.id, false)
   const saved = JSON.parse(JSON.stringify(quiet))
-  expect(saved.saveVersion).toBe(9)
+  expect(saved.saveVersion).toBe(SAVE_VERSION)
   expect(migrateSave(saved)?.desk).toMatchObject({ turnedDown: quiet.desk.turnedDown, quiet: quiet.desk.quiet })
   delete saved.desk.turnedDown
   delete saved.desk.quiet

@@ -121,3 +121,7 @@ Some large events ask the player one question per world: a falling or rising mar
 - Scouting has its own random numbers, so it never changes the market.
 - To remove finds, delete `scouting.ts`, `gemStage.ts`, the view, slice and stages. Stakes go on without them, and the dealmaker also buys and sells them (`docs/firm-path.md`).
 - Not built yet: finds for extra teams, results of stakes in a trader's report card, finds for the hedge fund (`canScout` and the actions take the firm), signing a gem as a supplier or buying all of it, a bonus or skill step for scouting (`getScoutSkill`), and a page for a company you own a part of (`getVisibleStocks`).
+
+## Credit and crowding
+
+`engine/credit.ts`, numbers in `data/mastery.ts`, switch `creditRegime`. The credit regime (`easing`, `neutral`, `tight`, `credit_stress`) follows from how far the market cycle is, so nothing is saved. It adds a small doubt for dividend traders (payers) and options traders (bets on a rise, and their share purchases). `getCrowdingIndex` and `getBorrowBps` show on a company page. Masters count a stock as crowded sooner. No price moves by any of it. Not built: a short seller, and borrow costs that anybody pays.

@@ -1,5 +1,6 @@
+import { getCourseGain } from './courses'
 import { COURSES } from '../data/courses'
-import { MAX_SKILL, TEAM_EXPERIENCED_SKILL, TEAM_LEVEL_WORTH, TEAM_MEETS } from '../data/config'
+import { TEAM_EXPERIENCED_SKILL, TEAM_LEVEL_WORTH, TEAM_MEETS } from '../data/config'
 import { ROLES } from '../data/roles'
 import { TEAM_JOBS } from '../data/teams'
 import type { GameState, StaffCandidate, StaffMember, StaffRole, StaffSkill } from '../types/game'
@@ -74,7 +75,7 @@ export function findCourses(people: readonly StaffMember[], limit: number): Opti
       ROLES[member.role].skills.flatMap((skill): Option<CourseChoice>[] => {
         if (getCourseProblem(member, course, skill)) return []
         const value = member.skills[skill] ?? 0
-        const gain = Math.min(getSkillLimit(member) - value, course.gain * (1 - value / MAX_SKILL))
+        const gain = Math.min(getSkillLimit(member) - value, getCourseGain(value, course))
         return [{
           choice: { member, courseId: course.id, skill, name: course.name },
           // A skill counts by its part in the job. A course that brings next to nothing is not worth it.

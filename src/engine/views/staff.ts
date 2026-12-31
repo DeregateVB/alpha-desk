@@ -1,3 +1,5 @@
+import { getReputation } from '../firmPath'
+import { bandPromotionGate, getLevelEra, getNextBandUnlock } from '../mastery'
 import { BURNOUT_WARNING_LEVEL, MAX_SKILL, MAX_STAFF_LEVEL, MIN_BREAK_AT, TICKS_PER_DAY } from '../../data/config'
 import { ROLES } from '../../data/roles'
 import { getSkillRank } from '../../data/skillRanks'
@@ -109,6 +111,8 @@ export interface StaffView {
   rank: string
   /** Progress to the next level, 0 to 1. Null at the top level. */
   xpShare: number | null
+  /** The era of their level, what it opens next, and whether the firm's name holds them back. */
+  band: { era: string; note: string; isWaiting: boolean }
   growth: GrowthView
   skills: SkillView[]
   traits: TraitsView
@@ -414,6 +418,7 @@ function getStaffView(state: GameState, member: StaffMember): StaffView {
     level: member.level,
     rank: getRankName(member),
     xpShare: member.level < MAX_STAFF_LEVEL ? member.xp / getXpToNextLevel(member.level) : null,
+    band: getBandView(state, member),
     growth: getGrowthView(state, shown),
     skills: getSkillViews(member),
     traits: getTraitsView(state, member),
@@ -452,4 +457,16 @@ function getStaffView(state: GameState, member: StaffMember): StaffView {
     contribution: getBrought(state, member) - record.salary,
     report: getReportView(state, member),
   }
+}
+
+function getBandView(state: GameState, { role, level }: StaffMember): StaffView['band'] {
+  const era = getLevelEra(level)
+  const isWaiting = level >= bandPromotionGate(getReputation(state)) && level < MAX_STAFF_LEVEL
+  const next = getNextBandUnlock(role, level)
+  const note = isWaiting
+    ? 'The firm needs a greater name before anybody goes further. Their experience is kept.'
+    : next
+      ? `${era} level. At level ${next.level}: ${next.text}.`
+      : `${era} level.`
+  return { era, note, isWaiting }
 }

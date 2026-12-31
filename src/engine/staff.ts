@@ -1,3 +1,7 @@
+import { isFeatureOn } from './switches'
+import { MASTERY_GAIN } from '../data/mastery'
+import { getReputation } from './firmPath'
+import { bandPromotionGate } from './mastery'
 import {
   BREAK_RETURN_LEVEL,
   BURNOUT_RATE,
@@ -5,6 +9,7 @@ import {
   PLANNED_BREAK_END,
   BURNOUT_RETURN_LEVEL,
   LOW_MORALE_BURNOUT,
+  MASTER_LEVEL,
   MAX_STAFF_LEVEL,
   MORALE_BURNOUT_PENALTY,
   MORALE_DRIFT_RATE,
@@ -43,9 +48,10 @@ export function processStaff(state: GameState, dt: number, mods: GameModifiers):
   if (state.staff.length === 0) return state
   const lessons = getLessons(state)
   const rules = getBreakRules(state)
+  const cap = bandPromotionGate(getReputation(state))
   const staff = state.staff.map((member) => {
     const unpaid = (getAccount(state, getEmployer(member.accountId))?.upkeep.unpaid ?? 0) > 0
-    const learned = followPlan(findOutLine(stepXp(member, dt, mods, lessons.get(member.id) ?? 1)))
+    const learned = followPlan(findOutLine(stepXp(member, dt, mods, lessons.get(member.id) ?? 1, cap)))
     return stepMorale(stepBurnout(state, learned, dt, mods, rules), dt, mods, unpaid, getGoalMood(state, member.id))
   })
   return runDesk(haveGoodDay(endLessons(recordProgress({ ...state, staff }, state.staff))))
@@ -82,9 +88,10 @@ export function learnAtWork(
 ): GameState {
   const lessons = getLessons(state)
   const rules = getBreakRules(state)
+  const cap = bandPromotionGate(getReputation(state))
   const staff = state.staff.map((member) =>
     isWorking(member)
-      ? followPlan(findOutLine(stepXp(member, workSeconds, mods, lessons.get(member.id) ?? 1)))
+      ? followPlan(findOutLine(stepXp(member, workSeconds, mods, lessons.get(member.id) ?? 1, cap)))
       : stepBurnout(state, member, restSeconds, mods, rules),
   )
   return recordProgress({ ...state, staff }, state.staff)
@@ -123,10 +130,10 @@ export function getXpRate(member: StaffMember, mods: GameModifiers, lesson = 1):
   return STAFF_XP_PER_SECOND * (xpModifier ? getXpHelp(member.level, mods[xpModifier]) : 1) * getPersonModifiers(member).xpMult * (member.room?.xp ?? 1) * lesson
 }
 
-function stepXp(member: StaffMember, dt: number, mods: GameModifiers, lesson: number): StaffMember {
+function stepXp(member: StaffMember, dt: number, mods: GameModifiers, lesson: number, cap: number): StaffMember {
   if (!isWorking(member) || member.level >= MAX_STAFF_LEVEL) return member
   let next: StaffMember = { ...member, xp: member.xp + getXpRate(member, mods, lesson) * dt }
-  while (next.level < MAX_STAFF_LEVEL && next.xp >= getXpToNextLevel(next.level)) {
+  while (next.level < cap && next.xp >= getXpToNextLevel(next.level)) {
     next = levelUp({ ...next, xp: next.xp - getXpToNextLevel(next.level) })
   }
   return next.level >= MAX_STAFF_LEVEL ? { ...next, xp: 0 } : next
@@ -137,7 +144,8 @@ function levelUp(member: StaffMember): StaffMember {
   const gains = Object.fromEntries(
     ROLES[member.role].skills.map((skill) => {
       const first = skill === primary ? PRIMARY_SKILL_GAIN_PER_LEVEL : SKILL_GAIN_PER_LEVEL
-      return [skill, getSkillGain(first, member.level)]
+      const past = member.level >= MASTER_LEVEL && isFeatureOn('mastery')
+      return [skill, past ? MASTERY_GAIN[skill === primary ? 'primary' : 'other'] : getSkillGain(first, member.level)]
     }),
   )
   return {

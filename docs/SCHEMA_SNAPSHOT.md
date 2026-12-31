@@ -30,7 +30,7 @@ People of the factory and of subsidiaries are not `StaffMember`. They are `KeyPe
 
 ## Skills
 
-Skills go from `MIN_SKILL` 1 to `MAX_SKILL` 99, and levels to `MASTER_LEVEL` 99 for people of factories and subsidiaries and to `MAX_STAFF_LEVEL` 300 for the staff (`src/data/config.ts`). Trees are in `SKILL_TREES` (`src/data/skillTrees.ts`), hidden lines in `SKILL_LINES` (`src/data/skillLines.ts`). Learned steps are ids in `perks`, and free points are never saved.
+Skills go from `MIN_SKILL` 1 to `MAX_SKILL` 99 (the staff to `MAX_STAT` 300, see "Mastery" in people.md), and levels to `MASTER_LEVEL` 99 for people of factories and subsidiaries and to `MAX_STAFF_LEVEL` 300 for the staff (`src/data/config.ts`). Trees are in `SKILL_TREES` (`src/data/skillTrees.ts`), hidden lines in `SKILL_LINES` (`src/data/skillLines.ts`). Learned steps are ids in `perks`, and free points are never saved.
 
 ```ts
 type SkillPlan = string[]
@@ -126,7 +126,7 @@ interface ChronicleEntry { kind: string; label: string; tick: number }
 
 A save is `GameState` (`src/types/state.ts`) as plain JSON. Its slices: `saveVersion`, `tick`, `rngState`, `seed`, `speed`, `listings`, `assets`, `goods`, `companies`, `reports`, `accounts`, `savings`, `staff`, `recruits`, `trials`, `teams`, `ranking`, `rivals`, `lifeGoals`, `skillPlans`, `newLearnAlone`, `breakAt?`, `rescue`, `fund`, `desk`, `options`, `influence`, `proof`, `staffReports`, `backing`, `attention`, `mistakes`, `memories`, `firmPath`, `clients`, `deals`, `engineering`, `startup`, `focus`, `knowledge`, `scouting`, `insight`, `stakes`, `mergers`, `trade`, `bosses`, `risk`, `office`, `rooms`, `eyes`, `depot`, `inquiries`, `macro`, `events`, `eventChoices`, `tips`, `moments`, `journal`, `automation`, `briefing`, `hiddenRoads`, `testGame?`, `afk`.
 
-- `SAVE_VERSION` is 9, in `src/engine/state.ts`. New games come from `createInitialState` there.
+- `SAVE_VERSION` is 10, in `src/engine/state.ts`. New games come from `createInitialState` there.
 - `src/engine/save.ts` loads: `parseSave(text)`, then `migrateSave(raw)`, which runs `MIGRATIONS[n]` (`src/engine/save/migrations.ts`) from version n to n + 1 and ends in the private `hydrate`. A save from a newer version returns null.
 - `hydrate` calls one `hydrate...` function per slice in `src/engine/save/`. It fills gaps with defaults and drops unknown ids. So a new field needs no new version, only a new shape of old data does.
 - `complete<T>()` in `save/raw.ts` makes a forgotten field a type error.
@@ -143,6 +143,7 @@ A save is `GameState` (`src/types/state.ts`) as plain JSON. Its slices: `saveVer
 | 7 | One dividend switch per account, a skill plan for everyone |
 | 8 | Skill points wait for the player, unused usual plans are dropped |
 | 9 | Clients bring what the firm can handle, so old offers are dropped |
+| 10 | Skills of the staff go to 300 (`MAX_STAT`). Nothing changes shape, and a version 9 save loads as it is |
 
 - Added without a new version, because a save without them only starts empty: `desk.turnedDown`, `desk.quiet` and `bar` on a position (`save/desk.ts`), `isHeld` and `isPinned` on a recruit, `recruits.nextRefreshTick` and `recruits.scoutFor` (`save/staff.ts`), `hiring` on an extra team (`save/teams.ts`), and `desk.sideLooks`, which only exists once somebody studies more than one thing. From Batch D: `options` (an older save starts with none), `isAway` and `income` on a position, `option` and `income` on a trade, `option` on the subject of a look, and `dividends` on the record of a person.
 - From Batch G, all optional and without a new version: `listings.boughtBack` (part of its shares that each company bought back), `guidance`, `guidanceDelta`, `surpriseBps` and `catalystKind` on a report, `isRumour` on a merger, `chronicle` on a company, `peers` and `crowd` on the thought behind a trade. Stocks that an older save does not know join it with their companies and buyers (`catchUpNewStocks`, `bringBuyers`), as after every larger list before. Ids of spin-offs start with `spun-`.

@@ -1,3 +1,5 @@
+import { MASTERY_PER_RANK } from '../../data/mastery'
+import { getMasteryRank, getRankStart, getStatTier, overflowStatCurve } from '../mastery'
 import { HONOURS_BY_ID } from '../../data/honours'
 import { ABILITIES } from '../../data/abilities'
 import { CLEAR_OPINION, MAX_SKILL } from '../../data/config'
@@ -45,6 +47,8 @@ export interface SkillView {
   value: number
   /** 0 to 1. */
   share: number
+  /** 1 up to 99, 2 up to 199, 3 above. */
+  tier: 1 | 2 | 3
   /** Grows fastest. */
   primary: boolean
   /** What it is good for. */
@@ -91,15 +95,25 @@ export interface SkillStepView {
   bonuses: BonusView[]
 }
 
+/** What a skill past 99 is worth, and what the next rank brings on top. */
+function describeMastery(value: number): string {
+  const rank = getMasteryRank({ value })
+  if (rank === 0) return ''
+  const next = getRankStart(rank + 1)
+  const study = (at: number) => `${Math.round((MASTERY_PER_RANK.studyMult ?? 0) * at * 100)}%`
+  return `Counts as ${Math.round(overflowStatCurve(value))} in the work. Mastery rank ${rank}: studies ${study(rank)} more closely. At ${next}: ${study(rank + 1)}.`
+}
+
 export function getSkillViews(person: StaffCandidate | StaffMember): SkillView[] {
   const primary = ARCHETYPES_BY_ID.get(person.archetypeId)?.primarySkill
   return (Object.entries(person.skills) as [keyof typeof SKILL_LABELS, number][]).map(
     ([skill, value]) => ({
       label: SKILL_LABELS[skill],
       value,
-      share: value / MAX_SKILL,
+      share: Math.min(1, value / MAX_SKILL),
+      tier: getStatTier(value),
       primary: skill === primary,
-      note: SKILL_NOTES[skill],
+      note: value > MAX_SKILL ? `${SKILL_NOTES[skill]}. ${describeMastery(value)}` : SKILL_NOTES[skill],
     }),
   )
 }

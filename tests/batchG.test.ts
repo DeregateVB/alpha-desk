@@ -1,3 +1,4 @@
+import { SAVE_VERSION } from '../src/engine/state'
 import { afterEach, expect, test } from 'vitest'
 import { STOCKS } from '../src/data/assets'
 import { CHRONICLE_LENGTH, CLOSE_LOOKS, COLD_TICKS, CROWDED_FROM, HOME_NEWS, MOST_BOUGHT_BACK, MOST_OF_FLOAT, OPTION_MOST_PAID, RUMOUR_TICKS, TICK_DT, TICKS_PER_DAY } from '../src/data/config'
@@ -322,7 +323,7 @@ test('an older save without any of this loads, plays on and keeps its version', 
   const companies = Object.fromEntries(Object.entries(played.companies).map(([id, { chronicle: _h, ...company }]) => [id, company]))
   const old = reload({ ...played, listings, reports, companies })
   if (!old) throw new Error('No save')
-  expect(old.saveVersion).toBe(9)
+  expect(old.saveVersion).toBe(SAVE_VERSION)
   expect(old.reports).toEqual(reports)
   expect(runDays(old, 20).tick).toBe(played.tick + 20 * TICKS_PER_DAY)
 })

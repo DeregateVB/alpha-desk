@@ -52,3 +52,14 @@ export const getHeldShare = (state: HasAccounts, def: AssetDefinition): number =
 /** How much more investors pay because shares are scarce. 1 = nothing. */
 export const getScarcity = (state: HasAccounts, def: AssetDefinition): number =>
   Math.exp(SCARCITY * getHeldShare(state, def))
+
+/** Part of the tradable shares that the firm and its rivals hold together. The desk of a rival is in the list itself. */
+export function getCrowdedShare(state: GameState, def: AssetDefinition): number {
+  if (def.kind !== 'stock') return 0
+  const own = state.staff[0]?.id
+  let held = getHeldShares(state, def.id)
+  for (const { firm } of state.rivals.list) {
+    if (own === undefined || firm.staff[0]?.id !== own) held += getHeldShares(firm, def.id)
+  }
+  return held / getFloat(def)
+}

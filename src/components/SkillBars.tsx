@@ -10,7 +10,7 @@ export function SkillBars({ skills }: { skills: readonly SkillView[] }) {
           key={skill.label}
           label={skill.label}
           share={skill.share}
-          text={skill.value.toFixed(0)}
+          text={skill.tier > 1 ? `${skill.value.toFixed(0)} T${skill.tier}` : skill.value.toFixed(0)}
           note={skill.note}
           tone={skill.primary ? 'amber' : 'muted'}
         />
