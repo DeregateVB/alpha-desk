@@ -23,6 +23,7 @@ import { getModifiers } from '../modifiers'
 import { getCriticalGain, rollMoment } from '../moments'
 import { getSurprise } from '../moves'
 import { getSelfKnowledge } from '../opinions'
+import { getContractWorth } from '../options'
 import { noteSale } from '../secondThoughts'
 import { SIGNALS } from '../signals'
 import { noteRun } from '../situations'
@@ -32,6 +33,8 @@ import {
   DEAL_OVER,
   DELISTED,
   ESCAPED,
+  EXPIRED,
+  getDirection,
   getProgramShare,
   getSlip,
   HUNCH,
@@ -47,13 +50,13 @@ import {
   STOPPED,
   SWAPPED,
 } from './trader'
-import type { Order, OrderPlan } from './trader'
+import type { Order } from './trader'
 
 /** Carries out what somebody decided, and writes down how it went. */
 
-export function getReasonLabel({ reason, actionType }: DeskTrade): string {
+export function getReasonLabel({ reason, actionType, option }: DeskTrade): string {
   if (reason === HUNCH) return 'A hunch'
-  if (reason === HYPE) return actionType === 'buy' ? 'Chasing a rise' : 'Panic after a fall'
+  if (reason === HYPE) return getDirection(actionType, option) === 'buy' ? 'Chasing a rise' : 'Panic after a fall'
   if (reason === RUMOUR) return 'Believed a rumour'
   if (reason === SPENT) return 'Little left to gain'
   if (reason === REASSIGNED) return 'No longer covers it'
@@ -66,21 +69,33 @@ export function getReasonLabel({ reason, actionType }: DeskTrade): string {
   if (reason === DEAL) return 'A deal below the price'
   if (reason === DEAL_OVER) return 'The promised time was over'
   if (reason === ESCAPED) return 'Got out just in time'
+  if (reason === EXPIRED) return 'Its time was up'
   if (reason === RULE) return 'A rule of the house'
   const signal = SIGNALS.find(({ id }) => id === reason)
-  return (actionType === 'buy' ? signal?.buyReason : signal?.sellReason) ?? ''
+  return (getDirection(actionType, option) === 'buy' ? signal?.buyReason : signal?.sellReason) ?? ''
 }
 
-export const getOrderAmount = (state: GameState, order: Order): number =>
-  order.kind === 'buy'
-    ? order.shares * priceOf(state, order.def.id)
-    : order.position.shares * priceOf(state, order.position.assetId)
+export function getOrderAmount(state: GameState, order: Order): number {
+  switch (order.kind) {
+    case 'buy':
+      return order.shares * priceOf(state, order.def.id)
+    case 'sell':
+      return order.position.shares * priceOf(state, order.position.assetId)
+    case 'open':
+      return order.premium
+    case 'close':
+      return getContractWorth(state, order.contract)
+  }
+}
+
+/** Buying and selling shares. Calls and puts are carried out by `optionOrders.ts`. */
+export type ShareOrder = Extract<Order, { kind: 'buy' | 'sell' }>
 
 /** `help` is what an analyst did to this choice. */
 export function placeOrder(
   state: GameState,
   trader: StaffMember,
-  { order, reason }: OrderPlan,
+  { order, reason }: { order: ShareOrder; reason: string },
   help: HelpEffect | null = null,
   thought?: TradeThought,
 ): GameState {
@@ -151,12 +166,13 @@ const addTo = (own: DeskPosition, more: DeskPosition): DeskPosition => ({
   shares: own.shares + more.shares,
   costBasis: own.costBasis + more.costBasis,
   costs: own.costs + more.costs,
+  ...(own.income || more.income ? { income: (own.income ?? 0) + (more.income ?? 0) } : {}),
 })
 
 function openPosition(
   state: GameState,
   trader: StaffMember,
-  { def, shares, research, bar }: Extract<Order, { kind: 'buy' }>,
+  { def, shares, research, bar, isAway }: Extract<Order, { kind: 'buy' }>,
   reason: string,
   thought?: TradeThought,
 ): GameState {
@@ -180,6 +196,7 @@ function openPosition(
     openedTick: state.tick,
     research,
     ...(bar !== undefined && { bar }),
+    ...(isAway && { isAway }),
     ...(thought && { thought }),
   }
   const own = bought.desk.positions.find((p) => p.traderId === trader.id && p.accountId === accountId && p.assetId === def.id)
@@ -232,9 +249,9 @@ export function closePosition(
 }
 
 /** What is worth knowing about a whole trade once it is over. */
-function getEnding(state: GameState, { assetId, thought, openedTick }: DeskPosition, gross: number, costs: number) {
+function getEnding(state: GameState, { assetId, thought, openedTick, income }: DeskPosition, gross: number, costs: number) {
   const cause = getSurprise(state, assetId, Math.sign(gross))
-  return { costs, ...(cause && { cause }), ...(thought && { opened: { ...thought, tick: openedTick } }) }
+  return { costs, ...(income && { income }), ...(cause && { cause }), ...(thought && { opened: { ...thought, tick: openedTick } }) }
 }
 
 /** Closes a trade, or a part of it, because of a rule. The trader carries it out. */
@@ -248,6 +265,7 @@ export function closeByRule(state: GameState, position: DeskPosition, shares: nu
     shares: position.shares * part,
     costBasis: position.costBasis * part,
     costs: position.costs * part,
+    ...(position.income && { income: position.income * part }),
   })
   const [sold, kept] = [take(share), take(1 - share)]
   const positions = state.desk.positions.flatMap((p) => (p === position ? [sold, kept] : p))
@@ -286,6 +304,7 @@ export function swapPositions(
         shares: own.shares + moved.shares,
         costBasis: own.costBasis + moved.costBasis,
         costs: own.costs + moved.costs,
+        ...(own.income || moved.income ? { income: (own.income ?? 0) + (moved.income ?? 0) } : {}),
       }
     }
   }
@@ -329,25 +348,35 @@ export function settlePositions(
 }
 
 /** The analyst's part in a closed trade. */
-const getResultParts = (state: GameState, { research }: DeskPosition, gross: number): Contribution[] =>
+const getResultParts = (state: GameState, { research }: Pick<DeskPosition, 'research'>, gross: number): Contribution[] =>
   getParts(state, 'pick', research, gross * (research?.share ?? 0))
 
 const noteParts = (state: GameState, traderId: string, parts: readonly Contribution[]): GameState =>
   parts.reduce((next, part) => noteContribution(next, traderId, part), state)
 
 /** What the desk leader had to do with it: the part of the money that the trader has because of them. */
-function creditLeader(before: GameState, state: GameState, trader: StaffMember, { accountId, assetId }: DeskPosition, net: number): GameState {
+function creditLeader(before: GameState, state: GameState, trader: StaffMember, { accountId, assetId }: ClosedTrade, net: number): GameState {
   const leader = isClientAccount(accountId) ? undefined : getDeskLeader(before, accountId)
   const share = leader ? getLeadersShare(before, trader) : 0
   return leader && share !== 0 ? notePart(state, leader.id, assetId, net * share) : state
 }
 
 /** What the engineer had to do with it. What being faster brought is an estimate (`SPEED_GAIN`). */
-function creditEngineer(before: GameState, state: GameState, trader: StaffMember, { accountId }: DeskPosition, net: number): GameState {
+function creditEngineer(before: GameState, state: GameState, trader: StaffMember, { accountId }: ClosedTrade, net: number): GameState {
   const engineer = accountId === FIRM_ID ? getEngineer(before) : undefined
   const share = engineer ? getProgramShare(before, trader) : 0
   return engineer && share > 0 ? noteMoney(state, engineer.id, net * share) : state
 }
+
+/** Whoever had a part in a closed call or put gets it, by the same rules as for shares. */
+export function creditTrade(before: GameState, state: GameState, trader: StaffMember, trade: ClosedTrade, gross: number, costs: number): { state: GameState; parts: Contribution[] } {
+  const parts = getResultParts(before, trade, gross)
+  const net = gross - costs
+  const credited = creditResult(creditEngineer(before, creditLeader(before, state, trader, trade, net), trader, trade, net), trade, gross, costs)
+  return { state: noteParts(credited, trader.id, parts), parts }
+}
+
+type ClosedTrade = Pick<DeskPosition, 'traderId' | 'accountId' | 'assetId' | 'research' | 'income'>
 
 /**
  * Splits a closed trade between the trader and the analyst who helped. With a client's
@@ -355,7 +384,7 @@ function creditEngineer(before: GameState, state: GameState, trader: StaffMember
  */
 function creditResult(
   state: GameState,
-  { traderId, accountId, assetId, research }: DeskPosition,
+  { traderId, accountId, assetId, research, income = 0 }: ClosedTrade,
   gross: number,
   costs: number,
 ): GameState {
@@ -379,7 +408,7 @@ function creditResult(
           grossAlpha: record.grossAlpha + firmShare * (gross - helped),
           tradingCosts: record.tradingCosts + firmShare * costs,
           closedTrades: record.closedTrades + 1,
-          goodTrades: record.goodTrades + (gross > costs ? 1 : 0),
+          goodTrades: record.goodTrades + (gross + income > costs ? 1 : 0),
         },
       }
     }),

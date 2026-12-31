@@ -6,10 +6,12 @@ import { getChain } from './chains'
 import type { Decision, Reason } from './decision'
 import { decide } from './decision'
 import { findOnly, findOrders, findPayoutSales, findReassigned } from './desk/options'
-import { closePosition, getOrderAmount, placeOrder } from './desk/orders'
+import { carryOut } from './desk/carryOut'
+import { closePosition, getOrderAmount } from './desk/orders'
 import {
   createView,
   formOpinion,
+  getDirection,
   getOwnSkill,
   getPositionShare,
   getSlip,
@@ -22,7 +24,7 @@ import {
   STOPPED,
 } from './desk/trader'
 import type { OrderPlan, OrderSource, TraderView } from './desk/trader'
-import { createSpare, getSideThoughts, runSideLooks } from './desk/sideLooks'
+import { createSpare, runSideLooks } from './desk/sideLooks'
 import { explainLeft, isHeard, notePass } from './desk/passes'
 import type { PassCode, SkipNote } from './desk/passes'
 import { findDecidingGoal, getDrive } from './lifeGoals'
@@ -56,6 +58,7 @@ import { getWatchlist } from './watchlist'
  *   desk/orders.ts   carries it out with the same actions as the player
  */
 export * from './desk/options'
+export * from './desk/optionOrders'
 export * from './desk/orders'
 export * from './desk/trader'
 
@@ -87,14 +90,17 @@ export function runDesk(state: GameState): GameState {
   )
   // Risk officers go first, so that a trader cannot sell and buy around them.
   for (const [accountId, { getOutlook }] of outlooks) state = runRiskOfficer(state, accountId, mods, getOutlook)
-  const hasSide = getSideThoughts() > 0
-  const spare = createSpare()
-  return traders.reduce((next, trader) => {
+  const traded = traders.reduce((next, trader) => {
     const known = outlooks.get(trader.accountId)
-    if (!known) return next
-    const after = runTrader(next, trader, mods, known)
-    return hasSide ? runSideLooks(after, trader, spare, (now) => runTrader(now, trader, mods, known, true)) : after
+    return known ? runTrader(next, trader, mods, known) : next
   }, state)
+  // First everybody gets their turn, and then whoever can think of more. Another one starts each day, so nobody always gets the last of it.
+  const spare = createSpare()
+  const first = Math.floor(state.tick / TICKS_PER_DAY) % traders.length
+  return [...traders.slice(first), ...traders.slice(0, first)].reduce((next, trader) => {
+    const known = outlooks.get(trader.accountId)
+    return known ? runSideLooks(next, trader, spare, (now) => runTrader(now, trader, mods, known, true)) : next
+  }, traded)
 }
 
 /** The risk officer of an account may close one position at a time, whoever looks after it. With a fire axe, a few. */
@@ -117,7 +123,8 @@ function runRiskOfficer(
 
 /** What they had in mind when they chose this. */
 function getThought(view: TraderView, plan: OrderPlan, reason: Reason): TradeThought | undefined {
-  const { assetId, action } = getSubject(plan)
+  const { assetId, action: asked, option } = getSubject(plan)
+  const action = getDirection(asked, option)
   const def = getMarket(view.state).byId.get(assetId)
   if (!def) return undefined
   if (reason === 'worth' || reason === 'temptation') return writeDown(view, def, action)
@@ -201,7 +208,7 @@ function runTrader(
     return next
   }
   if (hearsNews) {
-    const find: OrderSource = (seen) => findOrders({ ...seen, isAsked: (def, action) => isSudden(getNews(def), action, seen.trader) })
+    const find: OrderSource = (seen) => findOrders({ ...seen, isAsked: (def, action, option) => isSudden(getNews(def), getDirection(action, option), seen.trader) })
     const { state: next, isPlaced, code, plan } = choose(state, view, find)
     if (isPlaced || code === 'refused') note(code, plan)
     if (isPlaced) return endLook(noteQuiet(next, trader.id, true), trader.id)
@@ -236,7 +243,7 @@ function runTrader(
   if (!picked) explainLeft(skips, options, drive)
   note(reassigned ? 'traded' : picked ? 'look' : 'nothing', reassigned ?? picked?.choice)
   const next = reassigned
-    ? placeOrder(state, trader, reassigned)
+    ? carryOut(state, trader, reassigned)
     : noteSearch(picked ? { ...state, rngState } : noteQuiet({ ...state, rngState }, trader.id, false), state.rngState, view, picked)
   return startLook(
     next,
@@ -253,7 +260,8 @@ function getOutcome({ state, getTraps }: TraderView, picked: Decision<OrderPlan>
   if (!picked) return null
   const subject = getSubject(picked.choice)
   const def = getMarket(state).byId.get(subject.assetId)
-  const isFooled = def && picked.tempted > 0 && picked.estimate <= picked.tempted
+  // What perks prove is told in the words of shares, so calls and puts leave no proof.
+  const isFooled = def && !subject.option && picked.tempted > 0 && picked.estimate <= picked.tempted
   return { ...subject, trap: isFooled ? (getTrapReason(getTraps(def)) === RUMOUR ? 'rumour' : 'hype') : null }
 }
 
@@ -330,16 +338,16 @@ function choose(
   if (!picked) return isChecked ? note(next, 'dropped') : { state: next, isPlaced: false, code: 'dropped', plan: null }
   const plan = options.find(({ choice }) => choice === picked.choice)
   // Whoever has to raise cash has no choice, so there is nothing to explain.
-  if (!plan || !isChecked) return { state: placeOrder(next, trader, picked.choice, picked.help), isPlaced: true, code: 'traded', plan: picked.choice }
+  if (!plan || !isChecked) return { state: carryOut(next, trader, picked.choice, picked.help), isPlaced: true, code: 'traded', plan: picked.choice }
   const amount = getOrderAmount(state, picked.choice.order)
-  const { assetId, action } = getSubject(picked.choice)
+  const { assetId, action, option } = getSubject(picked.choice)
   const { fee, slippage } = getRoundTripCosts(amount, view.mods)
   const check = checkOrder(next, account.id, plan.value - getSlip(trader, amount, view.mods), amount, {
     assetId,
-    side: action === 'buy' ? -1 : 1,
+    side: getDirection(action, option) === 'buy' ? -1 : 1,
     // A sale only comes later, so nothing is saved by not doing it now.
-    costs: action === 'buy' ? fee + slippage : 0,
+    costs: action === 'buy' && !option ? fee + slippage : 0,
   }, trader.id)
   if (check.isRefused) return note(check.state, 'refused')
-  return note(placeOrder(check.state, trader, picked.choice, picked.help, getThought(view, plan.choice, picked.reason)), 'traded')
+  return note(carryOut(check.state, trader, picked.choice, picked.help, getThought(view, plan.choice, picked.reason)), 'traded')
 }

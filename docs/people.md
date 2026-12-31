@@ -41,11 +41,14 @@ One slider per job between two ways to work, such as backing the stars or sharin
 
 ## Levels
 
-Levels run to 99 for everyone who learns: the staff, key people in a factory and CEOs. They are the main long-term progress of a person, counted in hours of play: about 2 for level 10, 30 for level 30, 100 for level 50 and 500 for level 99.
+Levels run to 99 (`MASTER_LEVEL`) for everyone who learns: the staff, key people in a factory and CEOs. The staff of the trading firm goes on to `MAX_STAFF_LEVEL`, 300. Levels are the main long-term progress of a person, counted in hours of play: about 2 for level 10, 30 for level 30, 100 for level 50 and 500 for level 99.
 
 - A level is experience, and a skill is how well someone works. No level may switch ordinary work on or off. What opens at a level (`LEVEL_REWARDS` in `src/data/experience.ts`) is something extra on top, and skill only makes it likelier.
 - Everything a level does is worked out from the level (`experience.ts`), so all numbers can change without touching a save. The test wants a next reward at every level.
 - Skills grow less with each level (`SKILL_GAIN_FADE`), and still stop at the potential. The wage rises by the same sum each time.
+- After 99, skills and points stand still, and it takes about as long to 125 as it took to 99. What still grows are the curves by level that have a point past 99 (`WATCH_BY_LEVEL`, `CHANNELS_BY_LEVEL`, `BOOK_BY_LEVEL`) and `LEVEL_REWARDS`. These are the hooks for more: a new line past 99 in one of them is all it takes. Keep the steps small, because there are many.
+- Help from gear, offices, events and trades fades with the level (`LESSON_BY_LEVEL`, `getXpHelp`). They multiplied the XP of traders by 6 to 9 from 50 hours on, and the best were at 99 after 200 hours.
+- Nobody is ever perfect: at skill 99 `JUDGMENT_ERROR`, `CLUE_DEPTH`, `SELF_KNOWLEDGE`, `NOTICE_CHANCE` and `TEMPTATION` all leave a rest, and a test checks it.
 - Points: one per level to `EARLY_POINT_LEVELS`, then one every `LATE_POINT_INTERVAL`. They never pay for a whole tree of three branches, so a person stays a choice. A larger tree needs only new steps, and maybe a smaller interval.
 - XP comes from time at work and from what happened (`FEAT_XP`): hard days and bad losses teach the most.
 - A `studentId` is a lesson. The student learns faster, and the teacher works a little less. It ends by itself once the student has caught up.

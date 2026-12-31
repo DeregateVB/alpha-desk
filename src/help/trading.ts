@@ -34,6 +34,7 @@ import {
   GROWTH_HOPE_YEARS,
   DAYS_PER_YEAR,
   OPINION_DAYS,
+  AWAY_DAYS,
   QUIET_DAYS,
   QUIET_EASE,
   QUIET_SIZE,
@@ -55,6 +56,14 @@ import {
   SCARCITY,
   SIZE_RANGE,
   SMALLEST_CHAIN,
+  AWAY_MOST,
+  AWAY_SIZE,
+  EXTRA_THOUGHTS_PER_DAY,
+  OPTION_DAYS,
+  OPTION_LIMITS,
+  OPTION_MARGIN,
+  OPTION_MOST_PAID,
+  THOUGHTS_AT_ONCE,
 } from '../data/config'
 import { ETFS } from '../data/assets'
 import { EVENT_CHOICES } from '../data/eventChoices'
@@ -65,6 +74,10 @@ import { ORIGINS } from '../data/origins'
 import { REGIMES } from '../data/regimes'
 import {
   BOOK_BY_LEVEL,
+  AWAY_SKILL,
+  AWAY_WATCH,
+  CHANNELS_BY_LEVEL,
+  CHANNELS_BY_SKILL,
   BOOK_BY_SKILL,
   CLUE_DEPTH,
   CLUE_NOTICE,
@@ -242,6 +255,61 @@ export const TRADING = {
     ],
     tab: 'staff',
     related: ['desk', 'decisions', 'turnedDown'],
+  },
+  sideThoughts: {
+    title: 'Several thoughts at once',
+    needs: 'feature:sideThoughts',
+    short: 'Good traders with a lot of experience study two or three trades side by side. Beginners always think about one.',
+    more: [
+      'It never makes a single thought faster. More of their money finds a use, because they miss less while they think.',
+      'All of it counts for the same budget, and the risk officer checks each order as always.',
+      'Some types manage more than others: a quant trader more, a macro or dividend trader less.',
+    ],
+    sums: [
+      `Room for thoughts by level: ${CHANNELS_BY_LEVEL.map(([level, value]) => `${value} at level ${level}`).join(', ')}.`,
+      `Times a part for skill: ${atSkills(CHANNELS_BY_SKILL, (value) => value.toFixed(2))}. The result is rounded down, and ${THOUGHTS_AT_ONCE} is the most.`,
+      `The whole firm starts at most ${EXTRA_THOUGHTS_PER_DAY} of these extra thoughts per second.`,
+    ],
+    tab: 'staff',
+    related: ['look', 'traderTypes', 'level'],
+  },
+  spillover: {
+    title: 'A look outside the field',
+    needs: 'feature:spillover',
+    short: 'A trader whose industry or stock has had nothing for a while looks at a few others too, so their money does not lie idle.',
+    more: [
+      'They know less out there, so they judge worse and buy less. After one trade they turn back to their own field.',
+      'A good trader finds more and judges it better than a weak one. The card of a trader says which trades are outside their field.',
+      'Whoever works for a client stays with what the client asked for.',
+    ],
+    sums: [
+      `It starts once they have searched in vain for ${formatDays(AWAY_DAYS)}.`,
+      `Other stocks that they follow then: ${atSkills(AWAY_WATCH, (value) => String(Math.round(value)))}.`,
+      `What is left of their skill there: ${atSkills(AWAY_SKILL)}.`,
+      `A trade is ${percent(AWAY_SIZE)} of the usual size, and they have ${AWAY_MOST.least} to ${AWAY_MOST.best} of them at a time.`,
+    ],
+    tab: 'staff',
+    related: ['assignment', 'look', 'turnedDown'],
+  },
+  options: {
+    title: 'Calls and puts',
+    needs: 'feature:options',
+    short: 'Small bets on a price. A call pays if it rises, a put if it falls. If the bet is wrong, the money for it is gone, and never more than that.',
+    more: [
+      'Only an options trader buys them, and only with the money of your firm. They pay the whole price at once, so your firm never owes anything.',
+      'The other side is a seller outside your firm. The seller asks more for stocks that move a lot, and wants to earn something too. So guessing loses money, and only judging a price better than the seller pays off.',
+      'They can sell one back before the end, or let it run out.',
+      'If the trader leaves, their calls and puts run on, and the firm still gets what they pay.',
+    ],
+    sums: [
+      `Each one runs for ${formatDays(OPTION_DAYS)} and pays the difference between the price then and the price now, up to ${percent(OPTION_MOST_PAID)} of the price. The seller puts that much aside.`,
+      `The seller also sees part of what moves a price, so what everybody expects costs more. A bet against the seller looks cheap and is mostly a mistake. The better a trader is, the less they fall for it.`,
+      `The seller takes ${percent(OPTION_MARGIN)} more than they think it is worth, and pays ${percent(OPTION_MARGIN)} less to take one back.`,
+      `The most that may be in them: ${percent(OPTION_LIMITS.firm)} of the worth of the firm, ${percent(OPTION_LIMITS.trader)} of what the trader may invest, and ${percent(OPTION_LIMITS.company)} of the worth of the firm in one company.`,
+      'A risk officer checks these orders too, and their limit for one company also holds here.',
+    ],
+    tab: 'staff',
+    related: ['traderTypes', 'riskOfficer', 'tradingCosts'],
   },
   turnedDown: {
     title: 'Doubts after a no',

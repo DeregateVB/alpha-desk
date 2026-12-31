@@ -1,7 +1,7 @@
 import type { NumberRange } from '../../data/automation'
 import { TICKS_PER_DAY } from '../../data/config'
 import { ARCHETYPES_BY_ID } from '../../data/staff'
-import type { AccountId, AccountState, CashReserve, DeskTrade, GameState, StaffMember } from '../../types/game'
+import type { AccountId, AccountState, CashReserve, DeskTrade, GameState, OptionKind, StaffMember } from '../../types/game'
 import type { AdvisedByView } from '../adviceView'
 import { getAdvisedByView } from '../adviceView'
 import type { WatchedByView } from '../watchingView'
@@ -13,11 +13,12 @@ import type { ContributionView } from '../influence'
 import { viewContributions } from '../influence'
 import { getAssetLabel } from '../listings'
 import type { LookView } from '../looks'
-import { getLookView } from '../looks'
+import { getLookView, getSideLookViews } from '../looks'
+import { getContractsOf, getContractWorth, getDaysLeft } from '../options'
 import { getPositions } from '../positions'
 import { getInvestable } from '../reserve'
 import type { TradeStory } from '../tradeStory'
-import { getPositionStory, getTradeStory } from '../tradeStory'
+import { getContractStory, getPositionStory, getTradeStory } from '../tradeStory'
 import type { RuleField } from './automation'
 
 /** What traders do with their money, and the cash that nobody touches. */
@@ -47,7 +48,13 @@ export interface TraderDeskView {
   focus: number
   /** What they think about before the next order. */
   look: LookView | null
+  /** What they study beside that, such as "buying NVDA". */
+  sideLooks: string[]
   positions: PositionView[]
+  /** Calls and puts that run. */
+  contracts: ContractView[]
+  /** Dividends of the shares that they looked after so far. */
+  dividends: number
   /** Result of the open positions if they were valued now. */
   openResult: number
 }
@@ -57,7 +64,23 @@ export interface PositionView {
   ticker: string
   value: number
   result: number
+  /** Dividends that it brought on top. */
+  income: number
+  /** Bought outside their own field. */
+  isAway: boolean
   /** Why they bought it. Null if that was never noted. */
+  story: TradeStory | null
+}
+
+export interface ContractView {
+  id: number
+  kind: OptionKind
+  ticker: string
+  strike: number
+  price: number
+  value: number
+  result: number
+  daysLeft: number
   story: TradeStory | null
 }
 
@@ -69,6 +92,10 @@ export interface TradeView {
   traderKind: string | null
   actionType: 'buy' | 'sell'
   ticker: string
+  /** Null for shares. */
+  option: OptionKind | null
+  /** Dividends that came in while they had it. */
+  income: number
   shares: number
   total: number
   reason: string
@@ -91,12 +118,14 @@ function getTraderKind({ staff }: GameState, traderId: string): string | null {
 }
 
 export const getTradeView = (state: GameState, trade: DeskTrade): TradeView => ({
-  key: `${trade.tick}:${trade.traderId}:${trade.actionType}:${trade.assetId}`,
+  key: `${trade.tick}:${trade.traderId}:${trade.actionType}:${trade.assetId}${trade.option ?? ''}`,
   traderId: trade.traderId,
   traderName: trade.traderName,
   traderKind: getTraderKind(state, trade.traderId),
   actionType: trade.actionType,
   ticker: getAssetLabel(state, trade.assetId).ticker,
+  option: trade.option ?? null,
+  income: trade.income ?? 0,
   shares: trade.shares,
   total: trade.total,
   reason: getReasonLabel(trade),
@@ -152,14 +181,29 @@ export function getReserveView(state: GameState, account: AccountState): Reserve
 export function getTraderDeskView(state: GameState, trader: StaffMember): TraderDeskView {
   const { invested, limit, handles, allowed, focus } = getTraderBudget(state, trader)
   const positions = getPositions(state, trader).map((position) => {
-    const { assetId, shares, costBasis } = position
+    const { assetId, shares, costBasis, income = 0, isAway = false } = position
     const value = shares * (state.assets[assetId]?.price ?? 0)
     const story = getPositionStory(position)
-    return { assetId, ticker: getAssetLabel(state, assetId).ticker, value, result: value - costBasis, story }
+    return { assetId, ticker: getAssetLabel(state, assetId).ticker, value, result: value - costBasis, income, isAway, story }
+  })
+  const contracts = getContractsOf(state, trader).map((contract): ContractView => {
+    const value = getContractWorth(state, contract)
+    return {
+      id: contract.id,
+      kind: contract.kind,
+      ticker: getAssetLabel(state, contract.assetId).ticker,
+      strike: contract.strike,
+      price: state.assets[contract.assetId]?.price ?? 0,
+      value,
+      result: value - contract.premium - contract.costs,
+      daysLeft: getDaysLeft(state, contract),
+      story: getContractStory(contract),
+    }
   })
   return {
     style: getTraderStyle(trader),
     look: getLookView(state, trader.id),
+    sideLooks: getSideLookViews(state, trader.id),
     closedTrades: trader.record.closedTrades,
     goodTrades: trader.record.goodTrades,
     budget: {
@@ -178,6 +222,8 @@ export function getTraderDeskView(state: GameState, trader: StaffMember): Trader
     stretch: trader.mandate.stretch === true,
     focus,
     positions,
-    openResult: positions.reduce((sum, { result }) => sum + result, 0),
+    contracts,
+    dividends: trader.record.dividends ?? 0,
+    openResult: [...positions, ...contracts].reduce((sum, { result }) => sum + result, 0),
   }
 }

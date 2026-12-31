@@ -12,7 +12,7 @@ const DAY_TRADER_NATURE: StaffArchetype['nature'] = {
  * things go well, and mostly cash while they do not. Knows little about a single company.
  */
 const MACRO_TRADER_NATURE: StaffArchetype['nature'] = {
-  modifiers: { lookMult: 1.5, positionShareMult: 1.4, burnoutRateMult: 0.85 },
+  modifiers: { lookMult: 1.5, positionShareMult: 1.4, burnoutRateMult: 0.85, tickerFocusMult: 0.75, breadthMult: 0.85, channelMult: 0.75 },
   leanings: { funds: 1.6, big: 0.4, hold: 0.5 },
   sees: { market: 25, chains: 15, value: -8, reports: -8, news: -8 },
   parts: [
@@ -26,10 +26,38 @@ const MACRO_TRADER_NATURE: StaffArchetype['nature'] = {
  * gain is there. No stock is ever personal, and stories mean nothing to them.
  */
 const QUANT_TRADER_NATURE: StaffArchetype['nature'] = {
-  modifiers: { lookMult: 0.5, positionShareMult: 0.4, temptationMult: 0.3 },
+  modifiers: { lookMult: 0.5, positionShareMult: 0.4, temptationMult: 0.3, tickerFocusMult: 0.85, breadthMult: 1.25, channelMult: 1.25 },
   leanings: { run: -0.5 },
   sees: { value: 12, reports: 8, news: -25, tips: -20, market: -8 },
   ability: 'byModel',
+}
+
+/**
+ * Buys companies that pay, and then lets them pay. Calm, slow and hard to fool, but late to every party:
+ * news and good times mean little to them, and nothing makes them rich quickly.
+ */
+const DIVIDEND_TRADER_NATURE: StaffArchetype['nature'] = {
+  modifiers: { lookMult: 1.4, burnoutRateMult: 0.7, temptationMult: 0.5, channelMult: 0.75 },
+  leanings: { income: 1, hold: 0.6, bold: -0.15 },
+  sees: { income: 25, value: 10, bankruptcy: 10, market: -10, news: -15, reports: -5 },
+}
+
+/**
+ * Bets on rises and falls with calls and puts, beside small trades with shares. The only one who can
+ * earn when a price falls. A wrong guess costs most of the bet, so without skill it is a slow leak.
+ */
+const OPTIONS_TRADER_NATURE: StaffArchetype['nature'] = {
+  modifiers: { lookMult: 0.8, positionShareMult: 0.6, burnoutRateMult: 1.3, temptationMult: 1.2 },
+  leanings: { bold: 0.4, income: -0.4 },
+  sees: { news: 8, reports: 8, income: -20, value: -6 },
+  ability: 'tradesOptions',
+}
+
+/** At home in one industry, where they beat everybody of the same skill. Lost on the market as a whole. */
+const SECTOR_SPECIALIST_NATURE: StaffArchetype['nature'] = {
+  modifiers: { sectorFocusMult: 1.15, macroFocusMult: 0.75, lookMult: 1.15 },
+  leanings: { funds: -0.6 },
+  sees: { reports: 12, contracts: 12, chains: 6, market: -15 },
 }
 
 /**
@@ -102,6 +130,36 @@ export const TRADER_ARCHETYPES: readonly StaffArchetype[] = [
     primarySkill: 'execution',
     bookLimit: 24_000,
     nature: DAY_TRADER_NATURE,
+  },
+  {
+    id: 'dividend-trader',
+    role: 'trader',
+    name: 'Dividend Trader',
+    description: 'Looks for companies that pay well and keeps them for long. Calm, hard to fool and slow to tire. Misses quick chances and most of the news.',
+    spriteId: 'staff-macro-trader',
+    primarySkill: 'riskControl',
+    bookLimit: 40_000,
+    nature: DIVIDEND_TRADER_NATURE,
+  },
+  {
+    id: 'options-trader',
+    role: 'trader',
+    name: 'Options Trader',
+    description: 'Bets on rises and falls with calls and puts, and buys a few shares beside that. Can earn when prices fall. Many bets end at nothing, so only skill pays.',
+    spriteId: 'staff-quant-trader',
+    primarySkill: 'quant',
+    bookLimit: 30_000,
+    nature: OPTIONS_TRADER_NATURE,
+  },
+  {
+    id: 'sector-specialist',
+    role: 'trader',
+    name: 'Industry Specialist',
+    description: 'Knows the companies of an industry and who depends on whom. Strong on one industry, weak on the whole market, and surprised when good times end.',
+    spriteId: 'staff-junior-trader',
+    primarySkill: 'execution',
+    bookLimit: 36_000,
+    nature: SECTOR_SPECIALIST_NATURE,
   },
 ]
 
@@ -255,5 +313,38 @@ export const TRADER_CANDIDATES: readonly StaffCandidate[] = [
     salaryPerMinute: 24,
     potential: { limit: 82, guessAt: 0.6 },
     traits: ['night-owl'],
+  },
+  {
+    id: 'trader-elsa-winther',
+    role: 'trader',
+    archetypeId: 'dividend-trader',
+    name: 'Elsa Winther',
+    skills: { execution: 40, macroSense: 38, riskControl: 62, quant: 44 },
+    hireCost: 5_200,
+    salaryPerMinute: 34,
+    potential: { limit: 80, guessAt: 0.5 },
+    traits: ['steady'],
+  },
+  {
+    id: 'trader-ravi-menon',
+    role: 'trader',
+    archetypeId: 'options-trader',
+    name: 'Ravi Menon',
+    skills: { execution: 50, macroSense: 46, riskControl: 30, quant: 64 },
+    hireCost: 7_800,
+    salaryPerMinute: 48,
+    potential: { limit: 86, guessAt: 0.5 },
+    traits: ['night-owl'],
+  },
+  {
+    id: 'trader-nadia-brook',
+    role: 'trader',
+    archetypeId: 'sector-specialist',
+    name: 'Nadia Brook',
+    skills: { execution: 60, macroSense: 30, riskControl: 44, quant: 48 },
+    hireCost: 5_800,
+    salaryPerMinute: 38,
+    potential: { limit: 83, guessAt: 0.4 },
+    traits: ['quick-learner'],
   },
 ]

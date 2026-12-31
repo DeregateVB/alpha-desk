@@ -52,7 +52,8 @@ export const CLUE_DEPTH: SkillCurve = [
   [35, 0.5],
   [50, 0.68],
   [70, 0.85],
-  [99, 1],
+  // Nobody ever sees all of it.
+  [99, 0.97],
 ]
 
 /** How well they know how little they know. The rest of it is feeling sure for no reason. */
@@ -61,7 +62,7 @@ export const SELF_KNOWLEDGE: SkillCurve = [
   [20, 0.3],
   [50, 0.7],
   [70, 0.88],
-  [99, 1],
+  [99, 0.97],
 ]
 
 /** Chance to see one's own mistake after a loss. By self-knowledge. */
@@ -75,11 +76,54 @@ export const MISTAKE_INSIGHT: SkillCurve = [
 
 /** How many assets a trader follows at once. An industry fits, and the whole market never does. */
 export const WATCHLIST_SIZE: SkillCurve = [
-  [1, 40],
-  [20, 55],
+  [1, 30],
+  [20, 48],
   [50, 90],
   [70, 130],
-  [99, 200],
+  [99, 190],
+]
+
+/** The same by LEVEL, as a factor. Somebody with years of names in their head keeps an eye on more of them. */
+export const WATCH_BY_LEVEL: SkillCurve = [
+  [1, 0.9],
+  [50, 1],
+  [99, 1.15],
+  [300, 1.3],
+]
+
+/**
+ * How many things a trader can study at once, by LEVEL. It is rounded down and never more than `MOST_THOUGHTS`.
+ * Each one takes as long as ever, so this brings more trades side by side and never faster ones.
+ */
+export const CHANNELS_BY_LEVEL: SkillCurve = [
+  [1, 1],
+  [25, 1.4],
+  [50, 2.2],
+  [99, 2.8],
+  [200, 3],
+]
+/** The same by skill, as a factor. */
+export const CHANNELS_BY_SKILL: SkillCurve = [
+  [1, 0.5],
+  [30, 0.65],
+  [50, 0.85],
+  [80, 1.1],
+  [99, 1.2],
+]
+
+/** Stocks outside their own field that a trader follows while it has nothing for them, by skill. */
+export const AWAY_WATCH: SkillCurve = [
+  [1, 2],
+  [20, 4],
+  [50, 9],
+  [70, 14],
+  [99, 20],
+]
+/** What is left of their skill out there. A veteran knows how little they know, and still sees more. */
+export const AWAY_SKILL: SkillCurve = [
+  [1, 0.6],
+  [50, 0.75],
+  [99, 0.88],
 ]
 
 /** Chance to notice each option at all. */
@@ -90,7 +134,7 @@ export const NOTICE_CHANCE: SkillCurve = [
   [30, 0.45],
   [50, 0.65],
   [70, 0.8],
-  [99, 0.98],
+  [99, 0.96],
 ]
 
 /** How long a trader studies something before the order, compared with the usual time. */
@@ -120,7 +164,7 @@ export const TEMPTATION: SkillCurve = [
   [30, 0.3],
   [50, 0.12],
   [70, 0.04],
-  [99, 0],
+  [99, 0.015],
 ]
 
 /**
@@ -160,6 +204,19 @@ export const BOOK_BY_SKILL: SkillCurve = [
 ]
 
 /**
+ * How much of the usual lesson somebody still takes from gear, the office and what happens
+ * at work, by LEVEL. A beginner learns from everything. A veteran has seen most of it, so
+ * from there on it is their own time that counts, and good gear gets newcomers there quickly.
+ */
+export const LESSON_BY_LEVEL: SkillCurve = [
+  [15, 1],
+  [25, 0.4],
+  [40, 0.13],
+  [60, 0.06],
+  [99, 0.03],
+]
+
+/**
  * How much more a trader handles than at level 1, by LEVEL. This sets the pace of the whole
  * trading firm: money that nobody handles earns nothing, and a market year is over in
  * minutes, so whatever grows with the money itself would run away within an hour. The first
@@ -168,10 +225,13 @@ export const BOOK_BY_SKILL: SkillCurve = [
 export const BOOK_BY_LEVEL: SkillCurve = [
   [1, 1],
   [10, 1.3],
-  [20, 1.7],
-  [35, 2.4],
-  [50, 3.8],
+  [20, 1.8],
+  [35, 3.4],
+  [50, 5.5],
+  [70, 7.4],
   [99, 9],
+  [150, 10],
+  [300, 12],
 ]
 
 /**

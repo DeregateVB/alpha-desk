@@ -1,6 +1,7 @@
 import type { TradeView } from '../engine/selectors'
 import { Contributions } from './Contributions'
 import { formatAgo, formatMoney, formatShares, formatSigned } from './format'
+import { Term } from './Term'
 import { TradeStory } from './TradeStory'
 
 /** Columns where there is room for them. Otherwise the reason gets a line of its own. */
@@ -58,7 +59,7 @@ function TradeRow({ trade, showTrader, className }: TradeRowProps) {
         </span>
       )}
       <span>
-        {trade.actionType === 'buy' ? 'Bought' : 'Sold'} {formatShares(trade.shares)}{' '}
+        {trade.actionType === 'buy' ? 'Bought' : 'Sold'} {trade.option ? <Term id="options">{`a ${trade.option} on`}</Term> : formatShares(trade.shares)}{' '}
         <span className="font-semibold">{trade.ticker}</span>
       </span>
       <div className="min-w-0 text-muted @max-2xl:order-last @max-2xl:col-span-3">
@@ -73,6 +74,7 @@ function TradeRow({ trade, showTrader, className }: TradeRowProps) {
         {trade.contact > 0 && (
           <span className="block text-amber">From a contact in the industry, {formatMoney(trade.contact)} cheaper</span>
         )}
+        {trade.income >= 1 && <span className="block text-muted">And {formatMoney(trade.income)} of dividends meanwhile</span>}
         {trade.critical > 0 && (
           <span className="block text-amber">Critical trade, {formatMoney(trade.critical)} more</span>
         )}

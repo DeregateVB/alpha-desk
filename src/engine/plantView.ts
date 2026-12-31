@@ -1,4 +1,4 @@
-import { MAX_STAFF_LEVEL } from '../data/config'
+import { MASTER_LEVEL } from '../data/config'
 import { KEY_POSTS } from '../data/keyPeople'
 import type { FactoryManager, FactorySite, FactoryState, GameState, KeyPerson, KeyPost } from '../types/game'
 import { getKeyCandidates, getVisitor } from './candidates'
@@ -201,7 +201,7 @@ const viewKeyPerson = (state: GameState, person: KeyPerson, cash: number): Omit<
   name: person.name,
   skill: person.skill,
   level: person.level,
-  progress: person.level < MAX_STAFF_LEVEL ? person.xp / getXpToNextLevel(person.level) : 1,
+  progress: person.level < MASTER_LEVEL ? person.xp / getXpToNextLevel(person.level) : 1,
   traits: getTraitsView(state, person),
   potential: getPotentialView(state, person.id, withOneSkill(person)),
   skillTree: getSkillTreeView(person, cash, (branch) => getKeyResetCost(person, branch)),

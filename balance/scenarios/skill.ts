@@ -1,4 +1,4 @@
-import { MAX_STAFF_LEVEL } from '../../src/data/config'
+import { MASTER_LEVEL } from '../../src/data/config'
 import { beats, staysWithin } from '../checks'
 import { returnPerYear, worstFall, worth } from '../measures'
 import { createGame, createTestPerson, withStaff } from '../setups'
@@ -19,7 +19,7 @@ const createVariant = (skill: number): Variant => ({
     withStaff(createGame(seed, CASH), {
       ...createTestPerson('trader', skill),
       // Otherwise the weak ones handle too little money to compare them.
-      level: MAX_STAFF_LEVEL,
+      level: MASTER_LEVEL,
     }),
 })
 

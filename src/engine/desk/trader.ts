@@ -1,5 +1,5 @@
 import { ADVICE_LIMIT, SMALL_ORDER, DESK_HYPE_SCALE, MAX_SKILL, MIN_SKILL, RESEARCH_MAX_BOOST, SPEED_GAIN } from '../../data/config'
-import { ORDER_SLIP, POSITION_SHARE } from '../../data/skillCurves'
+import { AWAY_SKILL, ORDER_SLIP, POSITION_SHARE } from '../../data/skillCurves'
 import type { TraderStyle } from '../../data/traderStyles'
 import { TRADER_STYLES } from '../../data/traderStyles'
 import type {
@@ -9,6 +9,8 @@ import type {
   DeskPosition,
   GameModifiers,
   GameState,
+  OptionContract,
+  OptionKind,
   StaffMember,
 } from '../../types/game'
 import { hasAbility } from '../abilities'
@@ -22,6 +24,7 @@ import { getOwed } from '../fund'
 import { getHandledMoney, getMostMoney } from '../handledMoney'
 import { getFieldBonus } from '../knowledge'
 import { getMainClue, getOpinion, getSize } from '../opinions'
+import { getOptionsWorthOf } from '../options'
 import { getModifiers } from '../modifiers'
 import { getPersonModifiers } from '../person'
 import { getPositions } from '../positions'
@@ -41,8 +44,10 @@ import type { SkipNote } from './passes'
 /** What one trader has and knows when they decide: money, colleagues, traps, and what they think of an asset. */
 
 export type Order =
-  | { kind: 'buy'; def: AssetDefinition; shares: number; research: DeskPosition['research']; bar?: number }
+  | { kind: 'buy'; def: AssetDefinition; shares: number; research: DeskPosition['research']; bar?: number; isAway?: boolean }
   | { kind: 'sell'; position: DeskPosition; research?: DeskPosition['research'] }
+  | { kind: 'open'; def: AssetDefinition; option: OptionKind; strike: number; units: number; premium: number; swing: number; growth: number; research: DeskPosition['research'] }
+  | { kind: 'close'; contract: OptionContract; research?: DeskPosition['research'] }
 
 export interface OrderPlan {
   order: Order
@@ -65,7 +70,7 @@ export interface TraderView {
   /** They have taken their time for it, and do not only look around. */
   isStudied: boolean
   /** The only orders that matter now. Without it, all do. Thinking costs the most time in the game, so sources skip the rest first. */
-  isAsked?: (def: AssetDefinition, action: 'buy' | 'sell') => boolean
+  isAsked?: (def: AssetDefinition, action: 'buy' | 'sell', option?: OptionKind) => boolean
   /** For tools that want to know why something was left out. It never changes a choice. */
   note?: ((skip: SkipNote) => void) | undefined
 }
@@ -111,6 +116,9 @@ export const DEAL = 'deal'
 export const DEAL_OVER = 'dealOver'
 
 export const ESCAPED = 'escaped'
+
+/** A call or put whose time was up. */
+export const EXPIRED = 'expired'
 
 type FormedOpinion = ReturnType<typeof thinkAbout>
 
@@ -163,7 +171,7 @@ export function getTraderBudget(state: GameState, trader: StaffMember): TraderBu
   const handles = getHandledMoney(trader) * book * getProgramEffects(state, trader).book * getExpertBook(state, trader) * getModifiers(state).bookLimitMult
   const invested = getPositions(state, trader).reduce(
     (sum, { assetId, shares }) => sum + shares * priceOf(state, assetId),
-    0,
+    getOptionsWorthOf(state, trader),
   )
   // Of free cash and their own positions, so that several traders share what is there
   // and none of them can use up the last dollar.
@@ -235,10 +243,12 @@ export const getResearchStrength = (
 /** An analyst closes part of the gap between the trader and top skill. */
 export function getInsightReader(state: GameState, trader: StaffMember): TraderView['getInsight'] {
   const usual = getEffectiveness(trader)
+  const abroad = readCurve(AWAY_SKILL, usual * MAX_SKILL)
   const toSkill = (value: number) => Math.min(MAX_SKILL, Math.max(MIN_SKILL, value * MAX_SKILL))
   const analysts = getAdvisers(state, trader)
   return rememberEach((def) => {
-    const own = usual + getFieldBonus(state, trader, def.sector).skill
+    // Outside their own field they know less.
+    const own = usual * (covers(trader.assignment, def) ? 1 : abroad) + getFieldBonus(state, trader, def.sector).skill
     const [best] = analysts
       .filter(({ assignment }) => covers(assignment, def))
       .map((member) => ({
@@ -274,10 +284,29 @@ function getTrapReader(state: GameState, accountId: AccountId): TraderView['getT
 export const getTrapReason = (traps: readonly Trap[]): string =>
   traps.reduce((most, trap) => (Math.abs(trap.value) > Math.abs(most.value) ? trap : most)).id
 
-export const getSubject = ({ order }: OrderPlan): { assetId: string; action: 'buy' | 'sell' } =>
-  order.kind === 'buy'
-    ? { assetId: order.def.id, action: 'buy' }
-    : { assetId: order.position.assetId, action: 'sell' }
+export interface OrderSubject {
+  assetId: string
+  action: 'buy' | 'sell'
+  /** Set for a call or a put. */
+  option?: OptionKind
+}
+
+export function getSubject({ order }: OrderPlan): OrderSubject {
+  switch (order.kind) {
+    case 'buy':
+      return { assetId: order.def.id, action: 'buy' }
+    case 'sell':
+      return { assetId: order.position.assetId, action: 'sell' }
+    case 'open':
+      return { assetId: order.def.id, action: 'buy', option: order.option }
+    case 'close':
+      return { assetId: order.contract.assetId, action: 'sell', option: order.contract.kind }
+  }
+}
+
+/** Whether an order is a bet that the price rises, or that it falls. Buying a put is the second. */
+export const getDirection = (action: 'buy' | 'sell', option?: OptionKind): 'buy' | 'sell' =>
+  option === 'put' ? (action === 'buy' ? 'sell' : 'buy') : action
 
 export function createView(
   state: GameState,

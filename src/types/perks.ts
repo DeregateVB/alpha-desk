@@ -56,6 +56,10 @@ export interface PersonModifiers {
   slipMult: number
   /** How long a trader studies something before the order. */
   lookMult: number
+  /** How many stocks a trader follows at once. */
+  breadthMult: number
+  /** How many things a trader can study at the same time, before it is rounded down. */
+  channelMult: number
   /** How closely a trader studies it: more clues come to mind, and they add them up better. */
   studyMult: number
   /** How well an analyst hears and judges news. */
@@ -122,7 +126,7 @@ export interface PerkPart {
   sees?: Sees
 }
 
-export type AbilityId = 'secondOrder' | 'onTheWire' | 'helpingHands' | 'overreaches' | 'redStamp' | 'fireAxe' | 'addressBook' | 'armchair' | 'schoolReport' | 'wallPlanner' | 'bunchOfKeys' | 'businessCards' | 'guestBook' | 'chessClock' | 'invitation' | 'luckyCoin' | 'secondScreen' | 'blueprint' | 'redSwitch' | 'byModel' | 'addsToWinners' | 'smallOrders'
+export type AbilityId = 'secondOrder' | 'onTheWire' | 'helpingHands' | 'overreaches' | 'redStamp' | 'fireAxe' | 'addressBook' | 'armchair' | 'schoolReport' | 'wallPlanner' | 'bunchOfKeys' | 'businessCards' | 'guestBook' | 'chessClock' | 'invitation' | 'luckyCoin' | 'secondScreen' | 'blueprint' | 'redSwitch' | 'byModel' | 'addsToWinners' | 'smallOrders' | 'tradesOptions'
 
 /** From the usual to the rarest. `src/data/rarities.ts` says what each means. */
 export type Rarity = 'common' | 'uncommon' | 'rare' | 'epic' | 'legendary' | 'mythical'

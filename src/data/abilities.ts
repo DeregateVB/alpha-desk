@@ -20,6 +20,10 @@ export const ABILITIES: Readonly<Record<AbilityId, { name: string; description: 
     name: 'By model',
     description: 'No stock is ever personal. Neither an old win or loss nor a price that has fallen changes what they do.',
   },
+  tradesOptions: {
+    name: 'Calls and puts',
+    description: 'Bets on a rise or a fall for a small premium, with the money of the firm. Most of it is gone if the bet is wrong, and never more than that.',
+  },
   overreaches: {
     name: 'Never too much',
     description: 'Invests all of a client\'s money, also what is too much for them, and makes more mistakes with it.',

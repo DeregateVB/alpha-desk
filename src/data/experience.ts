@@ -260,6 +260,43 @@ export const LEVEL_REWARDS: readonly LevelReward[] = [
     description: 'A desk that people come to see, with room for one more personal item.',
     itemSlots: 1,
   },
+  // After 99 no skill grows any more. What still comes is for the people around them, and it comes slowly.
+  {
+    level: 110,
+    name: 'Old master',
+    description: 'Colleagues learn even faster from them.',
+    teaching: 2.2,
+  },
+  {
+    level: 125,
+    name: 'Founder of a school',
+    description: 'People say with pride that they learned here.',
+    teaching: 2.4,
+  },
+  {
+    level: 150,
+    name: 'Living history',
+    description: 'Has seen every kind of market, with room for one more personal item.',
+    itemSlots: 1,
+  },
+  {
+    level: 200,
+    name: 'Teacher of teachers',
+    description: 'Colleagues learn almost three times as fast as on their own.',
+    teaching: 2.7,
+  },
+  {
+    level: 250,
+    name: 'Name on the building',
+    description: 'Room for one more personal item.',
+    itemSlots: 1,
+  },
+  {
+    level: 300,
+    name: 'Beyond any title',
+    description: 'Colleagues learn three times as fast as on their own.',
+    teaching: 3,
+  },
 ]
 
 /** Chance of a special moment whenever there is an occasion for it, by the skill at work. */

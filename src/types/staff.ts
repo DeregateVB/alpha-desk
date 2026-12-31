@@ -230,6 +230,8 @@ export interface StaffRecord {
   closedTrades: number
   goodTrades: number
   salary: number
+  /** For a trader, dividends of the shares that they looked after. Missing before the first. */
+  dividends?: number
 }
 
 /** Both are 1 for somebody without support. */

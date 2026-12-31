@@ -2,9 +2,9 @@ import { DESK_HORIZON_DAYS, DESK_HURDLE } from '../data/config'
 import { MISTAKES } from '../data/mistakes'
 import { LIFE_GOALS_BY_ID } from '../data/lifeGoals'
 import { LEANING_WORDS } from '../data/wishes'
-import type { AccountId, AssetId, DeskPosition, DeskTrade, GameState, Mistake, ThoughtChain, TradeMemory, TradeThought } from '../types/game'
+import type { AccountId, AssetId, DeskPosition, DeskTrade, GameState, Mistake, OptionContract, OptionKind, ThoughtChain, TradeMemory, TradeThought } from '../types/game'
 import { FIRM_ID } from './accounts'
-import { getThoughts, getTraderStyle, HYPE, RUMOUR } from './desk'
+import { getDirection, getThoughts, getTraderStyle, HYPE, RUMOUR } from './desk'
 import { getGoodName } from './goods'
 import { getMarket } from './listings'
 import { getMoveLabel } from './moves'
@@ -108,16 +108,18 @@ const describeMemory = ({ gain, name }: TradeMemory): StoryPart => ({
 })
 
 /** `isOver`: the player may now hear what the trader could not know, and how far off they were. */
-function tell(thought: TradeThought, side: Side, isOver: boolean): StoryLine[] {
-  const sign = side === 'buy' ? 1 : -1
+function tell(thought: TradeThought, side: Side, isOver: boolean, option?: OptionKind): StoryLine[] {
+  // Whoever buys a put looks for what speaks for a fall.
+  const direction = getDirection(side, option)
+  const sign = direction === 'buy' ? 1 : -1
   // What they saw themselves, and afterwards what was really there.
   const moves = isOver ? thought.signals : (thought.read ?? thought.signals)
   const saw = readSignals(moves, sign, isOver, thought.read !== undefined)
   const against = readSignals(moves, -sign, isOver, thought.read !== undefined)
-  const trap = thought.trap === null ? undefined : TRAPS[thought.trap]?.[side]
+  const trap = thought.trap === null ? undefined : TRAPS[thought.trap]?.[direction]
   const isTrapped = trap && Math.abs(thought.tempted) >= MIN_SHOWN && (isOver || thought.trap !== RUMOUR)
   const isOff = Math.abs(thought.believed - thought.expected) >= JUDGED_RIGHT
-  const isTooLittle = side === 'sell' && thought.believed >= 0
+  const isTooLittle = side === 'sell' && !option && thought.believed >= 0
   // Whoever buys was drawn to it, and whoever sells away from it.
   const nature = thought.nature && LEANING_WORDS[thought.nature][side === 'buy' ? 'more' : 'less'].reason
   const goal = thought.goalId && LIFE_GOALS_BY_ID.get(thought.goalId)?.name
@@ -140,9 +142,15 @@ function tell(thought: TradeThought, side: Side, isOver: boolean): StoryLine[] {
 }
 
 /** Compares the idea with how it went, because a good idea can lose and a bad one can win. */
-function getVerdict({ profit, costs = 0, opened }: DeskTrade): string | null {
+function getVerdict({ profit, costs = 0, opened, option, income = 0 }: DeskTrade): string | null {
   if (profit === null || !opened) return null
+  if (option) {
+    const isRight = (option === 'call' ? opened.expected : -opened.expected) > DESK_HURDLE
+    if (profit > 0) return isRight ? 'A good idea that worked out.' : 'Lucky. Little spoke for it when they bought.'
+    return isRight ? 'A good idea, but the price did not go far enough in time.' : `A mistake. Little spoke for a ${option === 'call' ? 'rise' : 'fall'}.`
+  }
   const isGoodIdea = opened.expected > DESK_HURDLE
+  if (profit <= 0 && profit + income > 0) return 'The price fell a little, but the dividends made up for it.'
   if (profit > 0) return isGoodIdea ? 'A good idea that worked out.' : 'Lucky. Little spoke for it when they bought.'
   if (profit + costs > 0) return 'The price went up, but not enough to pay the costs.'
   if (isGoodIdea) return 'A good idea, but the price went another way.'
@@ -162,25 +170,27 @@ const tellMistake = ({ matter, isLearned }: Mistake, profit: number | null): Sto
 
 /** What stands behind an order. Null if nobody decided it, or if it was never noted. */
 export function getTradeStory(trade: DeskTrade): TradeStory | null {
-  const { actionType, thought, opened, cause, mistake } = trade
-  if (actionType === 'buy') return thought ? tellPurchase(thought) : null
+  const { actionType, thought, opened, cause, mistake, option } = trade
+  if (actionType === 'buy') return thought ? tellPurchase(thought, option) : null
   const surprise = cause && getMoveLabel(cause)
   const chapters = [
-    { title: 'When they bought', lines: opened ? tell(opened, 'buy', true) : [] },
+    { title: 'When they bought', lines: opened ? tell(opened, 'buy', true, option) : [] },
     { title: 'Meanwhile', lines: surprise ? [{ label: 'Moved the price', parts: [{ text: surprise, change: null }] }] : [] },
-    { title: 'When they sold', lines: thought ? tell(thought, 'sell', true) : [] },
+    { title: 'When they sold', lines: thought ? tell(thought, 'sell', true, option) : [] },
     { title: 'Afterwards', lines: mistake ? [{ label: 'What they learned', parts: [tellMistake(mistake, trade.profit)] }] : [] },
   ].filter(({ lines }) => lines.length > 0)
   return opened || thought ? { verdict: getVerdict(trade), chapters } : null
 }
 
-const tellPurchase = (thought: TradeThought): TradeStory => ({
+const tellPurchase = (thought: TradeThought, option?: OptionKind): TradeStory => ({
   verdict: null,
-  chapters: [{ title: 'When they bought', lines: tell(thought, 'buy', false) }],
+  chapters: [{ title: 'When they bought', lines: tell(thought, 'buy', false, option) }],
 })
 
 export const getPositionStory = ({ thought }: DeskPosition): TradeStory | null =>
   thought ? tellPurchase(thought) : null
+
+export const getContractStory = ({ thought, kind }: OptionContract): TradeStory | null => (thought ? tellPurchase(thought, kind) : null)
 
 export interface OpinionView {
   traderId: string

@@ -1,16 +1,32 @@
-import { EXTRA_THOUGHTS_PER_DAY, MOST_THOUGHTS, THOUGHTS_AT_ONCE } from '../../data/config'
+import { EXTRA_THOUGHTS_PER_DAY, MAX_SKILL, MOST_THOUGHTS, THOUGHTS_AT_ONCE } from '../../data/config'
+import { CHANNELS_BY_LEVEL, CHANNELS_BY_SKILL } from '../../data/skillCurves'
 import type { DeskLook, GameState, StaffMember } from '../../types/game'
+import { readCurve } from '../curve'
+import { getPersonModifiers } from '../person'
+import { getEffectiveness } from '../staffMember'
+import { isFeatureOn } from '../switches'
 
 /**
- * The hook for traders who study several things at once. It is off as long as
- * `THOUGHTS_AT_ONCE` is 1. Each further thought is a second `DeskLook`, and the desk decides
+ * Traders who study several things at once. Beginners never do, and only great veterans get to
+ * three. Each further thought is a second `DeskLook`, and the desk decides
  * about it with the same code as about the first, so money, rules and the risk officer hold for
  * all of them. Big news and investors who leave stay with the first one.
  */
 
-/** Things that somebody studies beside the first one. The place for a perk or a trait that allows more. */
-export const getSideThoughts = (asked: number = THOUGHTS_AT_ONCE): number =>
+/** How many things somebody can think about at the same time. Whatever is too much for them does not count, so it is rounded down. */
+export const getThoughtsAtOnce = (trader: StaffMember): number =>
+  isFeatureOn('sideThoughts')
+    ? Math.min(
+        THOUGHTS_AT_ONCE,
+        readCurve(CHANNELS_BY_LEVEL, trader.level) * readCurve(CHANNELS_BY_SKILL, getEffectiveness(trader) * MAX_SKILL) * getPersonModifiers(trader).channelMult,
+      )
+    : 1
+
+/** Things that somebody studies beside the first one. */
+export const getSideThoughts = (asked: number): number =>
   Math.max(0, Math.min(MOST_THOUGHTS, Math.floor(asked)) - 1)
+
+const NOTHING: readonly DeskLook[] = []
 
 const isSame = (a: DeskLook, b: DeskLook): boolean =>
   a.subject !== null && b.subject !== null && a.subject.assetId === b.subject.assetId && a.subject.action === b.subject.action
@@ -36,11 +52,13 @@ export interface Spare {
 /** `think` is one turn of the desk for whatever this trader studies now. */
 export function runSideLooks(state: GameState, trader: StaffMember, spare: Spare, think: (state: GameState) => GameState): GameState {
   const first = state.desk.looks[trader.id]
-  const before = state.desk.sideLooks?.[trader.id] ?? []
+  const before = state.desk.sideLooks?.[trader.id] ?? NOTHING
   // The first thing may have become what they studied beside it.
-  const kept = first ? before.filter((look) => !isSame(look, first)) : before
+  const count = getSideThoughts(getThoughtsAtOnce(trader))
+  // Whoever is tired or has lost a perk may manage less than before.
+  const kept = (first ? before.filter((look) => !isSame(look, first)) : before).slice(0, count)
   let next = kept.length < before.length ? setLooks(state, trader.id, first, kept) : state
-  for (let i = 0; i < getSideThoughts(); i++) {
+  for (let i = 0; i < count; i++) {
     const main = next.desk.looks[trader.id]
     // Whoever has nothing in mind yet does not need a second thing.
     if (!main?.subject) return next

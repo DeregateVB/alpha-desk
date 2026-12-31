@@ -115,12 +115,15 @@ test('a trader works for the client with their money, keeps the seat and is paid
 
 test('what a trader does for the firm waits until they are back', () => {
   const working = runDays(createSmallFirm(), 60)
-  const own = working.desk.positions.filter(({ traderId }) => traderId === trader.id)
+  // Dividends go on while they are away, and only those.
+  const getOwn = (state: GameState) => state.desk.positions.filter(({ traderId, accountId }) => traderId === trader.id && accountId === FIRM_ID).map(({ income: _income, ...rest }) => rest)
+  const own = getOwn(working)
   expect(own.length).toBeGreaterThan(0)
   const later = runDays(onJob(working), 20)
-  for (const position of own) expect(later.desk.positions).toContainEqual(position)
+  expect(getOwn(later)).toEqual(own)
   const back = unwrap(endClientJob(later, 7))
-  expect(back.desk.positions.filter(({ traderId }) => traderId === trader.id)).toEqual(own)
+  expect(getOwn(back)).toEqual(own)
+  expect(back.desk.positions.filter(({ traderId }) => traderId === trader.id)).toHaveLength(own.length)
 })
 
 test('on loan, a trader cannot be moved or told what to do', () => {

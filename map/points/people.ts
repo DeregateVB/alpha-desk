@@ -39,6 +39,7 @@ export const PEOPLE_POINTS: readonly MapPoint[] = [
   { no: '3.1.19', name: 'Types of traders', is: 'planned', wish: true, text: 'Each type trades in its own way, with other skills, strengths and weaknesses. A patient investor holds for a long time, and most trade slowly and with care.' },
   { no: '3.1.26', topic: 'traderBuilds', is: 'game', wish: true, text: 'Sniper, surfer, contrarian and collector: a perk, an item, a way to learn and a setting that go together.' },
   { no: '3.1.20', topic: 'traderTypes', is: 'game', wish: true, feature: 'staffNatures' },
+  { no: '3.1.20.1', topic: 'analystTypes', is: 'game', wish: true, feature: 'staffNatures' },
   { no: '3.1.21', name: 'Gambler', is: 'planned', wish: true, text: 'Trades puts and calls. Needs options with real calculations in the game first (1.3.13).' },
   { no: '3.1.22', topic: 'advice', is: 'game', wish: true, feature: 'analystTime' },
 

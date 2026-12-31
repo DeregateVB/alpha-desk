@@ -9,6 +9,7 @@ import { runClients } from './clientStage'
 import { runRegulars } from './regularStage'
 import { runDepartments } from './departmentStage'
 import { processDividends } from './dividends'
+import { settleOptions } from './desk/optionOrders'
 import { processEvents } from './events'
 import { runEventChoices } from './eventChoiceStage'
 import { runFactories } from './factoryStage'
@@ -114,6 +115,8 @@ export const STAGES: readonly TickStage[] = [
   publishReports,
   reviewFunds,
   updateMarket,
+  // Also on without the feature, so that contracts still run out.
+  settleOptions,
   processDividends,
   partOf('cleanliness', runHousekeeping),
   partOf('gearShopping', shopForGear),

@@ -129,7 +129,7 @@ export function runLifeGoals(state: GameState): GameState {
   for (const trade of state.desk.trades) {
     // The newest come first.
     if (trade.tick <= state.tick - TICKS_PER_DAY) break
-    if (trade.profit !== null) sales.set(trade.traderId, [trade, ...(sales.get(trade.traderId) ?? [])])
+    if (trade.profit !== null && !trade.option) sales.set(trade.traderId, [trade, ...(sales.get(trade.traderId) ?? [])])
   }
   for (const { id } of people) {
     const member = next.staff.find((m) => m.id === id)

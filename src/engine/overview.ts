@@ -7,6 +7,7 @@ import { getFactoryView, type FactoryView } from './factoryView'
 import { getFirmPathView, type GoalView } from './firmPath'
 import { getFundView } from './fundView'
 import { getAssetLabel } from './listings'
+import { nameTraded } from './options'
 import { getMaterialsView } from './materialsView'
 import { countSeatedStaff, getOfficeTier, getStaffSlots } from './office'
 import { getScoutingView } from './scoutingView'
@@ -185,7 +186,7 @@ const FIRM_CARDS: readonly CardDefinition<GameState>[] = [
           outOf('With a gain', results.filter((profit) => profit > 0).length, results.length),
           figure('count', 'Open trades', positions.length),
         ],
-        note: last && `Last: ${last.traderName} ${last.actionType === 'buy' ? 'bought' : 'sold'} ${last.ticker}`,
+        note: last && `Last: ${last.traderName} ${last.actionType === 'buy' ? 'bought' : 'sold'} ${nameTraded(last.ticker, last.option)}`,
       }
     },
   },

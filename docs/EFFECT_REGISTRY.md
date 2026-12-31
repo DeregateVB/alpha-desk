@@ -35,7 +35,7 @@ How bonuses stack is in [engine](engine.md), "Modifier pipeline", and what a per
 | `slippageMult` | `trading.ts` | None |
 | `feeMult` | `trading.ts`, `dividends.ts` (cost of funds) | None |
 | `clumsyMult` | `getSlip` in `desk/trader.ts`. Set by machines, gear such as the Iceberg Slicer, and the Sovereign Citadel | None |
-| `dividendYieldMult` | `dividends.ts`. Kept small on gear (at most 1.03) until there are dividend traders | None |
+| `dividendYieldMult` | `dividends.ts`. Kept small on gear (at most 1.03) | None |
 | `bookLimitMult` | `backing.ts`, `desk/trader.ts` | None |
 | `traderXpMult` | `staff.ts`, by `xpModifier` of the role | None |
 | `analystXpMult` | `staff.ts`, by `xpModifier` of the role | None |
@@ -62,6 +62,8 @@ The jobs are those whose work reads the key.
 | `temptationMult` | Trader, desk leader | `opinions.ts`, `focus.ts`, `watchingStage.ts`, `backingStage.ts` | None |
 | `slipMult` | Trader | `desk/trader.ts` | None |
 | `lookMult` | Trader | `looks.ts`: a look, and the wait after an empty search | None. For the wait, `IMPRESSION_DAYS` to `LOOK_AGAIN_DAYS` |
+| `breadthMult` | Trader | `getWatchlistSize` in `watchlist.ts` | None. The market has about 200 assets |
+| `channelMult` | Trader | `getThoughtsAtOnce` in `desk/sideLooks.ts` | `THOUGHTS_AT_ONCE` and `MOST_THOUGHTS`, 3 |
 | `studyMult` | Trader | `opinions.ts` | None on the key |
 | `researchMult` | Analyst | `desk/trader.ts`, `scouting.ts` | `MAX_CHANCE`, for scouting `MAX_SKILL` |
 | `newsMult` | Analyst | `tips.ts` | `MAX_SKILL` |
@@ -116,11 +118,11 @@ The jobs are those whose work reads the key.
 
 ## Other blocks of a perk
 
-- **Abilities** (`AbilityId`, words in `src/data/abilities.ts`): all 22 are on at least one perk, and a stage asks for each with `hasAbility`.
+- **Abilities** (`AbilityId`, words in `src/data/abilities.ts`): all 23 are on at least one perk or type, and a stage asks for each with `hasAbility`.
 - **Moments** (`SituationId`): all 9 have a reader in `situations.ts` and are used by a perk.
 - **Feats** (`FeatId`): all 22 are used by a personal item.
 - **`sees`**: skill points for one entry of `SIGNALS` in `signals.ts`: `value`, `reports`, `market`, `news`, `tips`, `chains`, `bankruptcy`, `contracts`, `people`, `income`. Only `opinions.ts` reads them, and only for traders.
-- **Leanings that a perk uses today**: `bold`, `run`, `hold`, `comeback`, `rising`, `fallen`, `funds`, `small`, `middle`, `big`, `stars`, `digging`, `strict`, `output`, `talents`, `bigClients`. The rest of `LeaningId` comes from elsewhere, such as wishes, goals in life, regions and memories.
+- **Leanings that a perk uses today**: `bold`, `run`, `hold`, `comeback`, `rising`, `fallen`, `funds`, `small`, `middle`, `big`, `income`, `stars`, `digging`, `strict`, `output`, `talents`, `bigClients`. The rest of `LeaningId` comes from elsewhere, such as wishes, goals in life, regions and memories.
 
 ## Not wired
 
@@ -132,7 +134,9 @@ Does nothing although a perk has it:
 
 Wired, but nothing in the content uses it:
 
-- `sees` for `people` and `income`: no perk has them.
+- `sees` for `people`: no perk has it. `income` is used by types of traders only.
+- `breadthMult` and `channelMult`: only types of traders have them (quant, macro, dividend). No trait, skill step or item does yet, because Batch D adds none of those.
+- The leaning `income`: only the dividend trader and the options trader have it. Analysts who judge bosses do not read it.
 - `dormant` in `BONUS_INFO` (`views/bonuses.ts`): the screens can mark a bonus as "(later)", but no entry sets it.
 
 Where each would be wired, for a later batch (checked on 2026-12-30, nothing changed):
@@ -140,7 +144,7 @@ Where each would be wired, for a later batch (checked on 2026-12-30, nothing cha
 | Gap | Where it stops | Smallest way to close it |
 |---|---|---|
 | `sees` for analysts | `getOpinion` in `opinions.ts` is the only reader, and it only gets traders. The bonuses of a perk (`getPartBonuses` in `views/bonuses.ts`) list it for analysts too, so the player is promised something that does nothing. The stats page shows it only for traders. | Data: take `analyst` out of `roles` of the two traits, or split them. Wiring: a clue skill per signal in `getInsightReader` (`desk/trader.ts`), which today passes on one number for the whole asset. The second changes the balance of every desk with an analyst. |
-| `sees` for `people`, `income` | The signals exist and are read. | Data only: a trait or item for traders. |
+| `sees` for `people` | The signal exists and is read. | Data only: a trait or item for traders. |
 | `dormant`, "(later)" | `BONUS_INFO` has no entry with it, and `StaffTab`, `OfficeTab` and `BonusList` each draw the mark themselves. | Set it on an entry whose system is not there yet, or delete the field and its three readers. It counts per key and not per job, so it cannot mark `sees` for analysts only. |
 
 Proposed in Batch C and not built. The gear and offices have real effects of other keys instead, so nothing in the shop is a dead number:

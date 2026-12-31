@@ -43,6 +43,7 @@ This file is all that every session has to know. The rest is in `docs/`, one fil
 | [perks](docs/perks.md) | Skill trees, born perks, items, abilities, the page with stats |
 | [decisions](docs/decisions.md) | How skill becomes a choice, and how people think |
 | [desk](docs/desk.md) | Traders, what they work on, posts in the office, seats, gear, house rules |
+| [options](docs/options.md) | Calls and puts: price, seller, limits |
 | [firm-path](docs/firm-path.md) | Stages of the trading firm, clients, the hedge fund |
 | [tools](docs/tools.md) | Balance scenarios, changelog, map, desktop app |
 | [batch plan](docs/BATCH_PLAN.md) | A batch from Peter's plan. Where it stands is in `ai-context/development-state.md` |

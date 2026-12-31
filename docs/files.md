@@ -12,14 +12,15 @@ What each file is for. Search it instead of reading it: `grep -i "scout" docs/fi
 | `src/engine/tick.ts` | Runs the stages in order |
 | `src/engine/market.ts`, `dividends.ts`, `staff.ts`, `upkeep.ts` | Working stages |
 | `src/engine/realTime.ts` | Turns market time into the real time that the player sees |
-| `src/engine/desk/` | What a trader knows (`trader.ts`), could do (`options.ts`), how it is carried out (`orders.ts`), the hook for several thoughts at once, which is off (`sideLooks.ts`), and short codes for why they did something or nothing (`passes.ts`), which only tools read |
+| `src/engine/desk/` | What a trader knows (`trader.ts`), could do (`options.ts`), how shares are bought and sold (`orders.ts`), how any plan is carried out (`carryOut.ts`), several thoughts at once (`sideLooks.ts`), calls and puts (`optionOrders.ts`: when a trader wants one, buying, giving back and running out), and short codes for why they did something or nothing (`passes.ts`), which only tools read |
+| `src/engine/options.ts` | What calls and puts are worth, who has which, and how much of the limits is in use |
 | `src/engine/desk.ts` | Trades that traders make on their own, called by `processStaff` |
 | `src/engine/secondThoughts.ts` | How much a trader hesitates to sell what they just bought, to buy back what they just sold, or to study again what they just left, and when they settle for less |
 | `src/engine/looks.ts` | How long a trader studies something before they decide |
 | `src/engine/tradeStory.ts` | Why a trade was made, told from what was noted at that moment |
 | `src/engine/moves.ts` | What moved a price lately, funds included |
 | `src/engine/handledMoney.ts` | How much money a trader handles well, for the firm and for others |
-| `src/engine/watchlist.ts` | Which assets a trader follows closely enough to buy |
+| `src/engine/watchlist.ts` | Which assets a trader follows closely enough to buy, and which outside their field once it has nothing for them |
 | `src/engine/finder.ts` | "Find": the list of all places, and the search for people, stocks and words |
 | `src/engine/focus.ts` | What traders and analysts work on, which they choose themselves |
 | `src/engine/advice.ts`, `adviceStage.ts`, `adviceView.ts` | What analysts do with their time: whom they help and how much they dig, how they decide it, and derived values |

@@ -10,9 +10,10 @@ import {
   TICKS_PER_DAY,
 } from '../data/config'
 import { LOOK_PATIENCE } from '../data/skillCurves'
-import type { DeskLook, GameState, StaffMember } from '../types/game'
+import type { DeskLook, GameState, StaffMember, OptionKind } from '../types/game'
 import { hasAbility } from './abilities'
 import { readCurve } from './decision'
+import { nameTraded } from './options'
 import { getAssetLabel } from './listings'
 import { getPersonModifiers } from './person'
 import { hashText, nextUniform } from './rng'
@@ -74,7 +75,7 @@ export const getSuddenMove = (trader: StaffMember): number =>
 
 export interface LookView {
   /** Null when they found nothing worth the money. */
-  subject: { action: 'buy' | 'sell'; ticker: string } | null
+  subject: { action: 'buy' | 'sell'; ticker: string; option: OptionKind | null } | null
   daysLeft: number
 }
 
@@ -85,7 +86,13 @@ export function getLookView(state: GameState, traderId: string): LookView | null
     subject: look.subject && {
       action: look.subject.action,
       ticker: getAssetLabel(state, look.subject.assetId).ticker,
+      option: look.subject.option ?? null,
     },
     daysLeft: Math.max(0, look.untilTick - state.tick) / TICKS_PER_DAY,
   }
 }
+
+/** What they think about beside that, in the same words. */
+export const getSideLookViews = (state: GameState, traderId: string): string[] =>
+  (state.desk.sideLooks?.[traderId] ?? []).flatMap(({ subject }) =>
+    subject ? `${subject.action === 'buy' ? 'buying' : 'selling'} ${nameTraded(getAssetLabel(state, subject.assetId).ticker, subject.option)}` : [])

@@ -1,7 +1,7 @@
 import {
   EARLY_POINT_LEVELS,
   LATE_POINT_INTERVAL,
-  MAX_STAFF_LEVEL,
+  MASTER_LEVEL,
   SALARY_RAISE_PER_LEVEL,
   SKILL_GAIN_FADE,
   TICKS_PER_DAY,
@@ -9,7 +9,9 @@ import {
   XP_LEVEL_EXPONENT,
 } from '../data/config'
 import { FEAT_XP, LEVEL_REWARDS, type LevelReward, type MomentId } from '../data/experience'
+import { LESSON_BY_LEVEL } from '../data/skillCurves'
 import type { FeatId, GameState, StaffMember, StaffRole } from '../types/game'
+import { readCurve } from './decision'
 import { getPersonModifiers } from './person'
 
 /**
@@ -32,15 +34,15 @@ export const getSkillGain = (first: number, level: number): number =>
 export const getRaise = (level: number): number =>
   (1 + SALARY_RAISE_PER_LEVEL * level) / (1 + SALARY_RAISE_PER_LEVEL * (level - 1))
 
-/** Skill points that someone has got by `level`: one per level at first, then one now and then. */
+/** Skill points that someone has got by `level`: one per level at first, then one now and then, and none after 99. */
 export const getPointsAt = (level: number): number =>
   Math.min(level, EARLY_POINT_LEVELS) -
   1 +
-  Math.max(0, Math.floor((level - EARLY_POINT_LEVELS) / LATE_POINT_INTERVAL))
+  Math.max(0, Math.floor((Math.min(level, MASTER_LEVEL) - EARLY_POINT_LEVELS) / LATE_POINT_INTERVAL))
 
 /** The level that brings the next point. Null at the top. */
 export function getNextPointLevel(level: number): number | null {
-  for (let next = level + 1; next <= MAX_STAFF_LEVEL; next++) {
+  for (let next = level + 1; next <= MASTER_LEVEL; next++) {
     if (getPointsAt(next) > getPointsAt(level)) return next
   }
   return null
@@ -71,6 +73,12 @@ export const getMomentFactor = (member: StaffMember, id: MomentId): number =>
 
 export const getXpFeats = (role: StaffRole): FeatId[] =>
   FEAT_XP.flatMap(({ feat, roles }) => (!roles || roles.includes(role) ? feat : []))
+
+/** What is left of help from outside at this level: 1 = all of it. */
+export const getLessonShare = (level: number): number => readCurve(LESSON_BY_LEVEL, level)
+
+/** What gear and the office multiply the XP of somebody at this level by. */
+export const getXpHelp = (level: number, mult: number): number => 1 + (mult - 1) * getLessonShare(level)
 
 /** What the day taught, from the counts before and after. A count that is new only starts. */
 export function getFeatXp(

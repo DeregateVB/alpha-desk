@@ -1,5 +1,6 @@
 import { SECONDS_PER_YEAR } from '../data/config'
 import type { AccountState, AssetDefinition, AssetId, DeskPosition, GameModifiers, GameState } from '../types/game'
+import { isClientAccount } from './accounts'
 import { isSweeping, isTradedBy } from './automationRule'
 import { getHouseRoom } from './houseMoney'
 import { getMarket } from './listings'
@@ -19,13 +20,52 @@ export function getNetYield(def: AssetDefinition, mods: GameModifiers): number {
  */
 export function processDividends(state: GameState, dt: number, mods: GameModifiers): GameState {
   const accounts = { ...state.accounts }
+  const payouts: Payout[] = []
   for (const account of Object.values(state.accounts)) {
-    accounts[account.id] = stepDividends(state, account, dt, mods)
+    accounts[account.id] = stepDividends(state, account, dt, mods, payouts)
   }
-  const positions = growPositions(state.desk.positions, state.accounts, accounts)
-  return positions === state.desk.positions
-    ? { ...state, accounts }
-    : { ...state, accounts, desk: { ...state.desk, positions } }
+  if (payouts.length === 0) return { ...state, accounts }
+  const positions = growPositions(noteIncome(state.desk.positions, payouts), state.accounts, accounts)
+  return creditIncome({ ...state, accounts, desk: { ...state.desk, positions } }, state.desk.positions, payouts)
+}
+
+/** A dividend that an account just got, for each share that it had. */
+interface Payout {
+  accountId: string
+  assetId: AssetId
+  perShare: number
+}
+
+const getIncome = ({ accountId, assetId, shares }: DeskPosition, payouts: readonly Payout[]): number =>
+  shares * (payouts.find((payout) => payout.accountId === accountId && payout.assetId === assetId)?.perShare ?? 0)
+
+/** Each trade remembers what it brought. */
+const noteIncome = (positions: readonly DeskPosition[], payouts: readonly Payout[]): DeskPosition[] =>
+  positions.map((position) => {
+    const income = getIncome(position, payouts)
+    return income > 0 ? { ...position, income: (position.income ?? 0) + income } : position
+  })
+
+/**
+ * And so does the trader who picked it. It is a count of its own and no part of `grossAlpha`, because the
+ * account has the money already, and what people earn while the player is away would count it twice.
+ */
+function creditIncome(state: GameState, positions: readonly DeskPosition[], payouts: readonly Payout[]): GameState {
+  const byTrader = new Map<string, number>()
+  for (const position of positions) {
+    // With the money of a client it is not the firm's.
+    if (isClientAccount(position.accountId)) continue
+    const income = getIncome(position, payouts)
+    if (income > 0) byTrader.set(position.traderId, (byTrader.get(position.traderId) ?? 0) + income)
+  }
+  if (byTrader.size === 0) return state
+  return {
+    ...state,
+    staff: state.staff.map((member) => {
+      const income = byTrader.get(member.id)
+      return income ? { ...member, record: { ...member.record, dividends: (member.record.dividends ?? 0) + income } } : member
+    }),
+  }
 }
 
 /**
@@ -64,6 +104,7 @@ function stepDividends(
   account: AccountState,
   dt: number,
   mods: GameModifiers,
+  payouts: Payout[],
 ): AccountState {
   const accruedDividends = { ...account.accruedDividends }
   let { holdings } = account
@@ -87,6 +128,7 @@ function stepDividends(
     }
 
     paid += accrued
+    if (holding && holding.shares > 0) payouts.push({ accountId: account.id, assetId: def.id, perShare: accrued / holding.shares })
     delete accruedDividends[def.id]
     // Reinvesting happens at the market price, with no fee or slippage. A position
     // that has been sold pays cash instead of being reopened, and so does everything while the

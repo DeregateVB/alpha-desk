@@ -1,4 +1,4 @@
-import { TASTE_WATCH, TREND_FULL } from '../data/config'
+import { INCOME_FULL, TASTE_WATCH, TREND_FULL } from '../data/config'
 import type { AssetDefinition, AssetId, GameState } from '../types/game'
 import type { LeaningId, Leanings } from './decision'
 import { getMarket } from './listings'
@@ -36,18 +36,26 @@ const getTrendLeans = (move: number): Leanings => ({
   fallen: Math.min(1, Math.max(0, -move / TREND_FULL)),
 })
 
+/** How much of its price a stock pays out, from 0 to 1. */
+export const getIncomeLean = ({ dividendYieldAnnual }: Pick<AssetDefinition, 'dividendYieldAnnual'>): number =>
+  Math.min(1, Math.max(0, dividendYieldAnnual / INCOME_FULL))
+
 /** The leans of one stock, for somebody with a taste. Nobody else needs them, and there are many stocks. */
-export function getTasteLeans(state: GameState, leanings: Leanings, def: Pick<AssetDefinition, 'id'>, move: number): Leanings {
+export function getTasteLeans(state: GameState, leanings: Leanings, def: Pick<AssetDefinition, 'id' | 'dividendYieldAnnual'>, move: number): Leanings {
   return {
     ...(leanings.rising || leanings.fallen ? getTrendLeans(move) : {}),
+    ...(leanings.income ? { income: getIncomeLean(def) } : {}),
     ...(likesSizes(leanings) ? getSizeLeans(state, def) : {}),
   }
 }
 
 export const likesSizes = (leanings: Leanings): boolean => KINDS.some((id) => leanings[id])
 
+/** Whether it matters to them which stocks they follow. */
+export const hasInterests = (leanings: Leanings): boolean => likesSizes(leanings) || !!leanings.income
+
 /** How much sooner somebody gets to know a company that they like. 1 without a taste. */
-export function getInterest(state: GameState, leanings: Leanings, def: Pick<AssetDefinition, 'id'>): number {
+export function getInterest(state: GameState, leanings: Leanings, def: Pick<AssetDefinition, 'id' | 'dividendYieldAnnual'>): number {
   const leans = getSizeLeans(state, def)
-  return TASTE_WATCH ** KINDS.reduce((sum, id) => sum + (leanings[id] ?? 0) * (leans[id] ?? 0), 0)
+  return TASTE_WATCH ** KINDS.reduce((sum, id) => sum + (leanings[id] ?? 0) * (leans[id] ?? 0), (leanings.income ?? 0) * getIncomeLean(def))
 }

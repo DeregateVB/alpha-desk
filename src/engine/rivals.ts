@@ -63,8 +63,8 @@ export const createRivals = (seed: number, tick: number): RivalsState => ({
 })
 
 export const getRivalWorth = (state: GameState, { accounts }: Pick<RivalFirm, 'accounts'>): number =>
-  // Rivals own no parts of companies without a stock.
-  getAccountWorth({ ...state, stakes: [] }, accounts.firm)
+  // Rivals own no parts of companies without a stock, and no calls and puts.
+  getAccountWorth({ ...state, stakes: [], options: null }, accounts.firm)
 
 export const findRivalOf = ({ rivals }: Pick<GameState, 'rivals'>, staffId: string): { rival: Rival; member: StaffMember } | null => {
   for (const rival of rivals.list) {

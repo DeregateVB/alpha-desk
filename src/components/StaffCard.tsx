@@ -235,7 +235,7 @@ function Work({ member, options }: StaffCardProps) {
       <div className="grid items-start gap-4 @3xl:grid-cols-2">
         {hasWork && (
           <Box title="Work">
-            {desk?.look && <Look look={desk.look} />}
+            {desk?.look && <Look look={desk.look} beside={desk.sideLooks} />}
             {focus && <Focus member={member} focus={focus} options={options} />}
             {setting && <JobSetting staffId={member.id} setting={setting} />}
             {helps && <AttentionList view={helps} />}
@@ -303,7 +303,10 @@ function Trades({ member: { desk }, trades }: StaffCardProps) {
     <div className="flex flex-col gap-4 text-xs">
       <div>
         <h4 className="mb-2 text-muted">Open trades</h4>
-        <OpenTrades positions={desk.positions} />
+        <OpenTrades positions={desk.positions} contracts={desk.contracts} />
+        {desk.dividends > 0 && (
+          <p className="mt-2 text-muted">Dividends earned so far: <span>{formatMoney(desk.dividends)}</span></p>
+        )}
       </div>
       <div>
         <h4 className="mb-2 text-muted"><Term id="desk">Latest trades</Term></h4>
@@ -539,19 +542,20 @@ function TraderDesk({ member, desk }: { member: StaffView; desk: TraderDeskView 
 }
 
 /** So that the player sees that somebody is at work between two trades. */
-function Look({ look: { subject, daysLeft } }: { look: LookView }) {
+function Look({ look: { subject, daysLeft }, beside }: { look: LookView; beside: readonly string[] }) {
   const left = daysLeft < 1 ? 'any moment' : `in about ${formatDays(Math.ceil(daysLeft))}`
   return (
     <p className="text-xs tabular-nums">
       <Term id="look">Thinks about</Term>{' '}
       {subject ? (
         <>
-          {subject.action === 'buy' ? 'buying' : 'selling'} <span className="font-semibold">{subject.ticker}</span>
+          {subject.action === 'buy' ? 'buying' : 'selling'} {subject.option && `a ${subject.option} on `}<span className="font-semibold">{subject.ticker}</span>
           <span className="text-muted">, decides {left}</span>
         </>
       ) : (
         <span className="text-muted">nothing worth the money, searches again {left}</span>
       )}
+      {beside.length > 0 && <span className="block text-muted">And beside that about {beside.join(' and ')}</span>}
     </p>
   )
 }

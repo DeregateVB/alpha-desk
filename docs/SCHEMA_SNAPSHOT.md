@@ -19,7 +19,7 @@ interface StaffCandidate { id: string; role: StaffRole; archetypeId: string; nam
 interface StaffPotential { limit: number; guessAt: number }
 interface StaffMember { id: string; role: StaffRole; accountId: AccountId; archetypeId: string; name: string; skills: StaffSkills; potential: StaffPotential | null; traits: readonly string[]; perks: string[]; items: string[]; feats: Partial<Record<FeatId, number>>; skillPlan: SkillPlan; line: string | null; level: number; xp: number; giftedPoints?: number; study?: StudyState; courses?: string[]; studentId: string | null; salaryPerMinute: number; morale: number; burnout: number; resting: boolean; burnedOut: boolean; onBreak?: boolean; support?: StaffSupport; now?: readonly SituationId[]; room?: RoomEffect; assignment: StaffAssignment; mandate: StaffMandate; record: StaffRecord; otherJob?: JobRecord }
 interface StaffMandate { budgetShare: number; stretch?: boolean; breakAt?: number; setting?: number; serves?: boolean; dealShare?: number }
-interface StaffRecord { grossAlpha: number; tradingCosts: number; closedTrades: number; goodTrades: number; salary: number }
+interface StaffRecord { grossAlpha: number; tradingCosts: number; closedTrades: number; goodTrades: number; salary: number; dividends?: number }
 interface StaffSupport { output: number; tiring: number }
 interface StudyState { courseId: string; skill: StaffSkill; endsTick: number }
 interface FocusPlan { wish: StaffAssignment | null; sinceTick: number; nextTick: number; reason: string | null }
@@ -30,7 +30,7 @@ People of the factory and of subsidiaries are not `StaffMember`. They are `KeyPe
 
 ## Skills
 
-Skills go from `MIN_SKILL` 1 to `MAX_SKILL` 99, and levels to `MAX_STAFF_LEVEL` 99 (`src/data/config.ts`). Trees are in `SKILL_TREES` (`src/data/skillTrees.ts`), hidden lines in `SKILL_LINES` (`src/data/skillLines.ts`). Learned steps are ids in `perks`, and free points are never saved.
+Skills go from `MIN_SKILL` 1 to `MAX_SKILL` 99, and levels to `MASTER_LEVEL` 99 for people of factories and subsidiaries and to `MAX_STAFF_LEVEL` 300 for the staff (`src/data/config.ts`). Trees are in `SKILL_TREES` (`src/data/skillTrees.ts`), hidden lines in `SKILL_LINES` (`src/data/skillLines.ts`). Learned steps are ids in `perks`, and free points are never saved.
 
 ```ts
 type SkillPlan = string[]
@@ -47,13 +47,23 @@ interface Learner { id: string; role: string; level: number; giftedPoints?: numb
 
 ```ts
 type SituationId = 'marketUp' | 'marketDown' | 'waited' | 'winning' | 'losing' | 'fresh' | 'tired' | 'quiet' | 'crowded'
-type AbilityId = 'secondOrder' | 'onTheWire' | 'helpingHands' | 'overreaches' | 'redStamp' | 'fireAxe' | 'addressBook' | 'armchair' | 'schoolReport' | 'wallPlanner' | 'bunchOfKeys' | 'businessCards' | 'guestBook' | 'chessClock' | 'invitation' | 'luckyCoin' | 'secondScreen' | 'blueprint' | 'redSwitch' | 'byModel' | 'addsToWinners' | 'smallOrders'
+type AbilityId = 'secondOrder' | 'onTheWire' | 'helpingHands' | 'overreaches' | 'redStamp' | 'fireAxe' | 'addressBook' | 'armchair' | 'schoolReport' | 'wallPlanner' | 'bunchOfKeys' | 'businessCards' | 'guestBook' | 'chessClock' | 'invitation' | 'luckyCoin' | 'secondScreen' | 'blueprint' | 'redSwitch' | 'byModel' | 'addsToWinners' | 'smallOrders' | 'tradesOptions'
 type Rarity = 'common' | 'uncommon' | 'rare' | 'epic' | 'legendary' | 'mythical'
 type TraitRarity = 'flaw' | Extract<Rarity, 'common' | 'rare' | 'legendary' | 'mythical'>
 type Sees = Readonly<Record<string, number>>
 interface Perk { id: string; kind: 'skill' | 'line' | 'item' | 'trait' | 'type'; name: string; description: string; modifiers: Partial<PersonModifiers>; firmModifiers?: Partial<GameModifiers>; factoryModifiers?: Partial<FactoryModifiers>; companyModifiers?: Partial<CompanyModifiers>; ability?: AbilityId; leanings?: Leanings; sees?: Sees; parts?: readonly PerkPart[] }
 interface PerkPart { when: SituationId; modifiers?: Partial<PersonModifiers>; leanings?: Leanings; sees?: Sees }
 interface Trait extends Perk { kind: 'trait'; rarity: TraitRarity; theme: string; roles?: readonly string[]; isSecret?: true }
+```
+
+## Calls and puts
+
+`src/types/options.ts`, in `state.options`. Null for a rival firm. See [options](options.md).
+
+```ts
+type OptionKind = 'call' | 'put'
+interface OptionContract { id: number; kind: OptionKind; traderId: string; accountId: AccountId; assetId: AssetId; strike: number; units: number; premium: number; costs: number; swing: number; growth: number; openedTick: number; endsTick: number; research: { analystId: string; share: number } | null; thought?: TradeThought }
+interface OptionsState { contracts: OptionContract[]; nextId: number; seller: { premiums: number; payouts: number } }
 ```
 
 ## Items
@@ -92,7 +102,7 @@ interface DeskPlace { place: number; sinceTick: number }
 
 ## Save
 
-A save is `GameState` (`src/types/state.ts`) as plain JSON. Its slices: `saveVersion`, `tick`, `rngState`, `seed`, `speed`, `listings`, `assets`, `goods`, `companies`, `reports`, `accounts`, `savings`, `staff`, `recruits`, `trials`, `teams`, `ranking`, `rivals`, `lifeGoals`, `skillPlans`, `newLearnAlone`, `breakAt?`, `rescue`, `fund`, `desk`, `influence`, `proof`, `staffReports`, `backing`, `attention`, `mistakes`, `memories`, `firmPath`, `clients`, `deals`, `engineering`, `startup`, `focus`, `knowledge`, `scouting`, `insight`, `stakes`, `mergers`, `trade`, `bosses`, `risk`, `office`, `rooms`, `eyes`, `depot`, `inquiries`, `macro`, `events`, `eventChoices`, `tips`, `moments`, `journal`, `automation`, `briefing`, `hiddenRoads`, `testGame?`, `afk`.
+A save is `GameState` (`src/types/state.ts`) as plain JSON. Its slices: `saveVersion`, `tick`, `rngState`, `seed`, `speed`, `listings`, `assets`, `goods`, `companies`, `reports`, `accounts`, `savings`, `staff`, `recruits`, `trials`, `teams`, `ranking`, `rivals`, `lifeGoals`, `skillPlans`, `newLearnAlone`, `breakAt?`, `rescue`, `fund`, `desk`, `options`, `influence`, `proof`, `staffReports`, `backing`, `attention`, `mistakes`, `memories`, `firmPath`, `clients`, `deals`, `engineering`, `startup`, `focus`, `knowledge`, `scouting`, `insight`, `stakes`, `mergers`, `trade`, `bosses`, `risk`, `office`, `rooms`, `eyes`, `depot`, `inquiries`, `macro`, `events`, `eventChoices`, `tips`, `moments`, `journal`, `automation`, `briefing`, `hiddenRoads`, `testGame?`, `afk`.
 
 - `SAVE_VERSION` is 9, in `src/engine/state.ts`. New games come from `createInitialState` there.
 - `src/engine/save.ts` loads: `parseSave(text)`, then `migrateSave(raw)`, which runs `MIGRATIONS[n]` (`src/engine/save/migrations.ts`) from version n to n + 1 and ends in the private `hydrate`. A save from a newer version returns null.
@@ -112,5 +122,5 @@ A save is `GameState` (`src/types/state.ts`) as plain JSON. Its slices: `saveVer
 | 8 | Skill points wait for the player, unused usual plans are dropped |
 | 9 | Clients bring what the firm can handle, so old offers are dropped |
 
-- Added without a new version, because a save without them only starts empty: `desk.turnedDown`, `desk.quiet` and `bar` on a position (`save/desk.ts`), `isHeld` and `isPinned` on a recruit, `recruits.nextRefreshTick` and `recruits.scoutFor` (`save/staff.ts`), `hiring` on an extra team (`save/teams.ts`), and `desk.sideLooks`, which only exists with `THOUGHTS_AT_ONCE` above 1.
+- Added without a new version, because a save without them only starts empty: `desk.turnedDown`, `desk.quiet` and `bar` on a position (`save/desk.ts`), `isHeld` and `isPinned` on a recruit, `recruits.nextRefreshTick` and `recruits.scoutFor` (`save/staff.ts`), `hiring` on an extra team (`save/teams.ts`), and `desk.sideLooks`, which only exists once somebody studies more than one thing. From Batch D: `options` (an older save starts with none), `isAway` and `income` on a position, `option` and `income` on a trade, `option` on the subject of a look, and `dividends` on the record of a person.
 - An older version of the game that reads a newer save puts a firm from an office it does not know into the first one, and drops gear that it does not know.

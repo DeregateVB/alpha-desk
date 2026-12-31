@@ -1,7 +1,8 @@
 import { afterEach, expect, test, vi } from 'vitest'
 import { createAt } from '../balance/stations'
 import { EXTRA_THOUGHTS_PER_DAY, MOST_THOUGHTS } from '../src/data/config'
-import { getSideThoughts } from '../src/engine/desk/sideLooks'
+import { createTestPerson } from '../balance/setups'
+import { getSideThoughts, getThoughtsAtOnce } from '../src/engine/desk/sideLooks'
 import { releasePositions } from '../src/engine/positions'
 import { migrateSave } from '../src/engine/save'
 import { runDays } from './helpers'
@@ -13,16 +14,25 @@ vi.mock('../src/data/config', async (load) => {
 })
 afterEach(() => { asked.value = 1 })
 
-test('it is off, and never more than the cap', () => {
-  expect(getSideThoughts()).toBe(0)
+test('without it everybody studies one thing, and never more than the cap', () => {
   expect(getSideThoughts(99)).toBe(MOST_THOUGHTS - 1)
   expect(getSideThoughts(0)).toBe(0)
   expect(runDays(createAt(50)(1), 20).desk.sideLooks).toBeUndefined()
 })
 
+test('only a good veteran studies several things, and nobody gets there by one of the two alone', () => {
+  asked.value = 3
+  const count = (level: number, skill: number) => 1 + getSideThoughts(getThoughtsAtOnce({ ...createTestPerson('trader', skill), level }))
+  expect([count(1, 20), count(20, 60), count(1, 99), count(150, 25)]).toEqual([1, 1, 1, 1])
+  expect(count(55, 75)).toBe(2)
+  expect(count(120, 95)).toBe(3)
+})
+
 test('with more than one, traders study several different things, and the save keeps them', () => {
-  asked.value = 99
-  let state = createAt(50)(1)
+  asked.value = 3
+  let state = { ...createAt(50)(1) }
+  // Veterans, so that they have room for it.
+  state = { ...state, staff: state.staff.map((member) => ({ ...member, level: Math.max(120, member.level) })) }
   let seen = 0
   for (let day = 0; day < 60; day++) {
     const before = state.desk.sideLooks ?? {}

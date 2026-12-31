@@ -1,5 +1,5 @@
 import { ETFS } from '../../src/data/assets'
-import { MAX_STAFF_LEVEL, TICKS_PER_YEAR } from '../../src/data/config'
+import { MASTER_LEVEL, TICKS_PER_YEAR } from '../../src/data/config'
 import { getNetYield } from '../../src/engine/dividends'
 import { getMarket } from '../../src/engine/listings'
 import { getModifiers } from '../../src/engine/modifiers'
@@ -17,7 +17,7 @@ const createVariant = (skill: number): Variant => ({
   label: `Trader with skill ${skill}`,
   // At the top level, so that they can handle all of the money.
   create: (seed) =>
-    withStaff(createGame(seed, CASH), { ...createTestPerson('trader', skill), level: MAX_STAFF_LEVEL }),
+    withStaff(createGame(seed, CASH), { ...createTestPerson('trader', skill), level: MASTER_LEVEL }),
 })
 const best = createVariant(99)
 const good = createVariant(70)

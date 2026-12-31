@@ -1,6 +1,7 @@
 import {
   ADVICE_BOND,
   COMEBACK_LOSS,
+  THOUGHTS_AT_ONCE,
   DEAL_FIND_DAYS,
   DESK_HYPE_SCALE,
   DESK_JUDGMENT_SCALE,
@@ -34,6 +35,7 @@ import {
   getTraderBudget,
   strain,
 } from './desk'
+import { getSideThoughts, getThoughtsAtOnce } from './desk/sideLooks'
 import { getBackingStrength, getCoaching, getReviewDays } from './backing'
 import { getTeaching } from './experience'
 import { getPeoplePerCleaner } from './housekeeping'
@@ -142,7 +144,7 @@ const tellHolding = (value: number, what: string): string =>
     ? `They sell ${what} as soon as it seems right.`
     : `They sell ${what} ${value > 0 ? 'later' : 'earlier'}, as if it would rise ${percent(Math.abs(value), 1)} ${value > 0 ? 'more' : 'less'} than they think.`
 
-const TASTES = ['rising', 'fallen', 'small', 'middle', 'big'] as const satisfies readonly LeaningId[]
+const TASTES = ['rising', 'fallen', 'small', 'middle', 'big', 'income'] as const satisfies readonly LeaningId[]
 
 /** In the order of the page, the most important first. To add one, append it to its job. */
 const STATS: readonly Stat[] = [
@@ -220,6 +222,15 @@ const STATS: readonly Stat[] = [
     has: does('trade'),
     read: ({ worker }) => getWatchlistSize(worker),
     says: () => 'Stocks and funds that they know well enough to buy, if they work on the whole market.',
+  },
+  {
+    id: 'channels',
+    label: 'Studies at once',
+    group: 'work',
+    unit: 'count',
+    has: does('trade'),
+    read: ({ worker }) => 1 + getSideThoughts(getThoughtsAtOnce(worker)),
+    says: () => `Trades that they think about side by side. Level and skill bring more, up to ${THOUGHTS_AT_ONCE}. Each one takes as long as ever.`,
   },
   {
     id: 'slip',
@@ -307,7 +318,7 @@ const STATS: readonly Stat[] = [
     unit: 'change',
     isLessBetter: null,
     isOptional: true,
-    has: (person) => canDo(person, 'trade') || (canDo(person, 'inquire') && id !== 'rising' && id !== 'fallen'),
+    has: (person) => canDo(person, 'trade') || (canDo(person, 'inquire') && id !== 'rising' && id !== 'fallen' && id !== 'income'),
     read: ({ state, worker }) => (getDrive(state, worker)[id] ?? 0) * SALE_LEANING,
     says: (value) => `They ${value < 0 ? 'avoid' : 'look for'} them, as if they were worth up to ${percent(Math.abs(value), 1)} ${value < 0 ? 'less' : 'more'}. A much better idea still wins.`,
   })),

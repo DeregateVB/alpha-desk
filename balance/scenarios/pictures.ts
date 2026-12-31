@@ -1,4 +1,4 @@
-import { MAX_STAFF_LEVEL, TICK_DT } from '../../src/data/config'
+import { MASTER_LEVEL, TICK_DT } from '../../src/data/config'
 import { EYE_LEVELS } from '../../src/data/eyes'
 import { FIRM_ID, setAccount } from '../../src/engine/accounts'
 import { assignStaff } from '../../src/engine/actions'
@@ -41,7 +41,7 @@ const groups = PLACES.flatMap(({ source, sector }) =>
           ...createTestPerson('trader', skill),
           id: `trader-${i}`,
           name: `Trader ${i}`,
-          level: MAX_STAFF_LEVEL,
+          level: MASTER_LEVEL,
           mandate: { budgetShare: 1 / TRADERS },
         }))
         const state = people.reduce(
