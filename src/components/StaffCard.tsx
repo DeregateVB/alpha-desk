@@ -23,7 +23,7 @@ import {
   type TraderDeskView,
   type TradeView,
 } from '../engine/selectors'
-import { getStatsView } from '../engine/stats'
+import { getStatsView, previewHonour, previewItem } from '../engine/stats'
 import type { LookView } from '../engine/looks'
 import { gameStore } from '../engine/store'
 import { getTopic } from '../help'
@@ -121,6 +121,7 @@ const PARTS = [
         name={member.name}
         view={member.personalItems}
         onToggle={(id) => gameStore.dispatch((s) => toggleItem(s, member.id, id))}
+        preview={(id) => previewItem(gameStore.getSnapshot().state, member.id, id)}
       />
     ),
   },
@@ -351,7 +352,7 @@ function Person({ member }: { member: StaffView }) {
           {member.honours.length > 0 && (
             <details className="mt-3 text-xs">
               <summary className="cursor-pointer rounded py-1 font-semibold hover:bg-raised">Titles and books ({member.honours.length})</summary>
-              <div className="mt-2"><TraitList traits={member.honours} /></div>
+              <div className="mt-2"><TraitList traits={member.honours} preview={(id) => previewHonour(gameStore.getSnapshot().state, member.id, id)} /></div>
             </details>
           )}
           <Growth

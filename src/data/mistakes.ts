@@ -24,5 +24,7 @@ export const MISTAKES: Readonly<Record<string, MistakeDefinition>> = {
   bankruptcy: { name: 'Companies in trouble', lesson: 'A cheap stock can still become worthless' },
   contracts: { name: 'Contracts of companies', lesson: 'Look at who a company depends on, and at who depends on it' },
   ...Object.fromEntries(EYE_SOURCES.map(({ id, mistake }) => [id, mistake])),
+  outlook: { name: 'Outlooks of companies', lesson: 'An outlook is a hope, and hopes can turn' },
+  deals: { name: 'Talk of a sale', lesson: 'Not every talk ends in a sale' },
   income: { name: 'Dividends', lesson: 'Look at what a stock pays' },
 }

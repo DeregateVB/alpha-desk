@@ -138,6 +138,10 @@ What pushes a stock is not in the modifier pipeline but in `FORCE_SOURCES` (`for
 | `dealStatus` / `dealState` | `getDealState`, worked out from `state.mergers` |
 | Pairing of crowding with `slippageMult` and `bookLimitMult` | Not built. Both count as before, and crowding is a doubt of its own |
 
+## Charters
+
+`MANDATES` in `src/data/mandates.ts` are not perk keys: each leans the doubt of a trader of the firm toward a kind of stock (`getMandateDoubt`). Analyst skill and mastery rank also set how sure they are about deals and outlooks (`INTEL` in `src/data/catalystIntel.ts`).
+
 ## Not wired
 
 No key of the four modifier types is dead: each has a reader in the engine, and no perk gives a job a personal key that its work ignores.

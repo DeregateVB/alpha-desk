@@ -18,6 +18,8 @@ import type { AccountId, AssetId, GameState, OptionContract, OptionKind, StaffMe
 import { hasAbility } from '../abilities'
 import { FIRM_ID, getAccount, setAccount } from '../accounts'
 import { getOwed } from '../fund'
+import { getBorrowShare, getHedgeRoom, isSqueeze } from '../shorting'
+import { SQUEEZE } from '../../data/shorting'
 import { getMarket } from '../listings'
 import { getModifiers } from '../modifiers'
 import { getSize } from '../opinions'
@@ -42,7 +44,7 @@ import { getWatchlist } from '../watchlist'
 import { getAccountWorth } from '../worth'
 import { creditTrade, logTrade } from './orders'
 import type { Order, OrderSource } from './trader'
-import { EXPIRED, formOpinion, getOwnReason, getSlip, HUNCH, priceOf, SPENT } from './trader'
+import { EXPIRED, SQUEEZED, formOpinion, getOwnReason, getSlip, HUNCH, priceOf, SPENT } from './trader'
 
 /**
  * Calls and puts at the desk: when a trader wants one, what it may cost, and how it is paid. They
@@ -81,6 +83,9 @@ export const findOptionPurchases: OrderSource = (view) => {
     return kinds.flatMap((kind) => {
       const sign = signOf(kind)
       const move = sign * opinion.believed
+      // A bet on a fall pays for borrowed shares, and looks worse to the able where they are squeezed.
+      const borrow = sign < 0 ? getBorrowShare(state, def) : 0
+      const squeeze = sign < 0 && isSqueeze(state, def) ? SQUEEZE.doubt * Math.min(1, insight.skill / MAX_SKILL) : 0
       // What they study already stays in the choice, so that they can also leave it.
       if (!view.isStudied && move < OPTION_MIN_MOVE) return []
       if (kind === 'call' && isStopped(state, account.id, def.id)) return []
@@ -90,7 +95,7 @@ export const findOptionPurchases: OrderSource = (view) => {
       const ask = getAskPrice(kind, price, price, swing, OPTION_DAYS, growth)
       const amount = Math.min(
         free,
-        budget.limit * OPTION_SIZE * getSize({ ...opinion, believed: move }),
+        budget.limit * OPTION_SIZE * getSize({ ...opinion, believed: move }) * (sign < 0 ? getHedgeRoom(state, def, insight.skill) : 1),
         OPTION_LIMITS.company * worth - use.ofAsset(def.id),
         getRoom(def),
       )
@@ -98,7 +103,8 @@ export const findOptionPurchases: OrderSource = (view) => {
       const premium = units * ask
       if (!(units >= 1) || premium < MIN_DESK_ORDER) return []
       const spread = getSpread(swing, OPTION_DAYS)
-      const toWorth = (expected: number) => units * getExpectedPayout(kind, price * (1 + expected), price, spread) - premium * (1 + DESK_HURDLE)
+      const hedgeCosts = units * price * (borrow + squeeze)
+      const toWorth = (expected: number) => units * getExpectedPayout(kind, price * (1 + expected), price, spread) - premium * (1 + DESK_HURDLE) - hedgeCosts
       // A bet against what the seller expects looks cheap. The better somebody is, the less they trust that.
       const suspicion = sign * growth < 0 ? (OPTION_SUSPICION * insight.skill) / MAX_SKILL : 0
       const think = (believed: number) => toWorth(sign * (believed - growth) > 0 ? believed + (growth - believed) * suspicion : believed)
@@ -138,9 +144,14 @@ export const findOptionSales: OrderSource = (view) => {
     const spread = getSpread(swing, days)
     const keep = (expected: number) =>
       units * getExpectedPayout(kind, priceOf(state, def.id) * (1 + (expected * days) / DESK_HORIZON_DAYS), strike, spread)
-    const toWorth = (expected: number) => amount - costs - keep(expected)
+    // Keeping a put costs the borrowed shares for the rest of its term, and in a squeeze the able get out.
+    const isPut = kind === 'put'
+    const squeeze = isPut && isSqueeze(state, def) ? SQUEEZE.exit * amount * Math.min(1, insight.skill / MAX_SKILL) : 0
+    const hedge = squeeze + (isPut ? units * priceOf(state, def.id) * getBorrowShare(state, def, days) : 0)
+    const toWorth = (expected: number) => amount - costs - keep(expected) + hedge
+    const reason = squeeze > 0 ? SQUEEZED : getOwnReason(view, def, opinion, -signOf(kind), SPENT)
     return {
-      choice: { order: { kind: 'close', contract, research: insight.research }, reason: getOwnReason(view, def, opinion, -signOf(kind), SPENT) },
+      choice: { order: { kind: 'close', contract, research: insight.research }, reason },
       value: toWorth(outlook.expected),
       belief: {
         estimate: toWorth(opinion.believed),
@@ -199,20 +210,22 @@ export function closeContract(state: GameState, contract: OptionContract, payout
   const trader = state.staff.find(({ id }) => id === contract.traderId)
   // Whoever lets it run out has nothing left to do wrong.
   const slip = trader && reason !== EXPIRED ? getSlip(trader, payout, getModifiers(state)) : 0
-  const costs = contract.costs + slip
+  const owed = Math.min(contract.borrowOwed ?? 0, Math.max(0, payout - slip))
+  const borrowCost = (contract.borrowPaid ?? 0) + owed
+  const costs = contract.costs + slip + borrowCost
   const gross = payout - contract.premium
   const without: GameState = {
     ...state,
     options: {
       ...options,
       contracts: options.contracts.filter((other) => other !== contract),
-      seller: { ...options.seller, payouts: options.seller.payouts + payout },
+      seller: { ...options.seller, payouts: options.seller.payouts + payout, ...(owed > 0 && { borrow: (options.seller.borrow ?? 0) + owed }) },
     },
   }
   if (!account) return without
   const paid = setAccount(without, {
     ...account,
-    cash: account.cash + payout - slip,
+    cash: account.cash + payout - slip - owed,
     stats: { ...account.stats, realizedPnl: account.stats.realizedPnl + gross - costs },
   })
   if (!trader) return paid
@@ -223,7 +236,8 @@ export function closeContract(state: GameState, contract: OptionContract, payout
     actionType: 'sell',
     option: kind,
     shares: units,
-    total: payout - slip,
+    total: payout - slip - owed,
+    ...(borrowCost > 0 && { borrowCost }),
     reason,
     profit: gross - costs,
     parts,

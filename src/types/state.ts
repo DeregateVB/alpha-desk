@@ -44,6 +44,8 @@ export interface GameState {
   /** By stock. One without a report yet is seen as it is. */
   reports: Record<AssetId, CompanyReport>
   accounts: Accounts
+  /** The charter of the desk, from `MANDATES`. Missing: none. */
+  mandate?: string
   /** What the player saves for, by account. */
   savings: Record<AccountId, SavingsPlan>
   staff: StaffMember[]

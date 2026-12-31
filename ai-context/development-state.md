@@ -4,13 +4,22 @@ Last update: 2026-12-31, Batch G on top of pull request 193.
 
 ## Current active batch
 
-Batch H, done with the pull request that brings this file. SAVE_VERSION 10. Details: "Mastery past 99" in `docs/people.md`, "Credit and crowding" in `docs/market.md`.
+Batch I, done with the pull request that brings this file. SAVE_VERSION 10. Details: "Borrowed shares and squeezes" and "What analysts read early" in `docs/market.md`, "Charters and new stocks" in `docs/firm-path.md`.
+
+## Open after Batch I
+
+- There is still no short seller: "short" means a put. A firm has to be very large before a stock is crowded enough to squeeze.
+- At today's rates borrowing is a small part of what a put costs. Not measured with a firm that has options traders.
+- `--together shortBorrow,catalystIntel` (16 games): the player there holds no puts, and analysts reading deals and outlooks is within chance (+$10 of about $600,000).
+- What each charter is worth is not measured.
+- Mastery numbers are unchanged: `--journey firm` reaches level 107 only after 500 hours, so there is nothing to tune from yet.
+- `deskSkill` has twice the time limit. The work and its checks are the same.
 
 ## Open after Batch H
 
 - The balance of mastery over many hours is not measured. The numbers in `src/data/mastery.ts` are first picks.
 - The XP curve is unchanged: it was already one smooth curve.
-- Not built: mandates and allocation priority by level, analysts reading `surpriseBps` or deals earlier, a short seller.
+- Not built: analysts reading `surpriseBps`, a short seller.
 
 ## Open after Batch G
 

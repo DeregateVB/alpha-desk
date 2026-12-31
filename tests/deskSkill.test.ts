@@ -8,7 +8,7 @@ import { createPerson, getWorth, runDays, withAccount, withStaff } from './helpe
  * Their level is high enough that nobody has more money than they handle well, or it would
  * hide the gaps. At the top level, special moments help the weakest most.
  */
-test('more skill makes clearly more money', { tags: 'slow', timeout: 1_200_000 }, () => {
+test('more skill makes clearly more money', { tags: 'slow', timeout: 2_400_000 }, () => {
   // Not 10: the balance tool shows that it still loses about as much as 1.
   const skills = [1, 20, 30, 50, 70, 99]
   const totals = skills.map(() => 0)

@@ -97,6 +97,9 @@ What each file is for. Search it instead of reading it: `grep -i "scout" docs/fi
 | `src/engine/origins.ts` | The backstories of new companies (`src/data/origins.ts`), and what each one changes |
 | `src/engine/investors.ts` | Reports, public figures and what investors expect |
 | `src/engine/guidance.ts` | The outlook of a company in its report, as something that pushes the price |
+| `src/engine/catalystIntel.ts` | What the analysts of an account read early about deals and outlooks |
+| `src/engine/shorting.ts` | The borrowed shares of a put, and squeezes |
+| `src/engine/mandates.ts` | Charters of the desk and the place in line for new stocks |
 | `src/engine/companyEffects.ts` | Combines everything that makes a company run better or worse |
 | `src/engine/startup.ts`, `startupStage.ts`, `startupView.ts`, `helpers.ts` | The garage and the workshop, before the player's company has a factory: what it can make, what happens each day, derived values, and who offers to help |
 | `src/engine/road.ts`, `firmRoad.ts`, `companyRoad.ts` | The next goal for beginners, and the steps of each world |

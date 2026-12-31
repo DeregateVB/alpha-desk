@@ -3,6 +3,7 @@ import { eventForces } from './events'
 import { guidanceForces } from './guidance'
 import { getRegime } from './macro'
 import { mergerForces } from './mergers'
+import { squeezeForces } from './shorting'
 
 /**
  * Everything that pushes a stock, beyond its fair value and chance. This is the
@@ -37,6 +38,7 @@ const FORCE_SOURCES = {
   events: (state) => eventForces(state),
   merger: (state) => mergerForces(state),
   guidance: (state) => guidanceForces(state),
+  squeeze: (state) => squeezeForces(state),
 } satisfies Record<string, ForceSource>
 
 export type ForceSourceId = keyof typeof FORCE_SOURCES

@@ -15,6 +15,7 @@ const MOVE_LABELS: Record<MoveCause, string> = {
   events: 'News',
   merger: 'A company wants to buy it',
   guidance: 'A lowered outlook',
+  squeeze: 'A squeeze on those who borrowed it',
 }
 /** Smaller moves are not worth a line. */
 const MIN_SHOWN_MOVE = 0.01

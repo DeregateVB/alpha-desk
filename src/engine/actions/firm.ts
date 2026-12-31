@@ -1,4 +1,5 @@
 import { CLIENT_TYPES_BY_ID } from '../../data/clients'
+import { getOfferedMandates } from '../mandates'
 import {
   CLIENT_DISAPPOINTED_DAYS,
   CLIENT_RESULTS_KEPT,
@@ -282,4 +283,10 @@ export function finishJob(state: GameState, job: ClientJob, payShare: 0 | 1): Ga
   const noted = noteClient(next, job, member, pay)
   const thanked = isHappy ? thankManager(noted, job) : noted
   return record(remember(thanked, job, standing, { pay, isThanked }), { kind: isHappy ? 'clientPaid' : isThanked ? 'clientThanked' : 'clientLeft', subjectId: String(job.id), label })
+}
+
+/** Gives the desk a charter from those on offer, or takes it away with null. */
+export function setMandate(state: GameState, mandateId: string | null): ActionResult {
+  if (mandateId !== null && !getOfferedMandates(state).some(({ id }) => id === mandateId)) return fail('This charter is not on offer.')
+  return ok({ ...state, mandate: mandateId ?? undefined })
 }

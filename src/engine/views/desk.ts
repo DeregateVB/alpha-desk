@@ -111,6 +111,8 @@ export interface TradeView {
   critical: number
   /** What a contact in the industry took off the price. 0 for a usual one. */
   contact: number
+  /** What the borrowed shares of a put cost. 0 for all else. */
+  borrowCost: number
   profit: number | null
   /** Who helped, and what it did. */
   parts: ContributionView[]
@@ -139,6 +141,7 @@ export const getTradeView = (state: GameState, trade: DeskTrade): TradeView => (
   reason: getReasonLabel(trade),
   critical: trade.critical ?? 0,
   contact: trade.contact ?? 0,
+  borrowCost: trade.borrowCost ?? 0,
   profit: trade.profit,
   parts: viewContributions(trade.parts ?? [], trade.traderName),
   story: getTradeStory(trade),

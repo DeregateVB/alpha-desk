@@ -58,6 +58,7 @@ export const FIRM_POINTS: readonly MapPoint[] = [
   { no: '1.3.11', name: 'Betting on falling prices', is: 'idea', text: 'Selling single stocks short.' },
   { no: '1.3.12', name: 'Trading with borrowed money', is: 'idea', text: 'Bigger trades, with the risk of a forced sale.' },
   { no: '1.3.13', topic: 'options', is: 'game', wish: true, feature: 'options' },
+  { no: '1.3.40', topic: 'mandates', is: 'game', wish: true, feature: 'mandates', tab: 'firm' },
   { no: '1.3.13.1', name: 'Puts as protection', is: 'idea', text: 'Pay a little so that shares you already have cannot lose much.' },
   { no: '1.3.8.1', topic: 'spillover', is: 'game', feature: 'spillover' },
   { no: '1.3.8.2', topic: 'sideThoughts', is: 'game', wish: true, feature: 'sideThoughts' },

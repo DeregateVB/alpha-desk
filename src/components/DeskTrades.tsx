@@ -74,6 +74,7 @@ function TradeRow({ trade, showTrader, className }: TradeRowProps) {
         {trade.contact > 0 && (
           <span className="block text-amber">From a contact in the industry, {formatMoney(trade.contact)} cheaper</span>
         )}
+        {trade.borrowCost >= 1 && <span className="block text-muted">Borrowing the shares cost {formatMoney(trade.borrowCost)}</span>}
         {trade.income >= 1 && <span className="block text-muted">And {formatMoney(trade.income)} of dividends meanwhile</span>}
         {trade.critical > 0 && (
           <span className="block text-amber">Critical trade, {formatMoney(trade.critical)} more</span>
