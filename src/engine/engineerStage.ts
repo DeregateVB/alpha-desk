@@ -21,7 +21,7 @@ import type { AttentionPlan, AutomationRule, EngineeringState, GameModifiers, Ga
 import { hasAbility } from './abilities'
 import { FIRM_ID, getAccount, getHelpDesk } from './accounts'
 import { updateAutomationRuleThreshold } from './actions/automation'
-import { isInTarget } from './automationRule'
+import { getHouseRuleId, isInTarget } from './automationRule'
 import { decide } from './decision'
 import { getSlip } from './desk'
 import {
@@ -117,7 +117,7 @@ function followRules(state: GameState, engineer: StaffMember | undefined): GameS
   }
   let next = change(state, {
     rules: known,
-    held: engineering.held.filter(({ ruleId, untilTick }) => untilTick > state.tick && Object.hasOwn(known, ruleId)),
+    held: engineering.held.filter(({ ruleId, untilTick }) => untilTick > state.tick && Object.hasOwn(known, getHouseRuleId(ruleId))),
     tests: engineering.tests.filter(({ ruleId, to }) => known[ruleId]?.set === to && findRule(state, ruleId)?.threshold === to),
   })
   for (const test of next.engineering.tests) {

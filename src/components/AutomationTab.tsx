@@ -1,7 +1,8 @@
-import { addAutomationRule } from '../engine/actions'
+import { addAutomationRule, addRulePreset } from '../engine/actions'
 import {
   getAutomationTabView,
   getRegimeView,
+  PRESET_OPTIONS,
   TEMPLATE_OPTIONS,
   type AutomationTabView,
   type ExecutionView,
@@ -15,6 +16,9 @@ import { RuleSteward } from './RuleSteward'
 import type { Navigation } from './screens'
 import { TabPages } from './TabPages'
 import { Term } from './Term'
+
+const ADD_BUTTON =
+  'shrink-0 rounded border border-amber px-3 py-1.5 text-xs text-amber hover:bg-raised disabled:border-line disabled:text-muted disabled:opacity-60 disabled:hover:bg-transparent'
 
 interface AutomationTabProps {
   snapshot: GameSnapshot
@@ -77,6 +81,26 @@ function AddRule({ view: { rules, maxRules } }: { view: AutomationTabView }) {
   const isFull = rules.length >= maxRules
   return (
     <section aria-labelledby="add-heading">
+      <h2 className="mb-2 text-sm font-semibold"><Term id="rulePresets">Ready-made sets</Term></h2>
+      <ul className="mb-5 grid gap-3 lg:grid-cols-2">
+        {PRESET_OPTIONS.map(({ id, name, description, rules: parts }) => (
+          <li key={id} className="flex items-center gap-3 rounded border border-line bg-panel px-4 py-3">
+            <div className="min-w-0 grow">
+              <div className="text-sm">{name}</div>
+              <div className="text-xs text-muted">{description} Adds: {parts.join(', ')}.</div>
+            </div>
+            <button
+              type="button"
+              disabled={rules.length + parts.length > maxRules}
+              aria-label={`Add set: ${name}`}
+              onClick={() => gameStore.dispatch((s) => addRulePreset(s, id))}
+              className={ADD_BUTTON}
+            >
+              Add
+            </button>
+          </li>
+        ))}
+      </ul>
       <h2 id="add-heading" className="mb-2 text-sm font-semibold"><Term id="automation">Add a rule</Term></h2>
       <ul className="grid gap-3 lg:grid-cols-2">
         {TEMPLATE_OPTIONS.map((template) => (
@@ -90,7 +114,7 @@ function AddRule({ view: { rules, maxRules } }: { view: AutomationTabView }) {
               disabled={isFull}
               aria-label={`Add rule: ${template.name}`}
               onClick={() => gameStore.dispatch((s) => addAutomationRule(s, template.id))}
-              className="shrink-0 rounded border border-amber px-3 py-1.5 text-xs text-amber hover:bg-raised disabled:border-line disabled:text-muted disabled:opacity-60 disabled:hover:bg-transparent"
+              className={ADD_BUTTON}
             >
               Add
             </button>

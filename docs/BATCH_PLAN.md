@@ -3,13 +3,7 @@
 Rule: English only across UI, code, docs, logs, and prompts. Respect `CLAUDE.md` (including `accounts.firm` vs. company/factory money isolation and `KeyPerson` vs. `StaffMember` separation). One continuous world—no resets, challenge modes, or opt-in modifiers. Keep the merge tool unchanged and long soak/ROI runs opt-in. One PR per batch. Verify once at the end of the active batch.
 
 ## Active Batch
-### Batch P: Staff-Rule ROI, Extra House Rules, Commodity Content & Report Dividends
-- Tune staff-automated house rules so stakes/fit matter and master engineers clearly outperform beginners while preserving player locks, vetoes, and fixed numbers on taken-over rules.
-- Expand house-rule presets/templates (partial profit-taking / gains-taker, stale-loser review, oil/input-shock spike hedge, dividend/coverage sweep) reusing existing engine evaluation, cooldowns, and attribution.
-- Add rules for extra teams (via desk leaders/chiefs), a "main team only" toggle, raw-material perks/items, and delivery contracts.
-- Include `Dividends earned so far` (with consistent fee/yield accounting) in staff "worth it" / post-salary return readouts alongside separate trade P&L diagnostics.
-- Keep trader-type checks unedited for now (Day Trader news-dependence fix deferred to avoid regressing the PR #202 promotion lift) and log real-device testing as still pending.
-- Sync `docs/BATCH_PLAN.md`, `docs/EFFECT_REGISTRY.md`, `docs/SCHEMA_SNAPSHOT.md`, and `ai-context/development-state.md`.
+None. Batch Q is next in the queue.
 
 ## Backlog / Queue
 ### Batch Q: Officer/Chief Sample Expansion & Real-Device Parity
@@ -17,6 +11,8 @@ Rule: English only across UI, code, docs, logs, and prompts. Respect `CLAUDE.md`
 - Verify remaining real-device checks (phone, Surface, monitor) and earned-item previews on factory/company cards.
 
 ## Completed / History
+### Batch P (the pull request that brings this line)
+- House rules of staff by stakes and fit (orders of masters 89% good, of beginners 54%, 24 games; no proven difference in the gain of the firm), four sets of rules, rules in extra teams with "Main team only", delivery contracts, traits, items and skill lines for raw materials and house rules, dividends in "worth their wage". `SAVE_VERSION` stays 11. Trader-type checks and merge tool unchanged. Real devices still not checked.
 ### Batch O (PR #202, merged as `ae2fe8d`)
 - Day Trader (+$893) and Quant (+$861) promotions fixed (40 games each), raw materials (oil, metals, crops + funds + factory settlements), staff-run rules (`ruleSteward`), `SAVE_VERSION` 11 (v10 loads), 2,410 tests passed.
 ### Batch N (PR #201, merged)

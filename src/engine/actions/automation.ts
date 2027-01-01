@@ -1,4 +1,4 @@
-import { RULE_TEMPLATES_BY_ID } from '../../data/automation'
+import { RULE_PRESETS_BY_ID, RULE_TEMPLATES_BY_ID } from '../../data/automation'
 import { MAX_AUTOMATION_RULES } from '../../data/config'
 import type { AutomationRule, GameState, RuleSettings } from '../../types/game'
 import { FIRM_ID } from '../accounts'
@@ -12,6 +12,24 @@ import type { ActionResult } from './shared'
 import { fail, OFF, ok } from './shared'
 
 /** Rules of the house. */
+
+/** Adds every rule of a set, switched off. */
+export function addRulePreset(state: GameState, presetId: string): ActionResult {
+  const preset = RULE_PRESETS_BY_ID.get(presetId)
+  if (!preset) return fail('Unknown set of rules.')
+  let next = state
+  for (const templateId of preset.templates) {
+    const added = addAutomationRule(next, templateId)
+    // All of them or none.
+    if (!added.ok) return added
+    next = added.state
+  }
+  return ok(next)
+}
+
+/** Whether chiefs may pass a rule on to their teams. It says nothing about the main team, so a rule of staff stays theirs. */
+export const setRuleMainOnly = (state: GameState, ruleId: string, isMainOnly: boolean): ActionResult =>
+  changeRule(state, ruleId, ({ isMainOnly: _before, ...rule }) => (isMainOnly ? { ...rule, isMainOnly } : rule))
 
 /** Adds a ready-made rule at the bottom of the stack, switched off. */
 export function addAutomationRule(state: GameState, templateId: string): ActionResult {

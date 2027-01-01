@@ -47,6 +47,7 @@ import { isClientAccount } from '../accounts'
 import { getMarket, isKnownAsset } from '../listings'
 import type { Market } from '../listings'
 import { getFreeHolding, SHARE_ROUNDING } from '../positions'
+import { getDividendsOf } from '../staffReports'
 import { complete, toNumber, toRecord, toShare } from './raw'
 
 /** The trading desk, the risk officer and what is told about trades. */
@@ -183,6 +184,8 @@ export function hydrateStaffReports(raw: unknown, accounts: Accounts, staff: rea
         const report = toRecord(people[member.id])
         const recent = toRecord(report.recent)
         const seen = toRecord(report.seen)
+        // A save from before dividends counted: all of them so far are old news, or they would count as made today.
+        const isOld = typeof seen.dividends !== 'number'
         return [[member.id, complete<WorkReport>({
           saved: toNumber(report.saved, 0),
           right: toNumber(report.right, 0, 0),
@@ -190,10 +193,11 @@ export function hydrateStaffReports(raw: unknown, accounts: Accounts, staff: rea
           best: readCall(report.best),
           worst: readCall(report.worst),
           found: toNumber(report.found, 0, 0),
-          recent: { brought: toNumber(recent.brought, 0), paid: toNumber(recent.paid, 0, 0), days: toNumber(recent.days, 0, 0) },
+          recent: { brought: toNumber(recent.brought, 0), dividends: toNumber(recent.dividends, 0, 0), paid: toNumber(recent.paid, 0, 0), days: toNumber(recent.days, 0, 0) },
           seen: {
             accountId: typeof seen.accountId === 'string' ? seen.accountId : member.accountId,
-            brought: toNumber(seen.brought, 0),
+            brought: toNumber(seen.brought, 0) + (isOld ? getDividendsOf(member) : 0),
+            dividends: isOld ? getDividendsOf(member) : toNumber(seen.dividends, 0, 0),
             paid: toNumber(seen.paid, 0, 0),
           },
         })]]

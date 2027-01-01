@@ -1,10 +1,30 @@
 # Development state
 
-Last update: 2027-01-01, Batch O.
+Last update: 2027-01-01, Batch P.
 
 ## Current active batch
 
-None. Batch O is done with the pull request that brings this file. SAVE_VERSION 11.
+None. Batch P is done with the pull request that brings this file. SAVE_VERSION stays 11.
+
+## Batch P
+
+Built: house rules of staff by stakes and fit, sets of rules, rules in extra teams (`docs/desk.md`, "Staff who run rules" and after it), delivery contracts and people for raw materials (`docs/market.md`, `src/data/batchP.ts`), dividends in the report card (`docs/perks.md`, "Report cards").
+
+Measured, ± is 95%:
+
+- `roi-rules`, firm after 50 hours, 24 games (12 each) of 2 market years, only with rules on. Orders judged at the moment they go out, by what the signals really say: a master (skill 200, level 260) 89% ±2% good ones, a beginner (skill 15) 54% ±15%. Together they were worth +0.40% ±0.11% of the firm for the master and -0.11% ±0.18% for the beginner, and a master's rules placed 72 ±23 orders against 38 ±22. **So masters clearly choose better.** In the gain of the whole firm it does not show: $1.59M ±$1.17M with the master, $1.68M ±$1.23M with the beginner. The difference of about half a percent of the firm is far below what chance does in 12 games. The same orders 60 days later, by prices: -0.08% ±0.06% against -0.13% ±0.11%, also too close to call, and below 0 for both, because what a rule sells usually rises on a little and the card does not count what the free money does next.
+- Why Batch O saw nothing: trades last only minutes, so rules with 15% or 20% almost never met one.
+- Delivery contracts, only the prices of goods running, 80 games (16 per skill) of 16 market years: gain per dollar of deposit -1% ±3% at skill 15, +2% ±3% at 45, +6% ±4% at 70, +13% ±4% at 99, +15% ±4% for a master. 2,162 contracts.
+- `--health`, 15 games: the same one oddity as on main (`firm-015h-1`, careless: traders own nothing for 67% of the time).
+
+## Open after Batch P
+
+- **Real devices are still not checked: no phone, Surface or monitor.** The changed screens were looked at in a browser at 1180 wide, the market tab also at 390, without sideways overflow.
+- The two `trader-types` checks that fail since Batch O (day trader without news, quant with few trades at once) were left alone, as Peter asked.
+- Whether staff rules make a firm richer is still not proven, only that masters choose better orders. Chiefs who pass rules on were tested for what they do, not for what it brings.
+- The ranking of teams counts trades without dividends. What had built up on a trade sold before the payout counts for nobody.
+- Two rules with the same trigger have the same name on their cards, such as half gains and all gains.
+- Not built: chiefs with rules of their own, rules that buy for a team, a trader type for raw materials, contracts for extra teams.
 
 ## Batch O
 
@@ -21,8 +41,6 @@ Measured, ± is 95%:
 ## Open after Batch O
 
 - **Real devices are still not checked: no phone, Surface or monitor.** The rules and market tabs were looked at in a browser at 390, 1180 and 2560 wide, without sideways overflow.
-- Rules for extra teams, passed on by desk leaders and chiefs, and a button that keeps a rule in the main team: Batch P.
-- Perks, items and trader types for raw materials: Batch P. Contracts for later delivery are not built.
 - A rule that the player added keeps the older checkbox "May try other numbers", on by default. Whoever wants a number fixed unticks it. A rule taken over from staff is fixed at once.
 - The saves of older versions still load, without any conversion. Nothing promises that from here on for this batch.
 

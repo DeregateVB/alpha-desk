@@ -1,3 +1,4 @@
+import { COMMODITIES } from '../data/commodities'
 import { CAP_TIERS, INCOME_FULL, TASTE_WATCH, TREND_FULL } from '../data/config'
 import type { AssetDefinition, AssetId, GameState } from '../types/game'
 import type { LeaningId, Leanings } from './decision'
@@ -49,11 +50,22 @@ const getTrendLeans = (move: number): Leanings => ({
 export const getIncomeLean = ({ dividendYieldAnnual }: Pick<AssetDefinition, 'dividendYieldAnnual'>): number =>
   Math.min(1, Math.max(0, dividendYieldAnnual / INCOME_FULL))
 
+const GOODS_FUNDS: ReadonlySet<string> = new Set(COMMODITIES.map(({ fundId }) => fundId))
+const GOODS_SECTORS: ReadonlySet<string> = new Set(COMMODITIES.map(({ sector }) => sector))
+
+/** 1 for the fund of a raw material, half of it for the companies that dig it up or grow it. */
+function getGoodsLean(state: GameState, { id }: Pick<AssetDefinition, 'id'>): number {
+  if (GOODS_FUNDS.has(id)) return 1
+  const def = getMarket(state).byId.get(id)
+  return def?.kind === 'stock' && GOODS_SECTORS.has(def.sector) ? 0.5 : 0
+}
+
 /** The leans of one stock, for somebody with a taste. Nobody else needs them, and there are many stocks. */
 export function getTasteLeans(state: GameState, leanings: Leanings, def: Pick<AssetDefinition, 'id' | 'dividendYieldAnnual'>, move: number): Leanings {
   return {
     ...(leanings.rising || leanings.fallen ? getTrendLeans(move) : {}),
     ...(leanings.income ? { income: getIncomeLean(def) } : {}),
+    ...(leanings.goods ? { goods: getGoodsLean(state, def) } : {}),
     ...(likesSizes(leanings) ? getSizeLeans(state, def) : {}),
   }
 }
@@ -61,10 +73,10 @@ export function getTasteLeans(state: GameState, leanings: Leanings, def: Pick<As
 export const likesSizes = (leanings: Leanings): boolean => KINDS.some((id) => leanings[id])
 
 /** Whether it matters to them which stocks they follow. */
-export const hasInterests = (leanings: Leanings): boolean => likesSizes(leanings) || !!leanings.income
+export const hasInterests = (leanings: Leanings): boolean => likesSizes(leanings) || !!leanings.income || !!leanings.goods
 
 /** How much sooner somebody gets to know a company that they like. 1 without a taste. */
 export function getInterest(state: GameState, leanings: Leanings, def: Pick<AssetDefinition, 'id' | 'dividendYieldAnnual'>): number {
   const leans = getSizeLeans(state, def)
-  return TASTE_WATCH ** KINDS.reduce((sum, id) => sum + (leanings[id] ?? 0) * (leans[id] ?? 0), (leanings.income ?? 0) * getIncomeLean(def))
+  return TASTE_WATCH ** KINDS.reduce((sum, id) => sum + (leanings[id] ?? 0) * (leans[id] ?? 0), (leanings.income ?? 0) * getIncomeLean(def) + (leanings.goods ? leanings.goods * getGoodsLean(state, def) : 0))
 }

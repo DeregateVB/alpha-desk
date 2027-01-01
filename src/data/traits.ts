@@ -1,3 +1,4 @@
+import { BATCH_P_TRAITS } from './batchP'
 import { BATCH_E_TRAITS } from './batchE/traits'
 import { FACTORY_JOBS, LEADING_JOBS, OFFICE_JOBS } from './jobs'
 import { lastsTicks } from './pace'
@@ -48,6 +49,7 @@ const EVERYONE = [...OFFICE_JOBS, ...FACTORY_JOBS, 'ceo']
 /** Nobody has two traits with the same `theme`, or they could contradict each other. */
 export const TRAITS: readonly Trait[] = [
   ...BATCH_E_TRAITS,
+  ...BATCH_P_TRAITS,
   // For everyone.
   {
     id: 'slow-learner',

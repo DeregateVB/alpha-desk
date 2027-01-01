@@ -18,7 +18,7 @@ export { readCurve }
  */
 
 /** Directions that a choice can go in. A new one is one more word here. */
-export type LeaningId = 'bold' | 'generous' | 'growth' | 'asked' | 'hold' | 'comeback' | 'stars' | 'digging' | 'strict' | 'talents' | 'output' | 'bigClients' | 'loyal' | 'young' | 'dream' | 'calling' | 'run' | 'rising' | 'fallen' | 'small' | 'middle' | 'big' | 'funds' | 'income' | 'memory'
+export type LeaningId = 'bold' | 'generous' | 'growth' | 'asked' | 'hold' | 'comeback' | 'stars' | 'digging' | 'strict' | 'talents' | 'output' | 'bigClients' | 'loyal' | 'young' | 'dream' | 'calling' | 'run' | 'rising' | 'fallen' | 'small' | 'middle' | 'big' | 'funds' | 'income' | 'goods' | 'memory'
 
 /**
  * What someone is drawn to, from -1 to 1, whatever it is worth. Character and what the

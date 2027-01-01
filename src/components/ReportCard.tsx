@@ -50,6 +50,9 @@ function Report({ report }: { report: ReportView }) {
             <Fact label={`Brings lately ${PER}`}>
               <Signed value={lately.brought} format={formatMinuteRate} />
             </Fact>
+            {lately.dividends > 0 && (
+              <Fact label={`Of it dividends ${PER}`}>{formatMinuteRate(lately.dividends)}</Fact>
+            )}
             <Fact label={`Costs lately ${PER}`}>{formatMinuteRate(lately.paid)}</Fact>
           </>
         )}
@@ -109,9 +112,10 @@ function Results({ member }: { member: StaffView }) {
           </Line>
         )}
         {desk && desk.dividends > 0 && (
-          <Line label="Dividends earned so far" isQuiet>
-            {formatWholeMoney(desk.dividends)}
-          </Line>
+          <Line label="Dividends earned so far"><Signed value={desk.dividends} format={formatWholeMoney} /></Line>
+        )}
+        {desk && total && total.other !== 0 && (
+          <Line label="Delivery contracts and other work"><Signed value={total.other} format={formatWholeMoney} /></Line>
         )}
         <Line label={`Salary, now ${formatMinuteRate(member.salaryPerMinute)} ${PER}`}>{formatWholeMoney(member.salaryTotal)}</Line>
         {(!isPost || total) && (

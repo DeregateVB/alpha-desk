@@ -1,3 +1,4 @@
+import { BATCH_P_ITEMS } from './batchP'
 import { BATCH_E_ITEMS } from './batchE/items'
 import { OFFICE_JOBS } from './jobs'
 import type { PersonalItem } from '../types/game'
@@ -11,6 +12,7 @@ import type { PersonalItem } from '../types/game'
  */
 export const PERSONAL_ITEMS: readonly PersonalItem[] = [
   ...BATCH_E_ITEMS,
+  ...BATCH_P_ITEMS,
   {
     id: 'old-umbrella',
     kind: 'item',

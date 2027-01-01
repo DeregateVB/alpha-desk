@@ -168,6 +168,7 @@ function TeamBox({ team, hasMainSeat, navigation }: { team: TeamView; hasMainSea
           <Chief team={team} navigation={navigation} />
           <Story team={team} />
         </div>
+        {team.rules.length > 0 && <Rules team={team} />}
         {team.people.length > 0 ? (
           <div ref={people} className="scroll-mt-[calc(var(--header-height)+1rem)]">
             <ListDetail
@@ -283,6 +284,24 @@ function Chief({ team, navigation }: { team: TeamView; navigation: Navigation })
           {mind.reasons.map(({ label, change }) => <li key={label} className={change > 0 ? 'text-up' : 'text-down'}>{label}</li>)}
         </ul>
       )}
+    </div>
+  )
+}
+
+/** Which rules of the house the chief uses, and what they say about it. */
+function Rules({ team: { rules } }: { team: TeamView }) {
+  return (
+    <div className={PANEL}>
+      <h3 className="mb-2 text-xs text-muted"><Term id="teamRules">House rules the chief passes on</Term></h3>
+      <ul className="flex flex-col gap-1 text-xs tabular-nums">
+        {rules.map(({ id, name, on, why, runs }) => (
+          <li key={id} className="flex flex-wrap gap-x-3">
+            <span className={on ? 'text-up' : 'text-muted'}>{on ? '✓ Uses' : '✕ Leaves out'}</span>
+            <span>{name}</span>
+            <span className="text-muted">“{why}.”{runs > 0 && ` ${runs} ${runs === 1 ? 'order' : 'orders'} so far`}</span>
+          </li>
+        ))}
+      </ul>
     </div>
   )
 }

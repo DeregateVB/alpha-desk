@@ -12,6 +12,7 @@ import { createClients } from './clients'
 import { createAttention } from './advice'
 import { createBacking } from './backing'
 import { createFirmPath } from './firmPath'
+import { createDeliveries } from './deliveries'
 import { createOptions } from './options'
 import { createDeskState } from './positions'
 import { createEventChoices } from './eventChoiceStage'
@@ -73,6 +74,7 @@ export function createInitialState(seed: number = Date.now()): GameState {
     fund: null,
     desk: createDeskState(),
     options: createOptions(),
+    deliveries: createDeliveries(seed),
     savings: {},
     influence: [],
     proof: {},

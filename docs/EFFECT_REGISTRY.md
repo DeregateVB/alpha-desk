@@ -151,6 +151,21 @@ No new key. Everything reads keys that were there:
 
 `FORCE_SOURCES` has one more source, `commodities` (at most `MOST_OIL_MOOD`), and `PUSH_SOURCES` in `goodsMarket.ts` has `getCommodityPushes` (at most `MOST_COMMODITY_PUSH`).
 
+## House rules by fit, chiefs, raw materials (Batch P)
+
+No new modifier key. One new leaning and two new feats:
+
+| Key | Reader | What it does | Cap |
+|---|---|---|---|
+| `goods` (leaning) | `tastes.ts`, `deliveries.ts` | A taste for funds of raw materials (1) and for companies that dig or grow them (0.5), and for delivery contracts | -1 to 1 |
+| `sees: { chains }` | `deliveries.ts` | Skill points when agreeing on a delivery, and who of the team does it | As before |
+| `careMult` | `ruleStewardStage.ts` | Now also judges how well a rule fits the trades of today (`getRuleFit`) | `getSkillCeiling` |
+| `bold` (leaning) | `teamRules.ts`, `deliveries.ts` | Careful chiefs like rules that sell. Bold traders like contracts | -1 to 1 |
+| `deliveries` (feat) | `items.ts` | Delivery contracts that made money, for items of traders | None |
+| `ruleWins` (feat) | `items.ts` | Good orders of the rules somebody runs, the most at one time, for items of systems engineers | None |
+
+Entries: `BATCH_P_TRAITS`, `BATCH_P_ITEMS`, `BATCH_P_LINES` in `src/data/batchP.ts`. Skill of chiefs comes from their job, so no key is theirs alone.
+
 ## Charters
 
 `MANDATES` in `src/data/mandates.ts` are not perk keys: each leans the doubt of a trader of the firm toward a kind of stock (`getMandateDoubt`). Analyst skill and mastery rank also set how sure they are about deals and outlooks (`INTEL` in `src/data/catalystIntel.ts`).

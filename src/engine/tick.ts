@@ -62,6 +62,8 @@ import { runGems } from './gemStage'
 import { runScouting } from './scouting'
 import { runSubsidiaries } from './subsidiaries'
 import { runLifeGoals } from './lifeGoalStage'
+import { runDeliveries } from './deliveries'
+import { runTeamRules } from './teamRules'
 import { runTeams } from './teamStage'
 import { runRivals } from './rivalStage'
 import { runCourses } from './courses'
@@ -125,6 +127,8 @@ export const STAGES: readonly TickStage[] = [
   // Also on without the feature, so that contracts still run out.
   settleOptions,
   chargeBorrow,
+  // For the same reason, and after the prices of goods.
+  runDeliveries,
   processDividends,
   partOf('cleanliness', runHousekeeping),
   partOf('gearShopping', shopForGear),
@@ -157,6 +161,8 @@ export const STAGES: readonly TickStage[] = [
   // Also on without the feature, so that rules get back to normal.
   runEngineering,
   partOf('ruleStewards', runRuleSteward),
+  // After the engineer, because chiefs choose from what there is.
+  partOf('teamRules', runTeamRules),
   partOf('automation', runAutomation),
   partOf('ruleResults', judgeOrders),
   processUpkeep,

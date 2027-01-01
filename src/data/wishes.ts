@@ -152,6 +152,10 @@ export const LEANING_WORDS: Readonly<
     more: { trait: 'Loves new faces', reason: 'Loves to meet new people' },
     less: { trait: 'Stands by the team', reason: 'Would rather help the people who are here' },
   },
+  goods: {
+    more: { trait: 'Likes raw materials', reason: 'I know this stuff' },
+    less: { trait: 'Keeps away from raw materials', reason: 'I do not trust mud and barrels' },
+  },
   loyal: {
     more: { trait: 'Stands by people', reason: 'I know what I have in them' },
     less: { trait: 'Has no favourites', reason: 'It was time for somebody new' },

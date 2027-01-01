@@ -1,4 +1,5 @@
-import { RESCUE_REPAY_FROM, SECONDS_PER_YEAR, TICKS_PER_DAY } from '../../data/config'
+import { getDividendsPerMinute } from '../coverage'
+import { RESCUE_REPAY_FROM, TICKS_PER_DAY } from '../../data/config'
 import type { AssetDefinition, EtfDefinition, GameState } from '../../types/game'
 import { getNetYield } from '../dividends'
 import { getCompanyFigures } from '../investors'
@@ -62,12 +63,7 @@ export interface MarketRow {
 export function getHudView(state: GameState): HudView {
   const mods = getModifiers(state)
   const { firm } = state.accounts
-  let dividendsPerMinute = 0
-  for (const def of getMarket(state).assets) {
-    const shares = firm.holdings[def.id]?.shares ?? 0
-    const value = shares * (state.assets[def.id]?.price ?? 0)
-    dividendsPerMinute += (value * getNetYield(def, mods) * 60) / SECONDS_PER_YEAR
-  }
+  const dividendsPerMinute = getDividendsPerMinute(state, firm, mods)
   const upkeep = getUpkeepBreakdown(state).total
   return {
     netWorth: getFirmWorth(state) - getRescueDebt(state),

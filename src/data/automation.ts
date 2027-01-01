@@ -63,6 +63,20 @@ export const TRIGGERS: Readonly<Record<RuleTriggerType, TriggerDefinition>> = {
     threshold: { min: 5, max: 150, step: 1 },
     sizingModes: TRADE_SIZES,
   },
+  stale: {
+    names: { sell: 'Stale loser review' },
+    label: 'Below what it cost for',
+    unit: 'days',
+    threshold: { min: 10, max: 2_000, step: 10 },
+    sizingModes: TRADE_SIZES,
+  },
+  coverage: {
+    names: { buy: 'Covered dividend sweep' },
+    label: 'Dividends pay this much of all costs',
+    unit: 'percent',
+    threshold: { min: 1, max: 500, step: 1 },
+    sizingModes: ['dividends'],
+  },
   dividends: {
     names: { buy: 'Dividend sweep' },
     label: 'Dividend cash reaches',
@@ -134,6 +148,36 @@ export const RULE_TEMPLATES: readonly RuleTemplate[] = [
       sizingMode: 'percent',
       size: 100,
       cooldownTicks: 20,
+    },
+  },
+  {
+    id: 'gains-taker',
+    name: 'Partial gains',
+    description: 'Sells half of every trade that has gained a little, and lets the rest run.',
+    settings: {
+      triggerType: 'profit',
+      target: { scope: 'macro' },
+      threshold: 8,
+      regimeId: null,
+      actionType: 'sell',
+      sizingMode: 'percent',
+      size: 50,
+      cooldownTicks: 1_200,
+    },
+  },
+  {
+    id: 'stale-loser',
+    name: 'Stale loser review',
+    description: 'Closes trades that have been open for long and still have not earned their costs, so that the money can work elsewhere.',
+    settings: {
+      triggerType: 'stale',
+      target: { scope: 'macro' },
+      threshold: 240,
+      regimeId: null,
+      actionType: 'sell',
+      sizingMode: 'percent',
+      size: 100,
+      cooldownTicks: 200,
     },
   },
   {
@@ -226,7 +270,60 @@ export const RULE_TEMPLATES: readonly RuleTemplate[] = [
       cooldownTicks: 200,
     },
   },
+  {
+    id: 'covered-sweep',
+    name: 'Covered dividend sweep',
+    description: 'Invests dividend cash only while dividends pay enough of your running costs. Until then the cash stays for wages and rent.',
+    settings: {
+      triggerType: 'coverage',
+      target: { scope: 'ticker', assetId: 'adx' },
+      threshold: 50,
+      regimeId: null,
+      actionType: 'buy',
+      sizingMode: 'dividends',
+      size: 1,
+      cooldownTicks: 200,
+    },
+  },
 ]
+
+/** Rules that belong together and are added with one click. They are the templates from above, so nothing here has settings of its own. */
+export interface RulePreset {
+  id: string
+  name: string
+  description: string
+  templates: readonly [string, ...string[]]
+}
+
+/** Append to add one. Nothing in a save knows them. */
+export const RULE_PRESETS: readonly RulePreset[] = [
+  {
+    id: 'gains',
+    name: 'Gains taker',
+    description: 'Takes half of a small gain early, and all of a large one.',
+    templates: ['gains-taker', 'take-profit'],
+  },
+  {
+    id: 'losers',
+    name: 'Loser review',
+    description: 'Cuts large losses at once, and small ones that never get better.',
+    templates: ['stop-loss', 'stale-loser'],
+  },
+  {
+    id: 'input-shock',
+    name: 'Oil shock hedge',
+    description: 'Buys the oil fund when oil gets dear, and sells it once the price falls again.',
+    templates: ['input-shield', 'oil-exit'],
+  },
+  {
+    id: 'dividends',
+    name: 'Covered dividends',
+    description: 'Puts dividend cash back to work, but only while dividends pay enough of your costs.',
+    templates: ['covered-sweep'],
+  },
+]
+
+export const RULE_PRESETS_BY_ID: ReadonlyMap<string, RulePreset> = new Map(RULE_PRESETS.map((preset) => [preset.id, preset]))
 
 export const RULE_TEMPLATES_BY_ID: ReadonlyMap<string, RuleTemplate> = new Map(
   RULE_TEMPLATES.map((template) => [template.id, template]),

@@ -1,4 +1,8 @@
-import { MASTER_LEVEL } from '../../src/data/config'
+import { getMarket } from '../../src/engine/listings'
+import { getModifiers } from '../../src/engine/modifiers'
+import { getOutlooks } from '../../src/engine/signals'
+import { getFirmWorth } from '../../src/engine/worth'
+import { DESK_HURDLE, MASTER_LEVEL } from '../../src/data/config'
 import { PROMOTIONS } from '../../src/data/promotions'
 import { INTERNS } from '../../src/data/traders'
 import { promoteStaff, setRuleStewardOn } from '../../src/engine/actions'
@@ -10,7 +14,7 @@ import { gain, returnPerYear, worth, worstFall } from '../measures'
 import { createGame, createTestPerson, unwrap, withStaff } from '../setups'
 import { createAt } from '../stations'
 import { getTestPlayer } from '../testPlayers'
-import type { Scenario, Variant } from '../types'
+import type { Measure, Scenario, Variant } from '../types'
 import { teamGain, teamHandled, withTeam } from './extraTeam'
 
 /**
@@ -118,17 +122,55 @@ const STEWARDS = [
   { id: 'master', name: 'master', ...MASTER },
 ]
 
+/**
+ * The orders of staff's rules, judged at the moment they go out by what the signals of the market really say, and not by
+ * what somebody believes. Luck of the prices afterwards has no part in it, so a few games are enough to tell people apart.
+ */
+const ofStaffOrders = (id: string, label: string, format: Measure['format'], read: (sum: { orders: number; good: number; worth: number }) => number): Measure => ({
+  id,
+  label,
+  format,
+  start: () => {
+    const sum = { orders: 0, good: 0, worth: 0 }
+    let last = -1
+    return {
+      watch: (state) => {
+        const { rules, log } = state.automation
+        const own = new Set(rules.filter(({ staffId }) => staffId !== undefined).map((rule) => rule.id))
+        const orders = log.filter((entry) => entry.tick > last && own.has(entry.ruleId))
+        last = state.tick
+        if (orders.length === 0) return
+        const getOutlook = getOutlooks(state, getModifiers(state))
+        for (const { assetId, actionType, total, costs } of orders) {
+          const def = getMarket(state).byId.get(assetId)
+          if (!def) continue
+          const gain = (actionType === 'sell' ? -1 : 1) * total * (getOutlook(def).expected - DESK_HURDLE) - costs
+          sum.orders++
+          if (gain > 0) sum.good++
+          sum.worth += gain / getFirmWorth(state)
+        }
+      },
+      read: () => read(sum),
+    }
+  },
+})
+const goodOrders = ofStaffOrders('goodOrders', 'Good orders', (value) => `${(value * 100).toFixed(0)}%`, ({ orders, good }) => (orders > 0 ? good / orders : 0))
+const orderWorth = ofStaffOrders('orderWorth', 'What the orders were worth, share of the firm', (value) => `${(value * 100).toFixed(2)}%`, ({ worth: sum }) => sum)
+
+const stewardVariants = STEWARDS.flatMap((rank) =>
+  [false, true].map((on): Variant => ({ id: `${rank.id}-${on ? 'on' : 'off'}`, label: `A ${rank.name}, ${on ? 'runs rules' : 'no rules'}`, create: withSteward(rank, on) })),
+)
+const stewardVariant = (id: string): Variant => stewardVariants.find((variant) => variant.id === id)!
+
 const ruleStewards: Scenario = {
   id: 'roi-rules',
   question: 'What are house rules worth that staff run by themselves?',
   setup: 'Firm after 50 hours without any rule. Its systems engineer draws no wage, is a beginner (skill 15) or a master (skill 200), and may run rules or not.',
-  years: 8,
-  games: 10,
-  variants: STEWARDS.flatMap((rank) =>
-    [false, true].map((on): Variant => ({ id: `${rank.id}-${on ? 'on' : 'off'}`, label: `A ${rank.name}, ${on ? 'runs rules' : 'no rules'}`, create: withSteward(rank, on) })),
-  ),
-  measures: [worth, gain, worstFall],
-  checks: [],
+  years: 2,
+  games: 12,
+  variants: stewardVariants,
+  measures: [worth, gain, goodOrders, orderWorth],
+  checks: [beats(stewardVariant('master-on'), stewardVariant('beginner-on'), orderWorth, 0, 'The rules of a master pick better orders than those of a beginner')],
 }
 
 export const ROI_SCENARIOS: readonly Scenario[] = [masterOfficers, masterChiefs, promotionGates, ruleStewards]

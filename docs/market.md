@@ -132,7 +132,20 @@ Some large events ask the player one question per world: a falling or rising mar
 - Dear oil weighs on the mood of all stocks outside Energy (`commodityForces`), by at most `MOST_OIL_MOOD` a market year. What moved a price lists it as "The price of oil".
 - `getInputNotes` warns the player's company, `getCommodityViews` tells whom a price helps and hurts.
 - To remove it: delete the two files, the component, the slice, `goodId` on funds, the trigger `spike`, the play `oil-shield` and what the compiler then finds.
-- Not built yet: contracts for later delivery, traders who specialise in raw materials, and perks and items for them (Batch P). `sees: { chains }` is the hook.
+- People for it: the leaning `goods` (funds of raw materials, and half as much the companies that dig or grow them), traits, items and a skill line in `data/batchP.ts`, and the eye `sees: { chains }`. Not built yet: a trader type of its own.
+
+## Delivery contracts
+
+`deliveries.ts`, worth in `deliveryWorth.ts`, numbers in `data/deliveries.ts`, state `deliveries`, switch `deliveries`. For the trading firm only. The player's company has supply contracts with fixed prices of its own, and the two share nothing.
+
+- Every `DELIVERY_EVERY_DAYS` the trader of the main team with the best eye for raw materials may agree on the price of one good in `DELIVERY_DAYS`, buying or selling. They choose with `decide`, and doing nothing is always possible (`DELIVERY_HURDLE`).
+- The partner puts a part of the move ahead into the price (`DELIVERY_PARTNER_SIGHT`) and keeps `DELIVERY_MARGIN`. So nobody earns from knowing what everybody knows, and a weak trader loses a little.
+- The deposit leaves `accounts.firm` and comes back with the result. Gain and loss both stop at the deposit, the goods are `DELIVERY_LEVERAGE` times as much. Settled in money, no goods change hands.
+- Limits: `share` of the firm's money, or of what the main team can handle if that is less (`getBase`), in all deposits (the player picks, 5% at first), an equal part per good, half of the free cash, and at least `DELIVERY_LEAST`, so a young firm has none.
+- What runs counts in the worth of the firm. It goes to the trader by `noteResult`, so it is on the report card. Rivals have `null` and see nothing of it.
+- Measured with only the prices of goods running, 16 seeds of 16 market years for each skill, gain per dollar of deposit, ± is 95%: skill 15 -1% ±3% (536 contracts, 49% won), 45 +2% ±3% (511, 50%), 70 +6% ±4% (459, 61%), 99 +13% ±4% (362, 69%), 200 +15% ±4% (294, 71%). With a margin of 1% even a beginner gained 4%, which was free money.
+- To remove it: delete the files above, the slice, the stage, the action, the part in `Commodities.tsx`, the feat `deliveries` and the feature.
+- Not built yet: contracts for extra teams and the hedge fund, partners with a character, delivery to the player's own plants.
 
 ## Credit and crowding
 

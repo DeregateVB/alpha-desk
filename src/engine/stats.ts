@@ -146,7 +146,7 @@ const tellHolding = (value: number, what: string): string =>
     ? `They sell ${what} as soon as it seems right.`
     : `They sell ${what} ${value > 0 ? 'later' : 'earlier'}, as if it would rise ${percent(Math.abs(value), 1)} ${value > 0 ? 'more' : 'less'} than they think.`
 
-const TASTES = ['rising', 'fallen', 'small', 'middle', 'big', 'income'] as const satisfies readonly LeaningId[]
+const TASTES = ['rising', 'fallen', 'small', 'middle', 'big', 'income', 'goods'] as const satisfies readonly LeaningId[]
 
 /** In the order of the page, the most important first. To add one, append it to its job. */
 const STATS: readonly Stat[] = [
@@ -320,7 +320,7 @@ const STATS: readonly Stat[] = [
     unit: 'change',
     isLessBetter: null,
     isOptional: true,
-    has: (person) => canDo(person, 'trade') || (canDo(person, 'inquire') && id !== 'rising' && id !== 'fallen' && id !== 'income'),
+    has: (person) => canDo(person, 'trade') || (canDo(person, 'inquire') && id !== 'rising' && id !== 'fallen' && id !== 'income' && id !== 'goods'),
     read: ({ state, worker }) => (getDrive(state, worker)[id] ?? 0) * SALE_LEANING,
     says: (value) => `They ${value < 0 ? 'avoid' : 'look for'} them, as if they were worth up to ${percent(Math.abs(value), 1)} ${value < 0 ? 'less' : 'more'}. A much better idea still wins.`,
   })),

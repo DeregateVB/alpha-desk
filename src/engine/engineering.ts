@@ -15,6 +15,7 @@ import { TRIGGERS } from '../data/automation'
 import { ENGINEER_ATTENTION } from '../data/skillCurves'
 import type { AssetId, AutomationRule, EngineeringState, GameModifiers, GameState, RuleCare, StaffMember } from '../types/game'
 import { hasAbility } from './abilities'
+import { SWEEPS } from './automationRule'
 import { FIRM_ID } from './accounts'
 import { readCurve } from './curve'
 import type { Parts } from './helping'
@@ -121,7 +122,7 @@ export const getCare = ({ engineering }: Pick<GameState, 'engineering'>, ruleId:
 export const CARE_STEP = 1 / CARE_DAYS
 
 /** Dividends have nothing to judge, and only percentages can be tried out step by step. */
-export const canCheck = ({ triggerType, accountId }: AutomationRule): boolean => triggerType !== 'dividends' && accountId === FIRM_ID
+export const canCheck = ({ triggerType, accountId }: AutomationRule): boolean => !SWEEPS.includes(triggerType) && accountId === FIRM_ID
 export const canTune = (rule: AutomationRule): boolean => canCheck(rule) && !rule.isFixed && TRIGGERS[rule.triggerType].unit === 'percent'
 
 export const isHeld = ({ engineering, tick }: Pick<GameState, 'engineering' | 'tick'>, ruleId: string, assetId: AssetId, traderId: string | null): boolean =>

@@ -134,6 +134,19 @@ interface AutomationRule { /* as before */ staffId?: string; play?: string; sinc
 interface RuleStewardState { rngState: number; on: boolean; nextTick: number; vetoed: string[]; cooling: Record<string, number>; log: { tick: number; text: string }[] }   // automation.steward
 ```
 
+From Batch P, all optional for a save, `SAVE_VERSION` stays 11:
+
+```ts
+interface AutomationRule { isMainOnly?: true }   // chiefs leave it alone
+interface TeamRule { on: boolean; why: string; lastTriggeredTick: number | null; runs: number }
+interface TeamRules { nextTick: number; rules: Record<string, TeamRule> }   // automation.teams[accountId], by rule id
+interface DeliveriesState { rngState; nextTick; nextId; share; contracts: DeliveryContract[]; results: DeliveryResult[] }   // state.deliveries, null for rivals
+interface DeliveryContract { id; goodId; side: 1 | -1; traderId; traderName; why; startPrice; price; amount; deposit; openedTick; endsTick }
+interface WorkReport { recent: { brought; dividends; paid; days }; seen: { accountId; brought; dividends; paid } }   // dividends are part of brought
+```
+
+Triggers of rules have two more, `stale` (days) and `coverage` (percent). `RulePreset` is data only and never saved.
+
 ## Save
 
 - Batch K, `SAVE_VERSION` stays 10: `staff[].archetypeId` can change by a promotion, also for people of the fixed list, and `day-trading-intern` loads as `day-trader`. A found company may keep a `skill` up to 139.
@@ -167,3 +180,4 @@ A save is `GameState` (`src/types/state.ts`) as plain JSON. Its slices: `saveVer
 - An older version of the game that reads a newer save puts a firm from an office it does not know into the first one, and drops gear that it does not know.
 - Batch L, `SAVE_VERSION` stays 10: no new or changed fields. A save of version 9 or 10 loads as before.
 - Batch N, `SAVE_VERSION` stays 10: no new or changed fields.
+- From Batch P, all optional and without a new version: `deliveries` (missing: none run, the usual share), `automation.teams` (missing: chiefs look at the next chance), `isMainOnly` on a rule, and `dividends` in `staffReports`. A report without it takes all dividends so far as seen, so nobody earns them again in one day. A contract that cannot be read gives its deposit back.
