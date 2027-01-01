@@ -62,7 +62,7 @@ describe('looking around', () => {
     const readDemand = getDemand(world)
     const judge = (skill: number) => {
       const results: { outcome: number }[] = []
-      for (let seed = 1; seed <= 60; seed++) {
+      for (let seed = 1; seed <= 300; seed++) {
         const scouting = { ...world.scouting, rngState: seed * 7919 }
         const find = search({ ...world, scouting }, createAnalyst(skill))
         const company = find && world.companies[find.companyId]

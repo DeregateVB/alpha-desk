@@ -14,7 +14,7 @@ import {
 import type { DepartmentView, FactoryView } from '../engine/factoryView'
 import { MANAGER_SLOT } from '../engine/keyPeople'
 import type { HolderView, KeyPersonView, ManagerView, PlantView, SeatView } from '../engine/plantView'
-import { getKeyStatsView } from '../engine/companyStats'
+import { getKeyStatsView, previewKeyItem } from '../engine/companyStats'
 import { gameStore } from '../engine/store'
 import { useKept } from '../hooks/useKept'
 import { Quality } from './CompanyPage'
@@ -351,6 +351,7 @@ function Person({ part, seat: { slot, siteId }, person }: PersonProps) {
         name={name}
         view={personalItems}
         onToggle={(id) => gameStore.dispatch((s) => toggleKeyItem(s, slot, id, siteId))}
+        preview={(id) => previewKeyItem(gameStore.getSnapshot().state, slot, id, siteId)}
       />
     )
   }

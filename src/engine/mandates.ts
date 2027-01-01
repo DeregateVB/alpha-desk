@@ -1,8 +1,9 @@
 import { lastsTicks } from '../data/pace'
-import { ALLOCATION, MANDATES, MANDATES_OFFERED, type MandateDefinition } from '../data/mandates'
-import type { AssetDefinition, GameState, StaffMember } from '../types/game'
+import { ALLOCATION, MANDATES, MANDATES_OFFERED, PRIMARY_QUEUE_TIERS, type MandateDefinition, type PrimaryQueueTier } from '../data/mandates'
+import type { AssetDefinition, CharterResult, GameState, StaffMember } from '../types/game'
 import { FIRM_ID } from './accounts'
 import { getReputation } from './firmPath'
+import { getHorizonEra } from './horizons'
 import { isSqueeze } from './shorting'
 import { isFeatureOn } from './switches'
 import { getIncomeLean } from './tastes'
@@ -27,14 +28,24 @@ export function getOfferedMandates(state: GameState): MandateDefinition[] {
 export const getMandate = (state: GameState): MandateDefinition | null =>
   (isFeatureOn('mandates') && MANDATES.find(({ id }) => id === state.mandate)) || null
 
-/** From 0 to 1: how early in the line for new stocks the firm stands. */
-export const getAllocationPriority = (state: GameState): number =>
-  isFeatureOn('mandates')
-    ? (Math.min(1, getReputation(state) / ALLOCATION.reputation) + Math.min(1, getTopTraderLevel(state) / ALLOCATION.level)) / 2
-    : 0
+/**
+ * From 0 to 1: how early in the line for new stocks the firm stands. Reputation and the best trader
+ * set it, and the charter and the era may add to it.
+ */
+export function getAllocationPriority(state: GameState): number {
+  if (!isFeatureOn('mandates')) return 0
+  const own = (Math.min(1, getReputation(state) / ALLOCATION.reputation) + Math.min(1, getTopTraderLevel(state) / ALLOCATION.level)) / 2
+  return Math.min(1, own + (getMandate(state)?.allocationPriority ?? 0) + getHorizonEra(state).queueBonus)
+}
 
-const isNewListing = (state: GameState, id: string): boolean =>
-  state.journal.some(({ kind, subjectId, tick }) => kind === 'listed' && subjectId === id && state.tick - tick < lastsTicks('medium'))
+export function getPrimaryQueueTier(state: GameState): PrimaryQueueTier {
+  const priority = getAllocationPriority(state)
+  return PRIMARY_QUEUE_TIERS.reduce<PrimaryQueueTier>((best, tier) => (priority >= tier.from ? tier : best), PRIMARY_QUEUE_TIERS[0])
+}
+
+/** Went public or was spun off a short while ago. */
+export const isNewListing = (state: GameState, id: string): boolean =>
+  state.journal.some(({ kind, subjectId, tick }) => (kind === 'listed' || kind === 'spunOff') && subjectId === id && state.tick - tick < lastsTicks('medium'))
 
 /** How well a stock fits a charter, from -1 to 1. */
 function getFit(state: GameState, { lean }: MandateDefinition, def: AssetDefinition): number {
@@ -61,7 +72,19 @@ export interface MandatesView {
   next: MandateDefinition | null
   /** From 0 to 1. */
   priority: number
+  /** Name of the place in line. */
+  queue: string
+  results: Record<string, CharterResult>
+  /** What borrowed shares have cost the puts so far. */
+  borrowDragTotal: number
 }
+
+/** What borrowed shares have cost so far, and what is still owed. */
+export const getBorrowDragTotal = ({ options }: Pick<GameState, 'options'>): number =>
+  (options?.seller.borrow ?? 0) + (options?.contracts.reduce((sum, { borrowOwed = 0 }) => sum + borrowOwed, 0) ?? 0)
+
+/** By charter: how many trades that were bought under it are over, and what they brought together. */
+export const getCharterAttribution = ({ desk }: Pick<GameState, 'desk'>): Record<string, CharterResult> => desk.charterResults ?? {}
 
 export function getMandatesView(state: GameState): MandatesView | null {
   if (!isFeatureOn('mandates')) return null
@@ -72,5 +95,8 @@ export function getMandatesView(state: GameState): MandatesView | null {
     offered: offered.map((mandate) => ({ ...mandate, isChosen: mandate === chosen })),
     next: MANDATES.find((mandate) => !isUnlocked(state, mandate)) ?? null,
     priority: getAllocationPriority(state),
+    queue: getPrimaryQueueTier(state).name,
+    results: getCharterAttribution(state),
+    borrowDragTotal: getBorrowDragTotal(state),
   }
 }

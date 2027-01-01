@@ -5,6 +5,7 @@ import type {
   Contribution,
   ContributionKind,
   DeskPosition,
+  DeskState,
   DeskTrade,
   GameState,
   HelpEffect,
@@ -199,6 +200,7 @@ function openPosition(
     research,
     ...(bar !== undefined && { bar }),
     ...(isAway && { isAway }),
+    ...(state.mandate && accountId === FIRM_ID && { mandate: state.mandate }),
     ...(thought && { thought }),
   }
   const own = bought.desk.positions.find((p) => p.traderId === trader.id && p.accountId === accountId && p.assetId === def.id)
@@ -240,7 +242,7 @@ export function closePosition(
   ]
   const credited = reason === LEFTOVER ? sold : creditResult(creditEngineer(state, creditLeader(state, sold, trader, position, gross - costs), trader, position, gross - costs), position, gross, costs)
   const next = noteParts(credited, position.traderId, parts)
-  const closed = { ...next, desk: { ...next.desk, positions: next.desk.positions.filter((p) => p !== position) } }
+  const closed = { ...next, desk: { ...next.desk, positions: next.desk.positions.filter((p) => p !== position), ...countForCharter(next.desk, position, gross - costs) } }
   const { state: reviewed, mistake } = reviewTrade(closed, position, total - costBasis, getSelfKnowledge(trader))
   return logTrade(
     // Shares that nobody looked after were never theirs.
@@ -248,6 +250,13 @@ export function closePosition(
     trader,
     { assetId, actionType: 'sell', shares, total, reason, profit: total - costBasis, parts, ...(critical > 0 && { critical }), ...(thought && { thought }), ...(mistake && { mistake }), ...getEnding(state, position, gross, costs) },
   )
+}
+
+/** Keeps book of what was bought under a charter. Parts that a rule sells count like whole trades. */
+function countForCharter({ charterResults }: DeskState, { mandate }: DeskPosition, net: number): Pick<DeskState, 'charterResults'> {
+  if (!mandate) return {}
+  const { trades, net: before } = charterResults?.[mandate] ?? { trades: 0, net: 0 }
+  return { charterResults: { ...charterResults, [mandate]: { trades: trades + 1, net: before + net } } }
 }
 
 /** What is worth knowing about a whole trade once it is over. */

@@ -71,6 +71,11 @@ function Charters({ view }: { view: MandatesView | null }) {
           <li key={id} className={PANEL}>
             <div className="font-semibold">{name}</div>
             <p className="mt-1 text-xs text-muted">{text}</p>
+            {view.results[id] && (
+              <p className="mt-1 text-xs tabular-nums">
+                Trades bought under it and closed: {view.results[id].trades}, together {formatWholeMoney(view.results[id].net)}.
+              </p>
+            )}
             <button
               type="button"
               aria-pressed={isChosen}
@@ -84,7 +89,8 @@ function Charters({ view }: { view: MandatesView | null }) {
       </ul>
       <p className="mt-3 text-xs text-muted">
         {view.next && `Next charter: ${view.next.name}, with a trader of level ${view.next.level} and ${view.next.reputation} reputation. `}
-        Place in line for new stocks: {formatPercent(view.priority, 0)}.
+        Place in line for new stocks: {view.queue}, {formatPercent(view.priority, 0)}.
+        {view.borrowDragTotal > 0 && ` Borrowed shares for puts have cost ${formatWholeMoney(view.borrowDragTotal)} so far.`}
       </p>
     </Section>
   )

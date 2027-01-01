@@ -34,7 +34,8 @@ import { getRegionSites, getSlotRegion } from './regions'
 import { getResearchCost } from './research'
 import { COMPANY_BONUS_LABELS, FACTORY_BONUS_LABELS } from './selectors'
 import { canDo } from './staffTasks'
-import { explainStat, PERK_KINDS, type Layer, type Stat, type StatsView } from './stats'
+import { toggleKeyItem } from './actions/staff'
+import { explainStat, getStatChanges, PERK_KINDS, type Layer, type Stat, type StatChange, type StatsView } from './stats'
 import { getSupplies } from './subsidiaries'
 import { getTalentChance } from './talents'
 import { getYearlyWorth, withPerson } from './teamWorth'
@@ -430,4 +431,11 @@ export function getManagerStatsView(
   })
   // There is always a CEO, so theirs start with somebody of the same skill.
   return view(state, member, more, [...SUBSIDIARY_STATS, ...COMPANY_BONUSES], place, 'Bonuses here, the whole team included', postId !== null)
+}
+
+/** What using one of their items, or putting it away, would change for whoever has the job. */
+export function previewKeyItem(state: GameState, slot: string, itemId: string, siteId?: number): StatChange[] {
+  const result = toggleKeyItem(state, slot, itemId, siteId)
+  if (!result.ok) return []
+  return getStatChanges(getKeyStatsView(state, slot, siteId), getKeyStatsView(result.state, slot, siteId))
 }

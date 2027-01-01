@@ -108,6 +108,11 @@ function Results({ member }: { member: StaffView }) {
             {formatWholeMoney(member.tradingCosts)}
           </Line>
         )}
+        {desk && desk.dividends > 0 && (
+          <Line label="Dividends earned so far" isQuiet>
+            {formatWholeMoney(desk.dividends)}
+          </Line>
+        )}
         <Line label={`Salary, now ${formatMinuteRate(member.salaryPerMinute)} ${PER}`}>{formatWholeMoney(member.salaryTotal)}</Line>
         {(!isPost || total) && (
           <Line label="After salary" isTotal><Signed value={member.contribution} format={formatWholeMoney} /></Line>

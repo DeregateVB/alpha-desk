@@ -99,6 +99,10 @@ What each file is for. Search it instead of reading it: `grep -i "scout" docs/fi
 | `src/engine/guidance.ts` | The outlook of a company in its report, as something that pushes the price |
 | `src/engine/catalystIntel.ts` | What the analysts of an account read early about deals and outlooks |
 | `src/engine/shorting.ts` | The borrowed shares of a put, and squeezes |
+| `src/engine/horizons.ts` | How far the game reaches: eras, only the first is open (`src/data/horizons.ts`) |
+| `src/engine/rivalStance.ts` | How a founder next door reads the times, and how far up a rich one goes (`src/data/rivalStances.ts`) |
+| `balance/checkpoint.ts` | Long balance runs in pieces that go on where they stopped |
+| `src/data/stockLists/peerDepth.ts` | More peers for the thin industries |
 | `src/engine/mandates.ts` | Charters of the desk and the place in line for new stocks |
 | `src/engine/companyEffects.ts` | Combines everything that makes a company run better or worse |
 | `src/engine/startup.ts`, `startupStage.ts`, `startupView.ts`, `helpers.ts` | The garage and the workshop, before the player's company has a factory: what it can make, what happens each day, derived values, and who offers to help |

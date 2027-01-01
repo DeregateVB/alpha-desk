@@ -47,6 +47,8 @@ function RivalBox({ rival }: { rival: RivalView }) {
             <Fact label="Worth">{formatWholeMoney(rival.worth)}</Fact>
             <Fact label="Your firm">{formatWholeMoney(rival.players)}</Fact>
             <Fact label="Office">{rival.office.name}</Fact>
+            <Fact label="Kind of firm">{rival.tier}</Fact>
+            <Fact label="Their mood">{rival.stance}</Fact>
             <Fact label="Seats">{rival.office.taken} of {rival.office.seats}</Fact>
             <Fact label="Founder">{rival.founder.name}, {rival.founder.rank.toLowerCase()} at judging people</Fact>
           </dl>

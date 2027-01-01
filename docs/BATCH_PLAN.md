@@ -3,17 +3,15 @@
 Rule: English only across UI, code, docs, logs, and prompts. Respect `CLAUDE.md` (including trading-firm vs. company money isolation) and `SAVE_VERSION` 10 compatibility unless a migration is strictly required. One PR per batch. Verify once at the end of the active batch. Standing shorthand: treat user references to skills, XP, personality traits, perks, and items as an interconnected bundle for long-term (hundreds-of-hours) idle progression.
 
 ## Active Batch
-### Batch J: Expansion Horizon, Living Ecosystem & Checkpointed Balance Lab
-- **Expansion & allocation hooks:** Add extensible era/horizon metadata (`HORIZON_ERAS`), IPO/primary allocation queue hooks, and charter/borrow attribution telemetry while keeping `accounts.firm` isolated from company money.
-- **Living rivals & depth:** Scale rival firms across tiers with put-hedge/regime awareness, deepen thin Batch G sectors toward peer-comparison targets, and finish remaining item/title/report-card parity.
-- **Checkpointed balance lab:** Provide a resumable, seed-chunked balance/attribution harness (opt-in, non-blocking) and stabilize `deskSkill` timing.
-- **Verification:** Run typecheck, build, targeted Batch J/health checks, and `npm run ready` once at the end (no unrequested cloud soak marathons inside the PR).
+None. Batch J is done. Peter makes the next one active.
 
 ## Backlog / Queue
 ### Batch K (TBD)
 - Tune `src/data/mastery.ts` curves using Batch J's checkpointed balance artifacts, audit seasonal tournament rules, and verify built-screen badges/company facts.
 
 ## Completed / History
+### Batch J: Expansion Horizon, Living Ecosystem & Checkpointed Balance Lab
+- Era and new-stock queue hooks, charter results and borrow costs, rival moods and tiers, 29 more stocks (328, at least 20 per industry), resumable `--checkpoint` balance runs, `deskSkill` split into one test per game (`SAVE_VERSION` 10).
 ### Batch I (PR #196, merged)
 - Borrow-costed put/hedge accrual & squeeze hooks, analyst early read on deals/outlooks, desk charters, item/title before-and-after previews (`SAVE_VERSION` 10, 2,291 tests passed).
 ### Batch H (PR #195, merged as `6e44a14`)

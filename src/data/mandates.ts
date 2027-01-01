@@ -15,6 +15,8 @@ export interface MandateDefinition {
   lean: MandateLean
   /** How much better or worse a stock looks by it, at most. Like every doubt, about the yearly return. */
   weight: number
+  /** Added to the place in line for new stocks while this charter is on, from 0 to 1. None has one yet. */
+  allocationPriority?: number
 }
 
 export const MANDATES: readonly MandateDefinition[] = [
@@ -35,3 +37,13 @@ export const ALLOCATION = {
   /** How much better a new stock looks to a firm that is first in line. */
   weight: 0.02,
 } as const
+
+/** Names for the place in line, lowest first. `from` is the least place, from 0 to 1. */
+export const PRIMARY_QUEUE_TIERS = [
+  { id: 'back', name: 'Back of the line', from: 0 },
+  { id: 'listed', name: 'On the list', from: 0.2 },
+  { id: 'preferred', name: 'Preferred', from: 0.5 },
+  { id: 'first', name: 'First call', from: 0.85 },
+] as const
+
+export type PrimaryQueueTier = (typeof PRIMARY_QUEUE_TIERS)[number]

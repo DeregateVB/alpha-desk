@@ -25,5 +25,8 @@ export const RIVAL_EVENTS: Readonly<Record<RivalEventKind, { text: (event: Rival
   course: { text: ({ name, other }) => `${name} is sent on a course: ${other ?? 'something new'}`, tone: 'up' },
   moved: { text: ({ name }) => `They move into a larger office: ${name}`, tone: 'up' },
   gear: { text: ({ name }) => `They buy for the office: ${name}`, tone: 'mixed' },
+  careful: { text: () => 'They hold more cash and buy less for a while', tone: 'mixed' },
+  eased: { text: () => 'They are back to their usual ways', tone: 'mixed' },
+  emboldened: { text: () => 'They feel bold and spend more freely', tone: 'mixed' },
   star: { text: ({ name }) => `${name} has become a star`, tone: 'up' },
 }

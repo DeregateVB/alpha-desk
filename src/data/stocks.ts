@@ -1,6 +1,7 @@
 import type { StockDefinition } from '../types/game'
 import { listStock } from './listStock'
 import { NEW_INDUSTRY_STOCKS } from './stockLists/newIndustries'
+import { PEER_STOCKS } from './stockLists/peerDepth'
 
 /**
  * The stock list. Append a line to add a stock: its logo follows from its
@@ -207,4 +208,5 @@ export const LISTED_STOCKS: readonly StockDefinition[] = [
   listStock({ id: 'book', ticker: 'BOOK', name: 'Bookmill Publishing', sector: 'Communication', product: 'media', basePrice: 38, marketCapBn: 3.5, priceEarnings: 13, netMargin: 0.1, volatility: 0.24, beta: 0.7, dividendYield: 0.038 }),
   listStock({ id: 'podc', ticker: 'PODC', name: 'Podhouse Audio', sector: 'Communication', product: 'media', basePrice: 10, marketCapBn: 0.5, priceEarnings: 36, netMargin: 0.04, volatility: 0.6, beta: 1.2, dividendYield: 0 }),
   ...NEW_INDUSTRY_STOCKS,
+  ...PEER_STOCKS,
 ]

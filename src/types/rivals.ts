@@ -1,3 +1,4 @@
+import type { RivalStanceId } from '../data/rivalStances'
 import type { StaffMember } from './staff'
 import type { GameState } from './state'
 
@@ -35,7 +36,7 @@ export type RivalFirm = Pick<GameState, FirmSlice>
 export type RivalTie = 'turnedDown' | 'worked'
 
 /** What happened in a rival firm. The words are in `src/data/rivals.ts`. */
-export type RivalEventKind = 'opened' | 'joined' | 'replaced' | 'letGo' | 'left' | 'course' | 'moved' | 'gear' | 'star' | 'stayed'
+export type RivalEventKind = 'careful' | 'eased' | 'emboldened' | 'opened' | 'joined' | 'replaced' | 'letGo' | 'left' | 'course' | 'moved' | 'gear' | 'star' | 'stayed'
 
 export interface RivalEvent {
   tick: number
@@ -61,6 +62,8 @@ export interface Rival {
   openedTick: number
   /** When the founder looks at the firm again. */
   nextTick: number
+  /** How they read the times. Missing: as usual. */
+  stance?: RivalStanceId
   firm: RivalFirm
   /** The most it was ever worth. The founder lives on a part of what is above it. */
   best: number

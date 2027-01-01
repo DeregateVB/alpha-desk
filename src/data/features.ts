@@ -52,6 +52,7 @@ export const FEATURES = {
   teamRanking: { name: 'Ranking of the teams', whenOff: 'Nobody compares the teams. It also needs the depot, which knows what shares earned.' },
   veteranChiefs: { name: 'Traders who become chiefs', whenOff: 'Only desk leaders can lead a team. Whoever leads one already goes on.' },
   rivals: { name: 'Rival firm', whenOff: 'The firm next door stands still, and people who leave are gone.' },
+  rivalStance: { name: 'Rival firm reads the times', whenOff: 'The firm next door invests and buys the same however dear money is, and never moves beyond its usual largest office.' },
   lifeGoals: { name: 'Goals in life', whenOff: 'Nobody wants anything from life. Traders and chiefs only follow their nature.' },
   sideThoughts: { name: 'Several thoughts at once', whenOff: 'Every trader studies one thing at a time, however good they are.' },
   spillover: { name: 'A look outside the field', whenOff: 'Whoever works on an industry or a stock never buys anything else, also if it has nothing for them.' },

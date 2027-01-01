@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import { STOCKS } from '../src/data/assets'
-import { COMPANY_ROOM, FORMER_STOCKS_KEPT, STARTING_COMPANIES, TICK_DT, TICKS_PER_DAY } from '../src/data/config'
+import { COMPANY_ROOM, FORMER_STOCKS_KEPT, STARTING_COMPANIES, TICK_DT, TICKS_PER_DAY , LISTING_SPARE } from '../src/data/config'
 import { NAME_ENDS } from '../src/data/companyNames'
 import { GOODS } from '../src/data/goods'
 import { SECTORS } from '../src/data/sectors'
@@ -63,7 +63,9 @@ test('companies come, fail and go public, and the world does not overflow', { ta
 
   const newcomers = getMarket(state).stocks.filter(({ id }) => id.startsWith('founded-'))
   expect(newcomers.length).toBeGreaterThan(0)
-  expect(getMarket(state).stocks.length).toBeLessThanOrEqual(STOCKS.length)
+  // An industry that lacks good companies is filled up while another may have one more, so the total can pass the start by a few.
+  expect(getMarket(state).stocks.length).toBeLessThanOrEqual(STOCKS.length * 1.01)
+  for (const gap of getStockGaps(state).values()) expect(gap).toBeGreaterThanOrEqual(-LISTING_SPARE)
   expect(migrateSave(JSON.parse(JSON.stringify(state)))).toEqual(state)
 })
 

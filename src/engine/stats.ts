@@ -933,7 +933,7 @@ export const previewStep = (read: StatsReader, state: GameState, stepId: string)
   getStatChanges(read(state), read(state, [stepId]))
 
 /** The stats that differ between two looks at one person. */
-function getStatChanges(was: StatsView | null, becomes: StatsView | null): StatChange[] {
+export function getStatChanges(was: StatsView | null, becomes: StatsView | null): StatChange[] {
   const before = new Map(was?.stats.map((stat) => [stat.id, stat.value]))
   return (becomes?.stats ?? []).flatMap((stat): StatChange[] => {
     const from = before.get(stat.id) ?? 0

@@ -142,6 +142,12 @@ What pushes a stock is not in the modifier pipeline but in `FORCE_SOURCES` (`for
 
 `MANDATES` in `src/data/mandates.ts` are not perk keys: each leans the doubt of a trader of the firm toward a kind of stock (`getMandateDoubt`). Analyst skill and mastery rank also set how sure they are about deals and outlooks (`INTEL` in `src/data/catalystIntel.ts`).
 
+`allocationPriority` of a charter and `queueBonus` of an era (`data/horizons.ts`) add to the place in line for new stocks (`getAllocationPriority`, capped at 1). Nothing sets either yet.
+
+The moods of a rival's founder (`data/rivalStances.ts`) are not perks: they set the traders' budget share with the usual action, and factor the price limit and hiring runway.
+
+`getCrowdDoubt` and `getCrowdingIndex` count only what the accounts in view hold. For the player that is the player's own money, for a rival's founder only the rival's. Nobody sees the other's holdings.
+
 ## Not wired
 
 No key of the four modifier types is dead: each has a reader in the engine, and no perk gives a job a personal key that its work ignores.

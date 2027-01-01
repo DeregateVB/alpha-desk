@@ -696,7 +696,8 @@ export const TRADING = {
     more: [
       'A charter makes some stocks look better or worse to the traders of the firm. It is a taste and never a ban.',
       'Higher levels and more reputation open more charters. With more than three, they take turns on offer. The one you chose stays.',
-      'A stock that went public lately looks better to a firm with more reputation and higher levels.',
+      'A stock that went public or was spun off lately looks better to a firm with more reputation and higher levels. The page names your place in line.',
+      'Each charter shows how many trades bought under it are over and what they brought together. That is not all its doing: the market had its part.',
     ],
     needs: 'feature:mandates',
     related: ['reputation'],

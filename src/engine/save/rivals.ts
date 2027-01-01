@@ -1,3 +1,4 @@
+import { RIVAL_STANCES, type RivalStanceId } from '../../data/rivalStances'
 import { TEAM_LOG_LENGTH } from '../../data/config'
 import { RIVAL_EVENTS } from '../../data/rivals'
 import type { GameState, JobHunter, Rival, RivalEvent, RivalEventKind, RivalMoment, RivalsState, RivalTie, StaffMember } from '../../types/game'
@@ -21,6 +22,8 @@ function hydrateEvent(raw: unknown): RivalEvent[] {
     reason: typeof reason === 'string' ? reason : undefined,
   })]
 }
+
+const isStance = (value: unknown): value is RivalStanceId => typeof value === 'string' && Object.hasOwn(RIVAL_STANCES, value)
 
 /**
  * `hydrateGame` reads a whole game, and so a rival's firm too: it is put where the firm of the
@@ -48,6 +51,7 @@ export function hydrateRivals(
       name: typeof entry.name === 'string' ? entry.name : usual.name,
       founderName: typeof entry.founderName === 'string' ? entry.founderName : usual.founderName,
       nextTick: toNumber(entry.nextTick, tick, 0),
+      ...(isStance(entry.stance) && { stance: entry.stance }),
       firm,
       best: toNumber(entry.best, firm.accounts.firm.cash, 0),
       paidToFounder: toNumber(entry.paidToFounder, 0, 0),

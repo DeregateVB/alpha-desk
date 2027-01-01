@@ -106,7 +106,9 @@ test('the player cannot sell the shares of a trader, and keeps them when the tra
 })
 
 test('a trader leaves the shares that a new assignment does not cover', { tags: 'slow' }, () => {
-  const start = runDays(withStaff(3, createPerson('trader', 'tess', 50)), 600)
+  // Whoever has nothing open on the day is given a few more days.
+  let start = runDays(withStaff(3, createPerson('trader', 'tess', 50)), 600)
+  for (let more = 0; more < 20 && start.desk.positions.length === 0; more++) start = runDays(start, 25)
   expect(start.desk.positions.length).toBeGreaterThan(0)
   // An industry in which they neither work nor hold anything.
   const assignment = start.staff[0]?.assignment
