@@ -1,5 +1,5 @@
 import { RULE_TEMPLATES_BY_ID } from '../data/automation'
-import { RULE_PLAYS, STEWARD_TIERS, type RulePlayDefinition } from '../data/rulePlays'
+import { RULE_PLAYS, STEWARD_MOST_CASH, STEWARD_TIERS, type RulePlayDefinition } from '../data/rulePlays'
 import type { AutomationRule, GameState, RuleStewardState, RuleTry, StaffMember } from '../types/game'
 import { FIRM_ID } from './accounts'
 import { getSettingsError } from './automationRule'
@@ -49,7 +49,9 @@ export function toStaffRule(state: GameState, play: RulePlayDefinition, staffId:
   const added = play.templates.flatMap((templateId, i): AutomationRule[] => {
     const template = RULE_TEMPLATES_BY_ID.get(templateId)
     if (!template) return []
-    const settings = struggler ? { ...template.settings, target: { scope: 'trader' as const, traderId: struggler.id } } : template.settings
+    const size = template.settings.actionType === 'buy' ? Math.min(STEWARD_MOST_CASH, template.settings.size) : template.settings.size
+    const target = struggler ? { scope: 'trader' as const, traderId: struggler.id } : template.settings.target
+    const settings = { ...template.settings, size, target }
     if (getSettingsError(settings, getMarket(state))) return []
     return [{ ...settings, id: `rule-${first + i}`, accountId: FIRM_ID, enabled: true, staffId, play: play.id, sinceTick: state.tick, priority: rules.length + i + 1, lastTriggeredTick: null, lastRegimeTick: null, runs: 0 }]
   })

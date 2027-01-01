@@ -2,8 +2,9 @@ import type { StaffArchetype, StaffCandidate } from '../types/game'
 
 /** What makes someone a day trader, from the first day on. */
 const DAY_TRADER_NATURE: StaffArchetype['nature'] = {
-  modifiers: { lookMult: 0.15, outputMult: 0.88, slipMult: 2, positionShareMult: 0.6, burnoutRateMult: 1.4 },
+  modifiers: { lookMult: 0.15, slipMult: 1.2, burnoutRateMult: 1.4 },
   leanings: { hold: -0.4 },
+  sees: { news: 12 },
   ability: 'onTheWire',
 }
 
@@ -26,9 +27,9 @@ const MACRO_TRADER_NATURE: StaffArchetype['nature'] = {
  * gain is there. No stock is ever personal, and stories mean nothing to them.
  */
 const QUANT_TRADER_NATURE: StaffArchetype['nature'] = {
-  modifiers: { lookMult: 0.5, positionShareMult: 0.4, temptationMult: 0.3, tickerFocusMult: 0.85, breadthMult: 1.25, channelMult: 1.25 },
+  modifiers: { lookMult: 0.4, positionShareMult: 0.8, temptationMult: 0.3, tickerFocusMult: 0.85, breadthMult: 1.25, channelMult: 1.25 },
   leanings: { run: -0.5 },
-  sees: { value: 12, reports: 8, news: -25, tips: -20, market: -8 },
+  sees: { value: 18, reports: 14, news: -15, tips: -20, market: -8 },
   ability: 'byModel',
 }
 
@@ -117,7 +118,7 @@ export const TRADER_ARCHETYPES: readonly StaffArchetype[] = [
     description: 'Hops on every story and is out again before others have read it. Great with skill, a money burner without.',
     spriteId: 'staff-junior-trader',
     primarySkill: 'execution',
-    bookLimit: 24_000,
+    bookLimit: 30_000,
     nature: DAY_TRADER_NATURE,
   },
   {

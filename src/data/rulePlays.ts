@@ -37,6 +37,9 @@ export const STEWARD_PACE: Readonly<Record<1 | 2 | 3, { every: number; watch: nu
   3: { every: lasts('short'), watch: lasts('medium'), orders: 4, most: 5 },
 }
 
+/** Percent of the free cash that a rule of staff may put into one hedge. The player may set more. */
+export const STEWARD_MOST_CASH = 10
+
 /** Days that a dropped play stays off, as times the watching time. */
 export const STEWARD_COOLING = 2
 export const STEWARD_LOG_LENGTH = 12
