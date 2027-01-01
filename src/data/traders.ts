@@ -23,7 +23,7 @@ const MACRO_TRADER_NATURE: StaffArchetype['nature'] = {
 }
 
 /**
- * Lives by numbers: many small trades side by side, whatever the model calls cheap, and out again once the
+ * Lives by numbers: many quick trades, whatever the model calls cheap, and out again once the
  * gain is there. No stock is ever personal, and stories mean nothing to them.
  */
 const QUANT_TRADER_NATURE: StaffArchetype['nature'] = {
@@ -105,7 +105,7 @@ export const TRADER_ARCHETYPES: readonly StaffArchetype[] = [
     id: 'quant-trader',
     role: 'trader',
     name: 'Quant Trader',
-    description: 'Trades by model: many small trades side by side, bought when cheap and sold once the gain is there. Never falls in love with a stock, but is blind to news.',
+    description: 'Trades by model: many quick trades, bought when cheap and sold once the gain is there. Never falls in love with a stock, but is blind to news.',
     spriteId: 'staff-quant-trader',
     primarySkill: 'quant',
     bookLimit: 46_000,
