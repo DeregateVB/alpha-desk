@@ -188,7 +188,7 @@ export const TRADING = {
   deliveries: {
     title: 'Delivery contracts',
     needs: 'feature:deliveries',
-    short: 'A trader agrees today on the price of raw materials that change hands later. If the price moves their way, the firm wins.',
+    short: 'A trader agrees now on the price of raw materials that change hands later. If the price moves their way, the firm wins.',
     sums: [
       `A contract runs for ${formatDays(DELIVERY_DAYS)}. The firm pays a deposit and gets it back at the end, with the gain or less the loss. More than the deposit can never be lost, and not be won either.`,
       `It is about ${DELIVERY_LEVERAGE} times the deposit, so a price that moves 10% wins or loses about ${DELIVERY_LEVERAGE * 10}% of the deposit.`,

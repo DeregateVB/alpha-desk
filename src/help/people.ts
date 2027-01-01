@@ -712,7 +712,7 @@ export const PEOPLE = {
     ],
     sums: [
       `"Lately" is about the last ${formatDays(REPORT_MEMORY_DAYS)}, and the newest results count most. It starts after ${formatDays(REPORT_MIN_DAYS)}.`,
-      'Dividends count as well, from the moment they are paid out and after the yearly costs of a fund. The card shows them apart from the trades, so you see whether the trading itself pays. Dividends that bought more shares count once.',
+      'Dividends count as well, from the moment they are paid out and after the running costs of a fund. The card shows them apart from the trades, so you see whether the trading itself pays. Dividends that bought more shares count once.',
       'A round between teams counts only trades, not dividends.',
       'Open trades count with what they are worth now, so nobody looks good by holding on to losses.',
       `A trade that a risk officer refused or closed counts by what the price did in the next ${formatDays(DESK_HORIZON_DAYS)}. A purchase that did not happen also saved its fees.`,

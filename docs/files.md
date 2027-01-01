@@ -147,7 +147,7 @@ What each file is for. Search it instead of reading it: `grep -i "scout" docs/fi
 | `src/engine/ruleSteward.ts`, `ruleStewardStage.ts` | Staff who run house rules: facts about them, and what they pick, judge and drop |
 | `src/engine/ruleFit.ts`, `coverage.ts` | What a rule would do with what an account holds now, and what dividends pay of the costs |
 | `src/engine/teamRules.ts` | Which house rules the chiefs of extra teams pass on, and why |
-| `src/engine/deliveries.ts`, `deliveryWorth.ts`, `src/data/deliveries.ts` | Delivery contracts of raw materials: agreeing, settling, worth, numbers. Also `src/types/`, `src/engine/save/` and `src/engine/actions/deliveries.ts` |
+| `src/engine/deliveries.ts`, `deliveryWorth.ts` | Delivery contracts of raw materials: agreeing, settling, worth. Numbers in the file of the same name in `src/data/`. Also `src/types/`, `src/engine/save/` and `src/engine/actions/deliveries.ts` |
 | `src/data/batchP.ts` | Traits, items and skill lines for raw materials and house rules |
 | `src/data/rulePlays.ts`, `src/components/RuleSteward.tsx` | What they know how to do, by tier, and the panel in the rules tab |
 | `src/engine/forces.ts` | Combines everything that pushes a stock |
