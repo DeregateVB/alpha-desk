@@ -1,4 +1,5 @@
 import { SCENARIOS } from './scenarios'
+import { ROI_SCENARIOS } from './scenarios/roi'
 import { readTogether } from './together'
 import type { Scenario } from './types'
 
@@ -9,5 +10,8 @@ import type { Scenario } from './types'
 const FILES = import.meta.glob<{ scenario: Scenario }>('./scratch/*.ts', { eager: true })
 export const SCRATCH: readonly Scenario[] = Object.values(FILES).map(({ scenario }) => scenario)
 
+/** Played only by name: too slow to be part of every run. */
+export const OPT_IN: readonly Scenario[] = [...ROI_SCENARIOS]
+
 export const findScenario = (id: string): Scenario | undefined =>
-  readTogether(id) ?? [...SCENARIOS, ...SCRATCH].find((scenario) => scenario.id === id)
+  readTogether(id) ?? [...SCENARIOS, ...OPT_IN, ...SCRATCH].find((scenario) => scenario.id === id)

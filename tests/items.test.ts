@@ -22,6 +22,7 @@ import { awardItems, getItemsInUse, getPossibleItems } from '../src/engine/items
 import { getNextSlotLevel } from '../src/engine/experience'
 import { getSalary } from '../src/engine/person'
 import { migrateSave } from '../src/engine/save'
+import { previewKeyItem } from '../src/engine/companyStats'
 import { createInitialState } from '../src/engine/state'
 import type { AccountState, DeskTrade, FactoryState, GameState, KeyPerson, StaffMember } from '../src/types/game'
 import { runDays } from './helpers'
@@ -175,6 +176,15 @@ describe('in the factory', () => {
     const away = unwrap(toggleKeyItem(earned, MANAGER_SLOT, 'brass-whistle'))
     expect(getItemsInUse(getManager(away))).toEqual([])
     expect(toggleKeyItem(earned, MANAGER_SLOT, 'team-photo').ok).toBe(false)
+  })
+
+  test('an earned item of a factory person shows what using it or putting it away changes', () => {
+    const earned = awardItems(changeManager(hired, { feats: { deliveryDays: 300 } }))
+    const inUse = previewKeyItem(earned, MANAGER_SLOT, 'brass-whistle')
+    expect(inUse.length).toBeGreaterThan(0)
+    const stored = unwrap(toggleKeyItem(earned, MANAGER_SLOT, 'brass-whistle'))
+    expect(previewKeyItem(stored, MANAGER_SLOT, 'brass-whistle').length).toBeGreaterThan(0)
+    expect(previewKeyItem(earned, MANAGER_SLOT, 'team-photo')).toEqual([])
   })
 
   test('the team photo lets the best of the team step in', () => {

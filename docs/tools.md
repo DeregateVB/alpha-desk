@@ -21,6 +21,8 @@ Balance tool, changelog, map and the desktop app.
 
 **Long runs in pieces.** `--checkpoint <folder>` writes `<scenario>.json` and `<scenario>.md` there after every chunk of games (`--chunk`, 4 seeds), and `--chunks 2` stops after two. The same command goes on where it stopped, also in another session, as long as the folder is kept and the code is the same. It always plays all `--games`, without stopping early. It is opt-in and no check or merge runs it. `npm run balance -- --together rivalStance,mandates --at 50 --games 64 --checkpoint /mnt/project-files/alpha-desk/balance/batch-j --chunks 2`. The logic is in `balance/checkpoint.ts`.
 
+**Opt-in checks.** `OPT_IN` in `balance/findScenario.ts` lists questions that are too slow for every run. No test, `ready` or `npm run balance` without a name plays them. Now: `roi-officers`, `roi-chiefs` and `roi-gates` (`balance/scenarios/roi.ts`), what seniority and promotions are worth. Play them by name with `--checkpoint`.
+
 **Firms along the way.** `balance/stations/` holds trading firms after 5, 15, 50, 100 and 200 hours, two for each, grown by the min-maxer. Start a test where the feature matters instead of making up a firm:
 
 - In a scenario or a file in `balance/scratch/`: `create: createAt(50)`.

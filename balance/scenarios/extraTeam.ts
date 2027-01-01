@@ -66,7 +66,7 @@ const crewSkill = ofCrew('crewSkill', 'Their best skill', (crew) => mean(crew.ma
 const crewLimit = ofCrew('crewLimit', 'Most they can reach', (crew) => mean(crew.map(({ potential }) => potential?.limit ?? 0)))
 
 /** Luck hardly changes this one, so it shows small differences with few games. */
-const handled: Measure = {
+export const teamHandled: Measure = {
   id: 'handled',
   label: 'Money they handle well × skill',
   format: money,
@@ -81,7 +81,7 @@ const handled: Measure = {
 
 const readProfit = (state: GameState, team: Team | undefined): number =>
   team ? getTeamProfit(state, team) + team.paidToChief : 0
-const teamGain: Measure = {
+export const teamGain: Measure = {
   id: 'teamGain',
   label: 'Team earned per minute',
   format: money,
@@ -130,9 +130,9 @@ export const extraTeam: Scenario = {
   years: 1,
   games: 8,
   variants,
-  measures: [teamGain, handled, crewSize, crewSkill, crewLimit],
+  measures: [teamGain, teamHandled, crewSize, crewSkill, crewLimit],
   checks: [
     beats(find('100-great'), find('100-weak'), crewLimit, 0, 'A great chief finds better people than a weak one'),
-    beats(find('grown-great'), find('grown-weak'), handled, 0, 'Once they have grown up, they do more with the money'),
+    beats(find('grown-great'), find('grown-weak'), teamHandled, 0, 'Once they have grown up, they do more with the money'),
   ],
 }

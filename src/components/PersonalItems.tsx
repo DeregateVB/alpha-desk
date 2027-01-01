@@ -132,8 +132,8 @@ function Item({ name, item, isFull, onToggle, preview }: ItemProps) {
   const [isLooked, setLooked] = useState(false)
   const canShow = preview && item.status !== 'locked' && (inUse || !isFull)
   return (
-    <li onPointerEnter={() => setLooked(true)} className="group flex items-start justify-between gap-3 border-b border-line py-1 last:border-b-0">
-      <details onToggle={() => setLooked(true)} className={`min-w-0 flex-1 border-l-2 pl-3 ${RARITY_COLORS[item.rarity]} ${item.status === 'locked' ? 'opacity-70' : ''}`}>
+    <li onPointerEnter={() => setLooked(true)} className="group flex flex-wrap items-start justify-between gap-x-3 sm:flex-nowrap border-b border-line py-1 last:border-b-0">
+      <details onToggle={() => setLooked(true)} className={`min-w-0 flex-1 basis-40 border-l-2 pl-3 ${RARITY_COLORS[item.rarity]} ${item.status === 'locked' ? 'opacity-70' : ''}`}>
         <summary className="cursor-pointer py-1 hover:bg-raised">
           <span className="font-semibold">{item.name}</span>{' '}
           <span className="text-muted">{item.rarityName}</span>
@@ -147,7 +147,7 @@ function Item({ name, item, isFull, onToggle, preview }: ItemProps) {
         </div>
       </details>
       {canShow && isLooked && (
-        <div className="hidden max-w-xs group-hover:block group-has-[details[open]]:block">
+        <div className="order-last hidden w-full pb-1 sm:order-none sm:w-auto sm:max-w-xs group-hover:block group-has-[details[open]]:block">
           <span className="text-muted">{inUse ? 'Putting it away' : 'Using it'}</span>
           <Deltas id={`${item.id}:${inUse}`} read={() => preview(item.id)} words={['now', 'then']} />
         </div>

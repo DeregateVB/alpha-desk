@@ -76,14 +76,14 @@ async function main() {
   const now = await buildBundle(ROOT)
   const { bundle } = now
   const {
-    CHAPTERS, FINGERPRINT_IDS, JOURNEY_IDS, MOST_TOGETHER, SCENARIOS, SCRATCH, STATION_HOURS, STATION_IDS,
+    CHAPTERS, FINGERPRINT_IDS, JOURNEY_IDS, MOST_TOGETHER, OPT_IN, SCENARIOS, SCRATCH, STATION_HOURS, STATION_IDS,
     SWITCH_KEYS, findScenario, formatHealth, formatRobots, formatTogether, getOpenVariants, getTogetherId, planHealth, planJobs, planRobots, formatReport, unpackSave,
   } = await import(bundle)
   if (values.list) {
-    for (const { id, question } of [...SCENARIOS, ...SCRATCH]) console.log(`${id.padEnd(10)} ${question}`)
+    for (const { id, question } of [...SCENARIOS, ...OPT_IN, ...SCRATCH]) console.log(`${id.padEnd(10)} ${question}`)
     return
   }
-  const all = [...SCENARIOS, ...SCRATCH]
+  const all = [...SCENARIOS, ...OPT_IN, ...SCRATCH]
   const known = values.audit ? [...STATION_IDS, ...positionals.filter((path) => existsSync(path))] : values.stations ? STATION_IDS : values.journey ? JOURNEY_IDS : all.map(({ id }) => id)
   const unknown = positionals.filter((id) => !known.includes(id))
   if (unknown.length > 0) stop(`Unknown name: ${unknown.join(', ')}. Known: ${known.join(', ')}`)

@@ -258,7 +258,8 @@ const getTraitViews = (person: Born, days: number): TraitView[] =>
     rarity: trait.rarity,
     rarityName: TRAIT_RARITIES[trait.rarity].name,
     isIdle: trait.roles !== undefined && !trait.roles.includes(person.role),
-    bonuses: getPerkBonuses(trait),
+    // Only traders read what a perk makes somebody see (`points`), so nobody else is promised it.
+    bonuses: getPerkBonuses(trait).filter(({ points }) => person.role === 'trader' || points === undefined),
   }))
 
 /** Personal items: those the person has, and how far they are with the others. */

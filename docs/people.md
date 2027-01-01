@@ -61,6 +61,8 @@ Levels run to 99 (`MASTER_LEVEL`) for everyone who learns: the staff, key people
 
 Every first person is an `intern`. With a level, one skill and sometimes a number of good trades (`src/data/promotions.ts`), the player can make an intern of the firm a Day, Macro, Dividend, Quant or Options Trader or an Industry Specialist (`promoteStaff`). The card shows what each way would change in the stats (`previewPromotion`), also before the gate is met. Only `archetypeId` and the wage (`PROMOTION_RAISE`) change. There is no way back. Feature `promotions`. To remove it, delete the data file, `engine/promotions.ts`, the action, the view field, the box on the card and the topic.
 
+Measured on 2027-01-01 (`roi-gates`): over 3 market years at the gate, only the Industry Specialist clearly earns more than the intern would have. The Day Trader and the Quant Trader earn clearly less. Not tuned yet.
+
 - The type `day-trading-intern` is retired. Saves load such a person as a Day Trader, who has the same nature and handles a little more money (`RETIRED_ARCHETYPES`).
 - Not built: chiefs do not promote people of their teams, and a balance run never promotes.
 - Checked on 2027-01-01 with each intern over 20 born limits: everybody reaches a gate by level 11, mostly Day Trader or Dividend. Not everybody can reach every type: a low quant limit rules out Options Trader. A test in `tests/batchL.test.ts` keeps that nobody is stranded.

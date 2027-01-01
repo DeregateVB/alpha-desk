@@ -1,10 +1,24 @@
 # Development state
 
-Last update: 2027-01-01, Batch M.
+Last update: 2027-01-01, Batch N.
 
 ## Current active batch
 
-None. Batch M is done with the pull request that brings this file. SAVE_VERSION 10.
+None. Batch N is done with the pull request that brings this file. SAVE_VERSION 10.
+
+## Batch N measurements
+
+Opt-in scenarios `roi-gates`, `roi-chiefs`, `roi-officers` (`balance/scenarios/roi.ts`), numbers in `/mnt/project-files/alpha-desk/balance/batch-n`. Differences are pairs of games with the same seed, ± is 95%.
+
+- Promotion at exactly the level and skill of the gate, one person, $30,000, 24 games of 3 market years, gain against staying an intern: Sector Specialist +$2,461 ±$1,204 (better in 19 games), Macro -$79 ±$1,066, Options -$423 ±$1,734, Dividend -$586 ±$901, Day Trader -$1,380 ±$613 (better in 5), Quant -$2,580 ±$907 (better in 2). **Day Trader and Quant promotions lose money when their gate opens.** Nothing was tuned: this batch only measured. Next step: a balance change of those two (type or wage), measured with `roi-gates`. Only 3 market years, so what the type gains from learning on is hardly in it.
+- Master chief (skill 200) against 99, extra team in firms after 100 hours, 12 games of 4 market years: the team earns +$5,862 ±$3,894 a minute (better in 10 of 12) and handles about 2.6 times as much money well.
+- Master officers against 99, firms after 100 hours, 8 games of 14 market years: worth +$10.6M ±$10.6M of about $112M (better in 7 of 8). Helps, only just outside chance.
+
+## Open after Batch N
+
+- Real devices are still not checked: no phone, Surface or monitor. The browser at 390 wide showed the squashed item preview of a factory person, now fixed; 1180 and 2560 were not pictured again. The same component draws the items of traders.
+- The factory test firm for the picture was made up (a manager with one earned item).
+- No money check of promotions over longer times than 3 market years, or of trials of a master chief without the price of the place.
 
 ## Batch M measurements
 
