@@ -1,5 +1,6 @@
-import { overflowStatCurve } from './mastery'
+import { getSkillCeiling, overflowStatCurve } from './mastery'
 import {
+  MAX_SKILL,
   CHIEF_GAIN_SHARE,
   TEAM_BOND,
   TEAM_COURSE_SHARE,
@@ -206,7 +207,11 @@ function findSuccessor(state: GameState, team: Team): GameState {
     scale: 0.3,
     isKnown: true,
   }))
-  const usual = people.reduce((sum, member) => sum + getWorkSkill(member), 0) / people.length
+  // The team as a whole judges this, and gets past 99 only as far as its best master does.
+  const usual = Math.min(
+    Math.max(...people.map(getSkillCeiling)),
+    people.reduce((sum, member) => sum + getEffectiveness(member) * MAX_SKILL, 0) / people.length,
+  )
   const { rngState, picked } = decide(luck.state.teams.rngState, options, usual)
   const next = setLuck(luck.state, rngState)
   const led = picked && stepUp(next, team.id, picked.choice)

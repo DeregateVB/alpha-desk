@@ -1,3 +1,4 @@
+import { overflowStatCurve } from '../mastery'
 import { ASK_AGAIN_DAYS, TICKS_PER_DAY } from '../../data/config'
 import type { GameState } from '../../types/game'
 import { dismiss } from '../chiefChoices'
@@ -27,7 +28,7 @@ export function askOver(state: GameState, staffId: string): ActionResult {
   const { rngState, picked } = decide(
     state.rivals.rngState,
     [{ choice: 'go', value: getAskValue(state, rival, member), scale: 0.5, isKnown: true }],
-    getBestSkill(member),
+    overflowStatCurve(getBestSkill(member)),
   )
   const asked = { ...state, rivals: { ...state.rivals, rngState } }
   if (!picked) {
