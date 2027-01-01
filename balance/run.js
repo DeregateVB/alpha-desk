@@ -5,7 +5,7 @@
  */
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { appendFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import { appendFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { availableParallelism, tmpdir } from 'node:os'
 import { basename } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -38,6 +38,11 @@ const HELP = `Usage: npm run balance -- [scenario ...] [options]
   --against <commit>
                 Plays the same games on another version too, such as origin/main, and prints both.
   --off <keys>  Switches things off in all games, such as feature:clients,job:floor.
+  --checkpoint <folder>
+                For long runs in pieces: writes <scenario>.json and <scenario>.md there after every
+                chunk of games, and the same command goes on where it stopped.
+  --chunk <n>   With --checkpoint: games per variant in one chunk. 4 if it is missing.
+  --chunks <n>  With --checkpoint: stop after so many chunks. All that are open without it.
   --list        Show all scenarios.
 
 Without a scenario, all of them run.`
@@ -153,6 +158,10 @@ async function main() {
     const most = readNumber('games', values.games) ?? scenario.games
     const years = readNumber('years', values.years) ?? scenario.years
     const format = together ? formatTogether : formatReport
+    if (values.checkpoint) {
+      await playInChunks(pool, now, { scenario, most, years, off, format })
+      continue
+    }
     const started = Date.now()
     let games = values.games || together ? most : Math.min(GAMES_AT_ONCE, most)
     let jobs = planJobs(scenario, games, years, off)
@@ -183,6 +192,30 @@ async function main() {
   }
   otherPool?.close()
   pool.close()
+
+  async function playInChunks(pool, { bundle, hash }, { scenario, most, years, off, format }) {
+    const { getFinished, planChunks, readCheckpoint } = await import(bundle)
+    mkdirSync(values.checkpoint, { recursive: true })
+    const file = `${values.checkpoint}/${scenario.id.replaceAll(/[^\w-]+/g, '_')}`
+    const jobs = planJobs(scenario, most, years, off)
+    const done = readCheckpoint(existsSync(`${file}.json`) ? readFileSync(`${file}.json`, 'utf8') : null, hash)
+    const chunks = planChunks(jobs, done, readNumber('chunk', values.chunk) ?? GAMES_AT_ONCE)
+    const write = (path, text) => {
+      // Written beside and then renamed, so that a run that is cut off leaves a whole file.
+      writeFileSync(`${path}.part`, text)
+      renameSync(`${path}.part`, path)
+    }
+    for (const chunk of chunks.slice(0, readNumber('chunks', values.chunks) ?? chunks.length)) {
+      done.push(...(await pool.run(chunk)))
+      write(`${file}.json`, JSON.stringify({ version: hash, results: done }))
+      const { results, seeds } = getFinished(jobs, done)
+      write(`${file}.md`, `${format(scenario, results, seeds, years)}\n`)
+      console.error(`${scenario.id}: ${seeds} of ${most} games per variant.`)
+    }
+    const { results, seeds } = getFinished(jobs, done)
+    if (seeds > 0) console.log(format(scenario, results, seeds, years))
+    if (seeds < most) console.log(`Not finished. The same command goes on from ${file}.json.`)
+  }
 }
 
 function readArguments() {
@@ -206,6 +239,9 @@ function readArguments() {
         minutes: { type: 'string' },
         stations: { type: 'boolean' },
         list: { type: 'boolean' },
+        checkpoint: { type: 'string' },
+        chunk: { type: 'string' },
+        chunks: { type: 'string' },
         help: { type: 'boolean', short: 'h' },
       },
     })

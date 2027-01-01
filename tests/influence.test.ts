@@ -85,7 +85,7 @@ test('the line about what happened stays for a while and shows a real trade', ()
 })
 
 test('it survives a save, and goes when someone leaves', () => {
-  const { state } = play(createTeam(SEED), 100)
+  const { state } = play(createTeam(SEED), 200)
   expect(state.influence.length).toBeGreaterThan(0)
   const loaded = migrateSave(JSON.parse(JSON.stringify(state)))
   expect(loaded?.influence).toEqual(state.influence)

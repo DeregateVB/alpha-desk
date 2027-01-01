@@ -1,3 +1,4 @@
+import { MANDATES } from '../../data/mandates'
 import { LIFE_GOALS_BY_ID } from '../../data/lifeGoals'
 import type { LifeGoalId, MemoriesState, StockMemory, TradeMemory } from '../../types/game'
 import { DESK_LOG_LENGTH, LOOK_DAYS, MEMORIES_KEPT, MOST_THOUGHTS, TICKS_PER_DAY } from '../../data/config'
@@ -295,6 +296,8 @@ export function hydrateThought(raw: unknown): TradeThought | null {
   }
 }
 
+const isMandate = (value: unknown): value is string => MANDATES.some(({ id }) => id === value)
+
 /** Drops positions without a trader or without the shares: those are the player's. */
 export function hydrateDesk(
   raw: unknown,
@@ -331,6 +334,7 @@ export function hydrateDesk(
       ...(typeof rest.bar === 'number' && rest.bar > 0 && { bar: rest.bar }),
       ...(rest.isAway === true && { isAway: true }),
       ...(toNumber(rest.income, 0, 0) > 0 && { income: toNumber(rest.income, 0, 0) }),
+      ...(isMandate(rest.mandate) && { mandate: rest.mandate }),
       ...(thought && { thought }),
     })
   }
@@ -407,7 +411,13 @@ export function hydrateDesk(
     const since = toRecord(saved.quiet)[id]
     if (typeof since === 'number') quiet[id] = toPastTick(since)
   }
-  return { looks, ...(saved.sideLooks !== undefined && { sideLooks }), runs, positions, sold: readWords(saved.sold), turnedDown: readWords(saved.turnedDown), quiet, trades: trades.slice(0, DESK_LOG_LENGTH) }
+  const charterResults = Object.fromEntries(
+    Object.entries(toRecord(saved.charterResults)).flatMap(([id, entry]) => {
+      const { trades: count, net } = toRecord(entry)
+      return isMandate(id) && toNumber(count, 0, 0) > 0 ? [[id, { trades: toNumber(count, 0, 0), net: toNumber(net, 0) }] as const] : []
+    }),
+  )
+  return { looks, ...(Object.keys(charterResults).length > 0 && { charterResults }), ...(saved.sideLooks !== undefined && { sideLooks }), runs, positions, sold: readWords(saved.sold), turnedDown: readWords(saved.turnedDown), quiet, trades: trades.slice(0, DESK_LOG_LENGTH) }
 }
 
 /** Stops of unknown accounts or assets are dropped. */

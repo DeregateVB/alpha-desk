@@ -9,6 +9,7 @@ import { countSeatedStaff, getOfficeTier, getStaffSlots } from './office'
 import { getSalary } from './person'
 import { enter } from './rivalFirm'
 import { getAskPrice, getAskReasons } from './rivalOffer'
+import { getRivalTier, getStance } from './rivalStance'
 import { getFounderCharacter, getFounderSkill, getRivalWorth } from './rivals'
 import { getEffectiveness } from './staffMember'
 import { isFeatureOn } from './switches'
@@ -47,6 +48,9 @@ export interface RivalView {
   worth: number
   players: number
   office: { name: string; taken: number; seats: number }
+  /** How large a firm it is, and how its founder reads the times. */
+  tier: string
+  stance: string
   daysOld: number
   /** Oldest first, with how both are now at the end. */
   curve: { daysAgo: number; worth: number; players: number }[]
@@ -113,6 +117,8 @@ function getRivalView(state: GameState, rival: Rival): RivalView {
     worth,
     players,
     office: { name: getOfficeTier(view).name, taken: firm.staff.length, seats: getStaffSlots(view) },
+    tier: getRivalTier(worth).name,
+    stance: getStance(rival.stance).name,
     daysOld: ago(rival.openedTick),
     curve: [...rival.history.map((moment) => ({ daysAgo: ago(moment.tick), worth: moment.worth, players: moment.players })), { daysAgo: 0, worth, players }],
     holdings: holdings.slice(0, HOLDINGS_SHOWN),

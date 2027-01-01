@@ -251,6 +251,18 @@ export const FIRM = {
     page: 'fund',
     related: ['investors', 'budget'],
   },
+  rivalStance: {
+    title: 'How the neighbour reads the times',
+    short: 'The founder next door holds back when money is dear, and a very rich firm moves further up.',
+    more: [
+      'Before each look at the firm, the founder chooses to be careful, as usual or bold. Dear money and crowded stocks speak for care. A better founder is more often right, and their nature pulls too.',
+      'Careful: their traders invest less, they buy less and want more cash before they hire. They never see what you own.',
+    ],
+    needs: 'feature:rivalStance',
+    tab: 'firm',
+    page: 'rivals',
+    related: ['rivals'],
+  },
   rivals: {
     title: 'The firm next door',
     needs: 'feature:rivals',
@@ -264,7 +276,8 @@ export const FIRM = {
     sums: [
       `The founder looks at the firm every ${formatDays(CHIEF_REVIEW_DAYS)} and does one thing: fill a seat, move, buy something, pay for a course or compare somebody with other people.`,
       `The founder lives on ${percent(FOUNDER_GAIN_SHARE)} of all gains above the best result so far, which you never have to pay.`,
-      `They want to know everybody by name, so the ${OFFICE_TIERS.find(({ id }) => id === RIVAL_LARGEST_OFFICE)?.name ?? 'office'} is the largest office they ever move into.`,
+      `They want to know everybody by name, so the ${OFFICE_TIERS.find(({ id }) => id === RIVAL_LARGEST_OFFICE)?.name ?? 'office'} is usually the largest office they move into. Only a very rich firm goes further.`,
+      'When money is dear or their stocks are crowded, a founder may turn careful: their traders invest less and they buy less for a while.',
       `Asking somebody over costs ${ASK_OVER_PRICE} times as much as hiring the same person without a job, and only if they come.`,
       `Whoever loses a job looks for a new one for ${formatDays(HUNTER_DAYS)}. You find them under Hire.`,
     ],

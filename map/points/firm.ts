@@ -151,6 +151,8 @@ export const FIRM_POINTS: readonly MapPoint[] = [
   { no: '1.11.4', topic: 'veteranChiefs', is: 'game', wish: true, feature: 'veteranChiefs', tab: 'staff' },
   { no: '1.12', topic: 'rivals', is: 'game', wish: true, feature: 'rivals', tab: 'firm' },
   { no: '1.12.1', name: 'Rivals who ask your people', is: 'planned', wish: true, text: 'Much later in the game, a founder you know tries to win your best people.' },
+  { no: '1.12.3', topic: 'rivalStance', is: 'game', feature: 'rivalStance' },
+  { no: '1.12.4', name: 'Rivals with calls and puts', is: 'idea', text: 'The firm next door protects itself with puts, as yours can.' },
   { no: '1.12.2', name: 'Rivals with clients', is: 'idea', text: 'Both firms want the same client, and the better name gets them.' },
   {
     no: '1.7', topic: 'gems', is: 'game', wish: true, feature: 'hiddenGems', tab: 'market',

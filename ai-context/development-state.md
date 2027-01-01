@@ -1,10 +1,18 @@
 # Development state
 
-Last update: 2026-12-31, Batch G on top of pull request 193.
+Last update: 2027-01-01, Batch J.
 
 ## Current active batch
 
-Batch I, done with the pull request that brings this file. SAVE_VERSION 10. Details: "Borrowed shares and squeezes" and "What analysts read early" in `docs/market.md`, "Charters and new stocks" in `docs/firm-path.md`.
+None. Batch J is done with the pull request that brings this file. SAVE_VERSION 10.
+
+## Open after Batch J
+
+- Not measured: what a rival's moods and the larger office do over many hours, what the 29 new stocks change for traders, and what each charter is worth (the counter shows results, not the charter's own part).
+- Rivals have no calls and puts. Their care is to invest and buy less.
+- The other eras are names only. No charter and no era adds to the place in line yet.
+- Still not looked at in a picture: the level and skill badges, `crowding` and `borrowCost` on company pages, the charters with their results, the tier and mood on the rival page, item previews of factory people, dividends on report cards.
+- Industries have 20 to 27 stocks. Batch G's aim was 35 to 65.
 
 ## Open after Batch I
 
@@ -13,7 +21,7 @@ Batch I, done with the pull request that brings this file. SAVE_VERSION 10. Deta
 - `--together shortBorrow,catalystIntel` (16 games): the player there holds no puts, and analysts reading deals and outlooks is within chance (+$10 of about $600,000).
 - What each charter is worth is not measured.
 - Mastery numbers are unchanged: `--journey firm` reaches level 107 only after 500 hours, so there is nothing to tune from yet.
-- `deskSkill` has twice the time limit. The work and its checks are the same.
+- `deskSkill` plays one test per game since Batch J, each with its own time limit.
 
 ## Open after Batch H
 
@@ -59,7 +67,6 @@ Batch I, done with the pull request that brings this file. SAVE_VERSION 10. Deta
 - There is no short seller, and no new pictures for the new types.
 - Past level 99 there are small rewards at 110, 125, 150, 200, 250 and 300 (`src/data/experience.ts`). Titles and choices would go into the same list.
 - Firms with an options trader over hundreds of hours are not measured. Neither are the new analysts on the market.
-- Report cards do not show dividends yet, only the card of the trader does.
 - Keys that were proposed and not built: `docs/EFFECT_REGISTRY.md`, "Not wired".
 - There are no pictures for the new offices and gear. A badge stands for each, as for the old ones.
 - There is still one place for an extra team. Two chiefs who change places can only be seen in a test until there is a second one, and before that traders have to take turns (`docs/engine.md`, "Speed").

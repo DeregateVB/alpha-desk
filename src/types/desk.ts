@@ -45,6 +45,8 @@ export interface DeskPosition {
   isAway?: boolean
   /** Dividends that it has brought so far. */
   income?: number
+  /** The charter of the desk when it was bought. */
+  mandate?: string
   /** Why it was bought. Missing for trades from before this was noted. */
   thought?: TradeThought
 }
@@ -207,6 +209,13 @@ export interface DeskState {
   quiet: Readonly<Record<string, number>>
   /** Newest first, up to `DESK_LOG_LENGTH`. */
   trades: DeskTrade[]
+  /** By charter, for trades of the firm's own money that were bought under one. */
+  charterResults?: Readonly<Record<string, CharterResult>>
+}
+
+export interface CharterResult {
+  trades: number
+  net: number
 }
 
 /** Something that went another way because of a perk. The words are in `src/data/proof.ts`. */

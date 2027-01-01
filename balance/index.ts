@@ -11,6 +11,7 @@ export { findScenario, SCRATCH } from './findScenario'
 export { formatTogether, getTogetherId, MOST_TOGETHER } from './together'
 export { SWITCH_KEYS } from '../src/engine/switchList'
 export { planJobs, runJob } from './simulate'
+export { getFinished, planChunks, readCheckpoint } from './checkpoint'
 export { CHAPTERS } from './journey'
 
 /** The trading firm, next to the industries of the company. */

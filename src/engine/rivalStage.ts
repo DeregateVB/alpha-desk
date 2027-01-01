@@ -6,7 +6,6 @@ import {
   RIVAL_GAP_DAYS,
   RIVAL_HIRE_RUNWAY_DAYS,
   RIVAL_HISTORY_LENGTH,
-  RIVAL_LARGEST_OFFICE,
   RIVAL_LEAST_RUNWAY_DAYS,
   RIVAL_MEETS_KNOWN,
   RIVAL_NOTE_DAYS,
@@ -22,7 +21,7 @@ import { EQUIPMENT } from '../data/equipment'
 import type { FeatureId } from '../data/features'
 import type { GameState, JobHunter, Rival, RivalEvent, StaffCandidate, StaffMember, StaffRole } from '../types/game'
 import { FIRM_ID, setAccount } from './accounts'
-import { buyEquipment, takeCourse, upgradeOffice } from './actions'
+import { buyEquipment, setTraderBudget, takeCourse, upgradeOffice } from './actions'
 import { pay } from './actions/shared'
 import { giveAdvice } from './adviceStage'
 import { getInterns } from './applicants'
@@ -41,8 +40,9 @@ import { createMind, explain } from './minds'
 import { getModifiers } from './modifiers'
 import { countSeatedStaff, getNextOfficeTier, getOwned, getOwnedLevel, getSlotUsage, getStaffSlots } from './office'
 import { enter, leave } from './rivalFirm'
+import { chooseStance, getLargestOffice, getStance } from './rivalStance'
 import { addHunter, addToStory, createRival, getFounderCharacter, getFounderSkill, getRivalWorth, removeHunter } from './rivals'
-import { createRolls, nextUniform } from './rng'
+import { createRolls, hashText, nextUniform } from './rng'
 import { getUsualPlan } from './skillTree'
 import { processStaff } from './staff'
 import { createStaffMember } from './staffMember'
@@ -140,7 +140,7 @@ function findApplicants(visit: Visit, role: StaffRole): { visit: Visit; applican
       const person = { ...member, hireCost }
       return { person, skill: getPersonWorth(member, member.level), leans: getLeans(person, member.level > 1) }
     })
-  return { visit: { ...visit, luck }, applicants: [...known, ...applicants].filter(({ person }) => getRunway(visit, person.salaryPerMinute) >= RIVAL_HIRE_RUNWAY_DAYS) }
+  return { visit: { ...visit, luck }, applicants: [...known, ...applicants].filter(({ person }) => getRunway(visit, person.salaryPerMinute) >= RIVAL_HIRE_RUNWAY_DAYS * getStance(visit.rival.stance).runway) }
 }
 
 /** Pays and seats somebody. Whoever had a job before keeps what they have learned. */
@@ -212,7 +212,7 @@ const fillSeat: Move = (visit) => {
 const moveOffice: Move = (visit) => {
   const { view } = visit
   const next = getNextOfficeTier(view)
-  if (!next || view.office.tierId === RIVAL_LARGEST_OFFICE || countSeatedStaff(view) < getStaffSlots(view)) return null
+  if (!next || !getStance(visit.rival.stance).moves || view.office.tierId === getLargestOffice(getRivalWorth(view, view)) || countSeatedStaff(view) < getStaffSlots(view)) return null
   if (getCash(visit) < next.cost * (RIVAL_OFFICE_CUSHION - (getNature(visit).bold ?? 0))) return null
   const moved = upgradeOffice(view)
   return moved.ok ? say({ ...visit, view: moved.state }, { kind: 'moved', name: next.name }) : null
@@ -221,7 +221,7 @@ const moveOffice: Move = (visit) => {
 /** The cheapest thing that is missing. Whoever likes risks buys sooner. */
 const buyGear: Move = (visit) => {
   const { view } = visit
-  const limit = getLimit(visit) * (1 + (getNature(visit).bold ?? 0)) * 0.5
+  const limit = getLimit(visit) * (1 + (getNature(visit).bold ?? 0)) * 0.5 * getStance(visit.rival.stance).spending
   const slots = getSlotUsage(view)
   const offers = onlyOn('equipment', EQUIPMENT).flatMap((item) => {
     const level = getOwnedLevel(view, item.id)
@@ -263,7 +263,26 @@ const comparePerson: Move = (visit) => {
  */
 const MOVES: readonly Move[] = [startWithIntern, saveMoney, fillSeat, moveOffice, buyGear, teach, comparePerson]
 
-function lookAround(visit: Visit): Visit {
+/** Before anything else: how dear money is to them, and what that means for their traders. */
+function readTheTimes(visit: Visit): Visit {
+  if (!isFeatureOn('rivalStance') || visit.view.staff.length === 0) return visit
+  // Luck of its own, so that the founder's other choices stay as they are.
+  const luck = hashText(`stance-${visit.view.seed}-${visit.rival.id}-${visit.view.tick}`)
+  const { stance } = chooseStance(visit.view, luck, getSkill(visit), getNature(visit))
+  const { budgetShare } = getStance(stance)
+  const view = visit.view.staff
+    .filter(({ role, mandate }) => role === 'trader' && mandate.budgetShare !== budgetShare)
+    .reduce((next, { id }) => {
+      const result = setTraderBudget(next, id, budgetShare)
+      return result.ok ? result.state : next
+    }, visit.view)
+  const read = { ...visit, view, rival: { ...visit.rival, stance } }
+  if (stance === (visit.rival.stance ?? 'usual')) return read
+  return say(read, { kind: stance === 'careful' ? 'careful' : stance === 'bold' ? 'emboldened' : 'eased', name: visit.rival.founderName })
+}
+
+function lookAround(before: Visit): Visit {
+  const visit = readTheTimes(before)
   for (const move of MOVES) {
     const next = move(visit)
     if (next) return next
