@@ -1,3 +1,4 @@
+import { getSkillCeiling } from '../mastery'
 import { ADVICE_LIMIT, SMALL_ORDER, DESK_HYPE_SCALE, MAX_SKILL, MIN_SKILL, RESEARCH_MAX_BOOST, SPEED_GAIN } from '../../data/config'
 import { AWAY_SKILL, ORDER_SLIP, POSITION_SHARE } from '../../data/skillCurves'
 import type { TraderStyle } from '../../data/traderStyles'
@@ -247,7 +248,8 @@ export const getResearchStrength = (
 export function getInsightReader(state: GameState, trader: StaffMember): TraderView['getInsight'] {
   const usual = getEffectiveness(trader)
   const abroad = readCurve(AWAY_SKILL, usual * MAX_SKILL)
-  const toSkill = (value: number) => Math.min(MAX_SKILL, Math.max(MIN_SKILL, value * MAX_SKILL))
+  const ceiling = getSkillCeiling(trader)
+  const toSkill = (value: number) => Math.min(ceiling, Math.max(MIN_SKILL, value * MAX_SKILL))
   const analysts = getAdvisers(state, trader)
   return rememberEach((def) => {
     // Outside their own field they know less.

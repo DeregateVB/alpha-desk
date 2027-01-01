@@ -1,3 +1,4 @@
+import { getSkillCeiling } from './mastery'
 import {
   ADVICE_BOND,
   COMEBACK_LOSS,
@@ -123,7 +124,7 @@ function getSkillAtWork(scene: Scene): number {
   const before = skills.get(scene)
   if (before !== undefined) return before
   const { state, worker } = scene
-  let skill = Math.min(MAX_SKILL, getEffectiveness(worker) * MAX_SKILL)
+  let skill = Math.min(getSkillCeiling(worker), getEffectiveness(worker) * MAX_SKILL)
   if (canDo(worker, 'trade')) {
     const read = getInsightReader(state, worker)
     const followed = getWatchlist(state, worker)
@@ -465,7 +466,7 @@ const STATS: readonly Stat[] = [
     group: 'work',
     unit: 'skill',
     has: does('checkOrders'),
-    read: ({ worker }) => Math.min(MAX_SKILL, getEffectiveness(worker) * MAX_SKILL * getPersonModifiers(worker).crisisMult),
+    read: ({ worker }) => Math.min(getSkillCeiling(worker), getEffectiveness(worker) * MAX_SKILL * getPersonModifiers(worker).crisisMult),
     says: () => 'Out of 99. It counts when they refuse an order or close a trade.',
   },
   {

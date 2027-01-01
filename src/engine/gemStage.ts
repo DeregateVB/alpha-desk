@@ -1,3 +1,4 @@
+import { getSkillCeiling } from './mastery'
 import {
   ADVICE_LIMIT,
   GEM_FIRM_SHARE,
@@ -93,7 +94,7 @@ function getGemSkill(state: GameState, trader: StaffMember, companyId: CompanyId
   const company = state.companies[companyId]
   const sector = company && getSector(company)
   const bonus = sector ? getFieldBonus(state, trader, sector).skill : 0
-  return Math.min(MAX_SKILL, Math.max(MIN_SKILL, (getEffectiveness(trader) + bonus) * MAX_SKILL))
+  return Math.min(getSkillCeiling(trader), Math.max(MIN_SKILL, (getEffectiveness(trader) + bonus) * MAX_SKILL))
 }
 
 /** Tells one more trader about a find. They buy, or say no for good. */
@@ -124,7 +125,7 @@ function offer(state: GameState, find: Find): GameState {
       scale: 1,
       temptation: getHype(next, find.companyId, readDemand),
       leans: GEM_LEANS,
-      skill: alone + (MAX_SKILL - alone) * help,
+      skill: alone + Math.max(0, MAX_SKILL - alone) * help,
       alone,
     },
     alone,

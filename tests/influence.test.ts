@@ -73,7 +73,8 @@ test('nobody gets credit for a trader who works alone', () => {
 })
 
 test('the line about what happened stays for a while and shows a real trade', () => {
-  let state = runDays(createTeam(SEED), 60)
+  // Not `SEED`: in that game no trade happens in these days that the line would show.
+  let state = runDays(createTeam(2), 60)
   const keys: (string | undefined)[] = []
   for (let day = 0; day < 60; day++) {
     state = runDays(state, 1)

@@ -43,6 +43,8 @@ export const CLUE_NOTICE: SkillCurve = [
   [50, 0.7],
   [70, 0.84],
   [99, 0.97],
+  // Only masters get past 99, see `getSkillCeiling`.
+  [139, 0.99],
 ]
 
 /** How far they get from what a clue seems to mean at first to what it really means. */
@@ -54,6 +56,8 @@ export const CLUE_DEPTH: SkillCurve = [
   [70, 0.85],
   // Nobody ever sees all of it.
   [99, 0.97],
+  // Only masters get past 99, see `getSkillCeiling`.
+  [139, 0.99],
 ]
 
 /** How well they know how little they know. The rest of it is feeling sure for no reason. */
@@ -63,6 +67,8 @@ export const SELF_KNOWLEDGE: SkillCurve = [
   [50, 0.7],
   [70, 0.88],
   [99, 0.97],
+  // Only masters get past 99, see `getSkillCeiling`.
+  [139, 0.99],
 ]
 
 /** Chance to see one's own mistake after a loss. By self-knowledge. */
@@ -155,6 +161,8 @@ export const EARLY_NEWS_CHANCE: SkillCurve = [
   [50, 0.008],
   [70, 0.017],
   [99, 0.037],
+  // Only masters get past 99, see `getSkillCeiling`.
+  [139, 0.042],
 ]
 
 /**

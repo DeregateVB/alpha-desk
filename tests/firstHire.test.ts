@@ -37,11 +37,11 @@ test('a new firm is offered its interns until somebody works for it', () => {
   expect(getFirstHireView(unwrap(hireStaff(state, intern.id)))).toBeNull()
 })
 
-test('every game offers two people for each way to trade, and nobody is left out for good', () => {
+test('every game offers four interns, and nobody is left out for good', () => {
   const seen = new Set<string>()
   for (let seed = 1; seed <= 40; seed++) {
     const types = getFirstHireView(createInitialState(seed))?.types ?? []
-    expect(types.map(({ people }) => people.length)).toEqual([2, 2])
+    expect(types.map(({ people }) => people.length)).toEqual([4])
     for (const { people } of types) for (const { id } of people) seen.add(getModelId(id))
   }
   expect(seen.size).toBe(INTERNS.length)

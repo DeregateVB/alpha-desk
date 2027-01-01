@@ -1,3 +1,4 @@
+import { RETIRED_ARCHETYPES } from '../../data/traders'
 import { SITUATIONS } from '../../data/situations'
 import { ASSET_SECTORS } from '../../data/assets'
 import { DEAL_SHARE, INSIGHT_FULL_DAYS, MAX_STAT, MAX_STAFF_LEVEL, MIN_SKILL, POTENTIAL_FULL_DAYS } from '../../data/config'
@@ -52,13 +53,17 @@ function hydrateSkills(raw: unknown, role: StaffRole, defaults: StaffSkills): St
  * The person as they were when hired. People who are not in the registry, such
  * as generated ones, are described by the save alone.
  */
+const toArchetypeId = (id: unknown): string => RETIRED_ARCHETYPES[String(id)] ?? String(id)
+
 /** Whoever changed the job is no longer what the fixed list says. */
 function getCandidate(saved: RawRecord): StaffCandidate | null {
-  const { id, name, archetypeId } = saved
+  const { id, name } = saved
   if (typeof id !== 'string') return null
+  const archetypeId = toArchetypeId(saved.archetypeId)
+  const archetype = ARCHETYPES_BY_ID.get(archetypeId)
   const known = CANDIDATES_BY_ID.get(id)
-  if (known && !isRecord(saved.otherJob)) return known
-  const archetype = ARCHETYPES_BY_ID.get(String(archetypeId))
+  // Somebody of the fixed list who was promoted keeps the new type.
+  if (known && !isRecord(saved.otherJob)) return archetype && archetype.role === known.role ? { ...known, archetypeId } : known
   if (!archetype || typeof name !== 'string') return null
   const { role } = archetype
   return { id, name, role, archetypeId: archetype.id, skills: {}, hireCost: 0, salaryPerMinute: 0 }
@@ -177,7 +182,7 @@ function hydrateJob(saved: RawRecord, { role, archetypeId, skills }: Pick<StaffC
 }
 
 function hydrateOtherJob(raw: unknown): JobRecord | undefined {
-  const archetype = isRecord(raw) ? ARCHETYPES_BY_ID.get(String(raw.archetypeId)) : undefined
+  const archetype = isRecord(raw) ? ARCHETYPES_BY_ID.get(toArchetypeId(raw.archetypeId)) : undefined
   return isRecord(raw) && archetype ? hydrateJob(raw, { role: archetype.role, archetypeId: archetype.id, skills: {} }) : undefined
 }
 

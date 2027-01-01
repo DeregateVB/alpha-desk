@@ -1,10 +1,10 @@
+import { getSkillCeiling } from './mastery'
 import { getHelpDesk, isClientAccount } from './accounts'
 import {
   DAYS_PER_YEAR,
   EVENT_LEAD_DAYS,
   EVENT_MAX_STRENGTH,
   EVENT_MIN_STRENGTH,
-  MAX_SKILL,
   MIN_SKILL,
   RUMOUR_APPEAL,
   RUMOURS_PER_YEAR,
@@ -69,7 +69,7 @@ export function getNewsSkill(member: StaffMember): number {
   for (const [key, weight] of Object.entries(NEWS_SKILLS)) {
     skill += weight * (member.skills[key as keyof StaffSkills] ?? 0)
   }
-  return Math.min(MAX_SKILL, Math.max(MIN_SKILL, skill * getOutput(member) * getPersonModifiers(member).newsMult))
+  return Math.min(getSkillCeiling(member), Math.max(MIN_SKILL, skill * getOutput(member) * getPersonModifiers(member).newsMult))
 }
 
 /** Chance per market day to hear of a story in their field before everyone else does. */

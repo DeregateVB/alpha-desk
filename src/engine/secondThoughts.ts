@@ -42,7 +42,7 @@ function getHold(state: GameState, def: AssetDefinition, last: LastWord | undefi
 }
 
 /** From 0.5 to 1. Whoever controls risk well knows how often they are wrong. */
-const getSense = (trader: StaffMember): number => 0.5 + (0.5 * getSelfKnowledge(trader)) / MAX_SKILL
+const getSense = (trader: StaffMember): number => 0.5 + 0.5 * Math.min(1, getSelfKnowledge(trader) / MAX_SKILL)
 
 /** From 0 to 1: how much they hesitate to take back what they did. */
 function getDoubt(state: GameState, trader: StaffMember, def: AssetDefinition, last: LastWord | undefined): number {

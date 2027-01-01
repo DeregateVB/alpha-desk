@@ -60,9 +60,12 @@ const SECTOR_SPECIALIST_NATURE: StaffArchetype['nature'] = {
   sees: { reports: 12, contracts: 12, chains: 6, market: -15 },
 }
 
+/** What saves call a type that is gone, and what it is now. The nature of a day trader is the same. */
+export const RETIRED_ARCHETYPES: Readonly<Record<string, string>> = { 'day-trading-intern': 'day-trader' }
+
 /**
  * Append to add content. Never rename or remove an id that has shipped:
- * saves refer to people and archetypes by id.
+ * saves refer to people and archetypes by id. A type that is gone gets an entry in `RETIRED_ARCHETYPES`.
  */
 export const TRADER_ARCHETYPES: readonly StaffArchetype[] = [
   {
@@ -73,24 +76,10 @@ export const TRADER_ARCHETYPES: readonly StaffArchetype[] = [
     spriteId: 'staff-junior-trader',
     primarySkill: 'execution',
     firstJob: {
-      heading: 'Takes their time',
-      text: 'Studies a stock before buying it, then holds on for minutes. Few trades, and each one counts. Calmer to watch, and tires slowly.',
+      heading: 'Starts from zero',
+      text: 'Studies a stock before buying it, then holds on for minutes. With levels and skill, an intern can be promoted to a trader with a way of their own.',
     },
     bookLimit: 24_000,
-  },
-  {
-    id: 'day-trading-intern',
-    role: 'trader',
-    name: 'Day Trading Intern',
-    description: 'Wants to be in and out before anyone else has noticed. Has quick hands and a lot to learn.',
-    spriteId: 'staff-junior-trader',
-    primarySkill: 'execution',
-    firstJob: {
-      heading: 'Trades fast',
-      text: 'Jumps on every bit of news and is soon out again. Many small trades, so there is always something to see. Each trade costs a little, and they tire sooner.',
-    },
-    bookLimit: 19_000,
-    nature: DAY_TRADER_NATURE,
   },
   {
     id: 'junior-trader',
@@ -204,7 +193,7 @@ export const INTERNS: readonly StaffCandidate[] = [
   {
     id: 'intern-suri-okafor',
     role: 'trader',
-    archetypeId: 'day-trading-intern',
+    archetypeId: 'intern',
     name: 'Suri Okafor',
     skills: { execution: 36, macroSense: 22, riskControl: 12, quant: 14 },
     hireCost: 0,
@@ -215,7 +204,7 @@ export const INTERNS: readonly StaffCandidate[] = [
   {
     id: 'intern-felix-brandt',
     role: 'trader',
-    archetypeId: 'day-trading-intern',
+    archetypeId: 'intern',
     name: 'Felix Brandt',
     skills: { execution: 32, macroSense: 12, riskControl: 28, quant: 12 },
     hireCost: 0,
@@ -226,7 +215,7 @@ export const INTERNS: readonly StaffCandidate[] = [
 ]
 
 /** How many of each type ask for the first job. If there are more models, chance picks who comes to the desk. */
-export const FIRST_CHOICES_PER_TYPE = 2
+export const FIRST_CHOICES_PER_TYPE = 4
 
 /** What they tell on the first day, one of these by chance. It fits what they are good at. */
 export const INTERN_STORIES: Readonly<Record<string, readonly string[]>> = {

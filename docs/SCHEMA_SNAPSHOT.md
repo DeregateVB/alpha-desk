@@ -124,6 +124,8 @@ interface ChronicleEntry { kind: string; label: string; tick: number }
 
 ## Save
 
+- Batch K, `SAVE_VERSION` stays 10: `staff[].archetypeId` can change by a promotion, also for people of the fixed list, and `day-trading-intern` loads as `day-trader`. A found company may keep a `skill` up to 139.
+
 A save is `GameState` (`src/types/state.ts`) as plain JSON. Its slices: `saveVersion`, `tick`, `rngState`, `seed`, `speed`, `listings`, `assets`, `goods`, `companies`, `reports`, `accounts`, `savings`, `staff`, `recruits`, `trials`, `teams`, `ranking`, `rivals`, `lifeGoals`, `skillPlans`, `newLearnAlone`, `breakAt?`, `rescue`, `fund`, `desk`, `options`, `influence`, `proof`, `staffReports`, `backing`, `attention`, `mistakes`, `memories`, `firmPath`, `clients`, `deals`, `engineering`, `startup`, `focus`, `knowledge`, `scouting`, `insight`, `stakes`, `mergers`, `trade`, `bosses`, `risk`, `office`, `rooms`, `eyes`, `depot`, `inquiries`, `macro`, `events`, `eventChoices`, `tips`, `moments`, `journal`, `automation`, `briefing`, `hiddenRoads`, `testGame?`, `afk`.
 
 - `SAVE_VERSION` is 10, in `src/engine/state.ts`. New games come from `createInitialState` there.

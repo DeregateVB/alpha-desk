@@ -1,8 +1,8 @@
+import { getSkillCeiling } from './mastery'
 import {
   BANKRUPTCY_LOSS_DAYS,
   DAYS_PER_YEAR,
   FIND_OPEN_DAYS,
-  MAX_SKILL,
   MAX_STAKE_OF_WORTH,
   MAX_STAKE_SHARE,
   MIN_SKILL,
@@ -65,7 +65,7 @@ export function getScoutSkill(member: StaffMember): number {
   }
   const { researchMult, scoutMult } = getPersonModifiers(member)
   const output = getOutput(member) * researchMult * scoutMult
-  return Math.min(MAX_SKILL, Math.max(MIN_SKILL, skill * output))
+  return Math.min(getSkillCeiling(member), Math.max(MIN_SKILL, skill * output))
 }
 
 /** Someone who follows a single stock has no time to look around. */

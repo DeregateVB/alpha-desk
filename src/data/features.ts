@@ -58,6 +58,7 @@ export const FEATURES = {
   spillover: { name: 'A look outside the field', whenOff: 'Whoever works on an industry or a stock never buys anything else, also if it has nothing for them.' },
   neighbours: { name: 'Neighbours first', whenOff: 'Whoever looks outside their field sees all stocks alike, and no funds.' },
   watchTurns: { name: 'Long lists take turns', whenOff: 'Traders look at their whole list all the time.' },
+  promotions: { name: 'Promotions', whenOff: 'Interns stay interns.' },
   mastery: { name: 'Mastery past 99', whenOff: 'Skills stop at 99 in the work, levels past 99 open nothing new, and no reputation is needed for them.' },
   creditRegime: { name: 'Cheap and tight money', whenOff: 'Money is always normal: traders do not care, and borrowing costs do not move with the cycle.' },
   shortBorrow: { name: 'Borrowed shares and squeezes', whenOff: 'A bet on a fall costs no more than its price, and crowded stocks that rise do not swing more.' },

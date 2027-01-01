@@ -1,3 +1,4 @@
+import { getSkillCeiling } from '../mastery'
 import { EYE_SETTLE_DAYS, MAX_SKILL, TICKS_PER_DAY } from '../../data/config'
 import { EYE_LEVELS, EYE_SOURCES } from '../../data/eyes'
 import { SECTORS } from '../../data/sectors'
@@ -79,7 +80,7 @@ function getPicture(state: GameState, { looks }: EyeSource, def: ReturnType<type
 }
 
 function getReader(state: GameState, { id, skill }: EyeSource, trader: StaffMember): EyeReaderView {
-  const own = getClueSkill(trader, getEffectiveness(trader) * MAX_SKILL, skill)
+  const own = Math.min(getSkillCeiling(trader), getClueSkill(trader, getEffectiveness(trader) * MAX_SKILL, skill))
   const depth = readCurve(CLUE_DEPTH, getTaughtSkill(state, trader.id, id, own))
   return { id: trader.id, name: trader.name, text: READERS.find(({ from }) => depth >= from)?.text ?? '' }
 }

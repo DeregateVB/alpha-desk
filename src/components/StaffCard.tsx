@@ -2,6 +2,7 @@ import { useId, type ReactNode } from 'react'
 import {
   fireStaff,
   learnSkill,
+  promoteStaff,
   resetSkillBranch,
   setBreakAt,
   setRoleSkillPlan,
@@ -187,12 +188,16 @@ export function StaffRow({ member }: { member: StaffView }) {
           {(member.focus || member.report?.total) && <span className={`shrink-0 tabular-nums ${className}`}>{text}</span>}
         </span>
         <span className="flex justify-between gap-2 text-muted">
-          <span className="truncate">{member.title}, {member.isOnTrial ? 'on trial' : member.level}</span>
+          <span className="truncate">{member.title}, {member.isOnTrial ? 'on trial' : member.level}{member.band.rank > 0 && `, rank ${member.band.rank}`}</span>
           {member.status !== 'working' ? (
             <span className={`shrink-0 ${STATUS[member.status].className}`}>{STATUS[member.status].short}</span>
           ) : (
-            member.canLearn && (
-              <span className="shrink-0 text-amber">{pointsFree} {pointsFree === 1 ? 'point' : 'points'}</span>
+            member.promotions?.some(({ missing }) => missing.length === 0) ? (
+              <span className="shrink-0 text-amber">can be promoted</span>
+            ) : (
+              member.canLearn && (
+                <span className="shrink-0 text-amber">{pointsFree} {pointsFree === 1 ? 'point' : 'points'}</span>
+              )
             )
           )}
         </span>
@@ -210,10 +215,12 @@ function Header({ member, onOpenReport }: { member: StaffView; onOpenReport: () 
         <h3 className="font-semibold">{member.name}</h3>
         <div className="text-xs text-muted">
           <Term id={getTopic(member.role)?.id}>{member.title}</Term>, <Term id="level">level {member.level}</Term>, <Term id={member.role === 'trader' ? 'style' : 'skillRank'}>{member.rank}</Term>
+          {member.band.rank > 0 && <>, <Term id="level">mastery rank {member.band.rank}</Term></>}
           {member.isOnTrial && <>, <Term id="trial">on trial</Term></>}
           {member.employer && `, works for ${member.employer}`}
           {', '}<span className={status.className}>{status.text}</span>
         </div>
+        {member.promotions?.some(({ missing }) => missing.length === 0) && <div className="text-xs text-amber">Ready for a promotion, see Person.</div>}
         {member.report && <Verdict report={member.report} onOpen={onOpenReport} />}
         {member.personalItems.inUse.length > 0 && (
           <div className="text-xs text-amber">{member.personalItems.inUse.join(', ')}</div>
@@ -348,6 +355,7 @@ function Person({ member }: { member: StaffView }) {
           <Teamwork links={member.teamwork} />
         </div>
         <div className="flex flex-col gap-4">
+          <Promotions member={member} />
           <Traits traits={member.traits} />
           {member.honours.length > 0 && (
             <details className="mt-3 text-xs">
@@ -363,6 +371,42 @@ function Person({ member }: { member: StaffView }) {
         </div>
       </div>
     </div>
+  )
+}
+
+/** Folded away until somebody is ready, so that a new intern shows one quiet line. */
+function Promotions({ member: { id, name, promotions, isOnTrial } }: { member: StaffView }) {
+  if (!promotions) return null
+  const ready = promotions.filter(({ missing }) => missing.length === 0).length
+  return (
+    <details className="text-xs" open={ready > 0}>
+      <summary className="cursor-pointer rounded py-1 font-semibold hover:bg-raised">
+        <Term id="promotion">Promotion</Term>
+        {ready > 0 && <span className="text-amber"> ({ready} ready)</span>}
+      </summary>
+      <ul className="mt-2 flex flex-col gap-2">
+        {promotions.map(({ to, name: type, description, missing, raise }) => (
+          <li key={to} className="rounded border border-line p-2">
+            <div className="flex items-center justify-between gap-2">
+              <span className="font-semibold">{type}</span>
+              {missing.length === 0 && !isOnTrial ? (
+                <button
+                  type="button"
+                  aria-label={`Make ${name} a ${type}`}
+                  onClick={() => gameStore.dispatch((s) => promoteStaff(s, id, to))}
+                  className="rounded border border-amber px-2 py-1 text-amber hover:bg-raised"
+                >
+                  Promote, wage +{Math.round((raise - 1) * 100)}%
+                </button>
+              ) : (
+                <span className="text-muted">{isOnTrial ? 'after the trial' : `needs ${missing.join(', ')}`}</span>
+              )}
+            </div>
+            <p className="mt-1 text-muted">{description}</p>
+          </li>
+        ))}
+      </ul>
+    </details>
   )
 }
 
