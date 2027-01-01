@@ -1,4 +1,4 @@
-import { useId, type ReactNode } from 'react'
+import { useId, useState, type ReactNode } from 'react'
 import {
   fireStaff,
   learnSkill,
@@ -24,7 +24,7 @@ import {
   type TraderDeskView,
   type TradeView,
 } from '../engine/selectors'
-import { getStatsView, previewHonour, previewItem } from '../engine/stats'
+import { getStatsView, previewHonour, previewItem, previewPromotion } from '../engine/stats'
 import type { LookView } from '../engine/looks'
 import { gameStore } from '../engine/store'
 import { getTopic } from '../help'
@@ -45,6 +45,7 @@ import { Memories } from './Memories'
 import { Meter } from './Meter'
 import { NumberField } from './NumberField'
 import { OpenPersonalItems } from './PersonalItems'
+import { Deltas } from './Deltas'
 import { OpenTrades } from './OpenTrades'
 import { Potential } from './Potential'
 import { ReportCard, Verdict } from './ReportCard'
@@ -378,6 +379,8 @@ function Person({ member }: { member: StaffView }) {
 
 /** Folded away until somebody is ready, so that a new intern shows one quiet line. */
 function Promotions({ member: { id, name, promotions, isOnTrial } }: { member: StaffView }) {
+  // Opened by a tap, because a phone cannot point at anything.
+  const [looked, setLooked] = useState<readonly string[]>([])
   if (!promotions) return null
   const ready = promotions.filter(({ missing }) => missing.length === 0).length
   return (
@@ -405,6 +408,12 @@ function Promotions({ member: { id, name, promotions, isOnTrial } }: { member: S
               )}
             </div>
             <p className="mt-1 text-muted">{description}</p>
+            <details onToggle={() => setLooked((was) => (was.includes(to) ? was : [...was, to]))}>
+              <summary className="cursor-pointer rounded py-1 underline underline-offset-2 hover:bg-raised">What changes</summary>
+              {looked.includes(to) && (
+                <Deltas id={`${id}:${to}`} read={() => previewPromotion(gameStore.getSnapshot().state, id, to)} words={['now', 'then']} />
+              )}
+            </details>
           </li>
         ))}
       </ul>

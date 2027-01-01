@@ -79,7 +79,7 @@ function TeachingSelect({ name, teaching, onTeach }: TeachingSelectProps) {
       <span className="text-muted">
         {students.length === 0
           ? 'Needs a colleague with the same job and a lower level'
-          : `Student gets ${xpMult} times the XP, own work suffers a little`}
+          : `Student gets ${Math.round(xpMult * 10) / 10} times the XP, own work suffers a little`}
       </span>
     </div>
   )
