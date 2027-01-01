@@ -41,7 +41,7 @@ import { findAvoided, findCaused, getDecidingPerks, noteProof, withoutPerk } fro
 import { checkOrder, findStop, getRiskOfficer, reviewStops } from './riskOffice'
 import { CHAINS, getOutlooks, SIGNALS } from './signals'
 import type { Outlook } from './signals'
-import { isWorking } from './staffMember'
+import { getWorkSkill, isWorking } from './staffMember'
 import { canDo } from './staffTasks'
 import { getRoundTripCosts } from './trading'
 import { getWatchlist } from './watchlist'
@@ -248,7 +248,7 @@ function runTrader(
   const options = reassigned ? [] : findOrders(isHeard() ? { ...view, note: (skip) => skips.push(skip) } : view)
   const { rngState, picked } = reassigned
     ? { rngState: state.rngState, picked: null }
-    : decide(state.rngState, options, getOwnSkill(view.trader), drive)
+    : decide(state.rngState, options, getWorkSkill(view.trader), drive)
   if (!picked) explainLeft(skips, options, drive)
   note(reassigned ? 'traded' : picked ? 'look' : 'nothing', reassigned ?? picked?.choice)
   const next = reassigned
@@ -277,7 +277,7 @@ function getOutcome({ state, getTraps }: TraderView, picked: Decision<OrderPlan>
 /** The same choice with the same luck, but without what one perk makes them fall for or like. */
 function decideWithout(rngState: number, view: TraderView, perkId: string, find: OrderSource) {
   const other = { ...view, trader: withoutPerk(view.trader, perkId), note: undefined }
-  return { ...decide(rngState, find(other), getOwnSkill(view.trader), getDrive(view.state, other.trader)), other }
+  return { ...decide(rngState, find(other), getWorkSkill(view.trader), getDrive(view.state, other.trader)), other }
 }
 
 /** Notes what perks kept a trader from looking at. It only counts if they would have done it after a closer look. */
@@ -336,7 +336,7 @@ function choose(
   const options = find(view)
   if (options.length === 0) return { state, isPlaced: false, code: 'gone', plan: null }
   const { trader, account } = view
-  const { rngState, picked } = decide(state.rngState, options, getOwnSkill(trader), getDrive(state, trader))
+  const { rngState, picked } = decide(state.rngState, options, getWorkSkill(trader), getDrive(state, trader))
   const next = { ...state, rngState }
   const note = (after: GameState, code: PassCode) => ({
     state: noteDecision(after, state.rngState, view, picked, find, code === 'traded'),

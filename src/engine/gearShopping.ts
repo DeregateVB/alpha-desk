@@ -1,4 +1,4 @@
-import { GEAR_SHOP_SKILL, GEAR_WISH_WEIGHT, MAX_SKILL, TICKS_PER_DAY, GEAR_REVIEW_DAYS } from '../data/config'
+import { GEAR_SHOP_SKILL, GEAR_WISH_WEIGHT, TICKS_PER_DAY, GEAR_REVIEW_DAYS } from '../data/config'
 import { EQUIPMENT } from '../data/equipment'
 import { GEAR_EFFECT_SIGNS, GEAR_WISHES } from '../data/gearShopping'
 import type { EquipmentItem, EquipmentLevel, GameModifiers, GameState } from '../types/game'
@@ -8,7 +8,7 @@ import { decide } from './decision'
 import { getOfficeManager } from './housekeeping'
 import { getGearLevels, getOwned, getSlotUsage, isInstalled } from './office'
 import { getSpendable } from './reserve'
-import { getEffectiveness } from './staffMember'
+import { getWorkSkill } from './staffMember'
 import { onlyOn } from './switches'
 
 /**
@@ -62,7 +62,7 @@ export function shopForGear(state: GameState): GameState {
   const { picked, rngState } = decide(
     housekeeping.rngState,
     offers.filter(({ value }) => value > 0).map(({ offer, value }) => ({ choice: offer, value: value / scale, scale: 1 })),
-    manager ? Math.min(MAX_SKILL, getEffectiveness(manager) * MAX_SKILL) : GEAR_SHOP_SKILL,
+    manager ? getWorkSkill(manager) : GEAR_SHOP_SKILL,
   )
   const next = { ...state, office: { ...state.office, housekeeping: { ...housekeeping, rngState } } }
   if (!picked) return next

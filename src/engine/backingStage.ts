@@ -3,7 +3,6 @@ import {
   LEADER_MOST,
   LEADER_WORDS_RELIEF,
   LEADER_WORDS_SHARE,
-  MAX_SKILL,
   TICKS_PER_DAY,
 } from '../data/config'
 import type { AccountId, GameState, StaffMember } from '../types/game'
@@ -12,7 +11,7 @@ import { getAttention, getBackingStrength, getDeskLeader, getDeskTraders, getOth
 import { reviewParts, type Candidate, type Parts } from './helping'
 import { rollMoment } from './moments'
 import { getNature, getPersonModifiers } from './person'
-import { getEffectiveness, isWorking } from './staffMember'
+import { getWorkSkill, getEffectiveness, isWorking } from './staffMember'
 import { getOpenResult } from './staffReports'
 
 /**
@@ -74,7 +73,7 @@ function review(state: GameState, leader: StaffMember, traders: readonly StaffMe
     getAttention(leader),
     state.tick,
     (parts, known) => getCandidates(state, leader, traders, parts, known),
-    getEffectiveness(leader) * MAX_SKILL,
+    getWorkSkill(leader),
     getNature(leader),
   )
   const nextTick = state.tick + getReviewDays(leader) * TICKS_PER_DAY

@@ -3,7 +3,6 @@ import {
   CLIENT_OFFERS,
   CLIENT_REVIEW_DAYS,
   CLIENT_TRUST_DAYS,
-  MAX_SKILL,
   MEET_PULL,
   MEET_WORTH,
   TICKS_PER_DAY,
@@ -23,7 +22,7 @@ import { getHandledMoney } from './handledMoney'
 import { reviewParts, type Candidate, type Parts } from './helping'
 import { getNature } from './person'
 import { isPlanned } from './regulars'
-import { getEffectiveness, isWorking } from './staffMember'
+import { getWorkSkill, isWorking } from './staffMember'
 import { isFeatureOn } from './switches'
 
 /**
@@ -79,7 +78,7 @@ function sendTraders(state: GameState, manager: StaffMember): GameState {
     const { picked } = decide(
       getOpinionSeed(next, offer),
       matches.map(({ trader, promise, value }) => ({ choice: { staffId: trader.id, promise }, value, scale })),
-      getEffectiveness(manager) * MAX_SKILL,
+      getWorkSkill(manager),
     )
     const sent = picked && acceptClient(next, offer.id, picked.choice.staffId, picked.choice.promise, manager.id)
     if (sent?.ok) next = sent.state
@@ -155,7 +154,7 @@ function review(state: GameState, manager: StaffMember, before: AttentionPlan | 
     getClientAttention(manager),
     state.tick,
     getCandidates,
-    getEffectiveness(manager) * MAX_SKILL,
+    getWorkSkill(manager),
     getNature(manager),
   )
   const plan: AttentionPlan = {

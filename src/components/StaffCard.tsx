@@ -188,7 +188,7 @@ export function StaffRow({ member }: { member: StaffView }) {
           {(member.focus || member.report?.total) && <span className={`shrink-0 tabular-nums ${className}`}>{text}</span>}
         </span>
         <span className="flex justify-between gap-2 text-muted">
-          <span className="truncate">{member.title}, {member.isOnTrial ? 'on trial' : member.level}{member.band.rank > 0 && `, rank ${member.band.rank}`}</span>
+          <span className="min-w-0">{member.title}, {member.isOnTrial ? 'on trial' : member.level}{member.band.rank > 0 && `, rank ${member.band.rank}`}</span>
           {member.status !== 'working' ? (
             <span className={`shrink-0 ${STATUS[member.status].className}`}>{STATUS[member.status].short}</span>
           ) : (
@@ -266,6 +266,8 @@ function Work({ member, options }: StaffCardProps) {
               <Meter label="Morale" help="morale" share={member.morale} tone="up" />
               <Meter label="Burnout" help="burnout" share={member.burnout} tone={member.burnoutWarning ? 'down' : 'muted'} />
             </div>
+            {/* A hint needs a mouse, and a phone has none. Only masters are near the end of their era. */}
+            {member.band.rank > 0 && <p className="text-xs text-muted">{member.band.note}</p>}
             {member.breakAt && (
               <div className="flex flex-wrap items-end gap-x-3 gap-y-1 text-xs">
                 <NumberField

@@ -5,7 +5,6 @@ import {
   CLEANLINESS_PER_DAY,
   CLEAN_OFFICE_VALUE,
   HOUSEKEEPING_REVIEW_DAYS,
-  MAX_SKILL,
   PEOPLE_PER_CLEANER,
   SELF_CLEANING_TEAM,
   TICKS_PER_DAY,
@@ -15,7 +14,7 @@ import type { GameModifiers, GameState, HousekeepingState, StaffMember } from '.
 import { decide } from './decision'
 import { countSeatedStaff, OFFICE_ACCOUNTS } from './office'
 import { getPersonModifiers } from './person'
-import { findPostHolder, getEffectiveness, getOutput } from './staffMember'
+import { getWorkSkill, findPostHolder, getOutput } from './staffMember'
 import { isFeatureOn } from './switches'
 
 /**
@@ -91,7 +90,7 @@ function chooseCleaners(
     // A bigger change is harder to judge.
     scale: Math.abs(count - cleaners) * CLEANER_WAGE_PER_MINUTE,
   })).filter(({ choice }) => choice !== cleaners)
-  const { picked, rngState: next } = decide(rngState, options, getEffectiveness(manager) * MAX_SKILL)
+  const { picked, rngState: next } = decide(rngState, options, getWorkSkill(manager))
   return { cleaners: picked?.choice ?? cleaners, rngState: next }
 }
 

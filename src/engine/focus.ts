@@ -20,7 +20,6 @@ import {
   FOCUS_WISH_DAYS,
   KNOWLEDGE_CONTACT_DISCOUNT,
   MARKET_VOLATILITY,
-  MAX_SKILL,
   PICTURE_CHANCES,
   TICKS_PER_DAY,
   USUAL_DIGGING,
@@ -53,7 +52,7 @@ import { rememberEach } from './remember'
 import { nextUniform } from './rng'
 import { canScout } from './scouting'
 import { getHype, getOutlooks, SIGNALS, type Outlook } from './signals'
-import { covers, getEffectiveness, isWorking } from './staffMember'
+import { getWorkSkill, covers, getEffectiveness, isWorking } from './staffMember'
 import { getRoundTripCosts } from './trading'
 import { canDo } from './staffTasks'
 import { isFeatureOn } from './switches'
@@ -349,7 +348,7 @@ export function chooseFocus(state: GameState): GameState {
     const { rngState: afterChoice, picked } = decide(
       rngState,
       getOptions(desk, member, judge, wish),
-      getEffectiveness(member) * MAX_SKILL,
+      getWorkSkill(member),
       getFocusLeanings(now, member, wish !== null),
     )
     // Not the same day for everyone, or the whole firm would move at once.

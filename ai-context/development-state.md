@@ -1,16 +1,19 @@
 # Development state
 
-Last update: 2027-01-01, Batch K.
+Last update: 2027-01-01, Batch L.
 
 ## Current active batch
 
-None. Batch K is done with the pull request that brings this file. SAVE_VERSION 10.
+None. Batch L is done with the pull request that brings this file. SAVE_VERSION 10.
+
+## Open after Batch L
+
+- Not measured: what a master officer or chief is worth in money over many hours. The points at 139 in `skillCurves.ts` are first picks. No balance health check and no long run.
+- Screenshots looked at: a card of level 260 and an intern's promotion panel on phone (390) and Surface (1180), the card also at 2560. Overview, hire, companies, a company page, gear and items had no sideways overflow at the three widths. Not looked at: before/after previews while hovering or tapping, skill tree, real devices.
 
 ## Open after Batch K
 
-- Not measured: how promotions change the first hours, and what a starting firm loses without a day trader on day one. The gates in `src/data/promotions.ts` are first picks.
-- The choices of HR, office manager, risk officer and chiefs are still flat past 99, see `docs/people.md`.
-- Not looked at in a picture: mastery rank and era cap on a high-level card.
+- Not measured: how promotions change the first hours in money, and what a starting firm loses without a day trader on day one. The gates in `src/data/promotions.ts` are first picks.
 
 ## Open after Batch J
 

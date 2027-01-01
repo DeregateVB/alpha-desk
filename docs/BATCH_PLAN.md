@@ -3,13 +3,11 @@
 Rule: English only across UI, code, docs, logs, and prompts. Respect `CLAUDE.md` (including trading-firm vs. company money isolation) and `SAVE_VERSION` 10 compatibility unless a migration is strictly required. One PR per batch. Verify once at the end of the active batch. Standing shorthand: treat user references to skills, XP, personality traits, perks, and items as an interconnected bundle for long-term (hundreds-of-hours) idle progression.
 
 ## Active Batch
-### Batch L: Remaining 99-Cap Removal, Promotion Balance & Visual Parity
-- Lift remaining 99-cap consumers (HR, office manager, risk officer, team-chief judgment calls, temptation, and risk limits) to respect post-99/mastery scaling without breaking existing `<=99` behavior or `accounts.firm` isolation.
-- Run a targeted (non-marathon) balance check on `src/data/promotions.ts` wage/gate thresholds and early-game pacing, plus fix the seed-sensitive test so quick runs pass on the first try.
-- Capture/verify one high-level `StaffCard` screenshot alongside the `Intern` promotion screen.
-- Verification: targeted tests, typecheck, and build once at the end (no unrequested cloud soak or full-suite marathons).
+None. Peter makes the next batch active here.
 
 ## Completed / History
+### Batch L (merged 2027-01-01)
+- Masters count past 99 in every choice of the staff, in temptation and in risk limits (`getWorkSkill`), nobody else changes (same fingerprint). Promotion gates checked and left as they are, seed-sensitive test made robust, era of a master shown on their card, screens checked at 390, 1180 and 2560 wide (`SAVE_VERSION` 10).
 ### Batch K (PR #198, merged)
 - Consolidated day-1 starters into plain `Intern`s with gated archetype promotions (`src/data/promotions.ts`, `src/engine/promotions.ts`, `promoteStaff`, `getPromotions`, `getSkillCeiling`, `MOST_WORK_SKILL`, `RETIRED_ARCHETYPES`, `promotions` switch), mapped `Day Trading Intern` to `Day Trader` on load, wired >99 clue/news/company checks, and added mastery-rank/era cues on cards.
 ### Batch J (PR #197, merged)

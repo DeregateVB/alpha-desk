@@ -1,4 +1,4 @@
-import { getSkillCeiling } from '../mastery'
+import { getSkillCeiling, overflowStatCurve } from '../mastery'
 import { ADVICE_LIMIT, SMALL_ORDER, DESK_HYPE_SCALE, MAX_SKILL, MIN_SKILL, RESEARCH_MAX_BOOST, SPEED_GAIN } from '../../data/config'
 import { AWAY_SKILL, ORDER_SLIP, POSITION_SHARE } from '../../data/skillCurves'
 import type { TraderStyle } from '../../data/traderStyles'
@@ -219,7 +219,9 @@ export const getDeskCapacity = (state: GameState, accountId: AccountId): number 
 
 /** The largest part of the budget that goes into one of so many assets. */
 export function getPositionShare(trader: StaffMember, assetCount: number): number {
-  const riskControl = (trader.skills.riskControl ?? MIN_SKILL) * getOutput(trader)
+  const skill = trader.skills.riskControl ?? MIN_SKILL
+  // Past 99 only a master's own skill counts, as in `getWorkSkill`.
+  const riskControl = Math.min(overflowStatCurve(Math.max(MAX_SKILL, skill)), overflowStatCurve(skill) * getOutput(trader))
   const share = readCurve(POSITION_SHARE, riskControl) * getPersonModifiers(trader).positionShareMult
   // Someone who covers a single asset can put everything into it.
   return Math.min(1, Math.max(share, 1 / assetCount))

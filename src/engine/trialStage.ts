@@ -1,4 +1,4 @@
-import { INVITE_SCALE, MAX_SKILL, TICKS_PER_DAY, TRIAL_INVITE_CASH, TRIAL_INVITE_SKILL } from '../data/config'
+import { INVITE_SCALE, TICKS_PER_DAY, TRIAL_INVITE_CASH, TRIAL_INVITE_SKILL } from '../data/config'
 import type { GameState } from '../types/game'
 import { endTrial, startTrial } from './actions/trial'
 import { findJobOf } from './clients'
@@ -7,7 +7,7 @@ import { getHrManager } from './insight'
 import { record } from './journal'
 import { getJobSeekers, getPromise } from './recruits'
 import { getHunters } from './rivals'
-import { getEffectiveness } from './staffMember'
+import { getWorkSkill } from './staffMember'
 import { getAnswerTick, getTrial, getTrialFee, getTrialProblem } from './trial'
 
 /** Once per market day: a trial ends, or the firm invites the next person. */
@@ -27,7 +27,7 @@ function invite(state: GameState): GameState {
   })
   if (options.length === 0) return state
   const manager = getHrManager(state)
-  const skill = manager ? Math.min(MAX_SKILL, getEffectiveness(manager) * MAX_SKILL) : TRIAL_INVITE_SKILL
+  const skill = manager ? getWorkSkill(manager) : TRIAL_INVITE_SKILL
   const { picked, rngState: after } = decide(rngState, options, skill)
   const next = { ...state, trials: { ...state.trials, rngState: after } }
   const started = picked && startTrial(next, picked.choice)

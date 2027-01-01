@@ -148,7 +148,7 @@ The moods of a rival's founder (`data/rivalStances.ts`) are not perks: they set 
 
 `getCrowdDoubt` and `getCrowdingIndex` count only what the accounts in view hold. For the player that is the player's own money, for a rival's founder only the rival's. Nobody sees the other's holdings.
 
-A promotion (`docs/people.md`) swaps the nature of the type, and with it the keys that the type brings. Past 99, `getSkillCeiling` (`engine/mastery.ts`) is how far a master's skill counts in a thought.
+A promotion (`docs/people.md`) swaps the nature of the type, and with it the keys that the type brings. Past 99, `getSkillCeiling` (`engine/mastery.ts`) is how far a master's skill counts in a thought or a choice (`getWorkSkill`), so `temptationMult`, `cautionMult` and `positionShareMult` multiply curves that go on to 139.
 
 ## Not wired
 

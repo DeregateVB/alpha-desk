@@ -5,7 +5,6 @@ import {
   ENGINEER_REVIEW_DAYS,
   MACHINE_FEES,
   MACHINE_ORDERS,
-  MAX_SKILL,
   OUTAGE_CARE,
   OUTAGE_DAYS,
   PROGRAM_DAYS,
@@ -57,7 +56,7 @@ import { getEffectsOf, getStudyTime } from './programs'
 import { getInvestable } from './reserve'
 import { nextUniform } from './rng'
 import { compareTries, findTry } from './ruleResults'
-import { getEffectiveness, isWorking } from './staffMember'
+import { getWorkSkill, getEffectiveness, isWorking } from './staffMember'
 import { canDo } from './staffTasks'
 import { noteMoney } from './staffReports'
 
@@ -161,7 +160,7 @@ function finishTest(state: GameState, engineer: StaffMember, test: RuleTest): Ga
   const { rngState, picked } = decide(
     next.engineering.rngState,
     [{ choice: true, value, scale, isKnown: true }],
-    getEffectiveness(engineer) * MAX_SKILL,
+    getWorkSkill(engineer),
     getNature(engineer),
   )
   next = change(next, { rngState, tested: next.engineering.tested + 1, kept: next.engineering.kept + (picked ? 1 : 0) })
@@ -358,7 +357,7 @@ function review(state: GameState, engineer: StaffMember, before: AttentionPlan |
     getEngineerAttention(engineer),
     state.tick,
     getCandidates,
-    getEffectiveness(engineer) * MAX_SKILL,
+    getWorkSkill(engineer),
     getNature(engineer),
   )
   const plan: AttentionPlan = { nextTick: state.tick + ENGINEER_REVIEW_DAYS * TICKS_PER_DAY, parts, together: before?.together ?? {} }
