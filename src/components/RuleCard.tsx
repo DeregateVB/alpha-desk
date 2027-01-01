@@ -2,6 +2,7 @@ import { useId, type ReactNode } from 'react'
 import {
   deleteAutomationRule,
   reorderAutomationRule,
+  setRuleMainOnly,
   toggleAutomationRule,
   updateAutomationRule,
   updateAutomationRuleThreshold,
@@ -24,6 +25,7 @@ import { NumberField } from './NumberField'
 import { RuleCare } from './RuleCare'
 import { RuleResult } from './RuleResult'
 import { RuleOwner } from './RuleSteward'
+import { Term } from './Term'
 
 const BUTTON =
   'rounded border border-line px-3 py-1.5 text-xs hover:bg-raised disabled:opacity-35 disabled:hover:bg-transparent'
@@ -119,10 +121,31 @@ export function RuleCard({ rule, targetOptions }: RuleCardProps) {
             onCommit={(days) => change({ cooldownTicks: daysToTicks(days) })}
           />
         </div>
+        {rule.teams && <MainOnly rule={rule} teams={rule.teams} />}
         <RuleCare rule={rule} />
         <RuleResult rule={rule} />
       </div>
     </li>
+  )
+}
+
+/** Whether chiefs may use the rule for their teams, and who does. */
+function MainOnly({ rule, teams: { isMainOnly, names } }: { rule: RuleView; teams: NonNullable<RuleView['teams']> }) {
+  return (
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs">
+      <label className="flex cursor-pointer items-center gap-2 py-1">
+        <input
+          type="checkbox"
+          checked={isMainOnly}
+          onChange={() => gameStore.dispatch((s) => setRuleMainOnly(s, rule.id, !isMainOnly))}
+          className="size-4 accent-amber"
+        />
+        <span>Main team only</span>
+      </label>
+      <span className="text-muted">
+        <Term id="teamRules">{isMainOnly ? 'Chiefs leave it alone' : names.length > 0 ? `Also used by ${names.join(', ')}` : 'No chief uses it now'}</Term>
+      </span>
+    </div>
   )
 }
 

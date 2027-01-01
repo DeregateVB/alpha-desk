@@ -317,7 +317,7 @@ function Trades({ member: { desk }, trades }: StaffCardProps) {
         <h4 className="mb-2 text-muted">Open trades</h4>
         <OpenTrades positions={desk.positions} contracts={desk.contracts} />
         {desk.dividends > 0 && (
-          <p className="mt-2 text-muted">Dividends earned so far: <span>{formatMoney(desk.dividends)}</span></p>
+          <p className="mt-2 text-muted">Dividends earned so far, part of what they brought: <span>{formatMoney(desk.dividends)}</span></p>
         )}
       </div>
       <div>

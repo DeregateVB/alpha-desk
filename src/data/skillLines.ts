@@ -1,3 +1,4 @@
+import { BATCH_P_LINES } from './batchP'
 import { BATCH_E_LINES } from './batchE/lines'
 import { COMPANY_JOBS, FACTORY_JOBS, OFFICE_JOBS } from './jobs'
 import { lastsTicks } from './pace'
@@ -18,6 +19,7 @@ export const LINE_LEVELS = { min: 3, max: 8 } as const
 
 export const SKILL_LINES: readonly SkillLine[] = [
   ...BATCH_E_LINES,
+  ...BATCH_P_LINES,
   {
     id: 'line-born-teacher',
     name: 'Born teacher',

@@ -8,6 +8,8 @@ import { hydrateAccounts, hydrateSavings } from './save/accounts'
 import { hydrateBosses } from './save/bosses'
 import { hydrateCompanies } from './save/companies'
 import { hydrateAttention, hydrateBacking, hydrateDesk, hydrateInfluence, hydrateMemories, hydrateMistakes, hydrateProof, hydrateRisk, hydrateStaffReports } from './save/desk'
+import { hydrateDeliveries } from './save/deliveries'
+import { createDeliveries } from './deliveries'
 import { hydrateOptions } from './save/options'
 import { MANDATES } from '../data/mandates'
 import { hydrateEventChoices, hydrateEvents, hydrateJournal, hydrateTips } from './save/events'
@@ -86,6 +88,7 @@ function hydrate(save: RawRecord): GameState {
     desk: hydrateDesk(save.desk, tick, staff, accounts, listings),
     mandate: MANDATES.some(({ id }) => id === save.mandate) ? String(save.mandate) : undefined,
     options: hydrateOptions(save.options, tick, accounts, market),
+    deliveries: hydrateDeliveries(save.deliveries, tick, createDeliveries(defaults.seed), accounts),
     focus: hydrateFocus(save.focus, tick, defaults.focus, staff, market),
     knowledge: hydrateKnowledge(save.knowledge, staff),
     savings: hydrateSavings(save.savings, accounts),

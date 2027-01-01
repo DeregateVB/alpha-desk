@@ -19,7 +19,7 @@ import type {
   RuleTry,
   SeatPair,
 } from '../../types/game'
-import { getSettingsError, isTriggerType, pickSettings, renumber } from '../automationRule'
+import { getHouseRuleId, getSettingsError, isTriggerType, pickSettings, renumber } from '../automationRule'
 import { getMarket, isKnownAsset } from '../listings'
 import { toAccountId } from './accounts'
 import { toNumber, toRecord, toShare } from './raw'
@@ -125,6 +125,7 @@ export function hydrateAutomation(
       accountId: toAccountId(rule.accountId, accounts),
       enabled: rule.enabled === true,
       ...(rule.isFixed === true && { isFixed: true as const }),
+      ...(rule.isMainOnly === true && { isMainOnly: true as const }),
       ...(typeof rule.staffId === 'string' &&
         typeof rule.play === 'string' &&
         RULE_PLAYS_BY_ID.has(rule.play) && { staffId: rule.staffId, play: rule.play, sinceTick: toNumber(rule.sinceTick, 0, 0) }),
@@ -168,7 +169,23 @@ export function hydrateAutomation(
     checkProgress: toNumber(saved.checkProgress, 0, 0),
     results: hydrateResults(saved.results, tick, rules, listings),
     steward: hydrateSteward(saved.steward),
+    teams: hydrateTeamRules(saved.teams, rules, accounts, toPastTick),
   }
+}
+
+/** Optional since Batch P: without it the chiefs look at the rules anew. */
+function hydrateTeamRules(raw: unknown, rules: ReadonlyMap<string, AutomationRule>, accounts: Accounts, toPastTick: (value: unknown) => number | null): AutomationState['teams'] {
+  return Object.fromEntries(
+    Object.entries(toRecord(raw)).flatMap(([accountId, team]) => {
+      if (!Object.hasOwn(accounts, accountId)) return []
+      const { nextTick, rules: known } = toRecord(team)
+      const kept = Object.entries(toRecord(known)).flatMap(([id, entry]) => {
+        const { on, why, lastTriggeredTick, runs } = toRecord(entry)
+        return rules.has(id) ? [[id, { on: on === true, why: typeof why === 'string' ? why : '', lastTriggeredTick: toPastTick(lastTriggeredTick), runs: toNumber(runs, 0, 0) }]] : []
+      })
+      return [[accountId, { nextTick: toNumber(nextTick, 0, 0), rules: Object.fromEntries(kept) }]]
+    }),
+  )
 }
 
 function hydrateSteward(raw: unknown): RuleStewardState {
@@ -202,7 +219,7 @@ function hydrateResults(
   for (const entry of Array.isArray(saved.tries) ? saved.tries : []) {
     const { id, ruleId, settings, ...rest } = toRecord(entry)
     const known = pickSettings(toRecord(settings) as unknown as RuleSettings)
-    if (typeof id !== 'number' || tries.has(id) || typeof ruleId !== 'string' || !rules.has(ruleId)) continue
+    if (typeof id !== 'number' || tries.has(id) || typeof ruleId !== 'string' || !rules.has(getHouseRuleId(ruleId))) continue
     if (getSettingsError(known, getMarket({ listings }))) continue
     const ticks = toNumber(rest.ticks, -1, 0)
     // Saves from before the time counted hold sums of another kind.

@@ -50,7 +50,7 @@ Measured on 2026-12-31, one trader with $100,000 on the whole market, 10 games o
 
 Measured on 2026-12-31 with traders on Communication, Utilities or Materials, 9 games of 2 market years, with it and without: skill 60 has nothing open on 3% of the days instead of 7%, and skill 25 on 5% instead of 7%. What they earn a year does not change by more than chance. Somebody of skill 90 finds enough at home and never needs it. It started only at `QUIET_DAYS.from` at first, and then it hardly ever came up.
 
-**Dividends of a trader.** `processDividends` notes on each trade what it has brought (`income`) and adds it up in `record.dividends`. It is told beside the result and is no part of `grossAlpha`: the account has the money already, and AFK mode pays dividends on its own, so it would count twice. A trade counts as a good one if the dividends made up for a small loss. Not built yet: report cards, desk leaders and rankings do not see it, so a dividend trader looks a little weaker there than they are.
+**Dividends of a trader.** `processDividends` notes on each trade what it has brought (`income`) and adds it up in `record.dividends`. It is no part of `grossAlpha`: the account has the money already, and AFK mode pays dividends on its own, so it would count twice. A trade counts as a good one if the dividends made up for a small loss. Report cards add it on their own, see `docs/perks.md`. Desk leaders and the ranking of teams do not see it yet, so a dividend trader looks a little weaker there than they are.
 
 ### Next to its rivals
 
@@ -307,9 +307,26 @@ A systems engineer picks house rules, judges them and drops what does harm (`rul
 
 - **Tier** (`STEWARD_TIERS`, by skill and level) says which plays they know, how often they look and how many they run: taking gains and cutting losses, then the hedge and a limit for the trader who loses most often, then the oil hedge. This is a hard step on purpose, as Peter's Batch O spec asks.
 - **Quality** within a tier is no step. Every choice goes through `decide`, so a weak one picks what does not fit (taking gains while all is rising) and keeps what does harm. `careMult` counts as skill here, `testMult` makes them look and judge sooner, and boldness works as everywhere. So perks, items and skill lines of the job already matter.
+- **Stakes and fit** (`ruleFit.ts`): for each play and each of its `numbers`, `getRuleFit` asks `planRule` which orders it would place now, and the signals of the traders what those shares will do. That share of the firm's money is the `value`, and what is at stake the `scale`, so a wrong guess costs more where more is at stake. `STEWARD_HUNCH` is what a good reason in general (`getCase`) counts next to it. Before, rules were picked by the mood of the market alone, and with 15% or 20% they almost never met a trade: trades last only minutes.
+- **Oversight**: staff also look at the orders of their own rules before those go out (`checkRuleOrder`), a master at all of them, a beginner at one in ten (`STEWARD_PACE.sight`). `getRuleFit` knows that, so a master can use a rule that would be too blunt for a beginner. A rule of the player only has the program written for it, as before.
 - **Judging** uses the real results of `ruleResults.ts`, including what a sold stock did later, over all numbers that were tried. They need enough orders and `watch` days first.
-- **Guardrails**: one change at a look, looks are `every` days apart, a hedge gets at most `STEWARD_MOST_CASH` percent of the free cash, a dropped play rests for `STEWARD_COOLING` times the watching time, at most `most` plays, and orders keep to the usual limits for rules.
+- **Guardrails**: one change at a look, looks are `every` days apart, a hedge gets at most `STEWARD_PACE.cash` percent of the free cash, by tier, a dropped play rests for `STEWARD_COOLING` times the watching time, at most `most` plays, and orders keep to the usual limits for rules.
 - **The player wins**: a rule without `staffId` is never touched, and nobody adds the same one again. Changing, switching or locking a rule of staff makes it the player's and fixes its number (`isFixed`), so the tuning leaves it alone too. A rule that the player added keeps the old checkbox “May try other numbers”. Deleting it puts the play into `steward.vetoed`. The tuning of numbers counts as staff, by `byStaff`.
 - The cash reserve is not a play, because `reserve.ts` already keeps rules away from it.
-- To remove it: delete the two engine files, `rulePlays.ts`, `RuleSteward.tsx`, `steward` in the state, three fields on a rule and the feature.
+
+### Rules in extra teams
+
+`teamRules.ts`. Each chief looks at the rules of the house now and then (`STEWARD_PACE`) and decides with `decide` which fit their team: what the rule would sell there now, what it did there so far, and the character and wish of the chief. `why` is what they say about it, on the page of the team.
+
+- `canPassOn` says which rules may go to a team: only what sells from everybody's trades. Hedges are bought once, with the money of the firm, and a rule for one trader stays with them. `isMainOnly` (the box "Main team only") keeps a rule back. It is no change of the rule itself, so a rule of staff stays theirs.
+- The state is `automation.teams[accountId]`. `toTeamRule` makes the rule as it runs there, with the id `rule-3@<account>`, so the log, the results and the cooldown belong to the team. Settings always follow the rule of the house: change a number once, and it counts everywhere.
+- The engine runs team rules after those of the main team, with the account of the team. The chief is who checks the orders (`getOverseer` in `ruleCare.ts`).
+- To remove it: delete the file, the stage, `automation.teams`, `isMainOnly`, the two boxes on the screens and the second loop in `runAutomation`.
+- Not built yet: chiefs who make rules of their own, rules that buy for a team.
+
+### Sets of rules
+
+`RULE_PRESETS` in `data/automation.ts`: a name and the templates that it adds, switched off, all or none (`addRulePreset`). A set has no settings of its own, and nothing in a save knows it. The trigger `stale` counts the days of a trade that is still below its cost, `coverage` compares dividends with running costs (`coverage.ts`).
+
+- To remove staff who run rules: delete the two engine files, `ruleFit.ts`, `rulePlays.ts`, `RuleSteward.tsx`, `steward` in the state, three fields on a rule and the feature.
 - Not built yet: rules for extra teams passed on by desk leaders and chiefs, and a button that keeps a rule in the main team (Batch P).

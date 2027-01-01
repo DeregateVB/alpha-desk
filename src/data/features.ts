@@ -39,6 +39,8 @@ export const FEATURES = {
   depot: { name: 'Depot', whenOff: 'There is no tab for all shares of the firm, and nobody notes how they did over time.' },
   commodities: { name: 'Raw material market', whenOff: 'No shocks, no mood push and no pull of the cycle on oil, metals and farm goods. Their funds still follow the price of the good.' },
   ruleStewards: { name: 'Staff run house rules', whenOff: 'A systems engineer never adds, changes or drops a rule. Rules that staff added stay as they are.' },
+  teamRules: { name: 'House rules in extra teams', whenOff: 'House rules only run in the main team.' },
+  deliveries: { name: 'Delivery contracts', whenOff: 'Nobody agrees on a price for raw materials of later. Contracts that run go on until their day.' },
   eyes: { name: 'Pictures from above', whenOff: 'Nobody gets pictures, and nobody pays for them.' },
   automation: { name: 'Automation', whenOff: 'Rules place no orders.' },
   ruleResults: { name: 'Results of rules', whenOff: 'Nobody checks whether a rule helps.' },

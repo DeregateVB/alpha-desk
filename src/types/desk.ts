@@ -264,10 +264,10 @@ export interface WorkReport {
   worst: WorkCall | null
   /** Hidden sides of people that they found out about. */
   found: number
-  /** Dollars of the last while. Older days count less and less. */
-  recent: { brought: number; paid: number; days: number }
+  /** Dollars of the last while. Older days count less and less. `dividends` are a part of `brought`. */
+  recent: { brought: number; dividends: number; paid: number; days: number }
   /** Totals at the last look, to see what is new. */
-  seen: { accountId: AccountId; brought: number; paid: number }
+  seen: { accountId: AccountId; brought: number; dividends: number; paid: number }
 }
 
 export interface StaffReportsState {

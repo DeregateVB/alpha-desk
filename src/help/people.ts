@@ -482,6 +482,7 @@ export const PEOPLE = {
     needs: 'feature:ruleStewards',
     short: 'A systems engineer picks house rules by themselves, watches how they do and drops what does harm. What you touch becomes yours, and nobody else changes it.',
     sums: [
+      'Before they pick a rule and its number, they look at what the firm holds right now: which trades it would close, and whether those still have something in them. The better they are, the more of the orders of their rules they also check before those go out.',
       'A beginner only knows taking gains and cutting losses, and often picks the wrong moment. Somebody good also hedges a downturn and puts a limit on a trader who keeps losing. A master also buys oil when news makes it dear.',
       'They change one thing at a time, watch a rule for a while before they judge it, and leave a failed one alone for a long time.',
       'The better they are, the sooner and the more surely they tell a good rule from a bad one. Perks for tests and for careful programs help with it.',
@@ -685,6 +686,20 @@ export const PEOPLE = {
     page: 'hire',
     related: ['recruits', 'hrManager', 'trial'],
   },
+  teamRules: {
+    title: 'House rules in extra teams',
+    needs: 'feature:teamRules',
+    short: 'Each chief decides which of your selling rules fit their own people. “Main team only” on a rule keeps them from using it.',
+    sums: [
+      'A chief asks what a rule would sell in their team now, and what it did there so far. Good leaders see that better and look again sooner.',
+      'Careful chiefs like rules that sell, bold ones less so. What you wish from them counts too.',
+      'They also look at orders before those go out, the better they are the more of them.',
+      'Rules that buy, and rules for one trader, stay with the main team.',
+      'In a team a rule only touches the trades and the money of that team.',
+    ],
+    tab: 'automation',
+    related: ['teams', 'ruleStewards', 'automation'],
+  },
   reportCard: {
     title: 'Report card',
     needs: 'feature:reportCards',
@@ -697,6 +712,8 @@ export const PEOPLE = {
     ],
     sums: [
       `"Lately" is about the last ${formatDays(REPORT_MEMORY_DAYS)}, and the newest results count most. It starts after ${formatDays(REPORT_MIN_DAYS)}.`,
+      'Dividends count as well, from the moment they are paid out and after the yearly costs of a fund. The card shows them apart from the trades, so you see whether the trading itself pays. Dividends that bought more shares count once.',
+      'A round between teams counts only trades, not dividends.',
       'Open trades count with what they are worth now, so nobody looks good by holding on to losses.',
       `A trade that a risk officer refused or closed counts by what the price did in the next ${formatDays(DESK_HORIZON_DAYS)}. A purchase that did not happen also saved its fees.`,
       'A trader can be too expensive for your size: worth the wage, but only with more money to work with.',

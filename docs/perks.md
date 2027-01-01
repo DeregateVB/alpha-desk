@@ -115,8 +115,10 @@ Peter's rule: every person has a page with all stats, what each one really does,
 
 **Report cards.** Peter's rule: the player always sees whether somebody is worth it and how good they are at their job. `state.staffReports` only counts, and nothing in it changes the game.
 
-- `getBrought` is everything that somebody brought before their wage: their part in closed trades, open trades at the price of now, and what a risk officer saved. "Lately" is a sum in which older days count less (`REPORT_MEMORY_DAYS`).
+- `getBrought` is everything that somebody brought before their wage: their part in closed trades, open trades at the price of now, dividends, and other work such as what a risk officer saved. `getTradeResult` is the same without dividends. "Lately" is a sum in which older days count less (`REPORT_MEMORY_DAYS`).
 - A trade that a risk officer refuses or closes waits in `waiting` and counts by what the price really did (`watchCall`). One trade counts once, however often a trader asks.
+- Dividends count at the payout, after the yearly costs of a fund (`record.dividends`). A dividend that bought more shares raised their cost by the same amount, so open trades do not count it again. What had built up on a trade that is sold before the payout goes to the account and to nobody's card. Money of clients counts for nobody. The card shows dividends apart, and the verdict says when only they carry somebody.
+- The ranking of teams uses `getTradeResult`, so rounds that are under way in an older save do not jump.
 - `judgeMoney` gives the verdict. A trader who would earn their wage with as much money as they handle is "too expensive for your size", and not bad.
 - What an office manager and an HR manager do has no price, so never make one up. Their report says what they changed.
 - The card shows one line, and the rest is the part `report`. A new job adds a label in `HIT_LABELS` and calls `noteCall`, or gets a function like `reportOnOffice`. A new post also joins `POSTS`.

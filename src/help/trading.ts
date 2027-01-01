@@ -1,3 +1,4 @@
+import { DELIVERY_DAYS, DELIVERY_LEVERAGE } from '../data/deliveries'
 import { BORROW_BPS, CREDIT_REGIMES } from '../data/mastery'
 import { EYE_SOURCES } from '../data/eyes'
 import { SKILL_LABELS } from '../data/staff'
@@ -183,6 +184,20 @@ export const TRADING = {
     },
     tab: 'market',
     related: ['prices'],
+  },
+  deliveries: {
+    title: 'Delivery contracts',
+    needs: 'feature:deliveries',
+    short: 'A trader agrees today on the price of raw materials that change hands later. If the price moves their way, the firm wins.',
+    sums: [
+      `A contract runs for ${formatDays(DELIVERY_DAYS)}. The firm pays a deposit and gets it back at the end, with the gain or less the loss. More than the deposit can never be lost, and not be won either.`,
+      `It is about ${DELIVERY_LEVERAGE} times the deposit, so a price that moves 10% wins or loses about ${DELIVERY_LEVERAGE * 10}% of the deposit.`,
+      'The partner sees a part of what is coming too and wants a small margin. Only somebody who sees further wins in the long run. A beginner wins about as often as they lose, a master seven times out of ten.',
+      'Whoever knows raw materials best in your main team looks after them. A taste for raw materials and an eye for what follows from what help.',
+      'You choose how much of the firm’s money may be in deposits. Money beyond what your main team can look after does not count. The company is not part of this: it has delivery contracts of its own, for its own goods.',
+    ],
+    tab: 'market',
+    related: ['commodities', 'options', 'reportCard'],
   },
   commodities: {
     title: 'Raw materials',
@@ -810,6 +825,20 @@ export const TRADING = {
     ],
     tab: 'news',
     related: ['events', 'analyst', 'prices'],
+  },
+  rulePresets: {
+    title: 'Ready-made sets of rules',
+    needs: 'feature:automation',
+    short: 'Rules that belong together, added with one click. They arrive switched off, and you can change every number.',
+    sums: [
+      'Gains taker: takes half of a small gain early, and all of a large one.',
+      'Loser review: cuts large losses at once, and closes trades that have been below what they cost for a long time.',
+      'Oil shock hedge: buys the oil fund when oil gets dear, and sells it once the price falls again.',
+      'Covered dividends: dividend cash buys more shares only while your dividends pay enough of your running costs. Until then it stays for wages and rent.',
+      'Trades only last a few minutes, so large numbers hardly ever come up. Try smaller ones and see what the results say.',
+    ],
+    tab: 'automation',
+    related: ['automation', 'ruleStewards', 'commodities', 'coverage'],
   },
   automation: {
     title: 'Automation rules',

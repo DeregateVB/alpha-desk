@@ -7,6 +7,7 @@ import type { CommodityState } from './commodities'
 import type { BossesState } from './bosses'
 import type { CompanyId, CompanyState, GoodsState, TradeContract } from './company'
 import type { AttentionState, BackingState, DeskState, InfluenceLink, MemoriesState, MistakesState, ProofState, RiskState, StaffReportsState } from './desk'
+import type { DeliveriesState } from './deliveries'
 import type { OptionsState } from './options'
 import type { EventChoicesState, EventsState, JournalEntry, MomentsState, TipsState } from './events'
 import type { DealsState } from './deals'
@@ -73,6 +74,8 @@ export interface GameState {
   desk: DeskState
   /** Calls and puts that the firm has bought. Null for a firm that no seller deals with. */
   options: OptionsState | null
+  /** Raw materials of later at a price of today. Null for a firm that has no partner for it. */
+  deliveries: DeliveriesState | null
   /** Who helped whom so far. */
   influence: InfluenceLink[]
   /** What the perks of people did in real decisions. */

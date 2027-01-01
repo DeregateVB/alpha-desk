@@ -81,6 +81,19 @@ const getReturnsToday = (state: GameState, member: StaffMember): number[] =>
 
 /** A new feat is one entry here and in `FeatId`. */
 export const FEATS: Readonly<Record<FeatId, Feat>> = {
+  deliveries: {
+    label: 'Delivery contracts that made money',
+    count: (state, member, before) =>
+      before + (state.deliveries?.results ?? []).filter(({ traderId, gain, tick }) => traderId === member.id && gain > 0 && isToday(state, tick)).length,
+  },
+  ruleWins: {
+    label: 'Good orders of the house rules they run',
+    // The most at one time, because a rule that is dropped takes its results with it.
+    count: ({ automation: { rules, results } }, member, before) => {
+      const own = new Set(rules.filter(({ staffId }) => staffId === member.id).map(({ id }) => id))
+      return Math.max(before, results.tries.reduce((sum, { ruleId, good }) => (own.has(ruleId) ? sum + good : sum), 0))
+    },
+  },
   downturnDays: {
     label: 'Seconds at work in a falling market',
     count: (state, member, before) =>

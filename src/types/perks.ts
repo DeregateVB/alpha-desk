@@ -172,6 +172,8 @@ export type FeatId =
   | 'bestStreak'
   | 'downturnWins'
   | 'smallWins'
+  | 'deliveries'
+  | 'ruleWins'
 
 /** Static registry entry: something a person gets for what they went through. */
 export interface PersonalItem extends Perk {

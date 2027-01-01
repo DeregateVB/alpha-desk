@@ -2,7 +2,7 @@ import { isFeatureOn } from '../switches'
 import { getEngineer } from '../engineering'
 import { findPlay, getRuleRecord, getStewardTier } from '../ruleSteward'
 import type { NumberRange, RuleUnit } from '../../data/automation'
-import { RULE_TEMPLATES, SIZING_MODES, TRIGGERS } from '../../data/automation'
+import { RULE_PRESETS, RULE_TEMPLATES, RULE_TEMPLATES_BY_ID, SIZING_MODES, TRIGGERS } from '../../data/automation'
 import { MAX_AUTOMATION_RULES, MAX_RULE_COOLDOWN_TICKS, TICKS_PER_DAY } from '../../data/config'
 import { REGIMES, REGIMES_BY_ID } from '../../data/regimes'
 import type {
@@ -17,11 +17,12 @@ import type {
 } from '../../types/game'
 import { FIRM_ID } from '../accounts'
 import { getCheckIntervalDays, planRule } from '../automation'
-import { getRuleName, getSettingsError, isSweeping } from '../automationRule'
+import { canPassOn, getRuleName, getSettingsError, isSweeping } from '../automationRule'
 import { getAssetLabel, getMarket } from '../listings'
 import { getModifiers } from '../modifiers'
 import { compareTries, findTry, isSureResult, isUsed } from '../ruleResults'
 import { canDo } from '../staffTasks'
+import { getAccountName } from '../teams'
 import type { RuleTargetGroups } from './choices'
 import type { RuleCareView } from '../engineerView'
 import { getRuleCareView } from '../engineerView'
@@ -73,6 +74,8 @@ export interface RuleView {
   isLocked: boolean
   /** Whether staff could take it over from the player. */
   canHandOver: boolean
+  /** What the extra teams do with it. Null without teams, or for a rule that no chief can use. */
+  teams: { isMainOnly: boolean; names: string[] } | null
 }
 
 export interface RuleStewardView {
@@ -175,6 +178,14 @@ export const TEMPLATE_OPTIONS = RULE_TEMPLATES.map(({ id, name, description }) =
   id,
   name,
   description,
+}))
+
+/** Sets of rules that are added together, with the names of what is in them. */
+export const PRESET_OPTIONS = RULE_PRESETS.map(({ id, name, description, templates }) => ({
+  id,
+  name,
+  description,
+  rules: templates.map((templateId) => RULE_TEMPLATES_BY_ID.get(templateId)?.name ?? templateId),
 }))
 
 export const daysToTicks = (days: number) => Math.round(days * TICKS_PER_DAY)
@@ -322,7 +333,15 @@ function getRuleView(
     staffName: rule.staffId === undefined ? null : (getEngineer(state)?.name ?? 'Nobody now'),
     isLocked: rule.isFixed === true,
     canHandOver: rule.staffId === undefined && isFeatureOn('ruleStewards') && getEngineer(state) !== undefined && findPlay(rule) !== undefined,
+    teams: getTeamsUsing(state, rule),
   }
+}
+
+function getTeamsUsing(state: GameState, rule: AutomationRule): RuleView['teams'] {
+  const { list } = state.teams
+  if (list.length === 0 || !isFeatureOn('teamRules') || !canPassOn({ ...rule, isMainOnly: undefined })) return null
+  const users = list.filter(({ accountId }) => state.automation.teams[accountId]?.rules[rule.id]?.on)
+  return { isMainOnly: rule.isMainOnly === true, names: rule.enabled && !rule.isMainOnly ? users.map(({ accountId }) => getAccountName(state, accountId)) : [] }
 }
 
 function getRuleStatus(state: GameState, rule: AutomationRule, mods: GameModifiers): RuleStatus {

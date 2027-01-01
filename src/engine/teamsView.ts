@@ -11,6 +11,8 @@ import { getSalary } from './person'
 import { getJobSeekers } from './recruits'
 import { getEffectiveness } from './staffMember'
 import { getBrought } from './staffReports'
+import { getRuleName } from './automationRule'
+import { getTeamRuleViews } from './teamRules'
 import { canDo } from './staffTasks'
 import { isFeatureOn } from './switches'
 import { getAccountName, getBestSkill, getChief, getChiefCharacter, getHiring, getSeatLimit, getSeats, getTeamPeople, getTeamProfit, getTeamWorth, isPlaceOpen } from './teams'
@@ -90,6 +92,8 @@ export interface TeamView {
   chiefMoves: { teamId: number | null; label: string; problem: string | null }[]
   /** Whom the player could give to the team. */
   givable: { id: string; name: string }[]
+  /** What the chief made of each rule of the house. Empty while there are none, or while that is switched off. */
+  rules: { id: string; name: string; on: boolean; why: string; runs: number }[]
 }
 
 export interface TeamsView {
@@ -256,6 +260,7 @@ function getTeamView(state: GameState, team: Team, place: TeamPlace, chiefs: Chi
     story: getStory(team.log, state.tick),
     hiring: getHiringView(team),
     chiefMoves: getChiefMoves(state, team),
+    rules: chief && isFeatureOn('teamRules') ? getTeamRuleViews(state, team.accountId).map(({ rule, ...view }) => ({ ...view, name: getRuleName(rule) })) : [],
     givable: people.length < getSeatLimit(team)
       ? getMainStaff(state.staff).filter((member) => canDo(member, 'trade') || canDo(member, 'advise')).map(({ id, name }) => ({ id, name }))
       : [],

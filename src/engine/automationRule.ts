@@ -1,7 +1,8 @@
 import { SIZING_MODES, TRIGGERS } from '../data/automation'
 import { MAX_RULE_COOLDOWN_TICKS } from '../data/config'
 import { REGIMES_BY_ID } from '../data/regimes'
-import type { AccountId, AssetDefinition, AutomationRule, AutomationState, GameState, RuleSettings, RuleTarget, RuleTriggerType } from '../types/game'
+import type { AccountId, AssetDefinition, AutomationRule, AutomationState, GameState, RuleSettings, RuleTarget, RuleTriggerType, TeamRule } from '../types/game'
+import { FIRM_ID } from './accounts'
 import type { Market } from './listings'
 import { createSteward } from './ruleSteward'
 import { covers, isValidAssignment } from './staffMember'
@@ -9,13 +10,39 @@ import { covers, isValidAssignment } from './staffMember'
 /** Facts about one rule, shared by the actions, saves and the UI. */
 
 export function createAutomationState(seed = 0): AutomationState {
-  return { rules: [], log: [], checkProgress: 0, results: { tries: [], open: [] }, steward: createSteward(seed) }
+  return { rules: [], log: [], checkProgress: 0, results: { tries: [], open: [] }, steward: createSteward(seed), teams: {} }
 }
+
+/** A rule that a chief passed on to an extra team has the id of the house rule and the account of the team. */
+export const getTeamRuleId = (ruleId: string, accountId: AccountId): string => `${ruleId}@${accountId}`
+export const getHouseRuleId = (ruleId: string): string => ruleId.split('@')[0] ?? ruleId
+
+/** Only what sells from everybody's trades. Hedges are bought once, with the money of the firm, and whoever one trader is stays in the main team. */
+export const canPassOn = ({ actionType, accountId, triggerType, target, isMainOnly }: AutomationRule): boolean =>
+  actionType === 'sell' && accountId === FIRM_ID && triggerType !== 'regime' && target.scope !== 'trader' && !isMainOnly
+
+/** The rule as it runs in an extra team. Null unless its chief passed it on. */
+export function getTeamRule({ rules, teams }: Pick<AutomationState, 'rules' | 'teams'>, ruleId: string, accountId: AccountId): AutomationRule | null {
+  const rule = rules.find(({ id }) => id === ruleId)
+  const passed = teams[accountId]?.rules[ruleId]
+  return rule && passed?.on && rule.enabled && canPassOn(rule) ? toTeamRule(rule, accountId, passed) : null
+}
+
+export const toTeamRule = ({ staffId: _staff, play: _play, sinceTick: _since, ...rule }: AutomationRule, accountId: AccountId, { lastTriggeredTick, runs }: Pick<TeamRule, 'lastTriggeredTick' | 'runs'>): AutomationRule => ({
+  ...rule,
+  id: getTeamRuleId(rule.id, accountId),
+  accountId,
+  lastTriggeredTick,
+  runs,
+})
+
+/** Triggers that spend dividend cash. */
+export const SWEEPS: readonly RuleTriggerType[] = ['dividends', 'coverage']
 
 /** Whether an active rule of this account invests its dividend cash. */
 export const isSweeping = (state: GameState, accountId: AccountId): boolean =>
   state.automation.rules.some(
-    (rule) => rule.enabled && rule.triggerType === 'dividends' && rule.accountId === accountId,
+    (rule) => rule.enabled && SWEEPS.includes(rule.triggerType) && rule.accountId === accountId,
   )
 
 /** Whether a rule may touch an asset. For a trader it depends on whose shares they are instead. */

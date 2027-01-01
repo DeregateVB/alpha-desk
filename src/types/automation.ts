@@ -4,7 +4,7 @@ import type { StaffAssignment } from './staff'
 
 /** Rules of the house. */
 
-export type RuleTriggerType = 'dip' | 'profit' | 'loss' | 'regime' | 'dividends' | 'spike'
+export type RuleTriggerType = 'dip' | 'profit' | 'loss' | 'regime' | 'dividends' | 'coverage' | 'spike' | 'stale'
 
 export type RuleActionType = 'buy' | 'sell'
 
@@ -37,6 +37,8 @@ export interface AutomationRule extends RuleSettings {
   enabled: boolean
   /** Nobody but the player changes its number. */
   isFixed?: true
+  /** Chiefs of extra teams may not pass it on to their people. */
+  isMainOnly?: true
   /** The person who added it and may change or drop it. Missing: the player's own, which nobody else touches. */
   staffId?: string
   /** Which play of `data/rulePlays.ts` it is, for a rule of staff. */
@@ -127,6 +129,22 @@ export interface RuleStewardState {
   log: RuleStewardEntry[]
 }
 
+/** What a chief made of one rule of the house for their own team. */
+export interface TeamRule {
+  on: boolean
+  /** The words of the chief. */
+  why: string
+  lastTriggeredTick: number | null
+  runs: number
+}
+
+export interface TeamRules {
+  /** When the chief looks at the rules again. */
+  nextTick: number
+  /** By the id of the rule. */
+  rules: Record<string, TeamRule>
+}
+
 export interface AutomationState {
   rules: AutomationRule[]
   /** Newest first, up to `AUTOMATION_LOG_LENGTH`. */
@@ -135,4 +153,6 @@ export interface AutomationState {
   checkProgress: number
   results: RuleResults
   steward: RuleStewardState
+  /** Extra teams by account. Belongs to `teamRules.ts`. */
+  teams: Record<AccountId, TeamRules>
 }

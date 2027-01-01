@@ -1,5 +1,6 @@
+import { DELIVERY_SHARES } from '../src/data/deliveries'
 import { TEAM_SPEND_CHOICES, TICK_DT, TICKS_PER_DAY } from '../src/data/config'
-import { RULE_TEMPLATES } from '../src/data/automation'
+import { RULE_PRESETS, RULE_TEMPLATES } from '../src/data/automation'
 import { COURSES } from '../src/data/courses'
 import { EQUIPMENT } from '../src/data/equipment'
 import { MERGERS } from '../src/data/mergers'
@@ -139,6 +140,9 @@ export const BUTTONS: Readonly<Record<string, { often: number; press: Press }>> 
   scoutRecruits: { often: 0.5, press: (s, pick) => act.scoutRecruits(s, pick([null, ...(Object.keys(ROLES) as StaffRole[])]) ?? null) },
   closeTeam: { often: 0.3, press: (s, pick) => { const t = pick(s.teams.list); return t ? act.closeTeam(s, t.id) : null } },
   supportGoal: { often: 1.5, press: withOne((s, m, pick) => act.supportGoal(s, m.id, pick([null, 'back' as const, 'aside' as const]) ?? null)) },
+  addRulePreset: { often: 0.5, press: (s, pick) => act.addRulePreset(s, pick(RULE_PRESETS)?.id ?? '') },
+  setRuleMainOnly: { often: 0.5, press: (s, pick, luck) => { const r = pick(s.automation.rules); return r ? act.setRuleMainOnly(s, r.id, luck() < 0.5) : null } },
+  setDeliveryShare: { often: 0.5, press: (s, pick) => act.setDeliveryShare(s, pick(DELIVERY_SHARES) ?? 0) },
   addAutomationRule: { often: 1, press: (s, pick) => act.addAutomationRule(s, pick(RULE_TEMPLATES)?.id ?? '') },
   toggleAutomationRule: { often: 1, press: (s, pick) => act.toggleAutomationRule(s, pick(s.automation.rules)?.id ?? '') },
   aimRule: { often: 1, press: (s, pick) => act.updateAutomationRule(s, pick(s.automation.rules)?.id ?? '', { target: { scope: 'trader', traderId: pick(s.staff)?.id ?? 'nobody' } }) },

@@ -19,8 +19,8 @@ const createReport = (accountId: string): WorkReport => ({
   best: null,
   worst: null,
   found: 0,
-  recent: { brought: 0, paid: 0, days: 0 },
-  seen: { accountId, brought: 0, paid: 0 },
+  recent: { brought: 0, dividends: 0, paid: 0, days: 0 },
+  seen: { accountId, brought: 0, dividends: 0, paid: 0 },
 })
 
 // What they brought ----------------------------------------------------------------------
@@ -32,12 +32,23 @@ export const getOpenResult = (state: Pick<GameState, 'desk' | 'assets'>, member:
     0,
   )
 
-/** Everything that somebody brought so far, before their wage. */
-export const getBrought = (state: Pick<GameState, 'desk' | 'assets' | 'staffReports'>, member: StaffMember): number =>
+/** What somebody brought with trades and other work, before their wage and without the dividends. */
+export const getTradeResult = (state: Pick<GameState, 'desk' | 'assets' | 'staffReports'>, member: StaffMember): number =>
   member.record.grossAlpha -
   member.record.tradingCosts +
   (state.staffReports.people[member.id]?.saved ?? 0) +
   getOpenResult(state, member)
+
+/**
+ * Dividends of their trades that were paid out while they looked after them, after the yearly costs of funds.
+ * `dividends.ts` counts them. They are not in the trade result: a dividend that bought more shares raised what
+ * those shares cost by the same amount, so nothing counts twice.
+ */
+export const getDividendsOf = ({ record }: Pick<StaffMember, 'record'>): number => record.dividends ?? 0
+
+/** Everything that somebody brought so far, before their wage. */
+export const getBrought = (state: Pick<GameState, 'desk' | 'assets' | 'staffReports'>, member: StaffMember): number =>
+  getTradeResult(state, member) + getDividendsOf(member)
 
 // Noting it ------------------------------------------------------------------------------
 
@@ -51,7 +62,15 @@ function change(state: GameState, personId: string, edit: (report: WorkReport) =
 /** Counts from now on, so that somebody from an older save does not bring all of it at once. */
 const startReport = (state: GameState, member: StaffMember): WorkReport => ({
   ...createReport(member.accountId),
-  seen: { accountId: member.accountId, brought: getBrought(state, member), paid: member.record.salary },
+  seen: look(state, member),
+})
+
+/** The counts of somebody as they are now. The next day shows what came on top. */
+const look = (state: GameState, member: StaffMember): WorkReport['seen'] => ({
+  accountId: member.accountId,
+  brought: getBrought(state, member),
+  dividends: getDividendsOf(member),
+  paid: member.record.salary,
 })
 
 /** The result of one thing that somebody did, such as a trade. */
@@ -132,7 +151,7 @@ function addDay(state: GameState, member: StaffMember): WorkReport {
   if (findJobOf(state, member.id)) {
     return { ...report, seen: { ...seen, accountId: member.accountId, paid: member.record.salary } }
   }
-  const now = { accountId: member.accountId, brought: getBrought(state, member), paid: member.record.salary }
+  const now = look(state, member)
   // With another account they start with other trades, which is neither a gain nor a loss.
   if (seen.accountId !== member.accountId) return { ...report, seen: now }
   const keep = 1 - 1 / REPORT_MEMORY_DAYS
@@ -140,6 +159,7 @@ function addDay(state: GameState, member: StaffMember): WorkReport {
     ...report,
     recent: {
       brought: recent.brought * keep + now.brought - seen.brought,
+      dividends: recent.dividends * keep + now.dividends - seen.dividends,
       paid: recent.paid * keep + now.paid - seen.paid,
       days: recent.days * keep + 1,
     },

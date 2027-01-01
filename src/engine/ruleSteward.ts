@@ -1,5 +1,5 @@
 import { RULE_TEMPLATES_BY_ID } from '../data/automation'
-import { RULE_PLAYS, STEWARD_MOST_CASH, STEWARD_TIERS, type RulePlayDefinition } from '../data/rulePlays'
+import { RULE_PLAYS, STEWARD_PACE, STEWARD_TIERS, type RulePlayDefinition } from '../data/rulePlays'
 import type { AutomationRule, GameState, RuleStewardState, RuleTry, StaffMember } from '../types/game'
 import { FIRM_ID } from './accounts'
 import { getSettingsError } from './automationRule'
@@ -13,6 +13,9 @@ export const createSteward = (seed: number): RuleStewardState => ({ rngState: (s
 
 export const getStewardTier = (person: StaffMember): 1 | 2 | 3 =>
   STEWARD_TIERS.find(({ skill, level }) => getWorkSkill(person) >= skill && person.level >= level)?.tier ?? 1
+
+/** The part of the orders of their rules that somebody looks at before those go out. */
+export const getSight = (person: StaffMember): number => STEWARD_PACE[getStewardTier(person)].sight
 
 /** What the orders of a rule did, with all the numbers that were tried. */
 export const getRuleRecord = ({ automation }: Pick<GameState, 'automation'>, ruleId: string): Pick<RuleTry, 'orders' | 'good' | 'effect' | 'squares'> =>
@@ -40,7 +43,7 @@ export const isSameRule = (a: AutomationRule, b: AutomationRule): boolean =>
   JSON.stringify(a.target) === JSON.stringify(b.target)
 
 /** The rules that a play would add. Null if it cannot be done now. Ids are free ones. */
-export function toStaffRule(state: GameState, play: RulePlayDefinition, staffId: string): AutomationRule[] | null {
+export function toStaffRule(state: GameState, play: RulePlayDefinition, person: StaffMember, number?: number): AutomationRule[] | null {
   const { rules, log } = state.automation
   const used = [...rules.map((r) => r.id), ...log.map((entry) => entry.ruleId)].map((id) => Number(id.replace('rule-', ''))).filter(Number.isInteger)
   const first = Math.max(0, ...used) + 1
@@ -49,18 +52,21 @@ export function toStaffRule(state: GameState, play: RulePlayDefinition, staffId:
   const added = play.templates.flatMap((templateId, i): AutomationRule[] => {
     const template = RULE_TEMPLATES_BY_ID.get(templateId)
     if (!template) return []
-    const size = template.settings.actionType === 'buy' ? Math.min(STEWARD_MOST_CASH, template.settings.size) : template.settings.size
+    const size = template.settings.actionType === 'buy' ? Math.min(STEWARD_PACE[getStewardTier(person)].cash, template.settings.size) : template.settings.size
     const target = struggler ? { scope: 'trader' as const, traderId: struggler.id } : template.settings.target
-    const settings = { ...template.settings, size, target }
+    const threshold = (i === 0 ? number : undefined) ?? template.settings.threshold
+    const settings = { ...template.settings, threshold, size, target }
     if (getSettingsError(settings, getMarket(state))) return []
-    return [{ ...settings, id: `rule-${first + i}`, accountId: FIRM_ID, enabled: true, staffId, play: play.id, sinceTick: state.tick, priority: rules.length + i + 1, lastTriggeredTick: null, lastRegimeTick: null, runs: 0 }]
+    return [{ ...settings, id: `rule-${first + i}`, accountId: FIRM_ID, enabled: true, staffId: person.id, play: play.id, sinceTick: state.tick, priority: rules.length + i + 1, lastTriggeredTick: null, lastRegimeTick: null, runs: 0 }]
   })
   return added.length === play.templates.length ? added : null
 }
 
 /** The play that a rule of the player is the same as, if staff know it. */
 export const findPlay = (rule: AutomationRule): string | undefined =>
-  RULE_PLAYS.find(({ templates, isForStruggler }) => {
+  RULE_PLAYS.flatMap(({ id, templates, isForStruggler }) => {
     const settings = RULE_TEMPLATES_BY_ID.get(templates[0])?.settings
-    return settings && settings.triggerType === rule.triggerType && settings.actionType === rule.actionType && Boolean(isForStruggler) === (rule.target.scope === 'trader')
-  })?.id
+    const fits = settings && settings.triggerType === rule.triggerType && settings.actionType === rule.actionType && Boolean(isForStruggler) === (rule.target.scope === 'trader')
+    // Taking a part of a gain is another play than taking all of it.
+    return fits ? [{ id, off: settings.sizingMode === rule.sizingMode ? Math.abs(settings.size - rule.size) : Infinity }] : []
+  }).sort((a, b) => a.off - b.off)[0]?.id

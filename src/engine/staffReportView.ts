@@ -35,9 +35,9 @@ export interface ReportView {
   /** Why, or what could change it. */
   reason: string | null
   /** Dollars per minute of the last while. Null for work that no money can measure. */
-  lately: { brought: number; paid: number } | null
+  lately: { brought: number; dividends: number; paid: number } | null
   /** Everything since they were hired. */
-  total: { label: string; brought: number; paid: number } | null
+  total: { label: string; brought: number; paid: number; other: number } | null
   /** How often they were right. */
   hits: { label: string; right: number; total: number } | null
   best: CallView | null
@@ -95,10 +95,15 @@ function judgeMoney(state: GameState, member: StaffMember, report: WorkReport): 
     return say('Too early to say', 'muted', 'A few results more, and it will show.')
   }
   const isFund = member.accountId === FUND_ID
-  const reason = isFund
+  const trades = brought - recent.dividends
+  // The pay of a good dividend payer hides bad trading, and the other way round.
+  const split = recent.dividends > 0 && brought >= paid && trades < paid
+    ? trades < 0 ? 'Dividends carry it: the trades alone lose money.' : 'Only together with dividends. The trades alone bring less than the wage.'
+    : null
+  const reason = split ?? (isFund
     ? 'This money belongs to the investors of your fund.'
     : canDo(member, 'backTraders') ? 'Your traders made this money. It is the part they owe to the split, and lessons come on top.'
-    : canDo(member, 'findClients') ? 'Clients they picked traders for count in full, and yours only with what they got on top.' : null
+    : canDo(member, 'findClients') ? 'Clients they picked traders for count in full, and yours only with what they got on top.' : null)
   if (brought < 0) return say('Loses money lately', 'down', reason)
   if (brought >= paid * REPORT_GREAT) return say('Worth far more than their wage', 'up', reason)
   if (brought >= paid) return say('Worth their wage', 'up', reason)
@@ -163,9 +168,9 @@ function getMoneyReport(state: GameState, member: StaffMember, report: WorkRepor
     ...judgeMoney(state, member, report),
     lately:
       recent.days >= REPORT_MIN_DAYS
-        ? { brought: perMinute(recent.brought, recent.days), paid: perMinute(recent.paid, recent.days) }
+        ? { brought: perMinute(recent.brought, recent.days), dividends: perMinute(recent.dividends, recent.days), paid: perMinute(recent.paid, recent.days) }
         : null,
-    total: { label: result, brought: getBrought(state, member), paid: member.record.salary },
+    total: { label: result, brought: getBrought(state, member), paid: member.record.salary, other: report.saved },
     hits: right + wrong > 0 ? { label, right, total: right + wrong } : null,
     best: toCall(state, report.best),
     worst: toCall(state, report.worst),

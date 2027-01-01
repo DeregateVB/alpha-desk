@@ -4,7 +4,7 @@ import type { AccountId, GameState, RankingState, StaffMember, StaffRole, TeamRo
 import { FIRM_ID } from './accounts'
 import { getDepotPoint } from './depot'
 import { record } from './journal'
-import { getBrought } from './staffReports'
+import { getTradeResult } from './staffReports'
 import { isFeatureOn } from './switches'
 import { getAccountName } from './teams'
 
@@ -29,7 +29,7 @@ const startRound = (state: GameState, id: AccountId, rounds: TeamRound[] = [], w
   startGain: getDepotPoint(state, id)[2],
   peopleDays: 0,
   days: 0,
-  brought: Object.fromEntries(getPeople(state, id).map((member) => [member.id, getBrought(state, member)])),
+  brought: Object.fromEntries(getPeople(state, id).map((member) => [member.id, getTradeResult(state, member)])),
   rounds,
   wins,
 })
@@ -47,7 +47,7 @@ function readRound(state: GameState, id: AccountId, { startGain, peopleDays, day
   for (const member of getPeople(state, id)) {
     const before = brought[member.id]
     // Whoever came in the middle of a round counts from the next one on.
-    const amount = before === undefined ? 0 : getBrought(state, member) - before
+    const amount = before === undefined ? 0 : getTradeResult(state, member) - before
     if (amount > (best?.amount ?? 0)) best = { name: member.name, amount }
   }
   return { earned: getDepotPoint(state, id)[2] - startGain, people: days > 0 ? peopleDays / days : 0, best: best?.name ?? null }

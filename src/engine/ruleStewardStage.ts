@@ -1,6 +1,6 @@
-import { RULE_TEMPLATES_BY_ID } from '../data/automation'
+import { RULE_TEMPLATES_BY_ID, TRIGGERS } from '../data/automation'
 import { MAX_AUTOMATION_RULES, TICKS_PER_DAY } from '../data/config'
-import { RULE_PLAYS, STEWARD_COOLING, STEWARD_LOG_LENGTH, STEWARD_PACE, type RulePlayDefinition } from '../data/rulePlays'
+import { RULE_PLAYS, STEWARD_COOLING, STEWARD_HUNCH, STEWARD_LOG_LENGTH, STEWARD_PACE, type RulePlayDefinition } from '../data/rulePlays'
 import type { AutomationRule, AutomationState, GameModifiers, GameState, StaffMember } from '../types/game'
 import { FIRM_ID } from './accounts'
 import { renumber } from './automationRule'
@@ -8,8 +8,10 @@ import { decide } from './decision'
 import { getEngineer } from './engineering'
 import { getRegime, getRegimeForecast } from './macro'
 import { getNature, getPersonModifiers } from './person'
+import { getRuleFit } from './ruleFit'
 import { forgetResults } from './ruleResults'
-import { getRuleRecord, getStewardTier, getStruggler, isSameRule, toStaffRule } from './ruleSteward'
+import { getRuleRecord, getSight, getStewardTier, getStruggler, isSameRule, toStaffRule } from './ruleSteward'
+import { getOutlooks } from './signals'
 import { getWorkSkill, isWorking } from './staffMember'
 import { isFeatureOn } from './switches'
 
@@ -33,21 +35,24 @@ function choose<T>(state: GameState, person: StaffMember, options: readonly { ch
   return { state: put(state, { steward: { ...steward, rngState } }), choice: picked ? picked.choice : null }
 }
 
-/** A play has to look this much better than doing nothing. */
+/** A play has to look this much better than doing nothing, as a part of `STEWARD_HUNCH`. */
 const HURDLE = 0.05
 
-/** Why a play would help now, or null if nothing speaks for it. `value` is what the person weighs. */
+/** Why a play would help now in general, or null if nothing speaks for it. `value` is a part of `STEWARD_HUNCH`. */
 function getCase(state: GameState, { id }: RulePlayDefinition, mods: GameModifiers): { value: number; why: string } | null {
   const isFalling = getRegime(state).driftAnnual < 0
   const isInSight = getRegimeForecast(state, mods)?.regime.driftAnnual
   const turn = isInSight !== undefined && isInSight < 0
   if (id === 'take-gains') return { value: isFalling ? 0.4 : -0.1, why: isFalling ? 'the market is falling, so gains are worth keeping' : 'gains are only real once they are taken' }
+  if (id === 'trim-gains') return { value: isFalling ? 0.3 : 0.05, why: isFalling ? 'the market is falling, so half of a gain is better than none' : 'half of a gain is safe, and the rest can run' }
+  if (id === 'stale-losers') return { value: 0.1, why: 'money that waits for a loser to recover could work elsewhere' }
   if (id === 'cut-losses') return { value: isFalling || turn ? 0.7 : 0.15, why: isFalling || turn ? 'the market is turning down' : 'one bad stock can eat a lot' }
   if (id === 'hedge') return { value: isFalling || turn ? 0.8 : 0.1, why: isFalling || turn ? 'a downturn is here or in sight' : 'the next downturn will come' }
   if (id === 'leash') {
     const struggler = getStruggler(state)
     return struggler ? { value: 0.6, why: `${struggler.name} loses more often than they win` } : null
   }
+  if (id !== 'oil-shield') return null
   const shock = isFeatureOn('commodities') ? state.commodities.shocks.find(({ goodId, push, endsTick }) => goodId === 'oil' && push > 0 && endsTick > state.tick) : undefined
   return shock ? { value: 0.6, why: `${shock.title.charAt(0).toLowerCase()}${shock.title.slice(1)}, so oil gets dearer` } : null
 }
@@ -94,19 +99,28 @@ function addPlay(state: GameState, person: StaffMember, mods: GameModifiers): Ga
   const { steward, rules } = state.automation
   const plays = new Set(rules.flatMap((rule) => (rule.staffId !== undefined && rule.play ? [rule.play] : [])))
   if (plays.size >= STEWARD_PACE[tier].most) return state
+  const sight = getSight(person)
+  const getOutlook = getOutlooks(state, mods)
   const options = RULE_PLAYS.flatMap((play) => {
     if (play.tier > tier || plays.has(play.id) || steward.vetoed.includes(play.id) || (steward.cooling[play.id] ?? 0) > state.tick) return []
     const found = getCase(state, play, mods)
-    const added = found && toStaffRule(state, play, person.id)
-    // Whatever the player already does is left to the player.
-    if (!found || !added || added.some((rule) => rules.some((other) => isSameRule(other, rule)))) return []
-    return [{ play, found, added }]
+    if (!found) return []
+    return (play.numbers ?? [undefined]).flatMap((number) => {
+      const added = toStaffRule(state, play, person, number)
+      const [first] = added ?? []
+      // Whatever the player already does is left to the player.
+      if (!first || !added || added.some((rule) => rules.some((other) => isSameRule(other, rule)))) return []
+      return [{ play, found, added, first, fit: getRuleFit(state, first, mods, sight, getOutlook) }]
+    })
   })
   if (options.length === 0) return state
-  const { state: judged, choice: best } = choose(state, person, options.map((choice) => ({ choice, value: choice.found.value - HURDLE, scale: 1 })))
+  const { state: judged, choice: best } = choose(state, person, options.map((choice) => ({ choice, value: STEWARD_HUNCH * (choice.found.value - HURDLE) + choice.fit.value, scale: STEWARD_HUNCH + choice.fit.scale })))
   if (!best || rules.length + best.added.length > MAX_AUTOMATION_RULES) return judged
   const next = put(judged, { rules: renumber([...judged.automation.rules, ...best.added]) })
-  return note(next, `${person.name} switched on ${RULE_TEMPLATES_BY_ID.get(best.play.templates[0])?.name}: ${best.found.why}`)
+  const { fit, first, play } = best
+  const at = play.numbers ? ` at ${first.threshold}${TRIGGERS[first.triggerType].unit === 'percent' ? '%' : ' days'}` : ''
+  const now = fit.orders > 0 && first.actionType === 'sell' ? `. ${fit.orders} ${fit.orders === 1 ? 'trade meets' : 'trades meet'} it now` : ''
+  return note(next, `${person.name} switched on ${RULE_TEMPLATES_BY_ID.get(play.templates[0])?.name}${at}: ${best.found.why}${now}`)
 }
 
 export function runRuleSteward(state: GameState, _dt: number, mods: GameModifiers): GameState {

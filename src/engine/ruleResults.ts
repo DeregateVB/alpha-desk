@@ -17,7 +17,7 @@ import type {
   RuleTry,
 } from '../types/game'
 import { getAccount } from './accounts'
-import { pickSettings } from './automationRule'
+import { getHouseRuleId, pickSettings } from './automationRule'
 import { getNetYield } from './dividends'
 import { getMarket } from './listings'
 import { getFloat } from './supply'
@@ -125,7 +125,8 @@ const getResult = (order: OpenRuleOrder, worth: number): number =>
 function judgeOne(state: GameState, order: OpenRuleOrder, result: number): GameState {
   const { results, log } = state.automation
   const judged = results.tries.find(({ id }) => id === order.tryId)
-  const accountId = state.automation.rules.find(({ id }) => id === judged?.ruleId)?.accountId
+  const [houseId, teamId] = judged?.ruleId.split('@') ?? []
+  const accountId = teamId ?? state.automation.rules.find(({ id }) => id === houseId)?.accountId
   const account = accountId && getAccount(state, accountId)
   const worth = account ? getAccountWorth(state, account) : 0
   const share = worth > 0 ? result / worth : 0
@@ -186,7 +187,7 @@ export function judgeLeaving(state: GameState, assetId: AssetId, payout: number)
 
 export function forgetResults(state: GameState, ruleId: string): GameState {
   const { tries, open } = state.automation.results
-  const kept = tries.filter((t) => t.ruleId !== ruleId)
+  const kept = tries.filter((t) => getHouseRuleId(t.ruleId) !== ruleId)
   return setResults(state, {
     tries: kept,
     open: open.filter(({ tryId }) => kept.some(({ id }) => id === tryId)),
