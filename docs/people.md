@@ -57,12 +57,20 @@ Levels run to 99 (`MASTER_LEVEL`) for everyone who learns: the staff, key people
 - To remove moments, delete `moments.ts`, its slice, the rewards and the calls. To remove teaching, delete `studentId` and what the compiler then finds.
 - Not built yet: rewards for key people and CEOs (`getRewards` takes a staff role), new kinds of trades or a second field of work by level, hard moments in which experience counts more than skill, a teacher who passes on a skill step, and news about a level (`LEVEL_REWARDS` and the journal's `levelUp`).
 
+## Promotions
+
+Every first person is an `intern`. With a level, one skill and sometimes a number of good trades (`src/data/promotions.ts`), the player can make an intern of the firm a Day, Macro, Dividend, Quant or Options Trader or an Industry Specialist (`promoteStaff`). Only `archetypeId` and the wage (`PROMOTION_RAISE`) change. There is no way back. Feature `promotions`. To remove it, delete the data file, `engine/promotions.ts`, the action, the view field, the box on the card and the topic.
+
+- The type `day-trading-intern` is retired. Saves load such a person as a Day Trader, who has the same nature and handles a little more money (`RETIRED_ARCHETYPES`).
+- Not built: chiefs do not promote people of their teams, and a balance run never promotes.
+
 ## Mastery past 99
 
 For the staff of the trading firm. People of factories and subsidiaries (`KeyPerson`) stop at 99 as before. Numbers: `src/data/mastery.ts`. Code: `engine/mastery.ts`. Switch: `mastery`.
 
 - Levels go to 300 (`ERA_LEVEL_CAPS` in `config.ts`). From level 100 each level gives a fixed gain of skill (`MASTERY_GAIN`), and the born limit rises by one a level, so anybody gets past 99. Skills stop at `MAX_STAT` 300. A starting intern passes 100 somewhere after level 100.
-- In the work a skill above 99 counts softly (`overflowStatCurve`): 134 as 108, 200 as 117, 300 as 124. Code that limits to `MAX_SKILL` after that still does.
+- In the work a skill above 99 counts softly (`overflowStatCurve`): 134 as 108, 200 as 117, 300 as 124. Somebody with a skill past 99 brings up to `getSkillCeiling` to a thought, everybody else up to 99. That counts for what they notice and understand of clues, self-knowledge, early news, analysts' reading of companies, deals and outlooks, and finds of unknown companies.
+- Flat from 99 on, by their curves: judgment error and chance to notice an option in `decide` (choices of HR, office manager, risk officer, chiefs), temptation, risk limits. Ranks still count there. Born limits, factory and company people stay at 99.
 - Every 20 points of the best skill are one rank. Ranks are bonuses in `getPersonModifiers`, never saved. From 200 the job adds `ROLE_MASTERY_AXIS`. Teachers gain per rank too.
 - `LEVEL_BAND_UNLOCKS`: longer lists, and one more thought at once from level 200 (at most `MOST_THOUGHTS` 4).
 - `LEVEL_GATES`: a firm without a name stops at level 199, then 299. Experience is kept.

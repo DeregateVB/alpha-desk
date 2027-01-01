@@ -1,7 +1,7 @@
+import { getSkillCeiling } from './mastery'
 import {
   DESK_HURDLE,
   IMPRESSION_DAYS,
-  MAX_SKILL,
   MIN_SKILL,
   OPINION_DAYS,
   OPINION_ERROR,
@@ -27,12 +27,12 @@ import { addTraps, thinkClues, type Clue, type Opinion, type Thought, type Trap 
  * for `thinking.ts`, and an opinion into the size of a trade. It decides nothing.
  */
 
-const toSkill = (value: number): number => Math.min(MAX_SKILL, Math.max(MIN_SKILL, value))
+const toSkill = (trader: StaffMember, value: number): number => Math.min(getSkillCeiling(trader), Math.max(MIN_SKILL, value))
 
 /** Their skill for one kind of clue: what they are at work, and better or worse where they are. */
 export function getClueSkill(trader: StaffMember, usual: number, id: StaffSkill | undefined): number {
   if (!id) return usual
-  return toSkill(usual + ((trader.skills[id] ?? MIN_SKILL) - getAverageSkill(trader)) * getOutput(trader))
+  return toSkill(trader, usual + ((trader.skills[id] ?? MIN_SKILL) - getAverageSkill(trader)) * getOutput(trader))
 }
 
 /** Every clue about every asset asks for it. */
@@ -115,7 +115,7 @@ function getThought(
   const clues = SIGNALS.flatMap(({ id, skill: kind, hardness = 1 }): Clue[] => {
     const value = outlook.told[id] ?? outlook.parts[id]
     if (value === undefined) return []
-    return [{ id, value, glance: outlook.glances[id] ?? value, skill: toSkill(getTaughtSkill(state, trader.id, id, getClueSkill(trader, skill, kind)) + (sees[id] ?? 0)), hardness: hardness * (outlook.eased[id] ?? 1) }]
+    return [{ id, value, glance: outlook.glances[id] ?? value, skill: toSkill(trader, getTaughtSkill(state, trader.id, id, getClueSkill(trader, skill, kind)) + (sees[id] ?? 0)), hardness: hardness * (outlook.eased[id] ?? 1) }]
   })
   const thought = thinkClues(
     getOpinionKey(state, trader, def, isStudied),
@@ -128,7 +128,7 @@ function getThought(
 
 /** Whoever controls risk well knows how much they do not know. */
 export const getSelfKnowledge = (trader: StaffMember): number =>
-  toSkill((trader.skills.riskControl ?? MIN_SKILL) * getOutput(trader))
+  toSkill(trader, (trader.skills.riskControl ?? MIN_SKILL) * getOutput(trader))
 
 /** How large a trade is next to a usual one: large if they are sure of a lot, small if they doubt it. */
 export function getSize({ believed, sure }: Opinion): number {

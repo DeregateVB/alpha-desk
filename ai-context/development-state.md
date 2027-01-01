@@ -1,10 +1,16 @@
 # Development state
 
-Last update: 2027-01-01, Batch J.
+Last update: 2027-01-01, Batch K.
 
 ## Current active batch
 
-None. Batch J is done with the pull request that brings this file. SAVE_VERSION 10.
+None. Batch K is done with the pull request that brings this file. SAVE_VERSION 10.
+
+## Open after Batch K
+
+- Not measured: how promotions change the first hours, and what a starting firm loses without a day trader on day one. The gates in `src/data/promotions.ts` are first picks.
+- The choices of HR, office manager, risk officer and chiefs are still flat past 99, see `docs/people.md`.
+- Not looked at in a picture: mastery rank and era cap on a high-level card.
 
 ## Open after Batch J
 

@@ -44,7 +44,8 @@ export const PEOPLE_POINTS: readonly MapPoint[] = [
   { no: '3.1.22', topic: 'advice', is: 'game', wish: true, feature: 'analystTime' },
 
   { no: '3.2', topic: 'recruits', is: 'game', wish: true, feature: 'recruits' },
-  { no: '3.2.1', name: 'Start with an intern', is: 'game', wish: true, text: 'A new game has nobody. You pick one of four interns, who cost nothing: two who take their time and two day traders.', entries: () => Object.values(INTERN_STORIES).flat().map((text) => ({ name: 'Intern', text })) },
+  { no: '3.2.1', name: 'Start with an intern', is: 'game', wish: true, text: 'A new game has nobody. You pick one of four interns, who cost nothing.', entries: () => Object.values(INTERN_STORIES).flat().map((text) => ({ name: 'Intern', text })) },
+  { no: '3.2.26', topic: 'promotion', is: 'game', wish: true, feature: 'promotions' },
   { no: '3.2.2', topic: 'perks', is: 'game', wish: true, feature: 'traits', group: 'Born perks' },
   { no: '3.2.3', topic: 'hiddenSides', is: 'game', wish: true, feature: 'hiddenSides' },
   { no: '3.2.4', topic: 'potential', is: 'game', wish: true },

@@ -27,6 +27,19 @@ export function overflowStatCurve(value: number): number {
   return MAX_SKILL + (STAT_OVERFLOW.soft * over) / (over + STAT_OVERFLOW.knee)
 }
 
+/** The most any skill counts for in the work: where `overflowStatCurve` levels off. */
+export const MOST_WORK_SKILL = MAX_SKILL + STAT_OVERFLOW.soft
+
+/**
+ * The most this person can bring to one thought, as skill. 99 for everybody without a skill past 99, so that
+ * nothing changes for them; a master gets as far as their best skill counts for.
+ */
+export function getSkillCeiling({ skills }: { skills: Readonly<Partial<Record<string, number>>> }): number {
+  let best = MAX_SKILL
+  for (const key in skills) best = Math.max(best, skills[key] ?? 0)
+  return overflowStatCurve(best)
+}
+
 export const getMasteryRank = (skills: Readonly<Partial<Record<string, number>>> | undefined): number => {
   if (!skills || !isFeatureOn('mastery')) return 0
   let best = 0

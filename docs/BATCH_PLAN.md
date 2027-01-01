@@ -3,14 +3,11 @@
 Rule: English only across UI, code, docs, logs, and prompts. Respect `CLAUDE.md` (including trading-firm vs. company money isolation) and `SAVE_VERSION` 10 compatibility unless a migration is strictly required. One PR per batch. Verify once at the end of the active batch. Standing shorthand: treat user references to skills, XP, personality traits, perks, and items as an interconnected bundle for long-term (hundreds-of-hours) idle progression.
 
 ## Active Batch
-### Batch K: Intern Consolidation, End-to-End >99 Wiring & UI Visibility
-- Consolidate day-1 starter recruits into a single `Intern` role (retiring separate `Day Trading Intern` spawns while keeping veteran hires on the board) and add level/stat/feat-gated archetype promotion hooks.
-- Audit and connect >99 levels and overflow/mastery stats across all game systems (modifiers, effects, desk/options, `shortBorrow`/`creditRegime`, `catalystIntel`, mandates, mentorship, hiring, and attribution), removing silent 99 clamps while preserving the 11 over-cap skill-line guard test.
-- Surface mastery rank, era cap, and before/after hover deltas in `StaffCard`, `SkillBars`, hiring views, and item/title tooltips on high-level fixtures while keeping fresh day-1 `Intern` cards uncluttered.
-- Batch J carryover checks: add a short, non-blocking sanity check for rival moods and the 29 new stocks, guard new tests against brittle total-stock-count assumptions, keep rival restraint in tight credit (no rival puts) intact, and note visual/badge checks for `crowding`, `borrowCost`, charters, and promotion badges.
-- Verification: run targeted fixture tests (fresh `Intern` reset + post-99/overflow staffer + promotion/save/rival-stance checks), typecheck, and build once at the end (no unrequested cloud soak or full-suite marathons).
+None. Peter writes the next one here.
 
 ## Completed / History
+### Batch K: Intern Consolidation, >99 Wiring & UI Visibility
+- One `intern` for every first person, promotions into six trader types (`src/data/promotions.ts`), `getSkillCeiling` so that masters count past 99 in thoughts, mastery rank and era cap on the staff card; `SAVE_VERSION` 10.
 ### Batch J (PR #197, merged)
 - 29 new stocks (`src/data/stockLists/peerDepth.ts`, every industry at least 20), rival stances with tight-credit restraint and no rival puts (`src/data/rivalStances.ts`, `src/engine/rivalStance.ts`), `HORIZON_ERAS` hooks (`src/data/horizons.ts`, `src/engine/horizons.ts`), and resumable checkpointed balance runs (`balance/checkpoint.ts`); `SAVE_VERSION` 10, 2,374 tests passed.
 ### Batch I (PR #196, merged as `41647c0`)

@@ -1,3 +1,5 @@
+import { PROMOTIONS } from '../data/promotions'
+import { ARCHETYPES_BY_ID } from '../data/staff'
 import { MAX_STAT } from '../data/config'
 import { LEVEL_BAND_UNLOCKS, LEVEL_GATES, MASTERY_STEP } from '../data/mastery'
 import { COURSES } from '../data/courses'
@@ -298,7 +300,7 @@ export const PEOPLE = {
       'An options trader bets on rises and falls with calls and puts. The only one who can earn when a price falls, and the one who loses most without skill.',
       'An industry specialist beats others of the same skill in one industry, and is worse than them on the whole market.',
       'A junior trader has no fixed habits. Perks, items and skills decide what becomes of them.',
-      'Mixed types help each other: one is strong where another is blind. Your first person is either calm or a day trader.',
+      'Mixed types help each other: one is strong where another is blind. Your first person is an intern, who can be promoted into one of these later.',
     ],
     list: {
       title: 'All types',
@@ -585,6 +587,24 @@ export const PEOPLE = {
     ],
     tab: 'staff',
     related: ['deskLeader', 'budget', 'level'],
+  },
+  promotion: {
+    title: 'Promotion',
+    needs: 'feature:promotions',
+    short: 'An intern with enough levels and skill can take up a way of trading of their own.',
+    more: [
+      'It is on the Person page of an intern. Each way asks for a level and one skill, and some for a number of good trades.',
+      'Everything they learned stays: skills, experience, perks, items and memories. Their wage rises, and from then on they trade like that type.',
+      'There is no way back, and no hurry: an intern who waits keeps growing, and no way closes.',
+    ],
+    list: {
+      title: 'What each way takes',
+      entries: () => PROMOTIONS.map(({ to, level, skill, min, goodTrades }) => ({
+        name: ARCHETYPES_BY_ID.get(to)?.name ?? to,
+        text: `Level ${level}, ${SKILL_LABELS[skill].toLowerCase()} ${min}${goodTrades ? `, ${goodTrades} good trades` : ''}.`,
+      })),
+    },
+    related: ['level', 'traderTypes'],
   },
   trial: {
     title: 'Trial',

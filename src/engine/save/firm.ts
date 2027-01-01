@@ -1,3 +1,4 @@
+import { MOST_WORK_SKILL } from '../mastery'
 import { CLIENT_TYPES_BY_ID } from '../../data/clients'
 import {
   CLIENT_RESULTS_KEPT,
@@ -5,7 +6,6 @@ import {
   DEFAULT_BUDGET_SHARE,
   FUND_REPORTS_KEPT,
   KNOWN_HISTORY,
-  MAX_SKILL,
   MIN_SKILL,
   STAKE_HISTORY_LENGTH,
 } from '../../data/config'
@@ -68,7 +68,7 @@ export function hydrateScouting(
         companyId,
         analystId: String(analystId),
         analystName: typeof analystName === 'string' ? analystName : 'An analyst',
-        skill: Math.min(MAX_SKILL, toNumber(rest.skill, MIN_SKILL, MIN_SKILL)),
+        skill: Math.min(MOST_WORK_SKILL, toNumber(rest.skill, MIN_SKILL, MIN_SKILL)),
         asked,
         estimate: toNumber(rest.estimate, 1, 0),
         argumentId: String(argumentId),

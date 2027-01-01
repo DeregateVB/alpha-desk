@@ -1,5 +1,7 @@
+import { getPromotions, type PromotionView } from '../promotions'
+import { ERA_LEVEL_CAPS, MASTER_LEVEL } from '../../data/config'
 import { getReputation } from '../firmPath'
-import { bandPromotionGate, getLevelEra, getNextBandUnlock } from '../mastery'
+import { bandPromotionGate, getLevelEra, getNextBandUnlock, getMasteryRank } from '../mastery'
 import { BURNOUT_WARNING_LEVEL, MAX_SKILL, MAX_STAFF_LEVEL, MIN_BREAK_AT, TICKS_PER_DAY } from '../../data/config'
 import { ROLES } from '../../data/roles'
 import { getSkillRank } from '../../data/skillRanks'
@@ -112,7 +114,9 @@ export interface StaffView {
   /** Progress to the next level, 0 to 1. Null at the top level. */
   xpShare: number | null
   /** The era of their level, what it opens next, and whether the firm's name holds them back. */
-  band: { era: string; note: string; isWaiting: boolean }
+  band: { era: string; note: string; isWaiting: boolean; rank: number }
+  /** Ways that an intern can grow into. Null for everybody else. */
+  promotions: PromotionView[] | null
   growth: GrowthView
   skills: SkillView[]
   traits: TraitsView
@@ -326,7 +330,8 @@ function getHoldView(state: GameState, id: string): CandidateView['hold'] {
 function getPast(state: GameState, id: string): string | null {
   const hunter = getHunters(state).find(({ member }) => member.id === id)
   if (!hunter) return null
-  return `Level ${hunter.member.level}, ${hunter.tie === 'worked' ? 'worked for you' : 'worked next door'}`
+  const rank = getMasteryRank(hunter.member.skills)
+  return `Level ${hunter.member.level}${rank > 0 ? `, mastery rank ${rank}` : ''}, ${hunter.tie === 'worked' ? 'worked for you' : 'worked next door'}`
 }
 
 function getCandidateView(
@@ -419,6 +424,7 @@ function getStaffView(state: GameState, member: StaffMember): StaffView {
     rank: getRankName(member),
     xpShare: member.level < MAX_STAFF_LEVEL ? member.xp / getXpToNextLevel(member.level) : null,
     band: getBandView(state, member),
+    promotions: getPromotions(member),
     growth: getGrowthView(state, shown),
     skills: getSkillViews(member),
     traits: getTraitsView(state, member),
@@ -459,14 +465,16 @@ function getStaffView(state: GameState, member: StaffMember): StaffView {
   }
 }
 
-function getBandView(state: GameState, { role, level }: StaffMember): StaffView['band'] {
+function getBandView(state: GameState, { role, level, skills }: StaffMember): StaffView['band'] {
   const era = getLevelEra(level)
   const isWaiting = level >= bandPromotionGate(getReputation(state)) && level < MAX_STAFF_LEVEL
   const next = getNextBandUnlock(role, level)
+  // Day one says little: how far an era goes only counts for somebody near its end.
+  const name = level > MASTER_LEVEL ? `${era} level, up to ${ERA_LEVEL_CAPS.find(({ name }) => name === era)?.to}` : `${era} level`
   const note = isWaiting
     ? 'The firm needs a greater name before anybody goes further. Their experience is kept.'
     : next
-      ? `${era} level. At level ${next.level}: ${next.text}.`
-      : `${era} level.`
-  return { era, note, isWaiting }
+      ? `${name}. At level ${next.level}: ${next.text}.`
+      : `${name}.`
+  return { era, note, isWaiting, rank: getMasteryRank(skills) }
 }

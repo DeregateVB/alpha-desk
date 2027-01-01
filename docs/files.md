@@ -88,6 +88,7 @@ What each file is for. Search it instead of reading it: `grep -i "scout" docs/fi
 | `src/data/regulars.ts` | What clients are like, what the firm can promise them, and words for their trust |
 | `src/data/teams.ts` | Places for extra teams, the jobs in one, and the words of their story |
 | `src/engine/hiring.ts` | How anybody in charge fills a job. For any kind of boss |
+| `src/engine/promotions.ts` | Which ways an intern can grow into, and what is still missing. The list is `src/data/promotions.ts` |
 | `src/engine/mergers.ts` | Listed companies that buy each other: reasons (`src/data/mergers.ts`), offers, and how two become one |
 | `src/engine/spinOffs.ts` | A listed company gives a part of itself its own stock, and what that does to everybody who holds it |
 | `src/engine/catalysts.ts` | The strongest public reason for a stock to move right now |

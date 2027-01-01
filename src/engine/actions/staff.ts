@@ -1,3 +1,5 @@
+import { canBePromoted, getMissing } from '../promotions'
+import { PROMOTION_RAISE, PROMOTIONS } from '../../data/promotions'
 import { COURSES_BY_ID } from '../../data/courses'
 import { getJobSetting } from '../../data/jobSettings'
 import { ROLES } from '../../data/roles'
@@ -54,6 +56,20 @@ export function hireStaff(state: GameState, candidateId: string): ActionResult {
   if (!paid.ok) return paid
   const next = startWork(paid.state, candidate)
   return ok(record(next, { kind: 'hired', subjectId: candidate.id, label: candidate.name }))
+}
+
+/** An intern takes up a way to trade. Everything they have learned and earned stays. */
+export function promoteStaff(state: GameState, staffId: string, archetypeId: string): ActionResult {
+  const member = state.staff.find(({ id }) => id === staffId)
+  if (!member) return fail('This person does not work here.')
+  if (!canBePromoted(member)) return fail(`${member.name} cannot be promoted.`)
+  if (isOnTrial(state, staffId)) return fail(ON_TRIAL)
+  const gate = PROMOTIONS.find(({ to }) => to === archetypeId)
+  if (!gate) return fail('There is no such way to trade.')
+  const missing = getMissing(member, gate)
+  if (missing.length > 0) return fail(`${member.name} still needs ${missing.join(' and ')}.`)
+  const salaryPerMinute = Math.round(member.salaryPerMinute * PROMOTION_RAISE)
+  return updateStaff(state, staffId, (person) => ({ ...person, archetypeId, salaryPerMinute }))
 }
 
 /**
