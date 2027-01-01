@@ -23,6 +23,7 @@ import { hint } from './hints'
 import { NumberField } from './NumberField'
 import { RuleCare } from './RuleCare'
 import { RuleResult } from './RuleResult'
+import { RuleOwner } from './RuleSteward'
 
 const BUTTON =
   'rounded border border-line px-3 py-1.5 text-xs hover:bg-raised disabled:opacity-35 disabled:hover:bg-transparent'
@@ -49,6 +50,7 @@ export function RuleCard({ rule, targetOptions }: RuleCardProps) {
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
           <h3 className={`font-semibold ${rule.enabled ? '' : 'text-muted'}`}>{rule.name}</h3>
           <StatusBadge status={rule.status} />
+          <RuleOwner rule={rule} />
           <div className="ml-auto flex gap-2">
             <button
               type="button"

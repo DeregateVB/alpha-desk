@@ -1,4 +1,5 @@
 import type { GameState, StockDefinition } from '../types/game'
+import { commodityForces } from './commodities'
 import { eventForces } from './events'
 import { guidanceForces } from './guidance'
 import { getRegime } from './macro'
@@ -39,6 +40,7 @@ const FORCE_SOURCES = {
   merger: (state) => mergerForces(state),
   guidance: (state) => guidanceForces(state),
   squeeze: (state) => squeezeForces(state),
+  commodities: (state) => commodityForces(state),
 } satisfies Record<string, ForceSource>
 
 export type ForceSourceId = keyof typeof FORCE_SOURCES

@@ -22,6 +22,7 @@ import { isInTarget } from './automationRule'
 import { closeByRule } from './desk'
 import { getHouseLimit, getHouseRoom } from './houseMoney'
 import { getMarket } from './listings'
+import { getGoodPrice } from './goods'
 import { getRegime, getRegimeForecast } from './macro'
 import { getModifiers } from './modifiers'
 import { isPromised } from './deals'
@@ -204,6 +205,8 @@ function readTrigger(
     }
     case 'dividends':
       return getSweepableCash(state, account)
+    case 'spike':
+      return def.kind === 'etf' && def.goodId ? (getGoodPrice(state, def.goodId) - 1) * 100 : null
     case 'regime':
       return null
   }

@@ -6,6 +6,7 @@ import { createAfk } from './afk'
 import { createBosses } from './bosses'
 import { createAutomationState } from './automationRule'
 import { createBriefing } from './briefing'
+import { createCommodities } from './commodities'
 import { createCompanies } from './company'
 import { createClients } from './clients'
 import { createAttention } from './advice'
@@ -39,7 +40,7 @@ import { createRanking } from './teamRanking'
 import { createTeams } from './teams'
 import { createTips } from './tips'
 
-export const SAVE_VERSION = 10
+export const SAVE_VERSION = 11
 
 /** A fresh game. Also supplies defaults for anything an older save lacks. */
 export function createInitialState(seed: number = Date.now()): GameState {
@@ -110,7 +111,8 @@ export function createInitialState(seed: number = Date.now()): GameState {
     tips: createTips(seed),
     moments: createMoments(seed),
     journal: [],
-    automation: createAutomationState(),
+    automation: createAutomationState(seed),
+    commodities: createCommodities(seed),
     afk: createAfk(),
   }
   const founded = foundStartingCompanies(state, seed)

@@ -11,6 +11,7 @@ The tick, the bonuses that everything shares, switches and speed.
 1. `runEventChoices`: decisions of the player end with their event, and a new question may open, once per market day
 1. `followNews`: analysts hear of news and rumours, and old tips turn out true or false, once per market day
 1. `updateProductMarkets`: how many buyers there are for goods with a market of their own, once per market day
+1. `updateCommodities`: shocks of raw materials start and end, once per market day
 1. `updateGoods`: prices of goods, once per market day
 1. `growCompanies`: companies win and lose customers, and boards pick leaders, once per market day
 1. `planResearch`: companies decide how much research they want, every few weeks
@@ -49,6 +50,7 @@ The tick, the bonuses that everything shares, switches and speed.
 1. `updateInsight`: people at work show more of themselves, and HR talks to someone, once per market day
 1. `runTeams`: money goes to and from the extra teams, people get offers from elsewhere, and chiefs look at their team, once per market day
 1. `runLifeGoals`: traders and chiefs pick what they want from life, get closer to it, reach it or give up, once per market day
+1. `runRuleSteward`: staff pick, judge and drop house rules of their own, when it is time for a look
 1. `runAutomation`: checks the rules by priority and places their orders
 1. `processUpkeep`: each account pays its salaries, rent, cleaners and gear upkeep from built-up dividends, then cash, then `upkeep.unpaid`
 1. `runFund`: the hedge fund pays fees and investors who leave, once per market day, and reports each quarter

@@ -98,7 +98,7 @@ function setNumber(state: GameState, ruleId: string, number: number): GameState 
   const rule = findRule(state, ruleId)
   if (!rule) return state
   if (rule.threshold === number) return setCare(state, ruleId, { set: number })
-  const result = updateAutomationRuleThreshold(state, ruleId, number)
+  const result = updateAutomationRuleThreshold(state, ruleId, number, true)
   return result.ok ? setCare(result.state, ruleId, { set: number }) : state
 }
 

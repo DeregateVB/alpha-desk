@@ -11,6 +11,8 @@ import { isRecord, toNumber, toRecord } from './raw'
  * existing data changes shape: new slices get defaults from `hydrate`.
  */
 export const MIGRATIONS: Readonly<Record<number, (save: RawRecord) => RawRecord>> = {
+  // Version 11 adds raw materials and staff who run house rules. Both start from their defaults.
+  10: (save) => ({ ...save, saveVersion: 11 }),
   // Version 10 lets skills go past 99. No data changes shape, so a version 9 game goes on as it was.
   9: (save) => ({ ...save, saveVersion: 10 }),
   // Version 2 adds staff and running costs. Nobody could be hired before it.

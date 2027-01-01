@@ -1,3 +1,6 @@
+import { isFeatureOn } from '../switches'
+import { getEngineer } from '../engineering'
+import { findPlay, getRuleRecord, getStewardTier } from '../ruleSteward'
 import type { NumberRange, RuleUnit } from '../../data/automation'
 import { RULE_TEMPLATES, SIZING_MODES, TRIGGERS } from '../../data/automation'
 import { MAX_AUTOMATION_RULES, MAX_RULE_COOLDOWN_TICKS, TICKS_PER_DAY } from '../../data/config'
@@ -64,6 +67,22 @@ export interface RuleView {
   earlier: RuleTryView[]
   /** What a systems engineer does with it. Null without one. */
   care: RuleCareView | null
+  /** Who added it and may drop it. Null for the player's own, which no one touches. */
+  staffName: string | null
+  /** Whether staff could take it over from the player. */
+  canHandOver: boolean
+}
+
+export interface RuleStewardView {
+  name: string
+  on: boolean
+  tier: 1 | 2 | 3
+  /** Orders of staff's rules that were judged, and those that helped. */
+  orders: number
+  good: number
+  /** Rules that the player threw out and staff leave alone. */
+  vetoed: number
+  log: { key: string; text: string; daysAgo: number }[]
 }
 
 /**
@@ -119,6 +138,8 @@ export interface AutomationTabView {
   /** Waiting for a sweep rule. Null when no such rule is on. */
   dividendCash: number | null
   executions: ExecutionView[]
+  /** Null without anybody who could run rules. */
+  steward: RuleStewardView | null
 }
 
 const getTargetKey = (target: RuleTarget): string =>
@@ -166,6 +187,7 @@ export function getAutomationTabView(state: GameState): AutomationTabView {
     maxRules: MAX_AUTOMATION_RULES,
     checkIntervalDays: getCheckIntervalDays(mods),
     dividendCash: isSweeping(state, FIRM_ID) ? state.accounts.firm.sweepableDividends : null,
+    steward: getStewardView(state),
     executions: log.map((entry) => ({
       key: `${entry.tick}:${entry.ruleId}:${entry.assetId}:${entry.traderName}`,
       ruleName: getRuleName(entry),
@@ -179,6 +201,22 @@ export function getAutomationTabView(state: GameState): AutomationTabView {
       helped: entry.result === undefined ? null : entry.result > 0,
       daysAgo: Math.floor((state.tick - entry.tick) / TICKS_PER_DAY),
     })),
+  }
+}
+
+function getStewardView(state: GameState): RuleStewardView | null {
+  const person = isFeatureOn('ruleStewards') ? getEngineer(state) : undefined
+  if (!person) return null
+  const { rules, steward } = state.automation
+  const records = rules.filter(({ staffId }) => staffId !== undefined).map(({ id }) => getRuleRecord(state, id))
+  return {
+    name: person.name,
+    on: steward.on,
+    tier: getStewardTier(person),
+    orders: records.reduce((sum, { orders }) => sum + orders, 0),
+    good: records.reduce((sum, { good }) => sum + good, 0),
+    vetoed: steward.vetoed.length,
+    log: steward.log.map(({ tick, text }, i) => ({ key: `${tick}:${i}`, text, daysAgo: Math.floor((state.tick - tick) / TICKS_PER_DAY) })),
   }
 }
 
@@ -279,6 +317,8 @@ function getRuleView(
     result: current && isUsed(current, results) ? getResultView(state, current) : null,
     earlier,
     care: getRuleCareView(state, rule),
+    staffName: rule.staffId === undefined ? null : (getEngineer(state)?.name ?? 'Nobody now'),
+    canHandOver: rule.staffId === undefined && isFeatureOn('ruleStewards') && getEngineer(state) !== undefined && findPlay(rule) !== undefined,
   }
 }
 

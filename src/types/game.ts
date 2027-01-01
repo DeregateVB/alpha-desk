@@ -5,6 +5,7 @@
 export type * from './state'
 export type * from './account'
 export type * from './market'
+export type * from './commodities'
 export type * from './company'
 export type * from './bosses'
 export type * from './factory'

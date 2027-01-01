@@ -3,6 +3,7 @@ import type { EyesState } from './eyes'
 import type { InquiriesState } from './inquiries'
 import type { AccountId, Accounts, RescueState, SavingsPlan } from './account'
 import type { AutomationState } from './automation'
+import type { CommodityState } from './commodities'
 import type { BossesState } from './bosses'
 import type { CompanyId, CompanyState, GoodsState, TradeContract } from './company'
 import type { AttentionState, BackingState, DeskState, InfluenceLink, MemoriesState, MistakesState, ProofState, RiskState, StaffReportsState } from './desk'
@@ -123,6 +124,7 @@ export interface GameState {
   moments: MomentsState
   journal: JournalEntry[]
   automation: AutomationState
+  commodities: CommodityState
   /** The report for a player who comes back. */
   briefing: BriefingState
   /** Worlds whose road the player does not want to see. See `road.ts`. */

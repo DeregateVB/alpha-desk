@@ -142,6 +142,10 @@ What each file is for. Search it instead of reading it: `grep -i "scout" docs/fi
 | `src/engine/products.ts` | A company with several products: sales, customers and margin of each |
 | `src/engine/productMarkets.ts`, `productsView.ts` | Goods with buyers and rivals of their own, and derived values for the player's products |
 | `src/engine/goods.ts`, `goodsMarket.ts` | Goods, their recipes and prices |
+| `src/engine/commodities.ts` | Raw materials that can be traded: what pushes them, what a trader can expect, and who feels it |
+| `src/data/commodities.ts`, `src/components/Commodities.tsx` | The raw materials, their funds and shocks, and the line in the market tab |
+| `src/engine/ruleSteward.ts`, `ruleStewardStage.ts` | Staff who run house rules: facts about them, and what they pick, judge and drop |
+| `src/data/rulePlays.ts`, `src/components/RuleSteward.tsx` | What they know how to do, by tier, and the panel in the rules tab |
 | `src/engine/forces.ts` | Combines everything that pushes a stock |
 | `src/engine/events.ts`, `journal.ts` | Things that happen, and the record of notable moments |
 | `src/engine/eventChoices.ts`, `eventChoiceStage.ts`, `eventChoiceView.ts` | Decisions of the player during events: what they do, who gets asked and what an answer costs, and derived values |

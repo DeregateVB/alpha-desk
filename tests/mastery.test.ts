@@ -75,10 +75,10 @@ describe('credit', () => {
   })
 })
 
-it('saves version 10, and a version 9 game goes on', () => {
+it('saves masters as they are', () => {
   const state = { ...createInitialState(5), staff: [trader(180, 150)] }
   const saved = JSON.parse(JSON.stringify(state))
-  expect(SAVE_VERSION).toBe(10)
+  expect(SAVE_VERSION).toBe(11)
   expect(migrateSave(saved)?.staff[0]?.skills).toEqual(state.staff[0]!.skills)
-  expect(migrateSave({ ...saved, saveVersion: 9 })?.saveVersion).toBe(10)
+  expect(migrateSave({ ...saved, saveVersion: 9 })?.saveVersion).toBe(SAVE_VERSION)
 })

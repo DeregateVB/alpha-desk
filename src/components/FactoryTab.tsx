@@ -172,6 +172,9 @@ function Money({ view }: { view: FactoryView }) {
           </Fact>
           <Fact label="Pace of the lines" help="pace">{formatPercent(view.pace, 0)}</Fact>
         </dl>
+        {view.inputNotes.map((note) => (
+          <p key={note} className="text-xs text-muted tabular-nums"><Term id="commodities">Raw materials</Term>: {note}</p>
+        ))}
         <div className="flex flex-col gap-1.5">
           <Meter label="Orders filled" share={view.delivered} tone={view.delivered < 1 ? 'amber' : 'up'} />
           <Meter

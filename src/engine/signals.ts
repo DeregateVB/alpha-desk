@@ -1,3 +1,4 @@
+import { getCommodityMove } from './commodities'
 import {
   BANKRUPTCY_LOSS_DAYS,
   DAYS_PER_YEAR,
@@ -212,7 +213,11 @@ const glanceAtNews: Signal['read'] = (state) => throughStocks(state, getWholeEve
 const readTips: Signal['read'] = (state, _mods, accountId) =>
   throughStocks(state, isFeatureOn('newsAnalysts') ? getTippedMove(state, accountId) : () => 0)
 
-const readChains: Signal['read'] = (state) => throughStocks(state, getChainMove(state))
+const readChains: Signal['read'] = (state) => {
+  const stocks = throughStocks(state, getChainMove(state))
+  const commodity = getCommodityMove(state)
+  return (def) => (def.kind === 'etf' && def.goodId ? commodity(def.goodId) : stocks(def))
+}
 
 /**
  * A price never sinks all the way, so a dying company still looks as if it could be a bargain.

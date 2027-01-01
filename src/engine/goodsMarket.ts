@@ -1,6 +1,7 @@
 import { DAYS_PER_YEAR, TICKS_PER_DAY } from '../data/config'
 import { GOODS } from '../data/goods'
 import type { GameModifiers, GameState, GoodDefinition, GoodId, GoodsState } from '../types/game'
+import { getCommodityPushes } from './commodities'
 import { getEventGoodPushes } from './events'
 import { clampGoodPrice, getGoodPrice } from './goods'
 import { getShortagePushes } from './productMarkets'
@@ -13,7 +14,12 @@ import { nextGaussian } from './rng'
  */
 export type GoodPushSource = (state: GameState) => Readonly<Record<GoodId, number>>
 
-const PUSH_SOURCES: readonly GoodPushSource[] = [getEventGoodPushes, getShortagePushes]
+const PUSH_SOURCES: readonly GoodPushSource[] = [
+  getEventGoodPushes,
+  getShortagePushes,
+  // Asked by name, because these two files need each other.
+  (state) => getCommodityPushes(state),
+]
 
 /** Where each good is in `GOODS`, and with it in every list of prices here. */
 const PLACES: ReadonlyMap<GoodId, number> = new Map(GOODS.map(({ id }, i) => [id, i]))

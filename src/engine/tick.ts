@@ -1,3 +1,5 @@
+import { updateCommodities } from './commodities'
+import { runRuleSteward } from './ruleStewardStage'
 import type { FeatureId } from '../data/features'
 import type { GameModifiers, GameState } from '../types/game'
 import { runBigOrders } from './bigOrders'
@@ -88,6 +90,7 @@ export const STAGES: readonly TickStage[] = [
   partOf('eventChoices', runEventChoices),
   partOf('newsAnalysts', followNews),
   updateProductMarkets,
+  partOf('commodities', updateCommodities),
   updateGoods,
   growCompanies,
   partOf('bosses', runBosses),
@@ -153,6 +156,7 @@ export const STAGES: readonly TickStage[] = [
   partOf('lifeGoals', runLifeGoals),
   // Also on without the feature, so that rules get back to normal.
   runEngineering,
+  partOf('ruleStewards', runRuleSteward),
   partOf('automation', runAutomation),
   partOf('ruleResults', judgeOrders),
   processUpkeep,

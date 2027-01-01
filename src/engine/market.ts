@@ -22,6 +22,7 @@ import type {
   StockDefinition,
 } from '../types/game'
 import { FORCE_SOURCE_IDS, getForces, type ForceSourceId } from './forces'
+import { getGoodPrice } from './goods'
 import { getExpectedValue } from './investors'
 import { getMarket, type Market } from './listings'
 import { forkRng, nextGaussian } from './rng'
@@ -43,7 +44,9 @@ export function computeEtfPrice(
   def: EtfDefinition,
   assets: Readonly<Record<AssetId, AssetState>>,
   byId: Market['byId'],
+  goods: GameState['goods'] = {},
 ): number {
+  if (def.goodId) return clampPrice(def, def.basePrice * getGoodPrice({ goods }, def.goodId))
   let level = 0
   for (const { assetId, weight } of def.constituents) {
     const underlying = byId.get(assetId)
@@ -181,7 +184,7 @@ export function updateMarket(state: GameState, dt: number, _mods: GameModifiers)
   }
   for (const def of market.etfs) {
     const asset = assets[def.id]
-    if (asset && (isBeat || sampleHistory || !hotIds || hotIds.has(def.id))) setPrice(def.id, asset, computeEtfPrice(def, assets, market.byId))
+    if (asset && (isBeat || sampleHistory || !hotIds || hotIds.has(def.id))) setPrice(def.id, asset, computeEtfPrice(def, assets, market.byId, state.goods))
   }
 
   return { ...state, assets, rngState: fork.rngState }

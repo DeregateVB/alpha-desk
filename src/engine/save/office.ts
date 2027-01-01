@@ -1,3 +1,5 @@
+import { createSteward } from '../ruleSteward'
+import { RULE_PLAYS_BY_ID, STEWARD_LOG_LENGTH } from '../../data/rulePlays'
 import { AUTOMATION_LOG_LENGTH, MAX_AUTOMATION_RULES } from '../../data/config'
 import { EQUIPMENT_BY_ID } from '../../data/equipment'
 import { GEAR_BUDGETS, GEAR_WISHES } from '../../data/gearShopping'
@@ -12,6 +14,7 @@ import type {
   OpenRuleOrder,
   OwnedEquipment,
   RuleResults,
+  RuleStewardState,
   RuleSettings,
   RuleTry,
   SeatPair,
@@ -122,6 +125,9 @@ export function hydrateAutomation(
       accountId: toAccountId(rule.accountId, accounts),
       enabled: rule.enabled === true,
       ...(rule.isFixed === true && { isFixed: true as const }),
+      ...(typeof rule.staffId === 'string' &&
+        typeof rule.play === 'string' &&
+        RULE_PLAYS_BY_ID.has(rule.play) && { staffId: rule.staffId, play: rule.play, sinceTick: toNumber(rule.sinceTick, 0, 0) }),
       priority: toNumber(rule.priority, Infinity),
       lastTriggeredTick: toPastTick(rule.lastTriggeredTick),
       // Can lie ahead of now, when the rule acted on a forecast.
@@ -161,6 +167,26 @@ export function hydrateAutomation(
     log: log.slice(0, AUTOMATION_LOG_LENGTH),
     checkProgress: toNumber(saved.checkProgress, 0, 0),
     results: hydrateResults(saved.results, tick, rules, listings),
+    steward: hydrateSteward(saved.steward),
+  }
+}
+
+function hydrateSteward(raw: unknown): RuleStewardState {
+  const saved = toRecord(raw)
+  const fresh = createSteward(0)
+  const isPlay = (id: unknown): id is string => typeof id === 'string' && RULE_PLAYS_BY_ID.has(id)
+  return {
+    rngState: toNumber(saved.rngState, fresh.rngState, 0) >>> 0,
+    on: saved.on !== false,
+    nextTick: toNumber(saved.nextTick, 0, 0),
+    vetoed: (Array.isArray(saved.vetoed) ? saved.vetoed : []).filter(isPlay),
+    cooling: Object.fromEntries(Object.entries(toRecord(saved.cooling)).flatMap(([id, until]) => (isPlay(id) ? [[id, toNumber(until, 0, 0)]] : []))),
+    log: (Array.isArray(saved.log) ? saved.log : [])
+      .flatMap((entry) => {
+        const { tick, text } = toRecord(entry)
+        return typeof text === 'string' ? [{ tick: toNumber(tick, 0, 0), text }] : []
+      })
+      .slice(0, STEWARD_LOG_LENGTH),
   }
 }
 

@@ -118,6 +118,8 @@ export interface EtfDefinition extends AssetBase {
   constituents: readonly Constituent[]
   /** The price moves against the constituents. */
   inverse?: boolean
+  /** A fund of a raw material: its price follows this good, and it holds no stocks. */
+  goodId?: GoodId
   /** What it holds follows from this. Missing: always the same stocks. */
   rule?: FundRule
 }

@@ -4,7 +4,7 @@ import type { StaffAssignment } from './staff'
 
 /** Rules of the house. */
 
-export type RuleTriggerType = 'dip' | 'profit' | 'loss' | 'regime' | 'dividends'
+export type RuleTriggerType = 'dip' | 'profit' | 'loss' | 'regime' | 'dividends' | 'spike'
 
 export type RuleActionType = 'buy' | 'sell'
 
@@ -37,6 +37,12 @@ export interface AutomationRule extends RuleSettings {
   enabled: boolean
   /** Nobody but the player changes its number. */
   isFixed?: true
+  /** The person who added it and may change or drop it. Missing: the player's own, which nobody else touches. */
+  staffId?: string
+  /** Which play of `data/rulePlays.ts` it is, for a rule of staff. */
+  play?: string
+  /** Since when staff have watched it. */
+  sinceTick?: number
   /** 1 runs first. Always the position in the list, plus 1. */
   priority: number
   lastTriggeredTick: number | null
@@ -101,6 +107,26 @@ export interface RuleResults {
   open: OpenRuleOrder[]
 }
 
+export interface RuleStewardEntry {
+  tick: number
+  text: string
+}
+
+/** Staff who run rules of the house. Belongs to `ruleStewardStage.ts`. */
+export interface RuleStewardState {
+  rngState: number
+  /** The player's switch. */
+  on: boolean
+  /** Next market day on which somebody looks at the rules. */
+  nextTick: number
+  /** Plays that the player threw out. Staff leave them alone until allowed again. */
+  vetoed: string[]
+  /** Plays that did not work, and until when they stay off. */
+  cooling: Record<string, number>
+  /** Newest first. */
+  log: RuleStewardEntry[]
+}
+
 export interface AutomationState {
   rules: AutomationRule[]
   /** Newest first, up to `AUTOMATION_LOG_LENGTH`. */
@@ -108,4 +134,5 @@ export interface AutomationState {
   /** Counts up to the next check of all rules. */
   checkProgress: number
   results: RuleResults
+  steward: RuleStewardState
 }

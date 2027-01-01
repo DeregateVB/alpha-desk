@@ -37,6 +37,8 @@ export const FEATURES = {
   seating: { name: 'Seating', whenOff: 'It does not matter who sits together.' },
   rooms: { name: 'Rooms of large buildings', whenOff: 'Large buildings have no rooms, and it does not matter where people sit.' },
   depot: { name: 'Depot', whenOff: 'There is no tab for all shares of the firm, and nobody notes how they did over time.' },
+  commodities: { name: 'Raw material market', whenOff: 'No shocks, no mood push and no pull of the cycle on oil, metals and farm goods. Their funds still follow the price of the good.' },
+  ruleStewards: { name: 'Staff run house rules', whenOff: 'A systems engineer never adds, changes or drops a rule. Rules that staff added stay as they are.' },
   eyes: { name: 'Pictures from above', whenOff: 'Nobody gets pictures, and nobody pays for them.' },
   automation: { name: 'Automation', whenOff: 'Rules place no orders.' },
   ruleResults: { name: 'Results of rules', whenOff: 'Nobody checks whether a rule helps.' },

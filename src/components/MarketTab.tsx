@@ -14,6 +14,7 @@ import { gameStore, type GameSnapshot } from '../engine/store'
 import { getOpinionViews, type OpinionView } from '../engine/tradeStory'
 import type { TopicId } from '../help'
 import type { GameState } from '../types/game'
+import { Commodities } from './Commodities'
 import { Fact } from './Fact'
 import {
   formatGrowth,
@@ -95,6 +96,7 @@ function Assets({ state, pickedId, onPick, onOpenCompany, onOpenDepot }: AssetsP
   return (
     <>
       <RegimeBar regime={getRegimeView(state)} />
+      <Commodities state={state} />
       <div className="mb-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-muted">
         <label className="flex items-center gap-2">
           Show
@@ -230,8 +232,8 @@ function Asset({ row, opinions, onOpenCompany, onOpenDepot }: AssetProps) {
         <dl className="flex flex-wrap gap-x-8 gap-y-3 tabular-nums">
           <Fact label={`Yield ${PER}`} help="yield">{formatShareRate(row.netYield)}</Fact>
           {company && <Fact label="Price of the whole company">{formatMoney(company.marketCap)}</Fact>}
-          {fund && <Fact label="Holds">{fund.count} stocks</Fact>}
-          {fund && <Fact label="Most of it in">{fund.largest.join(', ')}</Fact>}
+          {fund && <Fact label="Holds">{fund.count > 0 ? `${fund.count} stocks` : 'A raw material, no stocks'}</Fact>}
+          {fund && fund.count > 0 && <Fact label="Most of it in">{fund.largest.join(', ')}</Fact>}
           <Figures figures={company ?? fund?.figures ?? null} isFund={fund !== null} />
         </dl>
       </Block>
