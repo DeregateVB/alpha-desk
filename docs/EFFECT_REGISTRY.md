@@ -138,6 +138,19 @@ What pushes a stock is not in the modifier pipeline but in `FORCE_SOURCES` (`for
 | `dealStatus` / `dealState` | `getDealState`, worked out from `state.mergers` |
 | Pairing of crowding with `slippageMult` and `bookLimitMult` | Not built. Both count as before, and crowding is a doubt of its own |
 
+## Raw materials and staff who run rules (Batch O)
+
+No new key. Everything reads keys that were there:
+
+| Key | New reader | What it does there | Cap |
+|---|---|---|---|
+| `testMult` | `ruleStewardStage.ts` | Looks at rules more often and judges them sooner | One market day |
+| `careMult` | `ruleStewardStage.ts` | Its root counts as skill when picking and judging rules | `getSkillCeiling` |
+| `bold` (leaning) | `ruleStewardStage.ts`, by `decide` | As in every choice | -1 to 1 |
+| `sees: { chains }` | `signals.ts`, for funds of raw materials | How well a trader reads where oil, metals and crops are headed | As before |
+
+`FORCE_SOURCES` has one more source, `commodities` (at most `MOST_OIL_MOOD`), and `PUSH_SOURCES` in `goodsMarket.ts` has `getCommodityPushes` (at most `MOST_COMMODITY_PUSH`).
+
 ## Charters
 
 `MANDATES` in `src/data/mandates.ts` are not perk keys: each leans the doubt of a trader of the firm toward a kind of stock (`getMandateDoubt`). Analyst skill and mastery rank also set how sure they are about deals and outlooks (`INTEL` in `src/data/catalystIntel.ts`).

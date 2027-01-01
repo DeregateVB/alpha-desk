@@ -1,3 +1,4 @@
+import { COMMODITIES } from './commodities'
 import type { AssetDefinition, AssetId, EtfDefinition, StockDefinition } from '../types/game'
 import { FUND_LISTINGS, listFund } from './funds'
 import { LISTED_STOCKS } from './stocks'
@@ -100,6 +101,21 @@ export const ETFS: readonly EtfDefinition[] = [
     payoutIntervalTicks: 420,
   },
   ...FUND_LISTINGS.map((listing) => listFund(listing, STOCKS)),
+  ...COMMODITIES.map(({ goodId, name, fundId, ticker, sector }): EtfDefinition => ({
+    id: fundId,
+    ticker,
+    name: `${name} Fund`,
+    kind: 'etf',
+    // Whoever works on this industry follows it too.
+    sector,
+    spriteId: `sector-${sector}`,
+    basePrice: 100,
+    constituents: [],
+    goodId,
+    expenseRatioAnnual: 0.006,
+    dividendYieldAnnual: 0,
+    payoutIntervalTicks: 420,
+  })),
 ]
 
 /**

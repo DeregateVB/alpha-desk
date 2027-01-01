@@ -1,10 +1,30 @@
 # Development state
 
-Last update: 2027-01-01, Batch N.
+Last update: 2027-01-01, Batch O.
 
 ## Current active batch
 
-None. Batch N is done with the pull request that brings this file. SAVE_VERSION 10.
+None. Batch O is done with the pull request that brings this file. SAVE_VERSION 11.
+
+## Batch O
+
+Built: raw materials (`docs/market.md`, "Raw materials"), staff who run rules (`docs/desk.md`, "Staff who run rules"), and the two promotions (`docs/people.md`, "Promotions").
+
+Measured, ± is 95%:
+
+- Promotions, `roi-gates`, $30,000, 3 market years, 40 games per variant on seeds that no setting was picked on: Day Trader $2,829 ±$519 against $1,935 ±$324 as an intern (+$893), Quant $5,391 ±$647 against $4,530 ±$638 (+$861). Industry Specialist, not changed, 24 games: +$2,053. Officers and chiefs were not measured again: their numbers are those of Batch N (8 and 12 games).
+- `--together ruleStewards,commodities --at 100`, 128 games of 2 market years: staff rules -$6.1M, raw materials -$1.2M, each ±$15.1M of $112.9M, so nothing beyond chance. Both on top of each other show +$52.7M ±$30.2M. Do not believe it: neither shows anything alone. 2 market years are also too short for staff to judge many rules.
+- `trader-types`, 160 games of 4 market years, yearly return at skill 70: Day Trader 10.6%, Quant 10.4%, Industry Specialist 10.0%, junior 7.5%. Two older checks fail since the promotions pay: a day trader also beats a junior without news (9.9% against 6.9%), and a quant holds 2.8 trades at once against 4.1 of a macro trader (the check wants 2 more; Batch F measured 4.4 against 3.2). Both follow from no longer leaving money idle. The checks were not changed. If the day trader should need news again, that is the next thing to tune.
+- `roi-rules`, firm after 50 hours, 40 games (10 per variant) of 8 market years, gain of the firm: a beginner (skill 15) $8.2M ±$2.6M with rules and $7.2M ±$3.0M without, a master (skill 200) $8.1M ±$2.5M with and $9.0M ±$3.6M without. **Rules run by staff have no proven worth in money, and a master's are not proven better than a beginner's.** They differ in which plays they know, how often they look and how well they judge, which the tests check. Next step, if it should show in money: more at stake per rule, or plays that fit one trader.
+- `--health`, 15 games: the same one oddity as on main (`firm-015h-1`, careless: traders own nothing for 67% of the time).
+
+## Open after Batch O
+
+- **Real devices are still not checked: no phone, Surface or monitor.** The rules and market tabs were looked at in a browser at 390, 1180 and 2560 wide, without sideways overflow.
+- Rules for extra teams, passed on by desk leaders and chiefs, and a button that keeps a rule in the main team: Batch P.
+- Perks, items and trader types for raw materials: Batch P. Contracts for later delivery are not built.
+- A rule that the player added keeps the older checkbox "May try other numbers", on by default. Whoever wants a number fixed unticks it. A rule taken over from staff is fixed at once.
+- The saves of older versions still load, without any conversion. Nothing promises that from here on for this batch.
 
 ## Batch N measurements
 

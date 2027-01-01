@@ -41,6 +41,11 @@ test.each(STOCKS.map((def) => [def.ticker, def] as const))('%s is a sound stock'
 })
 
 test.each(ETFS.map((def) => [def.ticker, def] as const))('%s is a sound fund', (_, def) => {
+  if (def.goodId) {
+    expect(GOODS_BY_ID.get(def.goodId)?.raw).toBe(true)
+    expect(def.constituents).toEqual([])
+    return
+  }
   const total = def.constituents.reduce((sum, { weight }) => sum + weight, 0)
   expect(total).toBeCloseTo(1)
   for (const { assetId } of def.constituents) {

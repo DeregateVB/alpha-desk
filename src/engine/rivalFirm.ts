@@ -68,7 +68,7 @@ type Without =
 /** The world that all firms share, with one market for everybody. */
 type Shared =
   | 'saveVersion' | 'tick' | 'seed' | 'speed' | 'listings' | 'assets' | 'goods' | 'companies' | 'reports' | 'mergers' | 'trade'
-  | 'bosses' | 'macro' | 'events' | 'rivals'
+  | 'bosses' | 'macro' | 'events' | 'rivals' | 'commodities'
 
 /** A new slice of the game has to go into one of the three lists. Until then, this is a type error. */
 type Unsorted = Exclude<keyof GameState, FirmSlice | Without | Shared>

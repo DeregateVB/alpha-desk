@@ -21,7 +21,7 @@ import {
   hydrateStakes,
   returnFromClients,
 } from './save/firm'
-import { bringBuyers, hydrateAssets, hydrateGoods, hydrateListings, hydrateMacro, hydrateMergers, hydrateReports, hydrateTrade } from './save/market'
+import { bringBuyers, hydrateAssets, hydrateCommodities, hydrateGoods, hydrateListings, hydrateMacro, hydrateMergers, hydrateReports, hydrateTrade } from './save/market'
 import { MIGRATIONS } from './save/migrations'
 import { hydrateAutomation, hydrateOffice } from './save/office'
 import { hydrateDepot } from './save/depot'
@@ -119,6 +119,7 @@ function hydrate(save: RawRecord): GameState {
     tips: hydrateTips(save.tips, tick, defaults.tips, staff, market),
     journal: hydrateJournal(save.journal),
     automation: hydrateAutomation(save.automation, tick, accounts, listings),
+    commodities: hydrateCommodities(save.commodities, defaults.commodities),
     afk: hydrateAfk(save.afk),
     firmPath: hydrateFirmPath(save.firmPath),
     deals: hydrateDeals(save.deals, tick, defaults.deals, staff),

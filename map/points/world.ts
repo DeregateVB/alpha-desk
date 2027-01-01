@@ -7,6 +7,7 @@ export const WORLD_POINTS: readonly MapPoint[] = [
 
   { no: '4.1', name: 'Stock market', is: 'game', wish: true, topic: 'stocks', entries: listStocks },
   { no: '4.1.1', topic: 'etf', is: 'game', wish: true, group: 'Funds that people buy' },
+  { no: '4.1.34', topic: 'commodities', is: 'game', wish: true, feature: 'commodities' },
   { no: '4.1.2', topic: 'prices', is: 'game', wish: true },
   { no: '4.1.3', topic: 'priceChange', is: 'game' },
   { no: '4.1.4', topic: 'yield', is: 'game' },

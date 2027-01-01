@@ -1,3 +1,5 @@
+import { COMMODITY_BY_GOOD } from '../../data/commodities'
+import type { CommodityState } from '../../types/game'
 import { ETFS } from '../../data/assets'
 import { GUIDANCE_LIMIT, HISTORY_LENGTH, MAX_QUALITY, MOST_BOUGHT_BACK, TICKS_PER_DAY } from '../../data/config'
 import { GOODS_BY_ID } from '../../data/goods'
@@ -230,4 +232,16 @@ export function hydrateTrade(raw: unknown, companies: GameState['companies']): T
       },
     ]
   })
+}
+
+/** Shocks of a raw material that no longer exists are dropped. */
+export function hydrateCommodities(raw: unknown, defaults: CommodityState): CommodityState {
+  const saved = toRecord(raw)
+  const shocks = (Array.isArray(saved.shocks) ? saved.shocks : []).flatMap((entry) => {
+    const { goodId, title, push, endsTick } = toRecord(entry)
+    return typeof goodId === 'string' && COMMODITY_BY_GOOD.has(goodId) && typeof title === 'string'
+      ? [{ goodId, title, push: Math.min(1, toNumber(push, 0, -1)), endsTick: toNumber(endsTick, 0, 0) }]
+      : []
+  })
+  return { rngState: toNumber(saved.rngState, defaults.rngState, 0) >>> 0, shocks }
 }

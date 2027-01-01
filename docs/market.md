@@ -122,6 +122,18 @@ Some large events ask the player one question per world: a falling or rising mar
 - To remove finds, delete `scouting.ts`, `gemStage.ts`, the view, slice and stages. Stakes go on without them, and the dealmaker also buys and sells them (`docs/firm-path.md`).
 - Not built yet: finds for extra teams, results of stakes in a trader's report card, finds for the hedge fund (`canScout` and the actions take the firm), signing a gem as a supplier or buying all of it, a bonus or skill step for scouting (`getScoutSkill`), and a page for a company you own a part of (`getVisibleStocks`).
 
+## Raw materials
+
+`COMMODITIES` in `src/data/commodities.ts` lists oil, metals (the good `ore`) and farm goods (`crops`). Append an entry to add one: its fund, shocks, screen and notes follow from it.
+
+- The price is the price of the good itself, so there is no second price to keep in step. `getCommodityPushes` is one more source in `PUSH_SOURCES`: the mood of the market, dear or cheap money, and shocks with a title. Together they stop at `MOST_COMMODITY_PUSH`, so no spike stalls a small factory. Over a whole cycle the pushes of the mood cancel out.
+- Costs need no transfer. Dear oil goes through the recipes into the costs of each company, and a company pays from its own account when its stage runs. No commodity code touches an account, and `tests/batchO.test.ts` checks that the cash of the firm is the same with and without a spike.
+- Each fund is an `EtfDefinition` with a `goodId` and no stocks. It is bought like any other, under the same limits. Traders judge it by the signal `chains` (`getCommodityMove`), which needs skill. `COMMODITY_EDGE` halves what they see of the way back to normal, or it would be free money.
+- Dear oil weighs on the mood of all stocks outside Energy (`commodityForces`), by at most `MOST_OIL_MOOD` a market year. What moved a price lists it as "The price of oil".
+- `getInputNotes` warns the player's company, `getCommodityViews` tells whom a price helps and hurts.
+- To remove it: delete the two files, the component, the slice, `goodId` on funds, the trigger `spike`, the play `oil-shield` and what the compiler then finds.
+- Not built yet: contracts for later delivery, traders who specialise in raw materials, and perks and items for them (Batch P). `sees: { chains }` is the hook.
+
 ## Credit and crowding
 
 `engine/credit.ts`, numbers in `data/mastery.ts`, switch `creditRegime`. The credit regime (`easing`, `neutral`, `tight`, `credit_stress`) follows from how far the market cycle is, so nothing is saved. It adds a small doubt for dividend traders (payers) and options traders (bets on a rise, and their share purchases). `getCrowdingIndex` and `getBorrowBps` show on a company page. Masters count a stock as crowded sooner. The cycle alone moves no price. Not built: a short seller.

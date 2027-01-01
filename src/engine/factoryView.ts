@@ -68,6 +68,7 @@ import { getFreight } from './freight'
 import { getHandledLines } from './handledLines'
 import { countAffordableLines, getLinesCost } from './linePrice'
 import { viewContributions, type ContributionView } from './influence'
+import { getInputNotes } from './commodities'
 import { getGoodName, getGoodPrice, getMainGood } from './goods'
 import { getMarket } from './listings'
 import { getPlantName, hasManager } from './plants'
@@ -118,6 +119,8 @@ export interface FactoryView {
   productName: string
   /** Of that product now. 1 = normal. */
   productPrice: number
+  /** Raw materials that change its costs now, in words. */
+  inputNotes: string[]
   /** What its lines make, with how good each product is. */
   products: { name: string; quality: QualityView }[]
   /** Part of the profit that comes from subsidiaries. Null without any. */
@@ -379,6 +382,7 @@ export function getFactoryView(state: GameState): FactoryView | null {
     industry,
     productName: getGoodName(mainGood),
     productPrice: getGoodPrice(state, mainGood),
+    inputNotes: getInputNotes(state, company),
     products: company.lines.map((line) => ({
       name: getGoodName(line.goodId),
       quality: viewProduct(state, line),

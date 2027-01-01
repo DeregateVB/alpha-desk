@@ -1,4 +1,5 @@
-import { expect, test } from 'vitest'
+import { afterEach, expect, test } from 'vitest'
+import { setSwitchedOff } from '../src/engine/switches'
 import { TICK_DT, TICKS_PER_DAY } from '../src/data/config'
 import { getChain, getChainMove } from '../src/engine/chains'
 import { startEvent } from '../src/engine/events'
@@ -26,7 +27,11 @@ test('a forecast follows the same rule as the real prices, and changes nothing',
   expect(last!.oil!.price).toBeLessThan(1.8)
 })
 
+afterEach(() => setSwitchedOff())
+
 test('an oil shock reaches those who never buy oil, and a trader can know it before', () => {
+  // Good and bad times pull on raw materials too. Here only the event counts.
+  setSwitchedOff(['feature:commodities'])
   const shock = startEvent(calm, 'oil-shock', { reach: 'sector', sector: 'Energy' })
   const { stocks } = getMarket(calm)
   expect(stocks.every((def) => getChainMove(calm)(def) === 0)).toBe(true)

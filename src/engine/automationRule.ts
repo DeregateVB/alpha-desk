@@ -3,12 +3,13 @@ import { MAX_RULE_COOLDOWN_TICKS } from '../data/config'
 import { REGIMES_BY_ID } from '../data/regimes'
 import type { AccountId, AssetDefinition, AutomationRule, AutomationState, GameState, RuleSettings, RuleTarget, RuleTriggerType } from '../types/game'
 import type { Market } from './listings'
+import { createSteward } from './ruleSteward'
 import { covers, isValidAssignment } from './staffMember'
 
 /** Facts about one rule, shared by the actions, saves and the UI. */
 
-export function createAutomationState(): AutomationState {
-  return { rules: [], log: [], checkProgress: 0, results: { tries: [], open: [] } }
+export function createAutomationState(seed = 0): AutomationState {
+  return { rules: [], log: [], checkProgress: 0, results: { tries: [], open: [] }, steward: createSteward(seed) }
 }
 
 /** Whether an active rule of this account invests its dividend cash. */

@@ -184,6 +184,19 @@ export const TRADING = {
     tab: 'market',
     related: ['prices'],
   },
+  commodities: {
+    title: 'Raw materials',
+    needs: 'feature:commodities',
+    short: 'Oil, metals and farm goods have prices of their own. Good times, cheap money and events such as a drought push them, and everybody who needs them feels it.',
+    sums: [
+      'Dear oil is good for those who pump it and bad for those who ship and build. It reaches the costs of each company step by step, also those of your own company.',
+      'Each has a fund whose price follows it. Your traders see where such a price is headed as far as their skill goes, and rules can trade it.',
+      'Very dear oil also weighs a little on the mood of all other stocks.',
+      'No spike goes on without end: prices drift back once its cause is over.',
+    ],
+    tab: 'market',
+    related: ['etf', 'regime', 'events'],
+  },
   etf: {
     title: 'Funds (ETFs)',
     short: 'Many stocks in one. It moves less than a single stock, and one bad company hardly hurts.',
@@ -194,7 +207,7 @@ export const TRADING = {
     ],
     list: {
       title: 'The funds',
-      entries: () => ETFS.map(({ name, ticker, constituents }) => ({ name: `${name} (${ticker})`, text: `${constituents.length} stocks when a game starts.` })),
+      entries: () => ETFS.map(({ name, ticker, constituents }) => ({ name: `${name} (${ticker})`, text: constituents.length > 0 ? `${constituents.length} stocks when a game starts.` : 'Follows the price of a raw material.' })),
     },
     tab: 'market',
     related: ['dividends', 'regime'],

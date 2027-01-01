@@ -124,13 +124,23 @@ type CatalystKind = 'beat' | 'miss' | 'guidanceUp' | 'guidanceCut' | 'buyback' |
 interface ChronicleEntry { kind: string; label: string; tick: number }
 ```
 
+```ts
+// Batch O
+interface EtfDefinition { /* as before */ goodId?: GoodId }   // the fund of a raw material, without stocks
+interface CommodityState { rngState: number; shocks: CommodityShock[] }
+interface CommodityShock { goodId: GoodId; title: string; push: number; endsTick: number }
+type RuleTriggerType = 'dip' | 'profit' | 'loss' | 'regime' | 'dividends' | 'spike'
+interface AutomationRule { /* as before */ staffId?: string; play?: string; sinceTick?: number }   // no staffId: the player's own
+interface RuleStewardState { rngState: number; on: boolean; nextTick: number; vetoed: string[]; cooling: Record<string, number>; log: { tick: number; text: string }[] }   // automation.steward
+```
+
 ## Save
 
 - Batch K, `SAVE_VERSION` stays 10: `staff[].archetypeId` can change by a promotion, also for people of the fixed list, and `day-trading-intern` loads as `day-trader`. A found company may keep a `skill` up to 139.
 
-A save is `GameState` (`src/types/state.ts`) as plain JSON. Its slices: `saveVersion`, `tick`, `rngState`, `seed`, `speed`, `listings`, `assets`, `goods`, `companies`, `reports`, `accounts`, `savings`, `staff`, `recruits`, `trials`, `teams`, `ranking`, `rivals`, `lifeGoals`, `skillPlans`, `newLearnAlone`, `breakAt?`, `rescue`, `fund`, `desk`, `options`, `influence`, `proof`, `staffReports`, `backing`, `attention`, `mistakes`, `memories`, `firmPath`, `clients`, `deals`, `engineering`, `startup`, `focus`, `knowledge`, `scouting`, `insight`, `stakes`, `mergers`, `trade`, `bosses`, `risk`, `office`, `rooms`, `eyes`, `depot`, `inquiries`, `macro`, `events`, `eventChoices`, `tips`, `moments`, `journal`, `automation`, `briefing`, `hiddenRoads`, `testGame?`, `afk`.
+A save is `GameState` (`src/types/state.ts`) as plain JSON. Its slices: `saveVersion`, `tick`, `rngState`, `seed`, `speed`, `listings`, `assets`, `goods`, `companies`, `reports`, `accounts`, `savings`, `staff`, `recruits`, `trials`, `teams`, `ranking`, `rivals`, `lifeGoals`, `skillPlans`, `newLearnAlone`, `breakAt?`, `rescue`, `fund`, `desk`, `options`, `influence`, `proof`, `staffReports`, `backing`, `attention`, `mistakes`, `memories`, `firmPath`, `clients`, `deals`, `engineering`, `startup`, `focus`, `knowledge`, `scouting`, `insight`, `stakes`, `mergers`, `trade`, `bosses`, `risk`, `office`, `rooms`, `eyes`, `depot`, `inquiries`, `macro`, `events`, `eventChoices`, `tips`, `moments`, `journal`, `automation`, `commodities`, `briefing`, `hiddenRoads`, `testGame?`, `afk`.
 
-- `SAVE_VERSION` is 10, in `src/engine/state.ts`. New games come from `createInitialState` there.
+- `SAVE_VERSION` is 11, in `src/engine/state.ts`. New games come from `createInitialState` there.
 - `src/engine/save.ts` loads: `parseSave(text)`, then `migrateSave(raw)`, which runs `MIGRATIONS[n]` (`src/engine/save/migrations.ts`) from version n to n + 1 and ends in the private `hydrate`. A save from a newer version returns null.
 - `hydrate` calls one `hydrate...` function per slice in `src/engine/save/`. It fills gaps with defaults and drops unknown ids. So a new field needs no new version, only a new shape of old data does.
 - `complete<T>()` in `save/raw.ts` makes a forgotten field a type error.
@@ -148,6 +158,7 @@ A save is `GameState` (`src/types/state.ts`) as plain JSON. Its slices: `saveVer
 | 8 | Skill points wait for the player, unused usual plans are dropped |
 | 9 | Clients bring what the firm can handle, so old offers are dropped |
 | 10 | Skills of the staff go to 300 (`MAX_STAT`). Nothing changes shape, and a version 9 save loads as it is |
+| 11 | Raw materials (`commodities`) and staff who run rules (`automation.steward`). No old data is converted: both start empty, and Peter waived old saves for this batch |
 
 - Added without a new version, because a save without them only starts empty: `desk.turnedDown`, `desk.quiet` and `bar` on a position (`save/desk.ts`), `isHeld` and `isPinned` on a recruit, `recruits.nextRefreshTick` and `recruits.scoutFor` (`save/staff.ts`), `hiring` on an extra team (`save/teams.ts`), and `desk.sideLooks`, which only exists once somebody studies more than one thing. From Batch D: `options` (an older save starts with none), `isAway` and `income` on a position, `option` and `income` on a trade, `option` on the subject of a look, and `dividends` on the record of a person.
 - From Batch G, all optional and without a new version: `listings.boughtBack` (part of its shares that each company bought back), `guidance`, `guidanceDelta`, `surpriseBps` and `catalystKind` on a report, `isRumour` on a merger, `chronicle` on a company, `peers` and `crowd` on the thought behind a trade. Stocks that an older save does not know join it with their companies and buyers (`catchUpNewStocks`, `bringBuyers`), as after every larger list before. Ids of spin-offs start with `spun-`.

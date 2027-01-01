@@ -61,7 +61,15 @@ Levels run to 99 (`MASTER_LEVEL`) for everyone who learns: the staff, key people
 
 Every first person is an `intern`. With a level, one skill and sometimes a number of good trades (`src/data/promotions.ts`), the player can make an intern of the firm a Day, Macro, Dividend, Quant or Options Trader or an Industry Specialist (`promoteStaff`). The card shows what each way would change in the stats (`previewPromotion`), also before the gate is met. Only `archetypeId` and the wage (`PROMOTION_RAISE`) change. There is no way back. Feature `promotions`. To remove it, delete the data file, `engine/promotions.ts`, the action, the view field, the box on the card and the topic.
 
-Measured on 2027-01-01 (`roi-gates`): over 3 market years at the gate, only the Industry Specialist clearly earns more than the intern would have. The Day Trader and the Quant Trader earn clearly less. Not tuned yet.
+Measured on 2027-01-01 (`roi-gates`, $30,000, 3 market years at the gate), gain against staying an intern:
+
+| Type | Before (24 games) | Now |
+|---|---:|---:|
+| Day Trader | -$1,380 | +$893 (40 games: $2,829 ±$519 against $1,935 ±$324) |
+| Quant Trader | -$2,580 | +$861 (40 games: $5,391 ±$647 against $4,530 ±$638) |
+| Industry Specialist, not changed | +$2,461 | +$2,053 (24 games) |
+
+The wage was not the reason: it costs about a dollar a minute. Both left most of their money idle, by a small `positionShareMult`, and the day trader also sold before a trade had paid (`hold`) and lost twice as much by clumsy orders. So sizes, the leaning and `slipMult` changed, and the gates and wages did not. The 40 games use seeds that no setting was picked on.
 
 - The type `day-trading-intern` is retired. Saves load such a person as a Day Trader, who has the same nature and handles a little more money (`RETIRED_ARCHETYPES`).
 - Not built: chiefs do not promote people of their teams, and a balance run never promotes.

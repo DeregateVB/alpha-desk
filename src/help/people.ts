@@ -477,6 +477,19 @@ export const PEOPLE = {
     tab: 'staff',
     related: ['systemsEngineer', 'traderProgram', 'ruleTuning'],
   },
+  ruleStewards: {
+    title: 'Staff who run rules',
+    needs: 'feature:ruleStewards',
+    short: 'A systems engineer picks house rules by themselves, watches how they do and drops what does harm. What you touch becomes yours, and nobody else changes it.',
+    sums: [
+      'A beginner only knows taking gains and cutting losses, and often picks the wrong moment. Somebody good also hedges a downturn and puts a limit on a trader who keeps losing. A master also buys oil when news makes it dear.',
+      'They change one thing at a time, watch a rule for a while before they judge it, and leave a failed one alone for a long time.',
+      'The better they are, the sooner and the more surely they tell a good rule from a bad one. Perks for tests and for careful programs help with it.',
+      'If you delete one of their rules, they do not bring it back until you allow it.',
+    ],
+    tab: 'automation',
+    related: ['systemsEngineer', 'ruleTuning', 'automation'],
+  },
   ruleTuning: {
     title: 'Other numbers for a rule',
     needs: 'feature:systemsEngineers',

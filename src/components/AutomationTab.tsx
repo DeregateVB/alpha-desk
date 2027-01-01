@@ -11,6 +11,7 @@ import { Explain } from './Explain'
 import { formatAgo, formatDays, formatMoney, formatShares } from './format'
 import { RegimeBar } from './RegimeBar'
 import { RuleCard } from './RuleCard'
+import { RuleSteward } from './RuleSteward'
 import type { Navigation } from './screens'
 import { TabPages } from './TabPages'
 import { Term } from './Term'
@@ -32,6 +33,7 @@ export function AutomationTab({ snapshot, navigation }: AutomationTabProps) {
         rules: () => (
           <>
             <RegimeBar regime={getRegimeView(snapshot.state)} />
+            {view.steward && <RuleSteward steward={view.steward} />}
             <RuleStack view={view} />
           </>
         ),

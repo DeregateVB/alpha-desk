@@ -13,7 +13,7 @@ Traders and those who help them, the office and the rules of the house.
 - What cannot wait goes past the look: news marked `isSudden` in `SIGNALS` that moves more than `SUDDEN_MOVE`, investors who leave, the risk officer and rules of the house.
 - `startLook` is the only place that knows how long someone takes. `lookMult` makes a type or a perk faster or more patient.
 - `nature` of an archetype is a perk that everyone of this type has (`getPerks`), so a new type is only data: modifiers, an ability and leanings. A type needs something that no other can do and a clear weakness, otherwise make it a trait. The day trader is the only fast one, by `lookMult`, `onTheWire` (small news at once) and a leaning against holding.
-- The macro trader leans to `funds` and big companies, holds, and has a `part` for `marketDown` that halves the size of a trade and makes them sell sooner. The quant trader has small and many trades, takes gains early, and `byModel` leaves out memories and the wish to win a loss back. The junior trader has no nature on purpose: everything else is measured against them.
+- The macro trader leans to `funds` and big companies, holds, and has a `part` for `marketDown` that halves the size of a trade and makes them sell sooner. The quant trader makes many quick trades, takes gains early, and `byModel` leaves out memories and the wish to win a loss back. The junior trader has no nature on purpose: everything else is measured against them.
 - The dividend trader leans to `income` (`getIncomeLean` in `tastes.ts`: what a stock pays, up to `INCOME_FULL`), both when buying and when keeping, and follows such stocks sooner. The options trader has `tradesOptions`, see [options](options.md). The industry specialist is strong by `sectorFocusMult` and weak by `macroFocusMult`, so they earn their place only where they are at home. Numbers are measured in `trader-types`.
 - Analysts have natures too, only from keys that their work reads: the strategist for the whole market, the quant researcher for deep help without news, the news hound for news and quick changes, the field researcher for hidden gems.
 - The card of a trader says why they buy nothing now (`holdUp` in `views/desk.ts`: unpaid wages or waiting investors, a full budget, no free cash). It follows the checks of `desk/options.ts`, so change both together. It reads the state and saves nothing.
@@ -300,3 +300,16 @@ The firm buys pictures that count customers (`shops`) or lorries (`harbours`), a
 - Thresholds and sizes are stored in the unit the player sees: whole percents, dollars, days or shares.
 - A regime rule acts once per regime (`lastRegimeTick`). Once the next shift is in sight, the current regime no longer counts.
 - `sweepableDividends` of an account collects dividends paid as cash, only while a sweep rule is on.
+
+### Staff who run rules
+
+A systems engineer picks house rules, judges them and drops what does harm (`ruleStewardStage.ts`). `RULE_PLAYS` lists what they know, each made of templates.
+
+- **Tier** (`STEWARD_TIERS`, by skill and level) says which plays they know, how often they look and how many they run: taking gains and cutting losses, then the hedge and a limit for the trader who loses most often, then the oil hedge. This is a hard step on purpose, as Peter's Batch O spec asks.
+- **Quality** within a tier is no step. Every choice goes through `decide`, so a weak one picks what does not fit (taking gains while all is rising) and keeps what does harm. `careMult` counts as skill here, `testMult` makes them look and judge sooner, and boldness works as everywhere. So perks, items and skill lines of the job already matter.
+- **Judging** uses the real results of `ruleResults.ts`, including what a sold stock did later, over all numbers that were tried. They need enough orders and `watch` days first.
+- **Guardrails**: one change at a look, looks are `every` days apart, a hedge gets at most `STEWARD_MOST_CASH` percent of the free cash, a dropped play rests for `STEWARD_COOLING` times the watching time, at most `most` plays, and orders keep to the usual limits for rules.
+- **The player wins**: a rule without `staffId` is never touched, and nobody adds the same one again. Changing, switching or locking a rule of staff makes it the player's and fixes its number (`isFixed`), so the tuning leaves it alone too. A rule that the player added keeps the old checkbox “May try other numbers”. Deleting it puts the play into `steward.vetoed`. The tuning of numbers counts as staff, by `byStaff`.
+- The cash reserve is not a play, because `reserve.ts` already keeps rules away from it.
+- To remove it: delete the two engine files, `rulePlays.ts`, `RuleSteward.tsx`, `steward` in the state, three fields on a rule and the feature.
+- Not built yet: rules for extra teams passed on by desk leaders and chiefs, and a button that keeps a rule in the main team (Batch P).

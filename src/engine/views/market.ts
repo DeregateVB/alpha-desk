@@ -110,7 +110,7 @@ function getFundContents(state: GameState, def: EtfDefinition): MarketRow['fund'
   return {
     count: def.constituents.length,
     largest: parts.slice(0, SHOWN_MEMBERS).map(({ assetId }) => getAssetLabel(state, assetId).ticker),
-    figures: def.inverse ? null : { priceEarnings: earnings > 0 ? 1 / earnings : null, growthAnnual },
+    figures: def.inverse || def.goodId ? null : { priceEarnings: earnings > 0 ? 1 / earnings : null, growthAnnual },
   }
 }
 
