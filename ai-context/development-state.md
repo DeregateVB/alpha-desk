@@ -15,6 +15,7 @@ Measured, ± is 95%:
 - `roi-rules`, firm after 50 hours, 24 games (12 each) of 2 market years, only with rules on. Orders judged at the moment they go out, by what the signals really say: a master (skill 200, level 260) 89% ±2% good ones, a beginner (skill 15) 54% ±15%. Together they were worth +0.40% ±0.11% of the firm for the master and -0.11% ±0.18% for the beginner, and a master's rules placed 72 ±23 orders against 38 ±22. **So masters clearly choose better.** In the gain of the whole firm it does not show: $1.59M ±$1.17M with the master, $1.68M ±$1.23M with the beginner. The difference of about half a percent of the firm is far below what chance does in 12 games. The same orders 60 days later, by prices: -0.08% ±0.06% against -0.13% ±0.11%, also too close to call, and below 0 for both, because what a rule sells usually rises on a little and the card does not count what the free money does next.
 - Why Batch O saw nothing: trades last only minutes, so rules with 15% or 20% almost never met one.
 - Delivery contracts, only the prices of goods running, 80 games (16 per skill) of 16 market years: gain per dollar of deposit -1% ±3% at skill 15, +2% ±3% at 45, +6% ±4% at 70, +13% ±4% at 99, +15% ±4% for a master. 2,162 contracts.
+- `--health`, 15 games: the same one oddity as on main (`firm-015h-1`, careless: traders own nothing for 67% of the time).
 
 ## Open after Batch P
 
