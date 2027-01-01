@@ -155,3 +155,4 @@ A save is `GameState` (`src/types/state.ts`) as plain JSON. Its slices: `saveVer
 - From Batch J, all optional and without a new version: `mandate` on a position (the charter it was bought under), `desk.charterResults` (`{ trades, net }` by charter id), `stance` on a rival. Unknown charters and moods are dropped. Nothing is saved for eras or queue tiers.
 - An older version of the game that reads a newer save puts a firm from an office it does not know into the first one, and drops gear that it does not know.
 - Batch L, `SAVE_VERSION` stays 10: no new or changed fields. A save of version 9 or 10 loads as before.
+- Batch N, `SAVE_VERSION` stays 10: no new or changed fields.

@@ -164,7 +164,7 @@ No key of the four modifier types is dead: each has a reader in the engine, and 
 
 Does nothing although a perk has it:
 
-- `sees` for analysts. The traits `small-is-beautiful` (`reports: 6`) and `household-names` (`market: 6`) in `src/data/traits.ts` are for traders and analysts, but no code reads `sees` of an analyst. Their taste for a size of company does work.
+- `sees` for analysts. The traits `small-is-beautiful` (`reports: 6`) and `household-names` (`market: 6`) in `src/data/traits.ts` are for traders and analysts, but no code reads `sees` of an analyst. Their taste for a size of company does work. Since Batch N the traits of an analyst no longer list it (`getTraitViews` in `views/person.ts`).
 
 Wired, but nothing in the content uses it:
 
@@ -178,7 +178,7 @@ Where each would be wired, for a later batch (checked on 2026-12-30, nothing cha
 
 | Gap | Where it stops | Smallest way to close it |
 |---|---|---|
-| `sees` for analysts | `getOpinion` in `opinions.ts` is the only reader, and it only gets traders. The bonuses of a perk (`getPartBonuses` in `views/bonuses.ts`) list it for analysts too, so the player is promised something that does nothing. The stats page shows it only for traders. | Data: take `analyst` out of `roles` of the two traits, or split them. Wiring: a clue skill per signal in `getInsightReader` (`desk/trader.ts`), which today passes on one number for the whole asset. The second changes the balance of every desk with an analyst. |
+| `sees` for analysts | `getOpinion` in `opinions.ts` is the only reader, and it only gets traders. Since Batch N the screens list it for traders only, so nothing is promised that does nothing. | Wiring: a clue skill per signal in `getInsightReader` (`desk/trader.ts`), which today passes on one number for the whole asset. It changes the balance of every desk with an analyst. |
 | `sees` for `people` | The signal exists and is read. | Data only: a trait or item for traders. |
 | `dormant`, "(later)" | `BONUS_INFO` has no entry with it, and `StaffTab`, `OfficeTab` and `BonusList` each draw the mark themselves. | Set it on an entry whose system is not there yet, or delete the field and its three readers. It counts per key and not per job, so it cannot mark `sees` for analysts only. |
 
