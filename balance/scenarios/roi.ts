@@ -1,7 +1,7 @@
 import { MASTER_LEVEL } from '../../src/data/config'
 import { PROMOTIONS } from '../../src/data/promotions'
 import { INTERNS } from '../../src/data/traders'
-import { promoteStaff } from '../../src/engine/actions'
+import { promoteStaff, setRuleStewardOn } from '../../src/engine/actions'
 import { createStaffMember } from '../../src/engine/staffMember'
 import { hashText } from '../../src/engine/rng'
 import type { GameState, StaffMember, StaffRole } from '../../src/types/game'
@@ -106,4 +106,29 @@ const promotionGates: Scenario = {
   checks: PROMOTIONS.map(({ to }) => beats(gateVariant(to), gateVariant(`${to}-intern`), gain, 0, `A ${to} earns more than the intern would have`)),
 }
 
-export const ROI_SCENARIOS: readonly Scenario[] = [masterOfficers, masterChiefs, promotionGates]
+/** A firm whose systems engineer runs house rules, or may not. Nobody else can change a rule. */
+const withSteward = ({ skill, level }: (typeof RANKS)[number], on: boolean) => (seed: number): GameState => {
+  const state = createAt(50)(seed)
+  const others = { ...state, staff: state.staff.filter(({ role }) => role !== 'systemsEngineer') }
+  const made = withStaff(others, { ...createTestPerson('systemsEngineer', skill), level })
+  return unwrap(setRuleStewardOn({ ...made, automation: { ...made.automation, rules: [] } }, on))
+}
+const STEWARDS = [
+  { id: 'beginner', name: 'beginner', skill: 15, level: 1 },
+  { id: 'master', name: 'master', ...MASTER },
+]
+
+const ruleStewards: Scenario = {
+  id: 'roi-rules',
+  question: 'What are house rules worth that staff run by themselves?',
+  setup: 'Firm after 50 hours without any rule. Its systems engineer draws no wage, is a beginner (skill 15) or a master (skill 200), and may run rules or not.',
+  years: 8,
+  games: 10,
+  variants: STEWARDS.flatMap((rank) =>
+    [false, true].map((on): Variant => ({ id: `${rank.id}-${on ? 'on' : 'off'}`, label: `A ${rank.name}, ${on ? 'runs rules' : 'no rules'}`, create: withSteward(rank, on) })),
+  ),
+  measures: [worth, gain, worstFall],
+  checks: [],
+}
+
+export const ROI_SCENARIOS: readonly Scenario[] = [masterOfficers, masterChiefs, promotionGates, ruleStewards]

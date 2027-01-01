@@ -105,8 +105,9 @@ export function deleteAutomationRule(state: GameState, ruleId: string): ActionRe
   return setRules({ ...next, automation: { ...next.automation, steward: { ...steward, vetoed } } }, rules.filter((rule) => !goes(rule)))
 }
 
-/** The player's own from now on. */
-const keep = ({ staffId: _staff, play: _play, sinceTick: _since, ...rule }: AutomationRule): AutomationRule => rule
+/** The player's own from now on. One that staff had added is locked with it, so that nobody tunes its number either. */
+const keep = ({ staffId, play: _play, sinceTick: _since, ...rule }: AutomationRule): AutomationRule =>
+  staffId === undefined ? rule : { ...rule, isFixed: true }
 
 export const keepRule = (state: GameState, ruleId: string): ActionResult => changeRule(state, ruleId, keep)
 
@@ -114,10 +115,13 @@ export const keepRule = (state: GameState, ruleId: string): ActionResult => chan
 export function handOverRule(state: GameState, ruleId: string): ActionResult {
   const engineer = getEngineer(state)
   if (!engineer) return fail('Nobody here can run rules. Hire a systems engineer.')
-  return changeRule(state, ruleId, (rule) => {
-    const play = findPlay(rule)
-    return play && rule.accountId === FIRM_ID ? { ...rule, staffId: engineer.id, play, sinceTick: state.tick } : rule
-  })
+  const rule = state.automation.rules.find(({ id }) => id === ruleId)
+  const play = rule && findPlay(rule)
+  if (!rule || !play || rule.accountId !== FIRM_ID) return fail('Staff do not know how to run this rule.')
+  const { isFixed: _fixed, ...open } = rule
+  const { steward } = state.automation
+  const allowed = { ...state, automation: { ...state.automation, steward: { ...steward, vetoed: steward.vetoed.filter((id) => id !== play) } } }
+  return changeRule(allowed, ruleId, () => ({ ...open, staffId: engineer.id, play, sinceTick: state.tick }))
 }
 
 export function setRuleStewardOn(state: GameState, on: boolean): ActionResult {

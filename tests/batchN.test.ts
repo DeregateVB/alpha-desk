@@ -7,7 +7,7 @@ import { findScenario, OPT_IN } from '../balance/findScenario'
 import { SCENARIOS } from '../balance/scenarios'
 
 test('the long checks of seniority are only played by name', () => {
-  expect(OPT_IN.map(({ id }) => id)).toEqual(['roi-officers', 'roi-chiefs', 'roi-gates'])
+  expect(OPT_IN.map(({ id }) => id)).toEqual(['roi-officers', 'roi-chiefs', 'roi-gates', 'roi-rules'])
   for (const { id, variants } of OPT_IN) {
     expect(findScenario(id)).toBeDefined()
     expect(SCENARIOS.some((scenario) => scenario.id === id)).toBe(false)

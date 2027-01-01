@@ -69,6 +69,8 @@ export interface RuleView {
   care: RuleCareView | null
   /** Who added it and may drop it. Null for the player's own, which no one touches. */
   staffName: string | null
+  /** Nobody else changes its number. */
+  isLocked: boolean
   /** Whether staff could take it over from the player. */
   canHandOver: boolean
 }
@@ -318,6 +320,7 @@ function getRuleView(
     earlier,
     care: getRuleCareView(state, rule),
     staffName: rule.staffId === undefined ? null : (getEngineer(state)?.name ?? 'Nobody now'),
+    isLocked: rule.isFixed === true,
     canHandOver: rule.staffId === undefined && isFeatureOn('ruleStewards') && getEngineer(state) !== undefined && findPlay(rule) !== undefined,
   }
 }

@@ -36,11 +36,11 @@ export function RuleSteward({ steward }: { steward: RuleStewardView }) {
 }
 
 /** Whose rule it is, with the button that changes that. */
-export function RuleOwner({ rule: { id, name, staffName, canHandOver } }: { rule: RuleView }) {
+export function RuleOwner({ rule: { id, name, staffName, isLocked, canHandOver } }: { rule: RuleView }) {
   return (
     <>
       <span className={`rounded border px-2 py-0.5 text-xs ${staffName ? 'border-amber text-amber' : 'border-line text-muted'}`}>
-        {staffName ? `Run by ${staffName}` : 'Yours, locked'}
+        {staffName ? `Run by ${staffName}` : isLocked ? 'Yours, locked' : 'Yours'}
       </span>
       {staffName && (
         <button type="button" aria-label={`Lock ${name}`} className={BUTTON} onClick={() => gameStore.dispatch((s) => keepRule(s, id))}>Lock</button>

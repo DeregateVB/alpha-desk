@@ -18,6 +18,7 @@ import { planRule } from '../src/engine/automation'
 import { commodityForces, getCommodityPushes, getCommodityViews, getInputNotes, updateCommodities } from '../src/engine/commodities'
 import { getResults } from '../src/engine/company'
 import { getMainCompany } from '../src/engine/factory'
+import { canTune } from '../src/engine/engineering'
 import { updateGoods } from '../src/engine/goodsMarket'
 import { getMarket } from '../src/engine/listings'
 import { computeEtfPrice } from '../src/engine/market'
@@ -223,6 +224,11 @@ test('rules of the player are never touched, and what the player touches is the 
   expect(owner(done(updateAutomationRuleThreshold(theirs, id, 12)))).toBeUndefined()
   expect(owner(done(toggleAutomationRule(theirs, id)))).toBeUndefined()
   expect(owner(done(keepRule(theirs, id)))).toBeUndefined()
+
+  // Locked means that the tuning of numbers leaves it alone, too.
+  const kept = done(keepRule(theirs, id)).automation.rules.find((r) => r.id === id)!
+  expect(kept.isFixed).toBe(true)
+  expect(canTune(kept)).toBe(false)
 
   const gone = look(done(deleteAutomationRule(theirs, id)), 3_000)
   expect(gone.automation.steward.vetoed).toEqual([play])
