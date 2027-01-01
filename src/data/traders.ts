@@ -3,7 +3,7 @@ import type { StaffArchetype, StaffCandidate } from '../types/game'
 /** What makes someone a day trader, from the first day on. */
 const DAY_TRADER_NATURE: StaffArchetype['nature'] = {
   modifiers: { lookMult: 0.15, slipMult: 1.2, burnoutRateMult: 1.4 },
-  leanings: { hold: -0.4 },
+  leanings: { hold: -0.1 },
   sees: { news: 12 },
   ability: 'onTheWire',
 }
