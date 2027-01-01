@@ -1,5 +1,4 @@
 import {
-  MAX_SKILL,
   RESEARCH_MAX_BOOST,
   SEAT_LESSON_VALUE,
   SEAT_RESEARCH,
@@ -13,7 +12,7 @@ import { decide } from './decision'
 import { OFFICE_ACCOUNTS } from './office'
 import { hashText, nextUniform } from './rng'
 import { getCloseness, getSeatLesson } from './seating'
-import { findPostHolder, getEffectiveness, isWorking } from './staffMember'
+import { getWorkSkill, findPostHolder, getEffectiveness, isWorking } from './staffMember'
 import { canDo } from './staffTasks'
 
 /**
@@ -69,7 +68,7 @@ export function runSeating(state: GameState, _dt: number, _mods: GameModifiers):
     const value = getMatch(person, other) - getWorth(present) - getWorth(find(other.id))
     return [{ choice: other, value, scale: SEAT_SCALE }]
   })
-  const { picked } = decide(luck.rngState, options, getEffectiveness(manager) * MAX_SKILL)
+  const { picked } = decide(luck.rngState, options, getWorkSkill(manager))
   if (!picked) return next
   const pair: SeatPair = { ids: [person.id, picked.choice.id], sinceTick: state.tick }
   const others = kept.filter(({ ids }) => !ids.some((id) => pair.ids.includes(id)))

@@ -1,4 +1,5 @@
-import { MAX_SKILL, TICKS_PER_DAY, WATCH_STRICT, WATCH_TRUST } from '../data/config'
+import { getWorkSkill } from './staffMember'
+import { TICKS_PER_DAY, WATCH_STRICT, WATCH_TRUST } from '../data/config'
 import type { AttentionPlan, GameState, StaffMember } from '../types/game'
 import { isClientAccount } from './accounts'
 import { getDeskTraders } from './backing'
@@ -51,7 +52,7 @@ function review(state: GameState, officer: StaffMember, before: AttentionPlan | 
     getWatchAttention(officer),
     state.tick,
     getCandidates,
-    getEffectiveness(officer) * MAX_SKILL,
+    getWorkSkill(officer),
     nature,
   )
   // Only somebody strict looks at people whom everybody else would trust.

@@ -1,4 +1,4 @@
-import { DESK_HURDLE, HOLD_DAYS, MAX_SKILL, TICKS_PER_DAY } from '../data/config'
+import { DESK_HURDLE, HOLD_DAYS, TICKS_PER_DAY } from '../data/config'
 import type { AutomationRule, DeskPosition, GameModifiers, GameState } from '../types/game'
 import { decide } from './decision'
 import { areRulesStopped, canCheck, getCare, getEngineer } from './engineering'
@@ -6,7 +6,7 @@ import { getMarket } from './listings'
 import { getNature } from './person'
 import { nextUniform } from './rng'
 import { getOutlooks } from './signals'
-import { getEffectiveness } from './staffMember'
+import { getWorkSkill } from './staffMember'
 import { watchCall } from './staffReports'
 import { getRoundTripCosts } from './trading'
 
@@ -45,7 +45,7 @@ export function checkRuleOrder(
   const { rngState: after, picked } = decide(
     rngState,
     [{ choice: true, value: (isSale ? gain : -gain) + (fee + slippage) / 2, scale: amount, isKnown: true }],
-    getEffectiveness(engineer) * MAX_SKILL,
+    getWorkSkill(engineer),
     getNature(engineer),
   )
   const judged = { ...state, engineering: { ...state.engineering, rngState: after } }

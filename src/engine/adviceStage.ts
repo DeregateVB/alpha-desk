@@ -1,4 +1,4 @@
-import { DIG_PULL, DIG_PULL_END, DIG_WORTH, MAX_SKILL, TICKS_PER_DAY } from '../data/config'
+import { DIG_PULL, DIG_PULL_END, DIG_WORTH, TICKS_PER_DAY } from '../data/config'
 import type { AttentionPlan, GameState, StaffMember } from '../types/game'
 import {
   DIGGING,
@@ -14,7 +14,7 @@ import { getResearchStrength, getTraderBudget } from './desk'
 import { reviewParts, type Candidate, type Parts } from './helping'
 import { getFieldBonus } from './knowledge'
 import { getNature } from './person'
-import { covers, getEffectiveness, isWorking } from './staffMember'
+import { getWorkSkill, covers, getEffectiveness, isWorking } from './staffMember'
 import { canDo } from './staffTasks'
 import { isFeatureOn } from './switches'
 import { getWatchlist } from './watchlist'
@@ -103,7 +103,7 @@ function review(state: GameState, analyst: StaffMember, before: AttentionPlan | 
     attention,
     state.tick,
     getCandidates,
-    getEffectiveness(analyst) * MAX_SKILL,
+    getWorkSkill(analyst),
     getNature(analyst),
   )
   const plan: AttentionPlan = {

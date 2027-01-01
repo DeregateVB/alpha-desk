@@ -1,11 +1,11 @@
-import { MAX_SKILL, SEARCH_FADE, SEARCH_PULL, SEARCH_PULL_END, SEARCH_WORTH, TICKS_PER_DAY, HR_REVIEW_DAYS } from '../data/config'
+import { SEARCH_FADE, SEARCH_PULL, SEARCH_PULL_END, SEARCH_WORTH, TICKS_PER_DAY, HR_REVIEW_DAYS } from '../data/config'
 import type { AttentionPlan, GameState, StaffMember } from '../types/game'
 import { getMainStaff } from './accounts'
 import { reviewParts, type Candidate, type Parts } from './helping'
 import { getHrAttention, getRoom, SEARCHING } from './hrTime'
 import { getHrManager } from './insight'
 import { getNature } from './person'
-import { getEffectiveness, isWorking } from './staffMember'
+import { getWorkSkill, getEffectiveness, isWorking } from './staffMember'
 
 /**
  * How an HR manager decides what to do with their time: look for new people, or help the
@@ -61,7 +61,7 @@ function review(state: GameState, manager: StaffMember, before: AttentionPlan | 
     attention,
     state.tick,
     getCandidates,
-    getEffectiveness(manager) * MAX_SKILL,
+    getWorkSkill(manager),
     getNature(manager),
   )
   const plan: AttentionPlan = {

@@ -31,7 +31,7 @@ import { getPotentialShare, isGemShown, judgePotential } from './potential'
 import { getJobSeekers } from './recruits'
 import { noteFound } from './staffReports'
 import { getSubsidiaries } from './subsidiaries'
-import { findPostHolder, getEffectiveness, isWorking } from './staffMember'
+import { getWorkSkill, findPostHolder, isWorking } from './staffMember'
 import { isFeatureOn } from './switches'
 import { getBornTraits, getKnownTraits, getTraitsWorth, type Born } from './traits'
 import { canDo } from './staffTasks'
@@ -143,7 +143,7 @@ const JUDGES: readonly ((state: GameState) => Judge | undefined)[] = [
       manager && {
         id: manager.id,
         name: manager.name,
-        skill: Math.min(MAX_SKILL, getEffectiveness(manager) * MAX_SKILL),
+        skill: getWorkSkill(manager),
         mult: getPersonModifiers(manager).insightMult,
         subjects: [...getFirmSeekers(state), ...getFirmPeople(state)].map((subject) => ({
           ...subject,

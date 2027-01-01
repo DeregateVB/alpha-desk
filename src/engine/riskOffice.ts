@@ -4,7 +4,6 @@ import {
   DESK_HURDLE,
   DESK_HYPE_SCALE,
   MARKET_VOLATILITY,
-  MAX_SKILL,
   RISK_CAUTION,
   RISK_JUDGMENT_SCALE,
   RISK_NORMAL_SHARE,
@@ -39,7 +38,7 @@ import { hasAbility } from './abilities'
 import { getNature, getPersonModifiers } from './person'
 import { watchCall } from './staffReports'
 import { getHype, type Outlook } from './signals'
-import { findPostHolder, getEffectiveness } from './staffMember'
+import { getWorkSkill, findPostHolder } from './staffMember'
 import { getFloat } from './supply'
 import { quoteSell } from './trading'
 import { getAccountWorth } from './worth'
@@ -69,13 +68,13 @@ const getVolatility = (def: AssetDefinition): number =>
 
 /** The part of an account that this officer allows in one asset with normal swings. */
 export const getAssetLimit = (officer: StaffMember): number =>
-  readCurve(RISK_LIMIT, getEffectiveness(officer) * MAX_SKILL) / getPersonModifiers(officer).cautionMult
+  readCurve(RISK_LIMIT, getWorkSkill(officer)) / getPersonModifiers(officer).cautionMult
 
 /** How well they judge now. Some are better when everybody else is afraid. */
 export function getOfficerSkill(state: GameState, officer: StaffMember): number {
   const isFalling = REGIMES_BY_ID.get(state.macro.regimeId)?.tone === 'down'
   const factor = isFalling ? getPersonModifiers(officer).crisisMult : 1
-  return Math.min(MAX_SKILL, getEffectiveness(officer) * MAX_SKILL * factor)
+  return getWorkSkill(officer, factor)
 }
 
 /** Money that the traders of an account may still put into one asset. No officer, no limit. */

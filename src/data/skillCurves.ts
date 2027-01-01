@@ -13,6 +13,8 @@ export const JUDGMENT_ERROR: SkillCurve = [
   [50, 0.15],
   [70, 0.08],
   [99, 0.03],
+  // Only masters get past 99, see `getSkillCeiling`.
+  [139, 0.022],
 ]
 
 /** How many points somebody who knows people is usually off when they say how far a person can grow. */
@@ -21,6 +23,8 @@ export const POTENTIAL_ERROR: SkillCurve = [
   [20, 18],
   [50, 11],
   [99, 3],
+  // Only masters get past 99, see `getSkillCeiling`.
+  [139, 2.4],
 ]
 
 /** How fast people learn, by how far they can grow. So whoever learns unusually fast has a lot in them. */
@@ -145,6 +149,8 @@ export const NOTICE_CHANCE: SkillCurve = [
   [50, 0.65],
   [70, 0.8],
   [99, 0.96],
+  // Only masters get past 99, see `getSkillCeiling`.
+  [139, 0.975],
 ]
 
 /** How long a trader studies something before the order, compared with the usual time. */
@@ -177,6 +183,8 @@ export const TEMPTATION: SkillCurve = [
   [50, 0.12],
   [70, 0.04],
   [99, 0.015],
+  // Only masters get past 99, see `getSkillCeiling`.
+  [139, 0.009],
 ]
 
 /**
@@ -200,6 +208,8 @@ export const POSITION_SHARE: SkillCurve = [
   [20, 0.45],
   [50, 0.33],
   [99, 0.25],
+  // Only masters get past 99, see `getSkillCeiling`.
+  [139, 0.23],
 ]
 
 /**
@@ -270,6 +280,8 @@ export const RISK_LIMIT: SkillCurve = [
   [20, 0.3],
   [50, 0.14],
   [99, 0.09],
+  // Only masters get past 99, see `getSkillCeiling`.
+  [139, 0.08],
 ]
 
 /** Lines that somebody with this level runs well. The levels take about 0, 1.5, 8, 21, 43, 74, 168 and 390 hours. */

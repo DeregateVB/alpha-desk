@@ -63,6 +63,7 @@ Every first person is an `intern`. With a level, one skill and sometimes a numbe
 
 - The type `day-trading-intern` is retired. Saves load such a person as a Day Trader, who has the same nature and handles a little more money (`RETIRED_ARCHETYPES`).
 - Not built: chiefs do not promote people of their teams, and a balance run never promotes.
+- Checked on 2027-01-01 with each intern over 20 born limits: everybody reaches a gate by level 11, mostly Day Trader or Dividend. Not everybody can reach every type: a low quant limit rules out Options Trader. A test in `tests/batchL.test.ts` keeps that nobody is stranded.
 
 ## Mastery past 99
 
@@ -70,7 +71,9 @@ For the staff of the trading firm. People of factories and subsidiaries (`KeyPer
 
 - Levels go to 300 (`ERA_LEVEL_CAPS` in `config.ts`). From level 100 each level gives a fixed gain of skill (`MASTERY_GAIN`), and the born limit rises by one a level, so anybody gets past 99. Skills stop at `MAX_STAT` 300. A starting intern passes 100 somewhere after level 100.
 - In the work a skill above 99 counts softly (`overflowStatCurve`): 134 as 108, 200 as 117, 300 as 124. Somebody with a skill past 99 brings up to `getSkillCeiling` to a thought, everybody else up to 99. That counts for what they notice and understand of clues, self-knowledge, early news, analysts' reading of companies, deals and outlooks, and finds of unknown companies.
-- Flat from 99 on, by their curves: judgment error and chance to notice an option in `decide` (choices of HR, office manager, risk officer, chiefs), temptation, risk limits. Ranks still count there. Born limits, factory and company people stay at 99.
+- Choices count it too: judgment error and chance to notice an option in `decide` (HR, office manager, risk officer, chiefs and every other choice of the staff), temptation, HR's guess of potential, the risk officer's limit and how much a trader puts into one asset. Their curves in `skillCurves.ts` have one point at 139 (`MOST_WORK_SKILL`), small steps, and nobody gets perfect.
+- A choice takes `getWorkSkill` (`engine/staffMember.ts`), never `getEffectiveness(x) * MAX_SKILL`: good spirits, perks or gear alone never get past 99. Born limits, factory and company people stay at 99.
+- Still flat past 99, on purpose: what HR adds to the pool of applicants and to how long a scout search takes, and other uses of `Math.min(1, getEffectiveness(x))` (focus, peers, engineering, knowledge contacts). These are not choices.
 - Every 20 points of the best skill are one rank. Ranks are bonuses in `getPersonModifiers`, never saved. From 200 the job adds `ROLE_MASTERY_AXIS`. Teachers gain per rank too.
 - `LEVEL_BAND_UNLOCKS`: longer lists, and one more thought at once from level 200 (at most `MOST_THOUGHTS` 4).
 - `LEVEL_GATES`: a firm without a name stops at level 199, then 299. Experience is kept.

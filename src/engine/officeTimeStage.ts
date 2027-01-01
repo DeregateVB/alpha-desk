@@ -1,4 +1,5 @@
-import { MAX_SKILL, OFFICE_REVIEW_DAYS, TICKS_PER_DAY } from '../data/config'
+import { getWorkSkill } from './staffMember'
+import { OFFICE_REVIEW_DAYS, TICKS_PER_DAY } from '../data/config'
 import type { AttentionPlan, GameState, StaffMember } from '../types/game'
 import { getMainStaff } from './accounts'
 import { reviewParts, type Candidate, type Parts } from './helping'
@@ -42,7 +43,7 @@ function review(state: GameState, manager: StaffMember, before: AttentionPlan | 
     getOfficeAttention(manager),
     state.tick,
     getCandidates,
-    getEffectiveness(manager) * MAX_SKILL,
+    getWorkSkill(manager),
     getNature(manager),
   )
   const plan: AttentionPlan = {

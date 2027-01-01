@@ -1,4 +1,4 @@
-import { overflowStatCurve } from './mastery'
+import { getSkillCeiling, overflowStatCurve } from './mastery'
 import { ASSET_SECTORS } from '../data/assets'
 import {
   BURNOUT_OUTPUT_LOSS,
@@ -102,6 +102,13 @@ export const getEffectiveness = rememberWhile((member: StaffMember): number => {
   const focus = SCOPE_FOCUS[scope] * getPersonModifiers(member)[`${scope}FocusMult`]
   return skill * focus * getOutput(member)
 })
+
+/**
+ * The skill that a person brings to a choice. Nobody gets past 99 with good spirits, perks or
+ * gear alone: only a skill past 99 opens the way, as far as it counts (`getSkillCeiling`).
+ */
+export const getWorkSkill = (member: StaffMember, factor = 1): number =>
+  Math.min(getSkillCeiling(member), getEffectiveness(member) * MAX_SKILL * factor)
 
 export function covers(assignment: StaffAssignment, def: AssetDefinition): boolean {
   switch (assignment.scope) {

@@ -6,7 +6,6 @@ import {
   GOAL_PAUSE_DAYS,
   GOAL_TASTE,
   GOALS_REMEMBERED,
-  MAX_SKILL,
   TICKS_PER_DAY,
 } from '../data/config'
 import { LIFE_GOALS } from '../data/lifeGoals'
@@ -16,7 +15,7 @@ import { record } from './journal'
 import { bringsPoint, getLifeGoal } from './lifeGoals'
 import { LIFE_GOAL_KINDS, type Seeker } from './lifeGoalKinds'
 import { createRolls } from './rng'
-import { getEffectiveness } from './staffMember'
+import { getWorkSkill } from './staffMember'
 import { canDo } from './staffTasks'
 import { onlyOn } from './switches'
 import { isManaged } from './teams'
@@ -66,7 +65,7 @@ function choose(state: GameState, member: StaffMember, plan: LifeGoalPlan): Game
     const taste = createRolls(`goal-${member.id}-${goalId}`)()
     return [{ choice: goal, value: suits + GOAL_TASTE * taste - (goalId === last ? GOAL_AGAIN : 0), scale: 0.5, isKnown: true }]
   })
-  const { rngState, picked } = decide(state.lifeGoals.rngState, options, getEffectiveness(member) * MAX_SKILL)
+  const { rngState, picked } = decide(state.lifeGoals.rngState, options, getWorkSkill(member))
   const next = { ...state, lifeGoals: { ...state.lifeGoals, rngState } }
   if (!picked) return setPlan(next, member.id, { ...plan, nextTick: state.tick + GOAL_PAUSE_DAYS * TICKS_PER_DAY })
   const goal = picked.choice

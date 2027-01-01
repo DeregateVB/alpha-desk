@@ -1,5 +1,4 @@
 import {
-  MAX_SKILL,
   MASTER_LEVEL,
   RESEARCH_MAX_BOOST,
   ROOM_MOVE_WORTH,
@@ -15,7 +14,7 @@ import { decide } from './decision'
 import { OFFICE_ACCOUNTS } from './office'
 import { nextUniform } from './rng'
 import { getFloorPlan, getPlaceEffect, getRoomAt, getRoomEffect, getRoomIds, getSettled, getTipsBetween, isSameEffect } from './rooms'
-import { getEffectiveness, isWorking } from './staffMember'
+import { getWorkSkill, getEffectiveness, isWorking } from './staffMember'
 import { canDo } from './staffTasks'
 
 /**
@@ -91,7 +90,7 @@ function review(state: GameState): GameState {
   const options = free
     .filter((place) => place !== desk?.place)
     .map((place) => ({ choice: place, value: getPlaceWorth(state, person, place) - present, scale: ROOM_SCALE }))
-  const { rngState, picked } = decide(luck.rngState, options, getEffectiveness(person) * MAX_SKILL)
+  const { rngState, picked } = decide(luck.rngState, options, getWorkSkill(person))
   const moved: DeskPlace | null = picked && { place: picked.choice, sinceTick: state.tick }
   return { ...state, rooms: { ...state.rooms, rngState, desks: moved ? { ...desks, [person.id]: moved } : desks } }
 }

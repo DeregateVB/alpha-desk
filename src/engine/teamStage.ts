@@ -1,6 +1,7 @@
+import { getSkillCeiling, overflowStatCurve } from './mastery'
 import {
-  CHIEF_GAIN_SHARE,
   MAX_SKILL,
+  CHIEF_GAIN_SHARE,
   TEAM_BOND,
   TEAM_COURSE_SHARE,
   TEAM_LEAST_WORTH,
@@ -25,7 +26,7 @@ import { getNature } from './person'
 import { getInvestable } from './reserve'
 import { createRolls, nextUniform } from './rng'
 import { getUsualPlan } from './skillTree'
-import { createStaffMember, getEffectiveness, isWorking } from './staffMember'
+import { getWorkSkill, createStaffMember, getEffectiveness, isWorking } from './staffMember'
 import {
   changeTeam,
   getBestSkill,
@@ -97,7 +98,7 @@ function answerOffer(state: GameState, team: Team, member: StaffMember, pull: nu
   const { rngState, picked } = decide(
     state.teams.rngState,
     [{ choice: 'go', value: pull - bond, scale: 0.5, isKnown: true, leans: { loyal: -0.5 } }],
-    getBestSkill(member),
+    overflowStatCurve(getBestSkill(member)),
     nature,
   )
   const next = setLuck(state, rngState)
@@ -168,7 +169,7 @@ function fillSeat(state: GameState, team: Team, chief: StaffMember, people: read
   if (!role) return state
   const { state: met, applicants } = meetApplicants(state, team, role)
   const vacancy = { skill: TEAM_LEAST_WORTH, hurdle: 0, isTaken: false }
-  const { rngState, picked, reason } = chooseForJob(met.teams.rngState, vacancy, applicants, getEffectiveness(chief) * MAX_SKILL, getChiefLeanings(state, chief, team))
+  const { rngState, picked, reason } = chooseForJob(met.teams.rngState, vacancy, applicants, getWorkSkill(chief), getChiefLeanings(state, chief, team))
   const next = setLuck(met, rngState)
   return picked ? tell(join(next, team, picked), team.id, { kind: 'joined', name: picked.name, reason: say(reason, chief, team) }) : next
 }
@@ -177,7 +178,7 @@ function fillSeat(state: GameState, team: Team, chief: StaffMember, people: read
 function reviewPerson(state: GameState, team: Team, chief: StaffMember, member: StaffMember): GameState {
   const { state: met, applicants } = meetApplicants(state, team, member.role)
   const vacancy = { skill: getPersonWorth(member, member.level), hurdle: TEAM_REPLACE_HURDLE, isTaken: true }
-  const { rngState, picked, reason } = chooseForJob(met.teams.rngState, vacancy, applicants, getEffectiveness(chief) * MAX_SKILL, getChiefLeanings(state, chief, team))
+  const { rngState, picked, reason } = chooseForJob(met.teams.rngState, vacancy, applicants, getWorkSkill(chief), getChiefLeanings(state, chief, team))
   const next = setLuck(met, rngState)
   if (!picked) return next
   const event = { kind: 'replaced', name: picked.name, other: member.name, reason: say(reason, chief, team) } as const
@@ -187,7 +188,7 @@ function reviewPerson(state: GameState, team: Team, chief: StaffMember, member: 
 /** Sends somebody on a course. What it really brings follows from how far they can grow. */
 function teach(state: GameState, team: Team, chief: StaffMember, people: readonly StaffMember[]): GameState {
   const options = findCourses(people, getSpendLimit(state, team, TEAM_COURSE_SHARE))
-  const { rngState, picked } = decide(state.teams.rngState, options, getEffectiveness(chief) * MAX_SKILL, getChiefLeanings(state, chief, team))
+  const { rngState, picked } = decide(state.teams.rngState, options, getWorkSkill(chief), getChiefLeanings(state, chief, team))
   const next = setLuck(state, rngState)
   if (!picked) return next
   const { member, courseId, skill, name } = picked.choice
@@ -206,7 +207,11 @@ function findSuccessor(state: GameState, team: Team): GameState {
     scale: 0.3,
     isKnown: true,
   }))
-  const usual = people.reduce((sum, member) => sum + getEffectiveness(member) * MAX_SKILL, 0) / people.length
+  // The team as a whole judges this, and gets past 99 only as far as its best master does.
+  const usual = Math.min(
+    Math.max(...people.map(getSkillCeiling)),
+    people.reduce((sum, member) => sum + getEffectiveness(member) * MAX_SKILL, 0) / people.length,
+  )
   const { rngState, picked } = decide(luck.state.teams.rngState, options, usual)
   const next = setLuck(luck.state, rngState)
   const led = picked && stepUp(next, team.id, picked.choice)

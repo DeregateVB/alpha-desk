@@ -11,7 +11,6 @@ import {
   LAST_WORD,
   LUCKY_CHANCE,
   LUCKY_LOSS,
-  MAX_SKILL,
   MAX_STAKE_SHARE,
   MIN_DEAL,
   TICKS_PER_DAY,
@@ -36,7 +35,7 @@ import { getInvestable } from './reserve'
 import { nextUniform } from './rng'
 import { getBlockOffer, getEarlyCandidates, getEarlyPrice, hasInvitation, hasRoomForMore, weighBlock, weighEarly, type Offer } from './sellers'
 import { getOutlooks } from './signals'
-import { getEffectiveness, isWorking } from './staffMember'
+import { getWorkSkill, isWorking } from './staffMember'
 import { canDo } from './staffTasks'
 import { findStake } from './stakes'
 import { goPublic } from './stockMarket'
@@ -67,7 +66,7 @@ const roll = (state: GameState): { state: GameState; luck: number } => {
 
 /** Picks one of these, or nothing, and keeps the luck of the market out of it. */
 function choose<T>(state: GameState, dealmaker: StaffMember, options: readonly Option<T>[]): { state: GameState; picked: T | null } {
-  const { rngState, picked } = decide(state.deals.rngState, options, getEffectiveness(dealmaker) * MAX_SKILL, getNature(dealmaker))
+  const { rngState, picked } = decide(state.deals.rngState, options, getWorkSkill(dealmaker), getNature(dealmaker))
   return { state: { ...state, deals: { ...state.deals, rngState } }, picked: picked?.choice ?? null }
 }
 
@@ -303,7 +302,7 @@ function review(state: GameState, dealmaker: StaffMember, before: AttentionPlan 
     getDealAttention(dealmaker),
     state.tick,
     getCandidates,
-    getEffectiveness(dealmaker) * MAX_SKILL,
+    getWorkSkill(dealmaker),
     getNature(dealmaker),
   )
   const plan: AttentionPlan = { nextTick: state.tick + DEAL_REVIEW_DAYS * TICKS_PER_DAY, parts, together: before?.together ?? {} }

@@ -34,7 +34,7 @@ import { nextUniform } from './rng'
 import { getHunterAsCandidate, getHunters, removeHunter } from './rivals'
 import { noteInvited } from './staffReports'
 import { getFirstPlan } from './skillTree'
-import { createStaffMember, getEffectiveness, isWorking } from './staffMember'
+import { getWorkSkill, createStaffMember, getEffectiveness, isWorking } from './staffMember'
 import { isFeatureOn, isOn } from './switches'
 import { getSearch } from './hrTime'
 import { drawTraits, findStarTrait, getKnownTraits, getTraitPriceMult, getTraitStayMult, getTraitsWorth } from './traits'
@@ -133,7 +133,7 @@ function findRecruit(recruits: RecruitsState, tick: number, staff: GameState['st
     rngState = next.rngState
     return { choice: next.recruit, value: getPromise(next.recruit.person, staff) + (next.recruit.person.role === scout?.role ? SCOUT_VALUE : 0), scale: INVITE_SCALE }
   })
-  const { picked, rngState: after } = decide(rngState, options, getEffectiveness(inviter) * MAX_SKILL)
+  const { picked, rngState: after } = decide(rngState, options, getWorkSkill(inviter))
   return { rngState: after, recruit: picked?.choice ?? first.recruit }
 }
 
