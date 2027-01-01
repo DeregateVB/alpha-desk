@@ -224,5 +224,5 @@ test('a guess is off by about what the curve says', () => {
     expect(Math.sqrt(squares / 5_000)).toBeCloseTo(error, 1)
   }
   expect(readCurve(JUDGMENT_ERROR, 40)).toBeCloseTo(0.2)
-  expect(readCurve(JUDGMENT_ERROR, 200)).toBe(0.03)
+  expect(readCurve(JUDGMENT_ERROR, 200)).toBe(0.022) // the point for masters, at 139
 })
