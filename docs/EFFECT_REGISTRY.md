@@ -150,6 +150,14 @@ The moods of a rival's founder (`data/rivalStances.ts`) are not perks: they set 
 
 A promotion (`docs/people.md`) swaps the nature of the type, and with it the keys that the type brings. Past 99, `getSkillCeiling` (`engine/mastery.ts`) is how far a master's skill counts in a thought or a choice (`getWorkSkill`), so `temptationMult`, `cautionMult` and `positionShareMult` multiply curves that go on to 139.
 
+## Stops at 99 on purpose
+
+These are not missed clamps. Checked in Batch M.
+
+- Limits that are not a choice or a judgment: how many applicants HR finds and how long a scout takes (`hiringPool.ts`, `recruits.ts`), how many stocks are watched away from the desk, focus, peers, engineering and knowledge contacts (`Math.min(1, getEffectiveness(x))`).
+- Born limits and what HR guesses about them (`potential.ts`, `veterans.ts`, `recruits.ts`, `applicants.ts`).
+- Factory and company people (`KeyPerson`, `src/types/factory.ts`), bosses of listed companies and their loaders. `getWorkSkill` takes a `StaffMember` only, so nothing of theirs passes 99, and it touches no account.
+
 ## Not wired
 
 No key of the four modifier types is dead: each has a reader in the engine, and no perk gives a job a personal key that its work ignores.

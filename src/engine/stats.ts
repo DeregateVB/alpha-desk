@@ -948,6 +948,15 @@ export function previewItem(state: GameState, staffId: string, itemId: string): 
   return result.ok ? getStatChanges(getStatsView(state, staffId), getStatsView(result.state, staffId)) : []
 }
 
+/** What a promotion would change, also while the gate is still closed. */
+export function previewPromotion(state: GameState, staffId: string, archetypeId: string): StatChange[] {
+  const promoted: GameState = {
+    ...state,
+    staff: state.staff.map((member) => (member.id === staffId ? { ...member, archetypeId } : member)),
+  }
+  return getStatChanges(getStatsView(state, staffId), getStatsView(promoted, staffId))
+}
+
 /** What a title or a book gives: the stats without it and with it. */
 export function previewHonour(state: GameState, staffId: string, perkId: string): StatChange[] {
   const without: GameState = {

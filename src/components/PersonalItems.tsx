@@ -143,6 +143,7 @@ function Item({ name, item, isFull, onToggle, preview }: ItemProps) {
           {item.status === 'locked' && <p className="mb-1">{item.task}: {item.goal.toLocaleString('en-US')}</p>}
           {item.ability && <p className="mb-1">{item.ability}</p>}
           <BonusList bonuses={item.bonuses} />
+          {preview && isFull && item.status === 'stored' && <p className="mt-1 text-muted">Put another item away to see what this one would change.</p>}
         </div>
       </details>
       {canShow && isLooked && (

@@ -255,6 +255,8 @@ export const EXTRA_THOUGHTS_PER_DAY = 12
 export const LOOK_DAYS = lasts('short', 0.6)
 /** With all their money idle it takes only this part of it, so that a new firm gets going. */
 export const FIRST_LOOK_SHARE = 0.3
+/** An intern who has never held anything studies their first purchase in this part of the time, so that minute one shows something. */
+export const FIRST_BUY_SHARE = 0.5
 /** A look takes up to this much longer or shorter, by chance. */
 export const LOOK_SPREAD = 0.4
 /** For how long after a trade somebody has second thoughts about the opposite one. */

@@ -3,15 +3,11 @@
 Rule: English only across UI, code, docs, logs, and prompts. Respect `CLAUDE.md` (including trading-firm vs. company money isolation) and `SAVE_VERSION` 10 compatibility unless a migration is strictly required. One PR per batch. Verify once at the end of the active batch. Standing shorthand: treat user references to skills, XP, personality traits, perks, and items as an interconnected bundle for long-term (hundreds-of-hours) idle progression.
 
 ## Active Batch
-### Batch M: Early-Game Pacing, Tap Previews, Promotion/Officer ROI & Visual Audit
-- Tune early-game pacing before promotion so day-1 `Intern` desks feel responsive without distorting mid/late-game progression or `accounts.firm` isolation.
-- Run a short, targeted (non-blocking) check measuring multi-hour ROI for master officers/chiefs (`getWorkSkill` in `src/engine/staffMember.ts`, `src/data/skillCurves.ts`) and verifying `src/data/promotions.ts` gate / +25% wage thresholds (no multi-hour cloud soak inside the PR gate).
-- Verify tap-triggered before/after previews on `StaffCard.tsx` (since phones have no hover) and keep **Smartphone**, **Surface**, and **27-inch Monitor** layouts clean.
-- Audit the remaining uninspected UI surfaces (level/skill badges, `crowding` and `borrowCost` on company pages, charter results, rival tier/mood, factory `KeyPerson` item previews, and dividends on report cards) and log any real-device checks still pending.
-- Confirm remaining `99` stops are documented as intentional non-choice limits (e.g., applicant counts) or company/factory `KeyPerson` roles, keeping `accounts.firm` isolated from company money and `SAVE_VERSION` 10 intact.
-- Verification: run targeted tests, typecheck, and build once at the end (no unrequested full-suite marathons).
+None. Peter makes the next one active.
 
 ## Completed / History
+### Batch M
+- An intern studies their first purchase in half the time (`FIRST_BUY_SHARE`), "What changes" previews on promotions, teaching number fixed, 99 stops written down (`SAVE_VERSION` 10). Short checks of master officers and promotions, numbers in `ai-context/development-state.md`.
 ### Batch L (PR #199, merged)
 - Lifted remaining `99` caps on HR, office manager, risk officer, team chiefs, temptation, and risk limits using continuous post-99 steps (`getWorkSkill` in `src/engine/staffMember.ts`, `src/data/skillCurves.ts`, `riskOffice.ts`, `desk/trader.ts`, `teamStage.ts`, `StaffCard.tsx`, `tests/batchL.test.ts`); below 99 unchanged. Text era/next-unlock cues added for phone/Surface/monitor views; 2,384 tests passed (one-off merge-gate full run).
 ### Batch K (PR #198, merged)

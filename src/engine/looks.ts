@@ -1,4 +1,5 @@
 import {
+  FIRST_BUY_SHARE,
   FIRST_LOOK_SHARE,
   IMPRESSION_DAYS,
   LOOK_AGAIN_DAYS,
@@ -11,7 +12,9 @@ import {
 } from '../data/config'
 import { LOOK_PATIENCE } from '../data/skillCurves'
 import type { DeskLook, GameState, StaffMember, OptionKind } from '../types/game'
+import { PROMOTABLE_ARCHETYPE } from '../data/promotions'
 import { hasAbility } from './abilities'
+import { FIRM_ID } from './accounts'
 import { readCurve } from './decision'
 import { nameTraded } from './options'
 import { getAssetLabel } from './listings'
@@ -42,6 +45,13 @@ export const getLookDays = (trader: StaffMember, skill: number): number =>
 export const getLookAgainDays = (trader: StaffMember, skill: number, studyTime = 1): number =>
   Math.min(LOOK_AGAIN_DAYS, Math.max(IMPRESSION_DAYS, (LOOK_AGAIN_DAYS * getLookDays(trader, skill) * studyTime) / LOOK_DAYS))
 
+/** The first purchase of an intern of the firm. Nothing else is ever faster for it. */
+const isFirstBuy = ({ desk }: GameState, { id, archetypeId, accountId, record }: StaffMember): boolean =>
+  archetypeId === PROMOTABLE_ARCHETYPE &&
+  accountId === FIRM_ID &&
+  record.closedTrades === 0 &&
+  !desk.positions.some(({ traderId }) => traderId === id)
+
 /** `subject` is null when nothing looks good, so they wait a little and search again. */
 export function startLook(
   state: GameState,
@@ -56,7 +66,8 @@ export function startLook(
   const luck = nextUniform(state.rngState)
   const usual = subject ? getLookDays(trader, skill) * studyTime : getLookAgainDays(trader, skill, studyTime)
   const hurry = subject?.action === 'sell' ? 1 : FIRST_LOOK_SHARE + (1 - FIRST_LOOK_SHARE) * Math.min(1, investedShare)
-  const days = usual * hurry * (1 + LOOK_SPREAD * (2 * luck.value - 1))
+  const first = subject?.action === 'buy' && isFirstBuy(state, trader) ? FIRST_BUY_SHARE : 1
+  const days = usual * hurry * first * (1 + LOOK_SPREAD * (2 * luck.value - 1))
   const look = { subject, untilTick: state.tick + Math.max(1, Math.round(days)) * TICKS_PER_DAY }
   return {
     ...state,

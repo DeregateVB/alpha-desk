@@ -594,6 +594,7 @@ export const PEOPLE = {
     short: 'An intern with enough levels and skill can take up a way of trading of their own.',
     more: [
       'It is on the Person page of an intern. Each way asks for a level and one skill, and some for a number of good trades.',
+      'Tap "What changes" to see their stats as they are now and as they would be, also before they are ready.',
       'Everything they learned stays: skills, experience, perks, items and memories. Their wage rises, and from then on they trade like that type.',
       'There is no way back, and no hurry: an intern who waits keeps growing, and no way closes.',
     ],

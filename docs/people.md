@@ -59,7 +59,7 @@ Levels run to 99 (`MASTER_LEVEL`) for everyone who learns: the staff, key people
 
 ## Promotions
 
-Every first person is an `intern`. With a level, one skill and sometimes a number of good trades (`src/data/promotions.ts`), the player can make an intern of the firm a Day, Macro, Dividend, Quant or Options Trader or an Industry Specialist (`promoteStaff`). Only `archetypeId` and the wage (`PROMOTION_RAISE`) change. There is no way back. Feature `promotions`. To remove it, delete the data file, `engine/promotions.ts`, the action, the view field, the box on the card and the topic.
+Every first person is an `intern`. With a level, one skill and sometimes a number of good trades (`src/data/promotions.ts`), the player can make an intern of the firm a Day, Macro, Dividend, Quant or Options Trader or an Industry Specialist (`promoteStaff`). The card shows what each way would change in the stats (`previewPromotion`), also before the gate is met. Only `archetypeId` and the wage (`PROMOTION_RAISE`) change. There is no way back. Feature `promotions`. To remove it, delete the data file, `engine/promotions.ts`, the action, the view field, the box on the card and the topic.
 
 - The type `day-trading-intern` is retired. Saves load such a person as a Day Trader, who has the same nature and handles a little more money (`RETIRED_ARCHETYPES`).
 - Not built: chiefs do not promote people of their teams, and a balance run never promotes.

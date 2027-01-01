@@ -1,10 +1,22 @@
 # Development state
 
-Last update: 2027-01-01, Batch L.
+Last update: 2027-01-01, Batch M.
 
 ## Current active batch
 
-None. Batch L is done with the pull request that brings this file. SAVE_VERSION 10.
+None. Batch M is done with the pull request that brings this file. SAVE_VERSION 10.
+
+## Batch M measurements
+
+- First purchase of a new intern over 40 new games: before 12 s median (25% over 21 s, longest 49 s), after 6 s (25% over 12 s, longest 26 s). First sale stays about 2 minutes, by design.
+- Master officers (risk officer, office manager, HR, desk leader at skill 200 and level 260, against 99), firm after 100 hours, 4 games of 14 market years (about an hour): firm gain $80.6M against $44.2M. By pairs of games worth is +$36M, give or take $19M, of about $183M. It leans to help and is not certain. Stopped at 4 of 8 games; `/mnt/project-files/alpha-desk/balance/batch-m` has the numbers.
+- Promotion at level 15 and skill 50, one person, $30,000, 12 games of 3 years, gain with the +25% wage: intern $6,023, Day Trader $4,262, Macro $6,470, Dividend $5,384, Quant $6,493, Specialist $9,645, Options $6,202, each give or take $1,200 to $2,400. Only the specialist is clearly ahead. Day Trader may lose a little at middle skill; chance could explain it. No gate strands anybody, so nothing was tuned.
+
+## Open after Batch M
+
+- Not checked on a real phone, Surface or monitor. Pictures in a browser at 390, 1180 and 2560 showed no sideways overflow on staff card, promotion, items, titles, report card, hire, gear, overview, charters, next door, market and company page.
+- Not pictured: a preview of an earned item of a factory person (a new one has only locked items), and the factory person's card on a phone.
+- The day trader promotion at other skills is not measured.
 
 ## Open after Batch L
 

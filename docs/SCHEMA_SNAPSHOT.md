@@ -32,6 +32,8 @@ People of the factory and of subsidiaries are not `StaffMember`. They are `KeyPe
 
 Skills go from `MIN_SKILL` 1 to `MAX_SKILL` 99 (the staff to `MAX_STAT` 300, see "Mastery" in people.md), and levels to `MASTER_LEVEL` 99 for people of factories and subsidiaries and to `MAX_STAFF_LEVEL` 300 for the staff (`src/data/config.ts`). Trees are in `SKILL_TREES` (`src/data/skillTrees.ts`), hidden lines in `SKILL_LINES` (`src/data/skillLines.ts`). Learned steps are ids in `perks`, and free points are never saved.
 
+The stop of factory people, company people and bosses at 99 is meant, also on load (`save/factory.ts`, `save/companies.ts`, `save/bosses.ts`). Other stops are listed in `docs/EFFECT_REGISTRY.md`, "Stops at 99 on purpose". Neither needs a new `SAVE_VERSION`.
+
 ```ts
 type SkillPlan = string[]
 interface SkillStep extends Perk { kind: 'skill'; cost: number; isMastery?: boolean; choice?: string }
